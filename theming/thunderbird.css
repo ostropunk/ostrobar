@@ -1,13 +1,15 @@
-/* Thunderbird's colours from the theme's roles (the --ob-* above), from theming/thunderbird.css.
-   Thunderbird builds its colours in layers: a grey ramp → --layout-* and --color-surface-* /
-   --color-text-* → everything else. Setting the middle layer colours nearly everything; the rest
-   are the few that skip it (selection, the trees, counts). On every element (*), not just :root:
-   Thunderbird's widgets set the layer again on their own shadow roots (:host). The mails
-   themselves are web content and keep their own colours. */
+/* How Thunderbird uses the theme's colours, which are the --ob-* variables above. The file is theming/thunderbird.css.
+
+   Thunderbird builds its colours in layers. A scale of greys gives --layout-*, --color-surface-* and --color-text-*, and those
+   give everything else. Setting the middle layer therefore changes almost everything. The rest of the rules are for the few
+   things that don't use it: the selection, the trees and the counts.
+
+   The variables are set on every element (*) and not only on :root, because Thunderbird's widgets set the layer again on their
+   own shadow roots (:host). Mails are web content and keep their own colours. */
 
 :root, * {
-    /* the layout: 0 the content (lists, the message), 1 the frame (toolbars, the folder pane),
-       2–4 raised things and hover */
+    /* The layout. 0 is the content, such as lists and the message. 1 is the frame, with the toolbars and the folders.
+       2–4 are raised things, and things under the pointer. */
     --layout-background-0: var(--ob-bg) !important;
     --layout-background-1: var(--ob-bg-dim) !important;
     --layout-background-2: var(--ob-raised) !important;
@@ -21,7 +23,7 @@
     --layout-border-1: var(--ob-border) !important;
     --layout-border-2: var(--ob-select) !important;
 
-    /* the newer design tokens (dialogs, the account hub, settings) */
+    /* The newer variables, for dialogs, the account hub and the settings. */
     --color-surface-base: var(--ob-bg) !important;
     --color-surface-subtle: var(--ob-raised) !important;
     --color-surface-raised: var(--ob-raised) !important;
@@ -39,7 +41,7 @@
     --color-text-critical: var(--ob-error) !important;
     --color-text-success: var(--ob-good) !important;
 
-    /* the accent: selection, primary buttons, focus, links */
+    /* The accent colour, for the selection, the main buttons, focus and links. */
     --selected-item-color: var(--ob-accent) !important;
     --selected-item-text-color: var(--ob-on-accent) !important;
     --link-color: var(--ob-accent) !important;
@@ -50,7 +52,7 @@
     --input-border-color: var(--ob-border) !important;
     --search-bar-border-color: var(--ob-border) !important;
 
-    /* the folder pane and the lists */
+    /* The folders and the lists. */
     --tree-pane-background: var(--ob-bg-dim) !important;
     --tree-view-bg: var(--ob-bg) !important;
     --tree-view-color: var(--ob-text) !important;

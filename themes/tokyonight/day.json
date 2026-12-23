@@ -1,12 +1,12 @@
 // Tokyo Night (Day), the light variant, https://github.com/folke/tokyonight.nvim
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// A light theme: raised things are darker than the background, and the backgrounds behind text
-// (focused, urgent, muted) are pale, with the theme's dark text on them.
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// This is a light theme. Raised things are darker than the background, and the backgrounds for focused, urgent and muted are pale,
+// so that the theme's dark text can be read on them.
 {
     "name": "Tokyo Night", "variant": "Day", "order": 4, "light": true,
     "inherits": "base",
-    "desktop": { "nvim": "tokyonight-day" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 66399 (nga.gov collection search)
+    "desktop": { "nvim": "tokyonight-day" },     // the colour scheme for nvim
+    // The wallpaper is object 66399 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/97460341-dbc0-4d49-84fa-cf52b6ca7324/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Frédéric Bazille, The Western Ramparts at Aigues-Mortes (1867), National Gallery of Art, Washington" },
 
@@ -22,7 +22,7 @@
     "colors": {
         "bg": "bg",               // pills and cards
         "bgRaised": "bgDark",     // rows, tabs, fields on a card
-        "bgHigh": "bgHighlight",  // hover on raised things, chips, separators
+        "bgHigh": "bgHighlight",  // raised things under the pointer, chips, separators
         "border": "fgGutter",     // card borders, selected chips
         "bgSelect": "selection",  // text selection
 
@@ -39,9 +39,9 @@
         "blue": "blue",
         "purple": "magenta",
 
-        "buttonText": "fg",       // workspace names, a hovered icon
+        "buttonText": "fg",       // workspace names, an icon under the pointer
         "buttonHover": "magenta",
-        "focused": "bgHighlight", // the focused workspace, a shown special workspace
+        "focused": "bgHighlight", // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

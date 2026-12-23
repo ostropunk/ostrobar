@@ -1,12 +1,15 @@
-// A button that shows your music client on a special workspace of its own. Change a setting in config.json, not here:
+// A button that shows your music client, on a special workspace of its own.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
 // { "musicClient": { "workspace": "music" } }.
 {
     "api": 1,
     "dependencies": ["rmpc", "kitty", "hyprland"],
     "settings": {
-        // the special workspace it lives on (special:music); hide it in the workspaces pill too
+        // The name of the special workspace, which is special:music in Hyprland. If you change it, also change "hidden" for the
+        // workspaces pill, so that the workspace isn't shown twice.
         "workspace": "music",
-        // how it's started when that workspace is empty: straight onto it, no window rule needed
+        // The command that starts the client when the workspace is empty. It opens there by itself, without a window rule.
         "command": "kitty --title rmpc rmpc"
     }
 }

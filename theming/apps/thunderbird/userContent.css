@@ -1,4 +1,4 @@
-/* Thunderbird's own pages (settings, add-ons, about:…) in the bar's theme: the same ostrobar.css as
-   userChrome.css (its rules are only for chrome: and about: pages). Mails are left alone. */
+/* Thunderbird's own pages, such as settings, add-ons and about:…, in the bar's theme. It uses the same ostrobar.css as
+   userChrome.css. Its rules only apply to chrome: and about: pages, so mails aren't changed. */
 
 @import url("ostrobar.css");

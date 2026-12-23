@@ -1,26 +1,29 @@
-// The notifications: the bell with its list, and popups for new ones.
-// Its settings with their defaults. Change a setting in config.json, not here: { "notification": { "popupSeconds": 10 } }.
+// Notifications: a bell with a list of them, and popups for new ones.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
+// { "notification": { "popupSeconds": 10 } }.
 {
     "api": 1,
     "dependencies": ["wl-clipboard"],
-    // its name on the session's bus, which one program can have: the set-up looks for another that has it
+    // The name that the pill takes on the session bus. Only one program can have it, so the set-up looks for others that do.
     "takes": ["org.freedesktop.Notifications"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "Notifications pop up in the corner of the screen (or each stream in its place); do not disturb keeps them quiet. The list of past ones needs the bell.",
-    // what it gives other pills, turned on in config.json "extras": { "notification.dnd": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "notification.dnd": true } }
     "extras": {
         "notification.dnd": "The automations can turn do not disturb on and off."
     },
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_notifications_kept_in_the_bell",
-    // on a notification in the list: closes it; opens the first link in it
+    // Shortcuts for a notification in the list: the first removes it, and the second opens the first link in it.
     "keys": { "notification.dismiss": ["Delete"], "notification.link": ["o"] },
     "settings": {
-        // how long a popup stays; while the pointer is on it, it stays. At most 4 show, the next waits
+        // How many seconds a popup is shown. It stays longer while the pointer is on it. At most 4 are shown at a time, and the
+        // others wait.
         "popupSeconds": 6,
-        // a screen reader says each new popup (the bell's list is read either way)
+        // Lets a screen reader say each new popup. The list can be read with a screen reader even if this is false.
         "announce": true,
-        // groups of popups, each in its own place (README.md, Streams)
+        // Groups of popups, each with its own place on the screen. "Streams" in README.md explains them.
         "streams": [{ "name": "rest" }]
     }
 }

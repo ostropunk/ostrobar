@@ -1,5 +1,5 @@
-// High contrast (dark): white text on black, every text colour at least 7:1 (WCAG AAA) on every
-// surface it's drawn on. Made for ostrobar.
+// High contrast (dark): white text on black. Every text colour has a contrast of at least 7:1 (WCAG AAA) on every background that it
+// is used on. The theme was made for ostrobar.
 {
     "name": "High contrast", "variant": "Dark", "order": 1,
     "inherits": "base",
@@ -17,7 +17,7 @@
         "text": "white", "textSoft": "soft", "textDim": "dim", "textFaint": "faint",
         "red": "red", "orange": "orange", "yellow": "yellow", "green": "green",
         "aqua": "aqua", "blue": "blue", "purple": "purple",
-        "accent": "yellow",         // focus and what's selected: yellow on black, the classic
+        "accent": "yellow",         // focus and what is selected
         "highlight": "aqua",
         "buttonText": "white", "buttonHover": "yellow",
         "focused": "line", "urgent": "urgentBg", "muted": "mutedBg"

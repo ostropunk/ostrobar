@@ -1,10 +1,12 @@
-/* Firefox in the bar's theme (themeApps "firefox"): the bar
-   writes ostrobar.css next to this file in the profile, the theme's --ob-* colours and how Firefox
-   uses them (theming/mozilla.css + theming/firefox.css), read at start; with the autoconfig
-   (theming/apps/autoconfig, installed with sudo) again whenever it changes, so Firefox follows every
-   switch at once: in a layer here, so the autoconfig's newer copy (no layer) wins over this one,
-   read at start. No ostrobar.css (the theme off): Firefox's own look. the bar links this
-   file, userContent.css and user.js into the profile while themeApps has "firefox" on; user.js turns
-   on toolkit.legacyUserProfileCustomizations.stylesheets. */
+/* Firefox in the bar's theme. This is used while "firefox" is on in "themeApps" in the bar's config.
+
+   The bar links this file, userContent.css and user.js into the profile. user.js turns on
+   toolkit.legacyUserProfileCustomizations.stylesheets, without which this file isn't read. The bar also writes ostrobar.css
+   next to it, with the theme's colours (--ob-*) and how Firefox uses them. That is made from theming/mozilla.css and
+   theming/firefox.css. If there is no ostrobar.css, Firefox looks as it usually does.
+
+   Firefox reads it when it starts. With ostrobar's autoconfig, which theming/apps/autoconfig installs with sudo, it is also read
+   again each time it changes, so that Firefox follows the theme at once. Here the file is imported in a layer, so that the newer
+   copy from the autoconfig, which has no layer, counts for more. */
 
 @import url("ostrobar.css") layer(at-start);

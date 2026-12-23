@@ -1,12 +1,14 @@
-// The lock key: Num Lock or Caps Lock, as what it types on a keycap; bright while on. For both, two entries in a
-// box. A click switches it where install.sh lets the bar press the key; elsewhere it only shows the state.
-// Its settings with their defaults. Change a setting in config.json, not here: { "lockKey": { "key": "caps" } }.
+// Shows Num Lock or Caps Lock as a key, which is bright while the lock is on. To see both, add the pill twice.
+//
+// A click on it presses the key, if you have run install.sh in this folder. Otherwise the pill only shows whether the lock is on.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "lockKey": { "key": "caps" } }.
 {
     "api": 1,
-    // What lets the bar press the keys: offered by the set-up.
+    // The file that install.sh creates, so that the bar can press the keys. The set-up offers to run it.
     "system": { "makes": "/etc/udev/rules.d/70-ostrobar-keys.rules" },
     "settings": {
-        // "num" or "caps"
+        // The key to show: "num" or "caps".
         "key": "num"
     }
 }

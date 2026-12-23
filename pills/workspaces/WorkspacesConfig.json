@@ -1,16 +1,17 @@
-// The workspaces: a tab each, on every screen. A click goes there, the wheel steps through them; hovering one that
-// isn't on a screen shows its windows (a click goes to one), a right click keeps that card open.
-// Its settings with their defaults. Change a setting in config.json, not here: { "workspaces": { "hidden": […] } }.
+// The workspaces, with a tab for each on every screen. Click on one to go there, or use the wheel to step through them. Rest the
+// pointer on a workspace that isn't visible to see its windows, and click on a window to go to it. A right click keeps that card open.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "workspaces": { "hidden": […] } }.
 {
     "api": 1,
-    // on a side bar: its text too, not its icon alone (config.json { "workspaces": { "sideText": false } })
+    // On a bar at the side, the pill shows its text and not only its icon. To change that: { "workspaces": { "sideText": false } }
     "sideText": true,
     "settings": {
-        // workspaces left out, by name (these two have pills of their own: musicClient's workspace, signal)
+        // The names of workspaces that are left out. These two have pills of their own: musicClient and signal.
         "hidden": ["special:music", "special:signal"],
-        // hovering a workspace that isn't on a screen shows its windows (a click goes to one)
+        // Shows the windows of a workspace that isn't visible when the pointer rests on it.
         "preview": true,
-        // a right click keeps that card open with the first six windows as a still picture of themselves
+        // Shows still pictures of the first six windows when a right click keeps the card open.
         "thumbnails": true
     }
 }

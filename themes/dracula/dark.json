@@ -1,11 +1,11 @@
 // Dracula, https://draculatheme.com/contribute
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// (Dracula has no blue: blue is its purple, purple its pink)
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// Dracula has no blue, so its purple is used for blue, and its pink for purple.
 {
     "name": "Dracula", "variant": "Dark", "order": 1,
     "inherits": "base",
-    "desktop": { "nvim": "dracula" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 57611 (nga.gov collection search)
+    "desktop": { "nvim": "dracula" },     // the colour scheme for nvim
+    // The wallpaper is object 57611 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/bb495b04-4887-4089-973c-c8ee58f8aad4/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Fitz Henry Lane, Lumber Schooners at Evening on Penobscot Bay (1863), National Gallery of Art, Washington" },
 
@@ -23,7 +23,7 @@
     "colors": {
         "bg": "background",       // pills and cards
         "bgRaised": "raised",     // rows, tabs, fields on a card
-        "bgHigh": "currentLine",  // hover on raised things, chips, separators
+        "bgHigh": "currentLine",  // raised things under the pointer, chips, separators
         "border": "border",       // card borders, selected chips
         "bgSelect": "comment",    // text selection
 
@@ -40,9 +40,9 @@
         "blue": "purple",
         "purple": "pink",
 
-        "buttonText": "foreground", // workspace names, a hovered icon
+        "buttonText": "foreground", // workspace names, an icon under the pointer
         "buttonHover": "pink",
-        "focused": "comment",     // the focused workspace, a shown special workspace
+        "focused": "comment",     // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

@@ -1,11 +1,13 @@
-// The sound as bars, while something plays. Change a setting in config.json, not here: { "cava": { "bars": 16 } }.
+// Shows the sound as moving bars while something plays.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "cava": { "bars": 16 } }.
 {
     "api": 1,
     "dependencies": ["cava", "pipewire"],
     "settings": {
-        "bars": 12,         // 2–64
-        "framerate": 30,    // 10–60 frames a second
-        "direction": "up",  // the bars in the pill: "up", "down" or "center" (out from the middle)
-        "optional": true    // on a narrow screen it gives way first (and comes back with room for it all)
+        "bars": 12,         // how many bars there are (2–64)
+        "framerate": 30,    // how many times a second they move (10–60)
+        "direction": "up",  // which way the bars grow: "up", "down", or "center" for both ways from the middle
+        "optional": true    // hide this pill first if the bar has too little room
     }
 }

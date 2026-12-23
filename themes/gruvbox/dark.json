@@ -1,17 +1,17 @@
 // Gruvbox (dark, medium contrast), https://github.com/morhetz/gruvbox
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
 {
     "name": "Gruvbox", "variant": "Dark", "order": 1,
     "inherits": "base",
-    "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 230998 (nga.gov collection search)
+    "desktop": { "nvim": "gruvbox" },     // the colour scheme for nvim
+    // The wallpaper is object 230998 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/697ccdd7-55f1-4f90-8a84-b5594d1b8adf/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Elizabeth Gilbert Jerome, American Landscape (1872), National Gallery of Art, Washington" },
 
     "palette": {
         "bg0": "#282828", "bg1": "#3c3836", "bg2": "#504945", "bg3": "#665c54", "bg4": "#7c6f64",
         "fg": "#ebdbb2", "fg3": "#bdae93", "fg4": "#a89984", "gray": "#928374",
-        // the bright hues, and the darker ones for states
+        // The bright colours, and the darker ones that are used for states.
         "red": "#fb4934", "orange": "#fe8019", "yellow": "#fabd2f", "green": "#b8bb26",
         "aqua": "#8ec07c", "blue": "#83a598", "purple": "#d3869b",
         "darkYellow": "#d79921", "darkBlue": "#458588", "darkPurple": "#b16286"
@@ -20,7 +20,7 @@
     "colors": {
         "bg": "bg0",            // pills and cards
         "bgRaised": "bg1",      // rows, tabs, fields on a card
-        "bgHigh": "bg2",        // hover on raised things, chips, separators
+        "bgHigh": "bg2",        // raised things under the pointer, chips, separators
         "border": "bg3",        // card borders, selected chips
         "bgSelect": "bg4",      // text selection
 
@@ -32,9 +32,9 @@
         "red": "red", "orange": "orange", "yellow": "yellow", "green": "green",
         "aqua": "aqua", "blue": "blue", "purple": "purple",
 
-        "buttonText": "fg",     // workspace names, a hovered icon
+        "buttonText": "fg",     // workspace names, an icon under the pointer
         "buttonHover": "darkYellow",
-        "focused": "bg3",       // the focused workspace, a shown special workspace
+        "focused": "bg3",       // the focused workspace, a visible special workspace
         "urgent": "darkPurple",
         "muted": "darkBlue"     // do not disturb, muted sound
     }

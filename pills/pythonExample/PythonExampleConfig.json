@@ -1,11 +1,12 @@
-// pythonExample: a pill written in Python (pill.py), as a template. Its settings, with their
-// defaults; change them in config.json: { "pythonExample": { "mounts": ["/", "/home"] } }.
-// pill.py gets them as pill.settings.
+// An example of a pill in Python, to copy and change. The program is pill.py, which gets these settings in pill.settings.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
+// { "pythonExample": { "mounts": ["/", "/home"] } }.
 {
     "dependencies": [],
     "settings": {
-        "mounts": ["/"],        // the disks to show, by a folder on each
-        "warnAt": 0.85,         // this full (0–1): the icon in the warning colour
-        "every": 60             // seconds between checks
+        "mounts": ["/"],        // a folder on each disk to show
+        "warnAt": 0.85,         // how full a disk can be before the icon gets the warning colour (0–1)
+        "every": 60             // how many seconds there are between the checks
     }
 }

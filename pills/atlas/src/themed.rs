@@ -1,6 +1,6 @@
 //! Draws the map in the theme's colours. This file says what is drawn from a vector tile, in which colour,
 //! and how wide. The data comes from OpenStreetMap, sorted as OpenMapTiles does it:
-//! https://openmaptiles.org/schema. The names are drawn on top of this, by `names`.
+//! <https://openmaptiles.org/schema>. The names are drawn on top of this, by `names`.
 
 use crate::{
     chart::Ink,

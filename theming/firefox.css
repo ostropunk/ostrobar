@@ -1,10 +1,10 @@
-/* Firefox's colours from the theme's roles (the --ob-* above), from theming/firefox.css:
-   its window (the tab strip, toolbars, address bar, menus, panels, the sidebar) and its own pages
-   (new tab, settings, about:…). Web pages keep their own colours and can't read these. */
+/* How Firefox uses the theme's colours, which are the --ob-* variables above. It covers Firefox's window and its own pages,
+   such as new tab, settings and about:…. Web pages keep their own colours and can't read these. The file is
+   theming/firefox.css. */
 
-/* the browser window only (#main-window): its own pages draw their buttons differently */
+/* Only the browser window, which is #main-window. Firefox's own pages draw their buttons in another way. */
 #main-window {
-    /* the tab strip and title bar */
+    /* The tabs and the title bar. */
     --toolbox-bgcolor: var(--ob-bg-dim) !important;
     --toolbox-bgcolor-inactive: var(--ob-bg-dim) !important;
     --toolbox-textcolor: var(--ob-text) !important;
@@ -20,7 +20,7 @@
     --tabs-navbar-separator-color: var(--ob-border) !important;
     --tab-attention-icon-color: var(--ob-accent) !important;
 
-    /* the toolbar under it, the address bar */
+    /* The toolbar below them, and the address bar. */
     --toolbar-bgcolor: var(--ob-bg) !important;
     --toolbar-color: var(--ob-text) !important;
     --toolbar-field-background-color: var(--ob-raised) !important;
@@ -39,7 +39,7 @@
     --chrome-content-separator-color: var(--ob-border) !important;
     --tabpanel-background-color: var(--ob-bg) !important;
 
-    /* the address bar's drop-down */
+    /* The list below the address bar. */
     --urlbarView-highlight-background: var(--ob-high) !important;
     --urlbarView-highlight-color: var(--ob-text) !important;
     --urlbarView-hover-background: var(--ob-raised) !important;
@@ -47,7 +47,7 @@
     --urlbarView-action-color: var(--ob-accent) !important;
     --urlbarView-url-color: var(--ob-accent) !important;
 
-    /* menus, panels, the sidebar */
+    /* Menus, panels and the sidebar. */
     --arrowpanel-background: var(--ob-bg) !important;
     --arrowpanel-color: var(--ob-text) !important;
     --arrowpanel-border-color: var(--ob-border) !important;
@@ -58,7 +58,7 @@
     --sidebar-text-color: var(--ob-text) !important;
     --sidebar-border-color: var(--ob-border) !important;
 
-    /* buttons, focus, links */
+    /* Buttons, focus and links. */
     --button-background-color: var(--ob-high) !important;
     --button-background-color-hover: var(--ob-border) !important;
     --button-background-color-active: var(--ob-select) !important;
@@ -71,7 +71,7 @@
     --link-color: var(--ob-accent) !important;
 }
 
-/* the window behind the tabs: Firefox paints it from the system (GTK) unless it has these */
+/* The window behind the tabs. Without these, Firefox uses the colours of the system (GTK). */
 #navigator-toolbox {
     background-color: var(--ob-bg-dim) !important;
     color: var(--ob-text) !important;
@@ -84,7 +84,7 @@
     background-color: transparent !important;
 }
 
-/* menus (right click, the menu bar's) and popups */
+/* Popups and menus, both the ones from a right click and the ones in the menu bar. */
 menupopup, panel {
     --panel-background: var(--ob-bg) !important;
     --panel-color: var(--ob-text) !important;
@@ -100,7 +100,7 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     color: var(--ob-text) !important;
 }
 
-/* the selected tab */
+/* The selected tab. */
 .tabbrowser-tab[selected] .tab-background,
 .tabbrowser-tab[visuallyselected] .tab-background {
     background-color: var(--ob-bg) !important;
@@ -112,7 +112,7 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     color: var(--ob-text);
 }
 
-/* its own pages: new tab, settings, about:… */
+/* Its own pages: new tab, settings and about:… */
 :root {
     --in-content-page-background: var(--ob-bg) !important;
     --in-content-page-color: var(--ob-text) !important;

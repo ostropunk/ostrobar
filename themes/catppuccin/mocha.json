@@ -1,10 +1,10 @@
 // Catppuccin (Mocha), https://catppuccin.com/palette
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
 {
     "name": "Catppuccin", "variant": "Mocha", "order": 4,
     "inherits": "base",
-    "desktop": { "nvim": "catppuccin-mocha" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 46163 (nga.gov collection search)
+    "desktop": { "nvim": "catppuccin-mocha" },     // the colour scheme for nvim
+    // The wallpaper is object 46163 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/2841a535-cef8-4261-99f4-8a93878a54fd/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Bernardo Bellotto and Workshop, View of Munich (c. 1761), National Gallery of Art, Washington" },
 
@@ -21,7 +21,7 @@
     "colors": {
         "bg": "base",             // pills and cards
         "bgRaised": "surface0",   // rows, tabs, fields on a card
-        "bgHigh": "surface1",     // hover on raised things, chips, separators
+        "bgHigh": "surface1",     // raised things under the pointer, chips, separators
         "border": "surface2",     // card borders, selected chips
         "bgSelect": "overlay0",   // text selection
 
@@ -38,9 +38,9 @@
         "blue": "blue",
         "purple": "mauve",
 
-        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonText": "text",     // workspace names, an icon under the pointer
         "buttonHover": "mauve",
-        "focused": "focusedBg",   // the focused workspace, a shown special workspace
+        "focused": "focusedBg",   // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

@@ -1,16 +1,18 @@
-// The playing track, from any player. Change a setting in config.json, not here: { "music": { "step": 10 } }.
+// The track that is playing, in any player.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "music": { "step": 10 } }.
 {
     "api": 1,
-    // MPD's queue and playlists: mpd, with mpd-mpris for its track
+    // mpd is for the queue and the playlists, and mpd-mpris lets the pill see which track MPD plays.
     "dependencies": ["mpd", "mpd-mpris"],
-    // in the open player, until the keyboard is moved about in it
+    // Shortcuts in the open card. They work until you start to move around in the card with the keyboard.
     "keys": {
         "music.playPause": ["Space"],
         "music.next": ["Right"],
         "music.previous": ["Left"]
     },
-    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
-    // while it's held. docs/reference/keys.md
+    // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
+    // screen, and "repeating" ones run again while the key is held down. See docs/reference/keys.md.
     "hyprland": {
         "music.toggle": { "keys": [], "call": "music toggle" },
         "music.playPause": { "keys": ["XF86AudioPlay", "XF86AudioPause"], "call": "music playPause", "locked": true },
@@ -18,7 +20,7 @@
         "music.previous": { "keys": ["XF86AudioPrev"], "call": "music previous", "locked": true }
     },
     "settings": {
-        // how far ← and → go on the track's line, in seconds (1–60)
+        // How many seconds ← and → move in the track (1–60).
         "step": 5
     }
 }

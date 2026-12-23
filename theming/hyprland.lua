@@ -1,7 +1,9 @@
--- Hyprland in the bar's theme ({{theme}}), written by ostrobar from
--- theming/hyprland.lua: edit that, not this. hyprland.lua runs it after its own colours, and the
--- bar runs it (hyprctl eval) when the theme changes.
--- Focused window: accent → highlight; others: border.
+-- Hyprland's colours, from the bar's theme {{theme}}.
+--
+-- ostrobar writes this file from theming/hyprland.lua each time the theme changes. Edit that file, and not this one.
+-- hyprland.lua runs it after its own colours, and the bar runs it with `hyprctl eval` when the theme changes.
+--
+-- The border of the focused window goes from the accent colour to the highlight colour. Other windows have the border colour.
 hl.config({
     general = {
         col = {

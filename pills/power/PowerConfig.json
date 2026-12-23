@@ -1,10 +1,11 @@
-// Power: lock, suspend, hibernate, reboot, shut down.
-// Its settings with their defaults. Change a setting in config.json, not here: { "power": { "lock": "swaylock" } }.
+// Locks the screen, and suspends, hibernates, restarts or shuts down the computer.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "power": { "lock": "swaylock" } }.
 {
     "api": 1,
     "dependencies": ["hyprlock"],
     "settings": {
-        // the command that locks the screen
+        // The command that locks the screen.
         "lock": "pidof hyprlock || hyprlock"
     }
 }

@@ -1,27 +1,28 @@
-// The clock: the time, a running timer and the next alarm; click: the timer and the alarms.
-// Its settings with their defaults. Change a setting in config.json, not here. Its own clock:
-// { "clock": { "dateTime": { "clock": "12h" } } }.
+// The time, a running timer and the next alarm. Click on it to set the timer and the alarms.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here. The pill can also have a time
+// format of its own: { "clock": { "dateTime": { "clock": "12h" } } }.
 {
     "api": 1,
     "dependencies": ["pipewire", "sound-theme-freedesktop"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "Alarms: an event sent to Alarm, or ostrobar clock alarm add 07:30; they ring with a notification.",
-    // on a side bar: its text too, not its icon alone (config.json { "clock": { "sideText": false } })
+    // On a bar at the side, the pill shows its text and not only its icon. To change that: { "clock": { "sideText": false } }
     "sideText": true,
-    // what it gives other pills, turned on in config.json "extras": { "clock.alarm": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "clock.alarm": true } }
     "extras": {
         "clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."
     },
     "settings": {
-        // true: a ringing alarm is also sent to whatever on the bar takes a notification (a ping on your phone);
-        // false: it rings on the computer only
+        // Also sends a ringing alarm to other pills that can show a notification, such as the phone. With false, the alarm only
+        // rings on the computer.
         "ringElsewhere": true,
-        // how long it rings when nobody answers, in seconds (1–600)
+        // How many seconds an alarm rings if nobody answers it (1–600).
         "ringFor": 60,
-        // an alarm's snooze, in minutes (1–60)
+        // How many minutes an alarm is snoozed (1–60).
         "snooze": 5,
-        // an alarm that's this many minutes late or more (the computer slept) doesn't ring: a notification
-        // says it was missed (1–1440)
+        // If the computer was asleep and an alarm is at least this many minutes late (1–1440), it doesn't ring. You get a
+        // notification that it was missed.
         "ringLate": 10
     }
 }

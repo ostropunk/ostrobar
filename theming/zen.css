@@ -1,10 +1,9 @@
-/* Zen's colours from the theme's roles (the --ob-* above), from theming/zen.css: its window
-   (Zen's own palette, the Firefox underneath, the frame around the pages, compact mode) and its own
-   pages (new tab, settings, about:…). Web pages keep their own colours and can't read these. */
+/* How Zen uses the theme's colours, which are the --ob-* variables above. It covers Zen's window and its own pages, such
+   as new tab, settings and about:…. Web pages keep their own colours and can't read these. The file is theming/zen.css. */
 
-/* the browser window only (#main-window): its own pages draw their buttons from the same variables */
+/* Only the browser window, which is #main-window. Zen's own pages use the same variables for their buttons. */
 #main-window {
-    /* Zen's own palette */
+    /* Zen's own variables. */
     --zen-primary-color: var(--ob-accent) !important;
     --zen-colors-primary: var(--ob-raised) !important;
     --zen-colors-secondary: var(--ob-high) !important;
@@ -20,14 +19,14 @@
     --zen-accent-button-background: var(--ob-accent) !important;
     --zen-accent-button-color: var(--ob-on-accent) !important;
     --zen-sidebar-themed-icon-fill: var(--ob-text) !important;
-    /* the frame around the pages: a darker background (--ob-bg-dim) instead of the workspace gradient */
+    /* The frame around the pages gets a darker background, instead of the gradient of the workspace. */
     --zen-main-browser-background: var(--ob-bg-dim) !important;
     --zen-main-browser-background-toolbar: var(--ob-bg-dim) !important;
     --zen-themed-toolbar-bg: var(--ob-bg-dim) !important;
     --zen-themed-toolbar-bg-transparent: var(--ob-bg-dim) !important;
     --zen-grain-alpha: 0 !important;
 
-    /* Firefox underneath */
+    /* The variables of Firefox, which Zen is built on. */
     --toolbox-textcolor: var(--ob-text) !important;
     --toolbar-color: var(--ob-text) !important;
     --toolbar-bgcolor: var(--ob-bg-dim) !important;
@@ -65,7 +64,7 @@
     --toolbarbutton-active-background: var(--ob-border) !important;
 }
 
-/* menus and popups */
+/* Menus and popups. */
 menupopup, panel {
     --panel-background: var(--ob-bg) !important;
     --panel-color: var(--ob-text) !important;
@@ -81,7 +80,7 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     color: var(--ob-text) !important;
 }
 
-/* the selected tab and the address bar */
+/* The selected tab and the address bar. */
 .tabbrowser-tab[selected] .tab-background,
 .tabbrowser-tab[visuallyselected] .tab-background {
     background-color: var(--ob-high) !important;
@@ -94,7 +93,8 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     background-color: var(--ob-raised) !important;
     border: 1px solid var(--ob-border) !important;
 }
-/* the floating search bar (new tab / Ctrl+L) sets its own colour, not --zen-urlbar-background */
+/* The search bar that floats over the page (new tab or Ctrl+L) has a colour of its own, and doesn't use
+   --zen-urlbar-background. */
 #urlbar[breakout-extend] .urlbar-background {
     --zen-urlbar-background-base: var(--ob-bg) !important;
     --zen-urlbar-background-transparent: var(--ob-bg) !important;
@@ -102,8 +102,8 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     border: 1px solid var(--ob-border) !important;
 }
 
-/* the window background: Zen writes each space's colour gradient straight onto these elements
-   (inline), which beats :root — so override the variables right on them */
+/* The background of the window. Zen writes the gradient of each space in the style of these elements, which counts for more
+   than :root. The variables must therefore be set on the elements themselves. */
 #zen-browser-background,
 #zen-toolbar-background,
 .zen-toolbar-background {
@@ -115,8 +115,8 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     --zen-grainy-background-opacity-old: 0 !important;
 }
 
-/* the page area: an empty tab shows the bar's bg0 instead of Zen's 10 % white wash, and a page
-   that's still loading sits on --ob-bg instead of #202020 */
+/* The area of the page. An empty tab gets the bar's background instead of Zen's 10 % white, and a page that is loading gets
+   --ob-bg instead of #202020. */
 #tabbrowser-tabpanels .browserSidebarContainer {
     --zen-transparent-browser-background: var(--ob-bg) !important;
 }
@@ -124,8 +124,8 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     background: var(--ob-bg) !important;
 }
 
-/* compact mode: the floating sidebar / toolbar sit on an "acrylic" layer (near-black at 80 %
-   with a blur) — give it the theme's background instead */
+/* In compact mode, the floating sidebar and toolbar have a blurred background that is almost black. They get the theme's
+   background instead. */
 .zen-toolbar-background,
 :is(#navigator-toolbox, .zen-library-space) .zen-toolbar-background:not(:-moz-window-inactive) {
     background: var(--ob-bg-dim) !important;
@@ -142,7 +142,7 @@ menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
     color: var(--ob-text);
 }
 
-/* its own pages: new tab, settings, about:… */
+/* Its own pages: new tab, settings and about:… */
 :root {
     --in-content-page-background: var(--ob-bg) !important;
     --in-content-page-color: var(--ob-text) !important;

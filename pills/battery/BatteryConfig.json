@@ -1,12 +1,13 @@
-// Battery: the laptop's, shown only on a computer that has one.
-// Its settings with their defaults. Change a setting in config.json, not here: { "battery": { "warnAt": 15 } }.
+// The laptop's battery. The pill is only shown on a computer that has one.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "battery": { "warnAt": 15 } }.
 {
     "api": 1,
     "dependencies": ["upower"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "A notification when the battery runs low.",
     "settings": {
-        // a notification, and red, at this level (%) or lower, on battery; 0: none
+        // When the battery is down to this many percent, you get a notification and the pill turns red. 0 turns it off.
         "warnAt": 10
     }
 }

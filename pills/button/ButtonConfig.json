@@ -1,24 +1,26 @@
-// A button that runs your command, or a switch that turns something on and off. Easiest under ⚙ → Pills → Buttons.
-// In config.json each has its own place in a row: { "button": { "id": "files", "icon": "📁", "on": "nautilus" } }.
+// A button that runs your own command, or a switch that turns something on and off. The easiest way to make one is under
+// ⚙ → Pills → Buttons.
+//
+// In config.json, each button has its own place in a row: { "button": { "id": "files", "icon": "📁", "on": "nautilus" } }.
 {
     "api": 1,
     "dependencies": ["libnotify"],
-    // there can be many: ⚙ has them on one page, told apart by this setting
+    // You can have many buttons. This is the setting that tells them apart, and ⚙ shows them all on one page.
     "several": "id",
     "settings": {
-        // a short word of its own
+        // A short name that no other button has.
         "id": "",
-        // what it's called; without it, its id
+        // What the button is called. Without a name, the id is used.
         "name": "",
-        // the name of one of the theme's icons, or a character such as an emoji
+        // The name of one of the theme's icons, or a character such as an emoji.
         "icon": "power",
-        // the command for a click; for a switch, what turns it on
+        // The command that a click runs. For a switch, this is the command that turns it on.
         "on": "",
-        // the command that turns it off: with this it's a switch
+        // The command that turns it off. With this, the button is a switch.
         "off": "",
-        // a command that succeeds while it's on: with this the switch shows how it really is
+        // A command that succeeds when the thing is on. With this, the switch always shows how it really is.
         "check": "",
-        // seconds between those checks (1–3600)
+        // The number of seconds between those checks (1–3600).
         "checkEvery": 10
     }
 }

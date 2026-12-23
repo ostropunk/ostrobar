@@ -73,7 +73,7 @@ echo "== every edge, and two screens"
 for edge in bottom left right; do
     case $edge in bottom) b="\"bottom\": { $bar }"; p="40 783";; left) b="\"side\": { \"left\": { \"top\": [$three], \"bottom\": [\"simple\"] } }"; p="17 30";; right) b="\"side\": { \"right\": { \"top\": [$three], \"bottom\": [\"simple\"] } }"; p="1263 30";; esac
     [ $edge = bottom ] && p="$LIST 783"
-    config <<<"{ \"bar\": { $b } }"; sleep 1.8; point 600 400; new; click $p; sleep 0.6; shot Virtual-1 "$edge"; # (on a side bar the tab folds out first: its card opens from there, or with a click)
+    config <<<"{ \"bar\": { $b } }"; sleep 1.8; point 600 400; new; click $p; sleep 0.6; shot Virtual-1 "$edge"; # On a side bar, the tab folds out first, and the card opens from there or with a click.
     heard "$edge" "$([ $edge = bottom ] && echo '1 opened, peek;')1 opened, full"; key $ESC; point 600 400; sleep 0.6; new
 done
 screen BIG 2560x1440@60 1280x0 1.6; with; V=$(hyprctl monitors -j | python3 -c "import json, sys; print(next(m['x'] for m in json.load(sys.stdin) if m['name'] == 'Virtual-1'))")

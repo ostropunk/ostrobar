@@ -1,16 +1,19 @@
-// A button that shows Signal on a special workspace of its own. Change a setting in config.json, not here:
+// A button that shows Signal, on a special workspace of its own.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
 // { "signal": { "workspace": "signal" } }.
 {
     "api": 1,
     "dependencies": ["signal-desktop", "hyprland"],
-    // what it gives other pills, turned on in config.json "extras": { "signal.notices": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "signal.notices": true } }
     "extras": {
         "signal.notices": "Signal's messages are left out of the notification list while the Signal pill is on the bar; their popups still show."
     },
     "settings": {
-        // the special workspace it lives on (special:signal); hide it in the workspaces pill too
+        // The name of the special workspace, which is special:signal in Hyprland. If you change it, also change "hidden" for the
+        // workspaces pill, so that the workspace isn't shown twice.
         "workspace": "signal",
-        // how it's started while it has no window
+        // The command that starts Signal when it has no window.
         "command": "signal-desktop"
     }
 }

@@ -7,7 +7,7 @@ use crate::{
 };
 
 const OURS: &str = "[flavor]\ndark = \"ostrobar\"\nlight = \"ostrobar\"\n";
-/// The file where the user's own "[flavor]" section is saved until it is restored.
+/// The file where the user's own `[flavor]` section is saved until it is restored.
 const KEPT: &str = "yazi-flavor.toml";
 
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {

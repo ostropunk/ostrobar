@@ -1,8 +1,8 @@
-// The bar's settings, in a card: ⚙. Everything it changes goes into your config.json; it has no settings itself.
+// The bar's settings (⚙). What you change there is saved in your config.json. The pill has no settings of its own.
 {
     "api": 1,
     "settings": {},
-    // what it takes from other pills, turned on in config.json "extras": { "settings.wallpaper": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "settings.wallpaper": true } }
     "extras": {
         "settings.wallpaper": "A picture from another pill can become the wallpaper of the theme you wear (Send to → Wallpaper)."
     }

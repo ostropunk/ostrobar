@@ -1,28 +1,31 @@
-// The launcher: apps, maths, websites, web search, emoji and symbols, the clipboard history.
-// Its settings with their defaults. Change a setting in config.json, not here: { "launcher": { "browser": "zen-browser" } }.
+// Finds and opens apps, does maths, opens websites, searches the web, and finds emoji, symbols and what you have copied.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
+// { "launcher": { "browser": "zen-browser" } }.
 {
     "api": 1,
     "dependencies": ["libqalculate", "rofimoji", "noto-fonts-emoji", "cliphist", "wl-clipboard", "xdg-utils"],
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "which_apps_you_start_how_often",
-    // while its field has the keyboard, before the bar's own keys
+    // Shortcuts that work while you type in the launcher's field. They come before the bar's own keys.
     "keys": {
         "launcher.nextTab": ["Tab"],
         "launcher.previousTab": ["Shift+Tab"],
-        // the one that's on, out of the clipboard history
+        // Removes the selected entry from the clipboard history.
         "launcher.removeClip": ["Shift+Delete"]
     },
-    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
-    // while it's held; menu: it opens the apps, for the key Hyprland's example has for that. docs/reference/keys.md
+    // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
+    // screen, and "repeating" ones run again while the key is held down. "menu" means that the command opens the apps, so the set-up
+    // uses it for the menu key in Hyprland's example config. See docs/reference/keys.md.
     "hyprland": {
         "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "menu": true }
     },
     "settings": {
-        // the browser websites open in, as a command ("firefox", "zen-browser"); "" = your default
-        // browser (xdg-open; xdg-settings set default-web-browser firefox.desktop changes it)
+        // The command for the browser that opens websites, such as "firefox" or "zen-browser". With "", it is your default browser,
+        // which you change with: xdg-settings set default-web-browser firefox.desktop
         "browser": "",
-        // where a web search goes: an address, %s = the words; "" = the browser's own search engine
-        // (Firefox-based browsers: Firefox, Zen, LibreWolf …; needs "browser" set)
+        // The address for web searches, where %s is replaced by what you typed. With "", the browser's own search engine is used. That
+        // only works with browsers based on Firefox, such as Firefox, Zen and LibreWolf, and "browser" must be set.
         "search": "https://duckduckgo.com/?q=%s"
     }
 }

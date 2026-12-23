@@ -1,10 +1,10 @@
 // Catppuccin (Frappé), https://catppuccin.com/palette
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
 {
     "name": "Catppuccin", "variant": "Frappé", "order": 2,
     "inherits": "base",
-    "desktop": { "nvim": "catppuccin-frappe" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 121618 (nga.gov collection search)
+    "desktop": { "nvim": "catppuccin-frappe" },     // the colour scheme for nvim
+    // The wallpaper is object 121618 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/d721c70d-c45f-491c-a409-43cf241c4a0b/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Sanford Robinson Gifford, The Artist Sketching at Mount Desert, Maine (1864-1865), National Gallery of Art, Washington" },
 
@@ -20,7 +20,7 @@
     "colors": {
         "bg": "base",             // pills and cards
         "bgRaised": "surface0",   // rows, tabs, fields on a card
-        "bgHigh": "surface1",     // hover on raised things, chips, separators
+        "bgHigh": "surface1",     // raised things under the pointer, chips, separators
         "border": "surface2",     // card borders, selected chips
         "bgSelect": "overlay0",   // text selection
 
@@ -37,9 +37,9 @@
         "blue": "blue",
         "purple": "mauve",
 
-        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonText": "text",     // workspace names, an icon under the pointer
         "buttonHover": "mauve",
-        "focused": "surface2",    // the focused workspace, a shown special workspace
+        "focused": "surface2",    // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

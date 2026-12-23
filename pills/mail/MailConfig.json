@@ -1,27 +1,28 @@
-// The number of unread mails; hover: the newest of them, click: a mail client.
-// Its settings with their defaults. Change a setting in config.json, not here: { "mail": { "client": "thunderbird" } }.
+// The number of unread mails. Rest the pointer on it to see the newest ones, or click to open the mail client.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "mail": { "client": "thunderbird" } }.
 {
     "api": 1,
     "dependencies": ["aerc", "curl", "libsecret", "xdg-utils", "xdg-desktop-portal"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting).",
-    // what it gives other pills, turned on in config.json "extras": { "mail.notices": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "mail.notices": true } }
     "extras": {
         "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
         "mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
     },
-    // its card's keys: your own in ~/.config/ostrobar/keys.json "mail", each over the one here
+    // The shortcuts in the card. To change them, write your own under "mail" in ~/.config/ostrobar/keys.json.
     "keys": {
         "mail.reply": ["r"], "mail.replyAll": ["Shift+r"], "mail.forward": ["f"], "mail.compose": ["c", "n"],
         "mail.archive": ["a", "e"], "mail.delete": ["Delete", "#"], "mail.read": ["u"], "mail.unreadOnly": ["Shift+u"],
         "mail.star": ["s"], "mail.next": ["j"], "mail.previous": ["k"], "mail.link": ["o"],
         "mail.search": ["/", "Ctrl+f"], "mail.refresh": ["F5"], "mail.fullscreen": ["F11", "z"]
     },
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_addresses_learned_from_your_mail",
     "settings": {
-        // the mail client used while the envelope isn't on a bar (a background service): "aerc" (in a
-        // terminal), "thunderbird", or a command that takes a mailto: link as its last argument
+        // The mail client to open when the envelope isn't on a bar and the pill only runs in the background. It is "aerc" (which opens in
+        // a terminal), "thunderbird", or a command that takes a mailto: link as its last argument.
         "client": "aerc"
     }
 }

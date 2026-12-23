@@ -1,4 +1,4 @@
-// The submap: the compositor's mode (Hyprland's submap) by its name, while it's in one. It has no settings.
+// Shows the name of Hyprland's current submap, while there is one. The pill has no settings.
 {
     "api": 1
 }

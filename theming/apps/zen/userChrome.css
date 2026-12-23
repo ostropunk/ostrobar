@@ -1,10 +1,12 @@
-/* Zen in the bar's theme (themeApps "zen"): the bar writes
-   ostrobar.css next to this file in the profile, the theme's --ob-* colours and how Zen uses them
-   (theming/mozilla.css + theming/zen.css), read at start; with the autoconfig (theming/apps/autoconfig,
-   installed with sudo) again whenever it changes, so Zen follows every switch at once: in a layer
-   here, so the autoconfig's newer copy (no layer) wins over this one, read at start. No ostrobar.css
-   (the theme off): Zen's own look. the bar links this file, userContent.css and user.js into
-   the profile while themeApps has "zen" on; user.js turns on
-   toolkit.legacyUserProfileCustomizations.stylesheets. */
+/* Zen in the bar's theme. This is used while "zen" is on in "themeApps" in the bar's config.
+
+   The bar links this file, userContent.css and user.js into the profile. user.js turns on
+   toolkit.legacyUserProfileCustomizations.stylesheets, without which this file isn't read. The bar also writes ostrobar.css
+   next to it, with the theme's colours (--ob-*) and how Zen uses them. That is made from theming/mozilla.css and
+   theming/zen.css. If there is no ostrobar.css, Zen looks as it usually does.
+
+   Zen reads it when it starts. With ostrobar's autoconfig, which theming/apps/autoconfig installs with sudo, it is also read
+   again each time it changes, so that Zen follows the theme at once. Here the file is imported in a layer, so that the newer
+   copy from the autoconfig, which has no layer, counts for more. */
 
 @import url("ostrobar.css") layer(at-start);

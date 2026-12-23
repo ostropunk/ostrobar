@@ -124,8 +124,8 @@ fn told(signal: &str, what: &Variant, names: &HashMap<String, String>) -> Option
     message(json(what).get(0)?, names)
 }
 
-/// Reads a message as KDE Connect writes it: [event, text, [[address], …], date, type, read, thread, id, sub
-/// id, [attachment, …]].
+/// Reads a message as KDE Connect writes it: `[event, text, [[address], …], date, type, read, thread, id, sub id,
+/// [attachment, …]]`.
 fn message(one: &Json, names: &HashMap<String, String>) -> Option<Message> {
     let number = |at: usize| one.get(at)?.as_i64();
     let addresses = one.get(2)?.as_array()?.iter().filter_map(|one| one.get(0)?.as_str().map(str::to_owned));

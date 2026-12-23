@@ -1,8 +1,8 @@
-/* Thunderbird in the bar's theme (themeApps "thunderbird"): the bar
-   writes ostrobar.css next to this file in the profile, the theme's --ob-* colours and how
-   Thunderbird uses them (theming/mozilla.css + theming/thunderbird.css). No ostrobar.css (the theme
-   off): Thunderbird's own look. the bar links this file, userContent.css and user.js
-   into the profile while themeApps has "thunderbird" on; user.js turns on
-   toolkit.legacyUserProfileCustomizations.stylesheets. */
+/* Thunderbird in the bar's theme. This is used while "thunderbird" is on in "themeApps" in the bar's config.
+
+   The bar links this file, userContent.css and user.js into the profile. user.js turns on
+   toolkit.legacyUserProfileCustomizations.stylesheets, without which this file isn't read. The bar also writes ostrobar.css
+   next to it, with the theme's colours (--ob-*) and how Thunderbird uses them. That is made from theming/mozilla.css and
+   theming/thunderbird.css. If there is no ostrobar.css, Thunderbird looks as it usually does. */
 
 @import url("ostrobar.css");

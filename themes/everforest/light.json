@@ -1,12 +1,12 @@
 // Everforest (light, medium), https://github.com/sainnhe/everforest
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// A light theme: raised things are darker than the background, and the backgrounds behind text
-// (focused, urgent, muted) are pale, with the theme's dark text on them.
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// This is a light theme. Raised things are darker than the background, and the backgrounds for focused, urgent and muted are pale,
+// so that the theme's dark text can be read on them.
 {
     "name": "Everforest", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
-    "desktop": { "nvim": "everforest" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 150384 (nga.gov collection search)
+    "desktop": { "nvim": "everforest" },     // the colour scheme for nvim
+    // The wallpaper is object 150384 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/a40be973-8479-4dd8-a4b8-f878924ebf78/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "William Stanley Haseltine, Narragansett Bay (1864), National Gallery of Art, Washington" },
 
@@ -22,7 +22,7 @@
     "colors": {
         "bg": "bg0",              // pills and cards
         "bgRaised": "bg1",        // rows, tabs, fields on a card
-        "bgHigh": "bg3",          // hover on raised things, chips, separators
+        "bgHigh": "bg3",          // raised things under the pointer, chips, separators
         "border": "bg5",          // card borders, selected chips
         "bgSelect": "bg4",        // text selection
 
@@ -39,9 +39,9 @@
         "blue": "blue",
         "purple": "purple",
 
-        "buttonText": "fg",       // workspace names, a hovered icon
+        "buttonText": "fg",       // workspace names, an icon under the pointer
         "buttonHover": "orange",
-        "focused": "bg4",         // the focused workspace, a shown special workspace
+        "focused": "bg4",         // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

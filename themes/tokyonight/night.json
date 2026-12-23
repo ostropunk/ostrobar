@@ -1,10 +1,10 @@
 // Tokyo Night (Night), https://github.com/folke/tokyonight.nvim
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
 {
     "name": "Tokyo Night", "variant": "Night", "order": 1,
     "inherits": "base",
-    "desktop": { "nvim": "tokyonight-night" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 110104 (nga.gov collection search)
+    "desktop": { "nvim": "tokyonight-night" },     // the colour scheme for nvim
+    // The wallpaper is object 110104 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/e5fffc83-c01c-4fbb-979b-ccefb49232cd/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Johan Christian Dahl, View from Vaekero near Christiania (1827), National Gallery of Art, Washington" },
 
@@ -20,7 +20,7 @@
     "colors": {
         "bg": "bg",               // pills and cards
         "bgRaised": "bgStorm",    // rows, tabs, fields on a card
-        "bgHigh": "bgHighlight",  // hover on raised things, chips, separators
+        "bgHigh": "bgHighlight",  // raised things under the pointer, chips, separators
         "border": "fgGutter",     // card borders, selected chips
         "bgSelect": "selection",  // text selection
 
@@ -37,9 +37,9 @@
         "blue": "blue",
         "purple": "magenta",
 
-        "buttonText": "fg",       // workspace names, a hovered icon
+        "buttonText": "fg",       // workspace names, an icon under the pointer
         "buttonHover": "yellow",
-        "focused": "fgGutter",    // the focused workspace, a shown special workspace
+        "focused": "fgGutter",    // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "blue0"          // do not disturb, muted sound
     }

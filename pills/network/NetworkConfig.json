@@ -1,4 +1,4 @@
-// Whether the computer is online, by NetworkManager's connectivity check. No settings.
+// Shows whether the computer is online, according to NetworkManager. The pill has no settings.
 {
     "api": 1,
     "dependencies": ["networkmanager"],

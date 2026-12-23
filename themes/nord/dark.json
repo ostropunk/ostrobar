@@ -1,10 +1,10 @@
 // Nord, https://www.nordtheme.com/docs/colors-and-palettes
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
 {
     "name": "Nord", "variant": "Dark", "order": 1,
     "inherits": "base",
-    "desktop": { "nvim": "nord" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 71503 (nga.gov collection search)
+    "desktop": { "nvim": "nord" },     // the colour scheme for nvim
+    // The wallpaper is object 71503 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/5f1692b3-d8ed-4a65-a4f5-281387550c8d/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Albert Bierstadt, Lake Lucerne (1858), National Gallery of Art, Washington" },
 
@@ -22,7 +22,7 @@
     "colors": {
         "bg": "nord0",            // pills and cards
         "bgRaised": "nord1",      // rows, tabs, fields on a card
-        "bgHigh": "nord2",        // hover on raised things, chips, separators
+        "bgHigh": "nord2",        // raised things under the pointer, chips, separators
         "border": "nord3",        // card borders, selected chips
         "bgSelect": "nord3",      // text selection
 
@@ -39,9 +39,9 @@
         "blue": "nord8",
         "purple": "nord15",
 
-        "buttonText": "nord6",    // workspace names, a hovered icon
+        "buttonText": "nord6",    // workspace names, an icon under the pointer
         "buttonHover": "nord8",
-        "focused": "nord3",       // the focused workspace, a shown special workspace
+        "focused": "nord3",       // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "nord10"         // do not disturb, muted sound
     }

@@ -1,15 +1,17 @@
-// Screenshots, recordings, the last seconds saved, and live streaming. Change a setting in config.json, not here:
+// Screenshots, recordings, saving the last seconds, and live streaming.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
 // { "capture": { "shotFolder": "~/Pictures/Screenshots" } }.
 {
     "api": 1,
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "Screenshots, recordings and replays by key (ostrobar capture …).",
-    // satty (editing a screenshot) is used when it's installed
+    // If satty is installed, you can also edit a screenshot.
     "dependencies": ["hyprshot", "grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_last_capture_shown_in_its",
-    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
-    // while it's held. docs/reference/keys.md
+    // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
+    // screen, and "repeating" ones run again while the key is held down. See docs/reference/keys.md.
     "hyprland": {
         "capture.area": { "keys": ["Print"], "call": "capture shot area" },
         "capture.window": { "keys": ["Shift+Print"], "call": "capture shot window" },
@@ -20,10 +22,10 @@
         "capture.stream": { "keys": [], "call": "capture stream" }
     },
     "settings": {
-        "shotFolder": "",       // "": your Pictures folder / "Screenshots" in the bar's language
-        "videoFolder": "",      // "": your Videos folder
-        "countIn": 0,           // seconds counted down, large on the screen, before a recording starts (0: none, at most 60)
-        "replaySeconds": 30,    // how much the replay buffer keeps
-        "streamBitrate": 6000   // live streaming, kbit/s (Twitch takes up to 6000, YouTube more)
+        "shotFolder": "",       // with "", it is a folder for screenshots in your Pictures folder
+        "videoFolder": "",      // with "", it is your Videos folder
+        "countIn": 0,           // how many seconds to count down on the screen before a recording starts (0–60)
+        "replaySeconds": 30,    // how many of the last seconds you can save
+        "streamBitrate": 6000   // for live streaming, in kbit/s. Twitch accepts at most 6000, and YouTube more
     }
 }

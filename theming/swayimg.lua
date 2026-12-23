@@ -1,6 +1,7 @@
--- swayimg in the bar's theme ({{theme}}), written by ostrobar from theming/swayimg.lua:
--- edit that, not this. ~/.config/swayimg/init.lua runs it (docs/guide.md). Read at start.
--- Colours are 0xAARRGGBB.
+-- swayimg's colours, from the bar's theme {{theme}}.
+--
+-- ostrobar writes this file from theming/swayimg.lua each time the theme changes. Edit that file, and not this one.
+-- ~/.config/swayimg/init.lua runs it when swayimg starts. The colours are written as 0xAARRGGBB.
 swayimg.text.font = "{{font}}"
 swayimg.text.color = 0xff{{text:hex}}
 swayimg.text.background = 0xb0{{bg:hex}}

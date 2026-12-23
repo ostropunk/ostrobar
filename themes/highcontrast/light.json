@@ -1,9 +1,9 @@
-// High contrast (light): black text on white, every text colour at least 7:1 (WCAG AAA) on every
-// surface it's drawn on. Made for ostrobar.
+// High contrast (light): black text on white. Every text colour has a contrast of at least 7:1 (WCAG AAA) on every background that it
+// is used on. The theme was made for ostrobar.
 {
     "name": "High contrast", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
-    // its wallpaper: National Gallery of Art, object 130198 (nga.gov collection search)
+    // The wallpaper is object 130198 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/afd5c612-5852-49f1-9f10-2ce7a849e900/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Worthington Whittredge, Second Beach, Newport (c. 1878/1880), National Gallery of Art, Washington" },
 

@@ -111,7 +111,7 @@ impl Asker {
     }
 
     /// Lets the user choose any number of items, by typing the numbers to switch on or off. The chosen names
-    /// are repeated on the question's own line, because that is the line a screen reader reads, and "[x]" is
+    /// are repeated on the question's own line, because that is the line a screen reader reads, and `[x]` is
     /// easy to miss by ear.
     pub fn many(&self, question: &str, items: &[Item], chosen: BTreeSet<String>) -> BTreeSet<String> {
         let mut chosen = chosen;

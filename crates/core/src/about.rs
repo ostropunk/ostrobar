@@ -80,7 +80,7 @@ pub struct Setting {
     pub key: String,
     pub name: String,
     pub note: String,
-    /// "boolean", "number", "text", "list" or "object", from [`config::kind`].
+    /// "boolean", "number", "text", "list" or "object", from `config::kind`.
     pub kind: &'static str,
     pub value: Json,
     pub default: Json,

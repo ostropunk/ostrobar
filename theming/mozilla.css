@@ -1,9 +1,11 @@
-/* One of Mozilla's apps in the bar's theme ({{theme}}), written by ostrobar from theming/mozilla.css:
-   edit that, not this. The profile's chrome/ostrobar.css has one of these for the last dark and one
-   for the last light theme; the app's userChrome.css and userContent.css (theming/apps/<app>)
-   use them. Loaded at start, and again when it changes if the app has ostrobar's autoconfig
-   (theming/apps/autoconfig: Firefox, Zen). Only the app's own pages get the colours: web pages and mails can't
-   read them. */
+/* Colours for one of Mozilla's apps, from the bar's theme {{theme}}.
+
+   ostrobar writes this file from theming/mozilla.css each time the theme changes. Edit that file, and not this one.
+   chrome/ostrobar.css in the profile has one copy for the dark theme that was used last and one for the light. The app's
+   userChrome.css and userContent.css, in theming/apps/, use them.
+
+   The app reads the file when it starts. With ostrobar's autoconfig, in theming/apps/autoconfig, it also reads the file again
+   when it changes. Only the app's own pages get the colours. Web pages and mails can't read them. */
 
 @-moz-document url-prefix("chrome:"), url-prefix("about:") {
 @media (prefers-color-scheme: {{scheme}}) {

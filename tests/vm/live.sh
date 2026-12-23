@@ -6,7 +6,7 @@ trap 'end; cp "$T/source" "$SOURCE"; cargo build --release -p ostrobar-example 2
 one() { cargo build --release -p "$1" 2>&1 | grep "Compiling" | sed 's/ *Compiling \([^ ]*\).*/\1/' | paste -sd' '; }
 others() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
 tabs() { "$BIN" bar pills | python3 -c 'import json, sys; print(*[p["pill"] for p in json.load(sys.stdin)])'; }
-one ostrobar-example >/dev/null   # (the first time, what it's built on too)
+one ostrobar-example >/dev/null   # The first time, this also builds what the pill depends on.
 config <<<'{ "bar": { "left": ["clock", "example"] } }'; begin; sleep 1; was=$(others); made=$(stat -c %Y "$BIN"); old=$(pill)
 
 echo "== a new version"

@@ -1,11 +1,12 @@
-// ostrobar's login screen (an SDDM theme, Qt 6). It looks like the bar: a strip of rounded boxes
-// along the top (the computer, the date and time, suspend / restart / shut down) and, in the middle,
-// a card like the bar's cards (the user, the password, the session). Colours, font, corners, the
-// wallpaper and the words come from theme.conf, and from theme.conf.user, which the bar writes each
-// time its theme changes (themeApps "sddm").
+// ostrobar's login screen, a theme for SDDM with Qt 6. It looks like the bar. At the top there is a row of boxes with the name
+// of the computer, the date and time, and buttons to suspend, restart and shut down. In the middle there is a card with the
+// user, the password and the session.
 //
-// Keys: type the password, Enter logs in. Tab moves between the user, the password, the button, the
-// keyboard layout and the session (small, under the button); ←/→ on the user or the session choose another; Esc clears the password.
+// The colours, the font, the corners, the wallpaper and the texts come from theme.conf, and from theme.conf.user, which the bar
+// writes each time its theme changes, while "sddm" is on in "themeApps" in its config.
+//
+// Type the password and press Enter to log in. Tab moves between the user, the password, the button, the keyboard layout and
+// the session. ← and → choose another user or session, and Esc clears the password.
 import QtQuick
 import QtQuick.Effects
 
@@ -29,12 +30,12 @@ Rectangle {
     readonly property int boxRadius: Number(c("radius", "5"))
     readonly property int cardRadius: Number(c("cardRadius", "12"))
     readonly property var loc: Qt.locale(c("locale", ""))
-    // the boxes and the card over a wallpaper: as see-through as the bar's (its look "opacity")
+    // How transparent the boxes and the card are over a wallpaper. It is the bar's "opacity", in "look".
     readonly property bool onPicture: c("background", "") !== ""
     readonly property real boxOpacity: onPicture ? Math.max(0.3, Math.min(1, Number(c("opacity", "1")))) : 1
     function see(col) { return Qt.rgba(col.r, col.g, col.b, boxOpacity) }
-    // behind the boxes: the wallpaper, else a shade darker than them (as a picture would be), so the
-    // strip's boxes and the card stand out
+    // What is behind the boxes. Without a wallpaper, it is a bit darker than they are, so that the boxes and the card can be
+    // seen clearly.
     color: c("background", "") ? bg : Qt.darker(bg, 1.35)
 
     Image {
@@ -45,7 +46,8 @@ Rectangle {
         visible: status === Image.Ready
     }
 
-    // ── users and sessions (their models only show their rows to views) ──
+    // ── users and sessions ──
+    // Only a view can read the rows of SDDM's models, so they are copied to these lists.
     property var users: []          // [{ name, realName }]
     property var sessions: []       // [name]
     property int userIndex: Math.max(0, userModel.lastIndex)
@@ -81,7 +83,7 @@ Rectangle {
         function onLoginFailed() { root.message = root.c("textFailed", "Wrong password"); password.text = ""; password.forceActiveFocus() }
     }
 
-    // ── a box like the bar's, and a button in one ──
+    // ── a box like those on the bar, and a button in it ──
     component Box: Rectangle {
         color: root.see(root.bg)
         radius: root.boxRadius
@@ -113,7 +115,7 @@ Rectangle {
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
     }
 
-    // ── the strip along the top, like the bar ──
+    // ── the row at the top, like the bar ──
     Item {
         x: 10; y: 5
         width: parent.width - 20; height: 28
@@ -145,7 +147,7 @@ Rectangle {
     }
 
     // ── the card: the user, the password, the session ──
-    // a choice of several (the user, the session): ‹ name ›, ←/→ or a click on the arrows
+    // Lets the user choose one of several users or sessions, shown as ‹ name ›. Press ← or →, or click on the arrows.
     component Chooser: Rectangle {
         id: ch
         property string value
@@ -166,7 +168,7 @@ Rectangle {
                 MouseArea { id: rm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: ch.step(1) } }
     }
 
-    Text {   // the welcome (config.json "loginScreen": { "welcome": … }; "" none)
+    Text {   // The welcome text, from "loginScreen": { "welcome": … } in config.json. With "", there is none.
         visible: primaryScreen && text !== ""
         anchors.bottom: card.top; anchors.bottomMargin: 28
         anchors.horizontalCenter: card.horizontalCenter
@@ -176,7 +178,7 @@ Rectangle {
         text: root.c("welcome", "")
         color: root.text
         font.family: root.fontName; font.pixelSize: 34; font.bold: true
-        style: Text.Raised; styleColor: Qt.darker(root.bg, 1.6)     // readable on any wallpaper
+        style: Text.Raised; styleColor: Qt.darker(root.bg, 1.6)     // Makes the text readable on any wallpaper.
     }
 
     Rectangle {
@@ -194,7 +196,7 @@ Rectangle {
             width: parent.width - 48
             spacing: 14
 
-            Item {   // the avatar: the user's picture (SDDM's face for them), else a head on the accent
+            Item {   // The user's picture. Without one, it is an icon of a person on the accent colour.
                 width: parent.width; height: 72
                 readonly property string pic: (root.user.icon ?? "").indexOf("/usr/share/sddm/faces/") === 0 ? "" : (root.user.icon ?? "")
                 Rectangle {
@@ -205,7 +207,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         visible: face.status !== Image.Ready
-                        text: "\uf007"            // a head and shoulders (the Nerd Font's user icon)
+                        text: "\uf007"            // The icon for a user in the icon font.
                         color: root.textOnAccent
                         font.family: root.fontName; font.pixelSize: 34
                     }
@@ -218,7 +220,7 @@ Rectangle {
                     visible: false
                     layer.enabled: true
                 }
-                MultiEffect {   // the picture, round
+                MultiEffect {   // Makes the picture round.
                     anchors.fill: avatar
                     source: face
                     visible: face.status === Image.Ready
@@ -232,7 +234,7 @@ Rectangle {
                 count: root.users.length
                 onStep: d => { root.userIndex = (root.userIndex + d + root.users.length) % root.users.length; password.forceActiveFocus() }
             }
-            Rectangle {   // the password
+            Rectangle {   // The password field.
                 width: parent.width; height: 40
                 radius: root.boxRadius + 3
                 color: root.bgRaised
@@ -259,7 +261,7 @@ Rectangle {
                     color: root.textDim
                 }
             }
-            Label {   // a wrong password, Caps Lock
+            Label {   // Says that the password was wrong, or that Caps Lock is on.
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: text !== ""
@@ -267,7 +269,7 @@ Rectangle {
                 color: root.message !== "" ? root.error : root.warning
                 font.pixelSize: 13
             }
-            Rectangle {   // log in
+            Rectangle {   // The button to log in.
                 width: parent.width; height: 40
                 radius: root.boxRadius + 3
                 color: bm.containsMouse || activeFocus ? Qt.lighter(root.accent, 1.1) : root.accent
@@ -282,10 +284,10 @@ Rectangle {
                 }
                 MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.login() }
             }
-            Item {   // the keyboard layout (left) and the session (right): small, under the button
+            Item {   // The keyboard layout to the left and the session to the right, in small text below the button.
                 width: parent.width; height: 16
                 visible: root.sessions.length > 0 || layouts.count > 0
-                Row {   // the layout the password is typed with; a click (or Space) the next one, when there are more
+                Row {   // The keyboard layout for the password. If there are several, a click or Space changes to the next.
                     id: layouts
                     readonly property int count: keyboard.layouts.length
                     readonly property bool lit: activeFocus || km.containsMouse
@@ -297,7 +299,7 @@ Rectangle {
                     Keys.onLeftPressed: next()
                     Keys.onRightPressed: next()
                     Label {
-                        // the system's layout (theme.conf.user "layout"), else SDDM's name for the current one
+                        // This is "layout" in theme.conf.user, or else SDDM's name for the current layout.
                         text: "\uf11c  " + (layouts.count > 1 || root.c("layout", "") === ""
                                             ? (keyboard.layouts[keyboard.currentLayout]?.shortName ?? "") : root.c("layout", ""))
                         font.pixelSize: 12

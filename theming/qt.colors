@@ -1,7 +1,8 @@
-# Qt 6 and KDE apps in the bar's theme ({{theme}}), written by ostrobar from
-# theming/qt.colors: edit that, not this. A KDE colour scheme: qt6ct-kde (qt6ct.conf's
-# color_scheme_path) makes it the palette of every Qt 6 app and gives KDE apps (Dolphin, KDE Connect)
-# all of it. Window is the chrome (toolbars, sidebars), View the content, as in GTK.
+# Colours for Qt 6 and KDE apps, from the bar's theme {{theme}}.
+#
+# ostrobar writes this file from theming/qt.colors each time the theme changes. Edit that file, and not this one.
+# It is a KDE colour scheme. With color_scheme_path in qt6ct.conf, qt6ct-kde uses it for every Qt 6 app. KDE's own apps, such as
+# Dolphin and KDE Connect, use all of it. As in GTK, "Window" is for toolbars and sidebars, and "View" is for the content.
 
 [General]
 ColorScheme=Ostrobar

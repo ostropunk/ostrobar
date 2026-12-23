@@ -207,7 +207,7 @@ pub fn is_installed(program: &str) -> bool {
     env::split_paths(&folders).any(|folder| folder.join(program).is_file())
 }
 
-/// Splits a TOML or INI file. Returns the section "[name]" with everything in it, and the file without that
+/// Splits a TOML or INI file. Returns the section `[name]` with everything in it, and the file without that
 /// section.
 pub fn table(text: &str, name: &str) -> (String, String) {
     let (mut its, mut rest, mut inside) = (String::new(), String::new(), false);

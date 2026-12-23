@@ -1,39 +1,43 @@
-// The weather now, the next hours and the week, from a service that needs no account or key.
-// Its settings with their defaults. Change a setting in config.json, not here: { "weather": { "provider": "openmeteo" } }.
+// The weather now, for the next hours and for the week. None of the services needs an account or a key.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here:
+// { "weather": { "provider": "openmeteo" } }.
 {
     "api": 1,
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "The weather for the automations (one by rain or snow), fetched only when they ask.",
-    // on a side bar: its text too, not its icon alone (config.json { "weather": { "sideText": false } })
+    // On a bar at the side, the pill shows its text and not only its icon. To change that: { "weather": { "sideText": false } }
     "sideText": true,
-    // what it gives other pills, turned on in config.json "extras": { "weather.now": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "weather.now": true } }
     "extras": {
         "weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
     },
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_forecasts_kept_for_a_while",
     "settings": {
-        // "smhi"       SMHI (Sweden): the Nordics
-        // "openmeteo"  Open-Meteo: the whole world ("model" below picks a national weather service's model)
-        // "metno"      MET Norway (yr.no): the whole world, best in the Nordics
-        // "brightsky"  DWD (Germany) through Bright Sky: Germany, Europe from DWD's stations
-        // "fmi"        FMI (Finland): Scandinavia, Finland and the Baltics
+        // The weather service:
+        // "smhi"       SMHI (Sweden), for the Nordic countries
+        // "openmeteo"  Open-Meteo, for the whole world. "model" below chooses one of the national weather services' models
+        // "metno"      MET Norway (yr.no), for the whole world, but best in the Nordic countries
+        // "brightsky"  Bright Sky, with data from DWD in Germany, for Germany and DWD's stations in Europe
+        // "fmi"        FMI (Finland), for Scandinavia, Finland and the Baltic countries
         "provider": "smhi",
-        // a new forecast this often, in minutes (10–360)
+        // How often a new forecast is fetched, in minutes (10–360).
         "refresh": 30,
-        // how many hours (1–24) and days (1–14) the card shows; the service may have fewer
+        // How many hours (1–24) and days (1–14) the card shows. Some services have fewer days.
         "hours": 12,
         "days": 7,
-        // Open-Meteo only: "" (its best match), or e.g. "icon_seamless" (DWD), "meteofrance_seamless",
-        // "knmi_seamless", "dmi_seamless", "ukmo_seamless", "metno_seamless"
+        // Only for Open-Meteo: the model to use. With "", Open-Meteo chooses the best one. Others are "icon_seamless" (DWD),
+        // "meteofrance_seamless", "knmi_seamless", "dmi_seamless", "ukmo_seamless" and "metno_seamless".
         "model": "",
-        // MET Norway only: a website or an address of yours, sent only to them. Set in the card; "keyring": kept there
+        // Only for MET Norway, which wants a way to contact you: a website or an e-mail address. It is only sent to them. You can also
+        // write it in the card, which saves it in the keyring. This setting is then "keyring".
         "contact": ""
     },
-    // settings that the card keeps in the keyring: not shown in ⚙
+    // Settings that the card saves in the keyring. ⚙ doesn't show them.
     "secrets": ["contact"],
-    // settings that only apply with another one's value: hidden otherwise (⚙), and taken out of config.json when that
-    // value changes
+    // These settings only matter when another setting has one of these values. Otherwise ⚙ hides them, and removes them from
+    // config.json when the other setting changes.
     "shownWhen": {
         "model": { "provider": "openmeteo" },
         "contact": { "provider": "metno" }

@@ -1,13 +1,13 @@
 // Rosé Pine (Dawn), the light variant, https://rosepinetheme.com/palette
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// (Rosé Pine has no green either: green is foam.) A light theme: raised things are darker than
-// the background, and the backgrounds behind text (focused, urgent, muted) are pale, with the
-// theme's dark text on them.
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// Rosé Pine has no green, so its foam colour is used for green.
+// This is a light theme. Raised things are darker than the background, and the backgrounds for focused, urgent and muted are pale,
+// so that the theme's dark text can be read on them.
 {
     "name": "Rosé Pine", "variant": "Dawn", "order": 3, "light": true,
     "inherits": "base",
-    "desktop": { "nvim": "rose-pine-dawn" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 76213 (nga.gov collection search)
+    "desktop": { "nvim": "rose-pine-dawn" },     // the colour scheme for nvim
+    // The wallpaper is object 76213 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/ab18bc0e-2b0e-48db-bf7a-d57f24f9c6a3/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Fitz Henry Lane, Becalmed off Halfway Rock (1860), National Gallery of Art, Washington" },
 
@@ -25,7 +25,7 @@
     "colors": {
         "bg": "base",             // pills and cards
         "bgRaised": "overlay",    // rows, tabs, fields on a card
-        "bgHigh": "highlightMed", // hover on raised things, chips, separators
+        "bgHigh": "highlightMed", // raised things under the pointer, chips, separators
         "border": "highlightHigh", // card borders, selected chips
         "bgSelect": "highlightMed", // text selection
 
@@ -42,9 +42,9 @@
         "blue": "pine",
         "purple": "iris",
 
-        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonText": "text",     // workspace names, an icon under the pointer
         "buttonHover": "rose",
-        "focused": "highlightMed", // the focused workspace, a shown special workspace
+        "focused": "highlightMed", // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

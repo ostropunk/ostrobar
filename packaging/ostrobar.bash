@@ -1,4 +1,4 @@
-# Tab completion for ostrobar (bash). The commands are the running bar's, so your own pills' are there too.
+# Completes ostrobar's commands in bash when you press Tab. It asks the running bar, so the commands of your own pills are included.
 _ostrobar() {
     local cur=${COMP_WORDS[COMP_CWORD]} share=${OSTROBAR_SHIPPED:-/usr/share/ostrobar} words="" file
     local own=${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar
@@ -14,7 +14,7 @@ _ostrobar() {
         case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
             "lang set") for file in "$share"/languages/*.json; do file=${file##*/}; words+=" ${file%.json}"; done ;;
             "theme set") ;;
-            # (what it takes, as the bar lists it: "true | false")
+            # The bar lists the values that a command accepts, such as "true | false".
             *) words=$(ostrobar "${COMP_WORDS[1]}" 2>/dev/null | sed -n "s/^${COMP_WORDS[1]} ${COMP_WORDS[2]} //p" | tr '|' '\n' | grep -v '[][<>]') ;;
         esac
     fi

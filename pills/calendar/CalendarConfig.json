@@ -1,39 +1,40 @@
-// The date; hover: the month, click: the calendar with its agenda, read from khal.
-// Its settings with their defaults. Change a setting in config.json, not here: { "calendar": { "rows": 24 } }.
+// The date. Rest the pointer on it to see the month, or click to see the calendar and its events. khal reads the events.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "calendar": { "rows": 24 } }.
 {
     "api": 1,
-    // its program has a set-up of its own: ostrobar setup --pill calendar
+    // The pill has a set-up of its own, which you run with: ostrobar setup --pill calendar
     "setup": true,
     "dependencies": ["khal", "vdirsyncer"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events.",
-    // what it gives other pills, turned on in config.json "extras": { "calendar.add": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "calendar.add": true } }
     "extras": {
         "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
     },
-    // its card's keys: your own in ~/.config/ostrobar/keys.json "calendar", each over the one here
+    // The shortcuts in the card. To change them, write your own under "calendar" in ~/.config/ostrobar/keys.json.
     "keys": {
         "calendar.keys": ["?"], "calendar.new": ["c"], "calendar.edit": ["e"], "calendar.delete": ["Delete", "Backspace"],
         "calendar.dayView": ["d"], "calendar.weekView": ["w"], "calendar.next": ["n"],
         "calendar.previous": ["p"], "calendar.today": ["t"],
-        // the same day in the month before and after; the first and last day of the week
+        // These go to the same day in the month before or after, and to the first or last day of the week.
         "calendar.monthBefore": ["PageUp"], "calendar.monthAfter": ["PageDown"], "calendar.weekFirst": ["Home"], "calendar.weekLast": ["End"]
     },
-    // what it keeps about the user, which "Forget everything" deletes: a text of its languages'
+    // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_events_places_found_while_the",
     "settings": {
-        // the calendar a new event goes in, by its name; "": the first one that can be written to
+        // The name of the calendar that new events are added to. With "", it is the first one that can be changed.
         "defaultCalendar": "",
-        // an event sent on (to the clock's alarm, the phone) rings that many minutes before it starts (0–1440)
+        // How many minutes before an event the reminder comes when you send the event to the clock's alarm or to the phone (0–1440).
         "alarmBefore": 15,
-        // when to leave for an event's place, from your home: how you go there. "transit" (public transport), "walk",
-        // "bike" or "car"; departures and the map answer it
+        // How you travel from your home to an event: "transit" (public transport), "walk", "bike" or "car". The departures pill and
+        // the map pill use it to work out when you have to leave.
         "travelBy": "transit",
-        // where the calendars are: a folder each, as vdirsyncer keeps them and khal reads them
+        // The folder with the calendars. Each calendar is a folder in it, which vdirsyncer syncs and khal reads.
         "folder": "~/.local/share/calendars",
-        // the calendars are read again after this many minutes with the card open (1–1440)
+        // How often the calendars are read again while the card is open, in minutes (1–1440).
         "refreshAfter": 15,
-        // how much the agenda shows before it scrolls, in rows of text (6–40)
+        // How high the list of events can be before it scrolls, in rows of text (6–40).
         "rows": 16
     }
 }

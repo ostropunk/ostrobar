@@ -1,16 +1,18 @@
-// Brightness: the screen's, and the keyboard's light, shown only where there's one (a laptop).
-// Its settings with their defaults. Change a setting in config.json, not here: { "brightness": { "osd": false } }.
+// The brightness of the screen and of the keyboard's light. The pill is only shown on a computer that has one of them, such as
+// a laptop.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "brightness": { "osd": false } }.
 {
     "api": 1,
     "dependencies": ["brightnessctl"],
-    // what it gives without being on the bar (config.json "services")
+    // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "service": "The screen's brightness by key, its level shown on the screen.",
-    // what it gives other pills, turned on in config.json "extras": { "brightness.screen": true }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "brightness.screen": true } }
     "extras": {
         "brightness.screen": "The automations can dim or brighten the screen."
     },
-    // its shortcuts anywhere on the desktop, each with the command it runs. locked: on the lock screen too; repeating: again
-    // while it's held. docs/reference/keys.md
+    // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
+    // screen, and "repeating" ones run again while the key is held down. See docs/reference/keys.md.
     "hyprland": {
         "brightness.up": { "keys": ["XF86MonBrightnessUp"], "call": "brightness up", "locked": true, "repeating": true },
         "brightness.down": { "keys": ["XF86MonBrightnessDown"], "call": "brightness down", "locked": true, "repeating": true },
@@ -18,9 +20,11 @@
         "brightness.keyboardDown": { "keys": ["XF86KbdBrightnessDown"], "call": "brightness keyboardDown", "locked": true, "repeating": true }
     },
     "settings": {
-        // where the bar can't be seen (a fullscreen window), a change by a command or a key shows on the screen for a moment
+        // Shows the new brightness on the screen for a moment when you change it with a key or a command and the bar can't be seen,
+        // for example behind a fullscreen window.
         "osd": true,
-        // how much the wheel, the arrow keys and the commands change it, in % (1–25); the screen by 1 at the bottom
+        // How much the wheel, the arrow keys and the commands change the brightness, in percent (1–25). When the screen is nearly
+        // dark, it changes by 1.
         "step": 5
     }
 }

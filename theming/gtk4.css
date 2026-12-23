@@ -1,6 +1,8 @@
-/* GTK 4 and libadwaita in the bar's theme ({{theme}}), written by ostrobar from
-   theming/gtk4.css: edit that, not this. ~/.config/gtk-4.0/gtk.css has one of these for the last
-   light theme and one for the last dark theme: libadwaita uses the one for its colour scheme. */
+/* Colours for GTK 4 and libadwaita, from the bar's theme {{theme}}.
+
+   ostrobar writes this file from theming/gtk4.css each time the theme changes. Edit that file, and not this one.
+   ~/.config/gtk-4.0/gtk.css has one copy for the light theme that was used last and one for the dark. libadwaita uses the one
+   that fits its colour scheme. */
 
 @media (prefers-color-scheme: {{scheme}}) {
 :root {

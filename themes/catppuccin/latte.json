@@ -1,12 +1,12 @@
 // Catppuccin (Latte), the light flavour, https://catppuccin.com/palette
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// A light theme: raised things are darker than the background, and the backgrounds behind text
-// (focused, urgent, muted) are pale, with the theme's dark text on them.
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// This is a light theme. Raised things are darker than the background, and the backgrounds for focused, urgent and muted are pale,
+// so that the theme's dark text can be read on them.
 {
     "name": "Catppuccin", "variant": "Latte", "order": 1, "light": true,
     "inherits": "base",
-    "desktop": { "nvim": "catppuccin-latte" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 46658 (nga.gov collection search)
+    "desktop": { "nvim": "catppuccin-latte" },     // the colour scheme for nvim
+    // The wallpaper is object 46658 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/5f0f2f71-1428-4fc7-a951-0fab4fe39ffd/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Claude Monet, Waterloo Bridge, Gray Day (1903), National Gallery of Art, Washington" },
 
@@ -24,7 +24,7 @@
     "colors": {
         "bg": "base",             // pills and cards
         "bgRaised": "mantle",     // rows, tabs, fields on a card
-        "bgHigh": "crust",        // hover on raised things, chips, separators
+        "bgHigh": "crust",        // raised things under the pointer, chips, separators
         "border": "surface0",     // card borders, selected chips
         "bgSelect": "surface1",   // text selection
 
@@ -41,9 +41,9 @@
         "blue": "blue",
         "purple": "mauve",
 
-        "buttonText": "text",     // workspace names, a hovered icon
+        "buttonText": "text",     // workspace names, an icon under the pointer
         "buttonHover": "mauve",
-        "focused": "surface0",    // the focused workspace, a shown special workspace
+        "focused": "surface0",    // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

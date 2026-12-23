@@ -1,6 +1,6 @@
 # Maintainer: ostropunk
-# Made by make.py from PKGBUILD.in and the pills' configs: change those.
-# Builds the committed main of a local checkout (OSTROBAR_REPO, else ~/src/ostrobar).
+# make.py makes PKGBUILD from PKGBUILD.in and the pills' configs, so change those and not PKGBUILD.
+# It builds what is committed on main in ~/src/ostrobar, or in the folder that OSTROBAR_REPO names.
 pkgbase=ostrobar
 pkgname=(
   ostrobar
@@ -70,7 +70,7 @@ check() {
   cargo test --frozen --release
 }
 
-# Where each file goes: packaging/lay-out.sh.
+# packaging/lay-out.sh decides where each file goes.
 _pill() {
   cd "$pkgbase"
   packaging/lay-out.sh "$srcdir/target/release" "$pkgdir/usr" pill "$1"

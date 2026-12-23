@@ -1,6 +1,8 @@
-/* GTK 3 in the bar's theme ({{theme}}), written by ostrobar from theming/gtk3.css:
-   edit that, not this. It's the GTK theme "Ostrobar": adw-gtk3 (-dark), which takes libadwaita's
-   colour names, with the bar's colours. */
+/* Colours for GTK 3, from the bar's theme {{theme}}.
+
+   ostrobar writes this file from theming/gtk3.css each time the theme changes. Edit that file, and not this one.
+   It is the GTK theme "Ostrobar": adw-gtk3 or adw-gtk3-dark, which use libadwaita's names for the colours, with the
+   colours of the bar. */
 
 @import url("file:///usr/share/themes/{{adw}}/gtk-3.0/gtk.css");
 

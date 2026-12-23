@@ -1,13 +1,13 @@
 // Gruvbox (light), https://github.com/morhetz/gruvbox
-// Icons, font and sizes come from themes/base.json. What each colour is for: docs/reference/theme-files.md, "Colours".
-// A light theme: raised things are darker than the background, the hues are Gruvbox's darker
-// "faded" ones (readable as text on cream), and the backgrounds behind text (focused, urgent,
-// muted) are pale, with the theme's dark text on them.
+// The icons, the font and the sizes come from themes/base.json. "Colours" in docs/reference/theme-files.md explains each colour.
+// This is a light theme. Raised things are darker than the background, and the backgrounds for focused, urgent and muted are pale,
+// so that the theme's dark text can be read on them. The strong colours are Gruvbox's darker "faded" ones, which can be read as
+// text on the light background.
 {
     "name": "Gruvbox", "variant": "Light", "order": 2, "light": true,
     "inherits": "base",
-    "desktop": { "nvim": "gruvbox" },     // its nvim colour scheme (theming/)
-    // its wallpaper: National Gallery of Art, object 50295 (nga.gov collection search)
+    "desktop": { "nvim": "gruvbox" },     // the colour scheme for nvim
+    // The wallpaper is object 50295 at the National Gallery of Art. Search for the number in the collection on nga.gov.
     "wallpaper": { "url": "https://api.nga.gov/iiif/d5d2e9fe-0964-4067-8e2f-23a45fea5f7d/full/2844,/0/default.jpg",
                    "licence": "CC0 (public domain, NGA open access)", "credit": "Alexander Helwig Wyant, Peaceful Valley (c. 1872), National Gallery of Art, Washington" },
 
@@ -23,7 +23,7 @@
     "colors": {
         "bg": "bg0",              // pills and cards
         "bgRaised": "bg0_s",      // rows, tabs, fields on a card
-        "bgHigh": "bg1",          // hover on raised things, chips, separators
+        "bgHigh": "bg1",          // raised things under the pointer, chips, separators
         "border": "bg2",          // card borders, selected chips
         "bgSelect": "bg2",        // text selection
 
@@ -40,9 +40,9 @@
         "blue": "blue",
         "purple": "purple",
 
-        "buttonText": "fg1",      // workspace names, a hovered icon
+        "buttonText": "fg1",      // workspace names, an icon under the pointer
         "buttonHover": "orange",
-        "focused": "bg2",         // the focused workspace, a shown special workspace
+        "focused": "bg2",         // the focused workspace, a visible special workspace
         "urgent": "urgentBg",
         "muted": "mutedBg"        // do not disturb, muted sound
     }

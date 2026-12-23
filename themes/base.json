@@ -1,9 +1,9 @@
-// What every theme shares unless it says otherwise: the icons, the font, the sizes, the animation.
-// A theme says  "inherits": "base"  and then only needs its colours; anything it does set wins.
+// What the themes have in common: the icons, the font, the sizes and the animation. A theme with "inherits": "base" only needs
+// its own colours. If it also sets something that is here, the theme's own value is used.
 {
     "name": "Base",
 
-    // the bar's icons, by name (Theme.icon("bell")): any text works, a Nerd Font glyph or an emoji
+    // The bar's icons. Each has a name, and any text can be the icon, such as a character from the icon font or an emoji.
     "icons": {
         // general
         "close": "", "check": "", "plus": "", "minus": "", "chevronLeft": "",
@@ -39,11 +39,11 @@
         "battery": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], "speaker": "󰓃",
         "batteryCharging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"],
         "powerSaver": "󰌪", "powerBalanced": "󰗑", "powerPerformance": "󰓅",
-        // brightness: the screen (dim … bright) and the keyboard's light
+        // brightness: the screen, from dark to bright, and the keyboard's light
         "brightness": ["󰃞", "󰃟", "󰃠"], "keyboardLight": "󰌌",
         "monitor": "󰍹", "volumeMute": "󰖁", "volumeLow": "󰕿", "volumeMid": "󰖀", "volumeHigh": "󰕾",
         "mic": "󰍬", "micOff": "󰍭", "current": "󰄬",
-        // SL
+        // departures
         "bus": "", "tram": "󰔭", "metro": "", "train": "", "ferry": "󰈓", "ship": "", "taxi": "",
         "walk": "󰖃", "notify": "", "notifyOff": "",
         // weather
@@ -55,38 +55,42 @@
         "wind": "󰖝", "precipitation": "󰖗", "humidity": "󰖎", "sunrise": "󰖜", "sunset": "󰖛"
     },
 
-    // what colours mean, as the names of the theme's own colours (or palette names, or "#rrggbb").
-    // A theme sets any of them in its "colors" to choose differently, e.g. "accent": "blue".
+    // The colours for different meanings. Each is the name of one of the theme's colours, a name from its palette, or "#rrggbb".
+    // A theme can choose others in its own "colors", such as "accent": "blue".
     "colors": {
-        "accent": "aqua",       // focus, links, hover, what's open or selected
-        "highlight": "green",   // the current one: today, the playing track, a toggle that's on, progress
-        "success": "green",     // running, done, fine
-        "warning": "yellow",    // needs a look: new, paused, snoozed, limited
-        "error": "red",         // errors, critical, ringing, offline, muted
-        "textOnAccent": "bg"        // text on an accent- or hue-coloured background
+        "accent": "aqua",       // focus, links, and what is open, selected or under the pointer
+        "highlight": "green",   // what is current: today, the playing track, progress, and switches that are on
+        "success": "green",     // something runs, is finished or works
+        "warning": "yellow",    // something is new, paused, snoozed or limited
+        "error": "red",         // an error, something urgent, ringing, offline or muted
+        "textOnAccent": "bg"        // text on a background in the accent colour or another strong colour
     },
 
-    // size: the bar's own text; sizes: the named ones cards use (Theme.fs("small")), all in px at 100 %
+    // "size" is the text on the bar, and "sizes" are those in the cards. They are in pixels when the bar's size is 100 %.
     "font": { "family": "Hurmit Nerd Font", "size": 14,
               "sizes": { "tiny": 10, "small": 11, "body": 12, "medium": 13, "title": 16 } },
-    // radius: a closed box; cardRadius: an open card or panel; tabRadius: the tabs' corners along
-    // an open card. boxGap: between the boxes on the bar. panelGap: bar → panel (the bridge's
-    // length); flare: how high the bridge's curves are, at the box and at the panel, at most half its length;
-    // panelMargin: a panel's distance from the screen's edges. config.json's "look" (the settings
-    // card's sliders) can set any of them, and "animation", over the theme.
+    // The sizes, in pixels. The user can change all of them, and "animation", with the sliders in the settings, which are saved in
+    // "look" in config.json.
+    //   radius       the corners of a box on the bar
+    //   cardRadius   the corners of an open card or panel
+    //   tabRadius    the corners of the tabs next to an open card
+    //   boxGap       the space between the boxes on the bar
+    //   panelGap     the space between the bar and a panel, which is the length of the bridge between them
+    //   flare        the height of the bridge's curves, at the box and at the panel. It is at most half of the bridge's length
+    //   panelMargin  the space between a panel and the edges of the screen
     "sizes": {
         "barHeight": 34, "pillHeight": 24, "radius": 5,
         "cardRadius": 5, "tabRadius": 5, "boxGap": 4,
         "panelGap": 14, "flare": 7, "panelMargin": 12,
-        // the steps everything else is made of: gaps and margins are ½–8 units, cards and fields
-        // columns wide (Theme.space(k), Theme.card("S"), Theme.cols(k))
+        // Everything else is measured in these: spaces and margins are ½–8 units, and the width of cards and fields is a
+        // number of columns.
         "unit": 4, "column": 200
     },
     "animation": { "duration": 280 },
 
-    // the rest of the desktop (theming/, docs/reference/theme-apps.md): the apps' font
-    // (GTK, Qt, kitty; monospace: kitty and GTK's monospace) and their icon theme (GTK, Qt) on a dark
-    // and on a light theme. Hyprland's tab bar uses the bar's own font (above).
+    // The other apps on the desktop, which docs/reference/theme-apps.md explains. "family" is the font in GTK, Qt and kitty, and
+    // "monospace" is for kitty and for text of a fixed width in GTK. "icons" are the icon themes for GTK and Qt with a dark and
+    // with a light theme. Hyprland's tabs for grouped windows use the bar's own font above.
     "desktop": {
         "font": { "family": "Hurmit Nerd Font Mono", "monospace": "Hurmit Nerd Font Mono", "size": 11 },
         "icons": { "dark": "Papirus-Dark", "light": "Papirus-Light" }

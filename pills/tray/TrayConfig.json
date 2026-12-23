@@ -1,10 +1,12 @@
-// The tray's settings with their defaults. Change them in config.json: { "tray": { "hiddenIds": […] } }.
+// The icons that apps show in the tray.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "tray": { "hiddenIds": […] } }.
 {
     "api": 1,
     "settings": {
-        // tray icons left out, by their id (the bar has its own network and Bluetooth pills)
+        // The ids of icons that are left out. These two are, because the bar has pills of its own for the network and Bluetooth.
         "hiddenIds": ["nm-applet", "blueman"]
     },
-    // out of a submenu, as Esc
+    // Goes back from a submenu, as Esc does.
     "keys": { "tray.back": ["Backspace"] }
 }

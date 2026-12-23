@@ -1,12 +1,13 @@
-// The example pill: a template for a pill in Rust.
-// Its settings with their defaults. Change a setting in config.json, not here: { "example": { "text": "Hello" } }.
+// An example of a pill in Rust, to copy and change.
+//
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "example": { "text": "Hello" } }.
 {
-    // it speaks the full protocol (docs/reference/protocol.md)
+    // The pill uses the full protocol, which is explained in docs/reference/protocol.md.
     "api": 1,
-    // on a side bar: its text too, not its icon alone (config.json { "example": { "sideText": false } })
+    // On a bar at the side, the pill shows its text and not only its icon. To change that: { "example": { "sideText": false } }
     "sideText": true,
     "settings": {
-        // what it shows; "": its name
+        // The text that the pill shows. With "", it is the name of the pill.
         "text": ""
     }
 }
