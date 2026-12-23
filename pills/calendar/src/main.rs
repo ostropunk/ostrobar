@@ -117,6 +117,9 @@ struct Pill {
     /// again.
     read: Option<((Date, Date), i64)>,
     reading: bool,
+    /// Whether something changed while the calendars were being read. What is being read may then be old, so they
+    /// have to be read once more.
+    outdated: bool,
     work: Work<Came>,
     today: Date,
     /// `month` is any day in the month that is shown, `selected` is the day that is chosen, and `page` is
@@ -170,6 +173,7 @@ impl Program for Pill {
             calendars: Vec::new(),
             read: None,
             reading: false,
+            outdated: false,
             work: Work::new(waker.clone()),
             form: None,
             forms: 0,
@@ -203,7 +207,7 @@ impl Program for Pill {
             ToPill::Settings { instances } => {
                 self.instances = instances;
                 self.sent.retain_entries(&self.instances);
-                self.read = None;
+                self.read_again();
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
@@ -212,7 +216,7 @@ impl Program for Pill {
                 }
                 // The calendars' colours come from the theme, so they have to be chosen again.
                 if surroundings.colors != self.surroundings.colors {
-                    self.read = None;
+                    self.read_again();
                 }
                 self.surroundings = surroundings;
             }
@@ -302,7 +306,7 @@ impl Program for Pill {
                 // The search couldn't be made, so it is tried again the next time.
                 Done::Place(text, Err(())) => self.places.forget(&text),
                 Done::Received(done, title) => {
-                    self.read = None;
+                    self.read_again();
                     if let (Err(_), Some(title)) = (done, title) {
                         notice::tell(ICON, false, &self.t("not_added_to_the_calendar"), &title);
                     }
@@ -316,7 +320,7 @@ impl Program for Pill {
         }
         while let Some(came) = self.work.take() {
             self.reading = false;
-            self.read = Some((came.days, now));
+            self.read = (!self.outdated).then_some((came.days, now));
             self.colors = came.colors;
             self.calendars = came.calendars;
             self.trouble = came.agenda.as_ref().err().copied();
@@ -383,8 +387,15 @@ impl Pill {
         }
     }
 
+    /// Makes sure that the calendars are read again, also if they are being read right now.
+    fn read_again(&mut self) {
+        self.read = None;
+        self.outdated = true;
+    }
+
     fn read(&mut self) {
         self.reading = true;
+        self.outdated = false;
         let days = self.days();
         let folder = folder(self.settings());
         let theme = self.surroundings.colors.clone();
@@ -736,7 +747,7 @@ impl Pill {
         let deleting = changed.doing == Doing::Deleting;
         self.said = match changed.done {
             Ok(()) => {
-                self.read = None;
+                self.read_again();
                 self.form = None;
                 self.asks_delete = false;
                 self.event = None;

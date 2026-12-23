@@ -3,8 +3,8 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,giver} "$T/config/ostrobar/pills/"
-# Each run of khal is written down. $T/mode is ok or broken
-printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\nexec /usr/bin/khal "$@"\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
+# Each run of khal is written down. $T/mode is ok, broken or slow. A slow one answers late, with what it read at the start
+printf '#!/bin/sh\necho "$*" >>"%s/khal"\ncase "$(cat "%s/mode")" in ok) exec /usr/bin/khal "$@" ;; slow) says=$(/usr/bin/khal "$@"); sleep 4; echo "$says" ;; *) exit 1 ;; esac\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
 # A stand-in for vdirsyncer. Each sync is written down. Its config names the pair that has the calendars
 printf '#!/bin/sh\necho "$*" >>"%s/synced"\n' "$T" >"$T/bin/vdirsyncer"; chmod +x "$T/bin/vdirsyncer"; : >"$T/synced"
 printf '[pair calendar]\na = "google"\nb = "local"\n[storage local]\ntype = "filesystem"\npath = "%s/calendars/"\n' "$T" >"$T/vdirsyncer"
@@ -131,6 +131,9 @@ a=$(o giver ask events "{\"from\": $from, \"to\": $to}"); echo "     $a" | cut -
 ok "the events question: today's" "$(echo "$a" | grep -o '"title": "[^"]*"' | paste -sd,)" '"title": "Trip","title": "Meeting","title": "Dentist","title": "Later ferry","title": "New"'
 ok "too long a question isn't answered" "$(o giver ask events "{\"from\": $from, \"to\": $((to + 40 * 86400000))}")" nothing
 o giver withdraw calendar.add "${r%% *}" >/dev/null; sleep 1.5; ok "taken back: deleted" "$(ls "$T/calendars/home" | grep -c sent2)" 0
+echo slow >"$T/mode"; before=$(reads); sed -i 's/"rows": 12/"rows": 13/' "$CONFIG"; for _ in $(seq 20); do [ "$(reads)" -gt "$before" ] && break; sleep 0.1; done; sleep 1; echo ok >"$T/mode"
+r=$(o giver send calendar.add text/calendar "$(ics sent3 Tram)"); ok "added while the calendars are being read" "$([ "$(reads)" -gt "$before" ] && echo reading) ${r#* }" "reading In the calendar"
+sleep 5; o calendar open >/dev/null; sleep 1; ok "it's shown, though that reading began before it" "$(on | grep -c 'Tram')" 1; key $ESC $ESC; o giver withdraw calendar.add "${r%% *}" >/dev/null; sleep 1.5
 
 echo "== an event's place, when to leave, where it goes"
 o calendar open >/dev/null; sleep 0.8; : >"$HEARD"
