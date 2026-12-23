@@ -74,7 +74,7 @@ impl Look<'_> {
         }
         let mut root = line(1.5, parts);
         if bell.quiet {
-            root = Kind::Frame { color: Some(Color::theme("muted")), padding: 1.0, child: Box::new(root) }
+            root = Kind::Frame { color: Some(Color::theme("muted")), padding: 0.0, child: Box::new(root) }
                 .into();
         }
         view(root, said.join(", "), None)

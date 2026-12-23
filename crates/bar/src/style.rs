@@ -1,5 +1,6 @@
 //! The theme as GTK's CSS, for what GTK draws itself.
 
+use crate::nodes::{ICON, PLAIN};
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
 use ostrobar_protocol::look::{COLORS, TextSize};
@@ -17,8 +18,14 @@ fn font(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric() || " -_.".contains(*c)).collect()
 }
 
+/// How long a tab takes to another colour (ms).
+fn fade(theme: &Theme) -> u32 {
+    if theme.reduce_motion { 0 } else { 150 }
+}
+
 pub fn css(theme: &Theme) -> String {
-    let parts = [tabs, near_tabs, buttons, fields, choices, sliders, containers, around, colored_sliders];
+    let parts =
+        [tabs, near_tabs, tab_icons, buttons, fields, choices, sliders, containers, around, colored_sliders];
     parts.iter().map(|part| part(theme)).collect()
 }
 
@@ -39,7 +46,7 @@ fn tabs(theme: &Theme) -> String {
         size = theme.tab_text(),
         inset = theme.tab_inset(),
         radius = theme.sizes.radius,
-        ms = if theme.reduce_motion { 0 } else { 150 },
+        ms = fade(theme),
     );
     if !theme.reduce_motion {
         css.push_str(
@@ -64,6 +71,21 @@ fn near_tabs(theme: &Theme) -> String {
         high = hex("bgHigh"),
         tab = theme.sizes.tab_radius.min(theme.sizes.pill_height / 2),
     )
+}
+
+/// A tab's plain icons, and how they light up: under the pointer (a side bar's folded out is), and while its card is open.
+fn tab_icons(theme: &Theme) -> String {
+    let ms = fade(theme);
+    let lit = theme.role("buttonHover").hex();
+    let icon = |role: &str| {
+        format!(
+            "
+         .ostrobar .{ICON}.{role} {{ color: {}; transition: color {ms}ms; }}
+         .ostrobar button.tab:hover .{ICON}.{role}, .ostrobar button.tab.on .{ICON}.{role}, .ostrobar .lit .{ICON}.{role} {{ color: {lit}; }}",
+            theme.role(role).hex()
+        )
+    };
+    PLAIN.into_iter().map(icon).collect()
 }
 
 /// What's pressed on a card.

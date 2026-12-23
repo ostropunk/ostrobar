@@ -92,10 +92,32 @@ impl Look {
     }
 
     pub fn glyph(&self, text: &str, color: Option<&Color>) -> gtk::Widget {
-        Centred::new(text, self.theme.tab_icon() as f32, true, Some(self.color(color))).upcast()
+        let glyph = |color| Centred::new(text, self.theme.tab_icon() as f32, true, color);
+        let Some(role) = self.plain(color) else { return glyph(Some(self.color(color))).upcast() };
+        let glyph = glyph(None);
+        glyph.set_css_classes(&[ICON, role]);
+        glyph.upcast()
+    }
+
+    /// A frame's background.
+    fn ground(&self, color: Option<&Color>) -> gdk::RGBA {
+        self.color(Some(color.unwrap_or(&Color::theme("bgRaised"))))
+    }
+
+    /// The role of an icon that only has a text's colour: the CSS gives it that, and another under the pointer.
+    /// A colour that means something stays, and so does what's written on a tab in a colour of its own.
+    fn plain(&self, color: Option<&Color>) -> Option<&'static str> {
+        match color {
+            None => self.ink.is_none().then_some("text"),
+            Some(color) => PLAIN.into_iter().find(|role| *color == Color::theme(role)),
+        }
     }
 }
 
+/// A tab's plain icon: its class, beside its colour's.
+pub const ICON: &str = "tab-icon";
+/// The colours of a tab's icon that mean nothing by themselves; as classes too.
+pub const PLAIN: [&str; 4] = ["text", "textSoft", "textDim", "buttonText"];
 /// How wide a tab's line that moves along is at most, in pixels.
 const MOST: f64 = 320.0;
 /// A part of a tab with a click of its own: the class of its widget, whose name is the action.
@@ -110,9 +132,13 @@ pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
             let (ground, ink) = look.theme.tint(color);
             let look = Look { ink: Some(ink), ..look.clone() };
             // (folded out over the screen it's on the fold's own ground, in the same colour)
-            let colors = (rgba(ground, 1.0), rgba(ink, 1.0));
-            let head = Head::new(*at, *length, *runs);
-            Tint::new(&tab(child, &look, short), colors, head, look.side.is_some()).upcast()
+            let line = (Head::new(*at, *length, *runs), rgba(ink, 1.0));
+            Tint::new(&tab(child, &look, short), rgba(ground, 1.0), Some(line), look.side.is_some()).upcast()
+        }
+        // (a background is all of the tab's: its own room around what's in it is room enough)
+        Kind::Frame { color, child, .. } => {
+            let ground = look.ground(color.as_ref());
+            Tint::new(&tab(child, look, short), ground, None, look.side.is_some()).upcast()
         }
         _ => tab(root, look, short),
     }
@@ -143,7 +169,7 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             let form = Form::Frame {
                 padding: look.theme.space(*padding),
                 radius: look.theme.sizes.radius as f32,
-                color: look.color(Some(color.as_ref().unwrap_or(&Color::theme("bgRaised")))),
+                color: look.ground(color.as_ref()),
             };
             let frame = Pane::new(form, gtk::AccessibleRole::Generic);
             tab(child, look, short).set_parent(&frame);

@@ -7,22 +7,13 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// Beside a pressed tab's content, within its background.
-const ROOM: f32 = 4.0;
-
 /// A tab, or a card that's grown out of the box; a tab has no width. `name`: what a screen reader calls it.
 pub fn view(root: Node, name: String, width: CardWidth) -> View {
     View { root, name, width, style: Style::Card, focus: None }
 }
 
 /// A tab that's a button, with a background while what it's for is shown. Its action is "press".
-pub fn press_tab(content: Node, shown: bool, name: String) -> View {
-    // (a little room at both ends: with a background or not, it's as wide)
-    let end = || {
-        let room = Kind::Drawing { width: ROOM, height: ROOM, shapes: Vec::new(), areas: Vec::new() };
-        Node::from(room).spoken("")
-    };
-    let mut content = line(0.0, vec![end(), content, end()]);
+pub fn press_tab(mut content: Node, shown: bool, name: String) -> View {
     if shown {
         let color = Some(Color::theme("focused"));
         content = Kind::Frame { color, padding: 0.0, child: Box::new(content) }.into();

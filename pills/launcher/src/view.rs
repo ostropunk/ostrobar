@@ -39,13 +39,7 @@ impl Launcher {
     }
 
     pub fn tab_view(&self) -> View {
-        let (icon, color) = if self.copied.is_some() {
-            ("copied", "success")
-        } else if self.open.is_some() {
-            ("search", "yellow")
-        } else {
-            ("search", "text")
-        };
+        let (icon, color) = if self.copied.is_some() { ("copied", "success") } else { ("search", "text") };
         self.view(glyph(icon, TextSize::Medium, color), CardWidth::S)
     }
 

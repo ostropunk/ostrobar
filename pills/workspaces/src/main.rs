@@ -247,12 +247,10 @@ fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
         wrap: false,
     };
     let mut content = line(0.0, vec![glyph.into(), Node::from(text)]);
-    // (the whole tab, to the box's ends: a frame in it left the tab's own room around it)
     let color = if urgent { Some("urgent") } else { focused.then_some("focused") };
     if let Some(color) = color {
         let child = Box::new(content);
-        content =
-            Kind::Tinted { color: Color::theme(color), at: 0.0, length: 0.0, runs: false, child }.into();
+        content = Kind::Frame { color: Some(Color::theme(color)), padding: 0.0, child }.into();
     }
     let root = Node::from(Kind::Press { action: "go".into(), aside: None, child: Box::new(content) })
         .wheel("step")

@@ -52,7 +52,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 | `highlight` | What is current, such as today or the track that is playing |
 | `success`, `warning`, `error` | Things that went well, need a look, or went wrong |
 | `textOnAccent` | Text on top of `accent` or another strong colour |
-| `buttonText`, `buttonHover` | A button's text, normally and under the pointer |
+| `buttonText`, `buttonHover` | `buttonText`: the text of a button. `buttonHover`: a pill's icon under the pointer, and while its card is open |
 | `focused`, `urgent` | The workspace you are on, and one that wants attention |
 | `muted` | Do not disturb, and muted sound |
 

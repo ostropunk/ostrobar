@@ -1368,6 +1368,8 @@ impl Rail {
         content.update_state(&[gtk::accessible::State::Hidden(true)]);
         // (the pointer is the bar's here, never on the content: that may go while it's on it)
         content.set_can_target(false);
+        // (so it's pointed at as long as it's there)
+        content.add_css_class("lit");
         content.set_parent(self);
         let inset = imp.manner.borrow().as_ref().map_or(0, |m| m.theme.tab_inset());
         let long = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;

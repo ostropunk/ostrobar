@@ -66,7 +66,7 @@ pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
     }
     let mut root = line(1.5, parts);
     if muted {
-        root = Kind::Frame { color: Some(Color::theme("muted")), padding: 1.0, child: Box::new(root) }.into();
+        root = Kind::Frame { color: Some(Color::theme("muted")), padding: 0.0, child: Box::new(root) }.into();
     }
     let mut name = words.t("sound", &[]);
     for (said, key) in [(muted, "muted"), (recorded, "microphone_in_use")] {

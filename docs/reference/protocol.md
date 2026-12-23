@@ -252,7 +252,7 @@ A tab only uses `root` and `name`.
 
 | `type` | Fields | What it is |
 |---|---|---|
-| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on |
+| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on. On a tab, one without a `color`, or in `text`, `textSoft`, `textDim` or `buttonText`, turns to `buttonHover` under the pointer and while the card is open |
 | `appIcon` | `app`, `size`?, `faint`? | An app's icon. `app` is its id (`firefox`), an icon's name or a path |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`? | A round picture with the app's icon in the corner. Without a picture, the app's icon is used, and then `icon` |
 | `picture` | `path`, `ratio`? | A picture. `ratio` is its width divided by its height, from 0.1 to 10. With it, the space is kept free even before there is a picture |
@@ -337,7 +337,7 @@ Each item has an `id` and a `label`, and can have:
 | `table` | `gap`?, `children` | Rows, each a `line`, where the columns line up |
 | `stack` | `children` | Puts things on top of each other. The last is on top |
 | `scroll` | `rows`, `end`?, `child` | Scrolls when it is higher than `rows` rows of text. With `end`, it starts at the bottom and stays there, as in a chat |
-| `frame` | `color`?, `padding`?, `child` | Adds a background |
+| `frame` | `color`?, `padding`?, `child` | Adds a background. As a tab's root, or directly inside a `press` that is, it covers the whole tab, and `padding` is not used |
 | `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | Colours the whole tab. With `length`, a line shows how far something has come, as in `playhead`. It has to be the tab's root, or directly inside a `press` that is |
 | `press` | `action`, `aside`?, `child` | Makes anything clickable. `aside` is an action for the middle and right buttons. As a tab's root, a click sends the action instead of opening the card |
 | `group` | `current`, `arrows`?, `children` | One stop for the Tab key. The arrow keys move inside it. `current` is the `id` to start at. With `arrows`, an action, the pill decides where they go: `value` is `left`, `right`, `up` or `down` |

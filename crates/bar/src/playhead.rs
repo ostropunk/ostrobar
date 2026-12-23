@@ -181,13 +181,14 @@ glib::wrapper! {
 }
 
 impl Tint {
-    pub fn new(child: &gtk::Widget, (color, ink): (gdk::RGBA, gdk::RGBA), head: Head, side: bool) -> Self {
+    /// `line`: how far it is along it, and in what colour.
+    pub fn new(child: &gtk::Widget, color: gdk::RGBA, line: Option<(Head, gdk::RGBA)>, side: bool) -> Self {
         let new: Self =
             glib::Object::builder().property("accessible-role", gtk::AccessibleRole::Generic).build();
         let imp = new.imp();
         imp.color.set(Some(color));
-        imp.ink.set(Some(ink));
-        imp.head.set(Some(head));
+        imp.head.set(line.map(|(head, _)| head));
+        imp.ink.set(line.map(|(_, ink)| ink));
         imp.side.set(side);
         child.set_parent(&new);
         new
