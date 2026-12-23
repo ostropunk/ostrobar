@@ -1,5 +1,5 @@
-# The bar and all its pills, as one package: the programs beside each other in lib/ostrobar, the rest in share/ostrobar
-# (as the Arch packages and install.sh have them). Every pill is in it, so the set-up only installs what the pills need.
+# The bar and all its pills in one package. The programs are in lib/ostrobar and the rest in share/ostrobar, as in the Arch
+# packages and with install.sh. Since every pill is included, the set-up only installs what the pills need.
 { lib, rustPlatform, pkg-config, python3, wrapGAppsHook4, gtk4, gtk4-layer-shell, glib, curl, libnotify, libsecret
 , util-linux, wl-clipboard, xdg-utils }:
 
@@ -14,13 +14,13 @@ rustPlatform.buildRustPackage {
 
   nativeBuildInputs = [ pkg-config python3 wrapGAppsHook4 ];
   buildInputs = [ gtk4 gtk4-layer-shell glib ];
-  # (they need a desktop session: tests/vm)
+  # The tests in tests/vm need a desktop session.
   doCheck = false;
 
   dontWrapGApps = true;
   installPhase = ''
     runHook preInstall
-    # (where cargo put them: target/<the platform>/release)
+    # cargo puts the programs in target/<platform>/release.
     out_=$(dirname "$(find target -path '*/release/ostrobar' -type f | head -1)")
     python3 packaging/pills.py catalogue --built >$out_/pills.json
     python3 packaging/licences.py >$out_/crates.txt
@@ -28,7 +28,7 @@ rustPlatform.buildRustPackage {
     runHook postInstall
   '';
 
-  # Each program, the pills' too: GTK's settings and icons, and the tools they call
+  # Wrap every program, so that it finds GTK's settings and icons, and the tools that it runs.
   postFixup = ''
     for program in $out/lib/ostrobar/*; do
       wrapGApp "$program" --prefix PATH : ${lib.makeBinPath [ curl libnotify libsecret util-linux wl-clipboard xdg-utils ]}

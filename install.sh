@@ -8,14 +8,17 @@
 #   bash install.sh --build       build the bar on this computer instead of downloading it ready-built
 #   bash install.sh --uninstall   remove the bar (first run `ostrobar setup --undo` to take back what the set-up changed)
 #
-# It downloads the newest release, checks it, and copies it to /usr/local (PREFIX=... for another place). Libraries that are
-# missing are installed with the system's package manager (pacman, dnf, apt, zypper, xbps). A library that is there in too old
-# a version is only updated if you say yes. Both use sudo.
-# The bar is built from the source instead when there's no release for the computer, or when this is run in a checkout of the
-# repository. Rust: the system's if it's new enough, else one of its own in ~/.cache/ostrobar-install.
-# The font, if it's missing, goes to ~/.local/share/fonts. NixOS: the bar's flake, in your profile.
+# It downloads the newest release, checks it, and copies it to /usr/local. Set PREFIX to install it somewhere else.
+#
+# Missing libraries are installed with the system's package manager: pacman, dnf, apt, zypper or xbps. If a library is too old, it
+# is only updated if you say yes. Both need sudo.
+#
+# If there is no release for your computer, or if you run this in a copy of the repository, the bar is built from the source. That
+# needs Rust. If the system has none, or one that is too old, Rust is downloaded to ~/.cache/ostrobar-install.
+#
+# If the bar's font is missing, it is put in ~/.local/share/fonts. On NixOS, the bar's flake is installed in your profile.
 set -euo pipefail
-umask 022   # (what's installed is everybody's to read)
+umask 022   # Everyone must be able to read what is installed.
 
 REPO=https://github.com/ostropunk/ostrobar
 PREFIX=${PREFIX:-/usr/local}
@@ -31,16 +34,16 @@ BUILD=
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-# Yes or no; no when there's nobody to ask
+# Asks a question. The answer is no if there is no terminal to ask in.
 yes_to() {
     local said=
     [ -t 0 ] && read -rp "$1 [y/N] " said
     [[ $said == [yY]* ]]
 }
-# Whether the version $1 is at least $2
+# Whether the version $1 is $2 or newer.
 at_least() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
 
-# The bar's font, where fontconfig doesn't have it
+# Installs the bar's font, unless fontconfig finds it already.
 font() {
     command -v fc-list >/dev/null && [[ $(fc-list) != *"Hurmit Nerd Font"* ]] || return 0
     say "The bar's font, Hurmit Nerd Font (SIL OFL 1.1), to ~/.local/share/fonts"
@@ -57,7 +60,7 @@ case ${1:-} in
 esac
 [ "$(id -u)" != 0 ] || fail "Run it as yourself, not as root: it asks for sudo where it needs it."
 
-# A checkout: this file beside Cargo.toml
+# This is a copy of the repository if Cargo.toml is next to this file.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ -f "$HERE/Cargo.toml" ] && [ -d "$HERE/pills" ] && SOURCE=$HERE || SOURCE=
 
@@ -87,13 +90,17 @@ if [ "${UNINSTALL:-}" ]; then
     exit
 fi
 
-# The system's package manager. gtk: the library's name there. runs: what the bar needs to run. builds: to be built
-# installed, offered: a package's version, that's here and that can be installed; nothing if there's none. (LC_ALL=C: they
-# answer in the system's language otherwise)
+# What differs between the package managers:
+#   gtk          what the GTK package is called
+#   runs         the packages that the bar needs to run
+#   builds       the packages that are needed to build it
+#   installed    prints the version of a package that is installed, or nothing
+#   offered      prints the version of a package that could be installed, or nothing
+# LC_ALL=C makes them answer in English, so that the answers can be read here.
 common=(libnotify libsecret wl-clipboard xdg-utils)
 if command -v pacman >/dev/null; then
     manager=pacman gtk=gtk4 runs=(gtk4 gtk4-layer-shell "${common[@]}") builds=(base-devel git curl python)
-    install=(sudo pacman -Syu --needed)   # (Arch wants the whole system up to date when something's installed)
+    install=(sudo pacman -Syu --needed)   # Arch doesn't support installing something without updating the whole system.
     installed() { LC_ALL=C pacman -Q "$1" 2>/dev/null | awk '{print $2}'; }
     offered() { LC_ALL=C pacman -Si "$1" 2>/dev/null | awk '/^Version/ {print $3; exit}'; }
 elif command -v dnf >/dev/null; then
@@ -127,13 +134,13 @@ headers. Then download the source from $REPO, run packaging/build.sh ready in it
 folder ready to $PREFIX."
 fi
 
-# A bar from a package: this would put a second one beside it
+# If the bar is installed as a package, this would add a second one.
 if [ "$(installed ostrobar)" ]; then
     echo "ostrobar is already installed as a package ($(installed ostrobar)). Update it with your package manager instead."
     yes_to "Install a second one in $PREFIX anyway?" || fail "Nothing was changed."
 fi
 
-# Installs those that are missing. Those that are there are left alone.
+# Installs the packages that are missing, and leaves the others alone.
 get() {
     local one missing=()
     for one in "$@"; do [ "$(installed "$one")" ] || missing+=("$one"); done
@@ -142,14 +149,14 @@ get() {
     echo "If anything you already have must be updated along with them, $manager lists it and asks first."
     [ -t 0 ] || fail "Run this in a terminal, so that you can answer. The bar wasn't installed."
     "${install[@]}" "${missing[@]}" || :
-    # (looked for again: some package managers don't say that the answer was no)
+    # Check again, because some package managers don't report that the user said no.
     for one in "${missing[@]}"; do
         [ "$(installed "$one")" ] || fail "$one wasn't installed, and the bar needs it. The bar wasn't installed."
     done
 }
 
-# GTK, new enough, before anything's changed. (A version can begin with "1:")
-[ "$manager" != apt ] || [ "$(offered "$gtk")" ] || sudo apt-get update -q   # (a fresh system's lists are empty)
+# Check that GTK is new enough before anything is changed. A version can begin with "1:".
+[ "$manager" != apt ] || [ "$(offered "$gtk")" ] || sudo apt-get update -q   # On a new system, apt doesn't know of any packages yet.
 here=$(installed "$gtk") || :
 there=$(offered "$gtk") || :
 here=${here#*:} there=${there#*:}
@@ -169,7 +176,7 @@ elif [ "$here" ] && ! at_least "$here" "$GTK_NEEDED"; then
         zypper) sudo zypper update "$gtk" ;;
         dnf) sudo dnf upgrade "$gtk" ;;
         *) "${install[@]}" "$gtk" ;;
-    esac || :   # (looked at below)
+    esac || :   # Whether it worked is checked below.
     here=$(installed "$gtk") || :
     at_least "${here#*:}" "$GTK_NEEDED" || fail "GTK wasn't updated, so the bar wasn't installed."
 fi
@@ -178,10 +185,10 @@ stage=$WORK/stage
 rm -rf "$stage"
 mkdir -p "$stage"
 
-# What the programs in $stage need, and whether it's here
+# Lists the libraries that the programs in $stage need, and whether they are found.
 libraries() { ldd "$stage"/lib/ostrobar/* 2>&1 || :; }
 
-# The newest release, unpacked in $stage. False: there's none for this computer
+# Downloads the newest release and unpacks it in $stage. Fails if there is none for this computer.
 ready_built() {
     local none="There's no ready-built bar for this computer, so it's built here instead." to=$WORK/download one status
     [ "$(uname -m)" = x86_64 ] && getconf GNU_LIBC_VERSION >/dev/null 2>&1 || { echo "$none"; return 1; }
@@ -192,7 +199,7 @@ ready_built() {
         curl -fL --progress-bar -o "$to/$one" "$RELEASE/$one" || status=$?
         case $status in
             0) ;;
-            22) echo "$none"; return 1 ;;   # (it isn't there)
+            22) echo "$none"; return 1 ;;   # curl's code for a file that doesn't exist.
             *) fail "The bar couldn't be downloaded. Nothing was installed. Try again later." ;;
         esac
     done
@@ -200,11 +207,11 @@ ready_built() {
         fail "The download is damaged: it isn't the file that was released. Nothing was installed. Try again later."
     tar -xzf "$to/$ARCHIVE" -C "$stage" || fail "The download couldn't be unpacked. Nothing was installed."
     rm -rf "$to"
-    # (built for a newer system than this one)
+    # The release was built for a newer system than this one.
     [[ $(libraries) != *GLIBC_*"not found"* ]] || { echo "$none"; return 1; }
 }
 
-# Built here, with what $builds has, from the checkout or from what's on GitHub, into $stage
+# Builds the bar into $stage, from this copy of the repository or from the source on GitHub. It needs the packages in $builds.
 build() {
     if command -v cargo >/dev/null && at_least "$(rustc --version 2>/dev/null | awk '{print $2}')" "$RUST_NEEDED"; then
         say "Rust: the system's"
@@ -238,7 +245,7 @@ if [ "$BUILD" ] || [ "$SOURCE" ] || ! ready_built; then
 else
     get "${runs[@]}"
 fi
-# (before the one that's there is taken away)
+# Check this before the installed bar is removed.
 missing=$(libraries | awk '/not found/ {print $1}' | sort -u | paste -sd' ')
 [ -z "$missing" ] || fail "These libraries are still missing: $missing. The bar wasn't installed."
 

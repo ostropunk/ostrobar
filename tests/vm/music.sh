@@ -2,10 +2,10 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $MPD $MPRIS $APP 2>/dev/null; rm -rf "${T:?}"' EXIT
-# soon COMMAND WANTED: what it says once it's that, or after 6 s
+# soon COMMAND WANTED: runs COMMAND until it prints WANTED, for up to 6 s, and prints what it said last
 soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 export MPD_HOST=127.0.0.1 MPD_PORT=6611
-# mpd COMMAND…: what it says
+# mpd COMMAND…: sends a command to MPD and prints the answer
 mpd_() { python3 -c 'import socket, sys
 s = socket.create_connection(("127.0.0.1", 6611), 5); f = s.makefile("rw"); f.readline()
 for c in sys.argv[1:]:
@@ -81,14 +81,14 @@ to "*Position*"; B=$(is elapsed); key $RIGHT; ok "→ on its line: 5 s on" "$(so
 to "*Queue"; until on | grep -q '^group\|^list\|Track'; do key $TAB; [ $((N += 1)) -gt 8 ] && break; done
 key $DOWN $DOWN $ENTER; ok "the third of the queue" "$(soon 'is song' 2)" 2; sleep 0.4; shot Virtual-1 music-queue
 to "*Playlists*"; key $SPACE; sleep 0.4; shot Virtual-1 music-playlists
-# (past the text beside it, which is a stop to be read)
+# The keyboard also stops at the text beside it, so go past that.
 for _ in 1 2 3; do key $TAB; on | grep -q "^grouping" && break; done
 key $DOWN $ENTER; ok "a playlist in its place" "$(soon 'is playlistlength' 1)" 1; ok "that plays" "$(soon 'is state' play)" play
 sleep 0.4; shot Virtual-1 music-one
 to "*Queue*"; until [[ "$(on)" != *Playlists* ]]; do key $TAB; done
 key $ESC; soon card None >/dev/null
 mpd_ clear 'load "Evening"' 'play 14'; soon 'is song' 14 >/dev/null; o music toggle; soon card full >/dev/null; sleep 0.8; shot Virtual-1 music-middle
-# (the one that plays is in the middle of the queue: the row above it is the one before)
+# The current track is in the middle of the queue, so the row above it is the previous one.
 point 700 192; timeout 5 ydotool click 0xC0 >/dev/null; ok "a click on a track plays it" "$(soon '[ "$(is song)" != 14 ] && echo other' other)" other
 point 328 386; timeout 5 ydotool click 0xC0 >/dev/null; sleep 0.8; shot Virtual-1 music-alone
 ok "without the queue, and that's kept" "$(cat "$T"/state/*/pills/music/music.json)" '{"showQueue":false}'

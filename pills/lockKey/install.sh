@@ -1,15 +1,18 @@
 #!/bin/sh
-# Lets the bar press Num Lock and Caps Lock on your keyboards (a click on the pill). Run with sudo:
+# Lets the bar press Num Lock and Caps Lock on your keyboards when you click on the pill. Run it with sudo:
 #
 #   sudo sh install.sh            set it up
-#   sudo sh install.sh --remove   take it all out
+#   sudo sh install.sh --remove   remove everything again
 #
-# `ostrobar setup` offers it when the pill is on the bar. It
-#   - makes the group "ostrobar-keys" and puts you (the one who ran sudo) in it; it counts from your next login
-#   - adds a udev rule: that group may WRITE to keyboards' event devices, never read them. The bar presses the key
-#     there, and can't see what you type. (Any program of yours could then press keys on your keyboards: about what
-#     /dev/uinput allows where it's open to you.)
-# Without it the pill only shows the state.
+# `ostrobar setup` offers to run this when the pill is on the bar. Without it, the pill only shows whether the keys are on.
+#
+# It does two things:
+#   - It creates the group "ostrobar-keys" and adds you to it, which works from your next login.
+#   - It adds a udev rule that lets the group WRITE to the keyboards' event devices, but never read them. The bar can then
+#     press the keys, but can't see what you type.
+#
+# Any program that you run can then press keys on your keyboards. That is about as much as /dev/uinput allows on systems where
+# you have access to it.
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run it with sudo" >&2; exit 1; }
 group=ostrobar-keys

@@ -13,7 +13,7 @@ print(json.dumps(json.loads(re.sub(r"^\s*//.*$", "", open(sys.argv[1]).read(), f
 P
 }
 ours() { timeout 5 hyprctl binds -j | python3 -c 'import json, sys; print(" ".join(sorted(b["key"] + "=" + b["description"].removeprefix("ostrobar ") for b in json.load(sys.stdin) if b["description"].startswith("ostrobar "))))'; }
-# until it says that, at most 5 s
+# Waits up to 5 s for a value
 soon() { n=0; until [ "$($1)" = "$2" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; $1; }
 config <<<'{ "theme": "nord/dark", "bar": { "left": ["launcher"], "right": ["settings"] } }'
 begin; listen; TABS=90

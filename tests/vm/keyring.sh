@@ -8,7 +8,7 @@ command -v gnome-keyring-daemon >/dev/null || { echo "gnome-keyring isn't instal
 WAIT=130
 trap 'end; kill $LISTENS 2>/dev/null; pkill gcr-prompter; pkill -f gnome-keyring-daemon; sleep 1; rm -rf "${T:?}" "${KEYRINGS:?}"' EXIT
 pkill -f gnome-keyring-daemon; mkdir "$T/bin"
-# (the weather and the place search are stand-ins)
+# Stand-ins for the weather service and the place search.
 cat >"$T/bin/curl" <<'C'
 #!/bin/sh
 url=$(grep '^url'); echo x >>"$FETCHED"
@@ -44,7 +44,7 @@ o location set Testby 60.17 24.94 >/dev/null; end; lock; begin; sleep 3; ok "it 
 wtype hemligt; key $ENTER; sleep 3; ok "and the bar knows where it is" "$(o location get)" "Testby 60.17 24.94"
 
 echo "== nobody answers, and it's unlocked later, for another program"
-# (without a forecast from before, the weather fetches one as soon as it knows the place)
+# Remove the saved forecast, so that the weather fetches a new one as soon as it knows the place.
 end; lock; find "$T/state" -path '*weather*' -type f -delete; begin; sleep 3; ok "it asks" "$(asks)" 1; key $ESC; sleep 3; rm -f "$FETCHED"; sleep 2; ok "the weather has no place" "$(ls "$FETCHED" 2>/dev/null)" ""
 kept >"$T/other" & sleep 2; wtype hemligt; key $ENTER; ok "the weather is told, and no card was opened" "$(soon 'ls "$FETCHED" 2>/dev/null' "$FETCHED")" "$FETCHED"
 ok "nobody was asked again" "$(asks)" 0

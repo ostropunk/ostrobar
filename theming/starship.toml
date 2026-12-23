@@ -1,6 +1,5 @@
-# starship's colours in the bar's theme ({{theme}}), from theming/starship.toml: the bar
-# writes ~/.config/starship.toml with this palette in place of its own [palettes.ostrobar]
-# (.bash_profile points STARSHIP_CONFIG at the result).
+# Colours for starship, from the bar's theme {{theme}}. The bar makes a copy of ~/.config/starship.toml, where
+# this replaces [palettes.ostrobar]. STARSHIP_CONFIG must point to that copy, for example in .bash_profile.
 [palettes.ostrobar]
 bg = "{{bg}}"
 text = "{{text}}"

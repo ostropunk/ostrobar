@@ -9,8 +9,8 @@ id() { pw-dump | python3 -c 'import json, sys
 for o in json.load(sys.stdin):
     p = (o.get("info") or {}).get("props") or {}
     if sys.argv[1] in (p.get("node.name"), p.get("application.name")) and "media.class" in p: print(o["id"]); break' "$1"; }
-# vol NAME: its channels in %, and whether it's muted
-# (found by its id in all of it: pw-dump ID gave one without Props the first time after the computer's start)
+# vol NAME: the volume of each channel in %, and whether the output is muted
+# Look for the id in the whole list, because `pw-dump ID` left out Props the first time after the computer had started.
 vol() { pw-dump | python3 -c 'import json, sys
 one = next(o for o in json.load(sys.stdin) if o["id"] == int(sys.argv[1]))
 p = [p for p in one["info"]["params"]["Props"] if "channelVolumes" in p][0]
@@ -22,7 +22,7 @@ t = [p for p in json.load(sys.stdin) if p["pill"] == "sound"][0]
 print(int(t["x"] + t["width"] / 2), int(t["y"] + t["height"] / 2))'; }
 hears() { pgrep -fc 'node.name=ostrobar-level'; }
 shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
-# soon WHAT IS: within 5 s
+# soon WHAT IS: waits for a value for up to 5 s
 soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 output one "First"; output two "Second"; sleep 1
 wpctl set-default $(id ostrobar-test-one); sleep 0.5; wpctl set-volume $(id ostrobar-test-one) 0.5
@@ -45,7 +45,7 @@ echo "== the card"
 ok "the microphone isn't listened to" "$(hears)" 0
 head -c 40000000 /dev/zero >"$T/silence"
 pw-play --raw --rate 48000 --channels 2 --format s16 -P '{ application.name=Player media.name="A tune" }' "$T/silence" & PLAYS=$!
-# (WirePlumber remembers them from the last time)
+# WirePlumber remembers the volumes from the last time.
 sleep 0.5; wpctl set-volume $(id Player) 1; wpctl set-volume $(id ostrobar-test-one) 0.9; wpctl set-volume $(id ostrobar-test-two) 0.4; sleep 0.5
 click $(at); sleep 1; ok "open" "$(open)" '"open":"full"'
 ok "its level is heard meanwhile" "$(soon hears 1)" 1

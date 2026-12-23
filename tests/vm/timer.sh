@@ -5,7 +5,7 @@
 . "$(dirname "$0")/ringing.sh"
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
 kept() { cat "$T/state/ostrobar/pills/clock/timer.json"; }
-# one that has N seconds left, as if the bar had been started again
+# Saves a timer with N seconds left, as if the bar had been started again
 left() { mkdir -p "$T/state/ostrobar/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$T/state/ostrobar/pills/clock/timer.json"; }
 standins; players
 with() { config <<<"{ \"language\": \"en\", \"bar\": { \"left\": [\"example\"], \"center\": [{ \"clock\": { $1 } }], \"right\": [{ \"clock\": { \"dateTime\": { \"clock\": \"12h\" } } }] } }"; }

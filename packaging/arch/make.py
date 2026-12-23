@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes PKGBUILD: a package for the bar, and one for each pill, with what its config says it needs. Run it when a pill is new or
-gone, or needs something else (crates/core/tests/packaging.rs says so).
+"""Writes PKGBUILD, with a package for the bar and one for each pill. What a pill needs is read from its config.
+
+Run it when a pill has been added or removed, or needs something else. The test crates/core/tests/packaging.rs fails until you do.
 
     packaging/arch/make.py
 """
@@ -26,7 +27,7 @@ def quoted(text):
 
 
 def about(pill):
-    """One line, in English, without a full stop: as pacman's are."""
+    """Returns the pill's description as pacman wants it: one line in English, without a full stop."""
     toml = tomllib.loads((pills.REPO / "pills" / pill / "Cargo.toml").read_text(encoding="utf-8"))
     return "ostrobar: " + toml["package"]["description"].rstrip(".")
 

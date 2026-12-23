@@ -11,14 +11,14 @@ chmod +x "$T/bin/hyprpicker"
 config <<<'{ "theme": "nord/dark", "bar": { "right": ["settings"] } }'
 begin; listen; TABS=90
 OWN=$T/config/ostrobar/themes
-# the box's own colour on the bar, which is the theme's "bg"
+# The colour of the box on the bar, which is "bg" in the theme
 bg() { timeout 5 grim -g "1246,24 1x1" -t ppm - | tail -c3 | od -An -tx1 | tr -d ' \n'; }
-# (as probe.sh's, but on as soon as the keyboard has moved: this page is long)
+# Like the one in probe.sh, but continues as soon as the keyboard has moved, because this page is long
 to() { n=0; until [[ "$(on)" == $1 ]] || [ $((n += 1)) -gt $TABS ]; do
         was=$(wc -l <"$T/focus"); ydotool key $TAB:1 $TAB:0; m=0
         until [ "$(wc -l <"$T/focus")" != "$was" ] || [ $((m += 1)) -gt 25 ]; do sleep 0.02; done; sleep 0.08; done
     [[ "$(on)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(on)"; BAD=$((BAD + 1)); }; }
-# made FILE KEY…: what's in it
+# made FILE KEY…: prints a value from FILE
 made() { python3 - "$@" <<'P'
 import json, re, sys
 try: at = json.loads(re.sub(r"^\s*//.*$", "", open(sys.argv[1]).read(), flags=re.M))
@@ -61,7 +61,7 @@ to "button: Done"; key $SPACE; sleep 1.5; ok "worked out again" "$(made "$OWN/cu
 
 echo "== with the pointer"
 to "button: Error"; key $SPACE; to "button: Error: Colour picker"; key $SPACE; sleep 0.8; to "*: Error: Colour picker: *"; shot Virtual-1 drag_before
-# the square is found by its colours: a row that goes from white to a hue
+# Find the colour square by its colours: a row that goes from white to a hue
 square() { grim -o Virtual-1 -t ppm - | python3 -c '
 import sys
 kind, size, most, p = sys.stdin.buffer.read().split(b"\n", 3); w, h = map(int, size.split())
@@ -71,7 +71,7 @@ def ramp(x, y):  # from white to a hue, without a jump
     return min(a) > 240 and max(b) - min(b) > 180 and all(abs(at(x + i, y)[c] - at(x + i + 4, y)[c]) < 14 for i in range(0, 160, 4) for c in range(3))
 print(*next(((x, y) for y in range(60, h - 180) for x in range(466, w - 170, 2) if ramp(x, y)), (0, 0)))
 '; }
-# (once the page has come to rest)
+# Wait until the page has stopped moving.
 n=0; until [ "$(square)" = "${at:=$(square)}" ] && [ "$at" != "0 0" ] || [ $((n += 1)) -gt 10 ]; do at=; sleep 0.2; done
 read -r X Y < <(square); echo "     the square is at $X $Y"
 if [ "$X" != 0 ]; then

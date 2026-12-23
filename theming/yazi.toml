@@ -1,7 +1,8 @@
-# yazi in the bar's theme ({{theme}}), written by ostrobar from theming/yazi.toml: edit
-# that, not this. A flavor, "ostrobar" (~/.config/yazi/flavors/ostrobar.yazi links here), which
-# theme.toml's [flavor] names while themeApps "yazi" is on. New yazi windows take it; open ones keep
-# theirs. The background is the terminal's (kitty, in the same theme).
+# Colours for yazi, from the bar's theme {{theme}}.
+#
+# Don't edit this file. ostrobar writes it again when the theme changes, from theming/yazi.toml. It is a
+# flavor called "ostrobar", which ~/.config/yazi/flavors/ostrobar.yazi links to, and which theme.toml uses
+# while yazi follows the theme. Windows that are already open keep their colours. The background is the terminal's.
 
 [mgr]
 cwd = { fg = "{{accent}}" }

@@ -1,26 +1,25 @@
 #!/bin/sh
-# Install ostrobar's autoconfig into Firefox, Zen, Floorp and Waterfox: they load the bar's colours live
-# (ostrobar.cfg). Not LibreWolf: it has an autoconfig of its own (one browser takes only one).
-# Run with sudo:
+# Lets Firefox, Zen, Floorp and Waterfox follow the bar's colours while they run. It installs an autoconfig
+# file, ostrobar.cfg. LibreWolf isn't supported, because it already has an autoconfig file and can only have one.
+# Run it with sudo:
 #
 #   sudo theming/apps/autoconfig/install.sh            install (again, after it changes)
-#   sudo theming/apps/autoconfig/install.sh --remove   take it all out
+#   sudo theming/apps/autoconfig/install.sh --remove   remove everything again
 #
-# ostrobar setup offers it when one of them follows the theme. For Arch's packages: firefox (in
-# /usr/lib/firefox) and the AUR's zen-browser-bin (/opt/zen-browser-bin), floorp-bin (/usr/lib/floorp)
-# and waterfox-bin (/opt/waterfox); a Flatpak, a snap or another build isn't covered. Whichever is
-# installed gets it.
+# `ostrobar setup` offers to run this if one of the browsers is to follow the theme. It works with the packages
+# on Arch: firefox (in /usr/lib/firefox), and from the AUR zen-browser-bin (/opt/zen-browser-bin), floorp-bin
+# (/usr/lib/floorp) and waterfox-bin (/opt/waterfox). It doesn't work with a Flatpak, a snap or another build.
 #
-# Copies the files to /usr/local/share/ostrobar-autoconfig (root's), the pacman hook to
-# /etc/pacman.d/hooks, and puts them into the browsers' folders. The hook copies only from root's
-# copy, so nothing in a home folder is ever read by root later. Restart the browser afterwards.
+# The files are copied to /usr/local/share/ostrobar-autoconfig, which belongs to root, and from there to the
+# browsers' folders. A pacman hook in /etc/pacman.d/hooks does that again when a browser is updated. It only uses
+# root's copy, so root never reads anything from a home folder later on. Restart the browser afterwards.
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run it with sudo" >&2; exit 1; }
 lib=/usr/local/share/ostrobar-autoconfig
 hook=/etc/pacman.d/hooks/ostrobar-autoconfig.hook
 browsers="/usr/lib/firefox /opt/zen-browser-bin /usr/lib/floorp /opt/waterfox"
 
-# an older version's files, for Zen only
+# Remove the files of an older version, which was only for Zen.
 rm -f /etc/pacman.d/hooks/ostrobar-zen.hook
 rm -rf /usr/local/share/ostrobar-zen
 
@@ -33,7 +32,7 @@ if [ "${1:-}" = "--remove" ]; then
 fi
 
 src=$(dirname "$(readlink -f "$0")")
-# plain files only: a link here could make root copy something else
+# Only accept plain files. A link could make root copy something else.
 for f in ostrobar.cfg autoconfig.js put-in.sh ostrobar-autoconfig.hook; do
     if [ -L "$src/$f" ] || [ ! -f "$src/$f" ]; then echo "$src/$f: not a plain file, stopping" >&2; exit 1; fi
 done

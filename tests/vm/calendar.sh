@@ -3,18 +3,18 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/bin" "$T/config/khal" "$T/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,giver} "$T/config/ostrobar/pills/"
-# each run of khal is noted; $T/mode: ok, broken
+# Each run of khal is written down. $T/mode is ok or broken
 printf '#!/bin/sh\necho "$*" >>"%s/khal"\n[ "$(cat "%s/mode")" = ok ] || exit 1\nexec /usr/bin/khal "$@"\n' "$T" "$T" >"$T/bin/khal"; chmod +x "$T/bin/khal"; echo ok >"$T/mode"; : >"$T/khal"
-# vdirsyncer: each sync noted; its config names the pair that keeps the calendars
+# A stand-in for vdirsyncer. Each sync is written down. Its config names the pair that has the calendars
 printf '#!/bin/sh\necho "$*" >>"%s/synced"\n' "$T" >"$T/bin/vdirsyncer"; chmod +x "$T/bin/vdirsyncer"; : >"$T/synced"
 printf '[pair calendar]\na = "google"\nb = "local"\n[storage local]\ntype = "filesystem"\npath = "%s/calendars/"\n' "$T" >"$T/vdirsyncer"
-# curl: the place search's; what it was asked goes to $T/asked
+# A stand-in for curl, for the place search. Each request is written to $T/asked
 cat >"$T/bin/curl" <<C
 #!/bin/sh
 grep -E '^url' >>"$T/asked"; printf '{"features": [{"geometry": {"coordinates": [18.07, 59.33]}, "properties": {"name": "X"}}]}\n200'
 C
 chmod +x "$T/bin/curl"; : >"$T/asked"
-# when to leave for the concert: half an hour before, by bus
+# Gives a trip to the concert: by bus, half an hour before
 START=$(date -d '4 days 19:00' +%s000); LEAVE_BY="[{\"mode\": \"transit\", \"leave\": $((START - 1800000)), \"arrive\": $((START - 300000)), \"label\": \"bus 4\"}]"; export LEAVE_BY
 export PATH=$T/bin:$PATH HEARD=$T/heard VDIRSYNCER_CONFIG=$T/vdirsyncer
 cat >"$T/config/khal/config" <<K
@@ -31,7 +31,7 @@ longdateformat = %Y-%m-%d
 datetimeformat = %Y-%m-%d %H:%M
 longdatetimeformat = %Y-%m-%d %H:%M
 K
-# event CALENDAR UID START END [LINE…]: days from today, with a time or without one
+# event CALENDAR UID START END [LINE…]: adds an event. Times are days from today, with or without a time of day
 event() { python3 - "$T/calendars" "$@" <<'P'
 import datetime as dt, pathlib, sys
 root, calendar, uid, start, end, *more = sys.argv[1:]
@@ -77,7 +77,7 @@ echo "== its keys"
 key 17; sleep 0.4; shot Virtual-1 calendar-week; echo "     $(on)"; ok "w: the week" "$(on | grep -cE '^button: Week [0-9]+$')" 1
 before=$(reads); key 49; sleep 1.2; shot Virtual-1 calendar-next; echo "     $(on)"
 key 32; key 49; sleep 1.2; ok "n: another month is read" "$([ "$(reads)" -gt "$before" ] && echo yes)" yes; shot Virtual-1 calendar-month
-# (a button with a key shows it, the pointer resting on it: "+" is "c")
+# A button with a shortcut shows it when the pointer rests on the button. "+" has "c"
 point 862 50; point 863 51; sleep 1.5; shot Virtual-1 calendar-tip
 key 20; sleep 1; ok "t: today" "$(on | grep -c "$(day today)")" 1
 key 42+12; sleep 0.5; shot Virtual-1 calendar-keys; echo "     $(on)"
@@ -119,7 +119,7 @@ sleep 1.5; o calendar open >/dev/null; sleep 1; shot Virtual-1 calendar-broken; 
 key $ESC $ESC; echo ok >"$T/mode"; o calendar open >/dev/null; sleep 1.2; ok "opened again it's read again" "$(on | grep -c '20:00 New')" 1
 key $ESC $ESC
 echo "== from other pills"
-# ics UID TITLE: today 15:00–16:00, a reminder 10 minutes before
+# ics UID TITLE: an event today at 15:00–16:00, with a reminder 10 minutes before
 ics() { python3 -c 'import datetime as d, sys; t = d.datetime.now().astimezone().replace(hour=15, minute=0, second=0, microsecond=0); z = lambda x: x.astimezone(d.timezone.utc).strftime("%Y%m%dT%H%M%SZ"); print("\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:" + sys.argv[1], "SUMMARY:" + sys.argv[2], "DTSTART:" + z(t), "DTEND:" + z(t + d.timedelta(hours=1)), "BEGIN:VALARM", "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]))' "$@"; }
 r=$(o giver send calendar.add text/calendar "$(ics sent1 Ferry)"); ok "taken" "${r#* }" "In the calendar"; sleep 1.5
 ok "into the first calendar, under its own UID, with its reminder" "$(grep -c 'SUMMARY:Ferry\|TRIGGER:-PT10M' "$T/calendars/home/sent1.ics")" 2
@@ -143,7 +143,7 @@ echo "     $(reach 'The show' $TAB)"; key $SPACE; sleep 0.8; shot Virtual-1 cale
 ok "the place" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$HEARD")" 1
 o calendar open >/dev/null; sleep 0.3; ok "searched once" "$(grep -c 'q=Main%20street%201&' "$T/asked")" 1
 key $ESC $ESC
-# another language: what others send to it by has its name in that
+# In another language, the text for sending things to the pill has the pill's name in that language
 config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; ok "its name for the others, in the new language" "$(o giver labels text/calendar | grep -o Kalender)" Kalender
 
 echo "== its set-up, with the real khal"

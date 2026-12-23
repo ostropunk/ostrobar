@@ -7,11 +7,11 @@ soon() { for _ in $(seq "${3:-60}"); do [ "$(eval "$1")" = "$2" ] && break; slee
 made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
 mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
 made hyprshot "echo hyprshot \$* >>$T/asked; cat $T/shot.png"; made slurp "echo '10,20 300x200'"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied"
-# (the button that's used is in $T/uses)
+# The button that is used is written to $T/uses
 made notify-send "echo \$* >>$T/said; cat $T/uses 2>/dev/null; rm -f $T/uses"; made pw-dump "exec tail -n +1 -f $T/pw"
 cat >"$T/bin/gpu-screen-recorder" <<R
 #!/bin/bash
-# (as the real one: a recording is written when it's told to end; the replay buffer only when it's asked to)
+# Works as the real recorder: a recording is written when it is told to stop, but the replay buffer only when it is asked to
 echo "recorder \$*" >>$T/asked; [ -e $T/breaks ] && { echo "gsr error: made to fail"; exit 1; }
 for a in "\$@"; do [ "\$before" = -o ] && out=\$a; before=\$a; done
 trap 'case "\$*" in *" -r "*|*rtmp*) ;; *) echo film >"\$out" ;; esac; exit 0' INT
@@ -36,7 +36,7 @@ mkconf() { config <<<"{ \"bar\": { \"left\": [{ \"capture\": { \"shotFolder\": \
 name() { o bar navTo capture >/dev/null; sleep 0.4; on; key $ESC; }
 mkconf; begin; listen
 at() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + 14), round(t["y"] + t["height"] / 2))'; }
-# (its ■, last on the tab)
+# The ■ is last on the tab.
 stopat() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + t["width"] - 13), round(t["y"] + t["height"] / 2))'; }
 
 echo "== a screenshot"

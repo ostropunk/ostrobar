@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""pythonExample: a pill written in Python, as a template. In the bar: how full the fullest disk
-is. Hover: each disk as a meter; a list of them to click (opens it in the file manager); a toggle
-for what the bar shows (used or free); a slider for how full is too full; a button to check again.
-The helper: python/ostrobar.py.
+"""An example of a pill in Python, to copy and change.
+
+On the bar, it shows how full the fullest disk is. The card has a meter for each disk, a list that opens
+a disk in the file manager, a switch between used and free space, a slider for how full is too full, and
+a button that checks again. It uses the library python/ostrobar.py.
 """
 import shutil
 
@@ -11,7 +12,7 @@ from ostrobar import Pill, bar, button, buttons, listing, row, separator, slider
 pill = Pill()
 mounts = pill.settings.get("mounts", ["/"])
 full_at = pill.settings.get("warnAt", 0.85)
-show_free = False           # the toggle: the bar shows the free space instead of how full
+show_free = False           # set by the toggle: show the free space on the bar, and not how full the disk is
 
 
 def update():
@@ -27,15 +28,15 @@ def update():
     least_free = min((u[2] for u in known), default=0)
     pill.show(
         text=f"{least_free / 1e9:.0f} GB" if show_free else pill.percent(fullest),
-        icon="\uf0a0",       # a Nerd Font glyph (or an icon name of the theme's: "folder")
+        icon="\uf0a0",       # a character from the icon font, or the name of a theme icon such as "folder"
         color="warning" if fullest >= full_at else "",
         card={
-            "title": pill.t("pythonExample.disks"),           # pill.t: in the bar's language (languages/ here)
+            "title": pill.t("pythonExample.disks"),           # pill.t finds the text in languages/, in the bar's language
             "width": "XS",
             "items": [bar(m, f, pill.t("pythonExample.gb_free", gb=f"{free / 1e9:.0f}"), "warning" if f >= full_at else "")
                       if f is not None else text(pill.t("pythonExample.not_there", mount=m), "dim") for m, f, free in used]
                      + [separator(),
-                        # rows with an action are clickable; more than `show` of them scroll
+                        # A row with an action can be pressed. The list scrolls if there are more than `show`.
                         listing(*[row(m, pill.t("pythonExample.open"), icon="folder", action="open:" + m) for m in mounts], show=4),
                         separator(),
                         toggle(pill.t("pythonExample.free_space_in_the_bar"), show_free, "free", icon="folder"),
@@ -52,27 +53,27 @@ def refresh(event):
     update()
 
 
-@pill.on("free")          # the toggle: event["value"] is its new state
+@pill.on("free")          # the toggle's new state is in event["value"]
 def free(event):
     global show_free
     show_free = event["value"]
     update()
 
 
-@pill.on("warnAt")        # the slider, let go: event["value"] is where it is (here only until a restart;
-def warn_at(event):       # to keep it, a setting in config.json: { "pythonExample": { "warnAt": 0.9 } })
+@pill.on("warnAt")        # the slider's new value is in event["value"]. It is forgotten at a restart.
+def warn_at(event):       # A setting in config.json would last: { "pythonExample": { "warnAt": 0.9 } }
     global full_at
     full_at = event["value"] / 100
     update()
 
 
-@pill.on("open")          # the card opened: fresh numbers
+@pill.on("open")          # the card has opened, so read the disks again
 def opened(event):
     update()
 
 
 def open_folder(event):
-    pill.start(["xdg-open", event["action"].split(":", 1)[1]])     # (an app of its own: not subprocess, which belongs to the pill)
+    pill.start(["xdg-open", event["action"].split(":", 1)[1]])     # pill.start, not subprocess, so that the app stays open without the pill
 
 
 for m in mounts:

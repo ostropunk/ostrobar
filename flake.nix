@@ -1,5 +1,5 @@
 {
-  # ostrobar on NixOS (or Nix anywhere): the bar and all its pills, laid out as the packages have them.
+  # ostrobar for NixOS, or for Nix on another system: the bar and all its pills.
   #   nix profile install github:ostropunk/ostrobar          then: ostrobar setup
   # or in your configuration: inputs.ostrobar.url = "github:ostropunk/ostrobar";
   #   environment.systemPackages = [ inputs.ostrobar.packages.${pkgs.system}.default ];

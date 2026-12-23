@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir "$T/bin" "$T/keyring"; : >"$T/asked"
-# curl: $T/mode: ok, away (the search), outside (FMI)
+# A stand-in for curl. $T/mode is ok, away (for the search) or outside (for FMI)
 cat >"$T/bin/curl" <<C
 #!/bin/sh
 asks=\$(cat); url=\$(echo "\$asks" | grep '^url'); echo "\$asks" | grep '^user-agent' >>"$T/agents"; echo "\$url" >>"$T/asked"; mode=\$(cat "$T/mode" 2>/dev/null)
@@ -52,7 +52,7 @@ for account; do :; done
 if [ -e "$T/keyring/\$account" ]; then echo 'aoao 0 1 "/org/7"'; else echo 'aoao 0 0'; fi
 B
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
-# (up to the line with the place, and to its start)
+# Go up to the line with the place, and to the start of it.
 top() { reach 'Change place\|Testby, FMI' $UP >/dev/null; on | grep -q Change && key $LEFT; on; }
 asked() { grep -c "$1" "$T/asked"; }
 search() { o weather setup >/dev/null; sleep 0.8; wtype "$1"; key $ENTER; sleep 1; }

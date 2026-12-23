@@ -55,7 +55,7 @@ for line in sys.stdin:
             subprocess.Popen(["sleep", "1234"])
             sys.exit("and it leaves a helper behind, that has its output too")
         if do == "stay":
-            # (it won't end when it's told to)
+            # It doesn't end when it is told to.
             while True:
                 time.sleep(1)
     elif what == "click":

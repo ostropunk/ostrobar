@@ -4,7 +4,7 @@
 wrong() { o config problems | sed 's/ (.*config.json\(:[0-9]*\)\?)$/ @\1/'; }
 many() { o config problems | grep -c 'config.json'; }
 to() { local n=0; until on | grep -qF "$1" || [ $((n += 1)) -gt 25 ]; do key $TAB; done; on | grep -cF "$1"; }
-# fix NAME: the button that says so, on ⚠'s card
+# fix NAME: presses the button with that name on ⚠'s card
 fix() { o bar navTo configCheck >/dev/null; sleep 0.4; key $SPACE; sleep 0.6; to "$1"; shot Virtual-1 "mistakes-$2"; key $SPACE; sleep 1.2; [ "$2" = settings ] || key $ESC $ESC; }
 config <<'C'
 {

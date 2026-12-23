@@ -8,7 +8,7 @@ device() { echo "{\"$D\": {\"Alias\": \"$1\", \"Icon\": \"$2\", \"Paired\": $3, 
 change() { echo "$1" >>"$T/changes"; sleep 0.8; }
 asked() { paste -sd';' "$T/asked"; : >"$T/asked"; }
 says() { o bar navTo bluetooth >/dev/null; sleep 0.6; on; key $ESC; }
-# soon PATTERN: what the keyboard is on is called so within 3 s
+# soon PATTERN: checks that the keyboard is on something called PATTERN within 3 s
 soon() { for _ in $(seq 30); do [ "$(on)" = "$1" ] && break; sleep 0.1; done; on; }
 printf '#!/bin/sh\necho "$0 $*" | sed "s,.*/,," >"%s/started"\n' "$T" >"$T/manage"; chmod +x "$T/manage"
 config <<C

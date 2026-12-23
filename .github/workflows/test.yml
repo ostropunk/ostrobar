@@ -1,5 +1,5 @@
-# Checks every push and pull request: the same as "Before you commit" in docs/developing.md, and the install script's test.
-# On Debian 13, as release.yml: the oldest system the bar runs on.
+# Checks every push and pull request, in the same way as "Before you commit" in docs/developing.md, and also tests install.sh.
+# It runs on Debian 13, the oldest system that the bar runs on, as release.yml does.
 name: Test
 on:
   push:
@@ -7,21 +7,21 @@ on:
   pull_request:
 permissions:
   contents: read
-# (a newer push to the same branch: the older one's run is stopped)
+# A new push to a branch stops the run for the previous one.
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 env:
-  # (nobody debugs here: quicker to build)
+  # Building is faster without debug information, and nobody needs it here.
   CARGO_PROFILE_DEV_DEBUG: 0
 jobs:
   test:
-    # (a pull request from this repository has been checked by its push)
+    # A pull request from a branch in this repository has already been checked when it was pushed.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     container: debian:13
     timeout-minutes: 30
-    # (as an ordinary user: install.sh and the set-up refuse to run as root, which is what a container starts as)
+    # Run as an ordinary user. A container starts as root, and install.sh and the set-up refuse to run as root.
     defaults:
       run:
         shell: setpriv --reuid=tester --regid=tester --init-groups env HOME=/home/tester bash -eo pipefail {0}
@@ -42,7 +42,7 @@ jobs:
       - name: Install Rust
         run: |
           curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --component clippy,rustfmt --default-toolchain stable
-      # (each of them runs even if the one before found something, so that one push shows it all)
+      # Each check runs even if the one before it failed, so that a single push shows all the problems.
       - name: Formatting
         run: cargo fmt --check
       - name: Clippy

@@ -7,14 +7,14 @@ set_() { gsettings set org.gnome.desktop.interface "$1" "$2"; }
 get_() { gsettings get org.gnome.desktop.interface "$1" | tr -d "'"; }
 KEYS="cursor-theme color-scheme gtk-theme icon-theme font-name monospace-font-name"; declare -A WAS; for k in $KEYS; do WAS[$k]=$(get_ $k); done
 trap 'end; for k in $KEYS; do set_ $k "${WAS[$k]}"; done; timeout 5 hyprctl reload config-only >/dev/null; timeout 5 hyprctl setcursor "${WAS[cursor-theme]:-Adwaita}" 24 >/dev/null; pkill -x hyprpaper; rm -rf "${T:?}"' EXIT
-# (gsettings reads its file from the config folder, but the service writes the user's)
+# gsettings reads its file from the test's config folder, but the service writes to the user's.
 ln -s ~/.config/dconf "$T/config/dconf"
 export XDG_DATA_HOME=$T/data; OUT=$T/state/ostrobar/theme
 border() { timeout 5 hyprctl getoption general:col.active_border | grep -oE '[0-9a-f]{8}' | head -1; }
 has() { grep -qs "$2" "$1" && echo yes || echo no; }
-# until WHAT IS COMMAND…: within 5 s
+# until WHAT IS COMMAND…: waits up to 5 s until COMMAND prints IS
 until_() { local what=$1 is=$2; shift 2; for _ in $(seq 50); do [ "$("$@")" = "$is" ] && break; sleep 0.1; done; ok "$what" "$("$@")" "$is"; }
-# (a picture for every theme: none is fetched from the museum)
+# Give every theme a picture, so that none is downloaded from the museum.
 mkdir -p "$T/walls"; W=$(cd "$T/walls" && pwd -P); python3 "$REPO/tests/vm/pictures.py" "$W"
 bar='"bar": { "left": ["clock"] }, "wallpaper": { "pictures": { "default": "'$W'/usual.png", "nord": "'$W'/nord.png" } }'
 mine=$(border)
@@ -63,7 +63,7 @@ end
 
 echo "== the wallpaper"
 wall() { readlink "$OUT/wallpaper"; }
-# a dot of the screen, where there's no window: r,g,b
+# The colour of a point on the screen where there is no window, as r,g,b
 dot() { timeout 5 grim -g "640,500 1x1" -t ppm - | tail -c3 | od -An -tu1 | xargs | tr ' ' ,; }
 printf 'splash = false\nipc = true\n' >"$T/hyprpaper.conf"; hyprpaper -c "$T/hyprpaper.conf" >"$T/hyprpaper.log" 2>&1 & disown; sleep 1.5
 config <<<"{ $bar, \"theme\": \"nord/dark\" }"; begin
@@ -80,7 +80,7 @@ echo "== the cursor: Hyprland looks in the user's own folder"
 if [ -d "$REPO/theming/cursor" ]; then
 export XDG_DATA_HOME=$HOME/.local/share; I=$XDG_DATA_HOME/icons
 made() { sed -n 's/^Inherits=//p' "$I/ostrobar-cursor/index.theme" 2>/dev/null; }
-# the pointer's own picture, over the plain wallpaper
+# The picture of the pointer, over the plain wallpaper
 pointer() { point 640 500; timeout 5 grim -c -g "630,490 40x40" "$SHOTS/$1.png"; }
 config <<<"{ $bar, \"theme\": \"gruvbox/dark\", \"cursorColor\": \"#FFB000\", \"themeApps\": { \"cursor\": true } }"
 begin; until_ "made" yes has "$I/ostrobar-cursor/index.theme" "Inherits=ostrobar-cursor-"; first=$(made)

@@ -9,7 +9,7 @@ px = lambda x, y: raw[y * W + x]
 box = [y for y in range(H) if px(16, y) > 30]
 middle = (box[0] + box[-1] + 1) / 2
 columns = [x for x in range(W) if any(px(x, y) > 110 for y in range(H))]
-# the icon's own dots are 1 px apart, the text is further off
+# The dots of the icon are 1 pixel apart, and the text is further away.
 cut = next(b for a, b in zip(columns, columns[1:]) if b - a > 3)
 said = []
 for name, part in (("icon", [x for x in columns if x < cut]), ("text", [x for x in columns if x >= cut])):

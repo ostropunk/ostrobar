@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds the bar and every pill, and lays them out under ROOT the way they're installed (packaging/lay-out.sh).
-# Used by install.sh when it builds, and by the release on GitHub (.github/workflows/release.yml).
+# Builds the bar and every pill, and copies them to ROOT with packaging/lay-out.sh, in the same places as when they are installed.
+# install.sh uses it when it builds the bar, and .github/workflows/release.yml when it makes a release.
 #
-#   packaging/build.sh ROOT      CARGO_TARGET_DIR: where cargo builds
+#   packaging/build.sh ROOT      set CARGO_TARGET_DIR to choose where cargo builds
 set -euo pipefail
 root=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

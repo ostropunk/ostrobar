@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What install.sh does with the libraries that are already on the computer. Nothing real is installed: the package manager,
-# sudo and the download are made up, in a folder of their own.
+# Tests what install.sh does with libraries that are already on the computer. Nothing is really installed: the package manager,
+# sudo and the download are stand-ins in a folder of their own.
 #
 #   bash tests/install.sh
 set -uo pipefail
@@ -20,22 +20,22 @@ tar -czf "$T/release/ostrobar-x86_64.tar.gz" -C "$T/bar" .
 cp "$repo/install.sh" "$T/install.sh"
 
 program() { mkdir -p "$T/$1"; printf '#!/usr/bin/env bash\n%s\n' "$3" >"$T/$1/$2"; chmod +x "$T/$1/$2"; }
-# Installs nothing as root: what's asked of it is written down, and copying is done in the test's own folder
+# A stand-in for sudo. It writes down what it is asked to do, and copies files in the test's own folder without being root.
 for system in apt arch void; do
     program $system sudo 'case $1 in rm|mkdir|cp) exec "$@" ;; *) echo "$*" >>"$T/asked"; exec "$@" ;; esac'
     program $system fc-list 'echo "Hurmit Nerd Font"'
 done
-# $T/here has the installed ones, $T/there those that can be installed: "name version" lines
+# $T/here lists the packages that are installed, and $T/there those that can be installed, each as "name version".
 program apt apt-get 'if [ "$1" = install ]; then shift; for one; do sed -i "/^$one /d" "$T/here"; grep "^$one " "$T/there" >>"$T/here"; done; fi'
 program apt dpkg-query 'awk -v n="${!#}" "\$1 == n {print \"installed\", \$2}" "$T/here"'
 program apt apt-cache 'awk -v n="$2" -v word="$([ "${LC_ALL:-}" = C ] && echo Candidate: || echo Kandidat:)" "\$1 == n {print \"  \" word, \$2}" "$T/there"'
 program arch pacman 'case $1 in -Q) grep "^$2 " "$T/here" ;; -Si) awk -v n="$2" "\$1 == n {print \"Version :\", \$2}" "$T/there" ;; esac'
 
-# (Void's says yes to having been told no)
+# Void's package manager reports success even when the user said no.
 program void xbps-query 'file=$T/here; [ "$1" != -R ] || { file=$T/there; shift; }; awk -v n="$3" "\$1 == n {print n \"-\" \$2}" "$file"'
 program void xbps-install 'echo "Aborting!"; exit 0'
 
-# try SYSTEM ANSWER: with a terminal, unless the answer is "nobody"
+# try SYSTEM ANSWER: runs install.sh and answers its question. It has a terminal unless ANSWER is "nobody".
 try() {
     rm -rf "$T/usr" "$T/asked"; : >"$T/asked"
     local run="env -i T=$T HOME=$T/home PATH=$T/$1:$T/tools PREFIX=$T/usr OSTROBAR_RELEASE=file://$T/release bash $T/install.sh --no-setup"

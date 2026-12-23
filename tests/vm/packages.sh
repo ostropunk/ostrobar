@@ -2,9 +2,9 @@
 BIN=/usr/bin/ostrobar
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 P="sudo pacman --config $T/pacman.conf --noconfirm"
-# (the set-up starts the bar, the wallpaper and the clipboard's history: left running, they'd be in the next test)
+# The set-up starts the bar, the wallpaper and the clipboard history. Stop them, or they would still run in the next test.
 trap 'end 2>/dev/null; pkill -x ostrobar; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$T/pacman.before" ] || sudo cp "$T/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar") >/dev/null 2>&1; rm -rf "${T:?}"; sudo rm -rf "${OWN_REPO:?}"' EXIT
-# (pacman reads it as a user of its own)
+# pacman reads the repository as a user of its own.
 OWN_REPO=$(sudo mktemp -d /srv/ostrobar-test.XXXX); sudo chown "$USER" "$OWN_REPO"; chmod 755 "$OWN_REPO"
 
 echo "== built"
@@ -37,7 +37,7 @@ ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "WARNI
 
 echo "== set up"
 end; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-battery >/dev/null 2>&1; rm -f "$CONFIG" "$T/state/ostrobar/now.json"
-# (the set-up asks the system's own pacman)
+# The set-up asks the system's own pacman.
 sudo cp /etc/pacman.conf "$T/pacman.before"; sudo cp "$T/pacman.conf" /etc/pacman.conf
 mkdir -p "$T/config/hypr"; LUA=$T/config/hypr/hyprland.lua
 printf 'hl.on("hyprland.start", function ()\n    hl.exec_cmd("waybar")\nend)' >"$LUA"; cp "$LUA" "$T/lua.before"
@@ -55,7 +55,7 @@ Hyprland --verify-config -c "$LUA" >"$T/verified" 2>&1; ok "Hyprland can read it
 ok "Hyprland and the terminal read the theme" "$(grep -c '/theme/hyprland.lua\|"ostrobar-cursor"' "$LUA"), $(grep -c '/theme/kitty.conf' "$T/config/kitty/kitty.conf")" "3, 1"
 begin; shot Virtual-1 set-up
 ok "those files are there" "$(sed -n 's/^include //p' "$T/config/kitty/kitty.conf" | xargs ls | wc -l), $(ls "$T/state/ostrobar/theme/hyprland.lua" | wc -l)" "1, 1"
-# (the VM's own Hyprland has Super+B already: the bar says so)
+# Hyprland in the VM already uses Super+B, and the bar should say so.
 ok "the bar runs as it was set up" "$(o theme get) $(pgrep -f '^/usr/lib/ostrobar/ostrobar-' | wc -l) $(o config problems | grep -vc '^keys.json\|^none$')" "nord/dark 3 0"
 ok "its keys are where the line says" "$([ -s "$T/state/ostrobar/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$LUA")" 1
 printf 'Use it\tn\n' >"$T/answers"; set_up

@@ -8,11 +8,11 @@ import re
 import select
 import sys
 
-# A question is a line without an end, when nothing more comes for this long.
+# A line without a line break counts as a question when nothing more has come for this long.
 STILL = 0.4
-# What a program tells the terminal, unseen: colours, the cursor, its title.
+# Codes for the terminal that aren't shown as text: colours, the cursor, the title.
 UNSEEN = re.compile(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[()][A-Z0-9])")
-# (a download, while packages are installed)
+# The program may be downloading packages.
 PATIENCE = 240
 
 

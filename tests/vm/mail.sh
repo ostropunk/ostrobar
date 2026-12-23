@@ -5,7 +5,7 @@
 D=$T/dove; M=$D/home/mail
 trap 'end; kill $LISTENS $SMTP $READER 2>/dev/null; sudo doveadm -c "$D/conf" stop 2>/dev/null; sudo trust anchor --remove "$D/cert" 2>/dev/null; sudo rm -rf "${T:?}"' EXIT
 soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
-# what was last said: in the list, the mail the keys are on
+# The mail in the list that the keyboard was last on
 last() { tail -1 "$T/focus" | sed 's/^said: //'; }
 seek() { for _ in $(seq 25); do last | grep -q "$1" && break; key ${2:-$DOWN}; done; last | grep -q "$1" && echo "ok   the list has \"$1\"" || { echo "FAIL the list has no \"$1\": $(last)"; BAD=$((BAD + 1)); }; }
 has() { for _ in $(seq 60); do eval "$1" 2>/dev/null | grep -q -- "$2" && break; sleep 0.1; done; eval "$1" 2>/dev/null | grep -q -- "$2" && echo "ok   $3" || { echo "FAIL $3: $(eval "$1" 2>&1 | tail -5)"; BAD=$((BAD + 1)); }; }
@@ -62,7 +62,7 @@ namespace inbox {
   }
 }
 C
-# mail NUMBER FROM SUBJECT [MORE HEADERS AND THE BODY]: a new one in the inbox
+# mail NUMBER FROM SUBJECT [MORE HEADERS AND THE BODY]: puts a new mail in the inbox
 mail() { printf 'From: %s\nTo: Me <me@example.org>\nSubject: %s\nDate: Fri, 18 Dec 2026 10:%02d:00 +0100\nMessage-ID: <%s@example.org>\n%b' "$2" "$3" "$1" "$1" "${4:-\nHello $1\n}" >"$M/tmp/$1"; mv "$M/tmp/$1" "$M/new/$1.vm"; }
 mail 1 "Ada Made-up <ada@example.org>" "Lunch" 'Cc: cy@example.org\n\nAt noon?\n\nSee https://example.org/menu for it.\n'
 mail 2 "Bo <bo@example.org>" "Files" 'MIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nHere they are\n--b\nContent-Type: text/plain; name="notes.txt"\nContent-Disposition: attachment; filename="notes.txt"\n\nsome notes\n--b--\n'
@@ -79,7 +79,7 @@ cat >"$T/bin/secret-tool" <<K
 K
 printf '#!/bin/sh\ncase "$*" in *Collection*) [ -e "%s/locked" ] && echo "b true" || echo "b false" ;; *SearchItems*) echo "aoao 1 /org/7 0" ;; *) exec /usr/bin/busctl "$@" ;; esac\n' "$T" >"$T/bin/busctl"
 printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$T" >"$T/bin/xdg-open"
-# (the web: each address is told, and is a red picture)
+# A stand-in for the web. Each address is written down, and gives a red picture.
 python3 - "$T/web/a.png" <<'P'
 import struct, sys, zlib
 part = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))

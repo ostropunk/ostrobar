@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir "$T/bin"; : >"$T/asked"; : >"$T/opened"; echo ok >"$T/mode"
-# curl: what it was asked goes to $T/asked; $T/mode: ok, away
+# A stand-in for curl. Each request is written to $T/asked. $T/mode is ok or away
 cat >"$T/bin/curl" <<C
 #!/bin/sh
 cat >"$T/config.\$\$"; grep -E '^(url|user-agent)' "$T/config.\$\$" >>"$T/asked"
@@ -21,7 +21,7 @@ def one(line, mode, to, code, at, late=0, **more):
     return {"line": {"designation": line, "transport_mode": mode}, "destination": to, "direction": to, "direction_code": code, "scheduled": local(at), "expected": local(at + late),
             "state": "EXPECTED", "stop_area": {"name": "Slussen" if "9192" in url else "T-Centralen"}, "stop_point": {"designation": "3"}, **more}
 if "/departures" in url:
-    # the same departures each time it is asked
+    # The same departures are given each time.
     try: now = dt.datetime.fromisoformat(open(state + "/began").read())
     except OSError: open(state + "/began", "w").write(now.isoformat())
     out = {"departures": [one("19", "METRO", "Åkeshov", 1, 3.5), one("19", "METRO", "Skarpnäck", 2, 9.5, 4), one("13", "METRO", "Norsborg", 1, 12.5, state="CANCELLED"),
@@ -29,7 +29,7 @@ if "/departures" in url:
                          + [one("19", "METRO", "Åkeshov", 1, 25.5 + 5 * i) for i in range(12)],
            "stop_deviations": [{"message": "The lift is out of order"}]}
     if open(state + "/mode").read().strip() == "left": del out["departures"][4]
-    # as many lines as the real Slussen has
+    # This has as many lines as the real Slussen.
     if "9192" in url: out["departures"] += [one(str(n), "BUS", "Nacka", 1, 6.5 + i) for i, n in enumerate([2, 3, *range(53, 58), *range(191, 197), *range(401, 434)])] + [one("82", "SHIP", "Allmänna gränd", 1, 8.5)]
 elif "/stop-finder" in url:
     stop = lambda name, i, kinds: {"type": "stop", "id": f"909100100000{i}", "name": f"Stockholm, {name}", "productClasses": kinds, "properties": {"stopId": str(18000000 + i), "mainLocality": "Stockholm"}}

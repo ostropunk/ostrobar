@@ -5,9 +5,9 @@
 trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
 STATE=$T/state/ostrobar/pills/clock
-# each: its time, whether it's daily and on, and its label
+# Prints each alarm: its time, whether it is daily, whether it is on, and its label
 kept() { python3 -c "import json; print(' '.join('%02d:%02d%s%s%s%s' % (*divmod(a['minutes'], 60), '*' if a['daily'] else '', '' if a['on'] else '-', 'z' if a['snoozed'] else '', a['label'] and '=' + a['label']) for a in json.load(open('$STATE/alarms.json'))))"; }
-# alarms SECONDS DAILY LABEL…: those that ring so many seconds from now, as if the bar had been started again
+# alarms SECONDS DAILY LABEL…: saves alarms that ring in so many seconds, as if the bar had been started again
 alarms() { mkdir -p "$STATE"; python3 - "$@" >"$STATE/alarms.json" <<'P'
 import json, sys, time
 now, args = time.time(), sys.argv[1:]

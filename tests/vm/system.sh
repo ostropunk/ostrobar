@@ -4,7 +4,7 @@
 trap 'end; kill $WORK $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 has() { grep -qE "$2" <<<"$1" && echo yes || echo "no: $1"; }
-# there WHAT: of its tab (`t`)
+# there WHAT: checks that the tab shows WHAT
 there() { o bar pills | python3 -c "import json, sys; t = next(p for p in json.load(sys.stdin) if p['pill'] == 'system'); print($1)"; }
 gpus() { pgrep -fc "^/bin/sh $T/bin/nvidia-smi"; }
 used() { awk '{print $14 + $15}' "/proc/$(pgrep -x ostrobar-system)/stat"; }

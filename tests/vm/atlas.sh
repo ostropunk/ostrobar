@@ -6,7 +6,7 @@ trap 'end; kill $LISTENS $CLUE $SYSTEM 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/bin" "$T/cache" "$T/config/ostrobar/pills"; export XDG_CACHE_HOME=$T/cache HEARD=$T/heard; : >"$HEARD"; : >"$T/asked"; : >"$T/opened"
 cp -r "$REPO"/tests/vm/{taker,giver} "$T/config/ostrobar/pills/"
 printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$T" >"$T/bin/xdg-open"
-# curl: what it's asked goes to $T/asked; a tile is a square with an edge, its colour by its number
+# A stand-in for curl. Each request is written to $T/asked. A tile is a square with an edge, and its number decides its colour
 cat >"$T/bin/curl" <<C
 #!/usr/bin/env python3
 import json, re, struct, sys, zlib
@@ -43,7 +43,7 @@ def field(number, value):
     if isinstance(value, int): return varint(number << 3) + varint(value)
     value = value.encode() if isinstance(value, str) else value
     return varint(number << 3 | 2) + varint(len(value)) + value
-# a data tile: water to the left, a street with its name along it, a town in the middle
+# A tile with map data: water to the left, a street with its name along it, and a town in the middle
 def data(z, x, y):
     zig = lambda v: varint(v << 1 if v >= 0 else (-v << 1) - 1)
     def way(points, close=False):
@@ -82,7 +82,7 @@ for i, (key, url) in enumerate(asked):
     print(json.dumps(answer) + "\n200", end="")
 C
 chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
-# geoclue, on a system bus of its own; without $T/clue it isn't allowed
+# A stand-in for geoclue, on a system bus of its own. Without $T/clue, it refuses to say where the computer is
 { read -r DBUS_SYSTEM_BUS_ADDRESS; read -r SYSTEM; } < <(dbus-daemon --session --fork --print-address --print-pid); export DBUS_SYSTEM_BUS_ADDRESS
 cat >"$T/clue.py" <<'P'
 import os, sys, dbus, dbus.service
@@ -112,10 +112,10 @@ all = [Manager(bus, "/org/freedesktop/GeoClue2/Manager"), Client(bus, "/c"), Whe
 GLib.MainLoop().run()
 P
 python3 "$T/clue.py" "$T/clue" >"$T/told" 2>&1 & CLUE=$!
-# has COMMAND PATTERN WHAT: within five seconds
+# has COMMAND PATTERN WHAT: checks that COMMAND prints PATTERN within five seconds
 has() { for _ in $(seq 50); do eval "$1" 2>/dev/null | grep -q -- "$2" && { echo "ok   $3"; return; }; sleep 0.1; done; echo "FAIL $3: $(eval "$1" 2>&1 | tail -3)"; BAD=$((BAD + 1)); }
 place() { o atlas place; }
-# how many pixels of a colour there are in a picture's part: count NAME X Y WIDTH HEIGHT
+# count NAME X Y WIDTH HEIGHT: counts the pixels of a colour in a part of a picture
 colours() { python3 - "$SHOTS/$1.png" "${@:2}" <<'P'
 import sys, gi
 gi.require_version("GdkPixbuf", "2.0")

@@ -1,7 +1,10 @@
-# bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]: the bar with test pills on a desktop in use, to look at and try with the
-# mouse. Under the bar that's there, in a home of its own; no room taken, and not the keyboard.
-# "mine": the user's own layout, but for LEFT_OUT: they reach accounts or devices, or only one bar can have them. An open card has the keyboard.
-# "alone": the same with your own bar closed meanwhile, so with Signal, the phone, the calendar and the notifications too. It's started again however this ends.
+# bash tests/show.sh SCREEN WORKSPACE [SECONDS] [mine | alone]: shows a bar with test pills on your own desktop, so that you
+# can look at it and try it with the mouse. It is placed under your own bar and has a home folder of its own. It takes no space from windows, and
+# never takes the keyboard.
+# "mine" shows your own layout. The pills in LEFT_OUT are left out, because they use accounts or devices, or can only be on one bar. An open card
+# gets the keyboard.
+# "alone" is the same, but closes your own bar meanwhile, so that Signal, the phone, the calendar and the notifications can be shown too. Your bar
+# is started again no matter how this ends.
 HERE=$(cd "$(dirname "$0")/.." && pwd); SCREEN=$1 SPACE=$2 TRY=${3:-180} MINE=${4:-}
 LEFT_OUT="mail signal phone calendar notification power"; GUEST=${MINE:+keys}
 [ "$MINE" != alone ] || { LEFT_OUT="mail power"; GUEST=alone; }
@@ -14,16 +17,17 @@ was=$(of "next(m['activeWorkspace']['id'] for m in json.load(sys.stdin) if m['na
 before=$(of "next(m['name'] for m in json.load(sys.stdin) if m['focused'])")
 trap 'kill $BAR 2>/dev/null; sleep 2.5; go "monitor = \"$SCREEN\""; go "workspace = $was"; go "monitor = \"$before\""; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills" "$T/state"; cp -r "$HERE"/tests/vm/{recorded,simple,grid} "$T/config/ostrobar/pills/"
-# (places and secrets in the user's keyring are read, and stay as they are)
+# The test bar can read the user's keyring, but not change anything in it.
 [ -z "$MINE" ] || { mkdir "$T/bin"; printf '#!/bin/sh\n[ "$1" = lookup ] && exec %s "$@"\nexit 1\n' "$(command -v secret-tool)" >"$T/bin/secret-tool"
-    # (an app opened from it has the user's own settings, not this home's: the kit's launch says a description, the bar's pills none)
+    # An app that is opened from the test bar must get the user's own settings, and not those of the test. Such a start can be told from
+    # the bar's start of a pill because it has a description.
     cat >"$T/bin/systemd-run" <<R
 #!/bin/sh
 case "\$*" in *--description=*) unset OSTROBAR_GUEST GDK_DEBUG; export PATH="$PATH" XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}" ;; esac
 exec $(command -v systemd-run) "\$@"
 R
     chmod +x "$T"/bin/*; PATH=$T/bin:$PATH
-    # (the programs a pill uses, such as khal, have the user's settings)
+    # Programs that the pills use, such as khal, get the user's settings.
     for its in "${OWN%/*}"/*; do [ "$its" = "$OWN" ] || ln -s "$its" "$T/config/"; done
     cp -rL "$OWN"/pills/* "$T/config/ostrobar/pills/" 2>/dev/null; }
 [ -d "$OWN/themes" ] && cp -rL "$OWN/themes" "$T/config/ostrobar/"
@@ -38,11 +42,11 @@ if sys.argv[6]:
     left_out = sys.argv[7].split()
 
     def kept(entry):
-        """The entry without those left out; None when nothing's left of it."""
+        """Returns the entry without the pills that are left out, or None if nothing is left of it."""
         if isinstance(entry, list):
             return [one for one in map(kept, entry) if one is not None] or None
         if isinstance(entry, dict):
-            # a pill with its settings, or a box of pills
+            # This is a pill with its settings, or a box of pills.
             return {k: v for k, v in ((k, kept(v) if isinstance(v, list) else v) for k, v in entry.items() if k not in left_out) if v is not None} or None
         return None if entry in left_out else entry
 
@@ -55,7 +59,7 @@ if [ "$MINE" = alone ]; then
     other() { hyprctl layers | sed -n 's/.*namespace: ostrobar, pid: //p' | head -1; }
     OTHER=$(other); [ -n "$OTHER" ] || { echo "there's no other bar to close"; exit 1; }
     AGAIN=$(tr '\0' ' ' <"/proc/$OTHER/cmdline"); echo "closed meanwhile: $AGAIN"
-    # (of its own, so it's there even if this is killed)
+    # This runs on its own, so that your bar comes back even if this script is killed.
     setsid bash -c "while kill -0 $$ 2>/dev/null; do sleep 0.5; done; kill -0 $OTHER 2>/dev/null || hyprctl dispatch 'hl.dsp.exec_cmd(\"${AGAIN% }\")'" >/dev/null 2>&1 </dev/null &
     kill "$OTHER"; for _ in $(seq 50); do kill -0 "$OTHER" 2>/dev/null || break; sleep 0.1; done
     kill -0 "$OTHER" 2>/dev/null && { echo "the other bar doesn't close"; exit 1; }

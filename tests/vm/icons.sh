@@ -24,7 +24,7 @@ point 600 600; begin
 
 echo "== in a tab"
 shot Virtual-1 icons-tab
-# the middle of what's seen of each half of the tab: the app's icon, and the theme's beside it
+# The middle of the visible part of each half of the tab. The first has the app's icon, and the second the theme's
 apart=$(o bar pills | python3 -c '
 import json, subprocess, sys
 t = json.load(sys.stdin)[0]

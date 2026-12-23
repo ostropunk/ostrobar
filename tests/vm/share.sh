@@ -7,7 +7,7 @@ extras='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true
 config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras }"
 heard() { ok "$1" "$(paste -sd';' "$HEARD")" "$2"; : >"$HEARD"; }
 "$BIN" bar nav >/dev/null 2>&1; ok "no bar: it says so, and fails" "$? $(o theme get)" "1 ostrobar: the bar isn't running"
-# (a stand-in for notify-send: what it's given, and an answer once there is one)
+# A stand-in for notify-send. It writes down what it is told, and gives an answer once there is one.
 mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >"%s/asks"; rm -f "%s/choice"\nwhile [ ! -s "%s/choice" ]; do sleep 0.1; done; cat "%s/choice"\n' "$T" "$T" "$T" "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; export PATH=$T/bin:$PATH
 begin; point 600 600
 

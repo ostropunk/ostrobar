@@ -3,7 +3,7 @@
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $READS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir -p "$T/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/taker "$T/config/ostrobar/pills/"; export HEARD=/dev/null READER=$T/told; : >"$READER"
-# told WHAT IS: within 5 s
+# told WHAT IS: waits up to 5 s until the pill has been told
 told() { for _ in $(seq 50); do [ "$(tail -1 "$READER")" = "$2" ] && break; sleep 0.1; done; ok "$1" "$(tail -1 "$READER")" "$2"; }
 reads() { python3 "$REPO/tests/vm/reader.py" "$1" >/dev/null & READS=$!; }
 bar='"bar": { "left": ["taker"], "right": ["settings"] }'

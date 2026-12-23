@@ -4,7 +4,7 @@
 trap 'end; kill $LISTENS $APPS 2>/dev/null; rm -rf "${T:?}"' EXIT
 APPS=""; app() { : >"$T/$1.more"; python3 "$REPO/tests/vm/trayapp.py" "$1" "$2" "$T/$1.more" >>"$T/$1" 2>"$T/$1.err" & APPS="$APPS $!"; }
 did() { sleep 0.5; paste -sd';' "$T/$1"; : >"$T/$1"; }
-# soon WHAT IS: within 5 s
+# soon WHAT IS: waits for a value for up to 5 s
 soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 tabs() { o bar pills | python3 -c 'import json, sys; print(sum(p["pill"] == "tray" for p in json.load(sys.stdin)))'; }
 at() { o bar pills | python3 -c 'import json, sys; all = [p for p in json.load(sys.stdin) if p["pill"] == "tray"]; print(round(all[int(sys.argv[1])]["x"] + all[int(sys.argv[1])]["width"] / 2))' $1; }

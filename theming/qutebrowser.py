@@ -1,8 +1,8 @@
-# qutebrowser in the bar's theme ({{theme}}), written by ostrobar from
-# theming/qutebrowser.py: edit that, not this. qutebrowser's config.py sources it (themeApps
-# "qutebrowser"; the install helper adds the lines), and the bar runs :config-source in a running
-# qutebrowser when the theme changes: live. Put a setting of your own after the lines that source
-# this file to keep yours.
+# Colours for qutebrowser, from the bar's theme {{theme}}.
+#
+# Don't edit this file. ostrobar writes it again when the theme changes, from theming/qutebrowser.py. Your
+# config.py loads it, and a running qutebrowser gets the new colours at once. To change something, put your
+# own settings in config.py after the lines that load this file.
 # pylint: skip-file
 
 bg, dim, raised, high, border, select = "{{bg}}", "{{bg:dim}}", "{{bgRaised}}", "{{bgHigh}}", "{{border}}", "{{bgSelect}}"
@@ -10,8 +10,8 @@ text, soft, faint = "{{text}}", "{{textDim}}", "{{textFaint}}"
 accent, on_accent, highlight = "{{accent}}", "{{textOnAccent}}", "{{highlight}}"
 error, warning, good = "{{error}}", "{{warning}}", "{{success}}"
 
-# web pages: light or dark like the theme (pages that offer both: at qutebrowser's next start), and
-# behind a page without a colour
+# Web pages that can be both light and dark follow the theme from the next time qutebrowser starts. The second
+# setting is the background of pages that have no colour of their own.
 c.colors.webpage.preferred_color_scheme = "{{scheme}}"
 c.colors.webpage.bg = bg
 

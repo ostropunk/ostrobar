@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# ostrobar's files, laid out under a prefix: the programs beside each other in lib/ostrobar (the bar's also in bin), the rest
-# in share/ostrobar. The one place that says where each file goes: the Arch packages, install.sh and Nix all use it.
+# Copies ostrobar's files to where they are installed. The programs go to lib/ostrobar, with a link to the bar in bin, and the
+# rest to share/ostrobar. The Arch packages, install.sh and Nix all use this script, so it alone decides where each file goes.
 #
 #   packaging/lay-out.sh BUILT ROOT            the bar and every pill
 #   packaging/lay-out.sh BUILT ROOT bar        the bar, its tools, the settings pill and what they share (the Arch package ostrobar)
 #   packaging/lay-out.sh BUILT ROOT pill NAME  one pill (the Arch package ostrobar-NAME)
 #
-# Run in the repository. BUILT: cargo's release folder, with pills.json and crates.txt put there (packaging/pills.py
-# catalogue, packaging/licences.py). ROOT: the prefix, e.g. /usr in a package.
+# Run it in the repository. BUILT is cargo's release folder, where pills.json and crates.txt must also be. They are made by
+# `packaging/pills.py catalogue` and packaging/licences.py. ROOT is where to install, such as /usr in a package.
 set -euo pipefail
 built=$1 root=$2
 shift 2

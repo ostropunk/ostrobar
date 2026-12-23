@@ -1,12 +1,12 @@
 #!/bin/sh
-# Put ostrobar's autoconfig into the install folders of Firefox, Zen, Floorp and Waterfox (whichever
-# are there). Run by the pacman hook after one is installed or upgraded, as root, from
-# /usr/local/share/ostrobar-autoconfig (root's copy: never from a home folder).
+# Copies ostrobar's autoconfig files to those of Firefox, Zen, Floorp and Waterfox that are installed. The pacman
+# hook runs it as root when one of them has been installed or updated. It is run from
+# /usr/local/share/ostrobar-autoconfig, which belongs to root, and never from a home folder.
 set -eu
 lib=/usr/local/share/ostrobar-autoconfig
 for b in /usr/lib/firefox /opt/zen-browser-bin /usr/lib/floorp /opt/waterfox; do
     [ -d "$b/defaults/pref" ] || continue
-    # a browser can have only one autoconfig: one with its own (LibreWolf's librewolf.cfg) is left alone
+    # A browser can only have one autoconfig file. Leave it alone if it has another, as LibreWolf does.
     if grep -ls 'general\.config\.filename' "$b"/defaults/pref/*.js | grep -qv '/ostrobar-autoconfig\.js$'; then
         echo "$b has an autoconfig of its own: left alone" >&2
         continue

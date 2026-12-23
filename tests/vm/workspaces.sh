@@ -5,7 +5,7 @@ trap 'end; pkill -x kitty; go 1; rm -rf "${T:?}"' EXIT
 go() { timeout 5 hyprctl dispatch "hl.dsp.focus({ workspace = \"$1\" })" >/dev/null; sleep 0.8; }
 here() { timeout 5 hyprctl -j activeworkspace | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])'; }
 tabs() { o bar pills | python3 -c 'import json, sys; print(",".join(p["tab"] for p in json.load(sys.stdin) if p["pill"] == "workspaces"))'; }
-# where a workspace's tab is, and whether its card is open
+# The position of a workspace's tab, and whether its card is open
 at() { o bar pills | python3 -c 'import json, sys
 t = [p for p in json.load(sys.stdin) if p["tab"] == sys.argv[1]][0]
 print(int(t["x"] + t["width"] / 2), int(t["y"] + t["height"] / 2))' "$1"; }
@@ -14,7 +14,7 @@ config <<<'{ "bar": { "left": ["workspaces"] }, "hoverPeek": true }'
 pkill -x kitty; go 1
 kitty --title Here >/dev/null 2>&1 & sleep 1.5
 timeout 5 hyprctl eval 'hl.exec_cmd("kitty --title Over", { workspace = "3 silent" })' >/dev/null; sleep 1.5
-# an app known only by its window class, and one nobody knows: the theme's own icon
+# One app that is only known by the class of its window, and one that nobody knows, which gets the theme's own icon
 mkdir -p "$T/data/applications"
 printf '[Desktop Entry]\nType=Application\nName=Classy\nExec=true\nIcon=kitty\nStartupWMClass=ByClass\n' >"$T/data/applications/other.desktop"
 export XDG_DATA_HOME=$T/data
@@ -49,12 +49,12 @@ reach Here $TAB >/dev/null; key $ENTER; sleep 1; ok "a window there, chosen" "$(
 echo "== the windows' pictures"
 K=$XDG_RUNTIME_DIR/ostrobar/workspaces
 pictures() { ls "$K" 2>/dev/null | wc -l; }
-# there NUMBER: that many pictures, within 5 s
+# there NUMBER: checks that there are that many pictures within 5 s
 there() { for _ in $(seq 50); do [ "$(pictures)" = "$1" ] && break; sleep 0.1; done; pictures; }
-# opens TITLE COLOUR WORKSPACE, beside the user
+# opens TITLE COLOUR WORKSPACE: opens a window, without moving the user there
 opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty -o background=$2 --title $1\", { workspace = \"$3 silent\" })" >/dev/null
     for _ in $(seq 50); do timeout 5 hyprctl -j clients | grep -q "\"$1\"" && break; sleep 0.1; done; }
-# seen COLOUR: a picture has that in its middle, or nearly (its text aside)
+# seen COLOUR: whether a picture has about that colour in its middle, apart from any text
 seen() { for one in "$K"/*.png; do magick "$one" -gravity center -crop 40x40+0+0 +repage -scale 1x1 -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]\n' info:; done |
     awk -v c="$1" 'BEGIN { split(c, want, ",") } { if (($1-want[1])^2 + ($2-want[2])^2 + ($3-want[3])^2 < 300) n = 1 } END { print n + 0 }'; }
 go 1; ok "none before" "$(pictures)" 0

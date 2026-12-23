@@ -1,6 +1,6 @@
-# Makes a release when a version tag (v0.2.0) is pushed: the bar ready-built, which install.sh downloads.
-# Built on Debian 13, the oldest system the bar runs on, so that it also runs on newer ones.
-# Started by hand it only builds: the archive is then found under the run.
+# Makes a release when a tag with a version, such as v0.2.0, is pushed. The release has the finished bar, which install.sh downloads.
+# It is built on Debian 13, the oldest system that the bar runs on, so that it also runs on newer ones.
+# If you start it by hand, it only builds the bar. You then find the archive on the page of the run.
 name: Release
 on:
   push:

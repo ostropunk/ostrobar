@@ -1,8 +1,11 @@
 #!/bin/sh
-# Builds the packages from the committed main of ~/src/ostrobar (OSTROBAR_REPO: another checkout) into a local pacman
-# repository, so `sudo pacman -Syu` installs and updates them like any other. The repository (OSTROBAR_PACMAN_REPO, else
-# /srv/pacman/ostrobar) is made once: docs/how-to/install.md. Built in ~/.cache/ostrobar-pkg, so the next time only what's changed is.
-# What's given goes to makepkg: --nocheck.
+# Builds the Arch packages and puts them in a local pacman repository, so that `sudo pacman -Syu` installs and updates them
+# like any others. It builds what is committed on main in ~/src/ostrobar. Set OSTROBAR_REPO to use another copy.
+#
+# The pacman repository is in /srv/pacman/ostrobar, or where OSTROBAR_PACMAN_REPO says. docs/how-to/install.md explains how to
+# create it. The build is kept in ~/.cache/ostrobar-pkg, so that only what has changed is built the next time.
+#
+# Arguments such as --nocheck are passed on to makepkg.
 set -e
 REPO=${OSTROBAR_PACMAN_REPO:-/srv/pacman/ostrobar}
 HERE=$(dirname "$(readlink -f "$0")")
@@ -14,11 +17,11 @@ BUILD=${XDG_CACHE_HOME:-$HOME/.cache}/ostrobar-pkg
 mkdir -p "$BUILD"
 cp "$HERE/PKGBUILD" "$BUILD/"
 cd "$BUILD"
-# (makepkg's copies of another checkout: it won't have those; what's built, in src/target, stays)
+# makepkg refuses to use its copy of the source if it came from somewhere else, so remove it. What is built in src/target stays.
 from="file://${OSTROBAR_REPO:-$HOME/src/ostrobar}"
 [ ! -d ostrobar ] || [ "$(git -C ostrobar config remote.origin.url)" = "$from" ] || rm -rf ./ostrobar ./src/ostrobar
 PKGDEST="$REPO" makepkg -f --noconfirm "$@"
-# (the list made anew: a pill that's gone isn't in it any more, nor the packages before)
+# Create the list again, so that it doesn't have old packages or pills that have been removed.
 rm -f "$REPO"/ostrobar.db* "$REPO"/ostrobar.files*
 version=$(sed -n 's/^pkgver=//p' PKGBUILD)
 release=$(sed -n 's/^pkgrel=//p' PKGBUILD)

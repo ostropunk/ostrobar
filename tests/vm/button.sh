@@ -2,20 +2,20 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >>"%s/told"\n' "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; export PATH=$T/bin:$PATH; : >"$T/told"; : >"$T/ran"
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-# box N: where the Nth button is, and its size. at N: its middle
+# box N: the position and size of the Nth button. at N: its middle
 box() { o bar pills | python3 -c 'import json, sys
 t = [p for p in json.load(sys.stdin) if p["pill"] == "button"][int(sys.argv[1]) - 1]
 print(*(round(t[of]) for of in ("x", "y", "width", "height")))' "$1"; }
 at() { local x y w h; read -r x y w h <<<"$(box "$1")"; echo $((x + w / 2)) $((y + h / 2)); }
-# crop N: the Nth button as it's drawn. Then ends: the colours at both ends of its middle row; has COLOUR: whether there's any in it
+# crop N: cuts out the Nth button as it is drawn. After that, ends prints the colours at both ends of its middle row, and has COLOUR tells whether that colour is anywhere in it
 crop() { local x y; read -r x y W H <<<"$(box "$1")"; grim -o Virtual-1 "$T/bar.png"; magick "$T/bar.png" -crop "${W}x$H+$x+$y" +repage "$T/crop.png"; }
 ends() { magick "$T/crop.png" -format "%[hex:u.p{1,$((H / 2))}] %[hex:u.p{$((W - 2)),$((H / 2))}]" info:; }
 has() { magick "$T/crop.png" -format %c histogram:info: | grep -qi "#$1" && echo yes || echo no; }
 TEXT=E0E0E0 HOVER=FFCC00 FOCUSED=336655
 ran() { paste -sd, "$T/ran"; }; told() { grep -c "$1" "$T/told"; }; lamp() { [ -e "$T/lamp" ] && echo lit || echo dark; }
-# nth N: what the Nth button says, by the keyboard
+# nth N: what the Nth button is called, found with the keyboard
 nth() { o bar navTo button >/dev/null; sleep 0.4; for _ in $(seq 2 "$1"); do key $RIGHT; done; on; key $ESC; }
-# to NAME: Tab until it's there
+# to NAME: presses Tab until the keyboard is there
 to() { local n=0; until on | grep -qF "$1" || [ $((n += 1)) -gt 150 ]; do key $TAB; done; on | grep -cF "$1"; }
 its() { python3 -c 'import json, re, sys
 c = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M))["bar"]

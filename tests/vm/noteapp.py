@@ -30,7 +30,7 @@ def picture(size):
 
 def send():
     for line in lines:
-        # (the bar may be starting)
+        # The bar may still be starting.
         while not bus.name_has_owner(NAME):
             time.sleep(0.05)
         one = json.loads(line)

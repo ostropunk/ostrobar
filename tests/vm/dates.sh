@@ -2,9 +2,9 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop "ostrobar-alarm-*" 2>/dev/null; rm -rf "${T:?}"' EXIT
-# what has the keyboard, by the name it has now: away, and back
+# What the keyboard is on, with its present name. It moves away and back, so that the name is said again
 still() { key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; on; }
-# the config's "dateTime"
+# Prints "dateTime" in the config
 own() { grep -o '"dateTime": {[^}]*}' "$CONFIG"; }
 TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 FIRST=102 ESC=1
 cat >"$CONFIG" <<'C'
@@ -22,7 +22,7 @@ o settings section dateTime; sleep 0.8; shot Virtual-1 dates-sv; ok "nothing's w
 to "toggle button: Klocka: *"; ok "24 hours, with a star" "$(on | sed 's/[0-9][0-9]:[0-9][0-9]/T/')" "toggle button: Klocka: 24-timmars (T) *"
 
 echo "== chosen"
-# (in another minute than it was opened in: the lists are made anew then, under the keyboard)
+# Wait for the next minute. The lists are then made again while the keyboard is in them.
 sleep $((61 - 10#$(date +%S)))
 key $SPACE $DOWN $ENTER; sleep 1; ok "12 hours" "$(own)" '"dateTime": { "clock": "12h" }'; ok "the keyboard's still on it" "$(still | sed 's/(.*)/(T)/')" "toggle button: Klocka: 12-timmars (T)"
 to "toggle button: Datum: *"; ok "ISO when nothing's said" "$(on)" "toggle button: Datum: $(date +%F)"; key $SPACE $DOWN $ENTER; sleep 1; ok "day first" "$(own)" '"dateTime": { "clock": "12h", "date": "dmy" }'; ok "shown as it looks" "$(still)" "toggle button: Datum: $(date +%d/%m/%Y)"
@@ -49,7 +49,7 @@ ok "24 hours again" "$(face | grep -cE ': [0-9]{2}:[0-9]{2}$')" 1
 
 echo "== a pill in Python"
 sed -i 's/"left": \["clock"\]/"left": ["clock", "pythonExample"]/' "$CONFIG"; sleep 2
-# what its card says of when it looked
+# What the card says about when it last checked
 looked() { o bar navTo pythonExample >/dev/null; sleep 0.5; key $DOWN; sleep 0.8; reach "$1"; key $ESC $ESC; sleep 0.3; }
 said=$(looked kollad); shot Virtual-1 dates-python; ok "24 hours" "$(echo "$said" | grep -cE ' [0-9]{2}:[0-9]{2}$')" 1
 

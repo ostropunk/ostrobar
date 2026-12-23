@@ -6,7 +6,7 @@ trap 'end; kill $LISTENS $APP $OTHER 2>/dev/null; rm -rf "${T:?}"' EXIT
 send() { for one in "$@"; do echo "$one" >>"$T/app.more"; done; sleep 0.6; }
 did() { sleep 0.4; grep -v "^sent" "$T/app" | paste -sd';'; : >"$T/app"; }
 soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
-# where the popups are: "x y width height" each
+# The position and size of each popup, as "x y width height"
 pops() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
 for screen in json.load(sys.stdin).values():
     for level in screen["levels"].values():

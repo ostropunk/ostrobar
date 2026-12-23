@@ -7,25 +7,29 @@
     def update():
         pill.show(text="42%", icon="", card={"title": "Disk", "items": [bar("/", 0.42)]})
 
-    @pill.on("refresh")          # a button's action, or "open" (the card opened) or "click"
+    @pill.on("refresh")          # the action of a button, or "open" or "click"
     def refresh(event):
         update()
 
-    @pill.on("volume")           # a slider's or a toggle's action: the new value in event["value"]
+    @pill.on("volume")           # a slider or a toggle has its new value in event["value"]
     def volume(event):
         set_volume(event["value"])
 
     pill.every(60, update)       # now, then every 60 seconds
     pill.run()
 
-pill.settings are the pill's settings (<Name>Config.json's "settings", with config.json's over
-them), pill.lang the bar's language, and pill.t("<name>.free_space", size="2 GB") a text in it, by
-key: from the pill's own languages/<lang>.json "text", else its en.json ({size} filled in; a plural
-entry takes the form for count=). pill.time(), pill.date(), pill.percent(0.42) and
-pill.temperature(21) are written the way the
-user has chosen. pill.start(["kitty"]) starts a program that isn't the pill's own.
-Print nothing else to stdout: that's the bar's line. To
-stderr goes to the bar's log (and, while the pill is stopped by an error, onto its card).
+pill.settings has the pill's settings: the usual values from "settings" in <Name>Config.json, and
+the user's own from config.json. pill.lang is the bar's language.
+
+pill.t("<name>.free_space", size="2 GB") finds a text by its key, in the pill's own
+languages/<lang>.json under "text". If it isn't translated, the text in en.json is used. {size} in
+the text is replaced by the value, and count= picks the right form of a text with a number.
+
+pill.time(), pill.date(), pill.percent(0.42) and pill.temperature(21) write values the way the user
+has chosen. pill.start(["kitty"]) starts a program that should continue to run without the pill.
+
+Don't print anything else to stdout, because the bar reads it. What you print to stderr ends up in
+the bar's log. If an error stops the pill, it is also shown on the pill's card.
 """
 import datetime
 import inspect
@@ -43,7 +47,7 @@ __all__ = ["Pill", "text", "heading", "row", "bar", "buttons", "button", "separa
 
 
 def strip_comments(src):
-    """JSON with // comments (the bar's files) → plain JSON; strings are left alone"""
+    """Removes // comments from JSON, but not from inside its strings."""
     out, i, in_str = [], 0, False
     while i < len(src):
         c = src[i]
@@ -66,7 +70,7 @@ def strip_comments(src):
 
 
 def loads(src):
-    """the bar's JSON: // comments and trailing commas allowed"""
+    """Reads JSON as the bar does, with // comments and trailing commas."""
     return json.loads(re.sub(r",(\s*[}\]])", r"\1", strip_comments(src)))
 
 
@@ -80,20 +84,22 @@ class Pill:
         self._events = queue.Queue()
 
     def t(self, s, **values):
-        """s in the bar's language: a key of the pill's ("disks.card.title"; count=3, name="sda" fill
-        {count}, {name}) from its languages/<lang>.json "text", "bar.…" from the bar's. English for
-        what's missing."""
+        """Returns the text with the key s in the bar's language, such as "disks.card.title".
+
+        It is read from "text" in the pill's languages/<lang>.json, or from the bar's own if the key
+        starts with "bar.". A text that isn't translated is in English. Values such as count=3 and
+        name="sda" replace {count} and {name} in the text."""
         return _tr(s, self.lang, values)
 
     def time(self, at=None):
-        """a time of day as the user has it, "14:05" or "2:05 PM": now, or of a datetime"""
+        """Writes a time as the user wants it, such as "14:05" or "2:05 PM". Without a datetime, it is now."""
         at = at or datetime.datetime.now()
         if self._format("dateTime", "clock", "24h") == "24h":
             return f"{at.hour:02}:{at.minute:02}"
         return f"{(at.hour + 11) % 12 + 1}:{at.minute:02} {'AM' if at.hour < 12 else 'PM'}"
 
     def date(self, day=None):
-        """a date as the user has it: today, or a date or datetime"""
+        """Writes a date or datetime as the user wants it. Without one, it is today."""
         day = day or datetime.date.today()
         names, weekday = self._formats.get("names") or {}, day.isoweekday() % 7
 
@@ -109,11 +115,11 @@ class Pill:
         return re.sub(r"'([^']*)(?:'|$)|d{1,4}|M{1,4}|L{1,4}|y{2,4}", part, self._format("dateTime", "date", "yyyy-MM-dd"))
 
     def percent(self, share):
-        """0.42 as the language has it, "42%" or "42 %" (as the bar's own)"""
+        """Writes 0.42 as "42%" or "42 %", depending on the language."""
         return self.t("bar.percent", n=round(share * 100))
 
     def temperature(self, celsius):
-        """degrees Celsius as the user has them: "12°" or "54°" (as in the bar)"""
+        """Writes degrees Celsius in the unit that the user wants, such as "12°" or "54°"."""
         fahrenheit = self._format("units", "temperature", "celsius") == "fahrenheit"
         return f"{round(celsius * 9 / 5 + 32 if fahrenheit else celsius)}°"
 
@@ -122,8 +128,10 @@ class Pill:
 
     @staticmethod
     def start(command):
-        """Starts a program that's to live on by itself (an app, xdg-open): outside the pill's limits,
-        and not stopped with it. subprocess is for what belongs to the pill."""
+        """Starts a program that should continue to run without the pill, such as an app or xdg-open.
+
+        The pill's limits don't apply to it, and it isn't stopped together with the pill. For a program
+        that belongs to the pill, use subprocess instead."""
         own = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=app.slice", "--"]
         quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
         try:
@@ -132,12 +140,18 @@ class Pill:
             return subprocess.Popen(list(command), **quiet)
 
     def show(self, text="", icon="", color="", hidden=False, card=None, name=""):
-        """What the bar shows: text and an icon (a Nerd Font glyph, or an icon name of the theme's),
-        a colour for the icon (a theme role or hue: "accent", "warning", "green"…), and the card on
-        hover: {"title", "width", "items": [text(…), row(…), …]} ("width": a standard card width,
-        "XS" 300, "S" 400, "M" 600, "L" 800, "XL" 1000, or px; both grow with the bar's Size).
-        Nothing to show hides the pill. name: what the pill is, for screen readers ("Disks"; else the
-        card's title, else the folder's name)."""
+        """Shows the pill. Each call replaces everything that was shown before.
+
+        text    the text on the bar
+        icon    a character from the icon font, or the name of one of the theme's icons
+        color   the icon's colour, by its name in the theme, such as "accent", "warning" or "green"
+        hidden  hides the pill. It is also hidden if there is nothing to show
+        card    the card: {"title": …, "width": …, "items": [text(…), row(…), …]}
+        name    what a screen reader calls the pill, such as "Disks". Without it, the card's title is
+                used, or else the name of the pill's folder
+
+        The card's width is "XS" (300 pixels), "S" (400), "M" (600), "L" (800), "XL" (1000) or a number
+        of pixels. It grows with the size of the bar."""
         state = {"text": str(text), "icon": icon, "color": color, "hidden": hidden}
         if name:
             state["name"] = str(name)
@@ -147,21 +161,26 @@ class Pill:
         sys.stdout.flush()
 
     def on(self, name):
-        """A function for an event: a button's action, "open" (the card opened) or "click" (a
-        click that doesn't open the card: middle, right, or left on a pill without a card). It
-        gets the event: {"event": …, "action": …, "button": …, "value": …}; "value" is a toggle's
-        new state (True/False) or a slider's new value."""
+        """Registers a function to run when something happens.
+
+        name is the action of a button, row, toggle or slider, or one of these:
+        "open"   the card has opened
+        "click"  a click that doesn't open the card: with the middle or right button, or with the left
+                 one if the pill has no card
+
+        The function can take the event as an argument: {"event": …, "action": …, "button": …,
+        "value": …}. "value" is True or False for a toggle, and a number for a slider."""
         def register(fn):
             self._handlers[name] = fn
             return fn
         return register
 
     def every(self, seconds, fn):
-        """fn() now, then every `seconds`."""
+        """Runs fn when the pill starts, and then once every `seconds`."""
         self._timers.append([seconds, fn, 0.0])
 
     def run(self):
-        """Wait for events and timers, until the bar goes away."""
+        """Waits for events and timers until the bar closes. Call it last."""
         threading.Thread(target=self._read, daemon=True).start()
         while True:
             now = time.monotonic()
@@ -194,7 +213,7 @@ class Pill:
             takes = len(inspect.signature(fn).parameters)
             fn(event) if takes else fn()
         except Exception:
-            traceback.print_exc()        # to the log; the pill keeps running
+            traceback.print_exc()        # It ends up in the log, and the pill continues.
 
 
 # ── the texts ──
@@ -203,7 +222,9 @@ _files = {}
 
 
 def _file(of, lang):
-    """a languages/<lang>.json, of the bar ("bar") or of the pill (the bar starts it in its own folder)"""
+    """Reads languages/<lang>.json. `of` is "bar" for the bar's file and "pill" for the pill's own.
+
+    The pill's path is relative, since the bar starts each pill in its own folder."""
     if (of, lang) not in _files:
         folder = os.environ.get("OSTROBAR_SHIPPED", ".") if of == "bar" else "."
         try:
@@ -217,7 +238,7 @@ def _file(of, lang):
 def _tr(s, lang, values):
     key = _KEY.match(s)
     if not key:
-        return s                            # (a name, or a text already)
+        return s                            # It isn't a key, but a name or a finished text.
     of = "bar" if key.group(1) == "bar" else "pill"
     for code in (lang, "en"):
         found = (_file(of, code).get("text") or {}).get(key.group(2))
@@ -238,7 +259,9 @@ def _tr(s, lang, values):
 
 
 def plural_of(lang, count):
-    """which form a whole number takes in a language (CLDR's rules), as the bar's own"""
+    """Returns which form of a text a whole number needs in a language, by the rules in Unicode's CLDR.
+
+    The bar has the same rules, so change them in both places."""
     i, lang = int(abs(count)), (lang or "en").split("_")[0].split("-")[0]
     if lang == "ja":
         return "other"
@@ -255,15 +278,14 @@ def plural_of(lang, count):
 
 # ── the card's items ──
 def _spoken(d, spoken):
-    """spoken: what a screen reader says for the item instead of what it shows ("2,4 millimetres"
-    for "2.4 mm"), when the two differ."""
+    """Adds what a screen reader says instead of the text, such as "2,4 millimetres" for "2.4 mm"."""
     if spoken is not None:
         d["spoken"] = str(spoken)
     return d
 
 
 def text(s, style="", color="", spoken=None):
-    """A paragraph. style: "", "soft", "dim" or "bold"."""
+    """Text that can take several lines. style is "", "soft", "dim" or "bold"."""
     return _spoken({"type": "text", "text": str(s), "style": style, "color": color}, spoken)
 
 
@@ -272,8 +294,10 @@ def heading(s, spoken=None):
 
 
 def row(label, value="", icon="", color="", action=None, spoken=None):
-    """A label on the left, its value on the right. With an action it's clickable (and reachable
-    with the keyboard): the action comes to the function given with pill.on(action)."""
+    """A label on the left and its value on the right.
+
+    With an action, it can be pressed with the mouse and the keyboard. That runs the function that is
+    registered with pill.on(action)."""
     d = {"type": "row", "label": str(label), "value": str(value), "icon": icon, "color": color}
     if action:
         d["action"] = action
@@ -281,7 +305,7 @@ def row(label, value="", icon="", color="", action=None, spoken=None):
 
 
 def bar(label, value, text=None, color="", spoken=None):
-    """A meter: value from 0 to 1, with text (else the percentage) on the right."""
+    """A bar that is filled from 0 to 1. The text is on the right. Without one, it is the percentage."""
     d = {"type": "bar", "label": str(label), "value": value, "color": color}
     if text is not None:
         d["text"] = str(text)
@@ -293,8 +317,11 @@ def buttons(*items):
 
 
 def button(label, action=None, icon="", accent=False, spoken=None):
-    """A button; its action (the label if none) comes to the function given with pill.on(action).
-    An icon alone (label "") needs spoken: what it does, for screen readers."""
+    """A button, to put in buttons(…).
+
+    Pressing it runs the function that is registered with pill.on(action). Without an action, the label
+    is used. A button with only an icon has the label "", and needs spoken, so that a screen reader can
+    say what it does."""
     return _spoken({"label": str(label), "action": action or str(label), "icon": icon, "accent": accent}, spoken)
 
 
@@ -303,14 +330,18 @@ def separator():
 
 
 def toggle(label, on, action, icon="", spoken=None):
-    """A switch: on (True/False) is how it is now. A click sends the action with "value": the new
-    state; show it again with that state (until then it shows the new one, as asked)."""
+    """A switch. on is True or False.
+
+    When the user presses it, the function for its action gets the new state in event["value"]. The
+    switch changes at once, and the pill should then show itself again with the new state."""
     return _spoken({"type": "toggle", "label": str(label), "on": bool(on), "action": action, "icon": icon}, spoken)
 
 
 def slider(label, value, action, min=0, max=100, step=1, text=None, color="", spoken=None):
-    """A slider from min to max, at value now. When it's let go (or scrolled a step) the action comes
-    with "value": where it is. text: shown on the right (else the value)."""
+    """A slider from min to max.
+
+    When the user lets go of it or turns the mouse wheel, the function for its action gets the new
+    number in event["value"]. The text is on the right. Without one, it is the value."""
     d = {"type": "slider", "label": str(label), "value": value, "action": action,
          "min": min, "max": max, "step": step, "color": color}
     if text is not None:
@@ -319,6 +350,5 @@ def slider(label, value, action, min=0, max=100, step=1, text=None, color="", sp
 
 
 def listing(*rows, show=8):
-    """Rows (row(…), each with an action to be clickable) in a list that scrolls when there are more
-    than `show`."""
+    """A list of row(…), which scrolls if there are more than `show` of them."""
     return {"type": "list", "items": list(rows), "show": show}

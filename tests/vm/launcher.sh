@@ -2,7 +2,7 @@
 # browser and the terminal are stand-ins; qalc, wl-copy and cliphist are real, cliphist with a history of its own.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-# (what's typed here is by a US keyboard)
+# The test types with a US keyboard.
 layout() { timeout 5 hyprctl eval "hl.config({input={kb_layout=\"$1\"}})" >/dev/null; sleep 0.3; }
 WAS=$(hyprctl getoption input:kb_layout -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["str"])'); layout us
 trap 'end; layout "$WAS"; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT

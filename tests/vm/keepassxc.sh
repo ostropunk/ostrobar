@@ -27,7 +27,7 @@ printf '[Security]\nQuickUnlock=false\n' >"$T/local.ini"
 starts() { keepassxc --config "$T/keepassxc.ini" --localconfig "$T/local.ini" "$T/kept.kdbx" >/dev/null 2>&1 & disown; }
 asks() { timeout 5 hyprctl clients -j | grep -c '"title": "Unlock Database'; }
 gave_up() { grep -c "isn't in the keyring" "$LOG"; }
-# (the weather only fetches once it's been told the place)
+# The weather only fetches something once it has been told the place.
 told() { [ -s "$T/fetched" ] && echo 1 || echo 0; }
 unlock() { wtype hemligt; key $ENTER; }
 config <<<'{ "bar": { "left": ["clock", "weather", "capture"] }, "location": "keyring", "home": "keyring" }'

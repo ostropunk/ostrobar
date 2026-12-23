@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir "$T/bin" "$T/keyring"; : >"$T/asked"; : >"$T/looked"; : >"$T/line"; echo ok >"$T/mode"; echo 12 >"$T/warm"
-# curl: what it was asked goes to $T/asked; $T/mode: ok, away, outside, many, slow
+# A stand-in for curl. Each request is written to $T/asked. $T/mode is ok, away, outside, many or slow
 cat >"$T/bin/curl" <<C
 #!/bin/sh
 echo "\$*" >>"$T/line"; cat >"$T/config.\$\$"; mode=\$(cat "$T/mode"); warm=\$(cat "$T/warm")
@@ -26,7 +26,7 @@ def step(i):
 print(json.dumps({"timeSeries": [step(i) for i in range(8 * 24)]}), end="\n200")
 P
 C
-# secret-tool lookup service S account A: $T/keyring/A, once $T/locked is gone
+# A stand-in for `secret-tool lookup service S account A`, which reads $T/keyring/A once $T/locked is gone
 cat >"$T/bin/secret-tool" <<K
 #!/bin/sh
 echo "\$*" >>"$T/looked"

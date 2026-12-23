@@ -3,16 +3,16 @@
 . "$(dirname "$0")/probe.sh"
 KBD=$(grep -A5 'Name="AT Translated' /proc/bus/input/devices | grep -o 'event[0-9]*')
 caps() { cat /sys/class/leds/input*::capslock/brightness | head -1; }
-# the caps light set on the keyboard itself (the compositor does it as the key's pressed); 0x11: a light
+# Turns on the Caps Lock light on the keyboard itself, as the compositor does when the key is pressed. 0x11 is the code for a light
 light() { sudo python3 -c 'import struct, sys
 f = open(sys.argv[1], "wb", buffering=0)
 f.write(struct.pack("llHHi", 0, 0, 0x11, 1, int(sys.argv[2])) + struct.pack("llHHi", 0, 0, 0, 0, 0))' /dev/input/$KBD $1; sleep 1.5; }
-# Caps Lock as the compositor has it for that keyboard; unlock() presses it off there
+# Whether the compositor thinks that Caps Lock is on for that keyboard. unlock() turns it off by pressing the key
 held() { timeout 5 hyprctl -j devices | python3 -c 'import json, sys; print([k["capsLock"] for k in json.load(sys.stdin)["keyboards"] if k["name"].startswith("at-")][0])'; }
 unlock() { [ "$(held)" = True ] || return 0; sudo python3 -c 'import struct, sys, time
 f = open(sys.argv[1], "wb", buffering=0)
 for v in (0, 1, 0): f.write(struct.pack("llHHi", 0, 0, 1, 58, v) + struct.pack("llHHi", 0, 0, 0, 0, 0)); time.sleep(0.02)' /dev/input/$KBD; sleep 0.5; }
-# what's pressed on that keyboard, while it's listened to: "58 0", "58 1"…
+# Prints the keys that are pressed on that keyboard while this runs, such as "58 0" and "58 1"
 hear() { sudo timeout 3 python3 -c 'import struct, sys
 f = open(sys.argv[1], "rb", buffering=0)
 while True:
@@ -46,7 +46,7 @@ timeout 5 hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null; sleep 0.6
 ok "gone again" "$(o bar pills | grep -c submap)" 0
 
 echo "== the lock keys"
-# (no key pressed before it's read: the compositor sets the lights again on each)
+# Read the lights before any key is pressed, because the compositor sets them again each time.
 caps2() { o bar navTo lockKey >/dev/null; sleep 0.6; on; key $ESC; }
 ok "off" "$(caps2)" "button: Caps Lock, off"
 ok "each its own key" "$(o bar navTo lockKey >/dev/null; sleep 0.6; key $RIGHT; on; key $ESC)" "button: Num Lock, off"

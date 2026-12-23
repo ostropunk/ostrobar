@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The bar's pills, as their own folders have them.
+"""Reads about the pills in their own folders.
 
-    packaging/pills.py catalogue    a JSON object with every pill, for who chooses among those that aren't installed:
-                                    its package, what that needs, and in each language its title, what it is and gives
-    packaging/pills.py catalogue --built    the same without packages: every pill is installed with the bar (install.sh, Nix)
-    packaging/pills.py list         the pills that are installed, one a line (all but the templates; the settings too)
+    packaging/pills.py catalogue    prints JSON about every pill, so that the user can also choose pills that aren't installed:
+                                    its package and what that needs, and its title and description in each language
+    packaging/pills.py catalogue --built    the same without the packages, for install.sh and Nix, which install every pill
+    packaging/pills.py list         prints the pills to install, one on each line: all but the templates
 """
 import json
 import re
@@ -12,20 +12,20 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-# In the bar's own package: the settings. Templates for who makes a pill: in none.
+# The settings pill is in the bar's own package. The templates for new pills aren't in any package.
 WITH_THE_BAR = ("settings",)
 TEMPLATES = ("example", "pythonExample")
 BAR = "ostrobar"
 
 
 def read(path):
-    """JSON with // comments. (One within a text, as in a web address, isn't one.)"""
+    """Reads JSON with // comments. A // inside a string, as in a web address, isn't a comment."""
     text = path.read_text(encoding="utf-8")
     return json.loads(re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*', lambda m: m[1] or "", text))
 
 
 def pills():
-    """Those with a package of their own."""
+    """Returns the pills that have a package of their own."""
     names = (folder.name for folder in (REPO / "pills").iterdir() if folder.is_dir())
     return sorted(name for name in names if name not in WITH_THE_BAR + TEMPLATES)
 
@@ -43,7 +43,7 @@ def needs(pill):
 
 
 def words(pill, key):
-    """By language."""
+    """Returns a text of the pill in each language that has it."""
     files = sorted((REPO / "pills" / pill / "languages").glob("*.json"))
     every = {file.stem: read(file)["text"].get(key) for file in files}
     return {language: text for language, text in every.items() if text}
@@ -52,7 +52,7 @@ def words(pill, key):
 def catalogue(packaged=True):
     def one(pill):
         its = about(pill)
-        # (the config has the English, where the languages say nothing)
+        # The English text is in the pill's config. The files in languages/ have the translations.
         extras = {name: {"en": says} | words(pill, f"config.extra.{name}") for name, says in its.get("extras", {}).items()}
         out = ({"package": package(pill)} if packaged else {}) | {"needs": needs(pill), "title": words(pill, "pill_name"),
                "about": words(pill, "description"), "extras": extras}

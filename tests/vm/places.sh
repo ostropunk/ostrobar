@@ -4,9 +4,9 @@
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
 trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 mkdir "$T/bin" "$T/keyring"; : >"$T/asked"
-# curl: never an answer
+# A stand-in for curl that never answers
 printf '#!/bin/sh\ngrep "^url" >>"%s/asked"; echo "curl: (6) no" >&2; exit 6\n' "$T" >"$T/bin/curl"
-# the keyring is $T/keyring: a file each. $T/locked: it won't be unlocked; $T/none: there isn't one. `clear` says nothing of what's locked, as the real one
+# The keyring is the folder $T/keyring, with a file for each secret. With $T/locked, it can't be unlocked, and with $T/none, there is no keyring. As with the real program, `clear` doesn't say when something is locked
 cat >"$T/bin/secret-tool" <<K
 #!/bin/sh
 do=\$1; for account; do :; done

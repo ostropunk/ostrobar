@@ -12,7 +12,7 @@ def play(instance, name):
             said = json.loads(line)
             if said["msg"] in ("show", "update"):
                 said["place"] = {"instance": instance}
-                # the updates wait for a click
+                # The updates wait for a click.
                 if said["msg"] == "show" and said["part"] == "full":
                     full[instance] = said
                 if said["msg"] == "update":
@@ -33,11 +33,11 @@ for line in sys.stdin:
     elif what == "bye":
         break
     elif what == "call":
-        # recorded peek "recorded 2": as if the pointer rested on it
+        # `recorded peek "recorded 2"` opens the peek, as if the pointer rested on the tab.
         instance = " ".join(said["args"])
         more = {"part": "peek"} if said["command"] == "peek" else {}
         if said["command"] == "turn":
-            # its card's parts in the opposite order
+            # Shows the parts of the card in the opposite order.
             full[instance]["view"]["root"]["children"].reverse()
             print(json.dumps(full[instance]), flush=True)
         else:
@@ -50,7 +50,7 @@ for line in sys.stdin:
         place = said.pop("place", {})
         heard.write(f'{place.get("instance")} {place.get("screen")} {json.dumps(said)}\n')
         if what == "click" and said["button"] == "middle":
-            # the whole view again, with a slider and a switch that have moved, and one row less or a word more
+            # Shows the whole view again, with a slider and a switch in other positions, and with one row less or a word more.
             said = full[place["instance"]]
             for i, node in reversed(list(enumerate(said["view"]["root"]["children"]))):
                 if node["type"] == "slider":

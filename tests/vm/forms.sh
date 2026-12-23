@@ -12,7 +12,7 @@ cat >"$CONFIG" <<'C'
 }
 C
 begin; listen; TABS=90
-# type TEXT: into the field the keyboard is on, instead of what's there
+# type TEXT: replaces what is in the field that the keyboard is in
 type_() { key $ENTER 29+30; timeout 5 wtype -- "$1"; key $ENTER; sleep 0.5; }
 auto() { says automations; }
 

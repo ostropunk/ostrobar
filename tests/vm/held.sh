@@ -4,11 +4,11 @@
 . "$(dirname "$0")/probe.sh"
 trap 'end; pkill -x kitty; pkill -x qs; rm -rf "${T:?}"' EXIT
 do_() { timeout 5 hyprctl dispatch "$1" >/dev/null; }
-# is WHAT COMMAND…: waits until the command says that, at most 3 s; gives the last it said
+# is WHAT COMMAND…: waits up to 3 s until COMMAND prints WHAT, and prints what it said last
 is() { want=$1; shift; for _ in $(seq 30); do got=$("$@"); [ "$got" = "$want" ] && break; sleep 0.1; done; echo "$got"; }
 there() { timeout 5 hyprctl -j clients | grep -c "\"title\": \"$1\""; }
 layer() { timeout 5 hyprctl layers | grep -c 'namespace: quickshell'; }
-# opens TITLE WORKSPACE
+# opens TITLE WORKSPACE: opens a window there
 opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --title $1\", { workspace = \"$2\" })" >/dev/null; is 1 there "$1" >/dev/null; }
 pin() { point 600 600; click $middle 0xC0; [ "$(is '"open":"full"' open)" = '"open":"full"' ] || { echo "FAIL pinned"; BAD=$((BAD + 1)); }; point $inside; }
 mkdir -p "$T/layer" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/recorded" "$T/config/ostrobar/pills/"

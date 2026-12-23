@@ -1,18 +1,18 @@
 #!/bin/sh
-# Install ostrobar's login screen (an SDDM theme) and let the bar keep it in its theme. Run with sudo:
+# Installs ostrobar's login screen, which is a theme for SDDM, and lets the bar change its colours. Run it with sudo:
 #
 #   sudo theming/apps/sddm/install.sh            install (again, after it changes)
-#   sudo theming/apps/sddm/install.sh --remove   take it all out
+#   sudo theming/apps/sddm/install.sh --remove   remove everything again
 #
-# It
-#   - copies the theme (ostrobar/ here) to /usr/share/sddm/themes/ostrobar, root's: SDDM runs nothing
-#     from a home folder
-#   - makes /var/lib/ostrobar-sddm, owned by you (the one who ran sudo): the bar writes its theme's
-#     values (theme.conf.user) and wallpaper there, which SDDM can read; the theme's theme.conf.user
-#     is a link to it
-#   - chooses the theme: /etc/sddm.conf.d/ostrobar.conf. A theme named in /etc/sddm.conf would win
-#     over that: its line is commented out (a copy of the file is kept as /etc/sddm.conf.ostrobar)
-# --remove takes all of that out and puts /etc/sddm.conf back.
+# It does three things:
+#   - It copies the theme, which is in ostrobar/ here, to /usr/share/sddm/themes/ostrobar. That folder belongs
+#     to root, so that SDDM never runs anything from a home folder.
+#   - It creates /var/lib/ostrobar-sddm, which belongs to you. The bar writes its colours (theme.conf.user) and
+#     wallpaper there, where SDDM can read them. The theme's own theme.conf.user is a link to that file.
+#   - It chooses the theme in /etc/sddm.conf.d/ostrobar.conf. A theme in /etc/sddm.conf would be used instead,
+#     so that line is commented out. The file is first copied to /etc/sddm.conf.ostrobar.
+#
+# --remove removes all of that and restores /etc/sddm.conf.
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run it with sudo" >&2; exit 1; }
 theme=/usr/share/sddm/themes/ostrobar
@@ -31,7 +31,7 @@ fi
 user="${SUDO_USER:-}"
 [ -n "$user" ] && [ "$user" != root ] || { echo "run it with sudo as yourself (SUDO_USER is the one whose bar themes it)" >&2; exit 1; }
 src=$(dirname "$(readlink -f "$0")")/ostrobar
-# plain files only: a link here could make root copy something else
+# Only accept plain files. A link could make root copy something else.
 for f in Main.qml metadata.desktop theme.conf; do
     if [ -L "$src/$f" ] || [ ! -f "$src/$f" ]; then echo "$src/$f: not a plain file, stopping" >&2; exit 1; fi
 done
@@ -41,7 +41,7 @@ install -d -m755 -o "$user" -g "$(id -gn "$user")" "$state"
 [ -e "$state/theme.conf.user" ] || install -m644 -o "$user" -g "$(id -gn "$user")" /dev/null "$state/theme.conf.user"
 ln -sfn "$state/theme.conf.user" "$theme/theme.conf.user"
 printf '# ostrobar'"'"'s login screen (theming/apps/sddm/install.sh)\n[Theme]\nCurrent=ostrobar\n' > "$conf"
-# a [Theme] Current= in /etc/sddm.conf wins over conf.d: commented out, the file kept as it was
+# SDDM would use Current= in /etc/sddm.conf before the one in conf.d, so comment it out, and keep a copy of the file.
 if [ -f "$main" ] && grep -q '^[[:space:]]*Current[[:space:]]*=' "$main"; then
     [ -f "$main.ostrobar" ] || cp -p "$main" "$main.ostrobar"
     sed -i 's/^\([[:space:]]*Current[[:space:]]*=.*\)/# \1   (ostrobar'"'"'s theme instead: \/etc\/sddm.conf.d\/ostrobar.conf)/' "$main"

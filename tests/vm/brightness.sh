@@ -18,7 +18,7 @@ wheel() { timeout 5 ydotool mousemove --wheel -x 0 -y $1 >/dev/null; sleep 0.6; 
 shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
 says() { o bar navTo brightness >/dev/null; sleep 0.6; on; key $ESC; }
 there() { o bar pills | grep -c '"pill":"brightness"'; }
-# soon WHAT IS: within 8 s
+# soon WHAT IS: waits for a value for up to 8 s
 soon() { for _ in $(seq 80); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 config <<<'{ "bar": { "left": ["brightness", "giver"] }, "hoverPeek": true, "extras": { "brightness.screen": true } }'
 listen; begin
