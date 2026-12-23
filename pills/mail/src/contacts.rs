@@ -5,13 +5,16 @@ use crate::model::Person;
 use ostrobar_pill::file;
 use serde::{Deserialize, Serialize};
 use std::{
+    cmp::Ordering,
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
 };
 
-/// The most people that are saved. If there are more, the least used are removed.
+/// The most people that are saved.
 const KEPT: usize = 2_000;
+/// How many are left when there were too many. It is less than [`KEPT`], so that it isn't done every time.
+const LEFT: usize = KEPT * 9 / 10;
 /// How much writing to somebody counts, compared to 1 for being named in a mail.
 pub const WRITTEN_TO: u32 = 3;
 /// The most people that are suggested.
@@ -59,13 +62,20 @@ impl Contacts {
         if !std::mem::take(&mut self.changed) {
             return;
         }
-        if self.all.len() > KEPT {
-            let mut used: Vec<_> = self.all.values().map(|one| one.n).collect();
-            used.sort_unstable_by(|a, b| b.cmp(a));
-            let least = used[KEPT * 9 / 10];
-            self.all.retain(|_, one| one.n > least);
-        }
+        self.make_room();
         file::keep(&self.file, &self.all);
+    }
+
+    /// If there are too many people, removes the least used until [`LEFT`] remain. Many may have been used equally
+    /// little, so the people are counted, and not everyone below some limit is removed.
+    fn make_room(&mut self) {
+        if self.all.len() <= KEPT {
+            return;
+        }
+        let mut all: Vec<_> = self.all.drain().collect();
+        all.sort_unstable_by(|(a, x), (b, y)| most_used((a, x), (b, y)));
+        all.truncate(LEFT);
+        self.all = all.into_iter().collect();
     }
 
     pub fn forget(&mut self) {
@@ -90,10 +100,15 @@ impl Contacts {
                 || name.split_whitespace().any(|w| w.starts_with(&typed))
         };
         let mut all: Vec<_> = self.all.iter().filter(|(addr, one)| fits(addr, &one.name)).collect();
-        all.sort_by(|(a, x), (b, y)| y.n.cmp(&x.n).then_with(|| a.cmp(b)));
+        all.sort_by(|a, b| most_used(*a, *b));
         let person = |(addr, one): (&String, &One)| Person { name: one.name.clone(), addr: addr.clone() };
         all.into_iter().take(SUGGESTED).map(person).collect()
     }
+}
+
+/// Puts the most used people first, and those used equally much in the order of their addresses.
+fn most_used((a, x): (&String, &One), (b, y): (&String, &One)) -> Ordering {
+    y.n.cmp(&x.n).then_with(|| a.cmp(b))
 }
 
 #[cfg(test)]
@@ -102,6 +117,19 @@ mod tests {
 
     fn person(name: &str, addr: &str) -> Person {
         Person { name: name.into(), addr: addr.into() }
+    }
+
+    #[test]
+    fn some_stay_when_all_are_used_equally_little() {
+        let mut contacts = Contacts::default();
+        let all: Vec<_> = (0..KEPT).map(|i| person("", &format!("{i}@example.org"))).collect();
+        contacts.learn(&all, 1);
+        contacts.make_room();
+        assert_eq!(contacts.all.len(), KEPT, "there is room for them all");
+        contacts.learn(&[person("", "zoe@example.org")], WRITTEN_TO);
+        contacts.make_room();
+        assert_eq!(contacts.all.len(), LEFT);
+        assert!(contacts.all.contains_key("zoe@example.org"), "the most used stays");
     }
 
     #[test]
