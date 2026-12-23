@@ -14,6 +14,7 @@ cat >"$T/bin/gpu-screen-recorder" <<R
 # Works as the real recorder: a recording is written when it is told to stop, but the replay buffer only when it is asked to
 echo "recorder \$*" >>$T/asked; [ -e $T/breaks ] && { echo "gsr error: made to fail"; exit 1; }
 for a in "\$@"; do [ "\$before" = -o ] && out=\$a; before=\$a; done
+[ -e $T/dies ] && { rm $T/dies; echo film >"\$out/Video_2026-01-01_00-00-00.mp4"; echo 'gsr info: new state: "streaming"'; sleep 3; exit 0; }
 trap 'case "\$*" in *" -r "*|*rtmp*) ;; *) echo film >"\$out" ;; esac; exit 0' INT
 echo 'gsr info: new state: "streaming"'; while :; do sleep 0.1; done
 R
@@ -79,6 +80,7 @@ ok "written" "$(says captures)" '{"noBar": true}'; ok "the bar isn't" "$(soon da
 end; find "$T/state" -name choices.json -delete; D=$(dirname "$(find "$T/state" -name last.json | head -1)"); echo '{"screen": true, "sound": "both"}' >"$D/choices.json"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen
 N=$(asked '^recorder'); o capture record; ok "the screen goes through the picker then" "$(soon 'asked "cli start-replay-recording"' 1) $(last recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
 sleep 0.5; o capture stop; ok "and is saved by its own name" "$(soon 'asked "cli stop-replay-recording"' 1) $(soon 'grep -c "Recording saved" "$T/said"' 4) $(ls "$T/videos" | grep -c Own)" "1 4 0"
+touch "$T/dies"; N=$(ls "$T/videos" | wc -l); o capture record; ok "saved too when the recorder ends by itself" "$(soon 'grep -c "Recording saved" "$T/said"' 5) $(($(ls "$T/videos" | wc -l) - N)) $(ls "$T/videos" | grep -c Video_2026-01-01)" "5 1 0"
 mkconf; ok "in them again" "$(soon dark 0)" 0
 python3 - "$CONFIG" <<'P'
 import json, sys

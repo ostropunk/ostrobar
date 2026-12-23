@@ -11,13 +11,15 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Output, Stdio},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 
 /// How long a recording gets to write the end of its file.
 const ENDS: Duration = Duration::from_secs(10);
 /// How long the replay buffer or a stream gets to end, before it is killed.
 const GOES: Duration = Duration::from_secs(5);
+/// The recorder creates its file at most this long before or after the time that is known as the start.
+const CREATED: Duration = Duration::from_secs(5);
 /// How often it is checked whether a recorder has ended.
 const LOOKS: Duration = Duration::from_millis(200);
 /// How long the screen picker's window takes to fade away once the picture has begun to arrive.
@@ -329,8 +331,30 @@ pub fn stop_recording(going: &Going) -> Result<PathBuf, String> {
         kind.signal("INT");
         kind.ends_within(ENDS);
     }
+    // The recorder may have ended by itself, for example because its screen was turned off. Then nobody could
+    // ask it for the file's name.
+    if going.portal
+        && !going.file.exists()
+        && let Some(own) = own_file(going)
+    {
+        fs::rename(own, &going.file).map_err(|e| e.to_string())?;
+    }
     let whole = fs::metadata(&going.file).is_ok_and(|file| file.len() > 0);
     if whole { Ok(going.file.clone()) } else { Err(why(&going.run)) }
+}
+
+/// Finds the file of a recording by the name that the recorder chose, such as "Video_2026-12-23_14-05-09.mp4".
+/// Another program may use the same names, so the file must have been created when the recording started.
+fn own_file(going: &Going) -> Option<PathBuf> {
+    let began = UNIX_EPOCH + Duration::from_millis(going.started.try_into().ok()?);
+    let apart = |file: &fs::DirEntry| {
+        let created = file.metadata().and_then(|file| file.created()).ok()?;
+        Some(created.duration_since(began).unwrap_or_else(|e| e.duration())).filter(|apart| *apart < CREATED)
+    };
+    let all = fs::read_dir(going.file.parent()?).ok()?.flatten();
+    let named = all.filter(|file| file.file_name().to_string_lossy().starts_with("Video_"));
+    let nearest = named.filter_map(|file| Some((apart(&file)?, file.path()))).min();
+    nearest.map(|(_, file)| file)
 }
 
 /// Starts the replay buffer, which keeps the last seconds in memory. Returns None if the user cancelled the
@@ -413,5 +437,20 @@ mod tests {
         assert_eq!(region("10,20 800x600\n").as_deref(), Some("800x600+10+20"));
         assert_eq!(region("-1280,0 5x5").as_deref(), Some("5x5+-1280+0"));
         assert_eq!(region(""), None);
+    }
+
+    #[test]
+    fn the_file_that_the_recorder_named() {
+        let folder = env::temp_dir().join(format!("ostrobar-recorder-{}", std::process::id()));
+        fs::create_dir_all(&folder).expect("a folder");
+        let own = folder.join("Video_2026-12-23_14-05-09.mp4");
+        for file in [&own, &folder.join("Else.mp4")] {
+            fs::write(file, "film").expect("a file");
+        }
+        let now = ostrobar_pill::now();
+        let going = |started| Going { file: folder.join("mine.mp4"), started, ..Going::default() };
+        assert_eq!(own_file(&going(now)), Some(own));
+        assert_eq!(own_file(&going(now - 60_000)), None, "from another recording");
+        _ = fs::remove_dir_all(folder);
     }
 }
