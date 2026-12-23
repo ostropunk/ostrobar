@@ -1,14 +1,15 @@
-//! A field of many lines.
+//! A text field with several lines.
 
 use crate::elements::compose;
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
-/// The typing has rested: the pill is told. (Not at each letter: the whole text is sent.)
+/// How long the typing must pause before the pill is told. It isn't told at each letter, since the whole text
+/// is sent every time.
 const RESTS: Duration = Duration::from_millis(400);
 
-/// What it's in, `height` pixels high, and the field.
+/// Returns the scrolling frame, `height` pixels high, and the text field inside it.
 pub fn new(text: &str, height: i32) -> (gtk::ScrolledWindow, gtk::TextView) {
     let area = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).build();
     set_text(&area, text);
@@ -27,14 +28,15 @@ pub fn text(area: &gtk::TextView) -> String {
     all.text(&all.start_iter(), &all.end_iter(), false).into()
 }
 
-/// The keyboard is at its start: an answer is written over what it answers.
+/// Replaces the text and puts the cursor at its start, since an answer is written above the text it answers.
 pub fn set_text(area: &gtk::TextView, text: &str) {
     let all = area.buffer();
     all.set_text(text);
     all.place_cursor(&all.start_iter());
 }
 
-/// `edited` gets the text when the typing has rested, and before anything else is done with the card; `done` on Ctrl+Enter.
+/// Calls `edited` with the text when the typing has paused, and also when the field loses the keyboard focus
+/// or is hidden, so that nothing typed is lost. Calls `done` on Ctrl+Enter.
 pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: impl Fn(String) + 'static) {
     let resting = Rc::new(RefCell::new(None::<glib::SourceId>));
     let edited = Rc::new(edited);
@@ -64,7 +66,7 @@ pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: imp
             resting.replace(Some(rested)).into_iter().for_each(glib::SourceId::remove);
         }
     ));
-    // (what isn't told yet is told first)
+    // Sends an edit that is still waiting for the typing to pause.
     let tell = move |area: &gtk::TextView| {
         if let Some(rested) = resting.take() {
             rested.remove();
@@ -104,6 +106,6 @@ pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: imp
         }
     ));
     area.add_controller(keys);
-    // (an input method has the keys while it makes a word)
+    // While an input method is composing a character, it gets the keys.
     area.connect_preedit_changed(compose);
 }

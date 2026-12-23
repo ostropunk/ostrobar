@@ -1,8 +1,9 @@
-//! A bar's one widget: the boxes along it with their tabs, and the card or panel that's open. It lays
-//! them out, draws what's round them, and knows what the pointer is on.
+//! The single widget that a whole bar consists of: the boxes along it with their tabs, and the card or panel
+//! that is open. It places them, draws what is around them, and knows what the pointer is on.
 //!
-//! Resting on a tab opens its card for a look, and leaving closes it. A click pins it: it has the
-//! keyboard then, and stays until a click elsewhere, Esc, or another on its tab.
+//! When the pointer rests on a tab, its card opens as a peek, and closes again when the pointer leaves. A
+//! click pins the card: it then has the keyboard focus, and stays open until the user clicks elsewhere or on
+//! its tab again, or presses Esc.
 
 use crate::{
     bars,
@@ -35,39 +36,43 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A box: its tabs, in order.
+/// A box with its tabs, in order.
 #[derive(Clone)]
 pub struct TabBox {
     pub name: String,
-    /// It never goes to the second row.
+    /// Whether the box always stays on the bar, and never moves to the second row.
     pub stays: bool,
     pub anchor: bool,
-    /// Which way its card grows; none: away from the screen's edge.
+    /// The direction in which its cards grow. None gives the usual one: away from the end of the bar that the
+    /// box is at, or both ways from the centre.
     pub grow: Option<Grow>,
     pub tabs: Vec<Tab>,
 }
 
-/// The pill of the ⋯ boxes, one at each outer row's inner end: they show when there's a second row.
+/// The name of the pill in the ⋯ boxes. The start and the end of the bar each have such a box, on the side
+/// towards the centre. One of them is shown when there is a second row.
 pub const MORE: &str = "more";
 
-/// Where the boxes and tabs have been put.
+/// Where the boxes and tabs have been placed.
 #[derive(Default)]
 struct Placed {
     tabs: Vec<(TabAt, Rect)>,
     boxes: Vec<((usize, usize), Rect)>,
 }
 
-/// How long each tab is, by its row, its box and its place in that; 0: it isn't shown there.
+/// The length of each tab in pixels, by its row, its box and its place in the box. If it is 0, the tab isn't
+/// shown there.
 type Lengths = [Vec<Vec<i32>>; 3];
 
-/// How the room is shared: the tabs in the bar, those in the second row, and the bar's length where it scrolls.
+/// How the space is shared: the tabs on the bar, the tabs in the second row, and the length of all the
+/// content if the bar has to scroll. `scrolls` is None if it doesn't.
 struct Shares {
     in_bar: Lengths,
     below: Lengths,
     scrolls: Option<i32>,
 }
 
-/// Every box, by its row and its place in that.
+/// Returns every box, by its row and its place in the row.
 fn each_box<T>(rows: &[Vec<T>; 3]) -> impl Iterator<Item = (usize, usize)> + use<T> {
     rows.each_ref()
         .map(Vec::len)
@@ -76,7 +81,7 @@ fn each_box<T>(rows: &[Vec<T>; 3]) -> impl Iterator<Item = (usize, usize)> + use
         .flat_map(|(r, boxes)| (0..boxes).map(move |b| (r, b)))
 }
 
-/// How long the boxes are.
+/// Returns the lengths of the boxes.
 fn spans(of: &Lengths, gap: i32) -> [Vec<i32>; 3] {
     of.each_ref().map(|row| row.iter().map(|tabs| span(tabs, gap)).collect())
 }
@@ -85,7 +90,8 @@ fn in_rows(boxes: &[Vec<i32>; 3]) -> Rows<'_> {
     Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] }
 }
 
-/// The middle row's box that's in the middle of the screen: by its pill that's to be there, else by its own middle.
+/// Returns which box in the middle row is centred on the screen, and which point of the box is at the middle.
+/// That is the middle of the pill that the user's config centres, or else of the box itself.
 fn anchor(row: &[TabBox], lengths: &[Vec<i32>], gap: i32) -> Option<Anchor> {
     let index = row.iter().position(|b| b.anchor)?;
     let tabs = &lengths[index];
@@ -97,12 +103,13 @@ fn anchor(row: &[TabBox], lengths: &[Vec<i32>], gap: i32) -> Option<Anchor> {
     Some(Anchor { index, middle })
 }
 
-/// The tabs being put in their places.
+/// Used while the tabs are being placed.
 struct Placing<'a> {
     rail: &'a Rail,
     rows: &'a [Vec<TabBox>; 3],
-    /// How thick a pill is, and the gap between a box's tabs.
+    /// The thickness of a pill, in pixels.
     thick: i32,
+    /// The gap between the tabs in a box, in pixels.
     gap: i32,
     placed: Placed,
 }
@@ -127,7 +134,9 @@ impl Placing<'_> {
         }
     }
 
-    /// In the same three parts when it fits, else as many lines as it takes. Where it ends.
+    /// Places the second row. If everything fits on one line, it is divided into start, centre and end like
+    /// the bar itself. Otherwise it gets as many lines as it needs. Returns where it ends, in pixels from the
+    /// edge of the screen.
     fn put_second_row(&mut self, below: &Lengths, room: Room, top: i32) -> i32 {
         let boxes = spans(below, self.gap);
         let lengths = boxes.iter().map(|row| span(row, room.gap)).filter(|l| *l > 0);
@@ -149,11 +158,12 @@ impl Placing<'_> {
     }
 }
 
-/// A tab by its row, box and place in that.
+/// A tab, by its row, its box and its place in the box.
 pub type TabAt = (usize, usize, usize);
 
-/// What all the bars share: only one card is pinned, and while it is the pointer is theirs on every screen. So a
-/// click elsewhere closes it, and the window the pointer passes over doesn't take the keyboard from it.
+/// What all the bars share. Only one card can be pinned at a time. While one is, the bars get the pointer on
+/// every screen, so that a click elsewhere closes the card, and so that a window that the pointer passes over
+/// doesn't take the keyboard from it.
 #[derive(Default)]
 pub struct Shared {
     all: RefCell<Vec<glib::WeakRef<Rail>>>,
@@ -172,7 +182,8 @@ impl Shared {
         self.on_open.replace(Some(Rc::new(f)));
     }
 
-    /// (Later: what it calls looks at the bar.)
+    /// Tells that a card has opened or closed. This happens a moment later, because the function that is
+    /// called looks at the bar.
     fn opened(&self) {
         if let Some(f) = self.on_open.borrow().clone() {
             glib::idle_add_local_once(move || f());
@@ -184,8 +195,9 @@ impl Shared {
     }
 }
 
-/// How long the pointer rests on a tab before its card opens, and is away before it closes; how long what's in a card
-/// takes to come, and to go. (The frame's time is the theme's.)
+/// How long the pointer rests on a tab before its card opens, how long it is away before the card closes, and
+/// how long the content of a card takes to fade in and out. The time for the frame's movement comes from the
+/// theme.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Times {
     pub opens: Duration,
@@ -194,22 +206,25 @@ pub struct Times {
     pub fade_out: Duration,
 }
 
-/// How the cards behave, and what's drawn with.
+/// How the cards behave, and what everything is drawn with.
 #[derive(Clone)]
 pub struct Manner {
     pub theme: Rc<Theme>,
-    /// Hovering opens them.
+    /// Whether a peek opens when the pointer rests on a tab.
     pub hover: bool,
-    /// The keyboard: its keys, whether moving on the bar opens the cards, and where it starts.
+    /// The keys that control the bar.
     pub keys: Rc<Keys>,
     pub times: Times,
+    /// Whether a peek opens when the keyboard focus comes to a tab.
     pub keyboard_peek: bool,
+    /// Where the keyboard focus starts on the bar: "left", "right", "center", "last" or the name of a pill.
     pub start: String,
     pub screen_name: String,
-    /// What gives way when there's too little room, and whether there's a second row for it (else it scrolls).
+    /// What gives way when there is too little room, in order.
     pub give: Vec<String>,
+    /// Whether boxes can move to a second row. Otherwise the bar scrolls.
     pub second_row: bool,
-    /// The screen: how far a card may reach, along the bar and away from it.
+    /// The width and height of the screen in pixels, which limit the size of a card.
     pub screen: (i32, i32),
 }
 
@@ -220,55 +235,83 @@ pub(crate) mod imp {
 
     #[derive(Default)]
     pub struct Rail {
-        /// Its start, centre and end.
+        /// The boxes at the start, in the centre and at the end of the bar.
         pub rows: RefCell<[Vec<TabBox>; 3]>,
         pub manner: RefCell<Option<Manner>>,
         pub edge: Cell<Option<Edge>>,
         pub thickness: Cell<i32>,
-        /// Where each shown tab and box is, as on a bar along the top.
+        /// Where each visible tab is. All places in here are given as if the bar was at the top of the
+        /// screen.
         pub tabs_at: RefCell<Vec<(TabAt, Rect)>>,
+        /// Where each visible box is.
         pub boxes_at: RefCell<Vec<((usize, usize), Rect)>>,
-        /// What's open, what's closing, and what's built for the tab the pointer is on.
+        /// The card that is open.
         pub open: RefCell<Option<Sheet>>,
-        /// The card that's open is to be made anew once it's let go.
+        /// Whether the open card is waiting to be built again. It must be, because the theme or something
+        /// else about its look has changed, but the user is dragging something in it. So it keeps its old
+        /// look until the user lets go.
         pub waits: Cell<bool>,
+        /// The cards that are closing, which are still drawn until they are gone.
         pub leaving: RefCell<Vec<Sheet>>,
+        /// A peek that is already built for the tab the pointer is on, but not shown yet.
         pub ahead: RefCell<Option<Sheet>>,
+        /// The tab that the pointer is on.
         pub on: Cell<Option<TabAt>>,
+        /// Where the pointer is. None if it is outside the bar and its cards.
         pub pointer: Cell<Option<(f32, f32)>>,
-        /// Closed under the pointer: it stays so until that has been elsewhere.
+        /// Whether a card was just closed while the pointer was on the bar or the card. While this is set, no
+        /// peek opens, because the card would otherwise open again at once under a pointer that hasn't moved.
+        /// It is cleared when the pointer moves to another tab or off the tab.
         pub held: Cell<bool>,
-        /// [`super::Rail::away`].
+        /// The value of [`super::Rail::away`].
         pub away: Cell<bool>,
-        /// The keyboard is on the bar: on this tab, or in its card. And where it was last.
+        /// The tab that the keyboard focus is on, or whose card it is in. None if the user isn't controlling
+        /// the bar with the keyboard.
         pub nav: Cell<Option<TabAt>>,
-        /// The keyboard has been moved about in the open card.
+        /// Whether the user has moved around in the open card with the keyboard, or opened it from the
+        /// keyboard. Until then, the pill's own shortcuts come before the bar's keys. After that, the keys
+        /// that move in the card come first.
         pub walked: Cell<bool>,
-        /// The part of a tab that's pressed, with a click of its own.
+        /// The part of a tab that the user is pressing, if that part can be clicked by itself, and its
+        /// action.
         pub pressed: RefCell<Option<(TabAt, String)>>,
+        /// The tab that the keyboard focus was on last, where it can start again.
         pub last: Cell<Option<TabAt>>,
-        /// A card that's only hovered has the keyboard, in its field.
+        /// Whether the text field of a peek had the keyboard when this was last checked. It is kept to notice
+        /// when that changes.
         pub typing: Cell<bool>,
-        /// It has the keyboard, as far as the others know.
+        /// What the other bars were last told about whether this one holds the keyboard. It is kept to notice
+        /// when that changes.
         pub holding: Cell<bool>,
-        /// How many steps have given way, the boxes in the second row, where that is, and what keeps it open.
+        /// How many steps have been taken to save space, such as hiding or shortening tabs.
         pub taken: Cell<usize>,
+        /// The boxes that are in the second row.
         pub moved: RefCell<Vec<(usize, usize)>>,
+        /// The area of the second row, while it is open.
         pub more_at: Cell<Option<Rect>>,
+        /// Whether a click on ⋯ keeps the second row open.
         pub more_pinned: Cell<bool>,
+        /// Whether the pointer keeps the second row open.
         pub more_held: Cell<bool>,
+        /// The timer that closes the second row when the pointer has left it.
         pub more_closing: RefCell<Option<glib::SourceId>>,
-        /// How far the bar is scrolled, and how far it can be.
+        /// How far the bar is scrolled, and the most it can be, in pixels.
         pub scroll: Cell<(f32, f32)>,
-        /// A side bar's: the pill that's folded out over the screen, and how far.
+        /// On a side bar: the tab that is folded out over the screen, the widget with its content, and its
+        /// length in pixels.
         pub fold: RefCell<Option<(TabAt, gtk::Widget, f32)>>,
+        /// The timer that opens a peek when the pointer has rested on a tab.
         pub opening: RefCell<Option<glib::SourceId>>,
+        /// The timer that closes the peek when the pointer has left it.
         pub closing: RefCell<Option<glib::SourceId>>,
+        /// Whether something is moving, so that `step` runs at each frame.
         pub stepping: Cell<bool>,
         pub shared: RefCell<Rc<Shared>>,
+        /// Called when the bar should take the keyboard or give it up.
         pub on_pinned: Tell,
-        /// The tabs there's no room for now, by pill and instance, and who's told when it's others.
+        /// The tabs that there is no room for now, by pill and instance.
         pub hidden: RefCell<BTreeSet<(String, String)>>,
+        /// Called when `hidden` changes.
         pub on_hidden: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
@@ -291,7 +334,7 @@ pub(crate) mod imp {
     }
 
     impl WidgetImpl for Rail {
-        // (the window says how big it is)
+        // The window decides how big the bar is.
         fn measure(&self, _: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
             (1, 1, -1, -1)
         }
@@ -304,7 +347,8 @@ pub(crate) mod imp {
             self.obj().set_input();
         }
 
-        /// Tab goes round in a pinned card: the tabs on the bar aren't a part of it.
+        /// In a pinned card, the Tab key starts again at the top after the last element. It doesn't go to the
+        /// tabs on the bar, because they aren't part of the card.
         fn focus(&self, way: gtk::DirectionType) -> bool {
             let body = self.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.body.clone());
             let Some(body) = body else { return self.parent_focus(way) };
@@ -345,12 +389,12 @@ impl Rail {
         self.imp().on_pinned.replace(Some(Box::new(f)));
     }
 
-    /// `f` is called when other tabs than before are hidden for room.
+    /// Calls `f` when the set of tabs that are hidden for lack of room changes.
     pub fn connect_hidden(&self, f: impl Fn() + 'static) {
         self.imp().on_hidden.replace(Some(Rc::new(f)));
     }
 
-    /// Whether an instance has a tab here that isn't hidden for room.
+    /// Whether an instance has a tab on this bar that isn't hidden for lack of room.
     pub fn shows(&self, pill: &str, instance: &str) -> bool {
         let hidden = self.imp().hidden.borrow().iter().any(|(p, i)| p == pill && i == instance);
         let mut there = false;
@@ -358,8 +402,8 @@ impl Rail {
         there && !hidden
     }
 
-    /// The bar as it's to be. What's open stays, if its pill does, and so does the keyboard's place: it may well be
-    /// what's in that card that changed the bar.
+    /// Sets the boxes and settings of the bar. If the pill of the open card is still there, the card stays
+    /// open, and the keyboard focus stays too. The user may have changed the bar from that very card.
     pub fn set(&self, rows: [Vec<TabBox>; 3], manner: Manner, thickness: i32) {
         let imp = self.imp();
         let now = |tab: &Tab| {
@@ -401,8 +445,9 @@ impl Rail {
         self.queue_resize();
     }
 
-    /// Puts the card that was open back on its pill's new tab: itself, or made anew when it's to look another way.
-    /// One the pointer has hold of something in waits for that: until then its text has the old colours.
+    /// Puts the card that was open back at the pill's new tab. The card is built again if its look has
+    /// changed. If the user is dragging something in it, that waits until the user lets go, and its text has
+    /// the old colours until then.
     fn open_again(&self, at: TabAt, mut sheet: Sheet) {
         let Some(tab) = self.tab(at) else { return sheet.take_out() };
         let cards = tab.cards.borrow().clone();
@@ -460,7 +505,7 @@ impl Rail {
         self.imp().rows.borrow().iter().flatten().flat_map(|b| &b.tabs).for_each(&mut f);
     }
 
-    /// A pill's cards have changed: so does the one that's open.
+    /// Updates the open card, and the one that is being prepared, when the pill's cards have changed.
     pub fn refresh(&self, tab: &Tab) {
         let imp = self.imp();
         let its = |sheet: &Option<Sheet>| {
@@ -488,7 +533,7 @@ impl Rail {
         if there { self.queue_allocate() } else { self.close() }
     }
 
-    /// How it's set now, and how thick: to set it again with other rows.
+    /// Returns the bar's settings and thickness as they are now, for setting them again with other boxes.
     pub fn manner(&self) -> Option<(Manner, i32)> {
         Some((self.imp().manner.borrow().clone()?, self.imp().thickness.get()))
     }
@@ -526,8 +571,9 @@ impl Rail {
         self.imp().open.borrow().as_ref().is_some_and(|s| s.part == Part::Full)
     }
 
-    /// Another window asks the user for something (the keyring's): what's open here stays, without the keyboard, and
-    /// with the pointer only where it is.
+    /// Whether another window, such as the one from the keyring, is asking the user for something. What is
+    /// open here then stays open, but it gives up the keyboard, and it only gets the pointer where it is on
+    /// the screen.
     pub fn away(&self) -> bool {
         self.imp().away.get()
     }
@@ -537,28 +583,30 @@ impl Rail {
         self.set_input();
     }
 
-    /// The compositor has given the keyboard back to a window by itself since then.
+    /// Whether the compositor has given the keyboard back to a window by itself since this moment.
     pub fn given_back(&self, since: Instant) -> bool {
         self.imp().shared.borrow().given_back.since(since)
     }
 
-    /// Something's pinned on another bar.
+    /// Whether a card is pinned on another bar.
     fn blocked(&self) -> bool {
         self.imp().shared.borrow().pinned().is_some_and(|other| other != *self)
     }
 
-    /// It's pinned, or driven by the keyboard: that's here then, and so is the pointer.
+    /// Whether a card is pinned here, or the user is controlling this bar with the keyboard. The keyboard and
+    /// the pointer then belong to this bar.
     pub fn holds(&self) -> bool {
         self.imp().nav.get().is_some() || self.pinned()
     }
 
-    /// What's hovered has a field that's ready: the keyboard is there, but nothing's kept open for it.
+    /// Whether a peek is open with a field that is ready to type in. The field has the keyboard, but the card
+    /// still closes when the pointer leaves.
     pub fn is_typing(&self) -> bool {
         let ready = |sheet: &Sheet| sheet.part == Part::Peek && sheet.is_ready();
         !self.holds() && self.imp().open.borrow().as_ref().is_some_and(ready)
     }
 
-    /// The keyboard is to be here.
+    /// Whether this bar should have the keyboard now.
     pub fn takes_keys(&self) -> bool {
         self.holds() || self.is_typing()
     }
@@ -573,7 +621,7 @@ impl Rail {
         }
     }
 
-    /// Tells the others when that changes.
+    /// Tells the other bars if this one has started or stopped holding the keyboard.
     pub fn hold(&self) {
         let holds = self.holds();
         if self.imp().holding.replace(holds) != holds {
@@ -581,7 +629,7 @@ impl Rail {
         }
     }
 
-    /// The bars of this screen, in the order of F6.
+    /// Returns the bars on this screen, in the order that the key for the next bar goes through them.
     pub fn beside(&self) -> Vec<Self> {
         let name = |rail: &Self| rail.imp().manner.borrow().as_ref().map(|m| m.screen_name.clone());
         let shared = self.imp().shared.borrow();
@@ -616,7 +664,7 @@ impl Rail {
     }
 
     fn clicked(&self, at: TabAt) {
-        // (with the mouse: the keyboard drives it no more)
+        // The user is using the mouse, so the keyboard no longer controls the bar.
         self.imp().nav.set(None);
         let Some(tab) = self.tab(at) else { return };
         if tab.pill == MORE {
@@ -626,7 +674,8 @@ impl Rail {
         }
         let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
         if let Some(action) = tab.press() {
-            // (its own: what it does is the pill's, its card only a look)
+            // The tab has a click action of its own, so the click is for the pill, and its card is only a
+            // peek.
             if self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at) {
                 self.close_by(true);
             }
@@ -653,10 +702,11 @@ impl Rail {
         let tips = manner.keys.tips(&tab.pill, tab.keys.as_ref());
         let (rail, laid) = (self.downgrade(), tab.clone());
         let used = move |action: &str, value: Option<Value>| {
-            // (Enter in an empty one isn't typing)
+            // Enter in an empty field doesn't count as typing.
             let typed = matches!(&value, Some(Value::Text(text)) if !text.is_empty());
             tab.tell(Use::Action(action.into(), value));
-            // (typed in what's only hovered: now it's in use. After the pill has been told, as that waits too)
+            // The user has typed in a peek, so the card is in use now and is pinned. This is done after the
+            // pill has been told, which also happens a moment later.
             if typed && let Some(rail) = rail.upgrade().filter(Rail::is_typing) {
                 glib::idle_add_local_once(move || {
                     if rail.is_typing() {
@@ -672,7 +722,7 @@ impl Rail {
         Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
     }
 
-    /// Builds what the pointer is about to open, while it rests.
+    /// Builds the peek that the pointer is about to open, while the pointer rests on the tab.
     fn build_ahead(&self) {
         let imp = self.imp();
         imp.ahead.take().iter().for_each(Sheet::take_out);
@@ -698,7 +748,7 @@ impl Rail {
         let imp = self.imp();
         self.wait_no_more();
         let Some(tab) = self.tab(at) else { return };
-        // pinned as it is: the same view, only kept
+        // If the same view is already open, it stays as it is and is only pinned.
         let mut goes_on = None;
         let same = {
             let mut open = imp.open.borrow_mut();
@@ -722,7 +772,7 @@ impl Rail {
             let Some(mut sheet) = ahead.or_else(|| self.sheet(at, part)) else { return };
             sheet.part = part;
             if let Some(mut old) = imp.open.take() {
-                // in the same box the frame goes on from where it is
+                // If the new card grows out of the same box, the frame continues from where it is.
                 let follows = (old.at.0, old.at.1, old.kind, old.grown)
                     == (at.0, at.1, sheet.kind, sheet.grown)
                     && (sheet.kind == Kind::Card && !sheet.grown || old.at == at);
@@ -749,7 +799,7 @@ impl Rail {
         imp.walked.set(imp.nav.get().is_some());
         self.unfold();
         self.mark_tabs();
-        // (one pinned elsewhere is closed first)
+        // If a card is pinned on another bar, this closes it first.
         self.hold();
         tab.tell(Use::Opened(part, self.rows()));
         self.opened();
@@ -757,7 +807,7 @@ impl Rail {
         let typing = self.is_typing();
         if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full || typing) {
             sheet.focus(imp.nav.get().is_some());
-            // (a text that's there already is gone on with, not written over)
+            // If the field already has text, the user continues after it, instead of replacing it.
             match goes_on {
                 Some((field, at)) => sheet.go_on_in(&field, at),
                 None if sheet.is_ready() => sheet.go_on_at(-1),
@@ -768,29 +818,30 @@ impl Rail {
         self.step();
     }
 
-    /// A pill opens its own card. False: it isn't on this bar, or has none.
+    /// Opens a card because its pill asks for it. Returns false if the pill isn't on this bar, or has no such
+    /// card.
     pub fn open_for(&self, pill: &str, place: &Place, part: Part) -> bool {
         let at = self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
             self.tab(*at).is_some_and(|t| t.at(pill, place) && t.cards.borrow().view(part).is_some())
         });
-        // (a look at it doesn't take the place of one that's pinned)
+        // A peek doesn't replace a card that is pinned.
         if let Some(at) = at.filter(|_| part == Part::Full || !self.pinned() && !self.blocked()) {
             self.open(at, part);
         }
         at.is_some()
     }
 
-    /// `away`: the keyboard goes too.
+    /// Closes a card because its pill asks for it. If `away` is true, the bar gives up the keyboard too.
     pub fn close_for(&self, pill: &str, place: &Place, away: bool) {
         let open = self.imp().open.borrow().as_ref().map(|s| s.at);
         if open.and_then(|at| self.tab(at)).is_some_and(|t| t.at(pill, place)) {
-            // (one that's only hovered doesn't open again under a pointer that stays)
+            // The peek must not open again just because the pointer is still on the tab.
             self.imp().held.set(self.imp().pointer.get().is_some());
             if away { self.leave() } else { self.close() }
         }
     }
 
-    /// Said by a screen reader, while the pill's card is open.
+    /// Makes a screen reader say this text, if the pill's card is open.
     pub fn announce_for(&self, pill: &str, place: &Place, text: &str) {
         if let Some(sheet) = self.imp().open.borrow().as_ref()
             && self.tab(sheet.at).is_some_and(|t| t.at(pill, place))
@@ -807,7 +858,8 @@ impl Rail {
         self.imp().open.borrow().is_some()
     }
 
-    /// Where a pill's popups go, this big: as on a bar along the top. None: it has no tab here.
+    /// Returns where a pill's popups of this size go, as if the bar was at the top. None if the pill has no
+    /// tab here.
     pub fn under(&self, pill: &str, place: &Place, size: (i32, i32)) -> Option<Rect> {
         let tabs = self.imp().tabs_at.borrow().clone();
         let at =
@@ -831,18 +883,18 @@ impl Rail {
         }
     }
 
-    /// How many rows of text a panel has room for.
+    /// Returns how many rows of text a panel has room for.
     fn rows(&self) -> u16 {
         let manner = self.imp().manner.borrow();
         let Some(manner) = manner.as_ref() else { return 0 };
         let measures = self.measures(Kind::Panel, manner);
         let bar = Rect::new(0.0, 0.0, 0.0, manner.theme.sizes.bar_height as f32);
-        // (its heading, and the room below)
+        // The panel's heading and the space at its bottom are taken off.
         let high = card::room(Kind::Panel, bar, measures) - manner.theme.px(50.0) as f32;
         (high / manner.theme.px(ROW) as f32).max(0.0) as u16
     }
 
-    /// Each shown pill: where it is on the window, and whether its card is open (`peek`, `full`).
+    /// Returns each visible tab with its place in the window, and which of its cards is open, if any.
     pub fn all(&self) -> Vec<(Tab, Rect, Option<Part>)> {
         let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.part));
         let tabs = self.imp().tabs_at.borrow();
@@ -866,7 +918,7 @@ impl Rail {
         }
         if pinned {
             imp.held.set(imp.pointer.get().is_some());
-            // (back on its tab, when the keyboard came from there)
+            // If the user came from the tab with the keyboard, the focus goes back there.
             let tab = imp.nav.get().and_then(|at| self.tab(at));
             if !tab.is_some_and(|t| t.button.grab_focus())
                 && let Some(root) = self.root()
@@ -887,10 +939,10 @@ impl Rail {
         self.step();
     }
 
-    /// The tab whose card is open, and those along the same card.
+    /// Marks the tab whose card is open, and the other tabs in its box.
     fn mark_tabs(&self) {
         let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.kind, s.grown));
-        // (one that has grown into its card lies under it: what's clicked there is the card)
+        // A tab that has grown into its card lies under the card, so clicks there are for the card.
         let is_card = open.filter(|open| open.2).map(|open| open.0);
         let open = open.filter(|open| !open.2).map(|(at, kind, _)| (at, kind));
         for (r, row) in self.imp().rows.borrow().iter().enumerate() {
@@ -929,7 +981,7 @@ impl Rail {
         ));
         self.add_controller(motion);
 
-        // a field used on a card that's only hovered: it's pinned, so it stays while it's in use
+        // A click on a field in a peek pins the card, so that it stays open while the field is used.
         let press = gtk::GestureClick::new();
         press.set_propagation_phase(gtk::PropagationPhase::Capture);
         press.connect_pressed(glib::clone!(
@@ -938,7 +990,7 @@ impl Rail {
             move |press, _, x, y| {
                 let part = rail.part_under();
                 if part.is_some() {
-                    // (before the tab gets it)
+                    // Takes the click before the tab gets it.
                     press.set_state(gtk::EventSequenceState::Claimed);
                 }
                 rail.imp().pressed.replace(part);
@@ -959,7 +1011,7 @@ impl Rail {
         ));
         self.add_controller(press);
 
-        // a bar that's longer than its screen: the wheel goes along it
+        // When the bar is longer than its screen, the mouse wheel scrolls it.
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::BOTH_AXES);
         wheel.connect_scroll(glib::clone!(
             #[weak(rename_to = rail)]
@@ -978,7 +1030,7 @@ impl Rail {
         ));
         self.add_controller(wheel);
 
-        // the card's empty space: as a click on its tab
+        // A click on the empty space of a card counts as a click on its tab.
         let click = gtk::GestureClick::new();
         click.connect_released(glib::clone!(
             #[weak(rename_to = rail)]
@@ -999,7 +1051,8 @@ impl Rail {
         ));
         self.add_controller(click);
 
-        // a card grown out of its pill is that pill still: the middle button does there what it does on the tab
+        // A card that has grown out of its pill is still that pill, so the middle button does the same there
+        // as on the tab.
         let middle = gtk::GestureClick::builder().button(gdk::BUTTON_MIDDLE).build();
         middle.connect_released(glib::clone!(
             #[weak(rename_to = rail)]
@@ -1031,7 +1084,8 @@ impl Rail {
             let field =
                 widget.is::<gtk::Editable>() || widget.is::<gtk::Scale>() || widget.is::<gtk::DropDown>();
             if field {
-                // (a pill with a full view has its fields there)
+                // If the pill has a full card too, its fields are meant to be used there, so the peek isn't
+                // pinned.
                 if self.tab(at).is_some_and(|t| t.cards.borrow().full.is_none()) {
                     self.open(at, Part::Full);
                     widget.grab_focus();
@@ -1075,7 +1129,8 @@ impl Rail {
                 rail.close();
             });
         }
-        // (folded out, it opens from the part over the screen: the tab itself only folds it out)
+        // When a side bar's tab is folded out, the card only opens from the part that is over the screen.
+        // Resting on the tab itself only folds it out.
         let past = at.is_some_and(|(_, y)| y >= imp.thickness.get() as f32);
         let opens = past || imp.fold.borrow().is_none();
         match on.filter(|on| opens && self.may_peek(*on)) {
@@ -1111,7 +1166,7 @@ impl Rail {
         if let Some((at, _)) = self.fold_at().filter(|(_, rect)| rect.has(x, y)) {
             return Some(at);
         }
-        // (a card lies over the tabs that aren't its own)
+        // A card lies over the tabs that don't belong to it.
         let open = self.imp().open.borrow();
         let over = open.as_ref().filter(|s| s.kind == Kind::Card && s.to.has(x, y));
         let seen = |at: TabAt| {
@@ -1120,7 +1175,7 @@ impl Rail {
         self.imp().tabs_at.borrow().iter().find(|(at, r)| r.has(x, y) && seen(*at)).map(|(at, _)| *at)
     }
 
-    /// The part of a tab with a click of its own that the pointer is on, and its action.
+    /// Returns the part of a tab under the pointer that can be clicked by itself, and its action.
     fn part_under(&self) -> Option<(TabAt, String)> {
         let (x, y) = self.imp().pointer.get()?;
         let at = self.tab_under(x, y)?;
@@ -1131,7 +1186,7 @@ impl Rail {
         Some((at, part.widget_name().into()))
     }
 
-    /// On the open card, or on the way to it.
+    /// Whether this place is on the open card, or on the way from its tab to it.
     fn over_sheet(&self, x: f32, y: f32) -> bool {
         let open = self.imp().open.borrow();
         let Some(sheet) = open.as_ref() else { return false };
@@ -1171,7 +1226,7 @@ impl Rail {
     fn place_tabs(&self, manner: &Manner) {
         let imp = self.imp();
         let theme = &*manner.theme;
-        // a pill is the bar's thickness less the theme's room round it
+        // A pill is as thick as the bar, minus the theme's space around it.
         let thick = imp.thickness.get() - (theme.sizes.bar_height - theme.sizes.pill_height);
         let edge = (imp.thickness.get() - thick) / 2;
         let gap = theme.space(0.5);
@@ -1196,7 +1251,7 @@ impl Rail {
         for (r, b) in each_box(&in_bar) {
             placing.put((r, b), &in_bar[r][b], at[r][b] - scroll as i32, edge);
         }
-        // (from the bar on, so there's no gap to cross)
+        // The area starts on the bar itself, so there is no gap that the pointer has to cross.
         let area = self.more_is_open().then(|| {
             let bottom = placing.put_second_row(&below, room, imp.thickness.get() + theme.px(2.0));
             Rect::new(0.0, edge as f32, room.length as f32, (bottom - edge) as f32)
@@ -1209,7 +1264,8 @@ impl Rail {
         self.place_fold(theme);
     }
 
-    /// What gives way, and how long each tab is then. Those that are short for it are told, and what's moved is kept.
+    /// Works out what gives way for lack of room, and how long each tab is then. The tabs are told whether to
+    /// use their short form, and the boxes that move to the second row are saved in `moved`.
     fn shares(&self, rows: &[Vec<TabBox>; 3], manner: &Manner, room: Room, gap: i32) -> Shares {
         let imp = self.imp();
         let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
@@ -1250,14 +1306,16 @@ impl Rail {
         Shares { in_bar, below, scrolls: fit.scrolls }
     }
 
-    /// Only those that aren't shown: hidden even for a moment, one loses the keyboard, or a click on its way.
+    /// Hides the tabs that weren't placed, and only those. A tab that was hidden even for a moment would lose
+    /// the keyboard focus, or a click that is under way.
     fn hide_the_rest(&self, rows: &[Vec<TabBox>; 3], shown: &[(TabAt, Rect)]) {
         let mut hidden = BTreeSet::new();
         for (r, b) in each_box(rows) {
             for (t, tab) in rows[r][b].tabs.iter().enumerate() {
                 if !shown.iter().any(|(at, _)| *at == (r, b, t)) {
                     tab.button.set_child_visible(false);
-                    // (one with nothing to show isn't hidden: it may be waiting for what it's to show)
+                    // A tab with nothing to show doesn't count as hidden, because it may be waiting for its
+                    // content.
                     if tab.lengths().0 > 0 {
                         hidden.insert((tab.pill.clone(), tab.instance.clone()));
                     }
@@ -1268,15 +1326,15 @@ impl Rail {
         if imp.hidden.replace(hidden.clone()) != hidden
             && let Some(tell) = imp.on_hidden.borrow().clone()
         {
-            // (not while the tabs are being placed)
+            // This is done afterwards, because the tabs are being placed now.
             glib::idle_add_local_once(move || tell());
         }
     }
 
     // ── the second row ──
 
-    /// It's open while ⋯ is clicked, the pointer is on it or on ⋯, the keyboard drives the bar, or a card of
-    /// it is open.
+    /// Whether the second row is open. It is while ⋯ has been clicked, while the pointer is on ⋯ or on the
+    /// row, while the keyboard controls the bar, and while a card from the row is open.
     fn more_is_open(&self) -> bool {
         let imp = self.imp();
         let its = |at: TabAt| imp.moved.borrow().contains(&(at.0, at.1));
@@ -1286,7 +1344,8 @@ impl Rail {
             || imp.open.borrow().as_ref().is_some_and(|s| its(s.at))
     }
 
-    /// The pointer on ⋯ opens it, and on it keeps it. Away from both it closes in a moment.
+    /// Opens the second row when the pointer comes to ⋯, and keeps it open while the pointer is on ⋯ or on
+    /// the row. When the pointer has left both, the row closes after a moment.
     fn hold_more(&self, on: Option<TabAt>, at: Option<(f32, f32)>) {
         let imp = self.imp();
         let on_button = on.and_then(|on| self.tab(on)).is_some_and(|t| t.pill == MORE);
@@ -1317,7 +1376,7 @@ impl Rail {
         }
     }
 
-    /// Scrolls a tab into sight.
+    /// Scrolls the bar until this tab is visible.
     pub fn scroll_to(&self, at: TabAt) {
         let rect = self.imp().tabs_at.borrow().iter().find(|(t, _)| *t == at).map(|(_, r)| *r);
         let ends = self.imp().manner.borrow().as_ref().map_or(0.0, |m| m.theme.px(24.0) as f32);
@@ -1327,7 +1386,7 @@ impl Rail {
         }
     }
 
-    /// ‹ › where there's more that way.
+    /// Draws ‹ and › at the ends where there is more to scroll to. A side bar has arrows up and down instead.
     fn draw_ends(&self, snapshot: &gtk::Snapshot, theme: &Theme, bg: &gdk::RGBA) {
         let (scroll, most) = self.imp().scroll.get();
         let wide = theme.px(18.0) as f32;
@@ -1355,7 +1414,8 @@ impl Rail {
 
     // ── a side bar's pill folded out ──
 
-    /// Over the screen, as it would be on a top bar, its text too. Its place on the bar stays as it is.
+    /// Shows a side bar's tab over the screen, as it would look on a bar at the top, with its text too. Its
+    /// place on the bar doesn't change.
     pub fn fold_out(&self, at: TabAt) {
         let imp = self.imp();
         if !self.side() || imp.open.borrow().as_ref().is_some_and(|s| s.at == at) {
@@ -1364,17 +1424,18 @@ impl Rail {
         let Some(content) = self.tab(at).filter(|t| t.pill != MORE).and_then(|t| t.unfolded()) else {
             return;
         };
-        // (its tab says it already)
+        // The tab already gives a screen reader the same text.
         content.update_state(&[gtk::accessible::State::Hidden(true)]);
-        // (the pointer is the bar's here, never on the content: that may go while it's on it)
+        // The bar itself handles the pointer here, and never this content, because the content may be removed
+        // while the pointer is on it.
         content.set_can_target(false);
-        // (so it's pointed at as long as it's there)
+        // It is lit up as if the pointer was on it, for as long as it is shown.
         content.add_css_class("lit");
         content.set_parent(self);
         let inset = imp.manner.borrow().as_ref().map_or(0, |m| m.theme.tab_inset());
         let long = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
         let thick = imp.tabs_at.borrow().iter().find(|(t, _)| *t == at).map_or(0.0, |(_, r)| r.h);
-        // nothing more to say than its tab does
+        // There is nothing more to show than what the tab already shows.
         if long <= thick + 1.0 {
             return content.unparent();
         }
@@ -1389,7 +1450,8 @@ impl Rail {
         }
     }
 
-    /// The pill that's folded out, and where: from the bar's edge over the screen.
+    /// Returns the tab that is folded out and its area, which goes from the edge of the bar and over the
+    /// screen.
     fn fold_at(&self) -> Option<(TabAt, Rect)> {
         let fold = self.imp().fold.borrow();
         let (at, _, long) = fold.as_ref()?;
@@ -1406,7 +1468,8 @@ impl Rail {
         }
     }
 
-    /// Its pill is at the end of its box that a card grows away from: nothing's beside it there.
+    /// Whether the tab is at the end of its box that its card grows away from, so that nothing in the box is
+    /// on that side of it.
     fn is_at_end(&self, at: TabAt) -> bool {
         let tabs = self.imp().tabs_at.borrow();
         let mut its = tabs.iter().map(|(t, _)| *t).filter(|t| (t.0, t.1) == (at.0, at.1));
@@ -1417,13 +1480,14 @@ impl Rail {
         }
     }
 
-    /// Where an open card comes from: one grown out of its pill has that for its box.
+    /// Returns where a card comes from. If it has grown out of its pill alone, the pill counts as its box.
     fn origin(&self, sheet: &Sheet) -> Option<Origin> {
         let from = self.from(sheet.at)?;
         Some(if sheet.grown { Origin { boxed: from.pill, ..from } } else { from })
     }
 
-    /// A card's frame: one grown out of its pill takes in the box's other tabs, and what's under them.
+    /// Returns the frame of a card. If it has grown out of its pill alone, the frame also covers the other
+    /// tabs in the box, and what is below them.
     fn frame(&self, sheet: &Sheet, at: Rect) -> Rect {
         match self.from(sheet.at).filter(|_| sheet.grown) {
             Some(Origin { boxed, .. }) => {
@@ -1434,7 +1498,8 @@ impl Rail {
         }
     }
 
-    /// Bars on the tabs beside a card that has grown out of another use the room there.
+    /// Lets the bars on a tab, such as those of a sound, use the room beside a card that has grown out of
+    /// another tab in the same box.
     fn make_room(&self) {
         let imp = self.imp();
         let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
@@ -1452,13 +1517,13 @@ impl Rail {
         }
     }
 
-    /// How far a grown card has come from being its pill: 0 to 1.
+    /// Returns how far a card that grows out of its pill has come, from 0, when it is still the pill, to 1.
     fn grown_by(&self, theme: &Theme, sheet: &Sheet) -> f32 {
         let closed = self.from(sheet.at).map_or(0.0, |from| from.pill.h);
         ((sheet.now.h - closed) / theme.px(24.0) as f32).clamp(0.0, 1.0)
     }
 
-    /// Where a tab's card comes from.
+    /// Returns where the card of a tab comes from: its box, its pill, and the direction in which it grows.
     fn from(&self, at: TabAt) -> Option<Origin> {
         let imp = self.imp();
         let boxed = imp.boxes_at.borrow().iter().find(|(b, _)| *b == (at.0, at.1))?.1;
@@ -1488,7 +1553,8 @@ impl Rail {
                 if let Some(tab) = self.tab(sheet.at).filter(|_| sheet.grown) {
                     let at = |cover: &Cover| {
                         let at = cover.compute_bounds(self)?;
-                        // (the square that's seen of it: on a tab it's as high as the tab)
+                        // Only the square that is visible counts. On a tab the widget is as high as the tab,
+                        // and the picture is in the middle of it.
                         let side = at.width().min(at.height());
                         let (x, y) = (at.width() - side, at.height() - side);
                         Some(Rect::new(at.x() + x / 2.0, at.y() + y / 2.0, side, side))
@@ -1504,17 +1570,17 @@ impl Rail {
         }
     }
 
-    /// Lays out what's in it, at its final place, and gives its open frame.
+    /// Places the content of a card where it is when the card is open. Returns the frame of the open card.
     fn place_sheet(&self, sheet: &Sheet, from: Origin, manner: &Manner) -> Rect {
         let theme = &manner.theme;
         let px = |n: f64| theme.px(n) as f32;
         let measures = self.measures(sheet.kind, manner);
-        // along the top of a card grown out of its box are the tabs, and its heading beside them
+        // A card that grows out of its box has the tabs along its top, and its heading beside them.
         let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top && !sheet.grown;
-        // (the room for the ring is in what's in it)
+        // The content has room for the ring around the keyboard focus itself, so that is taken off here.
         let ring = RING as f32;
         let (pad, below) = (px(16.0), px(14.0) - ring);
-        // (grown out of its pill it has that's place too, and no heading)
+        // A card that has grown out of its pill alone covers the pill's place too, and has no heading.
         let above = if on_tabs {
             px(10.0)
         } else if sheet.grown {
@@ -1549,8 +1615,9 @@ impl Rail {
         frame
     }
 
-    /// Where the pointer is the bar's: the bar itself, and what's open with the way to it. The rest of the
-    /// window clicks through, while nothing's pinned.
+    /// Sets where the bar gets the pointer: on the bar itself, on what is open, and on the way between them.
+    /// Clicks on the rest of the window go through it to what is below. While a card is pinned on any bar,
+    /// the whole window gets the pointer.
     fn set_input(&self) {
         let Some(surface) = self.native().and_then(|n| n.surface()) else { return };
         let imp = self.imp();
@@ -1586,7 +1653,7 @@ impl Rail {
         self.imp().manner.borrow().as_ref().map(|m| m.times).unwrap_or_default()
     }
 
-    /// Moves what's on its way, a step for each frame.
+    /// Moves everything that is on its way, one step for each frame of the screen.
     fn step(&self) {
         if self.imp().stepping.replace(true) {
             return;
@@ -1637,7 +1704,7 @@ impl Rail {
         let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
         let sheets = || leaving.iter().chain(open.as_ref());
         let in_card = |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && (s.at.0, s.at.1) == at);
-        // (a pill that's a card now is drawn with that)
+        // A tab that has grown into its card is drawn together with the card.
         let is_card = |at: TabAt| sheets().any(|s| s.grown && s.at == at);
         let rows = imp.rows.borrow();
         let tabs_of = |(r, b): (usize, usize)| {
@@ -1668,7 +1735,8 @@ impl Rail {
         for sheet in sheets() {
             self.draw_sheet(snapshot, theme, sheet, &bg);
             if sheet.grown {
-                // (its tab goes as it grows, and what it has of the tab's goes along)
+                // The tab fades out while the card grows. The pictures that both of them have move along with
+                // the card.
                 let by = self.grown_by(theme, sheet);
                 if let Some(tab) = self.tab(sheet.at).filter(|_| by < 1.0) {
                     snapshot.push_opacity(f64::from(1.0 - by));
@@ -1691,7 +1759,7 @@ impl Rail {
         let (round, rounder) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
         let now = self.turned(self.frame(sheet, sheet.now));
         let radius = match sheet.kind {
-            // (its corners get rounder as it grows)
+            // The corners get rounder while the card grows.
             Kind::Card => {
                 let from = self.origin(sheet).map_or(0.0, |f| f.boxed.h);
                 round + (rounder - round) * ((sheet.now.h - from) / 40.0).clamp(0.0, 1.0)
@@ -1702,7 +1770,7 @@ impl Rail {
         if panel {
             snapshot.push_opacity(f64::from(sheet.seen));
         }
-        // (square where the bridge meets it)
+        // The corners are square where the bridge to the pill joins the panel.
         let square = match self.bridge(theme, sheet) {
             Some(bridge) if panel => bridge.corners(sheet.now, radius),
             _ => (false, false),
@@ -1710,7 +1778,8 @@ impl Rail {
         let corner = |square: bool| if square { 0.0 } else { radius };
         let size = |r: f32| graphene::Size::new(r, r);
         let (near, far) = ((size(corner(square.0)), size(corner(square.1))), (size(radius), size(radius)));
-        // (beside the box's other tabs: square towards them, and round again where it goes on past them)
+        // A corner beside the other tabs in the box is square. The corners at the far end get round as the
+        // card grows past those tabs.
         let (near, far) = match self.from(sheet.at).filter(|_| sheet.grown) {
             Some(from) => {
                 let by = self.grown_by(theme, sheet);
@@ -1754,7 +1823,8 @@ impl Rail {
         }
     }
 
-    /// The colour the other tabs have in an open card, running on down it and out into the card's own.
+    /// Draws the background of the other tabs in the box, beside the open card. It continues down along the
+    /// card and fades into the card's own colour.
     fn draw_beside(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet) {
         let Some(from) = self.from(sheet.at) else { return };
         let by = f64::from(self.grown_by(theme, sheet)) * theme.opacity;

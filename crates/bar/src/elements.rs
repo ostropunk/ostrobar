@@ -1,5 +1,6 @@
-//! A card's view as GTK widgets. A new version of it changes the widgets that are there, so what's in
-//! use stays as it is: a slider on its way, what's typed, the keyboard's place, how far it's scrolled.
+//! The view of a card as GTK widgets. A new version of the view changes the widgets that are already there,
+//! so that what is in use stays as it is: a slider that is being dragged, text that has been typed, the
+//! keyboard focus, and how far a list is scrolled.
 
 mod make;
 
@@ -42,15 +43,15 @@ use std::{
     time::Duration,
 };
 
-/// A slider tells its value once it has rested this long.
+/// How long a slider must rest before its value is sent to the pill.
 pub const RESTED: Duration = Duration::from_millis(120);
 
-/// How the user has what the bar itself writes in a card.
+/// How the user wants the times and percentages that the bar itself writes in a card.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Says {
-    /// The clock has 12 hours, not 24.
+    /// Whether the clock has 12 hours instead of 24.
     pub twelve: bool,
-    /// "{n} %", as the language has it.
+    /// How the user's language writes a percentage, such as "{n} %".
     pub percent: Rc<str>,
 }
 
@@ -61,65 +62,72 @@ impl Default for Says {
 }
 
 impl Says {
-    /// `share`: 0 to 1.
+    /// Writes a share from 0 to 1 as a percentage.
     pub fn percent(&self, share: f64) -> String {
         self.percent.replace("{n}", &format!("{:.0}", share * 100.0))
     }
 }
 
-/// What every element of a card needs.
+/// What all the elements of a card share.
 pub struct Kit {
     pub theme: Rc<Theme>,
     pub says: Says,
-    /// The names beside the fields: all as wide as the widest.
+    /// Makes the names beside the fields as wide as the widest of them.
     pub names: gtk::SizeGroup,
-    /// And what's said after the sliders.
+    /// Makes the values after the sliders as wide as the widest of them.
     pub values: gtk::SizeGroup,
-    /// An element was used: its action, and what it's set to.
+    /// Called when an element is used, with its action and the value it was set to.
     pub used: Used,
-    /// A pill's own drawing has got its room: its action, and how much. (Nobody did anything: that's no use of the card.)
+    /// Called when a drawing that the pill makes itself has got its space, with its action and the size. This
+    /// is separate from `used`, because the user hasn't done anything.
     pub laid: Laid,
-    /// The keys of a button's action, shown when the pointer rests on it (Keys::tips).
+    /// The keys for a button's action, shown when the pointer rests on the button. They come from
+    /// `Keys::tips`.
     pub tips: BTreeMap<String, Vec<String>>,
 }
 
 pub type Used = Box<dyn Fn(&str, Option<Value>)>;
 pub type Laid = Box<dyn Fn(&str, String)>;
 
-/// A node on the screen.
+/// A node of the view and its widget on the screen.
 pub struct Live {
     node: Node,
-    /// What its container holds.
+    /// The whole element, which is what its container holds.
     pub widget: gtk::Widget,
-    /// The part that's used, focused and named: a field without its label.
+    /// The part of the element that is used, gets the keyboard focus and has the name for screen readers. For
+    /// a field, this is the field without its label.
     target: gtk::Widget,
-    /// What's shown beside a slider, and in front in a field.
+    /// The value beside a slider, or the icon in front in a text field.
     beside: Option<Centred>,
     actions: Rc<Actions>,
     children: Vec<Live>,
-    /// A table's: what makes its parts as wide as each other.
+    /// For a table: what makes the parts of each column equally wide.
     columns: Vec<gtk::SizeGroup>,
     kit: Rc<Kit>,
 }
 
-/// What a widget's signals do; an update may change it.
+/// What the signals of a widget do. It is kept apart from the widget, because an update of the view may
+/// change it.
 #[derive(Default)]
 struct Actions {
     used: RefCell<String>,
     edited: RefCell<Option<String>>,
     wheel: RefCell<Option<String>>,
     aside: RefCell<Option<String>>,
-    /// A time field's, as it was last said.
+    /// The value of a time field that the pill knows, in minutes after midnight. It is only sent again if it
+    /// changes, or on Enter.
     minutes: Cell<u16>,
-    /// It's the bar that changes the widget now, not the user.
+    /// Whether the bar itself is changing the widget now, so that the pill isn't told that the user did it.
     quiet: Cell<bool>,
-    /// What follows a slider's number in its words (" px"), when they start with that: they follow it then.
+    /// What follows the number in a slider's text, such as " px", when the text starts with the number. The
+    /// bar can then write the text itself while the slider moves. None if the pill's text doesn't start with
+    /// the number.
     unit: RefCell<Option<String>>,
-    /// A slider that tells its value as it moves.
+    /// Whether a slider sends its value while it moves.
     live: Cell<bool>,
-    /// What a button says while it waits for a key; "": it doesn't.
+    /// What a button shows while it waits for a key. If it is empty, the button doesn't wait for one.
     listens: RefCell<String>,
-    /// A slider that hasn't told its value yet.
+    /// The timer of a slider that has moved but hasn't sent its value yet.
     resting: RefCell<Option<glib::SourceId>>,
 }
 
@@ -198,7 +206,8 @@ impl Live {
         let target = target.unwrap_or_else(|| widget.clone());
         let for_show = node.spoken.as_deref() == Some("");
         if (only_read(&node.kind) || node.is_whole()) && !for_show {
-            // (come to with the keyboard all the same: to be read aloud, and to scroll a list without buttons)
+            // The keyboard can still stop here, so that a screen reader reads it, and so that a list without
+            // buttons can be scrolled.
             target.set_focusable(true);
             target.add_css_class("stop");
         }
@@ -211,7 +220,7 @@ impl Live {
         live
     }
 
-    /// What a screen reader calls it, where the widget doesn't say it itself.
+    /// Gives a screen reader the element's name, when the widget doesn't have one itself.
     fn name(&self) {
         let own = match &self.node.kind {
             Kind::Button { label, .. } | Kind::Chip { label, .. } => label.clone(),
@@ -224,7 +233,7 @@ impl Live {
             | Kind::TextArea { label, .. }
             | Kind::SecretField { label, .. }
             | Kind::TimeField { label, .. } => label.clone(),
-            // (a drop-down has its own: name_list)
+            // A drop-down gets its name in `name_list`.
             _ => String::new(),
         };
         let said = self.node.spoken.as_ref().unwrap_or(&own);
@@ -246,7 +255,7 @@ impl Live {
         }
     }
 
-    /// The same part as it is now. `true`: its widget is another one.
+    /// Shows the new version of the same element. Returns true if it got another widget.
     pub fn set(&mut self, node: &Node) -> bool {
         if *node == self.node {
             return false;
@@ -264,7 +273,8 @@ impl Live {
             }
             return false;
         }
-        // (its holder, or that one's, has said so)
+        // The container asked for a fixed size when the old drawing was placed in it, so the new one must be
+        // told too.
         let is_fixed = node.grow == self.node.grow && self.drawing().is_some_and(Canvas::is_fixed);
         *self = Self::new(node, &self.kit);
         if let Some(canvas) = self.drawing().filter(|_| is_fixed) {
@@ -273,7 +283,8 @@ impl Live {
         true
     }
 
-    /// Changes its widget, if that can be done.
+    /// Changes the widget to match the new version. Returns false if that can't be done, and a new widget is
+    /// needed.
     fn changed(&mut self, new: &Kind) -> bool {
         let actions = self.actions.clone();
         match (&self.node.kind, new) {
@@ -339,7 +350,7 @@ impl Live {
         }
     }
 
-    /// The same, for the bar's own widgets.
+    /// Does the same as `changed` for the bar's own types of widgets.
     fn own_changed(&self, new: &Kind) -> bool {
         match (&self.node.kind, new) {
             (
@@ -381,7 +392,7 @@ impl Live {
                 surface.show(Frame { path: path.clone(), size: (*width, *height), number: *frame });
             }),
             (Kind::Playhead { step, .. }, Kind::Playhead { step: s, at, length, runs, .. }) if step == s => {
-                // (its target is the scale in it)
+                // `target` is the scale inside this widget, so `on` can't be used.
                 let Some(seek) = self.widget.downcast_ref::<Seek>() else { return false };
                 self.actions.quietly(|| seek.set(Head::new(*at, *length, *runs)));
                 true
@@ -396,12 +407,12 @@ impl Live {
         }
     }
 
-    /// Does that to the part that's used, if it's such a widget.
+    /// Calls `change` with the part that is used, if it is a widget of this type. Returns whether it was.
     fn on<W: IsA<gtk::Widget>>(&self, change: impl FnOnce(&W)) -> bool {
         self.target.downcast_ref().map(change).is_some()
     }
 
-    /// The user's hand goes before the pill's word.
+    /// Moves a slider to the pill's value, unless the user is moving it.
     fn slide(&self, scale: &gtk::Scale, value: f64, text: Option<&str>) {
         let busy =
             self.actions.resting.borrow().is_some() || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
@@ -416,23 +427,24 @@ impl Live {
     fn choose(&self, choices: &Choices, items: &[Item], current: &str, empty: &str) {
         let had = choices.current().is_some();
         if choices.set(items, current, self.kit.nothing(empty)) {
-            // (what Enter takes now)
+            // Tells which item Enter would choose now.
             let said = choices.said().or_else(|| had.then(|| empty.to_owned()));
             said.iter().for_each(|said| announce(choices.upcast_ref(), said));
         }
     }
 
-    /// A container with what's in it now.
+    /// Updates a container with the elements that are in it now.
     fn refill(&mut self, new: &Kind) {
         self.set_children(new);
         if let Kind::Group { current, arrows, .. } = new {
-            // (the pill doesn't say where its own arrows went: the keyboard stays on what was pressed)
+            // Without `arrows`, the bar moves the keyboard focus in the group by itself, and the pill isn't
+            // told where it is. So the focus stays on the element that the user pressed.
             let here = self.focused().filter(|_| arrows.is_none());
             match here {
                 Some(here) => self.children.iter().for_each(|c| c.stand_alone(Some(&here))),
                 None => stand_at(&self.children, current),
             }
-            // (the pill moved it there)
+            // The pill has moved the current element, so the keyboard focus follows.
             if arrows.is_some()
                 && self.has_keyboard()
                 && let Some(here) = self.children.iter().find_map(|c| c.find(current))
@@ -463,7 +475,8 @@ impl Live {
                 place(&self.widget, new, i, child, Some(&old));
                 if focused {
                     child.target.grab_focus();
-                    // (GTK chooses all of a field's text, and the next letter would take its place)
+                    // GTK selects all the text of a field that gets the focus, and the next letter would then
+                    // replace it.
                     if let Some(field) = child.target.downcast_ref::<gtk::Entry>() {
                         field.set_position(-1);
                     }
@@ -472,23 +485,26 @@ impl Live {
         }
     }
 
-    /// The keyboard is on it, or on what's inside it: a field's text, a drop-down's button.
+    /// Whether the keyboard focus is on the element or inside it, such as on a field's text or a drop-down's
+    /// button.
     fn has_keyboard(&self) -> bool {
         self.focused().is_some()
     }
 
-    /// What has the keyboard, on it or inside it.
+    /// Returns the widget with the keyboard focus, if it is this element or inside it.
     fn focused(&self) -> Option<gtk::Widget> {
         let focus = self.target.root().and_then(|root| root.focus());
         focus.filter(|focus| *focus == self.target || focus.is_ancestor(&self.target))
     }
 
-    /// What a group is made of: a button, or a part that's read as one.
+    /// Whether this is one of the parts that a group consists of: a button, or a container that is read as
+    /// one thing.
     fn in_group(&self) -> bool {
         self.target.is::<gtk::Button>() || self.node.is_whole()
     }
 
-    /// Of all the parts in a group, only this one is a stop. (All are, if it isn't there.)
+    /// Makes this the only part in the group that the Tab key stops at. If `here` is None, it can stop at all
+    /// of them.
     fn stand_alone(&self, here: Option<&gtk::Widget>) {
         if self.in_group() {
             return self.target.set_focusable(here.is_none_or(|h| *h == self.target));
@@ -496,7 +512,8 @@ impl Live {
         self.children.iter().for_each(|c| c.stand_alone(here));
     }
 
-    /// How it's built, for the arrows ([`steps`]). `grouped`: within a group every button is a stop.
+    /// Describes how the element is built, so that `ostrobar_core::steps` can find where an arrow key goes.
+    /// `grouped` means that it is inside a group, where the arrow keys can go to every button.
     pub fn spot(&self, within: &gtk::Widget, grouped: bool) -> Spot {
         let shown = self.widget.is_visible();
         let group = matches!(self.node.kind, Kind::Group { .. });
@@ -504,7 +521,7 @@ impl Live {
         let layout = match &self.node.kind {
             Kind::Column { .. } | Kind::Table { .. } => Layout::List,
             Kind::Line { wrap: true, .. } => Layout::Flow,
-            // (a grid of one row is a line with equal parts)
+            // A grid with only one row is a line with equal parts.
             Kind::Line { children, .. } if panes(children) => Layout::Panes,
             Kind::Grid { columns, children, .. }
                 if children.len() <= usize::from(*columns) && panes(children) =>
@@ -527,19 +544,21 @@ impl Live {
         Spot { layout, stop, group, here: part && self.target.is_focusable(), at, children }
     }
 
-    /// The keyboard can be on it. (An entry's own text, a drop-down's button and a drawing's areas are what
-    /// has it there.)
+    /// Whether the keyboard focus can be on this element. In a text field, a drop-down and a drawing, it is
+    /// really on something inside: the text, the button and the areas that can be clicked.
     fn can_stand(&self) -> bool {
         let it = &self.target;
         let one = matches!(self.node.kind, Kind::Press { .. }) || self.node.is_whole();
         let holds = !one && !self.node.children().is_empty();
-        // (a drawing without areas has nothing to stand on: an arrow would stop short of it)
+        // A drawing without areas has nothing that can get the focus, so an arrow key would get stuck in
+        // front of it.
         let areas = matches!(&self.node.kind, Kind::Drawing { areas, .. } if !areas.is_empty());
         let within = it.is::<gtk::Editable>() || it.is::<gtk::DropDown>() || areas;
         !holds && (it.is_focusable() || within)
     }
 
-    /// The names of the parts on a way down, as far as it goes.
+    /// Returns the ids of the elements along a path down from this one, as far as the path exists. An element
+    /// without an id gives an empty text.
     pub fn names(&self, way: &[usize]) -> Vec<String> {
         let down = |at: &mut &Self, i: &usize| {
             *at = at.children.get(*i)?;
@@ -548,7 +567,7 @@ impl Live {
         way.iter().scan(self, down).collect()
     }
 
-    /// On that way there's a group, which has its own say of where the keyboard is.
+    /// Whether there is a group along this path. A group decides by itself where the keyboard focus is.
     pub fn grouped(&self, way: &[usize]) -> bool {
         matches!(self.node.kind, Kind::Group { .. })
             || way
@@ -556,7 +575,7 @@ impl Live {
                 .is_some_and(|(i, rest)| self.children.get(*i).is_some_and(|c| c.grouped(rest)))
     }
 
-    /// The way down to the part a widget is in.
+    /// Returns the path down to the element that a widget is in.
     pub fn way_to(&self, widget: &gtk::Widget) -> Option<Vec<usize>> {
         if *widget != self.widget && !widget.is_ancestor(&self.widget) {
             return None;
@@ -569,7 +588,8 @@ impl Live {
         Some(further.unwrap_or_default())
     }
 
-    /// What's been typed in another that's like it, and not sent, and how far its sliders have come.
+    /// Takes over the text that has been typed but not sent, and the positions of the sliders, from another
+    /// card with the same elements.
     pub fn take_typed(&self, other: &Self) {
         if let (Some(here), Some(there)) =
             (self.target.downcast_ref::<gtk::Scale>(), other.target.downcast_ref::<gtk::Scale>())
@@ -586,7 +606,7 @@ impl Live {
         self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_typed(there));
     }
 
-    /// It's a drawing, or only one to press.
+    /// Returns the drawing, if this is a drawing or a `Press` around one.
     fn drawing(&self) -> Option<&Canvas> {
         match self.node.kind {
             Kind::Press { .. } => self.children.first()?.drawing(),
@@ -594,14 +614,14 @@ impl Live {
         }
     }
 
-    /// The pointer has hold of something in it, which is on its way.
+    /// Whether the user is dragging something in it with the pointer.
     pub fn is_held(&self) -> bool {
         let it = &self.target;
         (it.is::<gtk::Scale>() || it.is::<Canvas>()) && it.state_flags().contains(gtk::StateFlags::ACTIVE)
             || self.children.iter().any(Self::is_held)
     }
 
-    /// As far down as another that's like it is scrolled.
+    /// Scrolls as far down as another card with the same elements.
     pub fn take_scrolled(&self, other: &Self) {
         if let (Some(here), Some(there)) = (
             self.target.downcast_ref::<gtk::ScrolledWindow>(),
@@ -613,7 +633,8 @@ impl Live {
         self.children.iter().zip(&other.children).for_each(|(here, there)| here.take_scrolled(there));
     }
 
-    /// What's been typed in the fields another has too, by their ids.
+    /// Takes over what has been typed in the text fields that the other card has too. They are matched by
+    /// their ids.
     pub fn take_fields(&self, other: &Self) {
         if let (Kind::TextField { .. }, Some(id)) = (&self.node.kind, &self.node.id)
             && let Some(here) = self.target.downcast_ref::<gtk::Entry>()
@@ -624,7 +645,7 @@ impl Live {
         self.children.iter().for_each(|child| child.take_fields(other));
     }
 
-    /// What the field with the keyboard picks in.
+    /// Returns the id of the choices that the text field with the keyboard focus controls.
     pub fn picks(&self, focus: &gtk::Widget) -> Option<&str> {
         self.around(focus, &|node| match &node.kind {
             Kind::TextField { picks, .. } => picks.as_deref(),
@@ -632,7 +653,8 @@ impl Live {
         })
     }
 
-    /// On the way there's a group whose pill wants the arrows: it's told.
+    /// Tells the pill about an arrow key, if there is a group along the path whose pill wants the arrow keys.
+    /// Returns whether there was one.
     pub fn tell_arrow(&self, path: &[usize], way: Way) -> bool {
         if let Kind::Group { arrows: Some(_), .. } = self.node.kind {
             self.actions.tell(&self.kit, Some(Value::Text(way.name().into())));
@@ -642,7 +664,7 @@ impl Live {
         self.children.get(*i).is_some_and(|c| c.tell_arrow(rest, way))
     }
 
-    /// Puts the keyboard there.
+    /// Moves the keyboard focus to the element at this path. Returns false if that isn't possible.
     pub fn stand_on(&self, path: &[usize]) -> bool {
         if let Kind::Group { .. } = self.node.kind
             && let Some(to) = path.iter().try_fold(self, |live, i| live.children.get(*i))
@@ -655,29 +677,31 @@ impl Live {
         }
     }
 
-    /// The first part that's used, not only read.
+    /// Returns the first element that can be used, and not only read.
     pub fn first_used(&self) -> Option<&gtk::Widget> {
         let used =
             !only_read(&self.node.kind) && self.target.is_focusable() || self.target.is::<gtk::Entry>();
         if used { Some(&self.target) } else { self.children.iter().find_map(Self::first_used) }
     }
 
-    /// What Esc sends with the keyboard on `focus`: the nearest `back` around it.
+    /// Returns the action that Esc sends when the keyboard focus is on `focus`: the nearest `back` around it.
     pub fn back(&self, focus: &gtk::Widget) -> Option<&str> {
         self.around(focus, &|node| node.back.as_deref())
     }
 
-    /// What ← and → send on a slider that has the keyboard, when the pill takes its steps itself.
+    /// Returns the action that ← and → send on the slider with the keyboard focus, when the pill moves the
+    /// slider itself.
     pub fn steps(&self, focus: &gtk::Widget) -> Option<&str> {
         self.around(focus, &|node| node.wheel.as_deref().filter(|_| matches!(node.kind, Kind::Slider { .. })))
     }
 
-    /// The id of the part the keyboard is on: the nearest around it that has one.
+    /// Returns the id of the element with the keyboard focus, or of the nearest one around it that has an id.
     pub fn id_at(&self, focus: &gtk::Widget) -> Option<&str> {
         self.around(focus, &|node| node.id.as_deref())
     }
 
-    /// From the part with the keyboard out, the first that has it.
+    /// Looks from the element with the keyboard focus and outwards, and returns the first value that `has`
+    /// finds.
     fn around<'a>(
         &'a self,
         focus: &gtk::Widget,
@@ -689,7 +713,7 @@ impl Live {
         self.children.iter().find_map(|c| c.around(focus, has)).or_else(|| has(&self.node))
     }
 
-    /// What the keyboard goes to for an id: of a group, the part it's on.
+    /// Returns the widget that gets the keyboard focus for an id. For a group, that is its current element.
     pub fn find(&self, id: &str) -> Option<&gtk::Widget> {
         if self.node.id.as_deref() == Some(id) {
             let Kind::Group { current, .. } = &self.node.kind else { return Some(&self.target) };
@@ -699,8 +723,8 @@ impl Live {
     }
 }
 
-/// An open list has the keyboard on what's chosen. (GTK puts it on the first the first time, with the mark on the
-/// chosen one.)
+/// Puts the keyboard focus on the chosen option when the list of a drop-down opens. The first time, GTK would
+/// put it on the first option, even though another one is marked.
 fn start_on_chosen(list: &gtk::DropDown) {
     let inside = |of: &gtk::Widget| {
         let mut all = vec![of.clone()];
@@ -713,11 +737,12 @@ fn start_on_chosen(list: &gtk::DropDown) {
         None
     };
     let Some(view) = inside(list.upcast_ref()) else { return };
-    // (a long one: the keyboard's where one types)
+    // A long list has a text field for searching, and the keyboard focus must stay in it.
     let flags = if list.enables_search() { gtk::ListScrollFlags::NONE } else { gtk::ListScrollFlags::FOCUS };
     let list = list.downgrade();
     view.connect_map(move |view| {
-        // (after GTK has put it where it does, but before anything that waits: a key pressed meanwhile would be undone)
+        // This runs after GTK has put the focus where it wants, but before anything that waits. Otherwise a
+        // key that is pressed in between would be undone.
         glib::idle_add_local_full(
             glib::Priority::HIGH,
             glib::clone!(
@@ -739,18 +764,18 @@ fn start_on_chosen(list: &gtk::DropDown) {
     });
 }
 
-/// A label as something the keyboard can be on: GTK lets no label have it.
+/// Wraps a label in a widget that can get the keyboard focus, because GTK doesn't let a label have it.
 fn held(label: &gtk::Widget, text: &str, role: AccessibleRole) -> gtk::Widget {
     let holder = Pane::new(Form::Frame { padding: 0, radius: 0.0, color: gdk::RGBA::TRANSPARENT }, role);
     holder.update_property(&[Property::Label(text)]);
     holder.set_visible(!text.is_empty());
-    // (said once)
+    // The label is hidden from screen readers, so that the text is only read once.
     label.update_state(&[State::Hidden(true)]);
     label.set_parent(&holder);
     holder.upcast()
 }
 
-/// Parts that say something, and do nothing.
+/// Whether an element only says something, and can't be used.
 fn only_read(kind: &Kind) -> bool {
     matches!(
         kind,
@@ -763,42 +788,43 @@ fn only_read(kind: &Kind) -> bool {
     )
 }
 
-/// A group is one stop: the part that's current.
+/// Makes a group a single stop for the Tab key: its current element.
 fn stand_at(children: &[Live], current: &str) {
     let here = children.iter().find_map(|c| c.find(current)).cloned();
     children.iter().for_each(|c| c.stand_alone(here.as_ref()));
 }
 
-/// Within something that's one button, or read as one, nothing else is a stop.
+/// Stops the keyboard focus from going to anything inside something that is one button, or that is read as
+/// one thing.
 fn inert(live: &Live) {
     live.target.set_focusable(false);
     live.children.iter().for_each(inert);
 }
 
-/// A container that's read as one.
-/// A drop-down with more to choose from than this has a field to narrow it.
+/// A drop-down with more options than this gets a text field for searching.
 const SEARCHED: usize = 20;
+/// The CSS class of a container that is read as one thing.
 const WHOLE: &str = "whole";
 
 fn in_whole(holder: &gtk::Widget) -> bool {
     std::iter::successors(Some(holder.clone()), gtk::Widget::parent).any(|w| w.has_css_class(WHOLE))
 }
 
-/// The lines' parts under each other: each column is as wide as its widest.
+/// Lines up the elements of several lines in columns, each as wide as its widest element.
 fn line_up(columns: &mut Vec<gtk::SizeGroup>, lines: &[Live]) {
     for line in lines {
         for (i, part) in line.children.iter().enumerate() {
             if columns.len() <= i {
                 columns.push(gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
             }
-            // (one that's in it already stays there, once)
+            // If the element is already in the size group, GTK doesn't add it again.
             columns[i].add_widget(&part.widget);
         }
     }
 }
 
 fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centred) {
-    // (dragged, GTK lets it stop between its steps)
+    // While a slider is dragged, GTK lets it stop between its steps, so it is moved to the nearest step here.
     let range = scale.adjustment();
     let (value, least, step) = (scale.value(), range.lower(), range.step_increment());
     let whole = (least + ((value - least) / step).round() * step).min(range.upper());
@@ -817,15 +843,16 @@ fn moved(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>, said: &Centre
     rest(scale, kit, actions);
 }
 
-/// A field an input method makes a word in.
+/// The CSS class of a field where an input method is composing a character.
 const COMPOSING: &str = "composing";
 
-/// It's typed in.
+/// Whether the user can type in this widget.
 pub fn is_text(focus: &gtk::Widget) -> bool {
     focus.is::<gtk::Editable>() || focus.is::<gtk::TextView>()
 }
 
-/// `word`: what an input method has of one so far.
+/// Marks whether an input method is composing in this field. `word` is what it has so far, and is empty when
+/// it is done.
 pub fn compose(field: &impl IsA<gtk::Widget>, word: &str) {
     if word.is_empty() { field.remove_css_class(COMPOSING) } else { field.add_css_class(COMPOSING) }
 }
@@ -834,7 +861,8 @@ pub fn composing(focus: &gtk::Widget) -> bool {
     focus.has_css_class(COMPOSING)
 }
 
-/// It goes fainter and back, if it's to (and motion isn't reduced: style.rs).
+/// Makes the widget fade out and in again and again, if `breathes` is true. It doesn't move if the user wants
+/// less motion, which `style.rs` takes care of.
 pub fn breathing(widget: gtk::Widget, breathes: bool) -> gtk::Widget {
     if breathes {
         widget.add_css_class("breathes");
@@ -842,16 +870,17 @@ pub fn breathing(widget: gtk::Widget, breathes: bool) -> gtk::Widget {
     widget
 }
 
-/// A screen reader says it.
+/// Makes a screen reader say this text.
 pub fn announce(widget: &gtk::Widget, text: &str) {
-    // (by the card: a screen reader hears nothing from a field's text, or a part it hasn't come to)
+    // The card says it, because a screen reader doesn't hear anything from the text of a field, or from an
+    // element it hasn't been to.
     let card = widget.ancestor(gtk::ScrolledWindow::static_type()).filter(|_| widget.is_mapped());
     if let Some(card) = card {
         card.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
     }
 }
 
-/// What a meter tells a screen reader.
+/// Tells a screen reader the value of a meter.
 fn measure(share: &Pane, value: f64, said: &str) {
     share.update_property(&[
         Property::ValueMin(0.0),
@@ -861,8 +890,8 @@ fn measure(share: &Pane, value: f64, said: &str) {
     ]);
 }
 
-/// Tells its value once it has rested, and the pointer has let it go: what it changes may be the bar itself, and the
-/// card with it.
+/// Sends the slider's value when it has rested and the pointer has let go of it. It waits, because the value
+/// may change the bar itself, and the card with it.
 fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
     let rested = glib::timeout_add_local_once(
         RESTED,
@@ -888,13 +917,14 @@ fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
     }
 }
 
-/// What has the keyboard in a drop-down is a button in it. GTK names both by what's chosen alone: they say what
-/// for too.
+/// Gives a drop-down its name for screen readers. The keyboard focus is really on a button inside it, and GTK
+/// names both only by the chosen option. Here they also say what the option is for.
 fn name_list(list: &gtk::DropDown, label: &str) {
     let chosen = list.selected_item().and_downcast::<gtk::StringObject>().map(|s| s.string());
     let name = format!("{label}: {}", chosen.unwrap_or_default());
     list.reset_relation(gtk::AccessibleRelation::LabelledBy);
-    // (Orca says what's chosen once more after this; without it here the button in it would say nothing of it)
+    // Orca reads the chosen option once more after this name. The option must be in the name all the same,
+    // because otherwise nothing would be said about it for the button inside the list.
     list.update_property(&[Property::Label(&name)]);
     if let Some(button) = list.first_child() {
         button.update_property(&[Property::Label(&name)]);
@@ -905,12 +935,12 @@ fn chosen(options: &[ostrobar_protocol::node::Choice], value: &str) -> u32 {
     options.iter().position(|o| o.value == value).map_or(gtk::INVALID_LIST_POSITION, |i| i as u32)
 }
 
-/// A slider's value: the pill's words for it, else the number without more decimals than it has.
+/// Returns the text for a slider's value: the pill's own text, or else the number with at most two decimals.
 fn shown(text: Option<&str>, value: f64) -> String {
     text.map_or_else(|| format!("{}", (value * 100.0).round() / 100.0), Into::into)
 }
 
-/// The same container, whatever's in it.
+/// Whether two containers are the same, whatever is in them.
 fn same_container(old: &Kind, new: &Kind) -> bool {
     match (old, new) {
         (Kind::Column { gap, align, .. }, Kind::Column { gap: g, align: a, .. }) => (gap, align) == (g, a),
@@ -928,7 +958,8 @@ fn same_container(old: &Kind, new: &Kind) -> bool {
     }
 }
 
-/// Before it's laid out: it stays there then, if there's that much of it.
+/// Scrolls `here` as far down as `there`. This is done before it is laid out, and it stays there if it is
+/// long enough.
 pub fn as_far(here: &gtk::ScrolledWindow, there: &gtk::ScrolledWindow) {
     let (here, there) = (here.vadjustment(), there.vadjustment());
     here.configure(
@@ -941,7 +972,7 @@ pub fn as_far(here: &gtk::ScrolledWindow, there: &gtk::ScrolledWindow) {
     );
 }
 
-/// From its end, and there as more comes, until the user goes elsewhere in it.
+/// Starts at the end, and stays there when more is added, until the user scrolls to another place.
 fn stay_at_end(at: &gtk::Adjustment) {
     let there = Rc::new(Cell::new(true));
     at.connect_value_changed({
@@ -950,7 +981,8 @@ fn stay_at_end(at: &gtk::Adjustment) {
     });
     at.connect_changed(move |at| {
         if there.get() {
-            // (it's being laid out: moved meanwhile, it would be drawn where it was)
+            // This is done afterwards, because the list is being laid out now. If it moved now, it would be
+            // drawn at its old place.
             let at = at.clone();
             glib::idle_add_local_full(glib::Priority::HIGH, move || {
                 at.set_value(at.upper() - at.page_size());
@@ -960,13 +992,13 @@ fn stay_at_end(at: &gtk::Adjustment) {
     });
 }
 
-/// The link's action that's under the pointer.
+/// Returns the action of the link that is under the pointer.
 fn link_at(within: &gtk::Widget, x: f64, y: f64) -> Option<String> {
     let label = within.pick(x, y, gtk::PickFlags::DEFAULT)?.downcast::<gtk::Label>().ok()?;
     label.current_uri().map(Into::into)
 }
 
-/// Another colour on the same slider: it may be on its way.
+/// Gives the same slider another colour. It isn't replaced with a new one, since the user may be dragging it.
 fn recolor(scale: &gtk::Scale, old: Option<&Color>, new: Option<&Color>) {
     if old != new {
         if let Some(Color::Theme(name)) = old {
@@ -978,11 +1010,11 @@ fn recolor(scale: &gtk::Scale, old: Option<&Color>, new: Option<&Color>) {
     }
 }
 
-/// What turning the wheel on an element does.
+/// Sends the element's `wheel` action when the mouse wheel is turned on it.
 fn wheel(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::EventControllerScroll {
     let flags = gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE;
     let wheel = gtk::EventControllerScroll::new(flags);
-    // (before GTK's own, which a slider has)
+    // This comes before what GTK itself does with the wheel, such as on a slider.
     wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
     let (kit, actions) = (kit.clone(), actions.clone());
     wheel.connect_scroll(move |_, _, down| {
@@ -995,7 +1027,7 @@ fn wheel(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::EventControllerScroll {
     wheel
 }
 
-/// The other buttons' click, on a part that says what it's for.
+/// Sends the `aside` action for a click with the middle or right button.
 fn aside(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::GestureClick {
     let click = gtk::GestureClick::builder().button(0).build();
     let (kit, actions) = (kit.clone(), actions.clone());
@@ -1011,19 +1043,19 @@ fn aside(kit: &Rc<Kit>, actions: &Rc<Actions>) -> gtk::GestureClick {
     click
 }
 
-/// Whether they have parts of their own, beside each other.
+/// Whether any of these elements has elements of its own. They are then treated as panes beside each other.
 fn panes(children: &[Node]) -> bool {
     children.iter().any(|c| !c.children().is_empty())
 }
 
-/// Puts a child in its container, in another's place if there is one.
+/// Puts an element in its container, and replaces `instead_of` if there is one.
 fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: Option<&gtk::Widget>) {
     let widget = &child.widget;
     if holder.is::<gtk::Button>() || holder.ancestor(gtk::Button::static_type()).is_some() {
         inert(child);
     } else if in_whole(holder) {
         inert(child);
-        // (said by the whole)
+        // The whole container says it instead.
         widget.update_state(&[State::Hidden(true)]);
     }
     let to_gtk = |align: Align| match align {
@@ -1035,7 +1067,7 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
     match kind {
         Kind::Column { align, .. } => {
             let fills = matches!(child.node.kind, Kind::Separator | Kind::Drawing { .. });
-            // (a button is as wide as what it says)
+            // A button is only as wide as its content.
             let own = matches!(child.node.kind, Kind::Button { .. } | Kind::Chip { .. });
             widget.set_halign(match align {
                 _ if fills => gtk::Align::Fill,
@@ -1045,14 +1077,15 @@ fn place(holder: &gtk::Widget, kind: &Kind, i: usize, child: &Live, instead_of: 
             widget.set_vexpand(child.node.grow);
         }
         Kind::Line { align, .. } => {
-            // (beside others it's as wide as what's in it)
+            // Beside other elements, the scrolling area is as wide as its content.
             if let Some(scrolled) = widget.downcast_ref::<gtk::ScrolledWindow>() {
                 scrolled.set_propagate_natural_width(!child.node.grow);
             }
-            // (text centres itself in all the height there is)
+            // This text centres itself in all the height it gets.
             widget.set_valign(if widget.is::<Centred>() { gtk::Align::Fill } else { to_gtk(*align) });
             widget.set_hexpand(child.node.grow);
-            // (beside others a drawing is as big as it says, also one to press; alone it fills the width)
+            // Beside other elements, a drawing keeps the size it says, also when it is inside a `Press`. On
+            // its own, it fills the width.
             if let Some(canvas) = child.drawing().filter(|_| !child.node.grow) {
                 canvas.fix_size();
             }
@@ -1122,7 +1155,7 @@ impl Kit {
         } else {
             Centred::line(text, px as f32, bold, color).upcast()
         };
-        // (nothing to show takes no gap either)
+        // An empty text is hidden, so that it doesn't leave a gap either.
         widget.set_visible(!text.is_empty());
         widget
     }
@@ -1164,7 +1197,7 @@ impl Kit {
         label
     }
 
-    /// As high as three lines of text, with the app's icon on its corner.
+    /// Makes a round picture as high as three lines of text, with the app's icon in its corner.
     fn avatar(&self, picture: &str, app: &str, icon: &str) -> gtk::Widget {
         let room = self.theme.px(36.0);
         let face =
@@ -1204,12 +1237,13 @@ impl Kit {
             .ellipsize(pango::EllipsizeMode::End)
             .accessible_role(AccessibleRole::Heading)
             .build();
-        // (said as it's written, not letter by letter)
+        // The label's text is in capitals, so a screen reader gets it as it was written. Otherwise it might
+        // read it letter by letter.
         label.update_property(&[Property::Label(text)]);
         label.upcast()
     }
 
-    /// A meter's line.
+    /// Returns the bar of a meter, filled to this share.
     fn share(&self, value: f64, color: Option<&Color>) -> Form {
         Form::Share {
             share: value as f32,
@@ -1218,18 +1252,18 @@ impl Kit {
         }
     }
 
-    /// The icon font's character for a name.
+    /// Returns the icon font's character for an icon's name.
     fn icon<'a>(&'a self, icon: &'a str) -> &'a str {
         self.theme.icon(icon).unwrap_or(if icon.chars().count() <= 2 { icon } else { "?" })
     }
 
-    /// Said where there's nothing to choose.
+    /// Makes the text that is shown when there is nothing to choose from, or None if it is empty.
     fn nothing(&self, text: &str) -> Option<gtk::Widget> {
         let color = Color::theme("textFaint");
         (!text.is_empty()).then(|| self.text(text, TextSize::Body, Some(&color), false, false))
     }
 
-    /// One of many, in a list: with an icon, two lines of text high.
+    /// Makes one row in a list of choices. A row with an icon is as high as two lines of text.
     fn item(&self, item: &Item) -> gtk::Widget {
         let role = AccessibleRole::Presentation;
         let line = gtk::Box::builder().spacing(self.theme.space(3.0)).accessible_role(role).build();
@@ -1248,7 +1282,8 @@ impl Kit {
             if !path.is_empty() {
                 picture.set_filename(Some(path));
             }
-            // (over the room, which is as big whatever the picture is)
+            // The picture lies on top of an empty box, which keeps the same size whatever size the picture
+            // has.
             let room = gtk::Box::builder().accessible_role(role).build();
             room.set_size_request(self.theme.px(92.0), self.theme.px(52.0));
             let room = gtk::Overlay::builder().child(&room).valign(gtk::Align::Center).build();
@@ -1304,7 +1339,7 @@ impl Kit {
         line.upcast()
     }
 
-    /// One of many, among tiles.
+    /// Makes one tile among choices that are shown as tiles.
     fn tile(&self, item: &Item) -> gtk::Widget {
         let text = Centred::new(&item.label, self.theme.px(22.0) as f32, true, Some(self.color(None)));
         text.set_height_request(self.theme.px(44.0));
@@ -1322,7 +1357,8 @@ impl Kit {
         Centred::new(self.icon(icon), self.theme.text(size) as f32, true, Some(self.color(color))).upcast()
     }
 
-    /// An app's own icon, half again as big as text of that size; with none, a glyph in the same room.
+    /// Makes an app's icon, one and a half times as big as text of that size. If the app has no icon, a
+    /// character from the icon font takes the same space.
     fn app_icon(&self, app: &str, otherwise: &str, size: TextSize, color: Option<&Color>) -> gtk::Widget {
         let room = self.theme.text(size) * 3 / 2;
         apps::icon(app, room).map_or_else(
@@ -1339,12 +1375,12 @@ impl Kit {
         gtk::Box::new(gtk::Orientation::Horizontal, self.theme.space(2.0))
     }
 
-    /// How high that many rows are.
+    /// Returns the height of this many rows, in pixels.
     fn rows(&self, rows: u16) -> i32 {
         i32::from(rows) * self.theme.px(ROW)
     }
 
-    /// What a button or a chip shows.
+    /// Fills a button or a chip with its icon and label, and sets how it looks.
     fn dress(&self, button: &gtk::Button, kind: &Kind, grows: bool) {
         let (label, icon, accent) = match kind {
             Kind::Button { label, icon, accent, .. } => (label, icon, *accent),
@@ -1377,7 +1413,7 @@ impl Kit {
     }
 
     fn row(&self, kind: &Kind) -> gtk::Widget {
-        // (a row that does nothing is read as one text)
+        // A row that can't be pressed is read as one text.
         let role = if matches!(kind, Kind::Row { action: None, .. }) {
             AccessibleRole::Label
         } else {
@@ -1411,8 +1447,8 @@ impl Kit {
         Centred::line(&shown(text, value), px, false, color)
     }
 
-    /// A field beside its name.
-    /// Its label before it; without one (named by `spoken`), the field alone.
+    /// Puts a field on a line after its label. If the label is empty, the line has only the field, which is
+    /// then named by `spoken`.
     fn field(&self, name: &str, what: &impl IsA<gtk::Widget>) -> gtk::Box {
         let line = self.line();
         if !name.is_empty() {
@@ -1426,7 +1462,8 @@ impl Kit {
         line
     }
 
-    /// `whole`: it's read as one.
+    /// Makes the empty widget for a container. `whole` means that a screen reader reads the container as one
+    /// thing.
     fn container(&self, kind: &Kind, whole: bool) -> gtk::Widget {
         let space = |gap: f32| self.theme.space(gap);
         let role = if whole { AccessibleRole::Label } else { AccessibleRole::Generic };

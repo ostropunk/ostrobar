@@ -1,5 +1,6 @@
-//! Many to choose from, as a list or as tiles. GTK makes widgets only for what's seen of it, and a bit around that.
-//! The keyboard stays in the field that picks in it: the keys are handed on ([`Choices::key`]).
+//! Many items to choose from, as a list or as tiles. GTK only makes widgets for the items that are seen and a
+//! few around them. The keyboard focus stays in the text field that searches the list, and the field hands
+//! its keys on to [`Choices::key`].
 
 use gtk::{gdk, gio, glib, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -9,7 +10,7 @@ use std::{
     rc::Rc,
 };
 
-/// A key, for the one in the list that's on.
+/// A key that moves the selection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Move {
     Up,
@@ -20,7 +21,8 @@ pub enum Move {
     PageDown,
 }
 
-/// Page Up and Page Down in a list that isn't on the screen yet.
+/// How many rows Page Up and Page Down move while the list isn't on the screen yet, so that its rows can't be
+/// measured.
 const PAGE: u32 = 8;
 
 type Told = Rc<dyn Fn(&str)>;
@@ -38,20 +40,22 @@ mod imp {
         pub chosen: RefCell<Option<gtk::SingleSelection>>,
         pub items: RefCell<Vec<Item>>,
         pub empty: RefCell<Option<gtk::Widget>>,
-        /// Tiles: how wide each is at least, in pixels. 0: a list.
+        /// The least width of a tile, in pixels. If it is 0, this is a list.
         pub tile: Cell<i32>,
-        /// Tiles: the keys are among them, not in the text.
+        /// With tiles: whether the arrow keys move among the tiles, and not in the text field.
         pub inside: Cell<bool>,
-        /// No field picks in it: it has the keyboard itself. And which it was last given as the one it's about.
+        /// Whether the list has no text field, so that it takes the keyboard focus itself.
         pub alone: Cell<bool>,
+        /// The item that the pill last gave as the current one.
         pub given: RefCell<String>,
-        /// The pill is told where the keys are, so it may move them: those it's been told that haven't come back from it.
+        /// Whether the pill is told which item the keys are on, so that it may move them.
         pub follows: Cell<bool>,
+        /// The ids that the pill has been told and has not sent back yet.
         pub told: RefCell<VecDeque<String>>,
         pub hovered: RefCell<Option<String>>,
         pub height: Cell<i32>,
         pub take: RefCell<Option<Told>>,
-        /// The keys, or the pointer, came to another.
+        /// Called with an item's id when the keys or the pointer come to it.
         pub at: RefCell<Option<Told>>,
     }
 
@@ -80,14 +84,15 @@ mod imp {
             self.parent_map();
             self.obj().centre();
         }
-        /// It's one stop: Tab goes past what's in it.
+        /// The list is a single stop for the Tab key, which goes past the items in it.
         fn focus(&self, _: gtk::DirectionType) -> bool {
             let list = self.obj();
             self.alone.get() && !list.has_focus() && list.grab_focus()
         }
         fn measure(&self, way: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
             if way == gtk::Orientation::Vertical {
-                // (as high whatever's in it: the card doesn't jump as it's typed)
+                // The height is the same whatever is in the list, so the card doesn't jump while the user
+                // types.
                 return (self.height.get(), self.height.get(), -1, -1);
             }
             (0, 0, -1, -1)
@@ -99,7 +104,8 @@ mod imp {
             {
                 let columns = (width / tile).max(1) as u32;
                 if grid.max_columns() != columns {
-                    // (the least goes first when there are more, else GTK holds it under the old most)
+                    // The order matters when there are more columns than before. If the new minimum were set
+                    // before the new maximum, GTK would limit it to the old maximum.
                     grid.set_min_columns(1);
                     grid.set_max_columns(columns);
                     grid.set_min_columns(columns);
@@ -116,8 +122,9 @@ glib::wrapper! {
 }
 
 impl Choices {
-    /// `height` in pixels; `tile`: how wide a tile is at least, 0 for a list. `show` makes what's seen of one, `take` and
-    /// `at` are told its id.
+    /// `height` is in pixels. `tile` is the least width of a tile, or 0 for a list. `show` makes the widget
+    /// for an item, `take` is called with the id of an item that is chosen, and `at` with the id of the item
+    /// that the keys or the pointer come to.
     pub fn new(
         height: i32,
         tile: i32,
@@ -160,7 +167,7 @@ impl Choices {
             gtk::ListView::builder().model(&chosen).factory(&factory).build().upcast()
         };
         view.add_css_class("choices");
-        // (the field has the keyboard, also after a click here)
+        // The text field keeps the keyboard focus, also after a click here.
         view.set_can_focus(false);
         imp.scrolled.set_hscrollbar_policy(gtk::PolicyType::Never);
         imp.scrolled.set_focusable(false);
@@ -220,18 +227,20 @@ impl Choices {
         at.into_iter().for_each(|at| at(id));
     }
 
-    /// What there is now. With others in it than before the keys start at `current`; else they stay where they are.
-    /// True: they came to another.
+    /// Shows these items. If they are other items than before, the keys start at `current`, and otherwise
+    /// they stay where they are. A list with its own keyboard focus keeps the keys on the same item if it is
+    /// still there, unless the pill has moved them. Returns true if the keys came to another item.
     pub fn set(&self, items: &[Item], current: &str, empty: Option<gtk::Widget>) -> bool {
         let imp = self.imp();
         let (Some(store), Some(chosen)) = (imp.store.borrow().clone(), imp.chosen.borrow().clone()) else {
             return false;
         };
         let before = self.current();
-        // (a list of its own that gets more: the keys stay where they are in it)
+        // When a list with its own keyboard focus gets more items, the keys stay on the same item.
         let stays =
             before.as_deref().filter(|id| imp.alone.get() && items.iter().any(|item| item.id == **id));
-        // (what it was told comes back, maybe after the keys have gone on: that moves nothing)
+        // The pill sends back each id it was told, perhaps after the keys have moved on. Such an answer must
+        // not move them back.
         let comes_back = {
             let mut told = imp.told.borrow_mut();
             let at = told.iter().position(|id| id == current);
@@ -247,7 +256,7 @@ impl Choices {
             let had = imp.items.borrow();
             had.len() != items.len() || had.iter().zip(items).any(|(had, now)| had.id != now.id)
         };
-        // (only what's another is drawn again)
+        // Only the items that have changed are drawn again.
         let had = imp.items.replace(items.to_vec());
         let same = had.iter().zip(items).take_while(|(had, now)| had == now).count();
         let end = had[same..].iter().rev().zip(items[same..].iter().rev());
@@ -275,7 +284,7 @@ impl Choices {
             imp.hovered.take();
             let at = items.iter().position(|item| item.id == start);
             self.stand(at.or((!items.is_empty()).then_some(0)));
-            // (new ones above the keys' own are seen too, where there's room)
+            // New items above the selected one are shown too, if there is room.
             if at_top && at.is_some_and(|at| at > 0 && at < self.page()) {
                 self.scroll_to(0);
             }
@@ -287,7 +296,8 @@ impl Choices {
             && (follows || !self.has_focus())
             && let Some(at) = items.iter().position(|item| item.id == current)
         {
-            // (it goes along with what it's about, but nothing moves under the user's eyes)
+            // If the pill follows the keys, the list scrolls to the pill's item. Otherwise the item is only
+            // marked, so that nothing moves while the user is looking.
             if follows { self.stand(Some(at)) } else { chosen.set_selected(at as u32) }
         } else {
             chosen.set_selected(on);
@@ -295,7 +305,8 @@ impl Choices {
         (others || follows) && self.current() != before
     }
 
-    /// `follows`: the pill is told where the keys are.
+    /// `alone` means that the list has no text field and takes the keyboard focus itself. `follows` means
+    /// that the pill is told which item the keys are on.
     pub fn set_alone(&self, alone: bool, follows: bool) {
         self.imp().alone.set(alone);
         self.imp().follows.set(alone && follows);
@@ -306,12 +317,13 @@ impl Choices {
         }
     }
 
-    /// The keys are on the first, or there's none.
+    /// Whether the keys are on the first item, or on none.
     pub fn at_start(&self) -> bool {
         self.position().is_none_or(|at| at == 0)
     }
 
-    /// The one it's about in the middle, in a list of its own. (Once it's laid out: before that it has no length.)
+    /// Scrolls the selected item to the middle, in a list without a text field that the user isn't in. This
+    /// waits until the list is laid out, because it has no length before that.
     fn centre(&self) {
         if !self.imp().alone.get() || self.has_focus() {
             return;
@@ -323,7 +335,7 @@ impl Choices {
                 return glib::ControlFlow::Continue;
             }
             if let Some(at) = list.position() {
-                // (all rows are as high)
+                // All rows have the same height.
                 let middle = along.upper() * (at as f64 + 0.5) / count.max(1) as f64;
                 along.set_value(middle - along.page_size() / 2.0);
             }
@@ -348,7 +360,7 @@ impl Choices {
         }
     }
 
-    /// Takes the one the keys are on. False: there's none.
+    /// Chooses the item that the keys are on. Returns false if there is none.
     pub fn take(&self) -> bool {
         let take = self.imp().take.borrow().clone();
         take.zip(self.current()).map(|(take, id)| take(&id)).is_some()
@@ -359,17 +371,17 @@ impl Choices {
         (at != gtk::INVALID_LIST_POSITION).then_some(at as usize)
     }
 
-    /// The id of the one the keys are on.
+    /// Returns the id of the item that the keys are on.
     pub fn current(&self) -> Option<String> {
         self.imp().items.borrow().get(self.position()?).map(|item| item.id.clone())
     }
 
-    /// And what's said of it.
+    /// Returns what the screen reader says about the item that the keys are on.
     pub fn said(&self) -> Option<String> {
         self.imp().items.borrow().get(self.position()?).map(Item::said)
     }
 
-    /// Whether the keys ← and → move among the tiles.
+    /// Sets whether the arrow keys move among the tiles.
     fn go_in(&self, inside: bool) {
         self.imp().inside.set(inside);
         if let Some(view) = self.imp().view.borrow().as_ref() {
@@ -377,7 +389,8 @@ impl Choices {
         }
     }
 
-    /// The field was typed in: ← and → are its own again, and the first is the one that's on.
+    /// Called when the user has typed in the field: ← and → move in the text again, and the first item is
+    /// selected.
     pub fn typed(&self) {
         self.go_in(false);
         if self.position().is_some_and(|at| at > 0) {
@@ -386,7 +399,7 @@ impl Choices {
         }
     }
 
-    /// False: the key is the field's own.
+    /// Moves the selection with a key. Returns false if the key belongs to the text field.
     pub fn key(&self, way: Move) -> bool {
         let imp = self.imp();
         let count = imp.items.borrow().len();
@@ -398,7 +411,7 @@ impl Choices {
         };
         if tiles && !imp.inside.get() {
             return match way {
-                // (into them, at the one that's on)
+                // The keys go in among the tiles, at the selected one.
                 Move::Down | Move::PageDown => {
                     self.go_in(true);
                     self.moved();
@@ -412,7 +425,7 @@ impl Choices {
         let last = count - 1;
         let to = match way {
             Move::Left | Move::Right if !tiles => return false,
-            // (out of them, to the text)
+            // The keys go back from the tiles to the text.
             Move::Up if tiles && at < columns => {
                 self.go_in(false);
                 return true;
@@ -431,7 +444,8 @@ impl Choices {
         true
     }
 
-    /// How many rows are seen at once, but for one: it's still there after a page.
+    /// Returns how many rows Page Up and Page Down move: one less than fit at once, so one row from before is
+    /// still seen.
     fn page(&self) -> usize {
         let child = self.imp().view.borrow().as_ref().and_then(gtk::prelude::WidgetExt::first_child);
         let row = child.map_or(0, |row| row.height());

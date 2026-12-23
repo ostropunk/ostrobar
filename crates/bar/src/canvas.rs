@@ -1,5 +1,5 @@
-//! A drawing: the shapes through GSK, and its areas as real buttons on top, so the keyboard and Orca
-//! find them with nothing of ours in between.
+//! A drawing. The shapes are drawn with GSK, and the areas that can be clicked are real buttons on top of it,
+//! so the keyboard and the screen reader Orca find them without any code of ours.
 
 use crate::style::rgba;
 use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
@@ -20,7 +20,7 @@ mod imp {
     #[derive(Default)]
     pub struct Canvas {
         pub size: Cell<(f32, f32)>,
-        /// As big as it says, not as wide as there's room for.
+        /// Whether the drawing keeps the size it was given. Otherwise it is scaled to the width there is.
         pub fixed: Cell<bool>,
         pub shapes: RefCell<Vec<Shape>>,
         pub areas: RefCell<Vec<(Area, gtk::Button)>>,
@@ -136,7 +136,7 @@ impl Canvas {
     }
 }
 
-/// A drawing to point in: where, and who hears of it.
+/// Makes a drawing something to point in: holds the place that is pointed at and who is told when it moves.
 pub struct Pad {
     at: (Option<f32>, Option<f32>),
     step: f32,
@@ -144,7 +144,8 @@ pub struct Pad {
 }
 
 impl Pad {
-    /// Seen on every colour: white with a black edge. Moved only one way, it's a bar across.
+    /// Draws the mark at the chosen place. It is white with a black edge, so that it shows on every colour.
+    /// If it can only move in one direction, it is a bar across the drawing.
     fn mark(&self, snapshot: &gtk::Snapshot, (width, height): (f32, f32)) {
         const SIZE: f32 = 14.0;
         const THIN: f32 = 8.0;
@@ -166,7 +167,8 @@ impl Pad {
 }
 
 impl Canvas {
-    /// One that's pointed in: `moved` hears where, "0.25 0.8".
+    /// Lets the user point in the drawing. `moved` is told the place as shares of the width and the height,
+    /// such as "0.25 0.8". If a part of `at` is None, the mark doesn't move in that direction.
     pub fn pointed(&self, at: (Option<f32>, Option<f32>), step: f32, moved: impl Fn(String) + 'static) {
         self.imp().pad.replace(Some(Pad { at, step, moved: Rc::new(moved) }));
         self.set_focusable(true);
@@ -177,7 +179,7 @@ impl Canvas {
             #[weak(rename_to = canvas)]
             self,
             move |drag, x, y| {
-                // (the card would take it for a click on it)
+                // Otherwise the card would take this for a click on itself.
                 drag.set_state(gtk::EventSequenceState::Claimed);
                 canvas.set_state_flags(gtk::StateFlags::ACTIVE, false);
                 canvas.grab_focus();
@@ -206,7 +208,8 @@ impl Canvas {
         self.go((share(x, self.width()), share(y, self.height())));
     }
 
-    /// With an arrow. False: up or down from its edge, on to what's there.
+    /// Moves the mark one step with an arrow key. Returns false if there is nothing to point in, or if Up or
+    /// Down is pressed at the edge, so that the keyboard goes on to what is there.
     pub fn step(&self, way: Way) -> bool {
         let Some(((x, y), step)) = self.imp().pad.borrow().as_ref().map(|pad| (pad.at, pad.step)) else {
             return false;
@@ -217,7 +220,7 @@ impl Canvas {
             Way::Up => (0.0, -step),
             Way::Down => (0.0, step),
         };
-        // (one that only moves one way does with every arrow)
+        // If the mark can only move in one direction, every arrow key moves it that way.
         let (dx, dy) = match (x, y) {
             (None, _) => (0.0, dx + dy),
             (_, None) => (dx + dy, 0.0),
@@ -227,7 +230,7 @@ impl Canvas {
         self.go((to(x, dx), to(y, dy))) || matches!(way, Way::Left | Way::Right)
     }
 
-    /// True: it's another place.
+    /// Moves the mark. Returns true if that is a new place.
     fn go(&self, (x, y): (f32, f32)) -> bool {
         let moved = {
             let mut pad = self.imp().pad.borrow_mut();
@@ -245,7 +248,8 @@ impl Canvas {
         true
     }
 
-    /// As the pill has it now. (Where it is while it's held, the user says.)
+    /// Shows the pill's latest shapes and place. While the user holds the mark, the user decides where it is,
+    /// so the pill's place is ignored.
     pub fn set_pad(&self, shapes: &[Shape], at: (Option<f32>, Option<f32>)) {
         self.imp().shapes.replace(shapes.to_vec());
         if !self.is_held()

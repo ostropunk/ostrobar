@@ -1,4 +1,4 @@
-//! How far something that plays has come, counted on by itself between the pill's words.
+//! How far something has played. The time is counted on here between the messages from the pill.
 
 use crate::{centred::Centred, elements::RESTED};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Where it was, and when that was.
+/// Where the playing was at a certain moment. `at` and `length` are in seconds, and `since` is that moment.
 #[derive(Debug, Clone, Copy)]
 pub struct Head {
     at: f64,
@@ -23,7 +23,7 @@ impl Head {
         Self { at, length, runs, since: Instant::now() }
     }
 
-    /// Where it is now, in seconds.
+    /// Returns where it is now, in seconds.
     pub fn now(&self) -> f64 {
         let gone = if self.runs { self.since.elapsed().as_secs_f64() } else { 0.0 };
         (self.at + gone).min(self.length)
@@ -37,21 +37,21 @@ impl Head {
         if self.length > 0.0 { (self.now() / self.length) as f32 } else { 0.0 }
     }
 
-    /// Until its next whole second; none: it stands still.
+    /// Returns the time until its next whole second, or None if it isn't moving.
     fn next(&self) -> Option<Duration> {
         let moves = self.runs && self.now() < self.length;
         moves.then(|| Duration::from_secs_f64(1.02 - self.now().fract()))
     }
 }
 
-/// "4:05", "1:02:05".
+/// Writes a time as "4:05" or "1:02:05".
 pub fn said(seconds: f64) -> String {
     let all = seconds.max(0.0) as u64;
     let (h, m, s) = (all / 3600, all / 60 % 60, all % 60);
     if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
 }
 
-/// Calls `tick` at each whole second while a widget is seen and it runs.
+/// The timer for a widget that shows how far something has played. It runs out at the next whole second.
 #[derive(Default)]
 pub struct Ticking(RefCell<Option<glib::SourceId>>);
 
@@ -70,12 +70,13 @@ impl Ticking {
     }
 }
 
-/// Follows `head` in a widget that's on the screen: `show` each second, until it's stopped or gone.
+/// Calls `show` at each whole second while the playing goes on, until `ticking` is stopped or the widget is
+/// gone.
 pub fn follow<W: IsA<gtk::Widget>>(widget: &W, head: Head, ticking: fn(&W) -> &Ticking, show: fn(&W)) {
     let weak = widget.downgrade();
     ticking(widget).start(&head, move || {
         if let Some(widget) = weak.upgrade() {
-            // (this one's over)
+            // This timer has run out, so it must not be removed later.
             ticking(&widget).0.take();
             show(&widget);
             follow(&widget, head, ticking, show);
@@ -91,10 +92,10 @@ mod imp {
         pub color: Cell<Option<gdk::RGBA>>,
         pub ink: Cell<Option<gdk::RGBA>>,
         pub head: Cell<Option<Head>>,
-        /// How far its tab goes on past it, at both ends.
+        /// How far the tab continues past this widget at each end, in pixels.
         pub inset: Cell<i32>,
         pub radius: Cell<f32>,
-        /// Round at its start, and at its end.
+        /// Whether the corners are rounded at the start and at the end of the tab.
         pub ends: Cell<(bool, bool)>,
         pub side: Cell<bool>,
         pub ticking: Ticking,
@@ -125,7 +126,8 @@ mod imp {
         fn size_allocate(&self, width: i32, height: i32, _: i32) {
             if let Some(child) = self.obj().first_child() {
                 let (_, natural, ..) = child.measure(gtk::Orientation::Horizontal, -1);
-                // (on a side bar the colour is as wide as the tab, and what's in it in the middle)
+                // On a side bar, the background is as wide as the tab, and the content is in the middle of
+                // it.
                 let wide = if self.side.get() { natural.min(width) } else { width };
                 let to = graphene::Point::new(((width - wide) / 2) as f32, 0.0);
                 child.allocate(wide, height, -1, Some(gsk::Transform::new().translate(&to)));
@@ -175,13 +177,14 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// A tab's content, with all of the tab in a colour of its own and how far it is along it.
+    /// The content of a tab whose whole surface has a background of its own, with a line that shows how far
+    /// something has played.
     pub struct Tint(ObjectSubclass<imp::Tint>) @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
 impl Tint {
-    /// `line`: how far it is along it, and in what colour.
+    /// `line` is how far it has played, and the colour of the line. None gives no line.
     pub fn new(child: &gtk::Widget, color: gdk::RGBA, line: Option<(Head, gdk::RGBA)>, side: bool) -> Self {
         let new: Self =
             glib::Object::builder().property("accessible-role", gtk::AccessibleRole::Generic).build();
@@ -198,7 +201,7 @@ impl Tint {
         self.imp().color.get()
     }
 
-    /// How its tab is, around it.
+    /// Sets the tab's measures around this widget, so that the background can cover the whole tab.
     pub fn fit(&self, inset: i32, radius: f32, ends: (bool, bool)) {
         let imp = self.imp();
         imp.inset.set(inset);
@@ -225,10 +228,10 @@ mod seek {
         pub scale: gtk::Scale,
         pub said: RefCell<Option<[Centred; 2]>>,
         pub head: Cell<Option<Head>>,
-        /// It's the bar that moves it.
+        /// Whether the bar itself is moving the slider now, and not the user.
         pub quiet: Cell<bool>,
         pub moved: RefCell<Option<Moved>>,
-        /// Moved by the user, and not told yet.
+        /// The timer that runs when the user has moved the slider and the pill hasn't been told yet.
         pub resting: RefCell<Option<glib::SourceId>>,
         pub ticking: Ticking,
     }
@@ -262,13 +265,14 @@ mod seek {
 }
 
 glib::wrapper! {
-    /// The time, a line to move along, and the whole time.
+    /// The current time, a slider to move along, and the whole length.
     pub struct Seek(ObjectSubclass<seek::Seek>) @extends gtk::Box, gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget, gtk::Orientable;
 }
 
 impl Seek {
-    /// `step`: how far the arrows go, in seconds. `wide`: each time's room.
+    /// `step` is how far the arrow keys move, in seconds. `said` are the two texts for the times, and `wide`
+    /// is the width of each in pixels.
     pub fn new(step: f64, said: [Centred; 2], wide: i32, gap: i32) -> Self {
         let new: Self = glib::Object::builder()
             .property("accessible-role", gtk::AccessibleRole::Generic)
@@ -302,7 +306,7 @@ impl Seek {
         self.imp().scale.clone()
     }
 
-    /// Told where the user moved it to, when it's let go.
+    /// Calls `moved` with the new time in seconds, when the user has moved the slider and let go of it.
     pub fn connect_moved(&self, moved: impl Fn(f64) + 'static) {
         self.imp().moved.replace(Some(Rc::new(moved)));
     }
@@ -335,12 +339,12 @@ impl Seek {
             || self.imp().scale.state_flags().contains(gtk::StateFlags::ACTIVE)
     }
 
-    /// (The user's hand goes before the time.)
+    /// Shows the current time, unless the user is moving the slider.
     fn show(&self) {
         let imp = self.imp();
         let Some(head) = imp.head.get().filter(|_| !self.held()) else { return };
         imp.quiet.set(true);
-        // (with no length there's nowhere to go)
+        // If the length isn't known, there is nowhere to move.
         imp.scale.set_sensitive(head.length() > 0.0);
         imp.scale.set_range(0.0, head.length().max(1.0));
         imp.scale.set_value(head.now());
@@ -358,7 +362,8 @@ impl Seek {
                 return seek.rest();
             }
             let to = imp.scale.value();
-            // (there already, until the player says where it is)
+            // The slider counts on from the new place at once, without waiting for the player to say where it
+            // is.
             if let Some(head) = imp.head.get() {
                 imp.head.set(Some(Head::new(to, head.length, head.runs)));
                 seek.run();

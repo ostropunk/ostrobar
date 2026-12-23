@@ -1,5 +1,6 @@
-//! The bar driven by the keyboard. The keyboard is on a tab ([`Rail::start_nav`]), or in the card that's
-//! open, where it goes from part to part. It's GTK's own focus that moves, so a screen reader follows by itself.
+//! Using the bar with the keyboard. The keyboard focus is on a tab ([`Rail::start_nav`]) or in the open card,
+//! where it moves from element to element. It is GTK's own focus, so a screen reader follows it without any
+//! help.
 
 use crate::{
     canvas::Canvas,
@@ -24,7 +25,7 @@ use ostrobar_protocol::{
 };
 
 impl Rail {
-    /// The keyboard to the bar, and back.
+    /// Moves the keyboard focus to the bar, or back from it.
     pub fn toggle_nav(&self) {
         if self.imp().nav.get().is_some() { self.leave() } else { self.start_nav() }
     }
@@ -32,7 +33,8 @@ impl Rail {
     fn start_nav(&self) {
         let imp = self.imp();
         let stops = self.stops();
-        // a pinned card is what's looked at: into that. Else the tab it starts on
+        // If a card is pinned, the user is looking at that, so the focus goes into it. Otherwise it goes to
+        // the tab where the user wants to start.
         let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
         let Some(at) = pinned.or_else(|| self.first_stop(&stops)) else { return };
         if pinned.is_none() {
@@ -50,7 +52,7 @@ impl Rail {
         }
     }
 
-    /// The keyboard straight onto a pill. False: it isn't on this bar.
+    /// Moves the keyboard focus straight to a pill's tab. Returns false if the pill isn't on this bar.
     pub fn nav_onto(&self, pill: &str) -> bool {
         let at = self.stops().into_iter().find(|at| self.tab(*at).is_some_and(|t| t.pill == pill));
         let Some(at) = at else { return false };
@@ -62,7 +64,7 @@ impl Rail {
         true
     }
 
-    /// Lets the keyboard go, and closes what's open.
+    /// Gives up the keyboard focus, and closes what is open.
     pub fn leave(&self) {
         let imp = self.imp();
         imp.nav.set(None);
@@ -75,18 +77,20 @@ impl Rail {
         self.hold();
     }
 
-    /// The tabs that can be used, along the bar.
+    /// Returns the tabs that can be used, in their order along the bar.
     fn stops(&self) -> Vec<TabAt> {
         let imp = self.imp();
         let mut all: Vec<_> = imp.tabs_at.borrow().clone();
         all.retain(|(at, _)| self.tab(*at).is_some_and(|t| t.button.is_sensitive() && t.pill != MORE));
-        // (the bar's own row, then the second one)
+        // The bar's own row comes first, and then the second row.
         let place = |r: &Rect| (r.y, r.x);
         all.sort_by(|(_, a), (_, b)| place(a).partial_cmp(&place(b)).unwrap_or(std::cmp::Ordering::Equal));
         all.into_iter().map(|(at, _)| at).collect()
     }
 
-    /// Where it starts: where it was last, an end of the bar, its middle, or a pill by its name.
+    /// Returns the tab to start on. The user's config decides if it is the one used last, the first, the
+    /// last, the one in the middle of the bar, or a pill with a certain name. If that tab isn't there, it is
+    /// the one in the middle.
     fn first_stop(&self, stops: &[TabAt]) -> Option<TabAt> {
         let imp = self.imp();
         let start = imp.manner.borrow().as_ref().map(|m| m.start.clone()).unwrap_or_default();
@@ -109,16 +113,16 @@ impl Rail {
         }
     }
 
-    /// Onto a tab, whose card opens for a look where the user has it so.
+    /// Moves the keyboard focus to a tab. Its peek opens too, if the user's config says so.
     fn nav_to(&self, at: TabAt) {
         let imp = self.imp();
         let Some(tab) = self.tab(at) else { return };
         imp.nav.set(Some(at));
         imp.last.set(Some(at));
-        // (the second row is open while the keyboard is on the bar)
+        // The second row is open while the keyboard focus is on the bar, so the tabs must be placed again.
         self.queue_allocate();
         self.scroll_to(at);
-        // (on a side bar it folds out instead, if there's more of it to show)
+        // On a side bar, the pill folds out instead of opening its peek, if it has more to show that way.
         self.unfold();
         self.fold_out(at);
         let peeks =
@@ -139,13 +143,14 @@ impl Rail {
         self.nav_to(stops[(i as isize + step).rem_euclid(stops.len() as isize) as usize]);
     }
 
-    /// Into the card of the tab it's on, pinned. One without is clicked, if that's what was asked for.
+    /// Opens the full card of the tab with the focus, and moves the focus into it. If the tab has no card and
+    /// `click` is true, it is clicked instead.
     fn nav_in(&self, click: bool) {
         let Some((at, tab)) = self.imp().nav.get().and_then(|at| Some((at, self.tab(at)?))) else { return };
         if tab.cards.borrow().view(Part::Full).is_some() {
             self.open(at, Part::Full);
         } else if click {
-            // (what it opens is to have the keyboard)
+            // The bar gives up the keyboard first, so that what the click opens can have it.
             self.leave();
             tab.tell(match tab.press() {
                 Some(action) => Use::Action(action, None),
@@ -154,7 +159,7 @@ impl Rail {
         }
     }
 
-    /// Out of the card, onto its tab.
+    /// Closes the card and moves the keyboard focus back to its tab.
     fn nav_out(&self) {
         let imp = self.imp();
         let at = imp.open.borrow().as_ref().map(|s| s.at);
@@ -166,7 +171,7 @@ impl Rail {
         self.close();
     }
 
-    /// To another bar of the same screen.
+    /// Moves the keyboard focus to another bar on the same screen.
     fn nav_beyond(&self, step: isize) {
         let here = self.beside();
         let Some(i) = here.iter().position(|r| r == self).filter(|_| here.len() > 1) else { return };
@@ -181,7 +186,8 @@ impl Rail {
         }
     }
 
-    /// The way along the bar, if it is (forward or back), and whether it's into the screen.
+    /// Tells what an arrow key means on this bar: the step along the bar, which is 1 for forward, -1 for back
+    /// or None, and whether the arrow points into the screen.
     fn way_on_bar(&self, way: Way) -> (Option<isize>, bool) {
         let (back, forward, into) = match self.edge() {
             Edge::Top => (Way::Left, Way::Right, Way::Down),
@@ -193,13 +199,13 @@ impl Rail {
         (along, way == into)
     }
 
-    /// A key, before anything in the card gets it. True: it was the bar's.
+    /// Handles a key before anything in the card gets it. Returns true if the key was for the bar.
     pub fn key(&self, key: &Key) -> bool {
         let focus = self.root().and_then(|r| r.focus());
         if !self.holds() {
             return self.is_typing() && self.key_in_peek(key, focus.as_ref());
         }
-        // (a drop-down's list has keys of its own)
+        // The open list of a drop-down has keys of its own.
         if focus.as_ref().and_then(gtk::prelude::WidgetExt::native).is_some_and(|n| n.is::<gtk::Popover>()) {
             return false;
         }
@@ -214,7 +220,8 @@ impl Rail {
         true
     }
 
-    /// In the field of a card that's only hovered: what goes further opens all of it.
+    /// Handles a key in the text field of a peek. A key that leads further, such as Down or Tab, opens the
+    /// full card.
     fn key_in_peek(&self, key: &Key, focus: Option<&gtk::Widget>) -> bool {
         let act = self.imp().manner.borrow().as_ref().and_then(|m| m.keys.act(key));
         let on = matches!(act, Some(Act::Down | Act::Next | Act::Previous)) || key.name() == "pagedown";
@@ -225,7 +232,7 @@ impl Rail {
         match at.filter(|_| on) {
             Some(at) => self.open(at, Part::Full),
             None => {
-                // (it doesn't open again under a pointer that stays)
+                // The peek must not open again just because the pointer is still on the tab.
                 self.imp().held.set(true);
                 self.close();
             }
@@ -233,7 +240,8 @@ impl Rail {
         true
     }
 
-    /// Typed on a tab whose open card has a field ready: straight into it.
+    /// Handles typing while the focus is on a tab. If its open peek has a field that is ready, the full card
+    /// opens and the text goes into the field.
     fn type_in_peek(&self, key: &Key) {
         let at = self.imp().open.borrow().as_ref().filter(|s| s.is_ready()).map(|s| s.at);
         if let Some((at, text)) = at.zip(key.typed()) {
@@ -244,7 +252,7 @@ impl Rail {
         }
     }
 
-    /// One of the open card's pill's own.
+    /// Whether this is one of the shortcuts of the pill whose card is pinned.
     fn is_own(&self, key: &Key) -> bool {
         let tab = self.open_full().and_then(|at| self.tab(at));
         tab.as_ref().is_some_and(|tab| {
@@ -253,17 +261,18 @@ impl Rail {
         })
     }
 
-    /// In a list that has the keyboard itself. None: the key isn't for it.
+    /// Handles a key in a list that has the keyboard focus itself. Returns None if the key isn't for the
+    /// list.
     fn key_in_list(&self, act: Option<Act>, key: &Key, focus: &gtk::Widget) -> Option<bool> {
         let choices = focus.downcast_ref::<Choices>()?;
         let way = match (act, key.name()) {
-            // (up from its first is out of it)
+            // Up from the first item leaves the list.
             (Some(Act::Up), _) if choices.at_start() => return None,
             (Some(Act::Up), _) => Move::Up,
             (Some(Act::Down), _) => Move::Down,
             (_, "pageup") => Move::PageUp,
             (_, "pagedown") => Move::PageDown,
-            // (Space may be the pill's own)
+            // Space may be one of the pill's own shortcuts.
             (Some(Act::Use), name) if name != "space" || !self.is_own(key) => return Some(choices.take()),
             _ => return None,
         };
@@ -277,14 +286,16 @@ impl Rail {
         Some(its)
     }
 
-    /// In a field that picks: the keys go to what it picks in, but for those that type. None: it doesn't.
+    /// Handles a key in a text field that controls a list or tiles. The keys that don't type anything go to
+    /// the list. Returns None if the field doesn't control one, or if the key isn't for it.
     fn key_in_picks(&self, act: Option<Act>, key: &Key, focus: &gtk::Widget) -> Option<bool> {
         let choices = self.in_pinned(|sheet| sheet.picks(focus))?;
         if key.types() {
             choices.typed();
             return Some(false);
         }
-        // (the pill's own: Tab, or Shift+Delete, would be the bar's or the field's)
+        // The pill's own shortcuts come first here. Otherwise the bar would take a key such as Tab, and the
+        // field a key such as Shift+Delete.
         if self.is_own(key) {
             self.own_key(key.clone());
             return Some(true);
@@ -353,15 +364,16 @@ impl Rail {
             self.show_focus();
             return true;
         }
-        // (opened with the mouse, the pill's own keys go first, until the keyboard is moved about in the card)
+        // When the card was opened with the mouse, the pill's own shortcuts come first, until the user starts
+        // to move around in the card with the keyboard.
         if !self.imp().walked.get() && !focus.as_ref().is_some_and(elements::is_text) && self.is_own(key) {
             self.own_key(key.clone());
             return true;
         }
         let Some(act) = act else { return false };
-        // what's typed is the field's, and so are the keys that move in it
+        // What the user types belongs to the text field, and so do the keys that move in its text.
         let typing = focus.as_ref().is_some_and(elements::is_text);
-        // (and one of many lines has all of them but for those that leave it)
+        // A field with several lines gets all keys except those that leave it.
         let lines = focus.as_ref().is_some_and(|f| f.is::<gtk::TextView>());
         if lines && !matches!(act, Act::Next | Act::Previous | Act::Back) {
             return false;
@@ -387,13 +399,14 @@ impl Rail {
             return true;
         }
         match act {
-            // a step back inside the card, if the pill has one there
+            // If the pill has a step back inside the card, Esc does that.
             Act::Back if let Some(back) = focus.as_ref().and_then(|f| self.back(f)) => {
                 if let Some(tab) = self.open_full().and_then(|at| self.tab(at)) {
                     tab.tell(Use::Action(back, None));
                 }
             }
-            // (from the bar: back there. One opened with the mouse closes)
+            // If the user came from the bar with the keyboard, the focus goes back there. If the card was
+            // opened with the mouse, it closes.
             Act::Back if self.imp().nav.get().is_some() => self.nav_out(),
             Act::Back => self.leave(),
             Act::Next => {
@@ -410,7 +423,8 @@ impl Rail {
                     self.child_focus(gtk::DirectionType::TabBackward);
                 }
             }
-            // (a button's own activation waits a quarter of a second, and quick keys would get ahead of it)
+            // GTK waits a quarter of a second when it activates a button, and keys that are pressed quickly
+            // would come before that. So the button is clicked directly.
             Act::Use => match focus.and_downcast_ref::<gtk::Button>() {
                 Some(button) => button.emit_clicked(),
                 None => _ = focus.is_some_and(|f| f.activate()),
@@ -420,7 +434,7 @@ impl Rail {
         true
     }
 
-    /// A key nothing in the card took: it may be one of the pill's own.
+    /// Handles a key that nothing in the card used. It may be one of the pill's own shortcuts.
     pub fn own_key(&self, key: Key) {
         let focus = self.root().and_then(|r| r.focus());
         let on = self.imp().open.borrow().as_ref().zip(focus).and_then(|(s, f)| s.id_at(&f));
@@ -429,12 +443,12 @@ impl Rail {
         }
     }
 
-    /// The pinned card's tab.
+    /// Returns the tab whose card is pinned.
     fn open_full(&self) -> Option<TabAt> {
         self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at)
     }
 
-    /// What Esc sends with the keyboard on `focus`, in the pinned card.
+    /// Returns the action that Esc sends in the pinned card when the keyboard focus is on `focus`.
     fn back(&self, focus: &gtk::Widget) -> Option<String> {
         self.in_pinned(|sheet| sheet.back(focus))
     }
@@ -457,7 +471,8 @@ impl Rail {
         if moved {
             return;
         }
-        // nothing that way: towards the bar it's out; sideways on as it's read
+        // There is nothing more in that direction. Towards the bar, the focus leaves the card. Left and
+        // right, it goes on in reading order.
         let towards_bar = match self.edge() {
             Edge::Top => Way::Up,
             Edge::Bottom => Way::Down,
@@ -474,7 +489,8 @@ impl Rail {
     }
 }
 
-/// What a pill's own drawing is told of a key: one that moves in it.
+/// Returns the name of a key as a pill's own drawing is told it, or None if the key doesn't move or zoom
+/// anything in the drawing.
 fn drawn_key(act: Option<Act>, key: &Key) -> Option<&str> {
     let way = match act {
         Some(Act::Left) => "left",

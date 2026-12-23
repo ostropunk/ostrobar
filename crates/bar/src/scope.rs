@@ -1,5 +1,5 @@
-//! A systemd scope for each pill's program: limits for all it starts, and all of it stopped with it.
-//! Without systemd a pill runs all the same, unlimited.
+//! A systemd scope for each pill's program. It limits what the pill and everything it starts can use, and it
+//! lets all of that be stopped together. Without systemd the pills still run, but without limits.
 
 use ostrobar_core::pills::Limits;
 use std::{
@@ -11,23 +11,24 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// What all the pills' scopes are in.
+/// The systemd slice that holds the scopes of all the pills.
 const SLICE: &str = "app-ostrobar.slice";
-/// systemd answers in a few hundredths of a second; one that hasn't by now isn't waited for.
+/// systemd usually answers in a few hundredths of a second. If it hasn't answered after this long, the bar
+/// doesn't wait any longer.
 const PATIENCE: Duration = Duration::from_secs(2);
 
-/// Where the scopes are among the control groups; none: there are no scopes here.
+/// The folder of the scopes among the control groups. None if scopes can't be used here.
 #[derive(Debug, Clone)]
 pub struct Scopes(Option<PathBuf>);
 
 impl Scopes {
-    /// And ends what a bar that crashed left running.
+    /// Finds out if scopes can be used, and stops the pills that a crashed bar left running.
     pub fn new() -> Self {
         let slice = slice().filter(|_| works());
         if slice.is_none() {
             log::warn!("no systemd for the user: the pills run without limits");
         }
-        // (the one that was just tried may still be there)
+        // The scope that was just tried may still be there, so this bar's own scopes are skipped.
         let own = format!("ostrobar-{}-", std::process::id());
         for left in slice.iter().filter_map(|s| fs::read_dir(s).ok()).flatten().flatten() {
             let name = left.file_name().to_string_lossy().into_owned();
@@ -39,8 +40,8 @@ impl Scopes {
         Self(slice)
     }
 
-    /// The command that runs a program in a scope of this name. (systemd-run becomes the program: it's the
-    /// same process.)
+    /// Returns the command that runs a program in a scope with this name. systemd-run turns into the program
+    /// itself, so the process stays the same.
     pub fn command(&self, scope: &str, program: &Path, limits: Limits) -> Command {
         if self.0.is_none() {
             return Command::new(program);
@@ -50,7 +51,7 @@ impl Scopes {
         command
     }
 
-    /// Stops all that's still in it. (Nothing there: it's gone already.)
+    /// Stops everything that is still in the scope. If the scope is gone, there is nothing to do.
     pub fn end(&self, scope: &str) {
         if let Some(slice) = &self.0 {
             end(&slice.join(format!("{scope}.scope")));
@@ -62,7 +63,7 @@ fn end(scope: &Path) {
     let all = scope.join("cgroup.kill");
     if all.exists()
         && let Err(e) = fs::write(&all, "1")
-        // (it went meanwhile)
+        // If the scope is gone, it ended in the meantime, and that is no error.
         && scope.exists()
     {
         log::warn!("{}: can't be stopped: {e}", scope.display());
@@ -85,8 +86,8 @@ fn run(scope: &str, limits: Limits) -> Command {
     command
 }
 
-/// The user's own part of the control groups. (The bar itself may be outside it: started from a console's
-/// session.)
+/// Returns the pills' slice in the user's own part of the control groups. The bar itself may be outside that
+/// part, if it was started from a console.
 fn slice() -> Option<PathBuf> {
     let user = fs::metadata("/proc/self").ok()?.uid();
     let path = format!("/sys/fs/cgroup/user.slice/user-{user}.slice/user@{user}.service");
@@ -94,7 +95,8 @@ fn slice() -> Option<PathBuf> {
     path.is_dir().then(|| path.join("app.slice").join(SLICE))
 }
 
-/// Tried once, with all that's asked of it: a pill that can't start for it would look broken itself.
+/// Whether a program can be run in a scope. This is tried once with all the limits, because otherwise a pill
+/// that can't start for this reason would look broken itself.
 fn works() -> bool {
     let mut command = run(&format!("ostrobar-{}-try", std::process::id()), Limits::default());
     let child = command.arg("true").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();

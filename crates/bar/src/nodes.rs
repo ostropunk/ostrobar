@@ -1,4 +1,4 @@
-//! A view's nodes as GTK widgets. So far what a tab is made of; the rest comes with the cards.
+//! The view of a tab as GTK widgets. The views of cards are in `elements.rs`.
 
 use crate::{
     apps,
@@ -26,18 +26,19 @@ use std::rc::Rc;
 #[derive(Debug, Clone)]
 pub struct Look {
     pub theme: Rc<Theme>,
-    /// On a side bar: how many characters there's room for across it.
+    /// Set on a side bar: how much a tab has room for there.
     pub side: Option<Side>,
-    /// Folded out from a side bar.
+    /// Whether this is the part that is folded out from a side bar.
     pub folded: bool,
-    /// What's written with where nothing says another: on a tab in a colour of its own.
+    /// The colour for what has no colour of its own, on a tab that has its own background. None on an
+    /// ordinary tab, where the theme's text colour is used.
     pub ink: Option<Rgb>,
 }
 
 #[derive(Debug, Clone, Copy)]
 pub struct Side {
     pub characters: usize,
-    /// Its text too, not its icons alone.
+    /// Whether text is shown too, and not only icons.
     pub text: bool,
 }
 
@@ -60,7 +61,7 @@ impl Look {
         color.map_or(gdk::RGBA::TRANSPARENT, |c| rgba(c, 1.0))
     }
 
-    /// One of the theme's icons by name, or a character as it is.
+    /// Returns the theme's icon with this name. A name of one or two characters is used as it is.
     fn icon<'a>(&'a self, name: &'a str) -> &'a str {
         self.theme.icon(name).unwrap_or_else(|| {
             if name.chars().count() <= 2 {
@@ -71,7 +72,8 @@ impl Look {
         })
     }
 
-    /// A line of text, at the size the bar has for all its tabs.
+    /// Makes a line of text, in the text size that all tabs of the bar have. On a side bar it may become
+    /// several rows, or only the icons in the text.
     pub fn text(&self, text: &str, color: Option<&Color>) -> gtk::Widget {
         let line = |text: &str| {
             Centred::new(text, self.theme.tab_text() as f32, false, Some(self.color(color)))
@@ -99,13 +101,14 @@ impl Look {
         glyph.upcast()
     }
 
-    /// A frame's background.
+    /// Returns the background colour of a frame.
     fn ground(&self, color: Option<&Color>) -> gdk::RGBA {
         self.color(Some(color.unwrap_or(&Color::theme("bgRaised"))))
     }
 
-    /// The role of an icon that only has a text's colour: the CSS gives it that, and another under the pointer.
-    /// A colour that means something stays, and so does what's written on a tab in a colour of its own.
+    /// Returns the colour role of an icon that only has an ordinary text colour. The CSS then gives it that
+    /// colour, and another one under the pointer. A colour that means something never changes, and neither
+    /// does what is on a tab with its own background.
     fn plain(&self, color: Option<&Color>) -> Option<&'static str> {
         match color {
             None => self.ink.is_none().then_some("text"),
@@ -114,28 +117,31 @@ impl Look {
     }
 }
 
-/// A tab's plain icon: its class, beside its colour's.
+/// The CSS class of a tab's icon that has an ordinary text colour. It has a class for the colour too.
 pub const ICON: &str = "tab-icon";
-/// The colours of a tab's icon that mean nothing by themselves; as classes too.
+/// The text colours that don't mean anything by themselves. They are also the names of CSS classes for a
+/// tab's icons.
 pub const PLAIN: [&str; 4] = ["text", "textSoft", "textDim", "buttonText"];
-/// How wide a tab's line that moves along is at most, in pixels.
+/// The most width of a line that rolls on a tab, in pixels at 100 % scale.
 const MOST: f64 = 320.0;
-/// A part of a tab with a click of its own: the class of its widget, whose name is the action.
+/// The CSS class of a part of a tab that can be clicked by itself. The name of the widget is its action.
 pub const PART: &str = "part";
 
-/// All of a tab, from its root: that may be a click of the whole tab, or its colour.
+/// Makes the whole content of a tab, starting at its root. The root may make the whole tab clickable, or give
+/// it a background.
 pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &root.kind {
-        // (a tab that's clicked may be tinted too)
+        // A tab that can be clicked may also have a background of its own.
         Kind::Press { child, .. } => whole(child, look, short),
         Kind::Tinted { color, at, length, runs, child } => {
             let (ground, ink) = look.theme.tint(color);
             let look = Look { ink: Some(ink), ..look.clone() };
-            // (folded out over the screen it's on the fold's own ground, in the same colour)
+            // The line that shows how far something has played has the same colour as the text.
             let line = (Head::new(*at, *length, *runs), rgba(ink, 1.0));
             Tint::new(&tab(child, &look, short), rgba(ground, 1.0), Some(line), look.side.is_some()).upcast()
         }
-        // (a background is all of the tab's: its own room around what's in it is room enough)
+        // The background covers the whole tab. The tab's usual space around its content is enough, so there
+        // is no extra padding.
         Kind::Frame { color, child, .. } => {
             let ground = look.ground(color.as_ref());
             Tint::new(&tab(child, look, short), ground, None, look.side.is_some()).upcast()
@@ -144,7 +150,8 @@ pub fn whole(root: &Node, look: &Look, short: bool) -> gtk::Widget {
     }
 }
 
-/// A tab's content, in full or `short`. On a side bar what's beside each other stands on top of each other.
+/// Makes the content of a tab, in full or in its `short` form. On a side bar, elements that would be beside
+/// each other are placed below each other.
 pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
     match &node.kind {
         Kind::Text { text, color, .. } => look.text(text, color.as_ref()),
@@ -192,7 +199,7 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
         Kind::Bars { values, direction, colors } => {
             Bars::new(values, *direction, look.colors(colors), &look.theme, look.side.is_some()).upcast()
         }
-        // (a part of the tab with a click of its own)
+        // A part of the tab that can be clicked by itself.
         Kind::Press { child, action, .. } => {
             let part = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             part.add_css_class(PART);
@@ -200,7 +207,7 @@ pub fn tab(node: &Node, look: &Look, short: bool) -> gtk::Widget {
             part.append(&tab(child, look, short));
             part.upcast()
         }
-        // (nothing in a tab is used by itself)
+        // Nothing inside a drawing on a tab can be clicked by itself.
         Kind::Drawing { width, height, shapes, .. } => {
             let canvas = Canvas::new(*width, *height, shapes, &[], &look.theme, |_: &str| {});
             canvas.fix_size();
@@ -235,14 +242,15 @@ fn lay(
         if way == gtk::Orientation::Vertical {
             widget.set_halign(align);
         } else {
-            // (centred text does it itself, in all the height there is: no rounding twice; so does an app's icon)
+            // These widgets centre themselves in all the height they get, so that their position isn't
+            // rounded twice.
             let centres = widget.is::<Centred>()
                 || widget.is::<gtk::Image>()
                 || widget.is::<Cover>()
                 || widget.has_css_class(PART);
             widget.set_valign(if centres { gtk::Align::Fill } else { align });
         }
-        // nothing to show takes no room, and no gap
+        // An element with nothing to show is hidden, so that it takes no space and leaves no gap.
         let size = |way| widget.measure(way, -1).1;
         widget.set_visible(size(gtk::Orientation::Horizontal) > 0 && size(gtk::Orientation::Vertical) > 0);
         line.append(&widget);
@@ -250,7 +258,7 @@ fn lay(
     line.upcast()
 }
 
-/// Those of that kind in there.
+/// Returns all widgets of this type in `widget`, or only `widget` itself if it is of this type.
 pub fn all_in<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
     if let Some(one) = widget.downcast_ref::<T>() {
         return vec![one.clone()];

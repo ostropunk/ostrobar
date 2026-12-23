@@ -1,4 +1,4 @@
-//! The small containers and shapes of a card that GTK has no plain one for.
+//! The small containers and shapes in a card that GTK has no simple widget for.
 
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -6,22 +6,22 @@ use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Form {
-    /// Side by side, and on the next line what doesn't fit.
+    /// Puts the children beside each other, and continues on the next line when they don't fit.
     Flow { gap: i32 },
     /// One child on a background.
     Frame { padding: i32, radius: f32, color: gdk::RGBA },
-    /// No child: a share of a track, filled.
+    /// No children: a bar that is filled to a share of its length, from 0 to 1.
     Share { share: f32, track: gdk::RGBA, color: gdk::RGBA },
-    /// One child, in room of this width for a height of 1.
+    /// One child in a space with this width for each unit of height.
     Ratio(f32),
-    /// Two children, one of them shown: a tab in full, and short.
+    /// Two children that only one is shown of: a tab's full form and its short form.
     Either { second: bool },
     #[default]
     Nothing,
 }
 
-/// Where what has these sizes goes in this width: x, y, width and height. And how high that makes it.
-/// Each is as high as its row: where it stands there is its own to say (its `valign`).
+/// Returns the place of each child in this width, as x, y, width and height, and the height of them all. Each
+/// child gets the full height of its row, and its `valign` decides where it is in that height.
 fn flow(sizes: impl Iterator<Item = (i32, i32)>, gap: i32, width: i32) -> (Vec<[i32; 4]>, i32) {
     let (mut x, mut y, mut high, mut first) = (0, 0, 0, 0);
     let mut all: Vec<[i32; 4]> = Vec::new();
@@ -62,7 +62,7 @@ mod imp {
     }
 
     impl Pane {
-        /// Where each child goes in this width, and how high that makes it.
+        /// Returns the children with their places in this width, and the height of them all.
         fn flow(&self, gap: i32, width: i32) -> (Vec<(gtk::Widget, [i32; 4])>, i32) {
             let children = self.obj().children();
             let sizes = children.iter().map(|child| {
@@ -133,7 +133,7 @@ mod imp {
                 }
                 Form::Ratio(_) => {
                     if let Some(child) = self.obj().first_child() {
-                        // (GTK wants each child measured before it's placed)
+                        // GTK requires that a child is measured before it is placed.
                         child.measure(gtk::Orientation::Horizontal, -1);
                         place(&child, [0, 0, width, height]);
                     }
@@ -157,7 +157,7 @@ mod imp {
                     let y = ((h - thick) / 2.0).floor();
                     fill(w, thick, y, thick / 2.0, &track);
                     if share > 0.0 {
-                        // (a little is still seen)
+                        // Even a very small share is still visible.
                         fill((w * share).max(thick), thick, y, thick / 2.0, &color);
                     }
                 }
@@ -185,7 +185,8 @@ impl Pane {
         self.queue_resize();
     }
 
-    /// Which of the two is shown. (Asked while it's laid out: nothing's queued but itself.)
+    /// Chooses which of the two children is shown. This is called while the bar is being laid out, so it only
+    /// asks for a new layout of this widget.
     pub fn choose(&self, second: bool) {
         for (i, child) in self.all().iter().enumerate() {
             child.set_child_visible((i == 1) == second);
@@ -199,7 +200,7 @@ impl Pane {
         std::iter::successors(self.first_child(), gtk::prelude::WidgetExt::next_sibling).collect()
     }
 
-    /// Those that are shown.
+    /// Returns the children that are visible.
     fn children(&self) -> Vec<gtk::Widget> {
         self.all().into_iter().filter(gtk::prelude::WidgetExt::is_visible).collect()
     }

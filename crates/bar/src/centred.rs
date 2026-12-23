@@ -1,6 +1,7 @@
-//! A line of text centred on what's seen: letters by the height of a capital, an icon by its own ink.
-//! GTK centres the font's line box, which leaves letters low, and icons of another font at another height.
-//! An icon is as wide as its ink too: many reach past the room their font gives them, on one side.
+//! A line of text that is centred by what is seen: letters by the height of a capital, and an icon by its own
+//! ink. GTK centres the font's line box instead, which puts letters too low, and puts icons from another font
+//! at another height. An icon is also measured by the width of its ink, because many icons reach outside the
+//! room their font gives them on one side.
 
 use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -9,12 +10,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A line that's longer than its room rests this long at its start, then goes this far each second (in pixels at 100 %),
-/// with this much between its end and its start again.
+/// How a line moves when it is longer than its room. It rests this long at its start, then moves this many
+/// pixels each second, with this many pixels between its end and its next start. The pixels are at 100 %
+/// scale.
 const RESTS: Duration = Duration::from_secs(3);
 const SPEED: f32 = 40.0;
 const BETWEEN: f32 = 56.0;
-/// How far in it fades at its ends.
+/// How wide the faded part is at each end, in pixels at 100 % scale.
 const FADES: f32 = 10.0;
 
 mod imp {
@@ -26,18 +28,24 @@ mod imp {
         pub px: Cell<f32>,
         pub icon: Cell<bool>,
         pub color: Cell<Option<gdk::RGBA>>,
-        /// On a card: from the left, and cut with "…" where there's no more room.
+        /// Whether this is a line on a card: it starts from the left, and is cut with "…" where the room
+        /// ends.
         pub cut: Cell<bool>,
         pub bold: Cell<bool>,
-        /// It moves along when there's no room for it all: the scale its way is reckoned in.
+        /// The scale for the speed and the distances when the line rolls, which means that it moves along
+        /// when its room is too short. None if it doesn't roll.
         pub rolls: Cell<Option<f32>>,
-        /// How wide it wants to be at most; 0: it takes what it gets.
+        /// The most width that a rolling line asks for, in pixels. If it is 0, the line takes the width it
+        /// gets.
         pub most: Cell<i32>,
-        /// How far it has come, and what moves it on.
+        /// How far the line has rolled, in pixels.
         pub gone: Cell<f32>,
+        /// The timer until the next step.
         pub waits: RefCell<Option<glib::SourceId>>,
+        /// Runs the next step at the next frame of the screen.
         pub steps: RefCell<Option<gtk::TickCallbackId>>,
-        /// How long it is, and its scale, when it's longer than its room and rolls.
+        /// The length of the text in pixels and the scale, when the line rolls and is longer than its room.
+        /// Otherwise None.
         pub over: Cell<Option<(f32, f32)>>,
     }
 
@@ -65,7 +73,7 @@ mod imp {
             if self.bold.get() {
                 attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
             }
-            // (all digits as wide: a clock that goes on moves nothing beside it)
+            // All digits get the same width, so a running clock doesn't move what is beside it.
             attributes.insert(pango::AttrFontFeatures::new("tnum"));
             layout.set_attributes(Some(&attributes));
             layout
@@ -73,7 +81,8 @@ mod imp {
     }
 
     impl Centred {
-        /// Where it has come to, with its start after its end, and soft at both edges.
+        /// Draws the line as far as it has rolled, with its start following after its end, and fades it at
+        /// both edges.
         fn draw_rolling(
             &self,
             snapshot: &gtk::Snapshot,
@@ -100,7 +109,7 @@ mod imp {
             snapshot.push_clip(&all);
             for x in [-gone, long + BETWEEN * scale - gone] {
                 snapshot.save();
-                // (on whole pixels: the letters stay sharp)
+                // On whole pixels, so that the letters stay sharp.
                 snapshot.translate(&graphene::Point::new(x.round(), 0.0));
                 snapshot.append_layout(layout, color);
                 snapshot.restore();
@@ -127,7 +136,8 @@ mod imp {
             }
             let layout = self.layout(&text);
             if orientation == gtk::Orientation::Vertical {
-                // (in a tab it may be lower than its line: a pill's height is the theme's, whatever the font)
+                // In a tab the widget may be lower than its line of text, because the theme decides a pill's
+                // height, whatever the font is.
                 let line = layout.pixel_size().1;
                 return (if self.cut.get() { line } else { 0 }, line, -1, -1);
             }
@@ -137,7 +147,7 @@ mod imp {
         }
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             self.parent_size_allocate(width, height, baseline);
-            // (another text or font asks for its room again)
+            // A new text or font makes GTK allocate the size again, so this stays up to date.
             self.over.set(self.over(width));
             self.obj().roll();
         }
@@ -160,13 +170,14 @@ mod imp {
             }
             let px = |v: i32| v as f32 / pango::SCALE as f32;
             let middle = self.obj().height() as f32 / 2.0;
-            // GTK draws the baseline on a whole pixel: so that's what is placed, not the layout's top. Of two
-            // as near, the upper: low is what's noticed, and letters have most of their weight low down.
+            // GTK draws the baseline on a whole pixel, so the code places the baseline and not the top of the
+            // layout. When two pixels are equally near, it picks the upper one: text that is too low is
+            // easier to notice, and letters have most of their weight low down.
             let baseline = if self.icon.get() {
                 let ink = layout.extents().0;
                 (middle + px(layout.baseline() - ink.y()) - px(ink.height()) / 2.0 - 0.5).ceil()
             } else {
-                // (a row that a capital only partly fills is drawn whole)
+                // A row of pixels that a capital only partly fills is drawn as a whole row.
                 let capital = self.layout("H");
                 let rows = px(capital.baseline()).round() - capital.pixel_extents().0.y() as f32;
                 (middle + rows / 2.0).floor()
@@ -178,11 +189,11 @@ mod imp {
                 || over.is_some()
                 || self.rolls.get().is_some() && self.most.get() == 0
             {
-                // (the layout puts text that's read from the right there itself)
+                // The layout itself puts text that is read from right to left at the right edge.
                 true => 0.0,
                 false => (self.obj().width() - ink.width()) as f32 / 2.0 - ink.x() as f32,
             };
-            // (and back: the keyboard's ring is drawn after it, by GTK)
+            // Restored below, because GTK draws the ring for the keyboard focus afterwards.
             snapshot.save();
             snapshot.translate(&graphene::Point::new(x.floor(), y));
             let color = self.color.get().unwrap_or(self.obj().color());
@@ -214,7 +225,7 @@ impl Centred {
         new
     }
 
-    /// A card's line of text.
+    /// Creates a line of text for a card.
     pub fn line(text: &str, px: f32, bold: bool, color: gdk::RGBA) -> Self {
         let new = Self::new(text, px, false, Some(color));
         new.imp().cut.set(true);
@@ -233,8 +244,8 @@ impl Centred {
         }
     }
 
-    /// A line that moves along when it's longer than its room. `most`: how wide it wants to be; 0: it takes what it gets.
-    /// `still`: it's cut instead.
+    /// Creates a line that moves along when it is longer than its room. `most` is the most width it asks for,
+    /// in pixels, or 0 to take the width it gets. If `still` is true, the line is cut instead of moving.
     pub fn rolling(
         text: &str,
         px: f32,
@@ -251,12 +262,12 @@ impl Centred {
         new
     }
 
-    /// Drawn where the snapshot is, by another that has it.
+    /// Draws the line at the snapshot's current place, for another widget that contains it.
     pub fn paint(&self, snapshot: &gtk::Snapshot) {
         self.imp().snapshot(snapshot);
     }
 
-    /// From its start, once it has rested there.
+    /// Starts the rolling from the start of the line, after a rest there.
     fn roll(&self) {
         let imp = self.imp();
         if !self.is_mapped() || imp.over.get().is_none() {
@@ -267,7 +278,8 @@ impl Centred {
         }
     }
 
-    /// A step for each pixel: at every frame of the screen it would draw the same again.
+    /// Moves the line one pixel at a time. Drawing at every frame of the screen would mostly draw the same
+    /// picture again.
     fn step(&self, began: Instant) {
         let imp = self.imp();
         let Some((long, scale)) = imp.over.get() else { return };
@@ -279,13 +291,13 @@ impl Centred {
             let next = ((gone.floor() + 1.0) / speed - since).max(0.0);
             self.after(Duration::from_secs_f32(next), move |line| line.step(began));
         } else {
-            // (what follows its end is exactly where it began)
+            // The text that follows the end is now exactly where the line began.
             imp.gone.set(0.0);
             self.roll();
         }
     }
 
-    /// With the first frame after so long: while the screen shows none, nothing wakes.
+    /// Calls `does` at the first frame after this time. While the screen shows no frames, nothing wakes up.
     fn after(&self, long: Duration, does: impl Fn(&Self) + 'static) {
         let weak = self.downgrade();
         self.imp().waits.replace(Some(glib::timeout_add_local_once(long, move || {

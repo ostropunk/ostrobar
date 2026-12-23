@@ -1,4 +1,4 @@
-//! An open card or panel: what's in it, and its frame on its way open or closed.
+//! An open card or panel: its content, and its frame while it opens or closes.
 
 use crate::{
     choices::Choices,
@@ -21,41 +21,46 @@ pub struct Sheet {
     pub at: TabAt,
     pub part: Part,
     pub kind: Kind,
-    /// Grown out of its pill alone.
+    /// Whether the card grows out of its pill alone, and not out of the whole box.
     pub grown: bool,
     pub view: View,
     live: Live,
-    /// What's in it, scrolled when there's no room for it all.
+    /// The content, which scrolls when there isn't room for all of it.
     pub body: gtk::ScrolledWindow,
     pub heading: gtk::Widget,
     kit: Rc<Kit>,
-    /// The frame: where it set out from, is now and is going.
+    /// The place of the frame where its movement started, where it is now, and where it is going.
     start: Rect,
     pub now: Rect,
     pub to: Rect,
+    /// When the movement started, in microseconds. None until its first frame.
     since: Option<i64>,
     moving: bool,
-    /// How much of what's in it is seen, from 0 to 1, since when it's changing, and from what.
+    /// How much of the content is visible, from 0 to 1.
     pub seen: f32,
+    /// The value of `seen` when the fading started.
     faded_from: f32,
+    /// When the fading started, in microseconds. None until its first frame.
     fading_since: Option<i64>,
     pub closing: bool,
-    /// Grown out of its pill: its covers that the tab has too, each on its way from there (by its id).
+    /// The pictures that the tab has too, when the card grows out of its pill. Each one moves from its place
+    /// on the tab to its place in the card.
     covers: Vec<Moving>,
 }
 
-/// A cover on its way with the frame, as the frame is.
+/// A picture that moves together with the frame. It is found by its id, and its places are like those of the
+/// frame.
 struct Moving {
     id: String,
     start: Rect,
     now: Rect,
     to: Rect,
-    /// Its corners: where it set out from, and now.
+    /// The radius of its corners at the start, now and at the end.
     round: (f32, f32, f32),
 }
 
-/// Over and under what's in a card, in pixels: the keyboard's ring goes that far outside the part it's around, and is
-/// cut off where the card's content ends.
+/// The space above and below the content of a card, in pixels. The ring that shows the keyboard focus goes
+/// this far outside its element, and would otherwise be cut off at the edge of the content.
 pub const RING: i32 = 4;
 
 fn hold(body: &gtk::ScrolledWindow, live: &Live) {
@@ -65,7 +70,7 @@ fn hold(body: &gtk::ScrolledWindow, live: &Live) {
 }
 
 impl Sheet {
-    /// Built, and in `parent`, but not shown yet.
+    /// Builds the card and puts it in `parent`, but doesn't show it yet.
     pub fn new(
         parent: &impl IsA<gtk::Widget>,
         at: TabAt,
@@ -110,12 +115,13 @@ impl Sheet {
         }
     }
 
-    /// It's drawn in that look.
+    /// Whether the card is drawn with this theme.
     pub fn looks(&self, theme: &Theme) -> bool {
         *self.kit.theme == *theme
     }
 
-    /// Something in it is on its way with the pointer, and would be lost if it was made anew.
+    /// Whether the user is dragging something in the card with the pointer. That would be lost if the card
+    /// was built again.
     pub fn is_held(&self) -> bool {
         self.live.is_held()
     }
@@ -124,13 +130,14 @@ impl Sheet {
         &self.kit.says
     }
 
-    /// In another's place, as that is now: the same frame, and the keyboard where it was.
+    /// Takes the place of another card as that one is now, with the same frame and the keyboard focus at the
+    /// same element.
     pub fn instead_of(&mut self, other: &Self, focus: Option<&gtk::Widget>) {
         (self.start, self.now, self.to) = (other.now, other.now, other.now);
         (self.seen, self.faded_from) = (other.seen, other.seen);
         self.body.set_child_visible(true);
         self.heading.set_child_visible(true);
-        // (the same view in another look: each part has its like)
+        // It is the same view with another look, so each element has one that matches it.
         if self.view.root == other.view.root {
             self.live.take_typed(&other.live);
         }
@@ -141,15 +148,15 @@ impl Sheet {
         }
     }
 
-    /// The pill's other view of the same: what's typed goes on in it. Gives the field with the keyboard, and where in
-    /// its text.
+    /// Continues from the pill's other view, when a peek becomes a full card. The text that has been typed is
+    /// taken over. Returns the id of the field with the keyboard focus and the cursor's position in its text.
     pub fn go_on_from(&self, other: &Self) -> Option<(String, i32)> {
         self.live.take_fields(&other.live);
         let field = other.typed_in()?;
         Some((other.id_at(field.upcast_ref())?, field.position()))
     }
 
-    /// The keyboard goes on in that field, where it was in the text.
+    /// Moves the keyboard focus to that field, with the cursor at the same position as before.
     pub fn go_on_in(&self, field: &str, at: i32) {
         if let Some(field) = self.live.find(field) {
             field.grab_focus();
@@ -157,20 +164,21 @@ impl Sheet {
         self.go_on_at(at);
     }
 
-    /// Its field with the keyboard.
+    /// Returns the text field in this card that has the keyboard focus.
     fn typed_in(&self) -> Option<gtk::Entry> {
         let focus = self.body.root().and_then(|root| root.focus())?;
         focus.ancestor(gtk::Entry::static_type()).and_downcast().filter(|_| self.has_keyboard())
     }
 
-    /// The keyboard is in the text at `at`, with none of it chosen: what's typed next is added.
+    /// Puts the cursor at `at` in the text, with nothing selected, so that what is typed next is added. -1 is
+    /// the end of the text.
     pub fn go_on_at(&self, at: i32) {
         if let Some(field) = self.typed_in() {
             field.set_position(at);
         }
     }
 
-    /// The keyboard is in the field that's ready for it, with this added to its text.
+    /// Adds this text at the cursor, in the text field that has the keyboard focus.
     pub fn type_in(&self, text: &str) {
         if let Some(field) = self.typed_in() {
             let mut at = field.position();
@@ -179,17 +187,17 @@ impl Sheet {
         }
     }
 
-    /// A field here is to have the keyboard as soon as it's open.
+    /// Whether the card has a field that wants the keyboard focus as soon as the card opens.
     pub fn is_ready(&self) -> bool {
         self.view.root.is_ready()
     }
 
-    /// What the field with the keyboard picks in.
+    /// Returns the choices that the text field with the keyboard focus controls.
     pub fn picks(&self, focus: &gtk::Widget) -> Option<Choices> {
         self.live.find(self.live.picks(focus)?)?.downcast_ref().cloned()
     }
 
-    /// What its pill shows there now. Its frame follows when it's laid out.
+    /// Shows a new version of the pill's view. The frame changes when the card is laid out next.
     pub fn set(&mut self, view: &View) {
         if *view == self.view {
             return;
@@ -211,7 +219,8 @@ impl Sheet {
             hold(&self.body, &self.live);
         }
         self.view = view.clone();
-        // what had the keyboard is in another place (a list that's sorted anew): it goes along
+        // The element that had the keyboard focus is now at another place, for example because a list was
+        // sorted again. The focus goes along with it.
         if let (Some(way), Some(names)) = (&had, &names)
             && !wants
             && self.live.names(way) != *names
@@ -222,8 +231,8 @@ impl Sheet {
             there.grab_focus();
             return;
         }
-        // what had the keyboard is gone: it goes to what's nearest there, else where it starts; not to wherever GTK
-        // would put it
+        // The element that had the keyboard focus is gone. The focus goes to the nearest one, or else to
+        // where it starts in the card. Without this, GTK would choose a place by itself.
         if let (Some(way), Some(names)) = (had, names)
             && !self.has_keyboard()
         {
@@ -241,8 +250,9 @@ impl Sheet {
         focus.is_some_and(|focus| focus.is_ancestor(&self.body))
     }
 
-    /// The part that's to have the keyboard first: the one the pill says, else the first that's used; with the
-    /// keyboard (`all`) the first of all, so a screen reader starts at the top.
+    /// Gives the keyboard focus to the element that the pill has chosen, or else to the first one that can be
+    /// used. If `all` is true, because the card was opened with the keyboard, it goes to the first element of
+    /// all, so that a screen reader starts at the top.
     pub fn focus(&self, all: bool) {
         let wanted = self.view.focus.as_ref().and_then(|id| self.live.find(id));
         if wanted.is_some_and(gtk::prelude::WidgetExt::grab_focus) {
@@ -254,22 +264,22 @@ impl Sheet {
         }
     }
 
-    /// The keyboard from a part to the next that way. False: there's none.
-    /// The id of the part the keyboard is on: the nearest around it that has one.
+    /// Returns the id of the element with the keyboard focus, or of the nearest one around it that has an id.
     pub fn id_at(&self, focus: &gtk::Widget) -> Option<String> {
         self.live.id_at(focus).map(Into::into)
     }
 
-    /// What Esc sends with the keyboard on `focus`, instead of closing.
+    /// Returns the action that Esc sends instead of closing the card, when the keyboard focus is on `focus`.
     pub fn back(&self, focus: &gtk::Widget) -> Option<String> {
         self.live.back(focus).map(Into::into)
     }
 
-    /// What ← and → send there, instead of moving the slider.
+    /// Returns the action that ← and → send there, instead of moving the slider.
     pub fn steps(&self, focus: &gtk::Widget) -> Option<String> {
         self.live.steps(focus).map(Into::into)
     }
 
+    /// Moves the keyboard focus with an arrow key. Returns false if there is nothing more in that direction.
     pub fn walk(&self, from: &gtk::Widget, way: Way) -> bool {
         let Some(from) = self.live.way_to(from) else { return false };
         if self.live.tell_arrow(&from, way) {
@@ -279,18 +289,19 @@ impl Sheet {
         to.is_some_and(|to| self.live.stand_on(&to))
     }
 
-    /// Where it starts from.
+    /// Sets where the frame starts, without any movement.
     pub fn from(&mut self, now: Rect) {
         (self.now, self.to, self.start) = (now, now, now);
     }
 
-    /// As another of the same pill is now.
+    /// Continues from where another card of the same pill or box is now.
     pub fn follow(&mut self, other: &Self) {
         self.from(other.now);
         self.covers = other.covers.iter().map(Moving::stop).collect();
     }
 
-    /// Where its covers are in the end, and on the tab: as they're to be when it's open and when it's closed.
+    /// Sets where the pictures are going: to their places in the card when it opens, and to their places on
+    /// the tab when it closes. `on_tab` are the pictures on the tab, and `at` returns the place of a picture.
     pub fn place_covers(&mut self, on_tab: &[Cover], at: impl Fn(&Cover) -> Option<Rect>) {
         for own in self.own_covers() {
             let id = own.widget_name();
@@ -304,7 +315,7 @@ impl Sheet {
             });
             let one = &mut self.covers[i];
             let (to, round) = if self.closing { (there, tab.radius()) } else { (here, own.radius()) };
-            // (one that's laid out anew while it stands still is there at once)
+            // If the card is laid out again while it isn't moving, the picture goes to its new place at once.
             if one.to != to {
                 (one.start, one.to) = (one.now, to);
                 one.round = (one.round.1, one.round.1, round);
@@ -319,7 +330,7 @@ impl Sheet {
         if self.grown { nodes::all_in(&self.live.widget) } else { Vec::new() }
     }
 
-    /// Its covers where they are on their way.
+    /// Draws the pictures where they are at this moment.
     pub fn draw_covers(&self, snapshot: &gtk::Snapshot) {
         for own in self.own_covers() {
             if let Some(one) = self.covers.iter().find(|one| one.id == own.widget_name()) {
@@ -343,7 +354,9 @@ impl Sheet {
         (self.faded_from, self.fading_since) = (self.seen, None);
     }
 
-    /// A step on its way. False once it's there.
+    /// Moves the frame, the pictures and the fading one step forward. `time` is the time of the screen's
+    /// frame in microseconds, and `takes` is how long the movement lasts in milliseconds. Returns false when
+    /// everything has arrived.
     pub fn step(&mut self, time: i64, takes: f32, times: Times) -> bool {
         let ms = |since: &mut Option<i64>| (time - *since.get_or_insert(time)) as f32 / 1000.0;
         if self.moving {
@@ -378,7 +391,7 @@ impl Moving {
         self.round.1 = self.round.0 + (self.round.2 - self.round.0) * t;
     }
 
-    /// Where it is now, to go on from there.
+    /// Returns the picture standing still where it is now, so that a new movement can start from there.
     fn stop(&self) -> Self {
         let round = (self.round.1, self.round.1, self.round.1);
         Self { id: self.id.clone(), start: self.now, now: self.now, to: self.now, round }

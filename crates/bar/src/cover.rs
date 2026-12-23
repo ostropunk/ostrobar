@@ -1,5 +1,6 @@
-//! A square picture, filled and rounded, with an icon when there's none. It's read beside the bar's own thread, and kept
-//! for the next that shows it: the tab and its cards show the same.
+//! A square picture with rounded corners, or an icon if there is no picture. The file is read on another
+//! thread than the bar's own, and then kept for the next widget that shows it, since a tab and its cards show
+//! the same picture.
 
 use crate::centred::Centred;
 use gtk::{gdk, gio, glib, graphene, gsk, prelude::*, subclass::prelude::*};
@@ -11,7 +12,7 @@ use std::{
     time::SystemTime,
 };
 
-/// How many are kept.
+/// How many pictures are kept.
 const KEPT: usize = 4;
 
 type Key = (String, Option<SystemTime>);
@@ -31,7 +32,7 @@ mod imp {
         pub side: Cell<i32>,
         pub radius: Cell<f32>,
         pub ground: Cell<Option<gdk::RGBA>>,
-        /// It's drawn by the bar, on its way somewhere.
+        /// Whether the bar draws the picture itself, while it moves from one place to another.
         pub away: Cell<bool>,
     }
 
@@ -80,7 +81,8 @@ glib::wrapper! {
 }
 
 impl Cover {
-    /// `id`: what it's known by when another is to take its place. `icon`: in the middle, without a picture.
+    /// `id` is the name that tells which picture on another card this one takes over from. `icon` is shown in
+    /// the middle when there is no picture.
     pub fn new(id: &str, path: &str, icon: Centred, side: i32, radius: f32, ground: gdk::RGBA) -> Self {
         let new: Self = glib::Object::new();
         new.set_widget_name(id);
@@ -104,7 +106,7 @@ impl Cover {
         }
     }
 
-    /// Another picture. The one before stays until it's read.
+    /// Changes the picture. The old one stays until the new one is read.
     pub fn set_path(&self, path: &str) {
         let imp = self.imp();
         if *imp.path.borrow() == path && imp.picture.borrow().is_some() {
@@ -140,7 +142,7 @@ impl Cover {
                     all.truncate(KEPT);
                 });
             }
-            // (it may have been given another meanwhile)
+            // The widget may have been given another picture in the meantime.
             if let Some(cover) = cover.upgrade().filter(|cover| *cover.imp().path.borrow() == key.0) {
                 cover.show(picture);
             }
@@ -152,13 +154,13 @@ impl Cover {
         self.queue_draw();
     }
 
-    /// Drawn there, whatever its own size is.
+    /// Draws the picture in this area, whatever the widget's own size is.
     pub fn draw(&self, snapshot: &gtk::Snapshot, at: Rect, radius: f32) {
         let imp = self.imp();
         let rect = graphene::Rect::new(at.x, at.y, at.w, at.h);
         snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(rect, radius));
         if let Some(picture) = imp.picture.borrow().as_ref() {
-            // (all of the square, what's over of the longer side cut off)
+            // The picture fills the whole square, and what is left over on its longer side is cut off.
             let (w, h) = (picture.width() as f32, picture.height() as f32);
             let by = (at.w / w).max(at.h / h);
             let (w, h) = (w * by, h * by);
@@ -169,7 +171,7 @@ impl Cover {
                 snapshot.append_color(&ground, &rect);
             }
             if let Some(icon) = imp.icon.borrow().as_ref().filter(|icon| icon.width() > 0) {
-                // (as it's laid out in its own size)
+                // The icon is laid out for the widget's own size, so it is scaled from that.
                 let by = at.w / imp.side.get().max(1) as f32;
                 let (x, y) = (icon.width() as f32 * by, icon.height() as f32 * by);
                 snapshot.save();

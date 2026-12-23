@@ -1,5 +1,6 @@
-//! Upright bars beside each other, moving many times a second. Beside a card that has grown out of another pill of their box
-//! they use the room there: a low card has them taller, a high one has a strip of them down its side, reaching out from it.
+//! Upright bars beside each other that move many times a second, such as a sound level. When a card has grown
+//! out of another pill in the same box, the bars use the room beside it: next to a low card they get taller,
+//! and next to a high card they become a strip of lying bars down its side, reaching out from the card.
 
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -7,21 +8,23 @@ use ostrobar_core::theme::Theme;
 use ostrobar_protocol::node::Grow;
 use std::cell::{Cell, RefCell};
 
-/// In pixels: a bar's width, what's between two, and what's left free above and below them.
+/// In pixels: the width of a bar, the gap between two bars, and the space left free above and below them.
 const WIDE: f64 = 3.0;
 const GAP: f64 = 2.0;
 const FREE: f64 = 4.0;
-/// In bars' widths of all of them: a room this high starts to have the strip, and this high has nothing else.
+/// When the strip replaces the upright bars, as multiples of the width of all the bars together. The strip
+/// starts to show when the room is higher than the first number, and at the second number only the strip is
+/// left.
 const STRIP: (f32, f32) = (2.0, 3.0);
 
-/// Beside a card, in pixels.
+/// The room beside a card, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Room {
-    /// From the bar's edge of the tab to the card's far one.
+    /// The distance from the bar's edge of the tab to the far edge of the card.
     pub reach: f32,
-    /// The card is to the right of them.
+    /// Whether the card is to the right of the bars.
     pub right: bool,
-    /// It's on a bar at the bottom: the card is above.
+    /// Whether the bar is at the bottom of the screen, so that the card is above it.
     pub up: bool,
 }
 
@@ -36,9 +39,9 @@ mod imp {
         pub wide: Cell<f32>,
         pub gap: Cell<f32>,
         pub free: Cell<f32>,
-        /// How far its tab goes on past it, at both ends.
+        /// How far the tab continues past this widget at each end.
         pub inset: Cell<f32>,
-        /// On a side bar: under each other, from the left.
+        /// Whether they are on a side bar. There the bars lie under each other and grow from the left.
         pub side: Cell<bool>,
         pub room: Cell<Option<Room>>,
     }
@@ -99,7 +102,7 @@ impl Bars {
         }
     }
 
-    /// All of them, beside each other.
+    /// Returns the length of all the bars beside each other, with the gaps between them.
     fn long(&self) -> f32 {
         let imp = self.imp();
         let count = imp.values.borrow().len() as f32;
@@ -121,7 +124,7 @@ impl Bars {
         let room = imp.room.get();
         let reach = room.map_or(h, |room| room.reach.max(h));
         let strip = room.map_or(0.0, |_| strip(reach, self.long()));
-        // (on the bar at the bottom the room is above)
+        // On a bar at the bottom of the screen, the room is above.
         let top = if room.is_some_and(|room| room.up) { h - reach } else { 0.0 } + free;
         if strip < 1.0 {
             let x = (w - self.long()) / 2.0;
@@ -136,11 +139,11 @@ impl Bars {
         if let Some(room) = room.filter(|_| strip > 0.0) {
             let count = ((reach - 2.0 * free) / step).floor().max(2.0) as usize;
             let way = if room.right { Way::Left } else { Way::Right };
-            // (as close to the card as they are to the bar's edge)
+            // The strip ends as close to the card as the bars are to the bar's edge.
             let over = imp.inset.get() - free;
             snapshot.push_opacity(f64::from(strip));
             for i in 0..count {
-                // (the first is the one by the pill)
+                // The first value goes to the bar nearest the pill.
                 let at = if room.up { count - 1 - i } else { i };
                 let all = graphene::Rect::new(-over, top + i as f32 * step, w + 2.0 * over, wide);
                 self.bar(snapshot, &all, between(&values, at, count), Grow::Up, way);
@@ -149,7 +152,8 @@ impl Bars {
         }
     }
 
-    /// One: as much of the colours' way as its value is, its tip in the colour that's there. `all` is one at 1.
+    /// Draws one bar. `all` is its area at the value 1, and the colours are spread over that whole area. The
+    /// bar covers as much of it as its value, so its tip has the colour that belongs to that height.
     fn bar(&self, snapshot: &gtk::Snapshot, all: &graphene::Rect, value: f32, grow: Grow, way: Way) {
         let (x, y, w, h) = (all.x(), all.y(), all.width(), all.height());
         let full = if way == Way::Up { h } else { w };
@@ -189,13 +193,14 @@ enum Way {
     Left,
 }
 
-/// How much of the strip there is in a room that high, beside as many bars as are that wide: 0 to 1.
+/// Returns how much of the strip shows, from 0 to 1, in a room `reach` high beside upright bars that are
+/// `long` wide together.
 fn strip(reach: f32, long: f32) -> f32 {
     let (from, to) = (STRIP.0 * long, STRIP.1 * long);
     ((reach - from) / (to - from).max(1.0)).clamp(0.0, 1.0)
 }
 
-/// The value at a place of `count`, between those there are.
+/// Returns the value for bar number `at` of `count`, worked out between the nearest values there are.
 fn between(values: &[f32], at: usize, count: usize) -> f32 {
     let Some(last) = values.len().checked_sub(1) else { return 0.0 };
     let along = at as f32 * last as f32 / count.saturating_sub(1).max(1) as f32;
@@ -203,7 +208,7 @@ fn between(values: &[f32], at: usize, count: usize) -> f32 {
     values[before.min(last)] * (1.0 - part) + values[(before + 1).min(last)] * part
 }
 
-/// The colours along all of a bar.
+/// Returns the colours with their positions along a whole bar, from 0 to 1.
 fn stops<T: Copy>(colors: &[T], grow: Grow) -> Vec<(f32, T)> {
     let spread = |colors: Vec<T>| {
         let last = colors.len().saturating_sub(1).max(1) as f32;
@@ -212,7 +217,7 @@ fn stops<T: Copy>(colors: &[T], grow: Grow) -> Vec<(f32, T)> {
     match grow {
         Grow::Up => spread(colors.to_vec()),
         Grow::Down => spread(colors.iter().rev().copied().collect()),
-        // (out to both tips from the middle)
+        // From the middle out to both tips.
         Grow::Center => spread(colors.iter().rev().chain(colors.iter().skip(1)).copied().collect()),
     }
 }

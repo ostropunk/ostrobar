@@ -1,4 +1,5 @@
-//! Pixels a pill draws itself (a map). They come in a file; the pointer and the keys over them go to the pill.
+//! Pixels that a pill draws itself, such as a map. The pixels come in a file, and the pill is told what the
+//! user does over them with the pointer and the keys.
 
 use gtk::{gdk, gio, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -8,15 +9,17 @@ use std::{
     rc::Rc,
 };
 
-/// The bytes of a pixel: blue, green, red, alpha, the colours multiplied by it.
+/// The number of bytes for each pixel: blue, green, red and alpha. The colours are already multiplied by the
+/// alpha.
 const PIXEL: usize = 4;
 
-/// What's to be shown: `size` in pixels, one row after the other in the file.
+/// A picture to show. The file has one row of pixels after the other, and `size` is the width and height in
+/// pixels.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Frame {
     pub path: String,
     pub size: (u32, u32),
-    /// Another each time there's something new in the file.
+    /// A number that changes each time the file has a new picture.
     pub number: u64,
 }
 
@@ -31,10 +34,11 @@ mod imp {
         pub high: Cell<i32>,
         pub radius: Cell<f32>,
         pub picture: RefCell<Option<gdk::Texture>>,
-        /// The numbers of the frame that was asked for last, and of the one that's shown.
+        /// The number of the frame that was asked for last.
         pub asked: Cell<u64>,
+        /// The number of the frame that is shown.
         pub shown: Cell<u64>,
-        /// As the pill was told: its size in pixels.
+        /// The size in physical pixels that the pill was last told.
         pub told: Cell<(i32, i32)>,
     }
 
@@ -59,7 +63,7 @@ mod imp {
             let scale = self.obj().scale();
             let now = ((f64::from(width) * scale).round() as i32, (f64::from(height) * scale).round() as i32);
             if width > 0 && height > 0 && self.told.replace(now) != now {
-                // (not while it's being laid out)
+                // This is done afterwards, because the widget is being laid out now.
                 let surface = self.obj().downgrade();
                 glib::idle_add_local_once(move || {
                     if let Some(surface) = surface.upgrade() {
@@ -74,7 +78,7 @@ mod imp {
             let Some(picture) = self.picture.borrow().clone() else { return };
             let scale = obj.scale() as f32;
             let (pw, ph) = (picture.width() as f32 / scale, picture.height() as f32 / scale);
-            // (one for another size, until the right one comes: in the middle)
+            // Until a picture of the right size comes, the old one is shown in the middle.
             let at = graphene::Rect::new((w - pw) / 2.0, (h - ph) / 2.0, pw, ph);
             let all = graphene::Rect::new(0.0, 0.0, w, h);
             snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(all, self.radius.get()));
@@ -90,13 +94,14 @@ glib::wrapper! {
 }
 
 impl Surface {
-    /// `tell` gets what's done with it, in its own pixels, or its size (true). `still`: only that.
+    /// `tell` is called with what the user does, and with true if the text is about the size instead. All
+    /// numbers are in physical pixels. If `still` is true, the pill is only told the size.
     pub fn new(high: i32, radius: f32, still: bool, tell: impl Fn(String, bool) + 'static) -> Self {
         let new: Self = glib::Object::new();
         let imp = new.imp();
         imp.high.set(high);
         imp.radius.set(radius);
-        // (it's new: nothing has been set yet)
+        // This can't fail, since the widget is new and nothing has been set yet.
         let _ = imp.tell.set(Box::new(tell));
         if !still {
             new.set_focusable(true);
@@ -106,12 +111,14 @@ impl Surface {
         new
     }
 
-    /// Physical pixels to one of the layout's.
+    /// Returns how many physical pixels there are for each pixel of the layout.
     fn scale(&self) -> f64 {
         self.native().and_then(|native| native.surface()).map_or(1.0, |surface| surface.scale())
     }
 
-    /// "size 800 600 1", "drag -4 10", "zoom 1 300 200" (steps, and where), "press 300 200" (the right button), "key left".
+    /// Tells the pill what the user did. The text is one of "drag -4 10", "zoom 1 300 200" with the wheel's
+    /// steps and the place, "press 300 200" for the right button, and "key left". `say` also sends the size,
+    /// as "size 800 600 1".
     pub fn tell(&self, what: String) {
         self.say(what, false);
     }
@@ -124,7 +131,7 @@ impl Surface {
 
     fn hear_pointer(&self) {
         let drag = gtk::GestureDrag::new();
-        // (how far it has come, as the pill knows it)
+        // How far the drag has come, as far as the pill knows.
         let before = Rc::new(Cell::new((0.0, 0.0)));
         drag.connect_drag_begin(glib::clone!(
             #[weak(rename_to = surface)]
@@ -133,7 +140,7 @@ impl Surface {
             before,
             move |drag, _, _| {
                 before.set((0.0, 0.0));
-                // (the card would take it for a click on it)
+                // Otherwise the card would take this for a click on itself.
                 drag.set_state(gtk::EventSequenceState::Claimed);
                 surface.grab_focus();
             }
@@ -188,7 +195,7 @@ impl Surface {
         self.tell(format!("{what} {} {}", x * scale, y * scale));
     }
 
-    /// What's in the file now. The picture before stays until it's read.
+    /// Shows the picture that is in the file now. The old one stays until the new one is read.
     pub fn show(&self, frame: Frame) {
         let number = frame.number;
         if frame.path.is_empty() || self.imp().asked.replace(number) == number {
@@ -200,7 +207,7 @@ impl Surface {
             let Ok(read) = gio::spawn_blocking(move || read(&path, (width, height))).await else { return };
             let Some(surface) = surface.upgrade() else { return };
             match read {
-                // (an older one that took longer)
+                // This is an older picture that took longer to read than a newer one.
                 Ok(_) if surface.imp().shown.get() > number => {}
                 Ok(pixels) => {
                     let format = gdk::MemoryFormat::B8g8r8a8Premultiplied;
@@ -217,7 +224,7 @@ impl Surface {
     }
 }
 
-/// The file's, if it's as big as it's said to be.
+/// Returns the pixels in the file, if the file has the size that the pill said.
 fn read(path: &str, (width, height): (u32, u32)) -> io::Result<Vec<u8>> {
     let about = fs::metadata(path)?;
     let size = width as usize * height as usize * PIXEL;

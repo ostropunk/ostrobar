@@ -1,4 +1,5 @@
-//! A few characters in the middle of a screen, as large as there's room for: a countdown.
+//! A few characters in the middle of the screen, as large as there is room for. They are used for a
+//! countdown.
 
 use crate::style::rgba;
 use gtk::{cairo, gdk, glib, gsk, pango, prelude::*};
@@ -10,25 +11,28 @@ use std::{
     rc::Rc,
 };
 
-/// So much of the screen's height a digit takes, and of its width two of them.
+/// The most that the characters may take of the screen: a digit of its height, and two digits of its width.
 const HIGH: f64 = 0.7;
 const WIDE: f64 = 0.9;
-/// A new one comes a little larger and fainter than it is after this, in µs.
+/// A new text starts a little larger and fainter than it ends. SETTLES is how long the change takes, in
+/// microseconds. LARGER and FAINTER are how much larger and fainter it is at the start.
 const SETTLES: f64 = 450_000.0;
 const LARGER: f64 = 0.12;
 const FAINTER: f64 = 0.6;
-/// How opaque it is.
+/// How opaque the text is, from 0 to 1.
 const SOLID: f64 = 0.92;
-/// The dark edge it's read by over anything: so many lines around it, each wider and paler.
+/// The dark edge that makes the text readable on any background. It is drawn as several lines on top of each
+/// other. Each one has a width, as a share of the font size, and an opacity.
 const EDGE: [(f64, f64); 4] = [(0.10, 0.10), (0.07, 0.15), (0.04, 0.2), (0.015, 0.4)];
-/// What the font is measured at.
+/// The font size used for measuring, in pixels.
 const MEASURE: f64 = 100.0;
 
 pub struct Large {
     window: gtk::Window,
     area: gtk::DrawingArea,
     text: Rc<RefCell<String>>,
-    /// When this one came, in µs; 0: it hasn't been drawn yet; none: it has settled.
+    /// When the current text came, in microseconds. If it is 0, the text hasn't been drawn yet. If it is
+    /// None, the text has reached its final size.
     came: Rc<Cell<Option<i64>>>,
     still: bool,
 }
@@ -69,7 +73,7 @@ impl Large {
             }
         });
         window.set_child(Some(&area));
-        // (clicks go through: the user gets ready meanwhile)
+        // Clicks go through the window, since the user may be getting something ready meanwhile.
         window.connect_map(|window| {
             if let Some(surface) = window.surface() {
                 surface.set_input_region(Some(&cairo::Region::create()));
@@ -105,7 +109,7 @@ impl Drop for Large {
     }
 }
 
-/// `how`: its scale, and how opaque it is.
+/// Draws the text. `scale` makes it larger than its final size, and `solid` is how opaque it is.
 fn draw(
     area: &gtk::DrawingArea,
     cairo: &cairo::Context,
@@ -124,12 +128,13 @@ fn draw(
         layout.set_text(text);
         layout.pixel_extents().0
     };
-    // (as two digits have room, so that each of them is as large)
+    // The size is the same for one digit as for two, so that the digits don't change size during a countdown.
     let (digit, two) = (sized(MEASURE, "0"), sized(MEASURE, "10"));
     let fits =
         (height * HIGH / f64::from(digit.height().max(1))).min(width * WIDE / f64::from(two.width().max(1)));
     let px = MEASURE * fits;
-    // (the digits' own middle in the screen's, not the line's)
+    // The middle of the digits themselves is placed in the middle of the screen, and not the middle of the
+    // line of text.
     let (digit, its) = (sized(px, "0"), sized(px, text));
     let middle = |from: i32, long: i32| f64::from(from) + f64::from(long) / 2.0;
     cairo.translate(width / 2.0, height / 2.0);

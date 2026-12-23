@@ -1,4 +1,4 @@
-//! A bar's window: along one edge of a screen.
+//! The window of a bar, along one edge of a screen.
 
 use crate::{
     listening,
@@ -52,13 +52,14 @@ impl BarWindow {
         Self { window, rail, monitor: monitor.clone(), edge }
     }
 
-    /// What's open gives the keyboard and the pointer to a window that asks for something now, or has them again.
+    /// If `go` is true, what is open gives up the keyboard and the pointer to a window that needs an answer
+    /// now. If it is false, it takes them back.
     pub fn let_go(&self, go: bool) {
         self.rail.set_away(go);
         take_or_leave(&self.window, &self.rail);
     }
 
-    /// Over fullscreen windows too.
+    /// Sets whether the bar is above fullscreen windows too.
     pub fn set_over(&self, over: bool) {
         let layer = if over { Layer::Overlay } else { Layer::Top };
         if self.window.layer() != layer {
@@ -66,9 +67,9 @@ impl BarWindow {
         }
     }
 
-    /// How much of the screen it keeps for itself. The window is as deep as the screen, all the time: growing
-    /// with each card, the compositor would stretch or move the whole bar until it's drawn anew. (What's not
-    /// the bar's clicks through: `Rail::set_input`.)
+    /// Sets how much of the screen the bar keeps for itself. The window is always as deep as the whole
+    /// screen. If it grew with each card, the compositor would stretch or move the whole bar until it was
+    /// drawn again. Clicks outside the bar go through the window, as set in `Rail::set_input`.
     pub fn set_thickness(&self, thickness: i32) {
         self.window.set_exclusive_zone(if takes_room() { thickness } else { 0 });
         let screen = self.monitor.geometry();
@@ -79,7 +80,8 @@ impl BarWindow {
         }
     }
 
-    /// The theme's, or on a side bar what its characters need.
+    /// Returns how thick the bar is, in pixels: the theme's height, or on a side bar what its characters
+    /// need. `wide` gives a side bar room for four characters across instead of two.
     pub fn thickness(&self, theme: &Theme, wide: bool) -> i32 {
         let least = theme.sizes.bar_height;
         if !self.edge.is_side() {
@@ -103,8 +105,9 @@ impl BarWindow {
     }
 }
 
-/// Shown on a desktop that has a bar already (`OSTROBAR_GUEST`): it takes no room of its own, and not the keyboard.
-/// `keys`: the keyboard; `alone`, with the other bar closed meanwhile: the keyboard and its room.
+/// Whether the bar is a guest on a desktop that already has a bar. The environment variable `OSTROBAR_GUEST`
+/// says so. A guest keeps no part of the screen for itself and doesn't take the keyboard. With the value
+/// `keys` it takes the keyboard, and with `alone`, for when the other bar is closed meanwhile, it does both.
 pub fn guest() -> bool {
     !no_guest_or(&[])
 }
@@ -126,15 +129,17 @@ fn take_or_leave(window: &gtk::ApplicationWindow, rail: &Rail) {
     window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
 }
 
-/// What the compositor did is told by another way than that the keyboard is gone: it's here by then.
+/// How long to wait before checking why the keyboard was lost. The news about what the compositor did comes
+/// another way than the loss itself, and has arrived after this time.
 const TOLD: Duration = Duration::from_millis(50);
-/// How long after it happened the bar may notice, busy drawing.
+/// How late the bar may notice that the keyboard was lost, if it is busy drawing.
 const LATE: Duration = Duration::from_secs(1);
 
-/// The user went elsewhere, and the card closes; or a window opened where they aren't, and the compositor gave the
-/// keyboard back to the one before: then it's taken again. `had`: since when the card had it.
+/// Finds out why an open card lost the keyboard. If the user went elsewhere, the card closes. But if a window
+/// opened where the user isn't, and the compositor then gave the keyboard back to the window that had it
+/// before, the card takes it again. `had` is when the card got the keyboard.
 fn lost_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail, had: Instant) {
-    // (counted from now: the check itself may come late)
+    // This is counted from now, because the check below may come late.
     let since = Instant::now().checked_sub(LATE).map_or(had, |late| late.max(had));
     glib::timeout_add_local_once(
         TOLD,
@@ -153,9 +158,9 @@ fn lost_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail, had: Instant)
     );
 }
 
-/// A pinned card has the keyboard, and holds it until the pointer comes onto the bar: let go of before
-/// that, Hyprland gives it to the window under the pointer. After that a click elsewhere takes it, and
-/// losing it closes the card.
+/// Makes a pinned card take the keyboard. It holds the keyboard firmly until the pointer comes onto the bar.
+/// If it let go before that, Hyprland would give the keyboard to the window under the pointer. After that, a
+/// click elsewhere takes the keyboard, and the card closes when it loses it.
 fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
     rail.connect_pinned(glib::clone!(
         #[weak]
@@ -163,7 +168,8 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         #[weak]
         rail,
         move |_| {
-            // (opened by the user while another window asks: they want the bar)
+            // The user opened a card while another window was waiting for an answer, so the user wants the
+            // bar.
             rail.set_away(false);
             take_or_leave(&window, &rail);
         }
@@ -186,7 +192,7 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
         #[weak]
         rail,
         move |window| {
-            // a drop-down's list is a window of its own, and has the keyboard meanwhile
+            // The list of a drop-down is a window of its own, and it has the keyboard while it is open.
             let list = GtkWindowExt::focus(window).and_then(|w| w.native());
             if list.is_some_and(|n| n.is::<gtk::Popover>()) {
                 return;
@@ -198,7 +204,8 @@ fn take_the_keyboard(window: &gtk::ApplicationWindow, rail: &Rail) {
             }
         }
     ));
-    // the bar's keys before anything in the card gets them, and the pill's own when nothing there wants them
+    // The first handler gives the bar's shortcuts their keys before anything in the card gets them. The
+    // second one gives the pill's own shortcuts the keys that nothing in the card wanted.
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     keys.connect_key_pressed(glib::clone!(
@@ -238,7 +245,7 @@ fn pressed(key: gdk::Key, held: gdk::ModifierType) -> Key {
     Key::pressed(&key.name().unwrap_or_default(), key.to_unicode(), held_keys(held))
 }
 
-/// As the user's file has it.
+/// Returns the key as it is written in the user's config.
 fn spelling(key: gdk::Key, held: gdk::ModifierType) -> Option<String> {
     Key::spelling(&key.name()?, key.to_unicode(), held_keys(held))
 }

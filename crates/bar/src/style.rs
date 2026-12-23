@@ -1,11 +1,11 @@
-//! The theme as GTK's CSS, for what GTK draws itself.
+//! The theme as CSS, for what GTK draws itself.
 
 use crate::nodes::{ICON, PLAIN};
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
 use ostrobar_protocol::look::{COLORS, TextSize};
 
-/// How high a button, a field or a row on a card is, before the scale.
+/// The height of a button, a field or a row in a card, in pixels at 100 % scale.
 pub const ROW: f64 = 24.0;
 
 pub fn rgba(color: Rgb, alpha: f64) -> gdk::RGBA {
@@ -13,12 +13,13 @@ pub fn rgba(color: Rgb, alpha: f64) -> gdk::RGBA {
     gdk::RGBA::new(part(color.0), part(color.1), part(color.2), alpha as f32)
 }
 
-/// The font's name comes from the user's config: only what a name can hold.
+/// Returns the font's name with only the characters that such a name can have. It comes from the user's
+/// config, so it could otherwise add CSS of its own.
 fn font(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric() || " -_.".contains(*c)).collect()
 }
 
-/// How long a tab takes to another colour (ms).
+/// Returns how long a tab takes to change colour, in milliseconds.
 fn fade(theme: &Theme) -> u32 {
     if theme.reduce_motion { 0 } else { 150 }
 }
@@ -58,7 +59,8 @@ fn tabs(theme: &Theme) -> String {
     css
 }
 
-/// A tab whose card is open and those in its box, and the parts of a tab.
+/// The tab whose card is open, the other tabs in its box, and the parts of a tab that can be clicked by
+/// themselves.
 fn near_tabs(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -73,7 +75,8 @@ fn near_tabs(theme: &Theme) -> String {
     )
 }
 
-/// A tab's plain icons, and how they light up: under the pointer (a side bar's folded out is), and while its card is open.
+/// The ordinary icons on a tab, and how they light up under the pointer and while the tab's card is open.
+/// What is folded out from a side bar is lit all the time.
 fn tab_icons(theme: &Theme) -> String {
     let ms = fade(theme);
     let lit = theme.role("buttonHover").hex();
@@ -88,7 +91,7 @@ fn tab_icons(theme: &Theme) -> String {
     PLAIN.into_iter().map(icon).collect()
 }
 
-/// What's pressed on a card.
+/// Everything in a card that can be pressed.
 fn buttons(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -119,7 +122,7 @@ fn buttons(theme: &Theme) -> String {
     )
 }
 
-/// What's written in, one line or many.
+/// Fields to write in, with one line or several.
 fn fields(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -150,7 +153,7 @@ fn fields(theme: &Theme) -> String {
     )
 }
 
-/// A long list, or tiles.
+/// Choices, as a list or as tiles.
 fn choices(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -195,7 +198,7 @@ fn sliders(theme: &Theme) -> String {
     )
 }
 
-/// What holds others, and the lists that drop down.
+/// Containers, scrollbars, tooltips and the lists of drop-downs.
 fn containers(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -226,7 +229,7 @@ fn containers(theme: &Theme) -> String {
     )
 }
 
-/// The keyboard's ring, and what's shown outside the bar.
+/// The ring that shows the keyboard focus, and what is shown outside the bar itself.
 fn around(theme: &Theme) -> String {
     let hex = |name| theme.role(name).hex();
     format!(
@@ -252,7 +255,7 @@ fn around(theme: &Theme) -> String {
     )
 }
 
-/// A slider in a colour of its own.
+/// Sliders that have a colour of their own.
 fn colored_sliders(theme: &Theme) -> String {
     let one = |name: &&str| {
         format!("\n.ostrobar scale.{name} highlight {{ background: {}; }}", theme.role(name).hex())

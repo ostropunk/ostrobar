@@ -1,4 +1,5 @@
-//! Small views that come by themselves, under a pill's tab or in a corner of the screen: a window for each group.
+//! Popups: small views that appear by themselves, under a pill's tab or in a corner of the screen. Each group
+//! of popups has its own window.
 
 use crate::elements::{Kit, Live, Says, Used};
 use gtk::{AccessibleAnnouncementPriority as Priority, gdk, glib, prelude::*};
@@ -15,24 +16,27 @@ use std::{
     time::Duration,
 };
 
-/// Where they are: under a tab (as on a bar along the top), or from a corner.
+/// Where the popups are: under a tab, with the place given as if the bar was at the top, or at a corner of
+/// the screen.
 #[derive(Debug, Clone, PartialEq)]
 pub enum At {
     Under(Edge, Rect),
     Corner(Spot),
 }
 
-/// How long one is there.
+/// How long a popup stays.
 struct Time {
     seconds: Cell<Option<f64>>,
-    /// The pointer is on it.
+    /// Whether the pointer is on the popup. The popup doesn't go away meanwhile.
     held: Cell<bool>,
+    /// The timer that is running.
     goes: RefCell<Option<glib::SourceId>>,
+    /// Called when the time is up.
     gone: Box<dyn Fn()>,
 }
 
 impl Time {
-    /// From the start.
+    /// Starts the time from the beginning.
     fn begin(self: &Rc<Self>) {
         self.stop();
         let seconds = self.seconds.get().filter(|s| s.is_finite() && *s >= 0.0 && !self.held.get());
@@ -40,7 +44,7 @@ impl Time {
         let this = Rc::downgrade(self);
         let goes = glib::timeout_add_local_once(time, move || {
             if let Some(this) = this.upgrade() {
-                // (it has run)
+                // This timer has run out, so it must not be removed later.
                 this.goes.take();
                 (this.gone)();
             }
@@ -74,12 +78,15 @@ pub struct Popups {
     kit: Rc<Kit>,
     all: Vec<One>,
     more: Option<(Node, Live)>,
-    /// One of them has the keyboard: what's sent when the user goes elsewhere, or presses Esc.
+    /// The action that is sent when the user presses Esc or goes elsewhere. It is only set while one of the
+    /// popups has the keyboard focus.
     back: Rc<RefCell<Option<String>>>,
     gone: Rc<dyn Fn(&str)>,
+    /// Whether the popups are above fullscreen windows.
     over: bool,
     monitor: gdk::Monitor,
-    /// Under them, over all else while one has the keyboard: a click there is one elsewhere.
+    /// A window behind the popups that covers everything else on the screen while a popup has the keyboard
+    /// focus. A click on it means that the user went elsewhere.
     around: RefCell<Option<gtk::Window>>,
     leave: Rc<dyn Fn() -> bool>,
 }
@@ -103,7 +110,7 @@ impl Popups {
         window.set_child(Some(&column));
         let groups = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let [names, values] = groups;
-        // (no pill draws its own in a popup)
+        // A pill can't draw its own pixels in a popup.
         let laid = Box::new(|_: &str, _| {});
         let kit = Rc::new(Kit { theme, says, names, values, used, laid, tips: Default::default() });
         let back: Rc<RefCell<Option<String>>> = Rc::default();
@@ -149,7 +156,8 @@ impl Popups {
         popups
     }
 
-    /// What there is now. Those in `told` have been said by a screen reader (the id, and what was said).
+    /// Shows these popups, and removes the others. `told` lists what a screen reader has already said: the id
+    /// of each popup, and the text.
     pub fn set(&mut self, popups: &[Popup], more: Option<&Node>, told: &mut Vec<(String, String)>) {
         let mut before = std::mem::take(&mut self.all);
         for popup in popups {
@@ -185,7 +193,8 @@ impl Popups {
         self.keyboard();
     }
 
-    /// By the window (a part that no screen reader has asked about isn't heard), when it's there.
+    /// Makes a screen reader say the text, as soon as the window is on the screen. The window says it,
+    /// because nothing is heard from an element that the screen reader hasn't asked about.
     fn say(&self, text: &str, how: Priority) {
         if self.window.is_mapped() {
             return self.window.announce(text, how);
@@ -251,7 +260,8 @@ impl Popups {
         one
     }
 
-    /// The one with a field to write in gets it, once; none: nobody's keyboard is taken.
+    /// Gives the keyboard focus to the popup that has a field to write in, but only once. If there is no such
+    /// popup, the user's keyboard focus isn't touched.
     fn keyboard(&self) {
         let wants =
             self.all.iter().find_map(|one| Some((one, one.live.find(one.popup.view.focus.as_ref()?)?)));
@@ -270,7 +280,8 @@ impl Popups {
         }
     }
 
-    /// The keyboard, or not. With it they're over what's around them, which takes the click elsewhere.
+    /// Takes or gives up the keyboard. While the popups have it, they are above the window that covers the
+    /// rest of the screen and catches clicks elsewhere.
     fn take(&self, takes: bool) {
         self.window.set_layer(if takes || self.over { Layer::Overlay } else { Layer::Top });
         self.window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
@@ -299,7 +310,7 @@ impl Popups {
         }
     }
 
-    /// As wide as the first one's view says, and as high as it has to be then.
+    /// Returns the width that the first popup's view asks for, and the height that is needed at that width.
     pub fn size(&self) -> (i32, i32) {
         let wide = self.all.first().map_or(1, |one| self.kit.theme.card(one.popup.view.width));
         (wide, self.column.measure(gtk::Orientation::Vertical, wide).1.max(1))
@@ -315,7 +326,7 @@ impl Popups {
                 } else {
                     (if *edge == Edge::Top { LayerEdge::Top } else { LayerEdge::Bottom }, LayerEdge::Left)
                 };
-                // (measured from the screen's own edge)
+                // The place is measured from the edge of the screen itself, not from the edge of the bar.
                 ([(across, rect.y as i32), (along, rect.x as i32)], -1)
             }
             At::Corner(spot) => {
@@ -340,7 +351,7 @@ impl Popups {
         self.order(sides[0].0 == LayerEdge::Bottom);
     }
 
-    /// The first nearest the edge they're at, and "more" after the last.
+    /// Puts the first popup nearest the edge of the screen that they are at, and `more` after the last one.
     fn order(&self, upwards: bool) {
         let mut all: Vec<gtk::Widget> = self.all.iter().map(|one| one.frame.clone().upcast()).collect();
         all.extend(self.more.as_ref().map(|(_, live)| live.widget.clone()));
@@ -368,7 +379,7 @@ impl One {
 
 impl Drop for Popups {
     fn drop(&mut self) {
-        // (nobody went elsewhere)
+        // The user didn't go elsewhere, so the action must not be sent.
         self.back.take();
         if let Some(around) = self.around.take() {
             around.destroy();

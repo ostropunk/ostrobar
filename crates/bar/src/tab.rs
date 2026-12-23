@@ -1,4 +1,4 @@
-//! A pill's tab on the bar: a button with what the pill shows in it.
+//! A pill's tab on the bar: a button with the pill's view in it.
 
 use crate::{
     bars::{Bars, Room},
@@ -19,37 +19,40 @@ use ostrobar_protocol::{
 use serde_json::Value as Json;
 use std::{cell::RefCell, rc::Rc};
 
-/// What's done with a pill.
+/// What the user or the bar does with a pill, which the pill is told.
 #[derive(Debug, Clone)]
 pub enum Use {
-    /// A click that has no card to open.
+    /// A click on a tab that has no card to open.
     Click(PointerButton),
-    /// The pointer came to it.
+    /// The pointer has come to the tab, so a card may open soon.
     Prepare,
-    /// And how many rows of text there's room for.
+    /// A card has opened, with the number of text rows that a panel has room for.
     Opened(Part, u16),
     Closed {
+        /// Whether a click on the tab closed the card.
         by_tab: bool,
     },
     Action(String, Option<Value>),
-    /// Its own drawing has got its room: that one's action, and how much.
+    /// A drawing that the pill makes itself has got its space. The texts are the drawing's action and the
+    /// size.
     Laid(String, String),
-    /// A key in its card that nothing else there took, and the id of what has the keyboard.
+    /// A key that nothing else in the card used, and the id of the element with the keyboard focus.
     Key(Key, Option<String>),
 }
 
-/// What opens from a pill.
+/// The cards that open from a pill.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Cards {
-    /// On hovering, and on a click.
+    /// The card that opens when the pointer rests on the tab.
     pub peek: Option<View>,
+    /// The card that opens on a click.
     pub full: Option<View>,
-    /// The user's choice of card or panel, over the pill's.
+    /// The user's choice between a card and a panel, which replaces the pill's own.
     pub opens_as: Option<Style>,
 }
 
 impl Cards {
-    /// What's shown in a part. A pill with only a peek shows that pinned too.
+    /// Returns the view for this part. If a pill only has a peek, that is shown when the card is pinned too.
     pub fn view(&self, part: Part) -> Option<&View> {
         match part {
             Part::Full => self.full.as_ref().or(self.peek.as_ref()),
@@ -63,25 +66,27 @@ pub struct Tab {
     pub button: gtk::Button,
     pub pill: String,
     pub instance: String,
-    /// Which of its tabs, for an entry that has several.
+    /// The name of this tab, if the pill's entry has several tabs.
     pub id: Option<String>,
-    /// The pill that's centred in its box, when one is.
+    /// Whether the middle of this tab is at the middle of the screen, when its box is the one that is centred
+    /// there.
     pub anchor: bool,
     pub cards: Rc<RefCell<Cards>>,
-    /// It gives way first, and steps aside while another box in its row is pinned.
+    /// Whether this tab is hidden before others when there is too little room.
     pub optional: bool,
+    /// Whether this tab is hidden while a card from another box in its row is pinned.
     pub yields: bool,
-    /// How its cards say times and percentages.
+    /// How the user wants times and percentages to be written in the cards.
     pub says: Says,
-    /// The pill's own keys, as it has them (its "keys").
+    /// The pill's own shortcuts, from "keys" in what the pill says about itself.
     pub keys: Option<Json>,
-    /// Its content in full and short, when it has both.
+    /// Holds the full and the short form of the content, if the tab has both.
     forms: Rc<RefCell<Option<Pane>>>,
-    /// What a screen reader calls it.
+    /// The name that a screen reader says.
     named: Rc<RefCell<String>>,
     look: Look,
     used: Rc<dyn Fn(Use)>,
-    /// What it shows now: the same again changes nothing.
+    /// What the tab shows now, so that nothing is done when the same thing is shown again.
     shown: Rc<RefCell<Option<Shown>>>,
 }
 
@@ -107,14 +112,14 @@ impl Tab {
                     gdk::BUTTON_SECONDARY => PointerButton::Right,
                     _ => return,
                 };
-                // (let go outside it: changed one's mind)
+                // If the button is let go outside the tab, the user has changed their mind.
                 if gesture.widget().is_some_and(|w| w.contains(x, y)) {
                     used(Use::Click(which));
                 }
             }
         });
         button.add_controller(others);
-        // the wheel over it, when its root says what for
+        // The mouse wheel over the tab, if the root of the view has an action for it.
         let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
         let wheel = gtk::EventControllerScroll::new(
             gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
@@ -132,7 +137,8 @@ impl Tab {
             }
         });
         button.add_controller(wheel);
-        // (a name that changes before it's on the screen, GTK tells a screen reader is empty: it's given after that)
+        // If the name changes before the button is on the screen, GTK tells a screen reader that it is empty.
+        // So the name is set again after that.
         let named: Rc<RefCell<String>> = Rc::default();
         button.connect_map({
             let named = named.clone();
@@ -163,7 +169,8 @@ impl Tab {
         }
     }
 
-    /// A click's own action, when its root is a `press`: then a click doesn't open its card.
+    /// Returns the action of a click, if the root of the view is a `Press`. A click then doesn't open the
+    /// card.
     pub fn press(&self) -> Option<String> {
         match self.shown.borrow().as_ref()? {
             Shown::View(Some(view), None) => match &view.root.kind {
@@ -174,19 +181,21 @@ impl Tab {
         }
     }
 
-    /// Whether it's that pill's tab at that place; a place without a tab: any of that entry's.
+    /// Whether this is the pill's tab at that place. If the place doesn't name a tab, any tab of the entry
+    /// matches.
     pub fn at(&self, pill: &str, place: &Place) -> bool {
         self.pill == pill && self.instance == place.instance && (place.tab.is_none() || place.tab == self.id)
     }
 
-    /// Tells the pill what's done with it. (Later: it may change the very bar that tells it.)
+    /// Tells the pill what has been done with it. This happens a moment later, because the pill's answer may
+    /// change the very bar that this comes from.
     pub fn tell(&self, what: Use) {
         let used = self.used.clone();
         gtk::glib::idle_add_local_once(move || used(what));
     }
 
-    /// What the pill shows, or that it shows nothing now. `wrong`: in words, for one that shows this still
-    /// but doesn't answer.
+    /// Shows the pill's view, or hides the tab if the view is None. `wrong` says in words what is wrong, for
+    /// a pill that doesn't answer but still shows its old view.
     pub fn show(&self, view: Option<&View>, wrong: Option<&str>) {
         let moved = view.filter(|_| wrong.is_none()).is_some_and(|view| self.only_moves(view));
         if self.is(Shown::View(view.cloned().map(Box::new), wrong.map(Into::into))) || moved {
@@ -199,13 +208,13 @@ impl Tab {
         let content = nodes::whole(&view.root, &self.look, false);
         let short = view.root.has_extra().then(|| nodes::whole(&view.root, &self.look, true));
         let way = way(self.look.side.is_some());
-        // a side bar left it nothing: its name's first letter stands in
+        // If nothing of the content fits on a side bar, the first letter of the pill's name is shown instead.
         let bare = self.look.side.is_some() && content.measure(way, -1).1 == 0;
         let content = if bare { self.look.glyph(&side::letter(&view.name), None) } else { content };
         let said = spoken::tab(view);
         match wrong {
             None => {
-                // (short, there has to be something left)
+                // The short form is only used if something is left in it.
                 let short = short.filter(|s| !bare && s.measure(way, -1).1 > 0);
                 self.put(&content, &said, true);
                 if let Some(short) = short {
@@ -222,7 +231,8 @@ impl Tab {
         }
     }
 
-    /// Nothing but its bars' values is another, many times a second: they're moved, and all else is left alone.
+    /// If only the values of its bars have changed, moves those bars, leaves everything else alone and
+    /// returns true. This can happen many times a second.
     fn only_moves(&self, view: &View) -> bool {
         let mut now = Vec::new();
         let new = still(view, &mut now);
@@ -238,14 +248,14 @@ impl Tab {
         same
     }
 
-    /// A ⚠ for one that isn't running, and what that is in words.
+    /// Shows a ⚠ for a pill that isn't running. `wrong` says why, for screen readers.
     pub fn trouble(&self, wrong: &str) {
         if !self.is(Shown::Trouble(wrong.into())) {
             self.put(&self.warning(), wrong, true);
         }
     }
 
-    /// The ⚠ box's: how many things are wrong.
+    /// Shows the ⚠ of the box for problems, with the number of problems if there are several.
     pub fn problems(&self, count: usize, said: &str) {
         if self.is(Shown::Problems(count, said.into())) {
             return;
@@ -259,7 +269,7 @@ impl Tab {
         self.put(both.upcast_ref(), said, true);
     }
 
-    /// Whether it shows this already; from now on it does.
+    /// Returns whether the tab already shows this, and remembers it as what is shown now.
     fn is(&self, shown: Shown) -> bool {
         self.shown.borrow().as_ref() == Some(&shown) || {
             self.shown.replace(Some(shown));
@@ -272,7 +282,8 @@ impl Tab {
         self.look.glyph(icon, Some(&Color::theme("warning")))
     }
 
-    /// How long it is along the bar, in full and short; 0 when it shows nothing.
+    /// Returns the length along the bar of the full and the short form, in pixels. They are 0 if the tab
+    /// shows nothing.
     pub fn lengths(&self) -> (i32, i32) {
         if !self.button.is_visible() {
             return (0, 0);
@@ -286,7 +297,7 @@ impl Tab {
         }
     }
 
-    /// Its colour, when it has one of its own.
+    /// Returns the tab's own background colour, if it has one.
     pub fn tint(&self) -> Option<gdk::RGBA> {
         self.tints().first().and_then(Tint::color)
     }
@@ -295,7 +306,7 @@ impl Tab {
         self.forms().into_iter().filter_map(|one| one.downcast().ok()).collect()
     }
 
-    /// All of it, in full and short.
+    /// Returns the whole content, as the full and the short form if there are two.
     fn forms(&self) -> Vec<gtk::Widget> {
         match self.forms.borrow().as_ref() {
             Some(both) => both.all(),
@@ -303,14 +314,15 @@ impl Tab {
         }
     }
 
-    /// The bars on it, with the room they have beside a card; none: as on the bar.
+    /// Tells the bars on the tab how much room they have beside a card. None makes them as high as the tab
+    /// again.
     pub fn set_room(&self, room: Option<Room>) {
         for form in self.forms() {
             nodes::all_in::<Bars>(&form).iter().for_each(|bars| bars.set_room(room));
         }
     }
 
-    /// Whether it's round at its start and at its end: a tab in the middle of its box isn't.
+    /// Sets whether the tab is rounded at its start and at its end. A tab in the middle of its box isn't.
     pub fn set_ends(&self, ends: (bool, bool)) {
         let (inset, radius) = (self.look.theme.tab_inset(), self.look.theme.sizes.radius as f32);
         self.tints().iter().for_each(|tint| tint.fit(inset, radius, ends));
@@ -322,7 +334,7 @@ impl Tab {
         }
     }
 
-    /// Its content as on a top bar, for a side bar's fold-out.
+    /// Makes the content as it would look on a bar at the top, for folding it out from a side bar.
     pub fn unfolded(&self) -> Option<gtk::Widget> {
         let look = Look { theme: self.look.theme.clone(), side: None, folded: true, ink: None };
         match self.shown.borrow().as_ref()? {
@@ -331,7 +343,7 @@ impl Tab {
         }
     }
 
-    /// ⋯, for the second row.
+    /// Shows ⋯, the button for the second row.
     pub fn more(&self, said: &str) {
         let icon = self.look.theme.icon("more").unwrap_or("…");
         self.put(&self.look.glyph(icon, None), said, true);
@@ -350,7 +362,8 @@ impl Tab {
         self.forms.replace(Some(both));
     }
 
-    /// In the middle; a colour of its own covers all of a side bar's tab.
+    /// Returns how the content is placed across the tab: in the middle, except on a side bar, where a
+    /// background or bars fill the whole width.
     fn across(&self, content: &gtk::Widget) -> gtk::Align {
         if self.look.side.is_some() && (content.is::<Tint>() || content.is::<Bars>()) {
             gtk::Align::Fill
@@ -378,7 +391,7 @@ impl Tab {
     }
 }
 
-/// The action for the wheel over what's shown, when it has one.
+/// Returns the action for the mouse wheel over the tab, if the view has one.
 fn wheel_of(shown: &Option<Shown>) -> Option<String> {
     match shown.as_ref()? {
         Shown::View(Some(view), None) => view.root.wheel.clone(),
@@ -386,12 +399,12 @@ fn wheel_of(shown: &Option<Shown>) -> Option<String> {
     }
 }
 
-/// The way a bar's things go.
+/// Returns the direction in which things follow each other on a bar.
 fn way(side: bool) -> gtk::Orientation {
     if side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }
 }
 
-/// The view with its bars at 0, and what they were at.
+/// Returns the view with all its bars at 0, and puts their real values in `at`.
 fn still(view: &View, at: &mut Vec<Vec<f32>>) -> View {
     fn rest(node: &mut Node, at: &mut Vec<Vec<f32>>) {
         if let Kind::Bars { values, .. } = &mut node.kind {

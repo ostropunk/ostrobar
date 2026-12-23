@@ -1,4 +1,4 @@
-//! Each element's widget, made.
+//! Makes the widget for each type of element.
 
 use super::{
     Actions, Kit, Live, SEARCHED, WHOLE, announce, aside, breathing, chosen, compose, held, line_up, link_at,
@@ -27,12 +27,12 @@ use ostrobar_protocol::{
 };
 use std::{cell::RefCell, rc::Rc};
 
-/// An element that's made.
+/// The widget that was made for an element, and its parts.
 pub struct Made {
     pub widget: gtk::Widget,
-    /// The part that's used, where that isn't all of it.
+    /// The part of the widget that is used. None if that is the whole widget.
     pub target: Option<gtk::Widget>,
-    /// What's shown beside a slider, and in front in a field.
+    /// The value beside a slider, or the icon in front in a text field.
     pub beside: Option<Centred>,
     pub children: Vec<Live>,
     pub columns: Vec<gtk::SizeGroup>,
@@ -48,7 +48,7 @@ impl Made {
     }
 }
 
-/// What an element is made of.
+/// Makes widgets for elements, with what they all share and the actions of this element.
 pub struct Maker<'a> {
     pub kit: &'a Rc<Kit>,
     pub actions: &'a Rc<Actions>,
@@ -145,13 +145,15 @@ impl Maker<'_> {
         }
     }
 
-    /// Tells the pill that it was used, unless it's the bar that changes it.
+    /// Returns a function that tells the pill that the element was used. It does nothing while the bar itself
+    /// changes the element.
     fn teller(&self) -> impl Fn(Option<Value>) + Clone + use<> {
         let (kit, actions) = (self.kit.clone(), self.actions.clone());
         move |value| actions.tell(&kit, value)
     }
 
-    /// Tells the pill what's typed, or come to in a list, if it asked for that.
+    /// Returns a function that tells the pill what has been typed in a field, or which item the user has
+    /// moved to in a list, if the pill asked for that.
     fn edits(&self) -> impl Fn(String) + use<> {
         let (kit, actions) = (self.kit.clone(), self.actions.clone());
         move |text| {
@@ -173,7 +175,7 @@ impl Maker<'_> {
         Made::new(held(&label.upcast(), &text, AccessibleRole::Label))
     }
 
-    /// A button or a chip.
+    /// Makes a button or a chip.
     fn button(&self, node: &Node) -> Made {
         let button = if matches!(node.kind, Kind::Chip { .. }) {
             gtk::ToggleButton::new().upcast::<gtk::Button>()
@@ -209,7 +211,7 @@ impl Maker<'_> {
                 announce(b.upcast_ref(), &says);
                 return;
             }
-            // (a chip: what it is now)
+            // A chip also sends whether it is on now.
             tell(b.downcast_ref::<gtk::ToggleButton>().map(|chip| Value::Bool(chip.is_active())));
         });
         Made::new(button)
@@ -238,7 +240,7 @@ impl Maker<'_> {
         name.set_hexpand(true);
         line.append(&name);
         line.append(&switch);
-        // (the whole row, as its name is what's read)
+        // A click on the name works too, since the name is the part that the user reads.
         let click = gtk::GestureClick::new();
         let over = switch.clone();
         click.connect_pressed(|click, _, _, _| _ = click.set_state(gtk::EventSequenceState::Claimed));
@@ -285,7 +287,7 @@ impl Maker<'_> {
         entry.connect_activate(move |e| tell(Some(Value::Text(e.text().into()))));
         let edits = self.edits();
         entry.connect_changed(move |e| edits(e.text().into()));
-        // (an input method has the keys while it makes a word)
+        // While an input method is composing a character, it gets the keys.
         if let Some(text) = entry.delegate().and_downcast::<gtk::Text>() {
             text.connect_preedit_changed(compose);
         }
@@ -296,7 +298,7 @@ impl Maker<'_> {
         Made { beside: Some(icon), ..Made::with(self.kit.field(label, &both), entry) }
     }
 
-    /// A field with an icon in front, and that.
+    /// Puts an icon in front in a text field. Returns the two together, and the icon.
     fn marked(&self, entry: &gtk::Entry, icon: &str) -> (gtk::Overlay, Centred) {
         let look = self.kit;
         let color = look.color(Some(&Color::theme("accent")));
@@ -317,7 +319,7 @@ impl Maker<'_> {
         Made::with(self.kit.field(label, &around), area)
     }
 
-    /// A long list, or tiles; nothing's in it yet.
+    /// Makes a list or tiles to choose from, with nothing in it yet.
     fn choices(&self, tiles: bool, rows: u16) -> Choices {
         let height = self.kit.rows(rows);
         let tile = if tiles { self.kit.theme.px(48.0) } else { 0 };
@@ -329,7 +331,8 @@ impl Maker<'_> {
             move |id| tell(Some(Value::Text(id.into()))),
             move |id| edits(id.into()),
         );
-        // (its name is all that's said of it by itself)
+        // When the list gets the keyboard focus, a screen reader only says its name by itself. So the bar
+        // tells it the selected item.
         choices.connect_has_focus_notify(|choices| {
             if choices.has_focus() {
                 choices.said().iter().for_each(|said| announce(choices.upcast_ref(), said));
@@ -338,7 +341,8 @@ impl Maker<'_> {
         choices
     }
 
-    /// (GTK's own: no undo, no copying out, and memory that isn't swapped out.)
+    /// Makes a field for a secret. It uses GTK's own password field, which has no undo, doesn't let the text
+    /// be copied, and keeps it in memory that is never swapped to disk.
     fn secret_field(&self, label: &str, placeholder: &str) -> Made {
         let entry = gtk::PasswordEntry::builder().placeholder_text(placeholder).build();
         let tell = self.teller();
@@ -351,7 +355,9 @@ impl Maker<'_> {
 
     fn time_field(&self, label: &str, minutes: u16) -> Made {
         let entry = gtk::Entry::builder().text(clock::said(minutes, self.kit.says.twelve)).build();
-        // (on Enter, and when it's left: the button that uses it is the next thing pressed)
+        // The time is sent on Enter, and also when the field loses the keyboard focus, since the user may go
+        // straight on to the button that uses the time. `again` means that the time is sent even if it hasn't
+        // changed.
         let tell = {
             let (kit, actions) = (self.kit.clone(), self.actions.clone());
             move |e: &gtk::Entry, again: bool| match clock::read(&e.text()) {
@@ -401,7 +407,7 @@ impl Maker<'_> {
         Made::with(self.kit.field(label, &list), list)
     }
 
-    /// The line alone, when there are no words to it.
+    /// Makes a meter. Without a label and a text, it is only the bar.
     fn meter(&self, label: &str, value: f64, text: Option<&str>, color: Option<&Color>) -> Made {
         let look = self.kit;
         let share = Pane::new(look.share(value, color), AccessibleRole::Meter);
@@ -446,7 +452,7 @@ impl Maker<'_> {
         let ground = look.color(Some(&Color::theme("bgHigh")));
         let radius = look.theme.sizes.card_radius as f32;
         let cover = Cover::new(id.unwrap_or_default(), path, icon, side, radius, ground);
-        // (square, however wide the card is)
+        // The picture stays square, however wide the card is.
         cover.set_halign(gtk::Align::Center);
         cover.set_valign(gtk::Align::Start);
         Made::new(cover)
@@ -501,7 +507,7 @@ impl Maker<'_> {
         made
     }
 
-    /// A container that's pressed as a whole. (A link in it is what's pressed, not all of it.)
+    /// Makes a container that is pressed as a whole. If the user clicks a link in it, only the link is used.
     fn press(&self, button: &gtk::Button) {
         button.add_controller(aside(self.kit, self.actions));
         let link: Rc<RefCell<Option<String>>> = Rc::default();
