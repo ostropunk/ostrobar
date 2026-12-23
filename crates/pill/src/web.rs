@@ -1,6 +1,8 @@
-//! Asking an outside service, one way for every pill: it's told who asks and where its makers can be reached, as the
-//! services' terms want, and it has only so long to answer. Through the `curl` program: the system's own certificates
-//! and fixes, and nothing of it in the pills.
+//! Asks services on the web, in the same way for every pill. As the services' terms require, each request
+//! says who is asking and how to reach the authors. Every request has a time limit.
+//!
+//! It uses the `curl` program, which has the system's own certificates and security updates, so that the
+//! pills need no network code.
 
 use crate::launch;
 use std::{
@@ -11,23 +13,24 @@ use std::{
 };
 
 const PAGE: &str = "https://github.com/ostropunk/ostrobar";
-/// In seconds, all of it.
+/// The time limit for a whole request, in seconds.
 const PATIENCE: u32 = 20;
-/// In bytes.
+/// The most that is read of an answer, in bytes.
 const MOST: u32 = 16 * 1024 * 1024;
 
-/// Who asks: "ostrobar-weather/0.1.0 (+https://…)". `OSTROBAR_CONTACT` stands in for the page.
+/// Says who is asking, such as "ostrobar-weather/0.1.0 (+https://…)". `OSTROBAR_CONTACT` can replace the
+/// address of the page.
 pub fn agent(part: &str) -> String {
     let page = std::env::var("OSTROBAR_CONTACT").ok().filter(|page| !page.is_empty());
     format!("ostrobar-{part}/{} (+{})", env!("CARGO_PKG_VERSION"), page.as_deref().unwrap_or(PAGE))
 }
 
-/// Opens a page in the user's browser, which lives on without the pill.
+/// Opens a page in the user's browser. The browser stays open when the pill ends.
 pub fn open(page: &str) {
     launch(&["xdg-open", page]);
 }
 
-/// A text as a part of an address.
+/// Escapes a text so that it can be part of an address.
 pub fn escaped(text: &str) -> String {
     let one = |b: u8| match b {
         b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b',' => char::from(b).to_string(),
@@ -38,15 +41,15 @@ pub fn escaped(text: &str) -> String {
 
 #[derive(Debug)]
 pub enum Trouble {
-    /// There's no `curl`.
+    /// `curl` couldn't be started.
     Tool(io::Error),
-    /// Nobody answered, in curl's words.
+    /// There was no answer. The text is curl's explanation.
     Away(String),
-    /// Another status than it should be, and what came with it.
+    /// The service answered with an error. `text` is what it sent.
     Refused { status: u16, text: String },
 }
 
-/// (Without the address: it may say where the user is.)
+/// The address is left out, since it may say where the user is.
 impl fmt::Display for Trouble {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -57,17 +60,17 @@ impl fmt::Display for Trouble {
     }
 }
 
-/// What's asked for, at an https address.
+/// A request to an https address.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Request {
     pub address: String,
-    /// More of them: "ET-Client-Name: ostrobar-departures".
+    /// Extra headers, such as "ET-Client-Name: ostrobar-departures".
     pub headers: Vec<String>,
-    /// Sent as JSON, if no header says otherwise; none: it only asks.
+    /// What to send. It is sent as JSON unless a header says otherwise. With `None`, nothing is sent.
     pub body: Option<String>,
-    /// Another than GET, or POST with a body.
+    /// The HTTP method. If it is empty, it is GET, or POST when there is a body.
     pub method: String,
-    /// A name and a password.
+    /// A user name and a password.
     pub login: Option<(String, String)>,
 }
 
@@ -75,18 +78,19 @@ pub fn get(address: &str, agent: &str) -> Result<String, Trouble> {
     ask(&Request { address: address.into(), ..Request::default() }, agent)
 }
 
-/// What's there (a picture), into a file. It takes a while, as `ask`.
+/// Saves what is at an address, such as a picture, to a file. It takes a while, as `ask` does.
 pub fn save(address: &str, agent: &str, file: &Path) -> Result<(), Trouble> {
     let request = Request { address: address.into(), ..Request::default() };
     run(format!("{}output = {}\n", config(&request, agent), quoted(&file.to_string_lossy()))).map(|_| ())
 }
 
-/// Several of them from one server, over one connection: which of the files are there now is for the caller to see.
+/// Saves several things from one server, over a single connection. Some of them may fail, so the caller must
+/// check which files exist.
 pub fn save_all(all: &[(String, PathBuf)], agent: &str) -> Result<(), Trouble> {
     let Some(((first, file), more)) = all.split_first() else { return Ok(()) };
     let request = Request { address: first.clone(), ..Request::default() };
     let output = |file: &Path| format!("output = {}\n", quoted(&file.to_string_lossy()));
-    // (an answer that says no isn't a picture)
+    // Don't save an error page as a picture.
     let mut config = format!("{}fail\nremove-on-error\n{}", config(&request, agent), output(file));
     for (address, file) in more {
         config += &format!("url = {}\n{}", quoted(address), output(file));
@@ -94,19 +98,19 @@ pub fn save_all(all: &[(String, PathBuf)], agent: &str) -> Result<(), Trouble> {
     run(config).map(|_| ())
 }
 
-/// It takes a while: not for the pill's own thread.
+/// Sends a request and returns the answer. It takes a while, so don't call it on the pill's main thread.
 pub fn ask(request: &Request, agent: &str) -> Result<String, Trouble> {
     run(config(request, agent))
 }
 
 fn run(config: String) -> Result<String, Trouble> {
     let mut curl = Command::new("curl");
-    // (what it asks for comes on its input: what's on its command line, every program here can read)
+    // The request is written to curl's stdin, because every program on the computer can read a command line.
     curl.args(["--disable", "--config", "-"]);
     curl.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = curl.spawn().map_err(Trouble::Tool)?;
     let asked = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config.as_bytes()));
-    // (one that ended before it read all says why itself)
+    // If curl ended before it had read everything, its own message says why.
     if let Err(e) = asked.or_else(|e| if e.kind() == io::ErrorKind::BrokenPipe { Ok(()) } else { Err(e) }) {
         let _ = child.kill();
         let _ = child.wait();
@@ -142,13 +146,13 @@ fn config(request: &Request, agent: &str) -> String {
     )
 }
 
-/// As curl's config has a text: on one line, whatever's in it.
+/// Writes a text as curl's config needs it, on a single line whatever it contains.
 fn quoted(text: &str) -> String {
     let inside: String = text.chars().filter(|c| !c.is_control()).collect();
     format!("\"{}\"", inside.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// The status is on a line of its own after the answer.
+/// Splits what curl printed. The status is on a line of its own after the answer.
 fn read(given: &str) -> Result<String, Trouble> {
     let (text, status) = given.rsplit_once('\n').unwrap_or_default();
     match status.trim().parse().unwrap_or(0) {

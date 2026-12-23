@@ -1,5 +1,6 @@
-//! A pill's own set-up, in a terminal: `"setup": true` in its `<Name>Config.json`, and its program run as `ostrobar-x setup`
-//! (by `ostrobar setup`, in the pill's folder).
+//! A pill's own set-up, which asks questions in a terminal. A pill has one if its `<Name>Config.json` says
+//! `"setup": true`. `ostrobar setup` then runs the pill's program with the argument `setup`, in the pill's
+//! folder.
 
 use crate::words_in;
 use ostrobar_core::{Object, config, folders::Folders, language::Language, pills, problem::Say, terminal};
@@ -10,27 +11,27 @@ use std::{
     process::{Command, ExitCode},
 };
 
-/// What a pill does of it.
+/// The parts of a set-up that each pill writes itself.
 pub struct SetUp {
-    /// One line on what's set up; none: it isn't.
+    /// Describes in one line what is set up. `None` means that nothing is.
     pub status: fn(&Terminal) -> Option<String>,
     pub choose: fn(&mut Terminal) -> Result<(), String>,
-    /// Takes back what `choose` did outside the bar.
+    /// Removes what `choose` changed outside the bar.
     pub undo: Option<fn(&Terminal)>,
 }
 
 pub struct Terminal {
     words: Language,
     bars: Language,
-    /// Nothing is to be changed.
+    /// Only show what would be done, without changing anything.
     pub dry: bool,
-    /// The pill's settings as they hold.
+    /// The pill's settings, as they are now.
     pub settings: Object,
     pub folders: Folders,
     changes: Object,
 }
 
-/// Its set-up, if that's what the program was started for.
+/// Runs the set-up if the program was started for it. Otherwise returns `None`.
 pub fn set_up(its: &SetUp) -> Option<ExitCode> {
     let given: Vec<_> = env::args().skip(1).collect();
     let given: Vec<_> = given.iter().map(String::as_str).collect();
@@ -87,7 +88,7 @@ impl Terminal {
         self.words.t(key, values)
     }
 
-    /// A line of the pill's words.
+    /// Prints one of the pill's texts.
     pub fn say(&self, key: &str) {
         println!("{}", self.t(key, &[]));
     }
@@ -96,14 +97,15 @@ impl Terminal {
         terminal::yes(&self.bars, question, true)
     }
 
-    /// What's typed; Enter: `otherwise`.
+    /// Asks a question and returns what the user types. If the user only presses Enter, it returns
+    /// `otherwise`.
     pub fn answer(&self, question: &str, otherwise: &str) -> String {
         let hint = if otherwise.is_empty() { String::new() } else { format!(" [{otherwise}]") };
         let said = terminal::line(&format!("{question}{hint}: "));
         if said.is_empty() { otherwise.into() } else { said }
     }
 
-    /// Which of the lines, shown with their numbers; none: Enter.
+    /// Shows the lines with numbers and asks for one of them. Returns `None` if the user only presses Enter.
     pub fn one(&self, question: &str, lines: &[String]) -> Option<usize> {
         for (n, line) in lines.iter().enumerate() {
             println!("  {}  {line}", n + 1);
@@ -111,7 +113,7 @@ impl Terminal {
         terminal::number(&format!("{question}: "), lines.len())
     }
 
-    /// What's typed, not shown.
+    /// Asks for something that isn't shown while the user types it.
     pub fn secret(&self, question: &str) -> String {
         let input = io::stdin();
         let before = tcgetattr(&input).ok();
@@ -127,13 +129,14 @@ impl Terminal {
         said
     }
 
-    /// Shows a command and runs it. Whether it went well.
+    /// Shows a command and runs it. Returns whether it succeeded.
     pub fn run(&self, words: &[&str]) -> bool {
         println!("  $ {}", words.join(" "));
         self.dry || Command::new(words[0]).args(&words[1..]).status().is_ok_and(|done| done.success())
     }
 
-    /// A setting of the pill's, changed in the user's config when they say yes to it. None: its default.
+    /// Changes one of the pill's settings. It is written to the user's config when they agree to it. With
+    /// `None`, the setting goes back to its usual value.
     pub fn set(&mut self, key: &str, value: Option<serde_json::Value>) {
         self.changes.insert(key.into(), value.unwrap_or_default());
     }

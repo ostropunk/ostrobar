@@ -1,4 +1,4 @@
-//! What time it is, and how the user says times and dates.
+//! The time, and how the user wants times and dates written.
 
 use crate::Settings;
 use jiff::{Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
@@ -10,10 +10,11 @@ use ostrobar_core::{
 use ostrobar_protocol::message::Surroundings;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// What was typed as a time of day, in minutes after midnight: "7:40", "0740", "7:40 pm".
+/// Reads a time of day that the user has typed, such as "7:40", "0740" or "7:40 pm". Returns minutes after
+/// midnight.
 pub use ostrobar_core::clock::read as read_time;
 
-/// Milliseconds since 1970.
+/// The time now, in milliseconds since 1970.
 pub fn now() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
@@ -23,18 +24,18 @@ fn at(ms: i64, zone: TimeZone) -> ZonedDateTime {
     Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(zone)
 }
 
-/// A time of day where the computer is, in minutes after midnight.
+/// The time of day in the computer's time zone, in minutes after midnight.
 pub fn minutes(ms: i64) -> u16 {
     let at = at(ms, TimeZone::system());
     at.hour() as u16 * 60 + at.minute() as u16
 }
 
-/// When it's next that time of day.
+/// The next time that the clock shows this time of day.
 pub fn next_at(minutes: u16, now: i64) -> i64 {
     next_in(minutes, now, TimeZone::system())
 }
 
-/// (a time that's skipped in spring is as much later)
+/// A time that is skipped when the clocks go forward in spring becomes as much later.
 fn next_in(minutes: u16, now: i64, zone: TimeZone) -> i64 {
     let (hour, minute) = ((minutes / 60 % 24) as i8, (minutes % 60) as i8);
     let on = |date: Date| {
@@ -51,7 +52,7 @@ fn next_in(minutes: u16, now: i64, zone: TimeZone) -> i64 {
     now + 24 * 60 * 60 * 1000
 }
 
-/// How many days from the one to the other, by their dates: 0 today, 1 tomorrow.
+/// The number of days between two dates: 0 for today, 1 for tomorrow.
 pub fn days_ahead(ms: i64, now: i64) -> i64 {
     let number = |ms| {
         let date = at(ms, TimeZone::system()).date();
@@ -61,18 +62,20 @@ pub fn days_ahead(ms: i64, now: i64) -> i64 {
     number(ms) - number(now)
 }
 
-/// How an entry says times and dates: its own `"dateTime"`, else the config's, else the language's.
+/// How an entry writes times and dates. It follows the entry's own `"dateTime"`, then the config's, and then
+/// the language's.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Clock {
     pub twelve: bool,
-    /// The day a week starts on, 0 is Sunday.
+    /// The first day of the week, where 0 is Sunday.
     pub week_start: u8,
-    /// Whether weeks are numbered.
+    /// Whether to show week numbers.
     pub week_numbers: bool,
     dates: Dates,
 }
 
-/// What's told by its weekday, in ms: after a whole week it would be this one's.
+/// How long something is described by its weekday, in milliseconds. After a whole week, the same weekday
+/// would seem to mean this week's.
 const WEEK: i64 = 6 * 24 * 3_600_000;
 
 impl Clock {
@@ -86,7 +89,7 @@ impl Clock {
         }
     }
 
-    /// The time of day where the computer is: "14:05", "2:05 PM".
+    /// The time of day in the computer's time zone, such as "14:05" or "2:05 PM".
     pub fn time(&self, ms: i64) -> String {
         self.time_of_day(minutes(ms))
     }
@@ -95,20 +98,20 @@ impl Clock {
         clock::said(minutes, self.twelve)
     }
 
-    /// The hour alone, for a row of them: "18", "6". `first` of the row, and where it turns, it says which half of
-    /// the day: "6PM".
+    /// Only the hour, such as "18" or "6", for a row of hours. With a 12-hour clock, the first one in the row
+    /// and those at noon and midnight also say AM or PM, such as "6PM".
     pub fn hour(&self, ms: i64, first: bool) -> String {
         let hour = minutes(ms) / 60;
         clock::hour(hour, self.twelve, first || hour.is_multiple_of(12))
     }
 
-    /// "Thu 17".
+    /// The weekday and the day of the month, such as "Thu 17".
     pub fn weekday_and_day(&self, ms: i64) -> String {
         self.dates.weekday_and_day(day(ms))
     }
 
-    /// When something came, for a list: today the time, the past week the weekday too, else the date; without its year
-    /// in this one.
+    /// When something arrived, for a list. If it was today, it is the time. In the past week, it is the
+    /// weekday and the time. Before that, it is the date, with the year if it isn't this year.
     pub fn when(&self, ms: i64) -> String {
         let (now, date) = (now(), today(ms));
         let this_day = today(now);
@@ -126,50 +129,52 @@ impl Clock {
         self.dates.said(day(ms))
     }
 
-    /// The date without its year.
+    /// The date without the year.
     pub fn short_date(&self, ms: i64) -> String {
         self.dates.short(day(ms))
     }
 
-    /// A date as a pattern has it, whatever the user's dates look like: "dddd d MMMM"; "LLLL" is a month by itself.
+    /// Writes a date in a certain pattern, such as "dddd d MMMM", whatever the user's own format is. "LLLL"
+    /// is the name of a month that stands alone.
     pub fn written(&self, date: Date, pattern: &str) -> String {
         self.dates.filled(pattern, whole(date))
     }
 
-    /// As the user's dates are, with the year.
+    /// The date in the user's format, with the year.
     pub fn whole_day(&self, date: Date) -> String {
         self.dates.said(whole(date))
     }
 
-    /// Without it.
+    /// The date in the user's format, without the year.
     pub fn day(&self, date: Date) -> String {
         self.dates.short(whole(date))
     }
 
-    /// A weekday's name, 0 is Sunday.
+    /// The name of a weekday, where 0 is Sunday.
     pub fn weekday(&self, day: u8) -> String {
         self.dates.weekday(day)
     }
 }
 
-/// Its date where the computer is.
+/// The date in the computer's time zone.
 fn day(ms: i64) -> Day {
     whole(today(ms))
 }
 
-/// The date it is then, where the computer is.
+/// The date in the computer's time zone.
 pub fn today(ms: i64) -> Date {
     at(ms, TimeZone::system()).date()
 }
 
-/// When a day's minute is (one that's skipped in spring is as much later).
+/// Returns when it is this many minutes after midnight on a certain date. A time that is skipped when the
+/// clocks go forward in spring becomes as much later.
 pub fn moment(date: Date, minutes: u16) -> i64 {
     let at =
         date.at((minutes / 60 % 24) as i8, (minutes % 60) as i8, 0, 0).to_zoned_datetime(TimeZone::system());
     at.map_or(0, |at| at.timestamp().as_millisecond())
 }
 
-/// For a file's name: "2026-12-19_03-20-05".
+/// The date and time for the name of a file, such as "2026-12-19_03-20-05".
 pub fn stamp(ms: i64) -> String {
     let at = Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
     at.strftime("%Y-%m-%d_%H-%M-%S").to_string()
@@ -192,7 +197,7 @@ mod tests {
         assert_eq!(next(420, "2026-12-16T05:59:59Z")?, ms("2026-12-16T06:00:00Z")?);
         assert_eq!(next(420, "2026-12-16T06:00:00Z")?, ms("2026-12-17T06:00:00Z")?, "now: the next one");
         assert_eq!(next(0, "2026-12-31T22:30:00Z")?, ms("2026-12-31T23:00:00Z")?, "over the year's end");
-        // the night the clock goes forward there's no 02:30, and 7 is an hour sooner
+        // There is no 02:30 the night the clocks go forward, and 7 o'clock comes an hour sooner.
         assert_eq!(next(150, "2027-03-28T00:00:00Z")?, ms("2027-03-28T01:30:00Z")?);
         assert_eq!(next(420, "2027-03-27T06:00:00Z")?, ms("2027-03-28T05:00:00Z")?);
         Ok(())

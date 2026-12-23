@@ -1,4 +1,5 @@
-//! For pills in Rust: the connection to the bar, and the pill's words.
+//! The kit for writing pills in Rust. It handles the connection to the bar, the translated texts and what
+//! many pills have in common.
 //!
 //! ```no_run
 //! use ostrobar_pill::{Bar, Program, Start, run};
@@ -13,10 +14,10 @@
 //!         Ok(Self)
 //!     }
 //!     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
-//!         Ok(()) // settings that changed, a button that's pressed …
+//!         Ok(()) // Handle changed settings, pressed buttons and so on.
 //!     }
 //!     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-//!         Ok(()) // a tab for each of start.instances, by a `Sent`
+//!         Ok(()) // Show a tab for each entry in start.instances, with `Sent`.
 //!     }
 //! }
 //!
@@ -25,7 +26,7 @@
 //! }
 //! ```
 //!
-//! `pills/example` is a whole one.
+//! `pills/example` is a complete pill.
 
 mod changer;
 pub mod event;
@@ -52,7 +53,7 @@ mod work;
 pub use changer::Changer;
 pub use event::Event;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
-/// The compositor's screens, workspaces and windows ([`compositor::Watch`] follows them).
+/// The compositor's screens, workspaces and windows. [`compositor::Watch`] tells when they change.
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::programs::{is_installed, succeeds};
 pub use ostrobar_core::sun::Sun;
@@ -89,33 +90,33 @@ use std::{
     sync::Arc,
 };
 
-/// A language's words ([`words`]), and what's put into them.
+/// The texts in one language, which [`words`] reads, and the values that are put into them.
 pub use ostrobar_core::{language::Language as Words, problem::Say};
 
-/// The bar, over this program's own input and output. So nothing else may be printed: say it on
-/// stderr, and it's in the bar's log.
+/// The connection to the bar, over the pill's own stdin and stdout. The pill must not print anything else to
+/// stdout. What it writes to stderr ends up in the bar's log.
 #[derive(Debug, Default)]
 pub struct Bar {
-    /// What has come and isn't read yet.
+    /// Bytes that have arrived but haven't been read as messages yet.
     come: Vec<u8>,
     timer: Option<OwnedFd>,
     waker: Option<Arc<OwnedFd>>,
 }
 
-/// What a pill says of itself ([`Bar::hello_with`]).
+/// What a pill tells the bar about itself, with [`Bar::hello_with`].
 #[derive(Debug, Default)]
 pub struct Hello<'a> {
-    /// From outside: `ostrobar <pill> <command>`.
+    /// The commands that can be run from outside, with `ostrobar <pill> <command>`.
     pub commands: &'a [&'a str],
-    /// What it takes from other pills and answers them.
+    /// What the pill can receive from other pills, and which questions it answers.
     pub receivers: Vec<Receiver>,
-    /// It manages the bar: it may [`FromPill::Manage`], and hears [`ToPill::Changed`].
+    /// The pill manages the bar. It can then send [`FromPill::Manage`], and gets [`ToPill::Changed`].
     pub manages: bool,
-    /// It has to know where the bar is: it's told with [`ToPill::Location`].
+    /// The pill needs to know where the bar is, and gets [`ToPill::Location`].
     pub location: bool,
 }
 
-/// Wakes the pill from another thread ([`Bar::waker`]).
+/// Wakes the pill from another thread. [`Bar::waker`] creates it.
 #[derive(Debug, Clone)]
 pub struct Waker(Arc<OwnedFd>);
 
@@ -127,19 +128,23 @@ impl Waker {
     }
 }
 
-/// What [`Bar::next_by`] waited for.
+/// What [`Bar::next_by`] returns.
 #[derive(Debug)]
 pub enum Next {
     Message(Box<ToPill>),
-    /// It's time, or the computer's clock was set, or it has been asleep, or a [`Waker`] woke it: look around.
+    /// There is no message, but the pill should check what it has to do. The time has come, the computer's
+    /// clock was changed, the computer has been asleep, or a [`Waker`] was used.
     Time,
-    /// The bar has closed, or asks the pill to end.
+    /// The bar has closed, or has asked the pill to end.
     End,
 }
 
-/// For a pill that has a password in its memory, before it has one: other programs of the user's can't read what's in it,
-/// and it's in no crash report. (Root still can, and it may be written to swap.) The desktop's portals refuse such a
-/// program: what asks them is started on its own, as `ostrobar_bus::files::choose_apart`.
+/// Protects the memory of a pill that handles a password. Call it before the password is read. The user's
+/// other programs then can't read the memory, and it isn't included in crash reports. Root can still read it,
+/// and it can be written to swap.
+///
+/// The desktop's portals refuse to work with such a program. What needs them must be started as a program of
+/// its own, as `ostrobar_bus::files::choose_apart` does.
 pub fn private() {
     use rustix::process::{DumpableBehavior, set_dumpable_behavior};
     if let Err(e) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
@@ -152,8 +157,8 @@ impl Bar {
         Self::default()
     }
 
-    /// The next message; none when the bar has closed, or asks the pill to end. A ping is answered here.
-    /// (Not an iterator: it can fail.)
+    /// Waits for the next message. Returns `None` when the bar has closed or has asked the pill to end. Pings
+    /// are answered here. It isn't an iterator because it can fail.
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> io::Result<Option<ToPill>> {
         loop {
@@ -165,8 +170,9 @@ impl Bar {
         }
     }
 
-    /// The next message, or that it's `time` (in ms, as [`now`]): for a pill with something to do by itself.
-    /// The time is the clock's, so one that passed while the computer slept comes as it wakes.
+    /// Waits for the next message, but no longer than until `time`, in milliseconds as from [`now`]. Use it
+    /// in a pill that also does things by itself. The time follows the computer's clock, so if it passes
+    /// while the computer is asleep, the pill is told when the computer wakes.
     pub fn next_by(&mut self, time: Option<i64>) -> io::Result<Next> {
         loop {
             while let Some(end) = self.come.iter().position(|byte| *byte == b'\n') {
@@ -192,7 +198,8 @@ impl Bar {
         }
     }
 
-    /// Until something has come (false) or it's time (true).
+    /// Waits until there is something to read, and then returns false, or until the time has come, and then
+    /// returns true.
     fn wait(&mut self, time: Option<i64>) -> io::Result<bool> {
         let stdin = io::stdin();
         let mut all = vec![PollFd::new(&stdin, PollFlags::IN)];
@@ -205,23 +212,23 @@ impl Bar {
             Some(timer) => timer,
             none => none.insert(timerfd_create(TimerfdClockId::Realtime, TimerfdFlags::CLOEXEC)?),
         };
-        // (0 would turn it off)
+        // A timer set to 0 would be turned off.
         let time = time.max(1);
         let at = Timespec { tv_sec: time / 1000, tv_nsec: time % 1000 * 1_000_000 };
         let at = Itimerspec { it_interval: Timespec { tv_sec: 0, tv_nsec: 0 }, it_value: at };
         let flags = TimerfdTimerFlags::ABSTIME | TimerfdTimerFlags::CANCEL_ON_SET;
         match timerfd_settime(&*timer, flags, &at) {
-            // (the clock was set since last time)
+            // The clock has been changed since the timer was set.
             Err(rustix::io::Errno::CANCELED) => return Ok(true),
             other => other?,
         };
         all.push(PollFd::new(&*timer, PollFlags::IN));
         retry(|| poll(&mut all, None))?;
-        // (what has come goes first: the time is still there afterwards)
+        // Messages come before the time. The time isn't lost, because it is found again on the next call.
         Ok(all[0].revents().is_empty() && self.woken()?)
     }
 
-    /// True, and ready to be woken again.
+    /// Returns whether another thread has woken the pill, and resets it for the next time.
     fn woken(&self) -> io::Result<bool> {
         if let Some(waker) = &self.waker {
             match retry(|| rustix::io::read(&**waker, &mut [0; 8])) {
@@ -232,7 +239,8 @@ impl Bar {
         Ok(true)
     }
 
-    /// For a thread that has something for the pill: [`Bar::next_by`] gives [`Next::Time`] when it wakes it.
+    /// Creates a waker for a thread that will have something for the pill. When the thread uses it,
+    /// [`Bar::next_by`] returns [`Next::Time`].
     pub fn waker(&mut self) -> io::Result<Waker> {
         let waker = match &self.waker {
             Some(waker) => waker.clone(),
@@ -242,12 +250,12 @@ impl Bar {
         Ok(Waker(waker))
     }
 
-    /// Opens a card of the pill's own.
+    /// Opens one of the pill's own cards.
     pub fn open(&self, place: Place, part: Part) -> io::Result<()> {
         self.send(&FromPill::Open { place, part })
     }
 
-    /// What's wrong with an entry's settings: it's said on the bar's ⚠.
+    /// Reports what is wrong with an entry's settings. The bar shows it under ⚠.
     pub fn wrong(&self, instance: &str, says: Vec<String>) -> io::Result<()> {
         self.send(&FromPill::Wrong { instance: instance.into(), says })
     }
@@ -256,12 +264,13 @@ impl Bar {
         self.send(&FromPill::Close { place: place.clone(), away: false })
     }
 
-    /// For a window that comes or is gone to: the keyboard isn't left on the bar.
+    /// Closes the card because a window is about to take over. The bar lets go of the keyboard too.
     pub fn close_for_window(&self, place: &Place) -> io::Result<()> {
         self.send(&FromPill::Close { place: place.clone(), away: true })
     }
 
-    /// For a command: the card that's open goes, or with none the first entry's comes, on the screen the user is on.
+    /// Opens or closes the card, for a command. `open` is the place whose card is open. If there is none, the
+    /// card of the entry `first` opens on the screen that the user is on.
     pub fn toggle(&self, open: Option<&Place>, first: Option<&String>) -> io::Result<()> {
         match (open, first) {
             (Some(place), _) => self.close(place),
@@ -277,13 +286,13 @@ impl Bar {
         to.flush()
     }
 
-    /// The answer to the bar's own hello: the pill's commands from outside (`ostrobar <pill> <command>`), and
-    /// what it takes from other pills and answers them.
+    /// Answers the bar's `hello`. `commands` can be run from outside with `ostrobar <pill> <command>`, and
+    /// `receivers` are what the pill takes from other pills and the questions it answers.
     pub fn hello(&self, commands: &[&str], receivers: Vec<Receiver>) -> io::Result<()> {
         self.hello_with(Hello { commands, receivers, ..Hello::default() })
     }
 
-    /// The same, with more to say.
+    /// Answers the bar's `hello`, for a pill that also needs the other fields in [`Hello`].
     pub fn hello_with(&self, hello: Hello) -> io::Result<()> {
         let Hello { commands, receivers, manages, location } = hello;
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
@@ -291,13 +300,13 @@ impl Bar {
         self.send(&FromPill::Hello { api: API, commands, receivers, manages, needs })
     }
 
-    /// The answer to a command.
+    /// Answers a command.
     pub fn reply(&self, request: u64, ok: bool, text: impl Into<String>) -> io::Result<()> {
         self.send(&FromPill::Reply { request, ok, text: text.into() })
     }
 }
 
-/// Again when a signal came in between.
+/// Runs a system call again if a signal interrupted it.
 fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Result<T> {
     loop {
         match what() {
@@ -307,8 +316,9 @@ fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Resu
     }
 }
 
-/// The pill's words in a language, from its `languages/`: [`Language::t`] by key, English for what's missing.
-/// (The bar starts a pill in its own folder.)
+/// Reads the pill's texts in the user's language, from its `languages` folder. [`Language::t`] finds a text
+/// by its key, and uses English if it isn't translated. The path is relative, since the bar starts each pill
+/// in its own folder.
 pub fn words(surroundings: &Surroundings) -> Language {
     words_in("languages".as_ref(), &surroundings.language).with_locale(&surroundings.locale)
 }

@@ -1,14 +1,15 @@
-//! Notifications.
+//! Shows notifications.
 
 use std::{
     process::{Command, Stdio},
     thread,
 };
 
-/// More of a text isn't shown.
+/// The most characters of a text that are shown.
 const LONGEST: usize = 300;
 
-/// One that only says something. `icon`: one of the desktop's icon theme. `urgent`: it stays until it's closed.
+/// Shows a notification without buttons. `icon` is the name of an icon in the desktop's icon theme. An
+/// `urgent` one stays until the user closes it.
 pub fn tell(icon: &str, urgent: bool, title: &str, text: &str) {
     let mut command = command(icon);
     if urgent {
@@ -22,8 +23,9 @@ pub fn tell(icon: &str, urgent: bool, title: &str, text: &str) {
     });
 }
 
-/// One with buttons, each what it's called here and what it says. It waits until one is used, and gives which; none: it was closed.
-/// Not on the pill's own thread.
+/// Shows a notification with buttons, and waits for the user. Each button has a name and the text on it.
+/// Returns the name of the one that was pressed, or `None` if the notification was closed. Don't call it on
+/// the pill's main thread.
 pub fn ask(icon: &str, title: &str, text: &str, buttons: &[(&str, String)]) -> Option<String> {
     let mut command = command(icon);
     buttons.iter().for_each(|(name, says)| _ = command.args(["-A", &format!("{name}={says}")]));
@@ -33,14 +35,15 @@ pub fn ask(icon: &str, title: &str, text: &str, buttons: &[(&str, String)]) -> O
     Some(used).filter(|used| !used.is_empty())
 }
 
-/// What shows one, before its title and text.
+/// Returns the command that shows a notification, without its title and text.
 pub fn command(icon: &str) -> Command {
     let mut command = Command::new("notify-send");
     command.args(["-a", "ostrobar", "-i", icon]).stdin(Stdio::null());
     command
 }
 
-/// A notification's text may have markup, and what's shown may come from others.
+/// Escapes a text for a notification. The text may come from somewhere else, and would otherwise be read as
+/// markup.
 pub fn plain(text: &str) -> String {
     let text: String = text.chars().take(LONGEST).collect();
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")

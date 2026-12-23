@@ -1,10 +1,11 @@
-//! Memory that's free again, given back to the system: the C library keeps it for the next time.
+//! Gives unused memory back to the system. The C library otherwise keeps it for later.
 
-/// Takes a few milliseconds: once a card has closed, not while one is drawn.
+/// Takes a few milliseconds, so call it when a card has closed and not while something is drawn.
 #[cfg(target_env = "gnu")]
 #[allow(unsafe_code)]
 pub fn give_back() {
-    // SAFETY: as glibc declares it (malloc.h). It takes a number and touches only what's free, from any thread.
+    // SAFETY: the declaration matches glibc's in malloc.h. The function takes a number, only touches unused
+    // memory, and can be called from any thread.
     unsafe extern "C" {
         safe fn malloc_trim(pad: usize) -> std::ffi::c_int;
     }

@@ -1,40 +1,41 @@
-//! A pill's program: its main loop, the same for every pill.
+//! The main loop, which is the same for every pill.
 
 use crate::{Bar, Next, Settings, Waker, memory};
 use ostrobar_protocol::message::{Surroundings, ToPill};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
-/// What a pill has to begin with.
+/// What a pill gets when it starts.
 #[derive(Debug)]
 pub struct Start {
-    /// Each entry in config.json, with its settings.
+    /// The pill's entries in config.json, with their settings.
     pub instances: BTreeMap<String, Settings>,
     pub surroundings: Surroundings,
-    /// The pill's own folder, for what it keeps.
+    /// The pill's own folder, where it can save things.
     pub folder: PathBuf,
-    /// For its threads: [`Program::follow`] is called when one wakes it.
+    /// Lets the pill's threads wake it. [`Program::follow`] is then called.
     pub waker: Waker,
 }
 
-/// What a pill does, and [`run`] does the rest.
+/// What each pill has to do itself. [`run`] does the rest.
 pub trait Program: Sized {
-    /// The bar has said hello: the pill answers it ([`Bar::hello`]).
+    /// The bar has said hello. The pill must answer with [`Bar::hello`].
     fn start(bar: &Bar, start: Start) -> io::Result<Self>;
 
-    /// The bar tells something.
+    /// A message has come from the bar.
     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()>;
 
-    /// After the start and each message, when it's time, and when a thread has woken it: takes what has come, and
-    /// shows what's another now ([`Sent`](crate::Sent)).
+    /// Called after the start, after each message, when the time in `wakes` has come, and when a thread has
+    /// woken the pill. Here the pill collects new results and shows what has changed, with
+    /// [`Sent`](crate::Sent).
     fn follow(&mut self, bar: &Bar) -> io::Result<()>;
 
-    /// When it has something to do by itself, in ms as [`now`](crate::now).
+    /// When the pill next has something to do by itself, in milliseconds as from [`now`](crate::now).
     fn wakes(&self) -> Option<i64> {
         None
     }
 }
 
-/// Runs a pill until the bar asks it to end: all there is to its `main`.
+/// Runs a pill until the bar asks it to end. It is all that a pill's `main` needs.
 pub fn run<P: Program>() -> ExitCode {
     match until_the_end::<P>(&mut Bar::connect()) {
         Ok(()) => ExitCode::SUCCESS,
@@ -63,7 +64,7 @@ fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
                 (_, None) => {}
             },
             Next::Time => {}
-            // (what the pill has to tidy it does when it's dropped)
+            // The pill cleans up after itself when it is dropped.
             Next::End => return Ok(()),
         }
         if let Some(pill) = &mut pill {

@@ -1,4 +1,5 @@
-//! An event as pills hand it to each other (`text/calendar`, RFC 5545): the first one in the text.
+//! A calendar event that one pill gives to another, as `text/calendar` (RFC 5545). Only the first event in
+//! the text is read.
 
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
 
@@ -6,18 +7,18 @@ use jiff::{Timestamp, civil::Date, tz::TimeZone};
 pub struct Event {
     pub uid: String,
     pub title: String,
-    /// Milliseconds since 1970; a whole day's is its midnight.
+    /// Milliseconds since 1970. An event that lasts all day starts at midnight.
     pub start: i64,
     pub end: i64,
     pub all_day: bool,
     pub location: String,
-    /// Its reminder: so many minutes before the start.
+    /// How many minutes before the start the reminder comes.
     pub alarm: Option<i64>,
 }
 
-/// More than this isn't read.
+/// The most bytes that are read of a calendar text.
 const MOST: usize = 65_536;
-/// Nor more of a title.
+/// The most characters that are read of a line, such as a title.
 const LINE: usize = 500;
 
 struct Line<'a> {
@@ -32,7 +33,7 @@ impl Event {
         let whole = text[..end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
         let mut event = Self::default();
         let (mut start, mut end) = (None, None);
-        // (what's inside an event's alarm is the alarm's)
+        // Skip the properties of the alarm inside an event, which have the same names as the event's own.
         let (mut within, mut inner) = (false, Vec::new());
         for line in whole.lines().filter_map(line) {
             let value = line.value.trim();
@@ -63,7 +64,8 @@ impl Event {
         None
     }
 
-    /// With its times in UTC; not for a whole day. `now`: when it's made.
+    /// Writes the event as a calendar text. The times are in UTC, except for an event that lasts all day.
+    /// `now` is when the text is written.
     pub fn write(&self, now: i64) -> String {
         let utc = |ms: i64| {
             let at = Timestamp::from_millisecond(ms).unwrap_or_default();
@@ -99,12 +101,12 @@ impl Event {
     }
 }
 
-/// A text value, with what iCalendar reads otherwise made plain.
+/// Escapes the characters that have a meaning in iCalendar.
 pub fn escaped(text: &str) -> String {
     text.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n")
 }
 
-/// No line is longer than 75 bytes.
+/// Breaks up a long line, because iCalendar allows at most 75 bytes on one.
 pub fn folded(line: &str) -> String {
     const MOST: usize = 72;
     let (mut all, mut length) = (String::new(), 0);
@@ -119,7 +121,7 @@ pub fn folded(line: &str) -> String {
     all
 }
 
-/// `NAME;PARAM=…:value`; a colon within quotes is the parameter's.
+/// Splits a line written as `NAME;PARAM=…:value`. A colon inside quotes belongs to the parameter.
 fn line(line: &str) -> Option<Line<'_>> {
     let mut quoted = false;
     let colon = line.char_indices().find_map(|(i, c)| {
@@ -152,8 +154,8 @@ fn plain(value: &str) -> String {
     out.chars().take(LINE).collect()
 }
 
-/// A moment, and whether it's a whole day. In its own time zone when it names one that's known, else the
-/// computer's.
+/// Reads a time, and whether it is a whole day. The time is in the time zone that the line names, or in the
+/// computer's if it names none or an unknown one.
 fn time(line: &Line<'_>) -> Option<(i64, bool)> {
     let value = line.value.trim();
     let (text, utc) = value.strip_suffix('Z').map_or((value, false), |text| (text, true));
@@ -183,7 +185,8 @@ fn time(line: &Line<'_>) -> Option<(i64, bool)> {
     Some((at.timestamp().as_millisecond(), clock.is_none()))
 }
 
-/// "-PT15M": 15 minutes before; "PT5M", after it: -5.
+/// Reads how many minutes before the start a reminder comes. "-PT15M" gives 15. "PT5M" is after the start,
+/// and gives -5.
 fn before(trigger: &str) -> Option<i64> {
     let (sign, rest) = match trigger.strip_prefix('-') {
         Some(rest) => (1, rest),

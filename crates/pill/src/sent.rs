@@ -1,4 +1,4 @@
-//! What the bar has of the pill's views.
+//! Keeps track of what the bar has been sent.
 
 use crate::Bar;
 use ostrobar_protocol::{
@@ -11,8 +11,8 @@ use std::{
     io,
 };
 
-/// What each place was last sent, so only what's another now is sent again. (For a pill with several tabs:
-/// [`Tabs`](crate::Tabs).)
+/// The views that were last sent for each place, so that only changes are sent. A pill with several tabs uses
+/// [`Tabs`](crate::Tabs) instead.
 #[derive(Debug, Default)]
 pub struct Sent(HashMap<Place, HashMap<Part, View>>);
 
@@ -29,12 +29,13 @@ impl Sent {
             .try_for_each(|m| bar.send(&m))
     }
 
-    /// There's nothing to show there.
+    /// Removes the pill from a place, because there is nothing to show there.
     pub fn hide(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
         self.hidden(place).map_or(Ok(()), |message| bar.send(&message))
     }
 
-    /// Only a node is another, wherever there's one with its id: the rest of the view isn't sent.
+    /// Replaces a single element, wherever a view has one with the same id. The rest of the view isn't sent
+    /// again.
     pub fn update(&mut self, bar: &Bar, part: Part, node: &Node) -> io::Result<()> {
         self.updated(part, node).iter().try_for_each(|message| bar.send(message))
     }
@@ -48,7 +49,7 @@ impl Sent {
         Some(FromPill::Show { place: place.clone(), part, view })
     }
 
-    /// (One without views is hidden already.)
+    /// A place without views is already hidden.
     fn hidden(&mut self, place: &Place) -> Option<FromPill> {
         let before = self.0.insert(place.clone(), HashMap::new());
         before.is_none_or(|views| !views.is_empty()).then(|| FromPill::Hide { place: place.clone() })
@@ -71,24 +72,24 @@ impl Sent {
         self.0.get(place).is_some_and(|views| views.contains_key(&part))
     }
 
-    /// It's sent the next time, changed or not: the bar's isn't as it was sent (a chip that's pressed changes there by
-    /// itself).
+    /// Makes sure that this part is sent the next time, even if it hasn't changed. It is needed when the bar
+    /// has changed the view by itself, as it does with a chip that is pressed.
     pub fn forget(&mut self, part: Part) {
-        // (one left without views would count as hidden)
+        // Remove the place when it has no views left, since it would otherwise count as hidden.
         self.0.retain(|_, views| views.remove(&part).is_none() || !views.is_empty());
     }
 
-    /// Places that are no more.
+    /// Forgets the places that are gone. `stays` says which ones are left.
     pub fn retain(&mut self, stays: impl Fn(&Place) -> bool) {
         self.0.retain(|place, _| stays(place));
     }
 
-    /// Entries that are no more.
+    /// Forgets the places of entries that are gone.
     pub fn retain_entries<T>(&mut self, instances: &BTreeMap<String, T>) {
         self.retain(|place| instances.contains_key(&place.instance));
     }
 
-    /// All is sent again.
+    /// Forgets everything, so that all of it is sent again.
     pub fn clear(&mut self) {
         self.0.clear();
     }

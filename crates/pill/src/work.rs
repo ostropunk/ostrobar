@@ -1,4 +1,4 @@
-//! What takes a while, done beside the pill's own thread.
+//! Runs slow work on other threads.
 
 use crate::Waker;
 use std::{
@@ -6,7 +6,7 @@ use std::{
     thread,
 };
 
-/// The pill is woken as each is done, and takes what came of it.
+/// Runs work on threads and collects the results. The pill is woken each time one is ready.
 #[derive(Debug)]
 pub struct Work<T> {
     done: (Sender<T>, Receiver<T>),
@@ -21,13 +21,13 @@ impl<T: Send + 'static> Work<T> {
     pub fn start(&self, what: impl FnOnce() -> T + Send + 'static) {
         let (done, waker) = (self.done.0.clone(), self.waker.clone());
         thread::spawn(move || {
-            // (nobody's there to take it: it isn't wanted any more)
+            // If nobody receives the result, it is no longer wanted.
             let _ = done.send(what());
             waker.wake();
         });
     }
 
-    /// One that may have nothing to say in the end.
+    /// Starts work that may end without a result.
     pub fn start_maybe(&self, what: impl FnOnce() -> Option<T> + Send + 'static) {
         let (done, waker) = (self.done.0.clone(), self.waker.clone());
         thread::spawn(move || {

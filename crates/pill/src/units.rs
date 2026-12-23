@@ -1,10 +1,11 @@
-//! Units as the user wants them. Within a pill everything's metric; only what's shown is turned.
+//! The units that the user wants. Pills only use metric units inside, and convert what they show.
 
 use crate::Settings;
 use ostrobar_core::formats;
 use ostrobar_protocol::message::Surroundings;
 
-/// An entry's own `"units"`, else the config's, else as the language's country has them.
+/// The units of an entry. They follow the entry's own `"units"`, then the config's, and then what is usual in
+/// the language's country.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Units {
     pub fahrenheit: bool,
@@ -16,14 +17,14 @@ impl Units {
         Self { fahrenheit: formats::is_fahrenheit(&all, &surroundings.locale) }
     }
 
-    /// Degrees Celsius as they're shown: "12°", "54°".
+    /// Turns degrees Celsius into what is shown, such as "12°" or "54°".
     pub fn temperature(self, celsius: f64) -> String {
         let shown = formats::degrees(celsius, self.fahrenheit);
-        // (no "-0°")
+        // The cast to a whole number avoids "-0°".
         format!("{}°", shown.round() as i64)
     }
 
-    /// And which: "54°C".
+    /// The same with the unit, such as "54°C".
     pub fn temperature_in_full(self, celsius: f64) -> String {
         format!("{}{}", self.temperature(celsius), if self.fahrenheit { "F" } else { "C" })
     }

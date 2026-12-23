@@ -1,34 +1,35 @@
-//! Reading an entry's settings. The bar has filled in the defaults and checked the kinds: what's missing all the same is
-//! taken as nothing.
+//! Reads an entry's settings. The bar has already added the usual values and checked the types. If something
+//! is missing anyway, it is read as empty.
 
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, ops::RangeInclusive, sync::LazyLock};
 
-/// An entry's settings in config.json, the defaults filled in.
+/// An entry's settings in config.json, including the usual values.
 pub type Settings = ostrobar_core::Object;
 
-/// A whole number, held within what makes sense for it.
+/// Reads a whole number, and keeps it within the range that makes sense for the setting.
 pub fn number(settings: &Settings, key: &str, within: RangeInclusive<i64>) -> i64 {
     let number = settings.get(key).and_then(Json::as_f64).unwrap_or_default();
     (number as i64).clamp(*within.start(), *within.end())
 }
 
-/// A text, as it's written.
+/// Reads a text.
 pub fn text_of<'a>(settings: &'a Settings, key: &str) -> &'a str {
     settings.get(key).and_then(Json::as_str).unwrap_or_default()
 }
 
-/// The texts in a list.
+/// Reads a list of texts.
 pub fn list_of<'a>(settings: &'a Settings, key: &str) -> impl Iterator<Item = &'a str> {
     settings.get(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str)
 }
 
-/// Whether something is wanted: only false turns it off.
+/// Whether something is turned on. Only `false` turns it off.
 pub fn is_on(settings: &Settings, key: &str) -> bool {
     settings.get(key) != Some(&Json::Bool(false))
 }
 
-/// The first entry's settings: for what a pill has one of, however many entries it has.
+/// Returns the first entry's settings. Use it for something that the pill only has one of, no matter how many
+/// entries it has.
 pub fn first_of(instances: &BTreeMap<String, Settings>) -> &Settings {
     static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
     instances.values().next().unwrap_or(&NONE)

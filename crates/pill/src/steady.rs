@@ -1,8 +1,10 @@
-//! A list that's on an open card: nothing in it changes places by itself. Who hears the card, or goes by where things are, would lose
-//! their place. What's new and worth knowing is for the pill to `announce`.
+//! Keeps a list in the same order while its card is open. If things moved by themselves, someone who listens
+//! to the card or remembers where things are would lose their place. The pill can use `announce` for news
+//! that the user should hear about.
 
-/// What's in it now, each where it was before. One that's gone stays there, and `gone` marks it (greyed, and said to be gone); new ones
-/// come last. When the card closes the pill drops those that are gone, and sorts it.
+/// Returns the new list with everything in the same place as before. Things that are gone stay in the list,
+/// and `gone` marks them, for example by making them grey. New things come last. When the card closes, the
+/// pill should remove what is gone and sort the list again.
 pub fn steady<T, K: PartialEq>(
     before: Vec<T>,
     mut now: Vec<T>,
@@ -11,7 +13,7 @@ pub fn steady<T, K: PartialEq>(
 ) -> Vec<T> {
     let mut all = Vec::with_capacity(before.len().max(now.len()));
     for mut one in before {
-        // (several may have the same key: each has its own)
+        // Several things can have the same key. Each one is then matched with one of its own.
         match now.iter().position(|new| key(new) == key(&one)) {
             Some(i) => all.push(now.remove(i)),
             None => {

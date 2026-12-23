@@ -1,4 +1,4 @@
-//! A program that runs as long as it's wanted, and says things all the while.
+//! Runs a program for as long as the pill needs it, and reads what it prints.
 
 use std::{
     io,
@@ -6,12 +6,12 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-/// A program of ours, ended with us.
+/// A program that is stopped when the pill ends.
 #[derive(Debug, Default, Clone)]
 pub struct Running(Arc<Mutex<Option<Child>>>);
 
 impl Running {
-    /// Instead of the one before; what it says.
+    /// Starts a program, and stops the one before it. Returns the new one's stdout.
     pub fn start(&self, program: &str, args: &[&str]) -> io::Result<ChildStdout> {
         let mut child =
             Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).spawn()?;
@@ -23,7 +23,7 @@ impl Running {
 
     pub fn end(&self) {
         if let Some(mut child) = self.0.lock().unwrap_or_else(PoisonError::into_inner).take() {
-            // (it may have ended by itself)
+            // The program may already have ended by itself.
             let _ = child.kill();
             let _ = child.wait();
         }

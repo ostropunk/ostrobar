@@ -1,4 +1,4 @@
-//! A pill with several tabs, each with its own cards.
+//! For a pill that has several tabs, each with its own cards.
 
 use crate::Bar;
 use ostrobar_protocol::{
@@ -7,15 +7,15 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io};
 
-/// A tab's id, its view, and its cards': hovered, and kept open.
+/// A tab: its id, its view, its peek and its full card.
 pub type Tab = (String, View, Option<View>, Option<View>);
 
-/// What each entry was last sent, so only what changed is sent again.
+/// The tabs that were last sent for each entry, so that only changes are sent.
 #[derive(Debug, Default)]
 pub struct Tabs(BTreeMap<String, Vec<Tab>>);
 
 impl Tabs {
-    /// An entry's tabs as they are now, in order.
+    /// Shows an entry's tabs, in this order.
     pub fn show(&mut self, bar: &Bar, instance: &str, now: Vec<Tab>) -> io::Result<()> {
         let before = self.0.insert(instance.into(), now.clone());
         let ids = |tabs: &[Tab]| tabs.iter().map(|tab| tab.0.clone()).collect::<Vec<_>>();
@@ -29,7 +29,7 @@ impl Tabs {
             }
             let (id, view, peek, full) = tab;
             let place = Place { tab: Some(id), ..Place::of(instance) };
-            // (a card that's no more: the tab is shown anew without it)
+            // A card can't be removed by itself. The tab is hidden and then shown again without it.
             if had.is_some_and(|had| had.2.is_some() && peek.is_none() || had.3.is_some() && full.is_none()) {
                 bar.send(&FromPill::Hide { place: place.clone() })?;
             }
@@ -42,12 +42,12 @@ impl Tabs {
         Ok(())
     }
 
-    /// Entries that are no more.
+    /// Forgets the entries that are gone. `stays` says which ones are left.
     pub fn retain(&mut self, stays: impl Fn(&str) -> bool) {
         self.0.retain(|instance, _| stays(instance));
     }
 
-    /// All is sent again.
+    /// Forgets everything, so that all of it is sent again.
     pub fn clear(&mut self) {
         self.0.clear();
     }

@@ -1,21 +1,21 @@
-//! A trip as pills hand it to each other: GPX, a track for each leg, its ends with their names and times.
+//! A trip that one pill gives to another, as GPX. Each leg is a track, and its ends have names and times.
 
 use jiff::Timestamp;
 
-/// More of a name isn't read.
+/// The most characters that are read of a name.
 const LONGEST: usize = 200;
 
 pub struct Leg<'a> {
-    /// The line's name; empty for a walk.
+    /// The name of the line. It is empty for a walk.
     pub line: &'a str,
-    /// "walk", "METRO", "BUS".
+    /// The means of transport, such as "walk", "METRO" or "BUS".
     pub kind: &'a str,
     pub from: &'a str,
     pub to: &'a str,
     /// Milliseconds since 1970.
     pub start: i64,
     pub end: i64,
-    /// Latitude first.
+    /// The points along the way, each with its latitude first.
     pub shape: &'a [(f64, f64)],
 }
 
@@ -51,11 +51,11 @@ fn said(at: i64, name: &str) -> String {
     format!("<time>{at}</time><name>{}</name>", escaped(name))
 }
 
-/// A leg of a trip that was read.
+/// One leg of a trip that has been read.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Part {
     pub line: String,
-    /// "walk", "METRO", "BUS".
+    /// The means of transport, such as "walk", "METRO" or "BUS".
     pub kind: String,
     pub from: String,
     pub to: String,
@@ -65,7 +65,8 @@ pub struct Part {
     pub shape: Vec<(f64, f64)>,
 }
 
-/// A trip's name and its legs, from tracks and routes. None: there's no place in it.
+/// Reads a trip's name and its legs, from both tracks and routes. Returns `None` if there are no positions in
+/// the text.
 pub fn read(text: &str) -> Option<(String, Vec<Part>)> {
     let name = elements(text, "metadata").next().map(|(_, inside)| said_in(inside, "name"));
     let tracks = elements(text, "trk").map(|(_, inside)| part(inside, "trkseg", "trkpt"));
@@ -74,7 +75,7 @@ pub fn read(text: &str) -> Option<(String, Vec<Part>)> {
     (!legs.is_empty()).then(|| (name.unwrap_or_default(), legs))
 }
 
-/// One: what's said of it is before its first `points`.
+/// Reads one leg. Its name and type come before the first `points` element.
 fn part(inside: &str, points: &str, point: &str) -> Option<Part> {
     let about = inside.split(&format!("<{points}")).next().unwrap_or_default();
     let one = |(attributes, inside): (&str, &str)| {
@@ -90,14 +91,14 @@ fn part(inside: &str, points: &str, point: &str) -> Option<Part> {
     Some(Part { line: said_in(about, "name"), kind: said_in(about, "type"), from, to, start, end, shape })
 }
 
-/// Each `<name …>…</name>` or `<name …/>` in a text: its attributes, and what's in it.
+/// Finds each `<name …>…</name>` or `<name …/>` in a text, and returns its attributes and its content.
 fn elements<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
     let (open, close) = (format!("<{name}"), format!("</{name}>"));
     let mut rest = text;
     std::iter::from_fn(move || {
         loop {
             rest = &rest[rest.find(&open)? + open.len()..];
-            // (not one whose name only starts so)
+            // Skip an element whose name is longer, and only starts with `name`.
             if !rest.starts_with([' ', '\t', '\r', '\n', '>', '/']) {
                 continue;
             }
@@ -119,7 +120,7 @@ fn attribute<'a>(attributes: &'a str, name: &str) -> Option<&'a str> {
     after[1..].split(quote).next()
 }
 
-/// The text of the first `name` in it, without what could be markup.
+/// Returns the text of the first element called `name`, without anything that could be markup.
 fn said_in(text: &str, name: &str) -> String {
     let inside = elements(text, name).next().map(|(_, inside)| inside.trim()).unwrap_or_default();
     let plain = inside.strip_prefix("<![CDATA[").and_then(|text| text.strip_suffix("]]>"));

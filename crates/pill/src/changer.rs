@@ -1,4 +1,4 @@
-//! Programs that change something, as often as a slider moves.
+//! Runs programs that change something, as often as a slider moves.
 
 use std::{
     collections::BTreeMap,
@@ -7,8 +7,8 @@ use std::{
     thread,
 };
 
-/// Runs them beside the pill's own thread, one at a time and the newest for each thing (`K`): a slider on its way asks for
-/// more than there's time for.
+/// Runs the programs on another thread, one at a time. If several are waiting for the same thing (`K`), only
+/// the newest is run, because a moving slider asks for more changes than there is time for.
 #[derive(Debug)]
 pub struct Changer<K>(Sender<(K, Vec<String>)>);
 
@@ -26,7 +26,7 @@ impl<K: Ord + Send + 'static> Changer<K> {
         Self(ask)
     }
 
-    /// The program and its arguments.
+    /// Runs `program`, which is the name of the program followed by its arguments.
     pub fn run(&self, what: K, program: Vec<String>) {
         let _ = self.0.send((what, program));
     }

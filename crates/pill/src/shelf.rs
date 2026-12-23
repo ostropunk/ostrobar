@@ -1,4 +1,4 @@
-//! Pictures a pill has for the bar to show, in memory (the session's runtime folder).
+//! Pictures that a pill makes for the bar to show. They are kept in memory, in the session's runtime folder.
 
 use std::{
     fs::{self, DirBuilder},
@@ -7,8 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// A pill's folder for them, only the user's own to read. It's emptied by `clear`, and when it's made: one that crashed
-/// left its own.
+/// The pill's folder for its pictures, which only the user can read. It is emptied by `clear`, and also when
+/// it is created, because a pill that crashed may have left pictures there.
 #[derive(Debug, Clone)]
 pub struct Shelf(Option<PathBuf>);
 
@@ -20,8 +20,8 @@ impl Shelf {
         new
     }
 
-    /// `write` gets the path, and that's given when it's there. The bar keeps what it has read: another picture needs
-    /// another name.
+    /// Saves a picture. `write` gets the path to write to, and `put` returns the same path when the picture is there.
+    /// The bar doesn't read a path twice, so a new picture needs a new name.
     pub fn put(&self, name: &str, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
         let folder = self.0.as_ref().ok_or_else(|| io::Error::other("there's no XDG_RUNTIME_DIR"))?;
         DirBuilder::new().recursive(true).mode(0o700).create(folder)?;

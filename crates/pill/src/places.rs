@@ -1,15 +1,15 @@
-//! Places by their names: Photon, of OpenStreetMap's data. It's told what's searched for, near where, the language and
-//! which pill asks.
+//! Searches for places by name, with Photon, which uses OpenStreetMap's data. Photon is told what is searched
+//! for, which area to prefer, the language, and which pill is asking.
 
 use crate::web;
 use serde_json::Value as Json;
 
 const PHOTON: &str = "https://photon.komoot.io/api/";
-/// Photon's languages; for others, the places' own names.
+/// The languages that Photon knows. In other languages, places have their local names.
 const LANGUAGES: [&str; 3] = ["de", "en", "fr"];
-/// More of a text isn't searched.
+/// The most characters of a text that are searched for.
 const LONGEST: usize = 200;
-/// About 50 m, in degrees.
+/// About 50 metres, in degrees.
 const SAME: f64 = 0.0005;
 
 /// A latitude and a longitude.
@@ -19,11 +19,12 @@ pub type Point = (f64, f64);
 pub struct Spot {
     pub at: Point,
     pub name: String,
-    /// The rest of its address.
+    /// The rest of the address.
     pub detail: String,
 }
 
-/// The best `most` of them, those near first. `agent`: who asks ([`web::agent`]).
+/// Returns the `most` best matches, with nearby places first. `agent` says who is asking, and comes from
+/// [`web::agent`].
 pub fn search(
     what: &str,
     near: Option<Point>,
@@ -60,17 +61,17 @@ fn found(answer: &Json) -> Vec<Spot> {
     all.filter_map(one).collect()
 }
 
-/// Those that say something, with `by` between.
+/// Joins the texts that aren't empty, with `by` between them.
 pub fn joined<'a>(all: impl IntoIterator<Item = &'a str>, by: &str) -> String {
     all.into_iter().filter(|one| !one.is_empty()).collect::<Vec<_>>().join(by)
 }
 
-/// The first that says something.
+/// Returns the first text that isn't empty.
 pub fn first<'a>(all: impl IntoIterator<Item = &'a str>) -> &'a str {
     all.into_iter().find(|one| !one.is_empty()).unwrap_or_default()
 }
 
-/// So near each other that it's the same place.
+/// Whether two points are so close that they are the same place.
 pub fn is_same(a: Point, b: Point) -> bool {
     (a.0 - b.0).abs() < SAME && (a.1 - b.1).abs() < SAME / a.0.to_radians().cos().max(0.1)
 }
