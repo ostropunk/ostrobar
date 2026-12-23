@@ -1,4 +1,5 @@
-//! The map's set-up as it's used, in a home folder that's made up: nothing but the stand-ins here is on the PATH.
+//! Runs the map's setup as a user would, in a made-up home folder. The PATH holds nothing but the stand-in
+//! programs that are made here.
 
 #![allow(clippy::unwrap_used)]
 

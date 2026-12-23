@@ -1,5 +1,5 @@
-//! The forecasts there are, and when to ask for new ones. One for each service and place that's wanted, however many
-//! entries and screens the pill has.
+//! The forecasts that have been fetched, and when to ask for new ones. There is one for each service and
+//! place, however many entries and screens the pill has.
 
 use crate::{forecast::Step, service::Service};
 use ostrobar_pill::{Waker, Work, file, keyring, web};
@@ -7,20 +7,20 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 const MINUTE: i64 = 60_000;
-/// When the card opens, one older than this is.
+/// If a forecast is older than this when the card opens, it is fetched again.
 const OLD: i64 = 10 * MINUTE;
-/// One that can't be renewed isn't shown for longer than this.
+/// If a forecast can't be renewed, it is shown for this long at most.
 const LAST: i64 = 7 * 24 * 60 * MINUTE;
-/// Minutes between tries, when there's no answer.
+/// How many minutes to wait between the tries when the service doesn't answer.
 const PAUSES: [i64; 5] = [1, 2, 4, 8, 16];
 
-/// What a forecast is of.
+/// Which service a forecast comes from, and for which place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ask {
     pub service: Service,
-    /// Open-Meteo's, or none.
+    /// The model, for Open-Meteo. Empty for its usual one and for other services.
     pub model: String,
-    /// In ten-thousandths of a degree, as the services are asked.
+    /// In ten-thousandths of a degree, which is how exactly the services are asked.
     lat: i32,
     lon: i32,
 }
@@ -37,37 +37,38 @@ impl Ask {
     }
 }
 
-/// Why there's no new forecast.
+/// Why there is no new forecast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trouble {
-    /// No answer.
+    /// The service didn't answer.
     Away,
-    /// An answer that's no forecast: asking again soon won't help.
+    /// The service refused, or its answer isn't a forecast. Asking again soon won't help.
     Refused,
-    /// The place is outside the service's area.
+    /// The place is outside the area that the service covers.
     Outside,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Got {
     pub ask: Ask,
-    /// When it came; 0: not yet.
+    /// When the forecast arrived. 0 if it hasn't yet.
     pub at: i64,
     pub steps: Vec<Step>,
     #[serde(skip)]
     pub trouble: Option<Trouble>,
-    /// MET Norway is told it, when the user wants that.
+    /// The contact that MET Norway is told, if the user has given one.
     #[serde(skip)]
     contact: String,
-    /// Fetched again this often, while the pill is seen.
+    /// How often the forecast is fetched while the pill is visible, in milliseconds.
     #[serde(skip)]
     every: i64,
     #[serde(skip)]
     runs: bool,
-    /// Those in a row that came to nothing, and when the last one was.
+    /// How many tries in a row have failed.
     #[serde(skip)]
     tries: usize,
     #[serde(skip)]
+    /// When the latest try was answered or failed.
     tried: i64,
 }
 
@@ -86,12 +87,13 @@ impl Got {
         }
     }
 
-    /// A new one is on its way.
+    /// Whether a new forecast is on its way.
     pub fn runs(&self) -> bool {
         self.runs
     }
 
-    /// When to ask next. (A time to come that's behind a clock that was set back is now.)
+    /// Returns when to ask next. If the last time is in the future, the computer's clock has been set back,
+    /// and the answer is now.
     fn due(&self, now: i64) -> Option<i64> {
         if self.runs {
             return None;
@@ -106,7 +108,8 @@ impl Got {
         Some(if from > now { now } else { from + pause })
     }
 
-    /// Somebody looks at it: is it too old for that? (A service that said no is left in peace all the same.)
+    /// Whether the forecast is too old for a user who is looking at it. If the service has refused, this is
+    /// false, so that it isn't asked again too soon.
     fn is_old(&self, now: i64) -> bool {
         let since = match self.trouble {
             None => now - self.at >= OLD || self.at > now,
@@ -145,7 +148,7 @@ type Came = (Ask, Result<Vec<Step>, Trouble>);
 
 pub struct Fetches {
     all: Vec<Got>,
-    /// What's kept, so there's something to show at the next start.
+    /// The forecasts are saved here, so that there is something to show after a restart.
     file: PathBuf,
     work: Work<Came>,
 }
@@ -161,7 +164,7 @@ impl Fetches {
         self.all.iter().find(|got| got.ask == *ask)
     }
 
-    /// These, and no others: a place the user has left isn't kept.
+    /// Sets which forecasts are needed. All others are removed, so that places the user has left aren't kept.
     pub fn want(&mut self, wanted: &[Wanted]) {
         let before = self.all.len();
         self.all.retain(|got| wanted.iter().any(|wanted| wanted.ask == got.ask));
@@ -186,12 +189,12 @@ impl Fetches {
         self.all.iter().filter_map(|got| got.due(now)).min()
     }
 
-    /// Asks for those that are due.
+    /// Fetches the forecasts that are due.
     pub fn start_due(&mut self, now: i64) {
         self.start(now, |got| got.due(now).is_some_and(|due| due <= now));
     }
 
-    /// Asks for those that are too old to look at.
+    /// Fetches the forecasts that are too old for a user who is looking at them.
     pub fn renew(&mut self, now: i64) {
         self.start(now, |got| got.is_old(now));
     }
@@ -207,7 +210,7 @@ impl Fetches {
         }
     }
 
-    /// Takes what has come. (For what isn't wanted any more, nothing.)
+    /// Takes in the answers that have arrived. An answer that is no longer wanted is ignored.
     pub fn take(&mut self, now: i64) {
         let mut new = false;
         while let Some((ask, came)) = self.work.take() {
@@ -224,7 +227,7 @@ impl Fetches {
         }
     }
 
-    /// One that came another way: it needn't be asked for again.
+    /// Adds a forecast that was fetched elsewhere, so that it isn't asked for again.
     pub fn have(&mut self, ask: Ask, steps: Vec<Step>, now: i64) {
         self.all.retain(|got| got.ask != ask);
         let mut got = Got::new(ask);
@@ -233,7 +236,7 @@ impl Fetches {
         self.keep();
     }
 
-    /// All of them. (One that's on its way is for nobody then.)
+    /// Removes all forecasts. If one is still on its way, its answer will be ignored.
     pub fn forget(&mut self) {
         self.all.clear();
         self.keep();
@@ -245,8 +248,9 @@ impl Fetches {
     }
 }
 
-/// The contact itself: the config may say it's in the keyring. None: it can't be read there. (The user
-/// isn't asked to unlock it: this is read each time the weather is.)
+/// Returns the contact. The config may only say that it is in the keyring, and then it is read from there.
+/// Returns None if it can't be read. The user isn't asked to unlock the keyring, because this happens each
+/// time the weather is fetched.
 pub fn contact_of(said: &str) -> Option<String> {
     if said != "keyring" {
         return Some(said.into());
@@ -266,7 +270,8 @@ pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
             web::Trouble::Refused { text, .. } if text.to_uppercase().contains("OUT OF BOUNDS") => {
                 Trouble::Outside
             }
-            // (too many requests, or a wrong one; a service that's down is asked again sooner)
+            // The service was asked too often, or the request was wrong. A service that is down is asked
+            // again sooner than this.
             web::Trouble::Refused { status: 400..=499, .. } => Trouble::Refused,
             _ => Trouble::Away,
         }

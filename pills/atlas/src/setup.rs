@@ -1,4 +1,5 @@
-//! The map's links to the rest of the computer: geo: links open in it, and geoclue tells it where the computer is.
+//! Connects the map to the rest of the computer, so that geo: links open in it and geoclue tells it where the
+//! computer is.
 
 use crate::locate::WHO;
 use ostrobar_pill::{
@@ -19,12 +20,12 @@ const LINKS: &str = "x-scheme-handler/geo";
 const GEOCLUE: &str = "/usr/lib/geoclue";
 const ALLOWED: &str = "/etc/geoclue/geoclue.conf";
 
-/// What was there before, for `undo`.
+/// What `undo` needs to know about how it was before.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Before {
     handler: String,
-    /// The entry in geoclue's settings is ours.
+    /// Whether the entry in geoclue's settings was added here. Only then does `undo` remove it.
     geoclue: bool,
 }
 
@@ -36,7 +37,7 @@ fn kept(terminal: &Terminal) -> PathBuf {
     terminal.folders.state.join("atlas-setup.json")
 }
 
-/// What opens geo: links now.
+/// Returns the desktop file of the program that opens geo: links now. It is empty if there is none.
 fn handler() -> String {
     let asked = Command::new("xdg-mime").args(["query", "default", LINKS]).stderr(Stdio::null()).output();
     asked.map(|said| String::from_utf8_lossy(&said.stdout).trim().into()).unwrap_or_default()
@@ -50,7 +51,7 @@ fn is_allowed() -> bool {
     fs::read_to_string(ALLOWED).is_ok_and(|text| text.contains(&format!("[{WHO}]")))
 }
 
-/// geoclue finds a place from the Wi-Fi networks around.
+/// Whether the computer has Wi-Fi. geoclue finds the place from the Wi-Fi networks nearby.
 fn has_wifi() -> bool {
     let mut all = fs::read_dir("/sys/class/net").into_iter().flatten().flatten();
     all.any(|one| one.path().join("wireless").exists() || one.path().join("phy80211").exists())
@@ -136,7 +137,7 @@ fn undo(terminal: &Terminal) {
     }
     _ = fs::remove_file(desktop_file(terminal));
     if before.geoclue && is_allowed() {
-        // (just the lines that were added, whatever else is there)
+        // Removes only the lines that were added here, and leaves everything else in the file.
         let out = format!("/^\\[{WHO}\\]$/,/^users=$/d");
         terminal.run(&["sudo", "sed", "-i", &out, ALLOWED]);
     }

@@ -1,4 +1,4 @@
-//! What's shown: the tab with the next departure that can be made, and the card.
+//! What the pill shows: the tab with the next departure that the user can catch, and the card.
 
 use crate::{
     board::{Departure, Destination, Journey, Leg, Line, Mode, Stop},
@@ -29,12 +29,12 @@ const MINUTE: i64 = 60_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Board,
-    /// Another stop is being chosen.
+    /// The user is looking for another stop.
     Stop,
     Trip,
 }
 
-/// What the board shows is chosen by.
+/// The choices that decide what the board shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Choice {
     Lines,
@@ -53,36 +53,37 @@ impl Choice {
         }
     }
 
-    /// Shows its choices, or folds them.
+    /// Returns the action that unfolds these choices, or folds them again.
     pub fn action(self) -> String {
         format!("fold:{}", self.name())
     }
 }
 
-/// All that what's shown depends on.
+/// Everything that the views depend on.
 pub struct Now<'a> {
     pub words: &'a Words,
     pub clock: Clock,
     pub settings: &'a Settings,
     pub source: &'static dyn Source,
     pub kept: &'a Kept,
-    /// The one it's at; none of this provider's yet.
+    /// The stop that the board is at. None until a stop from this provider has been chosen.
     pub stop: Option<&'a Place>,
     pub home: Option<&'a Place>,
     pub table: &'a Timetable,
     pub page: Page,
     pub search: &'a Search,
     pub trip: &'a Trip,
-    /// Whose reminder is being chosen, by its key, and who takes one.
+    /// The key of the departure or trip that the user is choosing a reminder for.
     pub choosing: Option<&'a str>,
+    /// The pills that can take a reminder.
     pub takers: &'a [Receiver],
-    /// Whose choices are shown.
+    /// Which choices are unfolded.
     pub unfolded: Option<Choice>,
-    /// The action the keyboard goes back to.
+    /// The action of the button that gets the keyboard focus back.
     pub back_to: Option<&'a str>,
-    /// Somebody shows a trip on a map.
+    /// There is a pill that can show a trip on a map.
     pub shows_trips: bool,
-    /// What has left since then is still on the card.
+    /// Departures that have left since this time are still on the card.
     pub since: i64,
     pub now: i64,
 }
@@ -96,13 +97,14 @@ impl Now<'_> {
         self.words.t(key, &[("count", (count as f64).into())])
     }
 
-    /// The next that can still be made.
+    /// Returns the next departure that the user can still catch.
     fn next(&self) -> Option<&Departure> {
         let all = self.kept.chosen(self.table.departures(), self.now);
         all.filter(|d| self.kept.can_make(d, self.now)).min_by_key(|d| d.expected)
     }
 
-    /// When something here changes by itself: a minute has gone, or a departure. `open`: the card is too.
+    /// Returns when something shown here changes by itself, because a minute has passed or a departure has
+    /// left. `open` says whether the card is open too.
     pub fn changes(&self, open: bool) -> Option<i64> {
         const HALF: i64 = MINUTE / 2;
         let shown = self.kept.chosen(self.table.departures(), self.now);
@@ -116,14 +118,14 @@ impl Now<'_> {
             .min()
     }
 
-    /// In how many minutes to go, for what leaves then.
+    /// Returns in how many minutes the user has to leave for something that departs at `at`.
     fn leaves_in(&self, at: i64) -> i64 {
         (at - self.kept.walk * MINUTE - self.now).div_euclid(MINUTE)
     }
 
     // ── in words ──
 
-    /// "Now", "7 min", or the time when it's far off.
+    /// Returns "Now", "7 min", or the time if it is far away.
     fn countdown(&self, at: i64) -> String {
         match (at - self.now).div_euclid(MINUTE) {
             ..1 => self.t("now"),
@@ -148,7 +150,8 @@ impl Now<'_> {
         self.words.t(key, &[("platform", departure.platform.as_str().into())])
     }
 
-    /// "40 towards Tumba, in 6 minutes, leave in 1 minute"; `all` of it: also its time, delay, platform, disruptions.
+    /// Returns a departure as a sentence, such as "40 towards Tumba, in 6 minutes, leave in 1 minute". With
+    /// `all`, it also has the time, the delay, the platform and any disruptions.
     fn spoken(&self, departure: &Departure, all: bool) -> String {
         let d = departure;
         let to = [("line", d.line.name.as_str().into()), ("destination", d.destination.as_str().into())];
@@ -194,7 +197,8 @@ impl Now<'_> {
                 bold(next.destination.clone(), TextSize::Body, "text").extra(),
                 text(self.countdown(next.expected), TextSize::Body, "yellow"),
             ]);
-            // (the walk only when it's nearly time to go: the departure is what's looked for)
+            // The walk is only shown when it is nearly time to leave, because the departure is what the user
+            // looks for.
             let minutes = self.leaves_in(next.expected);
             if self.kept.walk > 0 && minutes < 3 {
                 let (said, color) = if minutes < 1 {
@@ -231,7 +235,8 @@ impl Now<'_> {
 
     // ── a line's look ──
 
-    /// Its colour and that of the text on it: the one it's known by, its own, or its kind's.
+    /// Returns a line's colour and the colour of the text on it. It is the colour that people know the line
+    /// by, or else the provider's colour for it, or else the colour for its kind.
     fn colors(&self, line: &Line) -> (Color, Color) {
         let on_theme = |name: &str| (Color::theme(name), Color::theme("textOnAccent"));
         if let Some(known) = &line.theme_color {
@@ -304,7 +309,7 @@ impl Now<'_> {
         )
     }
 
-    /// The stop and what there is to do with it.
+    /// Returns the row with the stop's name and the buttons for the stop.
     fn heading(&self) -> Node {
         let action = |icon: &str, action: &str, key: &str| self.icon_button(icon, action, key);
         let mut parts = Vec::new();
@@ -324,7 +329,8 @@ impl Now<'_> {
         line(1.0, parts).id("heading")
     }
 
-    /// How fresh the board is, and fetching it now: under it, out of the way.
+    /// Returns how fresh the board is, and a button to fetch it now. They are at the bottom of the card, out
+    /// of the way.
     fn fetched(&self) -> Vec<Node> {
         if !self.on_board() {
             return Vec::new();
@@ -345,12 +351,12 @@ impl Now<'_> {
         ]
     }
 
-    /// The board of a stop is shown.
+    /// Whether the card shows the board of a stop.
     fn on_board(&self) -> bool {
         self.page == Page::Board && self.stop.is_some()
     }
 
-    /// One with only an icon; `key`: what it does, in words.
+    /// Returns a button with only an icon. `key` is the text that says what it does.
     fn icon_button(&self, icon: &str, action: &str, key: &str) -> Node {
         button(String::new(), icon, action).id(action).spoken(self.t(key))
     }
@@ -366,7 +372,7 @@ impl Now<'_> {
             .kept
             .chosen(departures, self.since)
             .map(|departure| {
-                // (two of them may be the same in all that names them)
+                // Two departures can have the same key, so each also gets a number.
                 let key = departure.key();
                 let nth = seen.entry(key.clone()).and_modify(|n| *n += 1).or_default();
                 self.departure(departure, &format!("{key}|{nth}"))
@@ -377,7 +383,7 @@ impl Now<'_> {
         } else {
             self.scrolled("departures", Kind::Table { gap: 2.0, children: list }.into())
         });
-        // (the stop's own notices: under the board, not over it)
+        // Messages about the stop itself are below the board and not above it.
         let notes = self.table.board.as_ref().map_or(&[][..], |board| &board.notes);
         if !notes.is_empty() {
             let said = notes.join("  ·  ");
@@ -395,7 +401,7 @@ impl Now<'_> {
 
     // ── what's on the board ──
 
-    /// The lines, the direction and the walk, each with its choices behind it.
+    /// Returns the headings for the lines, the direction and the walk. Each one unfolds its choices.
     fn chosen(&self, departures: &[Departure]) -> Node {
         let kept = self.kept;
         let lines = match kept.kind.and_then(|kind| self.mode(kind)) {
@@ -431,13 +437,14 @@ impl Now<'_> {
             _ => None,
         });
         let unfolded = rows.len() > 1;
-        // (one part of the card, unfolded or not: what's under it isn't made anew)
+        // This part has the same id whether the choices are unfolded or not, so that what is below it isn't
+        // made again.
         let all = column(2.0, rows).id("chosen");
-        // (Esc folds them, from the headings too)
+        // Esc folds the choices, also when the keyboard focus is on a heading.
         if unfolded { all.back("fold") } else { all }
     }
 
-    /// "Line 4 ⌄".
+    /// Returns a heading such as "Line 4 ⌄".
     fn choice_said(&self, choice: Choice, (what, chosen): (Option<String>, String)) -> Node {
         let spoken = what.iter().chain([&chosen]).cloned().collect::<Vec<_>>().join(" ");
         let mut parts: Vec<_> = what.map(|what| text(what, TextSize::Small, "textDim")).into_iter().collect();
@@ -451,14 +458,15 @@ impl Now<'_> {
         press(line(1.0, parts), choice.action(), spoken)
     }
 
-    /// All lines, a kind of them, or some.
+    /// Returns the choices for the lines: all of them, all of one kind, or single lines.
     fn line_choices(&self, departures: &[Departure]) -> Node {
         let kept = self.kept;
         let one =
             |name: &str| word(name, kept.lines.iter().any(|chosen| chosen == name), format!("line:{name}"));
         let here = lines(departures);
         let all = word(self.t("all"), kept.kind.is_none() && kept.lines.is_empty(), "lines");
-        // (chosen, but none leaves for now: it can still be taken off)
+        // These lines are chosen, but no departures have them right now. They are listed so that the user can
+        // remove them.
         let gone = kept.lines.iter().filter(|name| !here.iter().any(|line| line.name == **name));
         let mut first = vec![all];
         first.extend(gone.map(|name| one(name)));
@@ -558,7 +566,8 @@ impl Now<'_> {
 
     // ── a reminder ──
 
-    /// On: there is one, and what it is. `id`: among the others on the card.
+    /// Returns the bell for a departure or a trip. It is on if there is a reminder, and its icon then shows
+    /// what kind. `id` tells it apart from the other bells on the card.
     fn bell(&self, subject: &Subject, id: &str) -> Node {
         let set = self.kept.reminders.get(&subject.key);
         let sent = |reminder: &Reminder| reminder.receipts.first().map(|receipt| receipt.icon.clone());
@@ -573,7 +582,7 @@ impl Now<'_> {
         Node::from(chip).id(format!("bell:{id}")).spoken(spoken)
     }
 
-    /// How to be reminded, while that's being chosen.
+    /// Returns the ways to be reminded, if the user is choosing a reminder for this.
     fn choices(&self, subject: &Subject) -> Option<Node> {
         if self.choosing != Some(subject.key.as_str()) {
             return None;
@@ -806,8 +815,7 @@ impl Now<'_> {
         parts.join(", ")
     }
 
-    /// Whose data it is, as their terms want it said.
-    /// The credits, and how fresh the board is.
+    /// Returns the bottom row of the card, with the credits and how fresh the board is.
     fn footer(&self) -> Node {
         let mut parts = self.credits();
         let fetched = self.fetched();
@@ -818,6 +826,7 @@ impl Now<'_> {
         line(1.0, parts)
     }
 
+    /// Returns the credits for the data, as the provider's terms require.
     fn credits(&self) -> Vec<Node> {
         let one = |(i, (said, _)): (usize, &(&str, &str))| {
             press(text(*said, TextSize::Tiny, "textFaint"), format!("credit:{i}"), *said)
@@ -836,12 +845,12 @@ impl Now<'_> {
     }
 }
 
-/// Its legs, without a walk that takes no time.
+/// Returns the legs of a journey, without walks that take no time.
 fn rides(journey: &Journey) -> impl Iterator<Item = &Leg> {
     journey.legs.iter().filter(|leg| !leg.walk || leg.dep != leg.arr)
 }
 
-/// One stop for the keyboard; the arrows go between them.
+/// Groups the words so that the keyboard stops at them once. The arrow keys move between them.
 fn grouped(current: String, words: Node) -> Node {
     Kind::Group { current, arrows: None, children: vec![words] }.into()
 }
@@ -850,14 +859,14 @@ fn chosen_text(said: String) -> Node {
     bold(said, TextSize::Small, "text")
 }
 
-/// Dark text is read on it.
+/// Whether a colour is so light that it needs dark text on it.
 fn is_light(hex: &str) -> bool {
     let part = |at| hex.get(at..at + 2).and_then(|two| u8::from_str_radix(two, 16).ok()).unwrap_or_default();
     let [red, green, blue] = [1, 3, 5].map(|at| f64::from(part(at)) / 255.0);
     0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
 }
 
-/// What the one with this action is called.
+/// Returns the id of the button that has this action.
 fn id_of(nodes: &[Node], does: &str) -> Option<String> {
     nodes.iter().find_map(|node| match &node.kind {
         Kind::Chip { action, .. } | Kind::Press { action, .. } if action == does => node.id.clone(),
@@ -942,7 +951,7 @@ mod tests {
         views
     }
 
-    /// Everything a screen reader says in it.
+    /// Returns everything that a screen reader says for a node.
     fn said(node: &Node) -> Vec<String> {
         match (&node.spoken, &node.kind) {
             (Some(spoken), _) => vec![spoken.clone()],
@@ -1056,7 +1065,7 @@ mod tests {
             };
             shown.changes(open).map(|at| at - now)
         };
-        // (it's the one at 13:05:00 that's next, then the one at 13:15:30)
+        // The departure at 13:05:00 is next, and after it the one at 13:15:30.
         assert_eq!(changes(NOW, false), Some(1));
         assert_eq!(changes(NOW + 1, false), Some(MINUTE / 2));
         assert_eq!(changes(NOW + MINUTE, true), Some(1));

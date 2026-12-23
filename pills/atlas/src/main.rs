@@ -1,4 +1,5 @@
-//! A map of OpenStreetMap: search, routes, places sent on and shown.
+//! A pill with a map from OpenStreetMap. It searches for places, finds routes, sends places to other pills
+//! and shows places that they send.
 
 mod chart;
 mod locate;
@@ -35,22 +36,24 @@ use tiles::{LAYERS, Layer, Paint, TILE, Tiles, Wish};
 use view::{Frame, Scheme, Search, Shown};
 
 const COMMANDS: [&str; 4] = ["open", "toggle", "place", "scheme"];
-/// What other pills may send here, and ask.
+/// The ids of what other pills can send to the map or ask it.
 const SHOW: &str = "atlas.show";
 const ROUTE: &str = "atlas.route";
 const SCHEME: &str = "atlas.scheme";
 const GEO: &str = "geo";
 const GPX: &str = "application/gpx+xml";
 const LEAVE_BY: &str = "leave-by";
-/// Without a place of the bar's.
+/// The place that the map shows if the bar has no place set.
 const SOMEWHERE: Point = (59.3293, 18.0686);
-/// After the last letter, in milliseconds.
+/// How long after the last typed letter the search starts, in milliseconds.
 const TYPED: i64 = 350;
-/// Between two drawings, in milliseconds.
+/// The shortest time between two drawings, in milliseconds.
 const FRAME: i64 = 8;
-/// What the small map, a place and the wheel are drawn with.
+/// The zoom of the small map, and of the large one if the settings have none.
 const SMALL_ZOOM: f64 = 14.0;
+/// The least zoom when the map goes to a place.
 const PLACE_ZOOM: f64 = 15.0;
+/// How much one step of the wheel changes the zoom.
 const STEP: f64 = 0.5;
 
 enum Came {
@@ -58,19 +61,20 @@ enum Came {
     Named(Point, Option<Spot>),
     Routed(u64, Result<Route, String>),
     Located(u64, Result<Point, String>),
-    /// To another pill's question: each way's answer.
+    /// The answer to another pill's question: a route for each way to travel.
     LeaveBy(u64, Vec<(Mode, Result<Route, String>)>),
 }
 
-/// A map on an open card.
+/// A map on a card that is open.
 struct Map {
     pane: Pane,
     frame: Frame,
-    /// It isn't as it's drawn any more.
+    /// The map has changed since it was drawn.
     old: bool,
 }
 
-/// What an automation has set, by its parcel: the scheme before, and its own.
+/// The colour schemes that automations have set, by the id of the parcel. Each has the scheme from before,
+/// which is empty if there was none, and the one that was set.
 type Ledger = BTreeMap<String, (String, String)>;
 
 struct Pill {
@@ -81,9 +85,9 @@ struct Pill {
     instances: Vec<String>,
     ledger: Ledger,
     folder: PathBuf,
-    /// The bar's place, as it's told.
+    /// The bar's place, as the bar last reported it.
     bar_place: Option<Location>,
-    /// Where the user was found.
+    /// Where geoclue found the computer. None until the user has asked for it.
     here: Option<Spot>,
     note: String,
     place: Option<Spot>,
@@ -92,13 +96,16 @@ struct Pill {
     route: Option<Result<Route, String>>,
     routing: bool,
     search: Search,
-    /// When what's typed is asked for, and whether Enter was pressed before it was answered.
+    /// When the typed text will be searched for, in milliseconds.
     due: Option<i64>,
+    /// Enter was pressed before the search was answered.
     takes_first: bool,
     look: Option<Look>,
     layer: &'static Layer,
     scheme: Option<Scheme>,
+    /// The card fills the screen.
     whole: bool,
+    /// The id of what gets the keyboard focus when the card opens.
     focus: &'static str,
     rows: u16,
     tiles: Tiles,
@@ -110,7 +117,7 @@ struct Pill {
     takers: Vec<Receiver>,
     work: Work<Came>,
     asked: u64,
-    /// The newest of each kind: an older one's answer is dropped.
+    /// The number of the newest request of each kind. Answers to older requests are dropped.
     searching: u64,
     planning: u64,
     locating: u64,
@@ -130,7 +137,7 @@ impl Program for Pill {
             surroundings,
             settings: Settings::default(),
             instances: Vec::new(),
-            // (an automation's still holds after a restart)
+            // What an automation has set still holds after a restart.
             scheme: ledger.values().next_back().and_then(|(_, its)| Scheme::named(its)),
             ledger,
             folder,
@@ -175,7 +182,7 @@ impl Program for Pill {
             ToPill::Settings { instances } => self.take_settings(instances),
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    // (the names on it are in the old one)
+                    // The names on the tiles are in the old language.
                     self.tiles.clear();
                 }
                 self.words = words(&surroundings);
@@ -194,7 +201,8 @@ impl Program for Pill {
                 if part == Part::Full {
                     self.ask_for_takers(bar)?;
                 }
-                // (its size may have come already; the small one's is over when the whole one opens)
+                // The size of the new map may have arrived already, so that map stays. When the full card
+                // opens, the small card's map is no longer needed.
                 self.maps.retain(|(its, small), _| *its != place || *small == (part == Part::Peek));
                 self.open.insert(place, part);
             }
@@ -255,7 +263,7 @@ impl Program for Pill {
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let came = self.tiles.take();
         if came && self.open.is_empty() {
-            // (on their way when the last card closed)
+            // These tiles were still on their way when the last card closed.
             self.tiles.clear();
         } else if came {
             self.redraw();
@@ -270,7 +278,7 @@ impl Program for Pill {
                     self.search.found = Some(found);
                     self.take_first(bar)?;
                 }
-                // (while that place is still the one)
+                // The answer is only used if the place is still the same.
                 Came::Named(at, Some(spot)) if self.place.as_ref().is_some_and(|place| place.at == at) => {
                     self.place = Some(self.known(Spot { at, ..spot }));
                 }
@@ -311,7 +319,7 @@ impl Program for Pill {
     }
 }
 
-/// Nothing of the maps stays on the disk.
+/// Removes the pictures of the maps from the disk.
 impl Drop for Pill {
     fn drop(&mut self) {
         self.shelf.clear();
@@ -361,7 +369,7 @@ impl Pill {
         text_of(&self.settings, key)
     }
 
-    /// Those that are offered, in their own order.
+    /// Returns the layers that the user has chosen to have, in the order of `LAYERS`.
     fn layers(&self) -> Vec<&'static Layer> {
         let is_wanted = |layer: &&Layer| list_of(&self.settings, "layers").any(|id| id == layer.id);
         LAYERS.iter().filter(is_wanted).collect()
@@ -379,7 +387,7 @@ impl Pill {
         }
     }
 
-    /// The standard layer is drawn here.
+    /// Whether the layer is the standard one and is drawn here in the theme's colours.
     fn is_themed(&self) -> bool {
         self.layer.id == "osm" && is_on(&self.settings, "themed")
     }
@@ -394,7 +402,7 @@ impl Pill {
             (Scheme::Dark, true) => theme.turned(false),
             _ => theme,
         };
-        // (as they're shown at a whole zoom: pixel for pixel)
+        // The size that a tile has on the screen at a whole zoom, so that it is shown pixel for pixel.
         Paint::Themed(theme, (f64::from(TILE) * scale.clamp(1.0, 3.0)).round() as i32)
     }
 
@@ -403,7 +411,8 @@ impl Pill {
         zoom.clamp(chart::FARTHEST, chart::nearest(self.layer))
     }
 
-    /// Where the user is, as far as it's known.
+    /// Returns where the user is, as far as that is known: where geoclue found the computer, or else the
+    /// bar's place.
     fn you(&self) -> Spot {
         let bar = || self.bar_place.as_ref().map(|its| (its.lat, its.lon, its.name.clone()));
         self.here.clone().unwrap_or_else(|| {
@@ -421,7 +430,8 @@ impl Pill {
             "map" | "look" => self.moved(at, what == "look", &typed),
             "search" => {
                 self.type_in(&typed);
-                // (typed in the small card: the bar opens the whole one, and the typing goes on there)
+                // If this was typed in the small card, the bar opens the full card and the typing continues
+                // there.
                 self.focus = "search";
             }
             "first" => {
@@ -537,7 +547,7 @@ impl Pill {
         self.redraw();
     }
 
-    /// None: as the setting has it.
+    /// Sets the colour scheme. None means the one in the settings.
     fn set_scheme(&mut self, scheme: Option<Scheme>) {
         self.scheme = scheme;
         self.redraw();
@@ -553,7 +563,7 @@ impl Pill {
         self.due = self.search.is_on().then(|| now() + TYPED);
     }
 
-    /// The field is empty again.
+    /// Empties the search field.
     fn clear_search(&mut self) {
         self.type_in("");
         self.search.round += 1;
@@ -567,7 +577,8 @@ impl Pill {
         self.work.start(move || Came::Found(asked, services::search(&what, near, &language)));
     }
 
-    /// Enter was pressed: as soon as there's one.
+    /// Goes to the first place that was found, if Enter was pressed. It is called again when the answer
+    /// arrives.
     fn take_first(&mut self, bar: &Bar) -> io::Result<()> {
         let waits = self.due.is_some() || !self.takes_first;
         let Some(Ok(all)) = self.search.found.as_ref().filter(|_| !waits) else { return Ok(()) };
@@ -587,7 +598,7 @@ impl Pill {
         self.redraw();
     }
 
-    /// Home by its name, whatever it was found as.
+    /// Gives the place its name from the bar if it is the user's home, whatever name it was found under.
     fn known(&self, spot: Spot) -> Spot {
         match &self.bar_place {
             Some(its) if self.is_home(spot.at) => {
@@ -597,7 +608,7 @@ impl Pill {
         }
     }
 
-    /// To one that was found, the keyboard to what's said of it.
+    /// Shows a place that was found, and puts the keyboard focus on its name.
     fn go_to(&mut self, bar: &Bar, spot: Spot) -> io::Result<()> {
         let zoom = self.look.map_or(self.first_zoom(), |look| look.zoom).max(PLACE_ZOOM);
         let at = spot.at;
@@ -608,7 +619,7 @@ impl Pill {
         self.open_card(bar)
     }
 
-    /// What's there, from its name on the map.
+    /// Looks up the name of what is at a point.
     fn name_it(&self, at: Point) {
         let language = self.surroundings.language.clone();
         self.work.start(move || {
@@ -617,7 +628,7 @@ impl Pill {
         });
     }
 
-    /// From another pill, or from outside.
+    /// Shows a place that came from another pill or from a command. Returns false if the text isn't a place.
     fn show_place(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
         let Some(geo) = Geo::read(text) else { return Ok(false) };
         let at = (geo.lat, geo.lon);
@@ -660,7 +671,7 @@ impl Pill {
         Ok(true)
     }
 
-    /// Something came to be seen.
+    /// Opens the card for something that another pill or a command wants to show.
     fn shown(&mut self, bar: &Bar) -> io::Result<()> {
         self.clear_search();
         (self.whole, self.focus) = (false, "place");
@@ -717,14 +728,15 @@ impl Pill {
         self.redraw();
     }
 
-    /// Nor the one that's on its way.
+    /// Removes the route. If one is being looked for, its answer will be dropped.
     fn drop_route(&mut self) {
         self.planning = self.number();
         (self.route, self.routing) = (None, false);
         self.redraw();
     }
 
-    /// When to leave to be somewhere in time, each way. False: that isn't a question for a map.
+    /// Finds out when to leave to arrive somewhere in time, for each way to travel. Returns false if the
+    /// question can't be answered with a map.
     fn leave_by(&self, request: u64, data: &Json) -> bool {
         let place = |key: &str| data[key].as_str().and_then(Geo::read).map(|geo| (geo.lat, geo.lon));
         let modes: Vec<_> = data["modes"]
@@ -753,7 +765,8 @@ impl Pill {
         self.maps.values_mut().for_each(|map| map.old = true);
     }
 
-    /// Where a map looks: as it was left, else the route, the place, or where the user is.
+    /// Returns what a map shows. That is where the user left it, or else the route, the place, or where the
+    /// user is. The small map ignores where the user left the large one.
     fn look(&self, pane: &Pane, small: bool) -> Look {
         if let Some(look) = self.look.filter(|_| !small) {
             return look;
@@ -766,7 +779,7 @@ impl Pill {
         })
     }
 
-    /// The bar tells what's done with a map.
+    /// Handles what the bar reports about a map: its size, or what the user does with it.
     fn moved(&mut self, at: &Place, small: bool, what: &str) {
         let mut parts = what.split(' ');
         let what = parts.next().unwrap_or_default();
@@ -813,7 +826,7 @@ impl Pill {
         self.redraw();
     }
 
-    /// One of the theme's.
+    /// Returns one of the theme's colours.
     fn color(&self, name: &str) -> Option<[u8; 3]> {
         self.surroundings.colors.get(name).and_then(|hex| chart::rgb(hex))
     }
@@ -830,7 +843,7 @@ impl Pill {
         }
     }
 
-    /// Those that aren't as they're drawn.
+    /// Draws the maps that have changed since they were last drawn.
     fn draw(&mut self) -> io::Result<()> {
         if now() < self.drawn + FRAME || !self.maps.values().any(|map| map.old) {
             return Ok(());
@@ -852,7 +865,7 @@ impl Pill {
             let (pixels, missing) = match drawn {
                 Ok(drawn) => drawn,
                 Err(e) => {
-                    // (what's there stays until the map is another)
+                    // The old picture stays until the map changes again.
                     eprintln!("the map can't be drawn: {e}");
                     self.maps.entry(key).and_modify(|map| map.old = false);
                     continue;
@@ -863,7 +876,7 @@ impl Pill {
             self.drawn = now();
             let name = if key.1 { "small" } else { "map" };
             let path = self.shelf.put(name, |path| {
-                // (the bar never reads half of one)
+                // The picture is written to another file first, so that the bar never reads half a picture.
                 let new = path.with_extension("new");
                 fs::write(&new, &pixels)?;
                 fs::rename(&new, path)
@@ -891,7 +904,7 @@ impl Pill {
         bar.send(&FromPill::Targets { request, kind: GEO.into() })
     }
 
-    /// The whole one, with the keyboard where the view says.
+    /// Opens the full card. The view says where the keyboard focus goes.
     fn open_card(&mut self, bar: &Bar) -> io::Result<()> {
         self.show(bar)?;
         let first = || self.instances.first().cloned().map(Place::of);
@@ -941,7 +954,7 @@ impl Pill {
         let tab = shown.tab();
         shown.zoom = self.look(&small_pane, true).zoom;
         let views = [(Part::Tab, tab), (Part::Peek, shown.peek(&small)), (Part::Full, card)];
-        // (while it's moved only its picture is another: not all of the card is sent)
+        // While the map is moved only its picture changes, so the rest of the card isn't sent again.
         for (part, view) in &views {
             if let Some(map) = ["map", "look"].into_iter().find_map(|id| view.root.find(id)) {
                 self.sent.update(bar, *part, map)?;
@@ -954,7 +967,8 @@ impl Pill {
     }
 }
 
-/// The answer to "leave-by": the ways there, the last to leave first. Null: nobody could say; empty: there's none in time.
+/// Makes the answer to the question "leave-by": the ways to get there, with the one that leaves last first.
+/// The answer is null if no service could say, and empty if there is no way to be there in time.
 fn leave(ways: &[(Mode, Result<Route, String>)]) -> Json {
     if ways.iter().all(|(_, way)| way.is_err()) {
         return Json::Null;

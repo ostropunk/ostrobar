@@ -1,16 +1,19 @@
-//! A vector tile (Mapbox Vector Tile 2, which is protobuf): the shapes on a square of the world, and what they are. Only what's drawn is
-//! read. It comes from a server: whatever is wrong in it is left out, and nothing is asked for that it doesn't hold.
+//! Reads vector tiles in the format Mapbox Vector Tile 2, which is based on protobuf. A tile holds the shapes
+//! on a square of the world, and what they are. Only what is drawn is read.
+//!
+//! Tiles come from a server, so they can't be trusted. Whatever is wrong in a tile is left out, and no memory
+//! is set aside for sizes that the tile only claims to have.
 
 use std::{collections::HashMap, sync::Arc};
 
-/// A point in a tile: 0 to 1 both ways, and a little outside it.
+/// A point in a tile, from 0 to 1 in both directions. It can be a little outside the tile.
 pub type Spot = (f32, f32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
     Points,
     Lines,
-    /// Filled as they're wound: a hole goes the other way round.
+    /// The direction in which an outline is drawn decides what is filled: a hole goes the opposite way.
     Areas,
 }
 
@@ -49,7 +52,8 @@ pub struct Sheet {
     pub features: Vec<Feature>,
 }
 
-/// What the features say under the keys that are `wanted`. None: it isn't a tile.
+/// Reads a tile. Of what the features say about themselves, only the keys that are `wanted` are kept. Returns
+/// None if this isn't a tile.
 pub fn read(bytes: &[u8], wanted: impl Fn(&str) -> bool) -> Option<Vec<Sheet>> {
     let mut all = Vec::new();
     for field in Fields(bytes) {
@@ -60,7 +64,7 @@ pub fn read(bytes: &[u8], wanted: impl Fn(&str) -> bool) -> Option<Vec<Sheet>> {
     Some(all)
 }
 
-/// What one field of a message holds.
+/// The value of one field in a protobuf message.
 enum Held<'a> {
     Number(u64),
     Bytes(&'a [u8]),
@@ -68,7 +72,7 @@ enum Held<'a> {
     Eight([u8; 8]),
 }
 
-/// A message's fields, each by its number. The last is None when it breaks off.
+/// The fields of a protobuf message, each with its number. If the message breaks off, the last item is None.
 struct Fields<'a>(&'a [u8]);
 
 impl<'a> Fields<'a> {
@@ -119,7 +123,8 @@ fn varints(mut from: &[u8]) -> impl Iterator<Item = u64> {
     std::iter::from_fn(move || varint(&mut from))
 }
 
-/// 0, -1, 1, -2 …: how small numbers of both signs are written.
+/// Decodes a number that may be negative. Small numbers of both signs are written as small numbers: 0, 1, 2,
+/// 3 stand for 0, -1, 1, -2.
 fn signed(number: u64) -> i64 {
     (number >> 1) as i64 ^ -((number & 1) as i64)
 }
@@ -183,7 +188,7 @@ fn feature(
     Some(Feature { shape: shape?, parts: parts(drawn, extent), about: about.collect() })
 }
 
-/// The pen's way over the tile: each step is from where it stood.
+/// Follows the drawing commands in a feature. Each step is relative to the point before it.
 fn parts(drawn: &[u8], extent: f32) -> Vec<Vec<Spot>> {
     const MOVE: u64 = 1;
     const LINE: u64 = 2;
@@ -224,9 +229,9 @@ mod tests {
         [&[number << 3 | 2, bytes.len() as u8], bytes].concat()
     }
 
-    /// One sheet, "water", with a square that's a "lake" of rank 3.
+    /// Returns a tile with one sheet, "water", that has a square of the class "lake" and rank 3.
     fn tile() -> Vec<u8> {
-        // a move to (2, 2), three lines of 2, closed
+        // A move to (2, 2), three lines that are 2 long, and a close.
         let drawn = [9, 4, 4, 26, 4, 0, 0, 4, 3, 0, 15];
         let feature = [field(2, &[0, 0, 1, 1]), vec![3 << 3, 3], field(4, &drawn)].concat();
         let sheet = [

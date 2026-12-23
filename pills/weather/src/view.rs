@@ -1,4 +1,4 @@
-//! What's shown: the tab, and the card with the weather now, the next hours and the week.
+//! What the pill shows: the tab, and the card with the weather now, the next hours and the week.
 
 use crate::{
     fetch::Trouble,
@@ -18,30 +18,32 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// Less than this isn't worth telling: millimetres in an hour, in a day, and per cent.
+/// Less rain than this in an hour isn't shown, in millimetres.
 const DRY_HOUR: f64 = 0.05;
+/// Less rain than this in a day isn't shown, in millimetres.
 const DRY_DAY: f64 = 0.1;
+/// A chance of rain below this isn't shown, in per cent.
 const UNLIKELY: f64 = 20.0;
 
 pub enum Place<'a> {
-    /// The bar hasn't said yet.
+    /// The bar hasn't told the place yet.
     Coming,
-    /// It can't be read.
+    /// The place can't be read.
     Unknown,
     Named(&'a str),
 }
 
-/// All that what's shown depends on.
+/// Everything that the views depend on.
 pub struct Now<'a> {
     pub words: &'a Words,
     pub clock: Clock,
     pub units: Units,
     pub place: Place<'a>,
     pub service: Service,
-    /// Open-Meteo's, or none.
+    /// The model, for Open-Meteo. Empty for its usual one and for other services.
     pub model: &'a str,
     pub forecast: Option<Forecast>,
-    /// The last time it was asked for, it didn't come.
+    /// Why the latest fetch failed, if it did.
     pub trouble: Option<Trouble>,
 }
 
@@ -67,7 +69,7 @@ impl Now<'_> {
         self.view(pair.spoken(spoken))
     }
 
-    /// In words; "" when it isn't known.
+    /// Returns the weather in words, or an empty text if it isn't known.
     fn weather(&self, symbol: Symbol) -> String {
         if symbol.number() == 0 { String::new() } else { self.t(&format!("symbol.{}", symbol.number())) }
     }
@@ -77,7 +79,7 @@ impl Now<'_> {
         if self.model.is_empty() { title.into() } else { format!("{title} · {}", self.model) }
     }
 
-    /// Why there's nothing to show.
+    /// Returns why there is no forecast to show.
     fn why_none(&self) -> String {
         let name = ("provider_name", self.service.title().into());
         match (&self.place, self.trouble) {
@@ -116,7 +118,8 @@ impl Now<'_> {
         self.view(column(2.0, rows))
     }
 
-    /// "Stockholm · SMHI", and that it's the last one there was, when a new one can't be had.
+    /// Returns the heading, such as "Stockholm · SMHI". If a new forecast can't be fetched, it also says that
+    /// this is an old one.
     fn heading(&self, place: &str) -> Node {
         let mut parts = vec![place.to_owned(), self.service()];
         parts.retain(|part| !part.is_empty());
@@ -197,7 +200,7 @@ impl Now<'_> {
             ),
         ];
         let parts = vec![
-            // (level with the temperature)
+            // At the same height as the temperature.
             aligned(
                 0.0,
                 Align::Start,
@@ -210,7 +213,7 @@ impl Now<'_> {
     }
 
     fn sun(&self, sun: Sun) -> Option<Node> {
-        // (where the sun stays up, or down, there's none to tell)
+        // Where the sun stays up or down all day, there are no times to show.
         let Sun::Rises { rise, set } = sun else { return None };
         let (rise, set) = (self.clock.time(rise), self.clock.time(set));
         let values = [("sunrise", rise.as_str().into()), ("sunset", set.as_str().into())];
@@ -229,7 +232,7 @@ impl Now<'_> {
         self.words.t("millimetres", &[("count", ((rain * 10.0).round() / 10.0).into())])
     }
 
-    /// One stop for the keyboard, with the arrows along it.
+    /// Returns the next hours. The keyboard stops at them once, and the arrow keys move between them.
     fn hours(&self, hours: &[Hour]) -> Node {
         let rains = hours.iter().any(|h| h.step.rain > DRY_HOUR);
         let likely = hours.iter().any(|h| h.step.chance >= UNLIKELY);
@@ -253,7 +256,7 @@ impl Now<'_> {
                 parts.push(line(0.0, vec![bar(rain)]));
             }
             if likely {
-                // (a space stands for it, so the rows are as high)
+                // A space takes the place of the number, so that all rows have the same height.
                 let chance = if chance.is_empty() { " ".into() } else { chance };
                 parts.push(text(chance, TextSize::Tiny, "blue"));
             }
@@ -265,7 +268,7 @@ impl Now<'_> {
         Kind::Group { current: "hour:0".into(), arrows: None, children: vec![grid] }.into()
     }
 
-    /// Each with its range on the week's scale.
+    /// Returns the days. Each has a bar for its temperatures, on a scale that is the same for the whole week.
     fn days(&self, days: &[Day]) -> Node {
         let low = days.iter().map(|d| d.low).fold(0.0, f64::min);
         let high = days.iter().map(|d| d.high).fold(1.0, f64::max);
@@ -316,31 +319,32 @@ impl Now<'_> {
     }
 }
 
-/// The middle of a day, here.
+/// Returns the middle of a day in the computer's time zone.
 fn noon(date: Date) -> i64 {
     let at = date.at(12, 0, 0, 0).to_zoned_datetime(TimeZone::system());
     at.map_or(0, |at| at.timestamp().as_millisecond())
 }
 
-/// Which of the eight points it blows from.
+/// Returns which of the eight compass points a direction in degrees is nearest to.
 fn compass(degrees: f64) -> &'static str {
     const POINTS: [&str; 8] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
     POINTS[(degrees.rem_euclid(360.0) / 45.0).round() as usize % 8]
 }
 
-/// Those that say something, one after the other.
+/// Joins the texts that aren't empty, with commas between them.
 pub fn all(parts: &[String]) -> String {
     parts.iter().filter(|part| !part.is_empty()).map(String::as_str).collect::<Vec<_>>().join(", ")
 }
 
-/// What falls in an hour.
+/// Draws a bar for how much falls in an hour.
 fn bar(rain: f64) -> Node {
     let height = (rain as f32 * 8.0).clamp(2.0, 12.0);
     let shapes = if rain > 0.0 { vec![rounded(0.0, 12.0 - height, 8.0, height, "blue")] } else { Vec::new() };
     Node::from(Kind::Drawing { width: 8.0, height: 12.0, shapes, areas: Vec::new() }).spoken("")
 }
 
-/// From the day's low to its high, between the week's. (Its colour only repeats what the numbers beside it say.)
+/// Draws a bar from the day's lowest temperature to its highest, on the week's scale. The colour only repeats
+/// what the numbers beside it say.
 fn range_of(day: &Day, low: f64, high: f64) -> Node {
     const WIDTH: f32 = 100.0;
     let at = |t: f64| ((t - low) / (high - low).max(1.0)) as f32 * WIDTH;
@@ -403,7 +407,7 @@ mod tests {
         views
     }
 
-    /// Everything a screen reader says in it.
+    /// Collects everything that a screen reader says for a node.
     fn said(node: &Node, into: &mut Vec<String>) {
         match (&node.spoken, &node.kind) {
             (Some(spoken), _) => into.push(spoken.clone()),
@@ -423,7 +427,7 @@ mod tests {
         let [tab, card] = views("sv", |_| {});
         assert!(tab.root.is_whole());
         let said = all_said(&card);
-        // the place and what changes it, now, the sun, three details, twelve hours and seven days
+        // The place and the button that changes it, now, the sun, three details, twelve hours and seven days.
         assert_eq!(said.len(), 2 + 1 + 1 + 3 + 12 + 7, "{said:#?}");
         assert_eq!(said[0], "Stockholm, SMHI");
         assert!(said.iter().all(|words| !words.contains('.')), "a decimal comma: {said:#?}");

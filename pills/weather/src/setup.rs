@@ -1,5 +1,5 @@
-//! Another place, and the service for it: searched for by name, the one made for that country suggested, and a
-//! forecast tried before anything's changed.
+//! Lets the user choose another place and the weather service for it. The place is searched for by name, the
+//! service that is made for its country is suggested, and a forecast is tried before anything is changed.
 
 use crate::{
     fetch::{self, Ask, Trouble},
@@ -20,17 +20,19 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 use serde_json::Value as Json;
-/// What's typed is looked for from this many letters on, and no more than so many of them are sent.
+/// How many letters are needed for a search.
 const SHORTEST: usize = 2;
+/// The most letters that are sent.
 const LONGEST: usize = 100;
+/// The most places that a search returns.
 const MOST: usize = 8;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Town {
     location: Location,
-    /// "Västra Götaland, Sweden": which of those by that name.
+    /// Tells places with the same name apart, such as "Västra Götaland, Sweden".
     region: String,
-    /// "SE".
+    /// The country's code, such as "SE".
     country: String,
 }
 
@@ -45,9 +47,9 @@ enum Search {
 #[derive(Debug, PartialEq)]
 enum Saving {
     Not,
-    /// The bar has been asked, with this request.
+    /// The bar has been asked to save something. The number is that request.
     Asked(u64),
-    /// It went well, but there's something to say about it.
+    /// Everything was saved, but there is a message about it to read.
     Done,
 }
 
@@ -56,11 +58,11 @@ type Came = Result<Vec<Step>, Trouble>;
 enum News {
     Towns(u64, Option<Vec<Town>>),
     Tried(Ask, Came),
-    /// The contact, read from the keyring.
+    /// The contact that was read from the keyring.
     Contact(String),
 }
 
-/// How it is in the entry it's for.
+/// The settings that the entry has now.
 pub struct Current {
     pub location: Option<Location>,
     pub service: Service,
@@ -69,41 +71,43 @@ pub struct Current {
 }
 
 pub struct Setup {
-    /// Where it's shown.
+    /// Where the setup is shown.
     pub place: Place,
     current: Current,
     typed: String,
     search: Search,
     searches: u64,
-    /// None: it stays where it is.
+    /// The place that was chosen. None if the bar stays where it is.
     town: Option<Town>,
     service: Service,
-    /// A forecast for what's chosen; none while it's on its way.
+    /// The forecast that is tried for the chosen place and service. The answer is None while it is on its
+    /// way.
     trial: Option<(Ask, Option<Came>)>,
-    /// MET Norway's contact, as it was and as it's typed (None: not touched).
+    /// The contact for MET Norway, as it is saved.
     contact: String,
+    /// The contact as the user has typed it. None if the field hasn't been touched.
     typed_contact: Option<String>,
-    /// The bar has moved; the rest is still to be saved.
+    /// The bar has moved to the new place, but the rest hasn't been saved yet.
     moved: bool,
-    /// Something was kept as text: there's no keyring.
+    /// Something was saved as plain text, because there is no keyring.
     as_text: bool,
     saving: Saving,
-    /// The key of a text about it.
+    /// The key of a message about how the saving went.
     said: Option<&'static str>,
     work: Work<News>,
 }
 
-/// What there is to do in the bar after something was done here.
+/// What the pill has to do after an action in the setup.
 #[derive(Debug, PartialEq)]
 pub enum Then {
     Nothing,
-    /// The bar is to be somewhere else.
+    /// Ask the bar to move to this place.
     Move(Location),
-    /// MET Norway's contact is to be kept.
+    /// Save the contact for MET Norway.
     Contact(String),
-    /// It's chosen: as [`Setup::chosen`] says.
+    /// Use what was chosen, which [`Setup::chosen`] returns.
     Keep,
-    /// Back to the forecast.
+    /// Go back to the forecast.
     Leave,
 }
 
@@ -130,7 +134,7 @@ impl Setup {
         new
     }
 
-    /// Something was used. `language`: the places' names are asked for in it.
+    /// Handles an action from the card. `language` is the language that place names are asked for in.
     pub fn act(&mut self, action: &str, value: Option<&str>, language: &str, now: i64) -> Then {
         if action == "back" {
             return Then::Leave;
@@ -173,7 +177,7 @@ impl Setup {
         Then::Nothing
     }
 
-    /// Shown in its field, once MET Norway is chosen.
+    /// Reads the saved contact, so that its field can show it when MET Norway is chosen.
     fn read_contact(&mut self) {
         if self.service == Service::MetNorway && self.contact.is_empty() && !self.current.contact.is_empty() {
             let said = self.current.contact.clone();
@@ -186,13 +190,14 @@ impl Setup {
         typed.filter(|typed| **typed != self.contact)
     }
 
-    /// A forecast has come for what's chosen, or only the contact is another.
+    /// Whether there is something to save: a forecast has arrived for the choice, or only the contact has
+    /// changed.
     fn can_save(&self) -> bool {
         let same = self.town.is_none() && self.service == self.current.service;
         self.works().is_some() || same && self.new_contact().is_some()
     }
 
-    /// What's still to be saved, one at a time.
+    /// Returns the next thing to save. They are saved one at a time.
     fn next(&self) -> Then {
         match (&self.town, self.new_contact()) {
             (Some(town), _) if !self.moved => Then::Move(town.location.clone()),
@@ -216,7 +221,7 @@ impl Setup {
         });
     }
 
-    /// Asks for a forecast for what's chosen, unless that's what there is already.
+    /// Fetches a forecast for the chosen place and service, unless they are the same as now.
     fn try_out(&mut self, now: i64) {
         self.said = None;
         self.trial = None;
@@ -234,12 +239,12 @@ impl Setup {
 
     fn asks(&self) -> Option<Ask> {
         let place = self.town.as_ref().map(|town| &town.location).or(self.current.location.as_ref())?;
-        // (a model is kept with its service)
+        // The model belongs to the service, so it isn't used with another one.
         let model = if self.service == self.current.service { self.current.model.as_str() } else { "" };
         Some(Ask::new(self.service, model, place.lat, place.lon))
     }
 
-    /// Takes what has come, if it's still what's wanted.
+    /// Takes in the answers that have arrived, if they are still wanted.
     pub fn take(&mut self) {
         while let Some(news) = self.work.take() {
             self.came(news);
@@ -263,7 +268,7 @@ impl Setup {
         }
     }
 
-    /// The forecast that came for what's chosen.
+    /// Returns the forecast for the choice, if one has arrived.
     fn works(&self) -> Option<(&Ask, &Vec<Step>)> {
         match &self.trial {
             Some((ask, Some(Ok(steps)))) => Some((ask, steps)),
@@ -271,23 +276,24 @@ impl Setup {
         }
     }
 
-    /// The service, and the forecast there is from it.
+    /// Returns the chosen service, and the forecast that was fetched from it.
     pub fn chosen(&self) -> (Service, Option<(Ask, Vec<Step>)>) {
         (self.service, self.works().map(|(ask, steps)| (ask.clone(), steps.clone())))
     }
 
-    /// The bar was asked to move.
+    /// Notes that the bar has been asked to save something.
     pub fn asked(&mut self, request: u64) {
         self.saving = Saving::Asked(request);
     }
 
-    /// It's waited for: nothing else is asked for meanwhile, and it goes on if the card closes (the keyring's own
-    /// window may close it).
+    /// Whether the setup is waiting for the bar to save something. Nothing else is done meanwhile. The setup
+    /// also stays if the card closes, because the keyring's own window can close it.
     pub fn saves(&self) -> bool {
         matches!(self.saving, Saving::Asked(_))
     }
 
-    /// The result of what was asked: the next thing, when it went well.
+    /// Handles the result of what the bar was asked to save. If it went well, this returns the next thing to
+    /// do.
     pub fn kept(&mut self, request: u64, outcome: Kept) -> Then {
         if self.saving != Saving::Asked(request) {
             return Then::Nothing;
@@ -314,7 +320,7 @@ impl Setup {
         Then::Nothing
     }
 
-    /// There's still something to read in it, now that what was chosen is kept.
+    /// Whether there is still a message to read after everything has been saved.
     pub fn has_more_to_say(&self) -> bool {
         self.saving == Saving::Done
     }
@@ -402,7 +408,7 @@ impl Setup {
                     row(&town.location.name, town.region.clone(), "mapMarker", &format!("town:{i}"))
                 };
                 let towns = towns.iter().enumerate().map(one).collect();
-                // (where they're from, as both want it said)
+                // Both sources require that they are named.
                 vec![column(0.5, towns), small("Open-Meteo  ·  GeoNames", "textFaint")]
             }
         }
@@ -429,14 +435,14 @@ impl Setup {
         };
         let list = Node::from(list).id("service");
         if self.service == Service::OpenMeteo {
-            // (its note is about a setting that's in ⚙)
+            // This service's note is about a setting that is only in ⚙.
             return list;
         }
         let note = small(t(&format!("setting.provider.option.{name}.note")), "textFaint");
         column(0.5, vec![list, note])
     }
 
-    /// How the forecast for it went.
+    /// Returns a line about the forecast that was tried.
     fn tried(&self, words: &Words, units: Units, now: i64) -> Option<Node> {
         let (ask, came) = self.trial.as_ref()?;
         let place = self.town.as_ref().map(|town| &town.location).or(self.current.location.as_ref());
@@ -466,7 +472,8 @@ impl Setup {
     }
 }
 
-/// Open-Meteo's place search: no account, and only the name that's typed is sent.
+/// Returns the address of a search with Open-Meteo's place search. It needs no account, and is only sent the
+/// typed name and the language.
 fn address(name: &str, language: &str) -> String {
     let language = language.split(['-', '_']).next().unwrap_or_default();
     format!(
@@ -476,11 +483,11 @@ fn address(name: &str, language: &str) -> String {
     )
 }
 
-/// Its answer, the likeliest first. None: it's something else.
+/// Reads the answer to a search, with the most likely places first. Returns None if it is something else.
 fn read(answer: &str) -> Option<Vec<Town>> {
     let answer: Json = serde_json::from_str(answer).ok()?;
     let Some(results) = answer.get("results") else {
-        // (none: it has only how long that took)
+        // If nothing was found, the answer only says how long the search took.
         return answer.get("generationtime_ms").map(|_| Vec::new());
     };
     let results = results.as_array()?;
@@ -492,7 +499,7 @@ fn read(answer: &str) -> Option<Vec<Town>> {
             home: false,
         };
         let called = |of: &Json| (said(of, "name"), region(of, &["admin1", "country"]));
-        // (two by that name there: the district too)
+        // If two places have the same name and region, the district is added to tell them apart.
         let twins = results.iter().filter(|other| called(other) == called(of)).count() > 1;
         let region =
             region(of, if twins { &["admin2", "admin1", "country"] } else { &["admin1", "country"] });
@@ -533,7 +540,7 @@ mod tests {
         Setup::new(place, current, Bar::connect().waker().expect("a waker"))
     }
 
-    /// With a town chosen (as a click on it does) and what came for it.
+    /// Returns a setup where a town has been chosen, as with a click, and this answer has arrived for it.
     fn tried(came: Option<Came>) -> Setup {
         let mut setup = setup();
         setup.town = Some(town("Helsingfors", "FI"));
@@ -546,7 +553,7 @@ mod tests {
         Service::Smhi.read(include_str!("../samples/smhi.json")).unwrap_or_default()
     }
 
-    /// Its ids, after a look that nothing's wrong with it, in two languages.
+    /// Returns the ids in the view, after checking in two languages that the view is valid.
     fn shown(setup: &Setup) -> Vec<String> {
         fn ids(node: &Node, into: &mut Vec<String>) {
             into.extend(node.id.clone());
@@ -608,7 +615,7 @@ mod tests {
         assert!(!has(&tried(None), "save") && has(&tried(None), "tried"));
         assert!(!has(&tried(Some(Err(Trouble::Away))), "save"));
         assert!(has(&tried(Some(Ok(steps()))), "save"));
-        // another service, in the same place
+        // Another service for the same place.
         let mut setup = tried(Some(Ok(steps())));
         setup.town = None;
         assert_eq!(setup.act("save", None, "en", NOW), Then::Keep);

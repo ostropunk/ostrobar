@@ -1,5 +1,6 @@
-//! Norway, from Entur, the national journey planner: no key. Its terms want the app named in a header of its own, and
-//! Entur credited (NLOD). A stop's one id is for both departures and trips.
+//! Norway, from the national journey planner Entur. It needs no key. Its terms say that the app must give its
+//! name in a special header, and that Entur must be credited, under the licence NLOD. A stop has the same id
+//! for departures and trips.
 
 use super::{Credit, Source, color, get, items, kinds, ms, ms_of, text};
 use crate::board::{
@@ -84,7 +85,7 @@ impl Source for Entur {
                 gone: false,
             }
         };
-        // (a stop that isn't there is null, with data)
+        // If the stop doesn't exist, it is null, but there is still a "data" object.
         answer["data"].as_object()?;
         let departures = items(&stop["estimatedCalls"]).map(one).collect();
         Some(Board { stop: text(&stop["name"]), departures, notes })

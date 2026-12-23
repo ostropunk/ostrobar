@@ -1,5 +1,6 @@
-//! The map in the theme's colours: what's drawn of a vector tile, in which of them, and how wide. The data is OpenStreetMap's as
-//! OpenMapTiles sorts it (https://openmaptiles.org/schema). Names come on top of it: `names`.
+//! Draws the map in the theme's colours. This file says what is drawn from a vector tile, in which colour,
+//! and how wide. The data comes from OpenStreetMap, sorted as OpenMapTiles does it:
+//! https://openmaptiles.org/schema. The names are drawn on top of this, by `names`.
 
 use crate::{
     chart::Ink,
@@ -9,17 +10,18 @@ use crate::{
 use Drawn::{Area, Around, Dashes, Line};
 use cairo::{Context, Format, ImageSurface, LineCap, LineJoin};
 
-/// The server has none closer: those are drawn larger, as sharp.
+/// The closest zoom that the server has data for. At closer zooms the same data is drawn larger, and stays
+/// just as sharp.
 pub const CLOSEST: u8 = 14;
 
-/// What's asked of what's drawn.
+/// The keys that the drawing needs from the map data.
 pub const READ: [&str; 4] = ["class", "admin_level", "maritime", "brunnel"];
 
 /// A data tile: its zoom, column and row.
 pub type Data = (u8, u32, u32);
 type Rgb = [u8; 3];
 
-/// The theme's colours that a map is made of.
+/// The theme's colours that the map is made from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Theme {
     pub ground: Rgb,
@@ -35,7 +37,8 @@ pub fn ink(rgb: Rgb) -> Ink {
     (r, g, b)
 }
 
-/// What something on the map is. Each has its own brightness, so they differ without their hues too: [`Theme::of`].
+/// What something on the map is. Each role has its own brightness, so that they can be told apart without
+/// seeing their hues. The colours are in [`Theme::of`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
     Town,
@@ -65,7 +68,8 @@ pub fn mix(a: Ink, b: Ink, part: f64) -> Ink {
 }
 
 impl Theme {
-    /// By the theme's own names for them; one it hasn't is as its text.
+    /// Picks the colours by their names in the theme. A colour that the theme doesn't have gets the colour of
+    /// the text.
     pub fn named(color: impl Fn(&str) -> Option<Rgb>) -> Self {
         let text = color("text").unwrap_or([128; 3]);
         let one = |name: &str| color(name).unwrap_or(text);
@@ -83,8 +87,9 @@ impl Theme {
         ink(self.ground)
     }
 
-    /// A light map of a dark theme's colours, or a dark one of a light one's: the ground and the text trade lightness, the others keep
-    /// their hue and stand out from the new ground.
+    /// Makes the colours for a light map from a dark theme, or for a dark map from a light theme. The ground
+    /// and the text trade lightness. The other colours keep their hue but are changed to stand out from the
+    /// new ground.
     pub fn turned(&self, light: bool) -> Self {
         const GREY: f64 = 0.25;
         const FULL: f64 = 0.55;
@@ -135,7 +140,7 @@ impl Theme {
     }
 }
 
-/// Hue, lightness and saturation, each 0 to 1.
+/// Returns the hue, the lightness and the saturation, each from 0 to 1.
 fn hls(color: Rgb) -> (f64, f64, f64) {
     let (r, g, b) = ink(color);
     let (high, low) = (r.max(g).max(b), r.min(g).min(b));
@@ -164,14 +169,16 @@ fn rgb(hue: f64, lightness: f64, full: f64) -> Rgb {
 
 enum Drawn {
     Area,
-    /// So wide at zoom 16, in pixels; it follows the zoom.
+    /// A line with this width at zoom 16, in pixels. The width changes with the zoom.
     Line(f64),
-    /// The same, with this much on each side of it.
+    /// A line that is wider than the first number by the second number on each side. It is drawn under a road
+    /// as its edge.
     Around(f64, f64),
     Dashes(f64),
 }
 
-/// One thing to draw: those of a sheet that are of these classes (none: all), from that zoom on.
+/// One thing to draw: the features in `sheet` that have one of the `classes`, from the zoom `from` on. If
+/// there are no classes, all the features in the sheet are drawn.
 struct Rule {
     sheet: &'static str,
     classes: &'static [&'static str],
@@ -202,7 +209,7 @@ const MINOR_WIDE: f64 = 6.0;
 const SERVICE_WIDE: f64 = 3.0;
 const EDGE: f64 = 0.8;
 
-/// From the ground up.
+/// What is drawn, from the bottom to the top.
 const MAP: &[Rule] = &[
     rule("landuse", &["residential", "suburb", "neighbourhood"], 0, Role::Town, Area),
     rule("landcover", &["farmland", "wetland"], 0, Role::Town, Area),
@@ -258,7 +265,8 @@ const MAP: &[Rule] = &[
     rule("boundary", &[], 0, Role::Border, Dashes(2.0)),
 ];
 
-/// Which part of a data tile a drawn one is: that many times as close, and how far in.
+/// Which part of a data tile a drawn tile shows. The data is enlarged `times` times, and `column` and `row`
+/// say which piece of it this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Part {
     pub zoom: u8,
@@ -268,7 +276,8 @@ pub struct Part {
 }
 
 impl Part {
-    /// The data for a tile of 256 pixels, and which part of it. (A data tile is made for 512.)
+    /// Returns the data for a tile of 256 pixels, and which part of the data the tile shows. A data tile is
+    /// made for 512 pixels, so the data comes from one zoom level lower.
     pub fn of(z: u8, x: u32, y: u32) -> (Data, Self) {
         let from = z.saturating_sub(1).min(CLOSEST);
         let up = z - from;
@@ -277,7 +286,7 @@ impl Part {
     }
 }
 
-/// A tile's pixels, so many to a side.
+/// Draws a tile and returns its pixels. `side` is its width and height in pixels.
 pub fn draw(sheets: &[Sheet], part: &Part, theme: &Theme, side: i32) -> Result<Vec<u8>, cairo::Error> {
     let mut picture = ImageSurface::create(Format::ARgb32, side, side)?;
     {
@@ -301,7 +310,8 @@ pub fn draw(sheets: &[Sheet], part: &Part, theme: &Theme, side: i32) -> Result<V
     Ok(picture.data().map_err(|_| cairo::Error::SurfaceFinished)?.to_vec())
 }
 
-/// Borders between countries and their largest parts, on land; everything else.
+/// Whether a feature is drawn. Of the borders, only those on land between countries and between their largest
+/// parts are. Everything else is drawn.
 fn is_shown(one: &Feature) -> bool {
     one.number("admin_level").is_none_or(|level| level <= 4.0) && one.number("maritime") != Some(1.0)
 }
@@ -310,7 +320,7 @@ fn source(to: &Context, (r, g, b): Ink) {
     to.set_source_rgb(r, g, b);
 }
 
-/// How much wider or thinner a line is than at zoom 16.
+/// Returns how many times as wide a line is as at zoom 16.
 fn wider(zoom: u8) -> f64 {
     ((f64::from(zoom) - 16.0) * 0.6).exp2()
 }
@@ -350,7 +360,7 @@ impl Rule {
             if matches!(self.drawn, Area) { to.fill() } else { to.stroke() }
         };
         finish(self.role)?;
-        // (what's under the ground is only hinted at)
+        // Tunnels are only drawn faintly.
         if !matches!(self.drawn, Around(..)) {
             tunnels.iter().for_each(|one| way(to, one, part, side, free));
             finish(Role::Tunnel)?;
@@ -359,7 +369,8 @@ impl Rule {
     }
 }
 
-/// Its parts that come into the picture.
+/// Adds the parts of a feature that are inside the picture to the path. `free` is how far outside the edge a
+/// line can be and still show.
 fn way(to: &Context, one: &Feature, part: &Part, side: f64, free: f32) {
     let times = part.times as f32;
     let (left, top) = (part.column as f32, part.row as f32);
@@ -431,7 +442,7 @@ mod tests {
 
     #[test]
     fn what_is_drawn_differs_in_brightness() {
-        // (the user may not tell red from green, nor either from the ground)
+        // The user may not be able to tell red from green, or either of them from the ground.
         let theme = Theme {
             ground: [0; 3],
             text: [255; 3],

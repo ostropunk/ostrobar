@@ -1,5 +1,6 @@
-//! The map's names: real text, drawn last, so that it's sharp at every zoom and upright however the map is moved. The most important come
-//! first, and one that would touch another is left out.
+//! The names on the map. They are real text that is drawn last, so they are sharp at every zoom and upright
+//! however the map is moved. The most important names are placed first, and a name that would touch another
+//! is left out.
 
 use crate::{
     chart::{self, Ink, Look, Pane},
@@ -12,10 +13,10 @@ use ostrobar_pill::places::first;
 use pangocairo::{functions as text, pango};
 use std::{collections::HashMap, f64::consts::PI, sync::Arc};
 
-/// A point on a map of the whole world, 0 to 1 both ways.
+/// A point on a flat map of the whole world, from 0 to 1 in both directions.
 type Flat = (f64, f64);
 
-/// What a name is of: how it looks.
+/// What a name belongs to, which decides how it looks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Kind {
     Country,
@@ -32,7 +33,7 @@ enum Kind {
 }
 
 impl Kind {
-    /// Its size in pixels at 100 %, and whether it's bold.
+    /// Returns the size of the text in pixels at a screen scale of 100 %, and whether it is bold.
     fn size(self) -> (f64, bool) {
         match self {
             Self::Country => (15.0, true),
@@ -56,7 +57,7 @@ impl Kind {
         }
     }
 
-    /// Has a dot at its place, and the name under it.
+    /// Whether there is a dot at the place, with the name under it.
     fn has_dot(self) -> bool {
         matches!(self, Self::Stop | Self::Sight)
     }
@@ -66,21 +67,21 @@ impl Kind {
 pub struct Name {
     text: Arc<str>,
     kind: Kind,
-    /// The smaller, the more important.
+    /// How important the name is. The smallest number is the most important.
     order: i32,
-    /// From this zoom on.
+    /// The lowest zoom that the name is shown at.
     from: f64,
-    /// One point, or the line it follows.
+    /// A single point, or the line that the name follows.
     at: Vec<Flat>,
 }
 
-/// Whether something here asks for that of what's on the map.
+/// Whether the names need this key from the map data.
 pub fn is_read(key: &str, language: &str) -> bool {
     ["name", "name:latin", "ref", "housenumber", "rank", "class"].contains(&key)
         || key.strip_prefix("name:") == Some(language)
 }
 
-/// Those in a data tile. `language`: the names in it, where there are any.
+/// Returns the names in a data tile. They are in `language` where the data has that.
 pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> {
     let count = f64::from(1_u32 << z);
     let flat = |(px, py): (f32, f32)| {
@@ -93,7 +94,7 @@ pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> 
             let Some((kind, order, from)) = sort(&sheet.name, one) else { continue };
             let its = match sheet.name.as_str() {
                 "housenumber" => one.text("housenumber"),
-                // (a street's name is as its signs have it)
+                // A street's name is written as on its signs, not in the user's language.
                 "transportation_name" => first([one.text("name"), one.text("ref")]),
                 _ => first(keys.iter().map(|key| one.text(key))),
             };
@@ -102,7 +103,7 @@ pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> 
             }
             let text: Arc<str> = its.into();
             for part in &one.parts {
-                // (a neighbour's: it comes with that one)
+                // A point outside the tile belongs to the tile beside it, and comes with that one.
                 let here = |(x, y): (f32, f32)| (0.0..1.0).contains(&x) && (0.0..1.0).contains(&y);
                 if one.shape == Shape::Points && !part.first().is_some_and(|at| here(*at)) {
                     continue;
@@ -115,7 +116,8 @@ pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> 
     all
 }
 
-/// What kind a name is, how important, and from which zoom.
+/// Returns what kind a name is, how important it is, and the lowest zoom it is shown at. Returns None for
+/// what gets no name on the map.
 fn sort(sheet: &str, one: &Feature) -> Option<(Kind, i32, f64)> {
     let rank = one.number("rank").map_or(30, |rank| rank as i32);
     let class = one.text("class");
@@ -153,19 +155,20 @@ fn sort(sheet: &str, one: &Feature) -> Option<(Kind, i32, f64)> {
     })
 }
 
-/// How far apart the same name is along a street, and the least between two of the same, in pixels at 100 %.
+/// How far apart a street's name is repeated along the street, in pixels at 100 %.
 const APART: f64 = 420.0;
+/// The shortest distance between two places with the same name, in pixels at 100 %.
 const AGAIN: f64 = 220.0;
-/// No more than this between two pieces of the line under a name, in radians.
+/// The sharpest bend that is allowed between two pieces of the line under a name, in radians.
 const BEND: f64 = 0.45;
-/// As wide as a name at a point may be before it goes on on the next line, at 100 %.
+/// How wide a name at a point may be before it continues on the next line, in pixels at 100 %.
 const WIDEST: f64 = 130.0;
 const DOT: f64 = 2.6;
 const HALO: f64 = 3.0;
-/// So many texts' sizes are remembered.
+/// How many texts' sizes are remembered.
 const MEASURED: usize = 20_000;
 
-/// What the names were placed for: for anything else they're placed anew.
+/// What the names were placed for. If any of it changes, they are placed again.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Basis {
     pub zoom: f64,
@@ -176,7 +179,7 @@ pub struct Basis {
 }
 
 impl Basis {
-    /// A name has the same picture on both.
+    /// Whether a name's picture for one of them can be used for the other.
     fn has_its_pictures(&self, other: &Self) -> bool {
         self.has_its_looks(other) && self.zoom.to_bits() == other.zoom.to_bits()
     }
@@ -186,7 +189,8 @@ impl Basis {
     }
 }
 
-/// The squares of the map round what's seen, in pixels: only the names there are placed. A data tile may be many times as large.
+/// The part of the map in and around the pane, in pixels of the whole world's map, rounded out to whole
+/// squares. Only names in this part are placed, because a data tile can be many times as large.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Near {
     left: f64,
@@ -196,8 +200,9 @@ pub struct Near {
 }
 
 impl Near {
-    /// A square's side, and how far outside the pane names are placed too, at 100 %: they reach into it.
+    /// The side of a square, in pixels at 100 %.
     const SIDE: f64 = 1024.0;
+    /// How far outside the pane names are placed too, because they can reach into it.
     const OUTSIDE: f64 = 256.0;
 
     pub fn of(look: &Look, pane: &Pane) -> Self {
@@ -213,31 +218,34 @@ impl Near {
         }
     }
 
-    /// Whether some of what's in that room is here, the world round too.
+    /// Whether any of the room is in this part of the map. The world repeats sideways, so its copies count
+    /// too.
     fn has(&self, [left, top, right, bottom]: Room, world: f64) -> bool {
         let across = |by: f64| left + by < self.right && right + by >= self.left;
         top < self.bottom && bottom >= self.top && [0.0, world, -world].into_iter().any(across)
     }
 }
 
-/// A name at one place, for a zoom and a look.
+/// Identifies a name at one place. The numbers are the position in pixels, so keys can only be compared at
+/// the same zoom and look.
 type Key = (Arc<str>, Kind, [u64; 2]);
 
-/// A name that has its place: its picture, and where that goes.
+/// A name that has been given a place on the map.
 struct Placed {
     key: Key,
     at: Flat,
-    /// From there to the picture's corner.
+    /// The way from that point to the top left corner of the picture, in pixels.
     corner: (f64, f64),
     picture: ImageSurface,
 }
 
-/// The names on the map. They're placed once for a zoom, on the world and not on what's seen of it: none comes and goes while it's moved.
+/// The names on the map. They are placed once for each zoom, by their position in the world and not by what
+/// is visible, so that names don't come and go while the map is moved.
 #[derive(Default)]
 pub struct Board {
     basis: Option<Basis>,
     placed: Vec<Placed>,
-    /// How large the texts are, while they look the same.
+    /// The sizes of the texts. They are kept for as long as the colours and the scale stay the same.
     sizes: Sizes,
 }
 
@@ -248,7 +256,8 @@ impl Board {
         self.basis.as_ref() == Some(basis)
     }
 
-    /// Placed for the same colours and size, if elsewhere: they can stand in.
+    /// Whether the current names have the same colours and scale, even if they were placed for another part
+    /// of the map or another zoom. They can then stand in for the new ones.
     pub fn is_like(&self, basis: &Basis) -> bool {
         self.basis.as_ref().is_some_and(|its| its.has_its_looks(basis)) && !self.placed.is_empty()
     }
@@ -290,10 +299,10 @@ impl Board {
     }
 }
 
-/// Left, top, right, bottom.
+/// A rectangle: left, top, right and bottom.
 type Room = [f64; 4];
 
-/// What a line or a point takes up.
+/// Returns the rectangle around a line or a point, in pixels.
 fn room_of(line: &[Flat], world: f64) -> Room {
     let nothing = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
     line.iter().fold(nothing, |[left, top, right, bottom], (x, y)| {
@@ -302,19 +311,20 @@ fn room_of(line: &[Flat], world: f64) -> Room {
     })
 }
 
-/// Squares this wide, each with the rooms in it: only those near are looked at.
+/// The side of the squares that taken room is sorted into, in pixels. Only the squares that a new name
+/// touches have to be checked.
 const SQUARE: f64 = 128.0;
 
 struct Placing {
     scale: f64,
     theme: Theme,
     near: Near,
-    /// The world's side.
+    /// The side of the whole world's map, in pixels.
     world: f64,
-    /// Those with the same picture, from before.
+    /// The names from before whose pictures can be used again.
     drawn: HashMap<Key, Placed>,
     sizes: Sizes,
-    /// For the texts' paths: nothing is drawn on it.
+    /// Used to make the paths of the texts. Nothing is drawn on it.
     pen: Context,
     taken: HashMap<(i64, i64), Vec<Room>>,
     said: HashMap<Arc<str>, Vec<(f64, f64)>>,
@@ -345,14 +355,14 @@ impl Placing {
         }
     }
 
-    /// The same name is near.
+    /// Whether the same name is already nearby.
     fn is_said(&self, text: &Arc<str>, middle: (f64, f64)) -> bool {
         let again = AGAIN * self.scale;
         let is_near = |at: &(f64, f64)| (at.0 - middle.0).hypot(at.1 - middle.1) < again;
         self.said.get(text).is_some_and(|said| said.iter().any(is_near))
     }
 
-    /// How wide and high a name is.
+    /// Returns the width and height of a name.
     fn size(&mut self, name: &Name, widest: Option<f64>) -> (f64, f64) {
         let key = (name.text.clone(), name.kind);
         if let Some(size) = self.sizes.get(&key) {
@@ -364,8 +374,11 @@ impl Placing {
         size
     }
 
-    /// At its place in the world's pixels: as it was drawn before, or anew by `path`, which goes round that place and not the world's
-    /// corner: Cairo's coordinates end at some 8 million, and the world is wider from zoom 15 on.
+    /// Adds a name at its place, which is in pixels of the whole world's map. If the name was drawn before,
+    /// that picture is used, and otherwise `path` makes the outline of a new one.
+    ///
+    /// The outline is relative to the name's place, not to the corner of the world. Cairo's coordinates end
+    /// at about 8 million, and the world is wider than that from zoom 15 on.
     fn put(
         &mut self,
         name: &Name,
@@ -384,7 +397,7 @@ impl Placing {
         Ok(())
     }
 
-    /// Takes the room, if it's free.
+    /// Reserves the rooms if they are all free. Returns whether they were.
     fn take(&mut self, text: &Arc<str>, middle: (f64, f64), rooms: &[Room]) -> bool {
         let meets = |a: &Room, b: &Room| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
         let squares = |room: &Room| {
@@ -420,7 +433,7 @@ impl Placing {
         layout
     }
 
-    /// What's the path now, in its colour on a halo of the ground's.
+    /// Draws the current path as a picture, in the name's colour, with a halo in the colour of the ground.
     fn finish(&self, key: Key, at: (f64, f64)) -> Result<Placed, cairo::Error> {
         let halo = HALO * self.scale;
         let (left, top, right, bottom) = self.pen.path_extents()?;
@@ -445,7 +458,7 @@ impl Placing {
     }
 
     fn add_at(&mut self, name: &Name, (x, y): (f64, f64)) -> Result<(), cairo::Error> {
-        // (on whole pixels, so that its letters are sharp)
+        // Whole pixels, so that the letters are sharp.
         let (x, y) = (x.round(), y.round());
         if self.is_said(&name.text, (x, y)) {
             return Ok(());
@@ -464,17 +477,18 @@ impl Placing {
                 its.pen.close_path();
             }
             let layout = its.lay(name, Some(WIDEST));
-            // (the layout is as wide as it may be, the text in its middle)
+            // The layout is as wide as a name may be, with the text in its middle.
             its.pen.move_to(-f64::from(layout.width() / pango::SCALE / 2), top - y);
             text::layout_path(&its.pen, &layout);
             Ok(())
         })
     }
 
-    /// A street's name, along it, as often as there's room.
+    /// Adds a street's name along the street, as many times as there is room for.
     fn add_along(&mut self, name: &Name, line: &[(f64, f64)]) -> Result<(), cairo::Error> {
         let track = Track::new(line);
-        // (a letter is about half as wide as it's high: most that are too short aren't laid out)
+        // A letter is about half as wide as it is high. This skips most names that are too long for their
+        // street, without laying out the text.
         let least = name.text.chars().count() as f64 * name.kind.size().0 * self.scale * 0.3;
         if track.long < least {
             return Ok(());
@@ -510,7 +524,9 @@ impl Placing {
         Ok(())
     }
 
-    /// The text's path, each point of it moved to its place along the track, as seen from `middle`; read from the left.
+    /// Makes the text's path follow the track, by moving each of its points. The result is relative to
+    /// `middle`. If the track goes from right to left, the text is turned so that it still reads from the
+    /// left.
     fn bend(
         &self,
         layout: &pango::Layout,
@@ -551,10 +567,10 @@ impl Placing {
     }
 }
 
-/// A line by how far along it one is.
+/// A line on which a point is found by its distance from the start.
 struct Track<'a> {
     line: &'a [(f64, f64)],
-    /// How far it is to each point.
+    /// The distance from the start to each point of the line.
     far: Vec<f64>,
     long: f64,
 }
@@ -570,7 +586,7 @@ impl<'a> Track<'a> {
         Self { line, far, long }
     }
 
-    /// Where that is, and which way it goes there.
+    /// Returns the point at that distance from the start, and the line's direction there, in radians.
     fn at(&self, along: f64) -> (f64, f64, f64) {
         let last = self.line.len().saturating_sub(2);
         let i = self.far.partition_point(|far| *far <= along).saturating_sub(1).min(last);
@@ -580,7 +596,7 @@ impl<'a> Track<'a> {
         (a.0 + angle.cos() * on, a.1 + angle.sin() * on, angle)
     }
 
-    /// Too much for letters to stand on.
+    /// Whether the line bends too much between the two distances for letters to stand on it.
     fn bends(&self, start: f64, end: f64) -> bool {
         let inside = |i: &usize| self.far[*i] > start && self.far[*i] < end;
         let angle = |i: usize| {
@@ -602,7 +618,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    /// (Cairo's own coordinates end at some 8 million: the world is wider from zoom 15 on)
+    /// Cairo's coordinates end at about 8 million, and the world is wider than that from zoom 15 on.
     #[test]
     fn names_are_drawn_as_close_as_it_gets() {
         let (pane, at) = (Pane { width: 800.0, height: 600.0, scale: 2.0 }, (-40.0, 175.0));

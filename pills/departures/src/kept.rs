@@ -1,4 +1,4 @@
-//! What's chosen in the card, kept between starts.
+//! What the user has chosen in the card. It is saved, so it is still there after a restart.
 
 use crate::{
     board::{Departure, Destination, Line, Mode, Stop},
@@ -12,10 +12,10 @@ use serde_json::{Value as Json, json};
 use std::path::Path;
 
 pub const LONGEST_WALK: i64 = 60;
-/// This many of the last destinations are kept.
+/// How many of the latest destinations are kept.
 const RECENT: usize = 5;
 
-/// A stop, and the provider it was found with: it means nothing to another.
+/// A stop, and the provider that it was found with. Its ids mean nothing to another provider.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Place {
@@ -35,7 +35,7 @@ impl Place {
         }
     }
 
-    /// The "stop" setting, if it's one of this provider's.
+    /// Reads the "stop" setting. Returns None if there is no stop or it belongs to another provider.
     pub fn read(setting: &Json, source: &dyn Source) -> Option<Self> {
         let mut place: Self = serde_json::from_value(setting.clone()).ok()?;
         if place.provider.is_empty() {
@@ -60,19 +60,21 @@ impl Place {
 #[serde(rename_all = "camelCase", default)]
 pub struct Kept {
     pub stop: Option<Place>,
-    /// All the lines of this kind, and `lines` is empty.
+    /// The kind whose lines are all shown. `lines` is then empty.
     pub kind: Option<Mode>,
-    /// Empty, and no `kind`: all of them.
+    /// The lines to show. If it is empty and there is no `kind`, all lines are shown.
     #[serde(alias = "line", deserialize_with = "one_or_many")]
     pub lines: Vec<String>,
-    /// 0: both. Only of one line: each has its own.
+    /// The direction to show, or 0 for both. It is only used when a single line is chosen, because each line
+    /// has its own directions.
     pub direction: u32,
-    /// To the stop, in minutes.
+    /// The walk to the stop, in minutes.
     pub walk: i64,
-    /// Where trips went last.
+    /// The latest destinations of trips, with the newest first.
     pub recent: Vec<Destination>,
     pub reminders: Reminders,
-    /// The settings these came from: another one there is taken.
+    /// The home stop and the walk that the settings had last time. When a setting changes, its new value
+    /// replaces what was chosen in the card.
     home: Option<Place>,
     home_walk: Option<i64>,
 }
@@ -82,7 +84,8 @@ impl Kept {
         file::read(file)
     }
 
-    /// The home stop and the walk in the settings, when they're others than last time. True: it's at another stop.
+    /// Takes the home stop and the walk from the settings if they have changed since last time. Returns
+    /// whether the board is now at another stop.
     pub fn take(&mut self, home: Option<Place>, walk: i64) -> bool {
         if self.home_walk != Some(walk) {
             (self.home_walk, self.walk) = (Some(walk), walk);
@@ -94,12 +97,12 @@ impl Kept {
         home.is_some_and(|home| self.go(home))
     }
 
-    /// To another stop, with all its lines. False: it's there already.
+    /// Goes to another stop and shows all its lines. Returns false if the board is already at that stop.
     pub fn go(&mut self, stop: Place) -> bool {
         if self.stop.as_ref().is_some_and(|there| there.is(&stop)) {
             return false;
         }
-        // (another provider doesn't know those places)
+        // The new provider doesn't know the old provider's places.
         if self.stop.as_ref().is_some_and(|there| there.provider != stop.provider) {
             self.recent.clear();
         }
@@ -119,14 +122,15 @@ impl Kept {
         self.lines.clear();
     }
 
-    /// All of a kind; again: all lines.
+    /// Shows all lines of a kind. If that kind was already chosen, all lines are shown again.
     pub fn choose_kind(&mut self, kind: Mode) {
         let was = self.kind;
         self.choose_all();
         self.kind = (was != Some(kind)).then_some(kind);
     }
 
-    /// One line more, or one less. A direction stays chosen only if the line that's left goes there.
+    /// Adds a line to the chosen ones, or removes it if it was chosen. The direction is only kept if a single
+    /// line is left and it goes in that direction.
     pub fn choose_line(&mut self, line: &str, departures: &[Departure]) {
         self.kind = None;
         if self.lines.iter().any(|chosen| chosen == line) {
@@ -147,7 +151,7 @@ impl Kept {
         self.kind.is_none() && self.lines.is_empty()
     }
 
-    /// The only one that's chosen.
+    /// Returns the chosen line, if there is exactly one.
     pub fn line(&self) -> Option<&str> {
         match self.lines.as_slice() {
             [line] => Some(line),
@@ -171,7 +175,7 @@ impl Kept {
         self.walk = (self.walk + by).clamp(0, LONGEST_WALK);
     }
 
-    /// Those of what's chosen that hadn't left then.
+    /// Returns the chosen departures that hadn't left at the time `since`.
     pub fn chosen<'a>(
         &'a self,
         departures: &'a [Departure],
@@ -180,13 +184,14 @@ impl Kept {
         departures.iter().filter(move |d| d.expected > since - GRACE && self.shows(d))
     }
 
-    /// It can still be made, with the walk.
+    /// Whether the user can still catch the departure, with the walk to the stop.
     pub fn can_make(&self, departure: &Departure, now: i64) -> bool {
         !departure.cancelled && !departure.gone && departure.expected - now >= self.walk * 60_000 - GRACE
     }
 }
 
-/// Until 2026-12-22 one line was kept, as a text: "" was all of them.
+/// Reads the chosen lines. Files from before 2026-12-22 have a single line as a text, which is empty if all
+/// lines are shown.
 fn one_or_many<'de, D: Deserializer<'de>>(given: D) -> Result<Vec<String>, D::Error> {
     #[derive(Deserialize)]
     #[serde(untagged)]
@@ -200,13 +205,13 @@ fn one_or_many<'de, D: Deserializer<'de>>(given: D) -> Result<Vec<String>, D::Er
     })
 }
 
-/// Lines in the order of their numbers.
+/// Returns a sort key that puts lines in the order of their numbers.
 fn by_number(line: &str) -> (u32, String) {
     let digits: String = line.chars().take_while(char::is_ascii_digit).collect();
     (digits.parse().unwrap_or_default(), line.into())
 }
 
-/// The lines that leave from here, by kind and then by number.
+/// Returns the lines that leave from the stop, sorted by kind and then by number.
 pub fn lines(departures: &[Departure]) -> Vec<&Line> {
     let mut all: Vec<&Line> = Vec::new();
     for departure in departures {
@@ -218,7 +223,7 @@ pub fn lines(departures: &[Departure]) -> Vec<&Line> {
     all
 }
 
-/// Where a line goes from here, as it calls it itself.
+/// Returns the directions of a line from this stop, with the names that the line uses for them.
 pub fn directions<'a>(line: &str, departures: &'a [Departure]) -> Vec<(u32, &'a str)> {
     let mut all: Vec<(u32, &str)> = Vec::new();
     for departure in departures.iter().filter(|departure| departure.line.name == line) {

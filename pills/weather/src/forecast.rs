@@ -1,4 +1,4 @@
-//! A forecast as it's shown: now, the next hours and the week, from the steps a service gave.
+//! Turns the steps that a service gave into the forecast that is shown: now, the next hours and the week.
 
 use crate::symbol::Symbol;
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
@@ -7,26 +7,28 @@ use serde::{Deserialize, Serialize};
 
 const HOUR: i64 = 60 * 60_000;
 
-/// The weather at a moment, as any service has it. Degrees Celsius, metres a second, millimetres, per cent.
+/// The weather at one time, in the same form for all services. The units are degrees Celsius, metres per
+/// second, millimetres and per cent.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub struct Step {
-    /// Milliseconds since 1970.
+    /// In milliseconds since 1970.
     pub at: i64,
     pub temperature: f64,
     pub wind: f64,
     pub gust: f64,
-    /// Where it blows from, in degrees.
+    /// The direction that the wind blows from, in degrees.
     pub from: f64,
-    /// What falls until the next step.
+    /// How much rain or snow falls until the next step.
     pub rain: f64,
-    /// How likely that is.
+    /// How likely the rain or snow is.
     pub chance: f64,
     pub humidity: f64,
     pub symbol: Symbol,
 }
 
 impl Step {
-    /// Wind chill when it's cold and windy, else the temperature.
+    /// Returns what the temperature feels like. That is the wind chill if it is cold and windy, and otherwise
+    /// the temperature itself.
     pub fn feels(&self) -> f64 {
         let (t, wind) = (self.temperature, self.wind * 3.6);
         if t > 10.0 || wind < 4.8 {
@@ -60,7 +62,7 @@ pub struct Forecast {
     pub sun: Sun,
 }
 
-/// How much of it is shown.
+/// How much of the forecast is shown.
 #[derive(Debug, Clone, Copy)]
 pub struct Shown {
     pub hours: usize,
@@ -75,7 +77,8 @@ impl Shown {
 }
 
 impl Forecast {
-    /// None when it has come to its end. `zone`: the days are the computer's.
+    /// Makes the forecast. Returns None if all the steps are in the past. `zone` is the computer's time zone,
+    /// which decides when a day begins.
     pub fn new(
         steps: &[Step],
         (lat, lon): (f64, f64),
@@ -84,7 +87,7 @@ impl Forecast {
         shown: Shown,
     ) -> Option<Self> {
         let hour = |step: &Step| Hour { step: *step, night: Sun::is_night(step.at, lat, lon) };
-        // the step nearest now
+        // The step nearest to now.
         let first = steps.iter().position(|s| s.at > now - HOUR / 2)?;
         let (current, next) = steps.get(first..)?.split_first()?;
         let next = next.iter().take_while(|s| s.at - current.at <= (shown.hours as i64 + 1) * HOUR);
@@ -114,10 +117,10 @@ impl Forecast {
 
 fn day(date: Date, steps: &[(i8, Step)]) -> Day {
     let temperatures = || steps.iter().map(|(_, s)| s.temperature);
-    // what it's like while people are up, when there's any of that
+    // A day's symbol comes from the hours when people are awake, if there are any left of them.
     let up = steps.iter().filter(|(hour, _)| (9..=18).contains(hour)).map(|(_, s)| s.symbol);
     let heaviest = |symbols: &mut dyn Iterator<Item = Symbol>| {
-        // (the first of several as heavy)
+        // If several are equally heavy, the first one is used.
         symbols.reduce(|most, s| if s.weight() > most.weight() { s } else { most })
     };
     let symbol = heaviest(&mut up.into_iter()).or_else(|| heaviest(&mut steps.iter().map(|(_, s)| s.symbol)));

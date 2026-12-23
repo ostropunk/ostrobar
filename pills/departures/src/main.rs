@@ -1,5 +1,5 @@
-//! Departures from a stop and the next one that can be made, from a public transport provider. Asked for only when
-//! the board runs low.
+//! A pill that shows departures from a stop, and the next one that the user can catch. They come from a
+//! public transport provider, which is only asked for more when the board is running low.
 
 mod board;
 mod kept;
@@ -34,27 +34,28 @@ use timetable::{GRACE, Limits, Need, Timetable};
 use trip::{Mode, Trip};
 use view::{Choice, Page};
 
-/// What other pills may send here ("geo") and ask.
+/// The id that other pills send a place to, or ask a question. A place comes as "geo".
 const RECEIVER: &str = "departures.trip";
 const LEAVE_BY: &str = "leave-by";
 const EVENT: &str = "text/calendar";
 const TRIP: &str = "application/gpx+xml";
 const MINUTE: i64 = 60_000;
 
-/// What came of something that was asked for.
+/// An answer to something that was asked for in the background.
 enum Came {
-    /// The stop's id for departures.
+    /// The text is the stop's id for departures.
     Board(String, Option<Board>),
     Stops(u64, Option<Vec<Stop>>),
     Trip(u64, Option<Vec<Journey>>),
-    /// To another pill's question, with this request.
+    /// The answer to a question from another pill. The number is that question's request.
     LeaveBy(u64, Option<Vec<Journey>>),
 }
 
-/// What the bar was asked.
+/// What the bar has been asked, until it answers.
 enum Asked {
-    /// Who takes a reminder, or shows a trip.
+    /// Which pills can take a reminder.
     Takers,
+    /// Which pills can show a trip.
     Showers,
     Sent(Subject, Receiver),
     State {
@@ -66,7 +67,7 @@ enum Asked {
 struct Pill {
     words: Words,
     surroundings: Surroundings,
-    /// Each entry in config.json. The first one's provider and home stop are the pill's.
+    /// Each entry in config.json. The pill uses the provider and the home stop of the first one.
     instances: BTreeMap<String, Settings>,
     source: &'static dyn Source,
     home: Option<StopPlace>,
@@ -74,24 +75,26 @@ struct Pill {
     file: PathBuf,
     table: Timetable,
     page: Page,
-    /// For another stop, or where a trip goes.
+    /// The search for another stop, or for a trip's destination.
     search: Search,
     trip: Trip,
-    /// The reminder that's being chosen, and who takes one.
+    /// What the user is choosing a reminder for.
     choosing: Option<Subject>,
+    /// The pills that can take a reminder.
     takers: Vec<Receiver>,
-    /// Whose choices are unfolded over the board.
+    /// Which choices are unfolded above the board.
     unfolded: Option<Choice>,
-    /// The action the keyboard goes back to, on this page: a bell, or what was folded.
+    /// The action of the button that gets the keyboard focus back on this page. It is a bell, or what was
+    /// last folded or unfolded.
     back_to: Option<String>,
-    /// Who shows a trip.
+    /// The id of the pill that can show a trip on a map.
     shower: Option<String>,
     request: u64,
     asked: HashMap<u64, Asked>,
     work: Work<Came>,
     seen: bool,
     open: HashSet<Place>,
-    /// Since then a card has been: what leaves meanwhile stays on it.
+    /// When the first of the open cards was opened. Departures that have left since then stay on the card.
     opened: Option<i64>,
     sent: Sent,
 }
@@ -100,7 +103,7 @@ fn main() -> ExitCode {
     run::<Pill>()
 }
 
-/// Where an entry's departures come from.
+/// Returns the provider that an entry uses.
 fn source_of(settings: &Settings) -> &'static dyn Source {
     source::named(text_of(settings, "provider")).unwrap_or(source::ALL[0])
 }
@@ -218,12 +221,13 @@ impl Program for Pill {
         Ok(())
     }
 
-    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
+    /// Runs after everything that happens. It takes in the answers that have arrived, asks for what is due,
+    /// and shows the result.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         while let Some(came) = self.work.take() {
             match came {
-                // (one for a stop it has left is passed by)
+                // An answer for a stop that the board is no longer at is ignored.
                 Came::Board(id, board) if self.stop().is_some_and(|stop| stop.id == id) => {
                     let name = board.as_ref().map(|board| board.stop.clone()).filter(|name| !name.is_empty());
                     self.table.came(board, !self.open.is_empty(), now);
@@ -290,7 +294,7 @@ impl Pill {
         first_of(&self.instances)
     }
 
-    /// The provider, the home stop and the walk may be others now.
+    /// Takes in the settings, where the provider, the home stop and the walk may have changed.
     fn take_settings(&mut self) {
         let source = source_of(self.settings());
         if source.id() != self.source.id() {
@@ -304,7 +308,7 @@ impl Pill {
         self.change(|kept| _ = kept.take(home, walk));
     }
 
-    /// Nothing from another stop or provider is shown.
+    /// Clears what belongs to the old stop or provider, and looks up the trip again.
     fn start_over(&mut self) {
         self.table = Timetable::default();
         self.search.clear();
@@ -314,12 +318,13 @@ impl Pill {
         self.trip.again(now());
     }
 
-    /// A stop of another provider's means nothing to this one.
+    /// Returns the stop that the board is at. A stop from another provider doesn't count, because its id
+    /// means nothing to this one.
     fn stop(&self) -> Option<&StopPlace> {
         self.kept.stop.as_ref().filter(|stop| stop.provider == self.source.id())
     }
 
-    /// Something that's kept.
+    /// Changes something that is saved, and saves it.
     fn change(&mut self, how: impl FnOnce(&mut Kept)) {
         let before = self.kept.clone();
         how(&mut self.kept);
@@ -341,7 +346,7 @@ impl Pill {
         }
     }
 
-    /// To the stop, in milliseconds.
+    /// The walk to the stop, in milliseconds.
     fn walk(&self) -> i64 {
         self.kept.walk * MINUTE
     }
@@ -351,7 +356,7 @@ impl Pill {
         self.table.due(self.need(), Limits::new(self.settings()), self.source.rates(), now)
     }
 
-    /// The board, now.
+    /// Fetches the board now.
     fn fetch(&mut self) {
         let Some(id) = self.stop().map(|stop| stop.id.clone()) else { return };
         if self.table.ask(now()) {
@@ -375,7 +380,7 @@ impl Pill {
         bar.send(&message(self.request))
     }
 
-    /// What has become of the reminders that were sent.
+    /// Asks the other pills what has become of the reminders that were sent to them.
     fn ask_states(&mut self, bar: &Bar) -> io::Result<()> {
         let sent = self.kept.reminders.all().iter().flat_map(|reminder| &reminder.receipts);
         let sent: Vec<_> = sent.map(|receipt| (receipt.to.clone(), receipt.id.clone())).collect();
@@ -386,7 +391,8 @@ impl Pill {
         Ok(())
     }
 
-    /// A trip to a place from another pill. Without a stop it waits for one.
+    /// Plans a trip to a place that another pill has sent. If no stop has been chosen, the trip waits for
+    /// one.
     fn receive(&mut self, bar: &Bar, request: u64, parcel: &Parcel) -> io::Result<()> {
         let Some(geo) = Geo::read(&parcel.data) else {
             return bar.send(&FromPill::Receipt { request, info: None, why: String::new() });
@@ -400,8 +406,9 @@ impl Pill {
         self.focus(bar, Place::of(instance))
     }
 
-    /// "leave-by": when to go, by public transport, to be at a place in time. Not while the board is at another stop
-    /// than the home stop: that isn't where the user starts.
+    /// Answers the question "leave-by": when to leave to be at a place in time with public transport. It
+    /// isn't answered while the board is at another stop than the home stop, because that isn't where the
+    /// user starts.
     fn question(&mut self, bar: &Bar, request: u64, question: &str, data: &Json) -> io::Result<()> {
         let to = data["to"].as_str().and_then(Geo::read);
         let at = data["arrive"].as_i64().filter(|at| *at > now());
@@ -421,7 +428,8 @@ impl Pill {
         Ok(())
     }
 
-    /// Null: there was no answer; an empty list: nothing's there in time.
+    /// Makes the answer to "leave-by". It is null if the provider didn't answer, and an empty list if no trip
+    /// arrives in time.
     fn leave_by(&self, journeys: Option<Vec<Journey>>) -> Json {
         let Some(journeys) = journeys else { return Json::Null };
         let stop = self.stop().map_or("", |stop| stop.name.as_str());
@@ -437,7 +445,8 @@ impl Pill {
         journeys.iter().filter(|journey| journey.best).map(one).collect()
     }
 
-    /// 🔔: a reminder is chosen, or the one there is goes, from all who have it.
+    /// Handles a click on 🔔. If there is a reminder, it is removed, also from the pills that have it.
+    /// Otherwise the user gets to choose a reminder.
     fn ring(&mut self, bar: &Bar, place: Place, key: &str) -> io::Result<()> {
         self.back_to = Some(format!("bell:{key}"));
         let mut gone = None;
@@ -471,7 +480,7 @@ impl Pill {
         self.ask(bar, Asked::Sent(subject, taker), |request| FromPill::Send { request, to, parcel })
     }
 
-    /// The journey that leaves then, to who shows trips.
+    /// Sends the journey that leaves at `dep` to the pill that shows trips.
     fn show_trip(&mut self, bar: &Bar, dep: i64) -> io::Result<()> {
         let now = now();
         let journey = self.trip.journeys(now).find(|journey| journey.dep == dep);
@@ -493,7 +502,7 @@ impl Pill {
         bar.send(&FromPill::Send { request: self.request, to, parcel })
     }
 
-    /// The departures may be later than they were, and it may be time to go.
+    /// Updates the reminders with the latest delays, and shows a notification for those whose time has come.
     fn remind(&mut self, now: i64) {
         let walk = self.walk();
         let moved: Vec<_> = self.table.departures().iter().map(|d| (d.key(), d.expected)).collect();
@@ -502,7 +511,7 @@ impl Pill {
             moved.iter().for_each(|(key, at)| kept.reminders.moved(key, *at));
             due = kept.reminders.due(walk, now);
         });
-        // (one that has left while the computer slept is of no use)
+        // If the departure left while the computer was asleep, a reminder is of no use.
         for reminder in due.into_iter().filter(|reminder| reminder.depart > now - GRACE) {
             let time = Clock::new(&self.surroundings, self.settings()).time(reminder.depart);
             let what = [("label", reminder.label.as_str().into()), ("time", time.into())];
@@ -519,7 +528,7 @@ impl Pill {
         let (what, which) = action.split_once(':').unwrap_or((action, ""));
         match (what, value) {
             ("refresh", _) => self.fetch(),
-            // (without one: Esc)
+            // Esc sends this without a choice, which folds the open one.
             ("fold", _) => {
                 let choice = Choice::ALL.into_iter().find(|choice| choice.name() == which);
                 let next = choice.filter(|_| self.unfolded != choice);
@@ -561,7 +570,8 @@ impl Pill {
                     self.change(|kept| kept.reminders.notify(&subject));
                 }
             }
-            // (Esc while it's chosen how: back to the bell)
+            // Esc was pressed while the user was choosing a reminder. The keyboard focus goes back to the
+            // bell.
             ("unchoose", _) => {
                 self.choosing = None;
                 self.focus(bar, place)?;
@@ -600,7 +610,7 @@ impl Pill {
                 }
             }
             ("typed", Some(Value::Text(text))) => self.search.typed(&text, now()),
-            // (Enter in the field: the first there is)
+            // Enter was pressed in the search field. This picks the first result.
             ("search", _) => self.go(bar, place, 0)?,
             ("stop", _) => self.go(bar, place, which.parse().unwrap_or_default())?,
             ("goHome", _) => {
@@ -619,11 +629,11 @@ impl Pill {
         Ok(())
     }
 
-    /// The stop the board is at becomes the home stop, in the user's config.
+    /// Makes the board's stop the home stop, in the user's config.
     fn make_home(&mut self, bar: &Bar, instance: String) -> io::Result<()> {
         let Some(stop) = self.stop().cloned() else { return Ok(()) };
         let value = stop.setting();
-        // (as it will be told it is)
+        // The setting is changed here right away, as it will be when the bar sends the new settings.
         if let Some(settings) = self.instances.get_mut(&instance) {
             settings.insert("stop".into(), value.clone());
         }
@@ -631,7 +641,7 @@ impl Pill {
         bar.send(&FromPill::Set { instance, setting: "stop".into(), value })
     }
 
-    /// To one of the stops that were found.
+    /// Goes to one of the stops that the search found. On the trip page it becomes the destination.
     fn go(&mut self, bar: &Bar, place: Place, i: usize) -> io::Result<()> {
         if self.page == Page::Trip {
             let Some(stop) = self.search.stop(i, |_| true) else { return Ok(()) };
@@ -644,14 +654,14 @@ impl Pill {
         self.arrive(bar, place, stop)
     }
 
-    /// Plans a trip there.
+    /// Plans a trip to a destination.
     fn travel(&mut self, to: Destination) {
         self.search.clear();
         self.change(|kept| kept.went(&to));
         self.trip.go(to, now());
     }
 
-    /// Fewer lines: the board may have too little of them.
+    /// Fetches the board if it isn't fresh, since it may have too few departures of the chosen lines.
     fn chose(&mut self) {
         if !self.kept.is_all() {
             self.fetch_if_older(|limits| limits.line);
@@ -666,7 +676,7 @@ impl Pill {
         }
     }
 
-    /// What's on the card is another now: the keyboard goes where it's needed.
+    /// Shows the card after its contents have changed, and moves the keyboard focus to where it is needed.
     fn focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar, now())?;
         bar.open(place, Part::Full)
@@ -697,7 +707,7 @@ impl Pill {
             unfolded: self.unfolded,
             back_to: self.back_to.as_deref(),
             shows_trips: self.shower.is_some(),
-            // (not after now: the clock may be set back)
+            // This can't be later than now, because the computer's clock may have been set back.
             since: self.opened.map_or(now, |opened| opened.min(now)),
             now,
         }

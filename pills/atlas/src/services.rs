@@ -1,5 +1,5 @@
-//! What's asked of others: places (Photon, Nominatim) and routes (Valhalla, Transitous). Each is told who asks, and
-//! nothing about the user but the places themselves.
+//! Asks services on the internet about places, with Photon and Nominatim, and about routes, with Valhalla and
+//! Transitous. Each is told which program is asking, and nothing about the user except the places themselves.
 
 use crate::{
     chart::Point,
@@ -21,9 +21,9 @@ use std::{
 const NOMINATIM: &str = "https://nominatim.openstreetmap.org/reverse";
 const VALHALLA: &str = "https://valhalla1.openstreetmap.de/route";
 const TRANSITOUS: &str = "https://api.transitous.org/api/v6/plan";
-/// So many places are found.
+/// The most places that a search returns.
 const FOUND: usize = 8;
-/// Nominatim: at most one a second.
+/// The shortest time between two questions to Nominatim, which allows one per second.
 const APART: Duration = Duration::from_millis(1100);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,7 +37,7 @@ pub enum Mode {
 impl Mode {
     pub const ALL: [Self; 4] = [Self::Car, Self::Bike, Self::Walk, Self::Transit];
 
-    /// As other pills know it, and this one's actions.
+    /// Returns the name that other pills and this pill's own actions use for it.
     pub fn id(self) -> &'static str {
         match self {
             Self::Car => "car",
@@ -54,9 +54,9 @@ impl Mode {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
-    /// An instruction, and for how many metres.
+    /// An instruction, and for how many metres it holds.
     Turn(String, f64),
-    /// Where to (nothing: the place itself), and when.
+    /// Where to walk, and when. The text is empty if it is the destination itself.
     Walk(String, Option<i64>),
     Ride {
         line: String,
@@ -69,18 +69,18 @@ pub enum Step {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Route {
-    /// In metres; 0: it isn't said.
+    /// In metres. 0 if it isn't known.
     pub distance: f64,
     /// In seconds.
     pub duration: i64,
     pub shape: Vec<Point>,
     pub steps: Vec<Step>,
-    /// When to go.
+    /// When to leave, in milliseconds. None if it isn't known.
     pub start: Option<i64>,
     pub credits: Vec<Credit>,
 }
 
-/// In words for the card.
+/// The error is a text that is shown on the card.
 type Answer<T> = Result<T, String>;
 
 fn get(address: &str) -> Answer<Json> {
@@ -92,12 +92,12 @@ fn text(json: &Json) -> &str {
     json.as_str().unwrap_or_default()
 }
 
-/// Places by what's typed, those near first.
+/// Searches for places by the typed text, with nearby places first.
 pub fn search(what: &str, near: Point, language: &str) -> Answer<Vec<Spot>> {
     places::search(what, Some(near), language, FOUND, &web::agent("atlas"))
 }
 
-/// What's there. None: nothing with a name.
+/// Returns what is at a point. Returns None if nothing there has a name.
 pub fn whats_at(at: Point, language: &str) -> Answer<Option<Spot>> {
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
     {
@@ -124,7 +124,8 @@ fn named(answer: &Json, at: Point) -> Option<Spot> {
     (!name.is_empty()).then_some(Spot { at, name, detail })
 }
 
-/// `arrive`: there by then, in milliseconds. One without a shape: there's no way.
+/// Finds a route. `arrive` is when to be there at the latest, in milliseconds. If the route has no shape,
+/// there is no way to get there.
 pub fn route(from: Point, to: Point, mode: Mode, language: &str, arrive: Option<i64>) -> Answer<Route> {
     match mode {
         Mode::Transit => {
@@ -162,7 +163,8 @@ pub fn route(from: Point, to: Point, mode: Mode, language: &str, arrive: Option<
     }
 }
 
-/// Valhalla's name for a language it writes its instructions in.
+/// Returns the language that Valhalla writes its instructions in, by Valhalla's own name for it. That is
+/// English if it doesn't know the user's language.
 fn spoken(language: &str) -> &'static str {
     const ALL: [&str; 13] = [
         "en-US", "sv-SE", "da-DK", "nb-NO", "fi-FI", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "pl-PL",
@@ -194,7 +196,8 @@ fn moment(json: &Json) -> Option<i64> {
     json.as_str()?.parse::<Timestamp>().ok().map(Timestamp::as_millisecond)
 }
 
-/// The first; with `arrive` the last one that's there in time.
+/// Returns the first trip in the answer, or with `arrive` the one that leaves last of those that are there in
+/// time.
 fn by_transit(answer: &Json, arrive: Option<i64>) -> Route {
     let all = answer["itineraries"].as_array().into_iter().flatten();
     let best = match arrive {
@@ -210,7 +213,7 @@ fn by_transit(answer: &Json, arrive: Option<i64>) -> Route {
         credits: vec![("Data: Transitous", "https://transitous.org/sources/"), OSM],
         ..Route::default()
     };
-    // (the two ends have no names there)
+    // The two ends of the trip have no real names in the answer.
     let name = |json: &Json| match text(&json["name"]) {
         "START" | "END" => String::new(),
         name => name.into(),
@@ -235,7 +238,7 @@ fn by_transit(answer: &Json, arrive: Option<i64>) -> Route {
     route
 }
 
-/// Google's encoded form of a line. What can't be read ends it.
+/// Decodes a line in Google's encoded polyline format. The line ends at the first part that can't be read.
 fn polyline(text: &str, precision: i32) -> Vec<Point> {
     let scale = 10_f64.powi(precision);
     let mut bytes = text.bytes();

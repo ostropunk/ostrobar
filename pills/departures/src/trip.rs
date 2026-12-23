@@ -1,4 +1,4 @@
-//! The trip that's planned: where to, when, and the journeys there are.
+//! The trip that is being planned: where to, when, and the journeys that were found.
 
 use crate::{
     board::{Destination, Goal, Journey, When},
@@ -9,11 +9,11 @@ use ostrobar_pill::minutes;
 
 const MINUTE: i64 = 60_000;
 const DAY: u16 = 24 * 60;
-/// A quarter: the first time that's suggested.
+/// The first time that is suggested is the next quarter of an hour. In minutes.
 const QUARTER: u16 = 15;
-/// What's changed rests this long before the provider is asked.
+/// How long to wait after a change before the provider is asked, in milliseconds.
 const PAUSE: i64 = 600;
-/// Journeys from now on are looked up again when the card is opened and they're older than this.
+/// Journeys that start from now are looked up again if they are older than this when the card is opened.
 const OLD: i64 = MINUTE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -29,7 +29,7 @@ pub enum Outcome {
     #[default]
     Nothing,
     Coming,
-    /// In order of time; none: there's no trip then.
+    /// In order of time. If it is empty, there is no trip at that time.
     Journeys(Vec<Journey>),
     Away,
 }
@@ -39,14 +39,14 @@ pub struct Trip {
     pub to: Option<Destination>,
     pub mode: Mode,
     pub tomorrow: bool,
-    /// After midnight.
+    /// The chosen time, in minutes after midnight.
     pub minutes: u16,
     pub outcome: Outcome,
-    /// When to ask.
+    /// When to ask the provider.
     pub due: Option<i64>,
-    /// When the journeys came.
+    /// When the journeys arrived.
     at: i64,
-    /// An answer to an earlier one is passed by.
+    /// The number of the latest question. Answers to earlier ones are ignored.
     number: u64,
 }
 
@@ -57,7 +57,7 @@ impl Trip {
         self.outcome = Outcome::Coming;
     }
 
-    /// The same trip, from another stop or at another time.
+    /// Looks up the same trip again, from another stop or at another time.
     pub fn again(&mut self, now: i64) {
         if self.to.is_some() {
             self.due = Some(now + PAUSE);
@@ -74,7 +74,7 @@ impl Trip {
         self.again(now);
     }
 
-    /// The time that's asked for; none: from now on.
+    /// Returns the time that the user has chosen. Returns None if the trip starts from now.
     pub fn when(&self, now: i64) -> Option<When> {
         if self.mode == Mode::Now {
             return None;
@@ -86,7 +86,8 @@ impl Trip {
         Some(When { at, arrive: self.mode == Mode::Arrive })
     }
 
-    /// Somebody looks at it.
+    /// Looks the trip up again if it starts from now and the journeys are old. This is called when the user
+    /// looks at it.
     pub fn renew(&mut self, now: i64) {
         let old = matches!(self.outcome, Outcome::Journeys(_) | Outcome::Away) && now - self.at > OLD;
         if self.mode == Mode::Now && old && self.to.is_some() {
@@ -94,7 +95,7 @@ impl Trip {
         }
     }
 
-    /// What to ask for, when it's time, and the number its answer has to have.
+    /// Returns what to ask for if it is time, with the number that the answer must have.
     pub fn start(&mut self, now: i64) -> Option<(u64, Destination, Option<When>)> {
         let to = self.to.clone()?;
         self.due.take_if(|due| *due <= now)?;
@@ -109,7 +110,7 @@ impl Trip {
         }
     }
 
-    /// The same for the same journey each time it's looked up.
+    /// Returns a key that is the same each time this journey is looked up.
     pub fn key(&self, journey: &Journey) -> String {
         let to = match self.to.as_ref().map(|to| &to.goal) {
             Some(Goal::Stop(id)) => id.clone(),
@@ -119,7 +120,7 @@ impl Trip {
         format!("trip|{to}|{}", journey.dep)
     }
 
-    /// Those that hadn't left then.
+    /// Returns the journeys that hadn't left at the time `since`.
     pub fn journeys(&self, since: i64) -> impl Iterator<Item = &Journey> {
         let all = if let Outcome::Journeys(all) = &self.outcome { all.as_slice() } else { &[] };
         all.iter().filter(move |journey| journey.dep > since - GRACE)

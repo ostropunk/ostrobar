@@ -1,4 +1,4 @@
-//! The map itself: where it looks, and how that's drawn.
+//! The map itself: which part of the world it shows, and how that is drawn.
 
 use crate::{
     names::{Basis, Board, Near},
@@ -8,34 +8,35 @@ use crate::{
 use cairo::{Context, Extend, Filter, Format, ImageSurface, LineCap, LineJoin};
 use std::f64::consts::{PI, TAU};
 
-/// Latitude and longitude.
+/// A latitude and a longitude, in degrees.
 pub type Point = (f64, f64);
 
 pub const FARTHEST: f64 = 2.0;
-/// The map ends there (Web Mercator).
+/// The latitude where the map ends, as in all maps with the Web Mercator projection.
 const POLE: f64 = 85.051_128;
-/// How many levels up a tile that isn't there yet is looked for, to stand in for it.
+/// When a tile isn't there yet, an enlarged part of a tile from a lower zoom stands in for it. This is how
+/// many zoom levels down to look for one.
 const STAND_IN: u8 = 4;
-/// Of the shorter side, left free around a route.
+/// The space left free on each side of a route, as a part of the pane's shorter side.
 const MARGIN: f64 = 0.12;
 
-/// The middle of what's seen, and how close.
+/// The point in the middle of the map, and the zoom.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
     pub at: Point,
     pub zoom: f64,
 }
 
-/// A map on a card, in pixels.
+/// The area that a map has on a card, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pane {
     pub width: f64,
     pub height: f64,
-    /// Pixels to one of the screen's layout.
+    /// How many pixels there are to one unit of the screen's layout.
     pub scale: f64,
 }
 
-/// What's drawn on it.
+/// What is drawn on a map.
 pub struct Scene<'a> {
     pub layer: &'a Layer,
     pub paint: Paint,
@@ -56,13 +57,13 @@ pub struct Inks {
     pub place: Ink,
 }
 
-/// "#rrggbb".
+/// Reads a colour that is written as "#rrggbb".
 pub fn rgb(hex: &str) -> Option<[u8; 3]> {
     let one = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
     Some([one(1)?, one(3)?, one(5)?])
 }
 
-/// A point on a map of the whole world, 0 to 1 both ways.
+/// Returns where a point is on a flat map of the whole world, from 0 to 1 in both directions.
 pub fn flat((lat, lon): Point) -> (f64, f64) {
     let lat = lat.clamp(-POLE, POLE).to_radians();
     ((lon + 180.0) / 360.0, (1.0 - lat.tan().asinh() / PI) / 2.0)
@@ -73,42 +74,43 @@ fn round((x, y): (f64, f64)) -> Point {
     (lat, x.rem_euclid(1.0) * 360.0 - 180.0)
 }
 
-/// The whole world's side in pixels.
+/// Returns the side of the whole world's map in pixels.
 pub fn world(zoom: f64, scale: f64) -> f64 {
     f64::from(TILE) * zoom.exp2() * scale
 }
 
 impl Look {
-    /// The same in a pane's.
+    /// Returns the side of the whole world's map in pixels, at this zoom in a pane.
     fn world(&self, pane: &Pane) -> f64 {
         world(self.zoom, pane.scale)
     }
 
-    /// Where a point is in the pane.
+    /// Returns where a point is in the pane, in pixels.
     pub fn place(&self, pane: &Pane, at: Point) -> (f64, f64) {
         self.place_flat(pane, flat(at))
     }
 
-    /// The same, for one that's on the map already.
+    /// Does the same as [`Look::place`], for a point that [`flat`] has already converted.
     pub fn place_flat(&self, pane: &Pane, (x, y): (f64, f64)) -> (f64, f64) {
         let (world, (cx, cy)) = (self.world(pane), flat(self.at));
-        // (the nearest of them, round the world)
+        // The world repeats to the left and right. This picks the copy of the point that is nearest to the
+        // middle.
         let dx = (x - cx + 0.5).rem_euclid(1.0) - 0.5;
         (pane.width / 2.0 + dx * world, pane.height / 2.0 + (y - cy) * world)
     }
 
-    /// What's there in the pane.
+    /// Returns the point of the world at a position in the pane.
     pub fn at(&self, pane: &Pane, (x, y): (f64, f64)) -> Point {
         let (world, (cx, cy)) = (self.world(pane), flat(self.at));
         round((cx + (x - pane.width / 2.0) / world, cy + (y - pane.height / 2.0) / world))
     }
 
-    /// So many pixels along it.
+    /// Returns the view moved by this many pixels.
     pub fn moved(&self, pane: &Pane, dx: f64, dy: f64) -> Self {
         Self { at: self.at(pane, (pane.width / 2.0 + dx, pane.height / 2.0 + dy)), ..*self }
     }
 
-    /// Closer or farther; what's under `at` stays there.
+    /// Returns the view with another zoom. The point under `at` stays where it is in the pane.
     pub fn zoomed(&self, pane: &Pane, to: f64, nearest: f64, at: (f64, f64)) -> Self {
         let under = self.at(pane, at);
         let new = Self { zoom: to.clamp(FARTHEST, nearest), ..*self };
@@ -116,7 +118,7 @@ impl Look {
         new.moved(pane, x - at.0, y - at.1)
     }
 
-    /// All of a route in it.
+    /// Returns the view that shows a whole route. Returns None if the route is empty.
     pub fn around(route: &[Point], pane: &Pane, nearest: f64) -> Option<Self> {
         let all = route.iter().map(|at| flat(*at));
         let first = flat(*route.first()?);
@@ -132,7 +134,7 @@ impl Look {
     }
 }
 
-/// Its pixels, and the tiles that weren't there for it, those in the middle first.
+/// Draws the map. Returns its pixels and the tiles that were missing, with those nearest the middle first.
 pub fn draw(
     look: &Look,
     pane: &Pane,
@@ -153,7 +155,7 @@ pub fn draw(
         over(&to, look, pane, scene)?;
     }
     picture.flush();
-    // (a row of four-byte pixels has nothing after it)
+    // With four bytes per pixel, Cairo adds no padding at the end of a row.
     let pixels = picture.data().map_err(|_| cairo::Error::SurfaceFinished)?.to_vec();
     Ok((pixels, missing))
 }
@@ -162,7 +164,8 @@ fn paint(to: &Context, (r, g, b): Ink, alpha: f64) {
     to.set_source_rgba(r, g, b, alpha);
 }
 
-/// What the names are in, for those that are drawn here.
+/// Draws the tiles. Returns the data tiles that hold the names, for tiles that are drawn here in the theme's
+/// colours.
 fn ground(
     to: &Context,
     look: &Look,
@@ -190,7 +193,7 @@ fn ground(
                 paint: scene.paint,
             };
             data.extend(tile.named_by().filter(|its| !data.contains(its)));
-            // (whole pixels, so that no line shows between two)
+            // Whole pixels, so that no line shows between two tiles.
             let at = |i: i64, from: f64| (i as f64 * side - from).round();
             let (x0, y0, x1, y1) = (at(x, left), at(y, top), at(x + 1, left), at(y + 1, top));
             if tiles.get(&tile).is_none() {
@@ -226,7 +229,7 @@ fn ground(
     Ok(data)
 }
 
-/// Over the ground and the route: they're to be read.
+/// Draws the names. They come on top of the ground and the route, so that they can be read.
 fn names(
     to: &Context,
     look: &Look,
@@ -243,7 +246,8 @@ fn names(
     let is_whole = data.len() == all || !tiles.is_busy();
     let near = Near::of(look, pane);
     let basis = Basis { zoom: look.zoom, scale: pane.scale, theme, data, near };
-    // (until they've all come, those that were there are better than some)
+    // Until all the names have arrived, the names from before stay, because they are better than only some of
+    // the new ones.
     if !board.is_for(&basis) && (is_whole || !board.is_like(&basis)) {
         board.place(basis, tiles)?;
     }
@@ -262,7 +266,7 @@ fn way(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cair
     to.stroke()
 }
 
-/// The places.
+/// Draws the places: where the user is, the route's start, and the chosen place.
 fn over(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cairo::Error> {
     let px = |size: f64| size * pane.scale;
     let inks = &scene.inks;
@@ -287,7 +291,7 @@ fn over(to: &Context, look: &Look, pane: &Pane, scene: &Scene) -> Result<(), cai
     Ok(())
 }
 
-/// Its point is at the place.
+/// Draws a pin with its tip at the place.
 fn pin(to: &Context, (x, y): (f64, f64), px: f64, inks: &Inks) -> Result<(), cairo::Error> {
     let (radius, high) = (10.0 * px, 20.0 * px);
     to.new_path();
@@ -305,7 +309,7 @@ fn pin(to: &Context, (x, y): (f64, f64), px: f64, inks: &Inks) -> Result<(), cai
     to.fill()
 }
 
-/// What's as close as a layer goes.
+/// Returns the closest zoom that a layer can be shown at. Beyond its own closest tiles, those are enlarged.
 pub fn nearest(layer: &Layer) -> f64 {
     f64::from(layer.max.max(tiles::NEAREST))
 }

@@ -1,16 +1,17 @@
-//! Reminders to go: a notification of its own, or the departure sent as an event to other pills (an alarm, a calendar).
+//! Reminders to leave for a departure. A reminder is either a notification from this pill, or an event that
+//! is sent to other pills, such as an alarm clock or a calendar.
 
 use ostrobar_pill::Event;
 use ostrobar_protocol::message::{Parcel, ParcelState};
 use serde::{Deserialize, Serialize};
 
-/// A departure is over this long after it has left.
+/// How long after its departure a reminder is kept, in milliseconds.
 const OVER: i64 = 60 * 60_000;
 
-/// What can be reminded of: a departure, or a trip.
+/// What a reminder can be about: a departure or a trip.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Subject {
-    /// The same each time it's fetched, however late it is.
+    /// The same each time the departure is fetched, however late it is.
     pub key: String,
     pub depart: i64,
     pub label: String,
@@ -18,11 +19,11 @@ pub struct Subject {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
-    /// The receiver.
+    /// The id of the receiver.
     pub to: String,
     pub id: String,
     pub icon: String,
-    /// It says that what it took is done or gone.
+    /// The receiver has said that what it was sent is done or gone.
     #[serde(default)]
     pub over: bool,
 }
@@ -33,7 +34,7 @@ pub struct Reminder {
     /// When it leaves.
     pub depart: i64,
     pub label: String,
-    /// Who it was sent to; none: it's a notification.
+    /// The receivers that it was sent to. If there are none, the reminder is a notification.
     #[serde(default)]
     pub receipts: Vec<Receipt>,
 }
@@ -66,7 +67,7 @@ impl Reminders {
         self.set(subject, Vec::new());
     }
 
-    /// Somebody took it: one after another may.
+    /// Notes that a receiver has taken the reminder. Several receivers can have the same one.
     pub fn sent(&mut self, subject: &Subject, receipt: Receipt) {
         let mut receipts = self.get(&subject.key).map(|there| there.receipts.clone()).unwrap_or_default();
         receipts.retain(|there| there.to != receipt.to);
@@ -74,7 +75,8 @@ impl Reminders {
         self.set(subject, receipts);
     }
 
-    /// What has become of one that was sent. Once all say it's over, so is the reminder.
+    /// Notes what has become of a reminder that was sent. When all its receivers say that it is over, it is
+    /// removed.
     pub fn state(&mut self, to: &str, id: &str, state: ParcelState) {
         let over = matches!(state, ParcelState::Done | ParcelState::Gone);
         for receipt in self.0.iter_mut().flat_map(|reminder| &mut reminder.receipts) {
@@ -87,7 +89,7 @@ impl Reminders {
         });
     }
 
-    /// A departure is late: its notification too.
+    /// Moves the notification for a departure that has another time now.
     pub fn moved(&mut self, key: &str, depart: i64) {
         let own = |reminder: &&mut Reminder| reminder.key == key && reminder.receipts.is_empty();
         if let Some(reminder) = self.0.iter_mut().find(own) {
@@ -95,7 +97,8 @@ impl Reminders {
         }
     }
 
-    /// The notifications it's time for. `walk`: to the stop, in milliseconds.
+    /// Takes out the notifications whose time has come, and returns them. `walk` is the walk to the stop, in
+    /// milliseconds.
     pub fn due(&mut self, walk: i64, now: i64) -> Vec<Reminder> {
         let due = |reminder: &Reminder| reminder.receipts.is_empty() && reminder.depart - walk <= now;
         let all = self.0.iter().filter(|reminder| due(reminder)).cloned().collect();
@@ -103,20 +106,22 @@ impl Reminders {
         all
     }
 
-    /// When the next of them is.
+    /// Returns when the next notification is due.
     pub fn next(&self, walk: i64) -> Option<i64> {
         let own = self.0.iter().filter(|reminder| reminder.receipts.is_empty());
         own.map(|reminder| reminder.depart - walk).min()
     }
 
-    /// Somebody still waits to go: the board is followed.
+    /// Whether there is a reminder whose time to leave hasn't come yet. The board is then fetched more often,
+    /// to know about delays.
     pub fn waits(&self, walk: i64, now: i64) -> bool {
         self.0.iter().any(|reminder| reminder.depart - walk > now)
     }
 }
 
 impl Subject {
-    /// As an event, from when to go until it leaves, with a reminder at its start.
+    /// Makes an event for other pills. It lasts from when to leave until the departure, with an alarm at
+    /// its start.
     pub fn parcel(&self, time: &str, walk: i64, now: i64) -> Parcel {
         let name: u32 = crate::board::checksum(&self.key);
         let event = Event {

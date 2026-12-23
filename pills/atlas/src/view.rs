@@ -1,4 +1,5 @@
-//! What's shown: the tab, the small map, and the map with its search, place and route.
+//! What the pill shows: the tab, the small card with a map, and the full card with the map, the search, the
+//! place and the route.
 
 use crate::{
     services::{Mode, Route, Spot, Step},
@@ -15,24 +16,29 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// In rows of text: the map in its panel and in the small card, what's above and under it on a screen, and the least.
+/// The most rows that the map gets in its panel. All of these heights are in rows of text.
 const ROWS: u16 = 26;
+/// The height of the map in the small card.
 const SMALL: u16 = 12;
+/// What the card needs above and under the map when it fills the screen.
 const AROUND: u16 = 4;
+/// The least height of the map and of a route's steps.
 const FEWEST: u16 = 8;
-/// What's found, and what's beside a route's steps.
+/// The most rows in the list of places that were found.
 const FOUND: u16 = 14;
+/// What the other things beside the map take up, so the steps can't have it.
 const BESIDE_STEPS: u16 = 14;
-/// A search begins at so many letters.
+/// How many letters a search needs before it starts.
 pub const LEAST: usize = 3;
-/// In metres: shorter is said in tens of them.
+/// In metres. Shorter distances are shown in tens of metres.
 const KILOMETRE: f64 = 1000.0;
 
-/// A map's pixels, when there are any.
+/// The picture of a map. The path is empty until the map has been drawn.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Frame {
     pub path: String,
     pub size: (u32, u32),
+    /// Goes up with each drawing, so that the bar knows when to read the file again.
     pub number: u64,
 }
 
@@ -59,13 +65,13 @@ impl Scheme {
     }
 }
 
-/// A search: what's typed, and what came of it.
+/// A search: the typed text and what was found.
 #[derive(Debug, Default)]
 pub struct Search {
     pub text: String,
-    /// None: it isn't answered yet.
+    /// None until the search has been answered.
     pub found: Option<Result<Vec<Spot>, String>>,
-    /// Another one's field is another.
+    /// Part of the search field's id. A new number gives the card a new, empty field.
     pub round: u64,
 }
 
@@ -75,35 +81,36 @@ impl Search {
     }
 }
 
-/// All that what's shown depends on.
+/// Everything that the views depend on.
 pub struct Shown<'a> {
     pub words: &'a Words,
     pub clock: &'a Clock,
     pub search: &'a Search,
     pub place: Option<&'a Spot>,
-    /// Where routes start, if it's another than where the user is; and that.
+    /// Where routes start, if the user has chosen another place than where they are.
     pub from: Option<&'a Spot>,
+    /// Where the user is, as far as that is known.
     pub you: &'a Spot,
-    /// The bar's place is the place.
+    /// The place is the bar's place.
     pub is_yours: bool,
-    /// And it's where they live: not said where.
+    /// The place is the user's home. Its coordinates are then not shown.
     pub is_home: bool,
-    /// It can be made the bar's.
+    /// The place can be made the bar's place.
     pub can_move: bool,
     pub takers: &'a [Receiver],
     pub mode: Mode,
-    /// None: none was asked for.
+    /// None if no route has been asked for.
     pub route: Option<&'a Result<Route, String>>,
     pub routing: bool,
-    /// About where the user is.
+    /// A message about finding where the user is.
     pub note: &'a str,
     pub layers: &'a [&'static Layer],
     pub layer: &'static Layer,
-    /// It's drawn here, in the theme's colours.
+    /// The layer is drawn here in the theme's colours.
     pub is_themed: bool,
     pub scheme: Scheme,
     pub whole: bool,
-    /// There's room for so many on the screen.
+    /// How many rows of text there is room for on the screen.
     pub rows: u16,
     pub zoom: f64,
     pub focus: &'a str,
@@ -142,7 +149,7 @@ impl Shown<'_> {
             return self.with("m", "metres", &format!("{:.0}", (metres / 10.0).round() * 10.0));
         }
         let far = metres / KILOMETRE;
-        // (as far as it's said more closely)
+        // Only distances below 10 km get a decimal.
         let tenths = if far < 10.0 { (far * 10.0).round() / 10.0 } else { far.round() };
         self.words.t("km", &[("km", tenths.into())])
     }
@@ -193,7 +200,8 @@ impl Shown<'_> {
         if self.whole { room } else { room.min(ROWS) }
     }
 
-    /// Who made it, as their terms ask: always there.
+    /// Returns the line that says who made the map and the route. Their terms require it, so it is always
+    /// shown.
     fn credits(&self) -> Node {
         let mut all: Vec<&Credit> = Vec::new();
         let route = self.route.and_then(|route| route.as_ref().ok());
@@ -236,12 +244,14 @@ impl Shown<'_> {
         self.view(column(1.5, children), CardWidth::S, Some(self.search_id()))
     }
 
-    /// The same in both cards: what's typed in the small one goes on in the whole one.
+    /// Returns the search field. It is the same in both cards, so that what is typed in the small card
+    /// continues in the full one.
     fn field(&self, ready: bool) -> Node {
         let says = self.t("search_a_place");
         let field = Kind::TextField {
             label: String::new(),
-            // (what's typed stays there: said back, it would be late)
+            // The field keeps what is typed by itself. If the text were sent back from here, it would arrive
+            // too late.
             text: String::new(),
             placeholder: says.clone(),
             action: "first".into(),
@@ -271,7 +281,8 @@ impl Shown<'_> {
         format!("search:{}", self.search.round)
     }
 
-    /// Its layers, how light it is, and what's done with all of it.
+    /// Returns the row above the map: its layers, its colour scheme, and the buttons to start over and for
+    /// full screen.
     fn choices(&self) -> Node {
         let mut all = Vec::new();
         if self.layers.len() > 1 {
@@ -303,7 +314,7 @@ impl Shown<'_> {
         short.push(does("myLocation", "reset", "start_over_where_you_are"));
         let icon = if self.whole { "fullscreenExit" } else { "fullscreen" };
         short.push(does(icon, "whole", "full_screen"));
-        // (they go to the next row together)
+        // These chips are in a line of their own, so that they move to the next row together.
         all.push(line(1.0, short));
         Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: all }.into()
     }

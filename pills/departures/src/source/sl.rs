@@ -1,5 +1,6 @@
-//! Stockholm's public transport, through Trafiklab's open SL services: no key. A stop has its site's number for
-//! departures, and another id for trips. Its times are Stockholm's, without saying so.
+//! Public transport in Stockholm, from Trafiklab's open services for SL. They need no key. A stop has its
+//! site number for departures and another id for trips. The times are in Stockholm's time zone, but the
+//! answers don't say so.
 
 use super::{Credit, Source, first, get, in_zone, items, kinds, ms, ms_of, text};
 use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, minutes, thin};
@@ -21,7 +22,7 @@ impl Source for Sl {
         "SL"
     }
 
-    /// (Trafiklab's terms: say it's from them, with a link)
+    /// Trafiklab's terms require this text, with a link.
     fn credits(&self) -> &'static [Credit] {
         &[("Based on information from Trafiklab.se (SL)", "https://www.trafiklab.se/")]
     }
@@ -84,7 +85,7 @@ impl Source for Sl {
     fn read_stops(&self, answer: &Json) -> Option<Vec<Stop>> {
         let one = |x: &Json| {
             let properties = &x["properties"];
-            // (only one with a site's number has departures; any can be a trip's end)
+            // Only a stop with a site number has departures, but a trip can go to any stop.
             let site =
                 text(&properties["stopId"]).parse::<u64>().ok().and_then(|id| id.checked_sub(18_000_000));
             let (name, locality) = (text(&x["name"]), text(&properties["mainLocality"]));
@@ -145,7 +146,8 @@ impl Source for Sl {
             }
         };
         let legs = |journey: &Json| (items(&journey["legs"]).map(one).collect(), None);
-        // (nowhere to go is told as an error, without a list: the place is too near, or SL doesn't go there)
+        // If there is no trip, the answer is an error without a list. The place may be too near, or SL
+        // doesn't go there.
         if answer["journeys"].is_null() && items(&answer["systemMessages"]).any(|x| x["type"] == "error") {
             return Some(Found::default());
         }
@@ -157,7 +159,7 @@ impl Source for Sl {
     }
 }
 
-/// The metro's lines are known by their colours.
+/// Makes a line. The metro's lines get the colours that people know them by.
 fn line(mode: Mode, name: String) -> Line {
     let color = match name.as_str() {
         _ if mode != Mode::Metro => None,
@@ -168,7 +170,7 @@ fn line(mode: Mode, name: String) -> Line {
     Line { name, mode, theme_color: color.map(Into::into), ..Line::default() }
 }
 
-/// What the departures call it.
+/// Reads the kind of transport as the departures service writes it.
 fn mode_named(name: &str) -> Mode {
     match name {
         "METRO" => Mode::Metro,
@@ -181,7 +183,7 @@ fn mode_named(name: &str) -> Mode {
     }
 }
 
-/// What the planner calls it.
+/// Reads the kind of transport as the planner writes it.
 fn mode(class: &Json) -> Mode {
     match class.as_u64() {
         Some(0 | 1) => Mode::Train,
@@ -194,7 +196,7 @@ fn mode(class: &Json) -> Mode {
     }
 }
 
-/// Each once: SL may send the same one twice.
+/// Returns each message once, because SL can send the same one twice.
 fn messages(of: &Json) -> Vec<String> {
     let mut all: Vec<String> = Vec::new();
     for message in items(of).map(|x| text(&x["message"])) {

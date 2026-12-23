@@ -1,4 +1,5 @@
-//! Where the computer is: geoclue, the system's own location service. Asked only when the user does.
+//! Finds out where the computer is, with the system's location service, geoclue. It is only asked when the
+//! user wants it.
 
 use crate::chart::Point;
 use gio::{
@@ -18,13 +19,14 @@ use std::{
 const SERVICE: &str = "org.freedesktop.GeoClue2";
 const CLIENT: &str = "org.freedesktop.GeoClue2.Client";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
-/// The name it's allowed by in geoclue's own settings.
+/// The name that geoclue's own settings allow the map by.
 pub const WHO: &str = "ostrobar";
-/// As exactly as it can.
+/// geoclue's number for the most exact position it can give.
 const EXACT: u32 = 8;
 const PATIENCE: Duration = Duration::from_secs(20);
 
-/// It takes a while: not for the pill's own thread. Err: why not, for the log.
+/// Returns where the computer is. An error says why it wasn't found, for the log. This can take a while, so
+/// it must not run on the pill's main thread.
 pub fn find() -> Result<Point, String> {
     let context = glib::MainContext::new();
     context.with_thread_default(|| ask(&context)).map_err(|e| e.to_string())?
@@ -82,7 +84,7 @@ fn ask(context: &glib::MainContext) -> Result<Point, String> {
         };
         Ok((one("Latitude")?, one("Longitude")?))
     });
-    // (it ends with the connection anyway)
+    // An error doesn't matter, because geoclue also stops when the connection closes.
     let _ = call(&bus, &client, CLIENT, "Stop", None);
     place
 }

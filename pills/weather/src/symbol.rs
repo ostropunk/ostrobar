@@ -1,5 +1,5 @@
-//! What kind of weather it is. Every service's codes become SMHI's 27 symbols (Wsymb2): they tell showers from rain,
-//! and how hard it falls.
+//! The kinds of weather. The codes of all services are converted to SMHI's 27 symbols, called Wsymb2, because
+//! these tell showers from rain and say how hard it falls.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +20,7 @@ pub enum Kind {
 }
 
 impl Symbol {
-    /// 1 to 27; anything else isn't known.
+    /// Makes a symbol from its number, 1 to 27. Any other number means that the weather isn't known.
     pub fn new(number: f64) -> Self {
         Self(if (1.0..28.0).contains(&number) { number as u8 } else { 0 })
     }
@@ -43,7 +43,7 @@ impl Symbol {
         }
     }
 
-    /// Light, moderate or heavy (0 to 2), for what falls.
+    /// Returns how hard it rains or snows: 0 is light, 1 is moderate and 2 is heavy.
     fn strength(self) -> u8 {
         match self.0 {
             8..=10 => self.0 - 8,
@@ -53,7 +53,8 @@ impl Symbol {
         }
     }
 
-    /// Which of a day's says the most of it: thunder before snow before rain before clouds.
+    /// Returns how much a symbol matters when one has to stand for a whole day. Thunder matters the most,
+    /// then snow and sleet, rain, fog and clouds. Heavy rain or snow counts for more than light.
     pub fn weight(self) -> u8 {
         match self.kind() {
             Kind::Unknown => 0,
@@ -67,7 +68,7 @@ impl Symbol {
         }
     }
 
-    /// The theme's icon for it.
+    /// Returns the name of the theme's icon.
     pub fn icon(self, night: bool) -> &'static str {
         match (self.0, night) {
             (1, false) => "weatherClear",
@@ -88,7 +89,7 @@ impl Symbol {
         }
     }
 
-    /// The theme's colour for it.
+    /// Returns the name of the theme's colour.
     pub fn color(self, night: bool) -> &'static str {
         match self.kind() {
             Kind::Clear | Kind::Partly => {
@@ -106,7 +107,7 @@ impl Symbol {
         }
     }
 
-    /// The word other pills get; none when it isn't known.
+    /// Returns the word that other pills get. It is empty if the weather isn't known.
     pub fn word(self) -> &'static str {
         match self.kind() {
             Kind::Unknown => "",

@@ -1,15 +1,17 @@
-//! Stops searched for by name, as it's typed.
+//! Searches for stops by name while the user types.
 
 use crate::board::Stop;
 
-/// What's typed is looked for from this many letters on, once nothing more has been typed for a moment.
+/// How many letters are needed before the search starts.
 const SHORTEST: usize = 2;
+/// The most letters that are searched for.
 const LONGEST: usize = 100;
+/// How long after the last letter the search starts, in milliseconds.
 const PAUSE: i64 = 350;
 
 #[derive(Debug, Default, PartialEq)]
 pub enum Found {
-    /// Too little is typed.
+    /// Not enough has been typed.
     #[default]
     Nothing,
     Coming,
@@ -20,11 +22,12 @@ pub enum Found {
 #[derive(Debug, Default)]
 pub struct Search {
     typed: String,
-    /// When to ask.
+    /// When to ask the provider.
     pub due: Option<i64>,
-    /// Which one it's at: an answer to an earlier one is passed by.
+    /// The number of the current search. Answers to earlier ones are ignored.
     number: u64,
-    /// How many times it's been cleared: its field is another one then, with nothing in it.
+    /// How many times the search has been cleared. It is part of the field's id, so each time gives the card
+    /// a new, empty field.
     pub round: u64,
     pub found: Found,
 }
@@ -42,7 +45,7 @@ impl Search {
         self.found = if enough { Found::Coming } else { Found::Nothing };
     }
 
-    /// What to ask for, when it's time: the number its answer has to have, and the name.
+    /// Returns what to ask for if it is time: the number that the answer must have, and the name.
     pub fn start(&mut self, now: i64) -> Option<(u64, String)> {
         self.due.take_if(|due| *due <= now)?;
         Some((self.number, self.typed.clone()))
@@ -59,7 +62,7 @@ impl Search {
         *self = Self { number, round, ..Self::default() };
     }
 
-    /// The first from there on that fits.
+    /// Returns the first stop that fits, starting from number `i`.
     pub fn stop(&self, i: usize, fits: impl Fn(&Stop) -> bool) -> Option<&Stop> {
         let Found::Stops(stops) = &self.found else { return None };
         stops.iter().skip(i).find(|stop| fits(stop))

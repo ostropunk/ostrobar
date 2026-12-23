@@ -1,5 +1,6 @@
-//! Where departures, stops and trips come from: a file each in `source/`. A new one is a file there and a line in
-//! [`ALL`], with its terms kept: what they want to be named, and how often they may be asked.
+//! The providers of departures, stops and trips, with a file for each in `source/`. To add one, write a file
+//! there and add a line in [`ALL`]. Follow the provider's terms: how it wants to be credited, and how often
+//! it may be asked.
 
 mod entur;
 mod sl;
@@ -11,7 +12,9 @@ use jiff::{Timestamp, tz::TimeZone};
 use ostrobar_pill::web::{self, Request};
 use serde_json::Value as Json;
 
-/// How often the board may be asked for, in seconds: with the card open, with a reminder set, otherwise.
+/// The shortest time between two fetches that the pill makes by itself, in seconds. `near` is used while a
+/// reminder waits, and after a fetch that went well. `far` is used otherwise, also after a failed one. `open`
+/// is meant for when the card is open, but nothing uses it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rates {
     pub open: i64,
@@ -19,14 +22,14 @@ pub struct Rates {
     pub far: i64,
 }
 
-/// What the card says about where the data is from: the text, and its page.
+/// What the card says about where the data comes from: the text, and the address of its page.
 pub type Credit = (&'static str, &'static str);
 
-/// Most stops that are shown for a search.
+/// The most stops that are shown for a search.
 const STOPS: usize = 8;
 
 pub trait Source: Sync {
-    /// What the config calls it.
+    /// The provider's name in the user's config.
     fn id(&self) -> &'static str;
     fn name(&self) -> &'static str;
     fn credits(&self) -> &'static [Credit];
@@ -40,14 +43,14 @@ pub trait Source: Sync {
     fn stops(&self, name: &str) -> Request;
     fn read_stops(&self, answer: &Json) -> Option<Vec<Stop>>;
 
-    /// The stops near a place, for a planner that doesn't go to one that isn't a stop.
+    /// Searches for the stops near a place. This is for providers whose planner can only go to stops.
     fn stops_near(&self, _lat: f64, _lon: f64) -> Option<Request> {
         None
     }
 
     fn trip(&self, from: &str, to: &Goal, when: Option<When>) -> Request;
     fn read_trip(&self, answer: &Json) -> Option<Found>;
-    /// Its planner also gives trips a little outside of the time that was asked for.
+    /// Whether the planner also returns trips that are a little outside the time that was asked for.
     fn is_loose(&self) -> bool {
         false
     }
@@ -59,7 +62,8 @@ pub fn named(id: &str) -> Option<&'static dyn Source> {
     ALL.into_iter().find(|source| source.id() == id)
 }
 
-/// Asks, and reads the answer. None: nothing came of it, and the log says why. It takes a while.
+/// Asks the provider and reads the answer. Returns None if that failed, and writes the reason to the log.
+/// This can take a while.
 fn ask<T>(source: &dyn Source, request: &Request, read: impl Fn(&Json) -> Option<T>) -> Option<T> {
     let said = web::ask(request, &web::agent("departures"));
     let said = said.map_err(|e| eprintln!("{}: {e}", source.name())).ok()?;
@@ -101,7 +105,7 @@ pub fn trip(
     }
     let found = ask(source, &source.trip(from, &goal, when), |answer| source.read_trip(answer))?;
     let mut all = journeys(found, when, source.is_loose(), now);
-    // (it ends at the place, not at "END" or a street's name)
+    // The trip ends at the place that was chosen. The provider would call it "END" or give a street's name.
     if matches!(to.goal, Goal::Place { .. }) {
         let last = all.iter_mut().filter_map(|journey| journey.legs.last_mut());
         last.for_each(|leg| leg.to.clone_from(&to.name));
@@ -116,45 +120,46 @@ fn get(address: &str, asks: &[(&str, &str)]) -> Request {
     Request { address: format!("{address}?{}", asks.join("&")), ..Request::default() }
 }
 
-/// A text there; "" when there's none.
+/// Returns a text, or an empty one if the value isn't a text.
 fn text(of: &Json) -> String {
     of.as_str().unwrap_or_default().trim().to_owned()
 }
 
-/// The first of them that says something.
+/// Returns the first text that isn't empty.
 fn first<const N: usize>(of: [&Json; N]) -> String {
     of.into_iter().map(text).find(|text| !text.is_empty()).unwrap_or_default()
 }
 
-/// The items of a list; none when it isn't one.
+/// Returns the items of a list. There are none if the value isn't a list.
 fn items(of: &Json) -> impl Iterator<Item = &Json> {
     of.as_array().into_iter().flatten()
 }
 
-/// A moment with its zone written; 0 when there's none.
+/// Reads a time that is written with its time zone. Returns 0 if there is none.
 fn ms(of: &Json) -> i64 {
     of.as_str().and_then(|at| at.parse::<Timestamp>().ok()).map_or(0, |at| at.as_millisecond())
 }
 
-/// The first of them there is.
+/// Returns the first of the times that exists, or 0.
 fn ms_of<const N: usize>(of: [&Json; N]) -> i64 {
     of.into_iter().map(ms).find(|at| *at != 0).unwrap_or_default()
 }
 
-/// A colour without its "#".
+/// Reads a colour that is written without "#".
 fn color(of: &Json) -> Option<String> {
     let hex = of.as_str().filter(|c| c.len() == 6 && c.bytes().all(|b| b.is_ascii_hexdigit()))?;
     Some(format!("#{}", hex.to_lowercase()))
 }
 
-/// A moment as a planner reads it that takes times of its own zone, without saying which.
+/// Writes a time in the provider's own time zone, for planners that expect that and don't let us say which
+/// zone it is.
 fn in_zone(at: i64, zone: &str, format: &str) -> String {
     let zone = TimeZone::get(zone).unwrap_or(TimeZone::UTC);
     let at = Timestamp::from_millisecond(at).unwrap_or_default().to_zoned_datetime(zone);
     at.strftime(format).to_string()
 }
 
-/// Each once, in their order.
+/// Returns each kind of transport once, in the usual order.
 fn kinds(modes: impl Iterator<Item = Mode>) -> Vec<Mode> {
     let mut all: Vec<_> = modes.filter(|mode| *mode != Mode::Other).collect();
     all.sort_unstable();

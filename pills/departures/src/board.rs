@@ -1,9 +1,10 @@
-//! What a provider gives, the same from all of them. Moments are milliseconds since 1970.
+//! What the providers' answers are turned into, which is the same for all of them. Times are in milliseconds
+//! since 1970.
 
 use crate::timetable::GRACE;
 use serde::{Deserialize, Serialize};
 
-/// The kind of transport, in the order lines are listed.
+/// The kind of transport. Lines are listed in this order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 pub enum Mode {
     Metro,
@@ -17,7 +18,8 @@ pub enum Mode {
 }
 
 impl Mode {
-    /// Its key in the languages, too.
+    /// Returns the mode's name, which is also the key of its translated name. Returns None for a mode that
+    /// isn't shown by name.
     pub fn name(self) -> Option<&'static str> {
         Some(match self {
             Self::Metro => "metro",
@@ -29,7 +31,7 @@ impl Mode {
         })
     }
 
-    /// Its platform is called a track, not a stand.
+    /// Whether the place it leaves from is called a track. For other modes it is called a stand.
     pub fn is_rail(self) -> bool {
         matches!(self, Self::Metro | Self::Train | Self::Tram)
     }
@@ -39,9 +41,9 @@ impl Mode {
 pub struct Line {
     pub name: String,
     pub mode: Mode,
-    /// One of the theme's colours, for a line that's known by it (Stockholm's metro).
+    /// One of the theme's colours, for a line that people know by its colour, as in Stockholm's metro.
     pub theme_color: Option<String>,
-    /// Its own, "#rrggbb", and that of the text on it.
+    /// The provider's own colour for the line, as "#rrggbb". `text_color` is the colour of the text on it.
     pub color: Option<String>,
     pub text_color: Option<String>,
 }
@@ -50,9 +52,10 @@ pub struct Line {
 pub struct Departure {
     pub line: Line,
     pub destination: String,
-    /// The provider's number for it; never 0, which is both.
+    /// The provider's number for the direction. It should never be 0, because the card uses 0 for both
+    /// directions.
     pub direction: u32,
-    /// What this line calls it.
+    /// What the line calls this direction.
     pub direction_name: String,
     pub scheduled: i64,
     pub expected: i64,
@@ -60,9 +63,10 @@ pub struct Departure {
     pub delay: i64,
     pub cancelled: bool,
     pub platform: String,
-    /// Disruptions.
+    /// Messages about disruptions.
     pub notes: Vec<String>,
-    /// It's on the board no more, on a card that's open since it was.
+    /// The departure is no longer on the provider's board. It stays in the list because a card that shows it
+    /// is still open.
     pub gone: bool,
 }
 
@@ -71,7 +75,7 @@ impl Departure {
         self.gone || self.expected <= now - GRACE
     }
 
-    /// The same for the same departure each time it's fetched, however late it is.
+    /// Returns a key that is the same each time this departure is fetched, however late it is.
     pub fn key(&self) -> String {
         format!("{}|{}|{}", self.line.name, self.destination, self.scheduled)
     }
@@ -83,7 +87,7 @@ pub struct Board {
     pub stop: String,
     /// In order of time.
     pub departures: Vec<Departure>,
-    /// Disruptions at the stop itself.
+    /// Messages about disruptions at the stop itself.
     pub notes: Vec<String>,
 }
 
@@ -91,9 +95,10 @@ pub struct Board {
 pub struct Stop {
     pub name: String,
     pub locality: String,
-    /// For its departures; empty: it has none, but a trip can go there.
+    /// The id to ask for departures with. If it is empty, the stop has no departures to show, but a trip can
+    /// still go there.
     pub id: String,
-    /// For trips.
+    /// The id to use for trips.
     pub trip_id: String,
     pub modes: Vec<Mode>,
 }
@@ -114,12 +119,12 @@ pub struct Leg {
     pub arr: i64,
     /// In minutes.
     pub delay: i64,
-    /// Its way on the map, latitude first.
+    /// The route on the map, as latitudes and longitudes.
     pub shape: Vec<(f64, f64)>,
 }
 
 impl Leg {
-    /// "walk", "METRO", "BUS": as other pills are told.
+    /// Returns the kind of transport as other pills are told it, such as "walk", "METRO" or "BUS".
     pub fn kind(&self) -> String {
         match self.line.mode {
             _ if self.walk => "walk".into(),
@@ -137,7 +142,7 @@ pub struct Journey {
     /// In minutes.
     pub takes: i64,
     pub legs: Vec<Leg>,
-    /// The last one that's there in time.
+    /// This journey leaves last of those that arrive in time.
     pub best: bool,
 }
 
@@ -150,7 +155,7 @@ impl Journey {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Goal {
-    /// A stop's id for trips.
+    /// The stop's id for trips.
     Stop(String),
     Place {
         lat: f64,
@@ -166,25 +171,27 @@ pub struct Destination {
     pub goal: Goal,
 }
 
-/// A time to leave at, or to arrive by.
+/// A time to leave at or to arrive by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct When {
     pub at: i64,
     pub arrive: bool,
 }
 
-/// What a provider found, each way as its legs and its changes, when it counts those itself.
+/// The journeys that a provider found. Each has its legs, and the number of changes if the provider counts
+/// them itself.
 pub type Found = Vec<(Vec<Leg>, Option<usize>)>;
 
 const MINUTE: i64 = 60_000;
 
-/// Whole minutes, the nearest.
+/// Converts milliseconds to the nearest whole minute.
 pub fn minutes(ms: i64) -> i64 {
     (ms as f64 / MINUTE as f64).round_ties_even() as i64
 }
 
-/// The journeys among what was found, without those that have left. `strict`: for a planner that answers around the
-/// time asked for, also without one that arrives after it or leaves well before it.
+/// Turns what a provider found into journeys in order of time, without those that have left. Some planners
+/// answer with journeys around the time that was asked for. With `strict`, those that arrive too late or
+/// leave well before that time are left out too.
 pub fn journeys(found: Found, when: Option<When>, strict: bool, now: i64) -> Vec<Journey> {
     let one = |(legs, changes): (Vec<Leg>, Option<usize>)| {
         let rides = legs.iter().filter(|leg| !leg.walk).count();
@@ -212,7 +219,8 @@ pub fn journeys(found: Found, when: Option<When>, strict: bool, now: i64) -> Vec
     all
 }
 
-/// A way on the map with no more points than is needed: every n-th, its ends kept, to the metre.
+/// Makes a route on the map shorter, so that it has no more points than needed. It keeps the two ends and
+/// points at even steps between them, and rounds them to about a metre.
 pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
     const MOST: usize = 120;
     let near = |x: f64| (x * 1e5).round() / 1e5;
@@ -225,7 +233,7 @@ pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
     (0..MOST).map(|i| all[(i as f64 * step).round_ties_even() as usize]).collect()
 }
 
-/// A way written as text, Google's way.
+/// Decodes a route in Google's encoded polyline format.
 pub fn polyline(text: &str, precision: i32) -> Vec<(f64, f64)> {
     let mut bytes = text.bytes();
     let mut number = || {
@@ -248,12 +256,13 @@ pub fn polyline(text: &str, precision: i32) -> Vec<(f64, f64)> {
     all
 }
 
-/// A number for a direction the provider has none for: from its name, so it's the same each time.
+/// Makes up a number for a direction when the provider has none. It is made from the direction's name, so it
+/// is the same each time.
 pub fn direction_of(name: &str) -> u32 {
     10 + checksum(name) % 1_000_000
 }
 
-/// CRC-32.
+/// Returns the CRC-32 checksum of a text.
 pub fn checksum(text: &str) -> u32 {
     let mut crc = u32::MAX;
     for byte in text.bytes() {

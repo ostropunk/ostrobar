@@ -1,5 +1,6 @@
-//! The map's tiles: other drawings of OpenStreetMap's data, each from its makers' free server, kept on disk for a while. Those in the
-//! theme's colours are drawn here, from OpenFreeMap's data.
+//! The map's tiles. Most layers are pictures made from OpenStreetMap's data, which come from their makers'
+//! free servers. The standard layer can also be drawn here in the theme's colours, from OpenFreeMap's data.
+//! What is fetched is kept on disk for a while.
 
 use crate::{
     mvt::{self, Sheet},
@@ -18,49 +19,54 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-/// A tile's side, in pixels.
+/// The side of a tile, in pixels.
 pub const TILE: i32 = 256;
-/// Closer than a layer's last tiles, those are enlarged.
+/// The closest zoom for all layers. If a layer has no tiles that close, its closest ones are enlarged.
 pub const NEAREST: u8 = 19;
-/// Older ones are fetched again when they're seen.
+/// How long a file on disk is used. An older one is fetched again when it is needed.
 const FRESH: Duration = Duration::from_secs(7 * 24 * 3600);
-/// So many at a time from a server, over so many connections (OpenStreetMap's rules: two at most).
+/// How many files are fetched in one go from a server.
 const BATCH: usize = 4;
+/// How many connections are used at once. OpenStreetMap's rules allow two at most.
 const CONNECTIONS: usize = 2;
-/// One that couldn't be had isn't asked for again until then, in milliseconds.
+/// How long to wait before a tile that couldn't be fetched is asked for again, in milliseconds.
 const PAUSE: i64 = 60_000;
-/// In memory, in pixels of four bytes: 240 of the usual size.
+/// The most pixels that are kept in memory, which is 240 tiles of the usual size. A pixel is four bytes.
 const KEPT: i64 = 240 * (TILE * TILE) as i64;
-/// So many data files stay read: a closer look draws more from the same.
+/// How many data files stay in memory after they have been read. When the user zooms in, more tiles are drawn
+/// from the same files.
 const READ: usize = 8;
-/// Drawing is shared by so many threads at most.
+/// The most threads that share the drawing.
 const HANDS: usize = 4;
-/// On disk, for each layer, in bytes.
+/// The most that each layer may take up on disk, in bytes.
 const ON_DISK: u64 = 50 * 1024 * 1024;
 
 pub struct Layer {
     pub id: &'static str,
-    /// Its name's key, and its icon.
+    /// The key of its translated name.
     pub name: &'static str,
     pub icon: &'static str,
     address: &'static str,
-    /// Its server has none closer.
+    /// The closest zoom that its server has.
     pub max: u8,
     pub credits: &'static [Credit],
 }
 
-/// Who made something, and their page.
+/// The name of who made something, and the address of their page.
 pub type Credit = (&'static str, &'static str);
 
 pub const OSM: Credit = ("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
 
-/// The standard layer's, in the theme's colours.
+/// The credits for the standard layer when it is drawn here in the theme's colours.
 pub const THEMED: [Credit; 3] =
     [OSM, ("OpenFreeMap", "https://openfreemap.org"), ("© OpenMapTiles", "https://www.openmaptiles.org")];
-/// The folder of its data, and where that's fetched from: the address changes as the data is made anew.
+/// The folder for the data that is drawn here in the theme's colours.
 const DATA: &str = "themed";
+/// Says where the data is now. The address changes each time the data is made anew.
 const WHERE: &str = "https://tiles.openfreemap.org/planet";
+/// The data's address must begin with this.
 const SERVER: &str = "https://tiles.openfreemap.org/";
+/// How long the data's address is used before it is asked for again.
 const WHERE_FRESH: Duration = Duration::from_secs(24 * 3600);
 
 pub const LAYERS: [Layer; 5] = [
@@ -114,18 +120,18 @@ pub const LAYERS: [Layer; 5] = [
     },
 ];
 
-/// Its colours.
+/// The colours that a tile is shown in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Paint {
     AsItIs,
-    /// Made dark.
+    /// The picture from the server, made dark.
     Dark,
-    /// Drawn here in the theme's, so many pixels to a side.
+    /// Drawn here in the theme's colours. The number is the tile's side in pixels.
     Themed(Theme, i32),
 }
 
 impl Paint {
-    /// So many pixels to a tile's side.
+    /// Returns the side of the tile's picture, in pixels.
     pub fn side(self) -> i32 {
         match self {
             Self::Themed(_, side) => side,
@@ -144,12 +150,13 @@ pub struct Tile {
 }
 
 impl Tile {
-    /// What's fetched for it: several themed ones are drawn from the same.
+    /// Returns which file is fetched for the tile. Several themed tiles can be drawn from the same file.
     fn data(&self) -> Data {
         self.named_by().unwrap_or((self.z, self.x, self.y))
     }
 
-    /// The data its names are in, if it's drawn here.
+    /// Returns the data tile that has the names for this tile. Returns None if the tile isn't drawn here,
+    /// because its names are then in the picture.
     pub fn named_by(&self) -> Option<Data> {
         self.is_themed().then(|| Part::of(self.z, self.x, self.y).0)
     }
@@ -165,24 +172,25 @@ impl Tile {
     }
 }
 
-/// Those that one file is for.
+/// Tiles that are made from the same file.
 type Group = Vec<Tile>;
 
-/// A tile with its pixels, or none.
+/// A tile and its pixels. The pixels are None if it couldn't be read or drawn.
 type Drawn = (Tile, Option<Vec<u8>>);
 
-/// What came of some.
+/// What a thread has fetched, read or drawn.
 #[derive(Default)]
 struct Came {
+    /// It was fetched from a server, so a connection is free again.
     fetched: bool,
     tiles: Vec<Drawn>,
     data: Vec<(Data, Arc<Vec<Sheet>>, Vec<Name>)>,
 }
 
-/// What the user has set, and speaks.
+/// The settings and the language that the tiles depend on.
 #[derive(Debug, Clone, Copy)]
 pub struct Wish<'a> {
-    /// Where the standard layer is.
+    /// The address of the server for the standard layer.
     pub osm: &'a str,
     pub language: &'a str,
 }
@@ -191,15 +199,19 @@ pub struct Wish<'a> {
 pub struct Tiles {
     here: HashMap<Tile, (ImageSurface, u64)>,
     names: HashMap<Data, Vec<Name>>,
-    /// The data files read last, the newest at the end.
+    /// The data files that were read last, with the newest at the end.
     read: Vec<(Data, Arc<Vec<Sheet>>)>,
+    /// Goes up each time a tile is used. Each tile in `here` has the number of its last use.
     used: u64,
-    /// `used` at the last two drawings: what they showed isn't let go.
+    /// The value of `used` after each of the last two drawings. Tiles that have been used since the first of
+    /// them are on the map, so they aren't removed.
     drawn: (u64, u64),
-    /// On their way, and those that couldn't be had, until when.
+    /// The tiles that are being fetched or drawn.
     coming: HashSet<Tile>,
+    /// The tiles that couldn't be had, and when they may be asked for again.
     failed: HashMap<Tile, i64>,
     work: Option<Work<Came>>,
+    /// How many connections are in use.
     busy: usize,
 }
 
@@ -215,7 +227,7 @@ impl Tiles {
         Some(picture.clone())
     }
 
-    /// The names in these data tiles, as far as they're here.
+    /// Returns the names in these data tiles, for those that have been read.
     pub fn names<'a>(&'a self, all: &'a [Data]) -> impl Iterator<Item = &'a Name> {
         all.iter().filter_map(|data| self.names.get(data)).flatten()
     }
@@ -224,19 +236,20 @@ impl Tiles {
         self.names.contains_key(data)
     }
 
-    /// Some are on their way.
+    /// Whether some tiles are still being fetched or drawn.
     pub fn is_busy(&self) -> bool {
         !self.coming.is_empty()
     }
 
-    /// Those that a drawing missed, the most wanted first.
+    /// Fetches, reads or draws the tiles that were missing in a drawing. The most wanted come first in
+    /// `missing`.
     pub fn want(&mut self, missing: &[Tile], wish: Wish) {
         let Some(work) = &self.work else { return };
         let now = now();
         self.drawn = (self.drawn.1, self.used);
         self.failed.retain(|_, until| *until > now);
         let open = missing.iter().filter(|t| !self.coming.contains(t) && !self.failed.contains_key(t));
-        // (what its file is on its way for already is drawn when that's here)
+        // If a tile's file is already on its way, the tile is drawn after the file has arrived.
         let is_coming =
             |tile: &&Tile| self.coming.iter().any(|t| t.layer == tile.layer && t.data() == tile.data());
         let mut groups: Vec<Group> = Vec::new();
@@ -260,7 +273,7 @@ impl Tiles {
         let (osm, language) = (wish.osm.to_owned(), wish.language.to_owned());
         let (kept, away): (Vec<_>, Vec<_>) =
             groups.into_iter().partition(|group| is_fresh(&file(&group[0], &osm)));
-        // (drawing takes longer than reading: those that are drawn here are so side by side)
+        // Drawing takes longer than reading a picture, so each file that is drawn from gets its own thread.
         let is_drawn = kept.first().is_some_and(|group| group[0].is_themed());
         for some in kept.chunks(if is_drawn { 1 } else { kept.len().max(1) }) {
             self.coming.extend(some.iter().flatten().cloned());
@@ -281,7 +294,8 @@ impl Tiles {
         }
     }
 
-    /// True: there are more of them now, or others can be asked for.
+    /// Takes in what the threads have finished. Returns true if there was anything: there may be new tiles,
+    /// or room to ask for more.
     pub fn take(&mut self) -> bool {
         let mut any = false;
         while let Some(came) = self.work.as_ref().and_then(Work::take) {
@@ -309,7 +323,8 @@ impl Tiles {
         any
     }
 
-    /// The oldest, when there are too many; what's on the maps stays.
+    /// Removes the tiles that haven't been used for the longest time when there are too many. Those in the
+    /// latest drawing stay.
     fn let_go(&mut self) {
         let size = |tile: &Tile| i64::from(tile.paint.side()).pow(2);
         let mut over = self.here.keys().map(size).sum::<i64>() - KEPT;
@@ -330,7 +345,7 @@ impl Tiles {
         self.names.retain(|data, _| named.contains(data));
     }
 
-    /// No map is seen.
+    /// Frees the memory when no map is visible.
     pub fn clear(&mut self) {
         self.here.clear();
         self.names.clear();
@@ -347,7 +362,8 @@ fn folder() -> Option<PathBuf> {
     set.or_else(|| env::home_dir().map(|home| home.join(".cache"))).map(|cache| cache.join("ostrobar/atlas"))
 }
 
-/// Another server's tiles aren't mistaken for these.
+/// Returns where the tile is kept on disk. If the user has chosen another server for the standard layer, it
+/// gets its own folder, so that the servers' tiles aren't mixed up.
 fn file(tile: &Tile, osm: &str) -> PathBuf {
     let its = LAYERS.iter().find(|layer| layer.id == tile.layer).map_or("", |layer| layer.address);
     let name = if tile.is_themed() {
@@ -369,7 +385,7 @@ fn is_younger(file: &Path, than: Duration) -> bool {
     age.is_ok_and(|age| age.is_ok_and(|age| age < than))
 }
 
-/// Into their files. One that can't be had leaves the old one there.
+/// Fetches files to the disk. If one can't be fetched, the old one stays.
 fn fetch(all: &[Group], osm: &str) {
     let themed = all.iter().any(|group| group[0].is_themed());
     let data = if themed { data_address() } else { None };
@@ -393,7 +409,7 @@ fn fetch(all: &[Group], osm: &str) {
     }
     let came = files.iter().filter(|file| fs::rename(file.with_extension("part"), file).is_ok()).count();
     if themed && came == 0 {
-        // (the data may have moved: where it is is asked again)
+        // The data may have moved, so the next time its address is asked for again.
         let _ = fs::remove_file(where_file());
     }
 }
@@ -402,10 +418,11 @@ fn where_file() -> PathBuf {
     folder().unwrap_or_default().join(DATA).join("where.json")
 }
 
-/// Where the data is now, with "{z}", "{x}" and "{y}" in it.
+/// Returns the current address of the data, with "{z}", "{x}" and "{y}" in it. If it can't be fetched, the
+/// address from before is used.
 fn data_address() -> Option<String> {
     let file = where_file();
-    // (nobody else is told where the user looks)
+    // Other servers are refused, so that nobody else is told where the user looks.
     let address = |its: &Json| {
         its["tiles"][0].as_str().filter(|address| address.starts_with(SERVER)).map(str::to_owned)
     };
@@ -456,13 +473,13 @@ fn sheets(file: &Path, language: &str) -> Option<Vec<Sheet>> {
     let bytes = fs::read(file).ok()?;
     let sheets = mvt::read(&bytes, |key| themed::READ.contains(&key) || names::is_read(key, language));
     if sheets.is_none() {
-        // (it isn't used for a week: it's fetched anew)
+        // The file is broken. Without this it would be used for a week, but now it is fetched again.
         let _ = fs::remove_file(file);
     }
     sheets
 }
 
-/// Those of one data file, side by side.
+/// Draws tiles from the same data file, on several threads.
 fn draw(group: Group, sheets: &[Sheet]) -> Vec<Drawn> {
     let one = |tile: Tile| {
         let Paint::Themed(theme, side) = &tile.paint else { return (tile, None) };
@@ -487,7 +504,7 @@ fn pixels_of(png: &mut impl io::Read, dark: bool) -> Option<Vec<u8>> {
     let mut whole = ImageSurface::create(Format::ARgb32, TILE, TILE).ok()?;
     {
         let to = Context::new(&whole).ok()?;
-        // (some servers have them twice as large)
+        // Some servers have tiles that are twice as large.
         to.scale(f64::from(TILE) / f64::from(picture.width()), f64::from(TILE) / f64::from(picture.height()));
         to.set_source_surface(&picture, 0.0, 0.0).ok()?;
         to.paint().ok()?;
@@ -500,7 +517,7 @@ fn pixels_of(png: &mut impl io::Read, dark: bool) -> Option<Vec<u8>> {
     Some(pixels)
 }
 
-/// Light becomes dark and dark light, each colour with its own hue.
+/// Makes light colours dark and dark colours light, and keeps the hue of each.
 fn darken(pixel: &mut [u8; 4]) {
     const DIM: f32 = 0.92;
     let [b, g, r] = [0, 1, 2].map(|i| 255.0 - f32::from(pixel[i]));
@@ -514,7 +531,7 @@ fn darken(pixel: &mut [u8; 4]) {
     }
 }
 
-/// The oldest go when a layer has more than it may. It takes a while.
+/// Removes the oldest files of each layer that takes up more than it may. This takes a while.
 pub fn tidy() {
     let layers = folder().and_then(|folder| fs::read_dir(folder).ok()).into_iter().flatten().flatten();
     for layer in layers {
@@ -525,7 +542,7 @@ pub fn tidy() {
         for (_, long, file) in all {
             size += long;
             if size > ON_DISK {
-                // (it's tried again the next time)
+                // If it fails, it is tried again the next time.
                 let _ = fs::remove_file(file);
             }
         }
@@ -544,7 +561,7 @@ fn gather(folder: &Path, all: &mut Vec<(SystemTime, u64, PathBuf)>) {
     }
 }
 
-/// Where the user has looked is forgotten.
+/// Removes everything on disk, since it shows where the user has looked.
 pub fn forget() {
     let gone = folder().map_or(Ok(()), fs::remove_dir_all);
     if let Err(e) = gone.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) {
@@ -561,7 +578,7 @@ mod tests {
         let mut white = [255, 255, 255, 255];
         darken(&mut white);
         assert_eq!(white, [0, 0, 0, 255]);
-        // (blue, green, red: water stays blue)
+        // The order is blue, green, red. Water must stay blue.
         let mut water = [223, 211, 170, 255];
         darken(&mut water);
         assert!(water[0] > water[2], "{water:?}");

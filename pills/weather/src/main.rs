@@ -1,5 +1,5 @@
-//! The weather where the bar is: now, the next hours and the week, from a service that needs no account. Asked for
-//! only while the pill is seen.
+//! A pill that shows the weather where the bar is: now, the next hours and the week. It comes from a service
+//! that needs no account, and is only fetched on a schedule while the pill is visible.
 
 mod fetch;
 mod forecast;
@@ -23,9 +23,9 @@ use service::Service;
 use setup::{Current, Setup, Then};
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// What's shown is another hour's from its half on.
+/// The hour that is shown as now changes at half past, so the pill wakes every half hour.
 const HALF_HOUR: i64 = 30 * 60_000;
-/// What others ask: "weather.now", with the question "weather".
+/// The id and the question that other pills use to ask for the weather.
 const RECEIVER: &str = "weather.now";
 const QUESTION: &str = "weather";
 
@@ -34,14 +34,15 @@ struct Pill {
     surroundings: Surroundings,
     /// Each entry in config.json.
     instances: BTreeMap<String, Settings>,
-    /// None: the bar hasn't said yet. Some(None): it can't be read.
+    /// The bar's place. None until the bar has told it, and Some(None) if it can't be read.
     location: Option<Option<Location>>,
     seen: bool,
     fetches: Fetches,
-    /// Questions from others, until there's a forecast fresh enough for an answer.
+    /// The requests of other pills that have asked for the weather. They wait here until the forecast is
+    /// fresh enough to answer with.
     asked: Vec<u64>,
     sent: Sent,
-    /// Another place or service is being chosen, in one entry's card.
+    /// The setup that is open in one entry's card, where the user chooses another place or service.
     setup: Option<Setup>,
     waker: Waker,
     request: u64,
@@ -51,8 +52,9 @@ fn main() -> ExitCode {
     run::<Pill>()
 }
 
-/// What others are told: a word for what it's like, degrees Celsius, milliseconds since 1970. (Not where that is: only
-/// the bar tells a pill that.)
+/// Makes the answer for other pills. The weather is a word, temperatures are in degrees Celsius, and times
+/// are in milliseconds since 1970. The answer doesn't say where this is, because only the bar may tell a pill
+/// that.
 fn told(forecast: &Forecast) -> Json {
     let hours = forecast.hours.iter().map(|h| json!({ "at": h.step.at, "condition": h.step.symbol.word() }));
     let days = forecast.days.iter().map(
@@ -66,7 +68,7 @@ fn told(forecast: &Forecast) -> Json {
     })
 }
 
-/// What an entry asks for.
+/// Returns the service, the model and the contact that an entry uses.
 fn source(settings: &Settings) -> (Service, &str, &str) {
     let service = Service::named(text_of(settings, "provider")).unwrap_or(Service::Smhi);
     let model = if service == Service::OpenMeteo { text_of(settings, "model") } else { "" };
@@ -165,7 +167,8 @@ impl Program for Pill {
         Ok(())
     }
 
-    /// Whatever has happened: takes what has come, asks for what's due, and shows it.
+    /// Runs after everything that happens. It takes in the answers that have arrived, asks for what is due,
+    /// and shows the result.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.fetches.take(now);
@@ -179,7 +182,7 @@ impl Program for Pill {
         self.show(bar, now)
     }
 
-    /// Nobody sees it: until the bar has something to say.
+    /// Returns when to wake next. While the pill isn't visible, it sleeps until the bar sends something.
     fn wakes(&self) -> Option<i64> {
         let now = now();
         let turns = (now.div_euclid(HALF_HOUR) + 1) * HALF_HOUR;
@@ -189,7 +192,8 @@ impl Program for Pill {
 }
 
 impl Pill {
-    /// Its hello, with what others can ask it by the name it has in this language.
+    /// Tells the bar about the pill, including the question that other pills can ask it, with a label in the
+    /// user's language.
     fn greet(&self, bar: &Bar) -> io::Result<()> {
         let weather = Receiver {
             id: RECEIVER.into(),
@@ -207,21 +211,21 @@ impl Pill {
         })
     }
 
-    /// It knows where the bar is, and that isn't about to change.
+    /// Whether forecasts can be fetched. The bar's place must be known and not be about to change.
     fn may_ask(&self) -> bool {
         matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::saves)
     }
 
-    /// Somebody wants it as it is now.
+    /// Fetches the forecasts that aren't fresh, because someone wants the current weather.
     fn renew(&mut self) {
         if self.may_ask() {
             self.fetches.renew(now());
         }
     }
 
-    /// Another place or service is to be chosen: there, with the keyboard in it.
+    /// Opens the setup for another place or service in the card, with the keyboard focus in it.
     fn set_up(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
-        // (one that's being saved goes on)
+        // If the setup is already open and is saving something, it is left as it is.
         if !self.setup.as_ref().is_some_and(Setup::saves) {
             let Some(settings) = self.instances.get(&place.instance) else { return Ok(()) };
             let (service, model, contact) = source(settings);
@@ -271,7 +275,7 @@ impl Pill {
                     self.fetches.have(ask, steps, now());
                 }
                 let provider = json!(service.name());
-                // (as it will be told it is)
+                // The setting is changed here right away, as it will be when the bar sends the new settings.
                 if let Some(settings) = self.instances.get_mut(&instance)
                     && settings.get("provider") != Some(&provider)
                 {
@@ -284,9 +288,9 @@ impl Pill {
         Ok(())
     }
 
-    /// The forecasts the entries need, where the bar is now.
+    /// Tells the fetcher which forecasts the entries need for the bar's place.
     fn want(&mut self) {
-        // (while that isn't known, nothing is asked for, and nothing thrown away)
+        // While the place isn't known, nothing is asked for and nothing is removed.
         let Some(Some(place)) = &self.location else { return };
         let one = |settings: &Settings| {
             let (service, model, contact) = source(settings);
@@ -300,7 +304,8 @@ impl Pill {
         self.fetches.want(&wanted);
     }
 
-    /// Those who asked, once the first entry's forecast isn't on its way.
+    /// Answers the pills that have asked for the weather, unless the first entry's forecast is still on its
+    /// way.
     fn answer(&mut self, bar: &Bar, now: i64) -> io::Result<()> {
         let Some(place) = self.location.as_ref().filter(|_| !self.asked.is_empty()) else { return Ok(()) };
         let mut answer = Json::Null;

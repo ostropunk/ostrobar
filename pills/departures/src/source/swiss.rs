@@ -1,5 +1,6 @@
-//! Switzerland, from transport.opendata.ch: no key. It's shared by many apps, so it isn't asked more often than its
-//! data changes, every 30 s. A stop's one id is for both departures and trips. Its planner reads Swiss time.
+//! Switzerland, from transport.opendata.ch. It needs no key. Many apps share the service, so it must not be
+//! asked more often than its data changes, which is every 30 seconds. A stop has the same id for departures
+//! and trips. The planner expects times in Swiss time.
 
 use super::{Credit, Source, first, get, in_zone, items, kinds, ms, ms_of, text};
 use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, thin};
@@ -65,7 +66,7 @@ impl Source for Swiss {
     fn read_stops(&self, answer: &Json) -> Option<Vec<Stop>> {
         let one = |x: &Json| {
             let id = text(&x["id"]);
-            // "Zürich, Zoo": the place, then the stop
+            // In "Zürich, Zoo" the town comes first and then the stop.
             let name = text(&x["name"]);
             let (locality, name) = name.split_once(", ").unwrap_or(("", &name));
             let mode = match x["icon"].as_str() {
@@ -88,7 +89,7 @@ impl Source for Swiss {
     }
 
     fn trip(&self, from: &str, to: &Goal, when: Option<When>) -> Request {
-        // (a place has been made the stop nearest it)
+        // A place has already been replaced by the stop nearest to it.
         let to = if let Goal::Stop(id) = to { id.as_str() } else { "" };
         let mut asks = vec![("from", from), ("to", to), ("limit", "3")];
         let (date, time);
@@ -111,7 +112,8 @@ impl Source for Swiss {
                 let at = &stop["station"]["coordinate"];
                 Some((at["x"].as_f64()?, at["y"].as_f64()?))
             };
-            // (from stop to stop: it doesn't give the way itself)
+            // The service doesn't give the exact route, so the line on the map goes straight from stop to
+            // stop.
             let passed = by["passList"].as_array().filter(|all| !all.is_empty());
             Leg {
                 walk: by.is_null(),
@@ -134,8 +136,9 @@ impl Source for Swiss {
     }
 }
 
-/// Trains go by category and line ("S 12"), trams and buses by their number. One of five digits or more is the train's
-/// own, not a line.
+/// Makes a line. Trains are named by category and number, such as "S 12", and trams and buses by their
+/// number. A number with five digits or more belongs to the single train and not to a line, so it is left
+/// out.
 fn line(of: &Json) -> Line {
     let (category, number) = (text(&of["category"]), text(&of["number"]));
     let own = number.len() >= 5 && number.bytes().all(|b| b.is_ascii_digit());

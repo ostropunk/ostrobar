@@ -1,6 +1,6 @@
-//! Many countries, from Transitous: volunteers who run a planner on the operators' open data. Its terms: the app and a
-//! contact named in every request, links to its sources and to OpenStreetMap, and asked gently. A stop's one id is for
-//! both departures and trips.
+//! Many countries, from Transitous, where volunteers run a planner on the transport companies' open data. Its
+//! terms say that every request must name the app and a contact, that its sources and OpenStreetMap must be
+//! linked to, and that it must not be asked too often. A stop has the same id for departures and trips.
 
 use super::{Credit, Rates, Source, color, first, get, items, kinds, ms, ms_of, text};
 use crate::board::{
@@ -44,7 +44,7 @@ impl Source for Transitous {
             let to = first([&x["headsign"], &x["tripTo"]["name"]]);
             let scheduled = ms(&place["scheduledDeparture"]);
             let expected = ms_of([&place["departure"], &place["scheduledDeparture"]]);
-            // ("0" and "1"; some countries' data has none)
+            // The direction is "0" or "1", and some countries' data has none.
             let direction = x["directionId"].as_str().and_then(|id| id.parse::<u32>().ok());
             Departure {
                 line: line(x),
@@ -62,7 +62,7 @@ impl Source for Transitous {
         };
         let all = answer["stopTimes"].as_array()?;
         let mut departures: Vec<_> = all.iter().map(one).collect();
-        // (one that more than two departures have is the stop's own)
+        // A message that more than two departures have is about the stop itself.
         let mut notes: Vec<String> = Vec::new();
         for note in departures.iter().flat_map(|d| &d.notes) {
             if !notes.contains(note) && departures.iter().filter(|d| d.notes.contains(note)).count() > 2 {
@@ -81,7 +81,8 @@ impl Source for Transitous {
     fn read_stops(&self, answer: &Json) -> Option<Vec<Stop>> {
         let one = |x: &Json| {
             let id = text(&x["id"]);
-            // (the place it's in: the area it names itself, else the one nearest a municipality, level 7)
+            // The locality is the area that the answer marks as the default. If there is none, it is the area
+            // whose level is nearest to 7, which is a municipality.
             let areas = || items(&x["areas"]).filter(|area| !text(&area["name"]).is_empty());
             let near = |area: &&Json| (area["adminLevel"].as_f64().unwrap_or_default() as i64 - 7).abs();
             let area = areas().find(|area| area["default"] == true).or_else(|| areas().min_by_key(near));

@@ -1,4 +1,5 @@
-//! The services, none of which needs an account or a key: where to ask, and their answers as steps.
+//! The weather services: their addresses, and how to read their answers. None of them needs an account or a
+//! key.
 
 use crate::{forecast::Step, symbol::Symbol};
 use jiff::Timestamp;
@@ -9,22 +10,22 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Service {
-    /// Sweden's, for the Nordics.
+    /// The Swedish service, which covers the Nordic countries.
     Smhi,
-    /// The whole world, also by a national service's own model.
+    /// Covers the whole world. It can also use the model of a national weather service.
     OpenMeteo,
-    /// Norway's, for the whole world.
+    /// The Norwegian service, which covers the whole world.
     MetNorway,
-    /// Germany's, through Bright Sky.
+    /// The German service DWD, through Bright Sky.
     BrightSky,
-    /// Finland's, for Scandinavia and the Baltics.
+    /// The Finnish service, which covers Scandinavia and the Baltic countries.
     Fmi,
 }
 
 const HOUR: i64 = 60 * 60;
 
 impl Service {
-    /// With its name in the config.
+    /// All services, with their names in the config.
     pub const ALL: [(Self, &'static str); 5] = [
         (Self::Smhi, "smhi"),
         (Self::OpenMeteo, "openmeteo"),
@@ -41,7 +42,8 @@ impl Service {
         Self::ALL.iter().find(|(service, _)| *service == self).map_or("", |(_, name)| name)
     }
 
-    /// The one made for a country ("SE"), else one that covers everywhere.
+    /// Returns the service that is made for a country, given as a code such as "SE". For other countries it
+    /// returns one that covers the whole world.
     pub fn of(country: &str) -> Self {
         match country {
             "SE" => Self::Smhi,
@@ -52,7 +54,7 @@ impl Service {
         }
     }
 
-    /// What it calls itself.
+    /// Returns the name that the service uses for itself.
     pub fn title(self) -> &'static str {
         match self {
             Self::Smhi => "SMHI",
@@ -63,9 +65,10 @@ impl Service {
         }
     }
 
-    /// Where its forecast for a place is, from now (milliseconds) on. `model`: Open-Meteo's, or none.
+    /// Returns the address of the forecast for a place from `now` on, which is in milliseconds. `model` is
+    /// only for Open-Meteo, and is empty for its usual one.
     pub fn address(self, (lat, lon): (f64, f64), model: &str, now: i64) -> String {
-        // (by the whole hour)
+        // The start of the current hour, in seconds.
         let start = now.div_euclid(HOUR * 1000) * HOUR;
         let time = |seconds| Timestamp::from_second(seconds).unwrap_or_default().to_string();
         let end = |days: i64| time(start + days * 24 * HOUR);
@@ -103,7 +106,8 @@ impl Service {
         }
     }
 
-    /// Its answer, in order of time. None: it's something else than a forecast.
+    /// Reads the service's answer. The steps are in order of time. Returns None if the answer isn't a
+    /// forecast.
     pub fn read(self, answer: &str) -> Option<Vec<Step>> {
         let mut steps = match self {
             Self::Fmi => fmi(answer),
@@ -128,7 +132,7 @@ fn time(at: &Json) -> Option<i64> {
     at.as_str()?.parse::<Timestamp>().ok().map(|t| t.as_millisecond())
 }
 
-/// What isn't measured there is 0, as far as the card is concerned.
+/// Returns a number. If the service doesn't have it, the card treats it as 0.
 fn number(of: &Json, key: &str) -> f64 {
     of[key].as_f64().unwrap_or(0.0)
 }
@@ -149,7 +153,7 @@ fn smhi(step: &Json) -> Option<Step> {
     })
 }
 
-/// A list for each thing, not a thing for each time.
+/// Reads Open-Meteo's answer. It has one list for each kind of value, and not one object for each time.
 fn open_meteo(hourly: &Json) -> Option<Vec<Step>> {
     let one = |(i, at): (usize, &Json)| {
         let get = |key: &str| hourly[key].get(i).and_then(Json::as_f64);
@@ -170,7 +174,7 @@ fn open_meteo(hourly: &Json) -> Option<Vec<Step>> {
     Some(hourly["time"].as_array()?.iter().enumerate().filter_map(one).collect())
 }
 
-/// The World Meteorological Organization's codes.
+/// Converts a weather code from the World Meteorological Organization to SMHI's symbol number.
 fn wmo(code: Option<f64>) -> f64 {
     let symbol = match code.map_or(-1, |c| c as i32) {
         0 => 1,
@@ -201,7 +205,8 @@ fn wmo(code: Option<f64>) -> f64 {
 fn met_norway(step: &Json) -> Option<Step> {
     let data = &step["data"];
     let now = &data["instant"]["details"];
-    // (by the hour at first, then every six: what falls is for as long, so a day's sum is right)
+    // The steps are one hour apart at first and then six. The amount that falls is taken for the same length
+    // of time, so that the sum for a day is right.
     let next = ["next_1_hours", "next_6_hours", "next_12_hours"].iter().find_map(|key| data.get(key));
     let next = next.unwrap_or(&Json::Null);
     let wind = number(now, "wind_speed");
@@ -218,7 +223,7 @@ fn met_norway(step: &Json) -> Option<Step> {
     })
 }
 
-/// "lightrainshowers_day".
+/// Converts MET Norway's code to SMHI's symbol number. A code looks like "lightrainshowers_day".
 fn met_norway_symbol(code: &str) -> f64 {
     let code = code.split('_').next().unwrap_or_default();
     let showers = code.contains("showers");
@@ -249,11 +254,11 @@ fn met_norway_symbol(code: &str) -> f64 {
 
 fn bright_sky(step: &Json) -> Option<Step> {
     let temperature = step["temperature"].as_f64()?;
-    // (kilometres an hour)
+    // The service has kilometres per hour.
     let speed = |key: &str| step[key].as_f64().map(|v| v / 3.6);
     let wind = speed("wind_speed").unwrap_or(0.0);
     let rain = number(step, "precipitation");
-    // (not measured everywhere: from the dew point then)
+    // Some stations don't measure the humidity. It is then calculated from the dew point.
     let damp = |celsius: f64| (17.625 * celsius / (243.04 + celsius)).exp();
     let from_dew = || step["dew_point"].as_f64().map(|dew| 100.0 * damp(dew) / damp(temperature));
     let humidity = step["relative_humidity"].as_f64().or_else(from_dew).unwrap_or(0.0);
@@ -276,7 +281,7 @@ fn bright_sky(step: &Json) -> Option<Step> {
     })
 }
 
-/// What falls, else how the sky looks.
+/// Returns SMHI's symbol number for what falls, or for how the sky looks if nothing does.
 fn bright_sky_symbol(condition: &str, icon: &str, rain: f64, clouds: f64) -> f64 {
     let hard = match rain {
         r if r < 0.5 => 0,
@@ -294,7 +299,7 @@ fn bright_sky_symbol(condition: &str, icon: &str, rain: f64, clouds: f64) -> f64
         "sleet" | "hail" => 22 + hard,
         "snow" => 25 + hard,
         "thunderstorm" => 21,
-        // ("wind", or nothing)
+        // The icon is "wind" or missing.
         _ if clouds < 30.0 => 2,
         _ if clouds < 70.0 => 3,
         _ => 5,
@@ -302,7 +307,8 @@ fn bright_sky_symbol(condition: &str, icon: &str, rain: f64, clouds: f64) -> f64
     f64::from(symbol)
 }
 
-/// XML with an element for each number. Only what's between its few tags is read.
+/// Reads FMI's answer. It is XML with one element for each number, and only the text inside a few tags is
+/// needed.
 fn fmi(answer: &str) -> Vec<Step> {
     let mut times: BTreeMap<i64, BTreeMap<&str, f64>> = BTreeMap::new();
     for element in answer.split("<BsWfs:BsWfsElement").skip(1) {
@@ -334,7 +340,7 @@ fn fmi(answer: &str) -> Vec<Step> {
     times.into_iter().filter_map(one).collect()
 }
 
-/// Its WeatherSymbol3.
+/// Converts FMI's code, WeatherSymbol3, to SMHI's symbol number.
 fn fmi_symbol(code: f64) -> f64 {
     let symbol = match code as i32 {
         1 => 1,
@@ -373,7 +379,7 @@ mod tests {
         ("fmi", include_str!("../samples/fmi.xml")),
     ];
 
-    /// (made-up answers, and what the QML bar's script made of them)
+    /// Reads made-up answers from every service and compares the result with `expected.json`.
     #[test]
     fn every_service_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::Error>> {
         let expected: Json = serde_json::from_str(include_str!("../samples/expected.json"))?;
@@ -452,7 +458,7 @@ mod tests {
                 assert_eq!(service.read(answer), None, "{service:?}: {answer}");
             }
         }
-        // (a step that lacks what matters is left out, not made up)
+        // A step without a temperature is left out, and no value is made up for it.
         let two = r#"{"timeSeries": [{"time": "2026-11-25T14:00:00Z", "data": {}}, {"time": "2026-11-25T15:00:00Z", "data": {"air_temperature": 2}}]}"#;
         assert_eq!(Service::Smhi.read(two).map(|s| s.len()), Some(1));
     }

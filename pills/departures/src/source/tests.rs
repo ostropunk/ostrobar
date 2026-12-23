@@ -11,7 +11,7 @@ const SAMPLES: [(&str, &str); 4] = [
     ("transitous", include_str!("../../samples/transitous.json")),
 ];
 
-/// The QML bar's name for it.
+/// The name of the mode in the expected answers.
 fn kind(mode: Mode) -> String {
     if mode == Mode::Other { String::new() } else { format!("{mode:?}").to_uppercase() }
 }
@@ -19,7 +19,7 @@ fn kind(mode: Mode) -> String {
 fn same_line(got: &Line, right: &Json, at: &str) {
     assert_eq!(got.name, text(&right["line"]), "{at}");
     assert_eq!(kind(got.mode), text(&right["mode"]), "{at}");
-    // ("metroBlue" there)
+    // The expected answers have names such as "metroBlue".
     let theme = text(&right["look"]).replace("metro", "").to_lowercase();
     assert_eq!(got.theme_color.clone().unwrap_or_default(), theme, "{at}");
     assert_eq!(got.color.clone().unwrap_or_default(), text(&right["color"]), "{at}");
@@ -40,7 +40,7 @@ fn same_leg(got: &Leg, right: &Json, at: &str) {
     assert_eq!(got.shape, shape, "{at}");
 }
 
-/// (made-up answers, and what the QML bar's scripts made of them)
+/// Reads made-up answers from every provider and compares the result with `expected.json`.
 #[test]
 fn every_source_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::Error>> {
     let expected: Json = serde_json::from_str(include_str!("../../samples/expected.json"))?;
@@ -120,7 +120,7 @@ fn an_answer_to_something_else_is_none() {
             let name = source.id();
             assert_eq!(source.read_board(&answer), None, "{name}: {answer}");
             assert_eq!(source.read_trip(&answer), None, "{name}: {answer}");
-            // (Transitous answers with a bare list of stops)
+            // Transitous answers with a plain list of stops, so an empty list is a valid answer there.
             assert!(source.read_stops(&answer).is_none_or(|stops| stops.is_empty()), "{name}: {answer}");
         }
     }
