@@ -42,7 +42,7 @@ Most apps change at once. Those in the second table change the next time you sta
 | swayimg | Needs [a line](#lines-to-add) |
 | fastfetch | If you have your own settings for it, copy `"logo"` from `~/.local/state/ostrobar/theme/fastfetch.jsonc` |
 
-[The mouse pointer](#the-mouse-pointer) and [the wallpaper](#the-wallpaper) can follow the theme too.
+[The cursor](#the-cursor) and [the wallpaper](#the-wallpaper) can follow the theme too.
 
 ## Lines to add
 
@@ -78,9 +78,9 @@ sudo theming/apps/autoconfig/install.sh --remove   # remove
 It works with the Arch packages `firefox`, `zen-browser-bin`, `floorp-bin` and `waterfox-bin`, not with LibreWolf. It only reads the file with the bar's colours,
 and is put back by itself when the browser is updated.
 
-## The mouse pointer
+## The cursor
 
-The pointer can be drawn in the theme's colours. It is off until you turn it on under ⚙ → **Theme**. You can also choose another pointer that you have installed
+The cursor can be drawn in the theme's colours. It is off until you turn it on under ⚙ → **Theme**. You can also choose another cursor that you have installed
 there.
 
 It needs these lines in `hyprland.lua`:
@@ -90,16 +90,16 @@ hl.env("XCURSOR_THEME", "ostrobar-cursor")
 hl.env("HYPRCURSOR_THEME", "ostrobar-cursor")
 ```
 
-Some apps change their pointer only when you restart them.
+Some apps change their cursor only when you restart them.
 
 You can also choose its colours in `config.json`:
 
 | Setting | What to write |
 |---|---|
 | `cursorColor`, `cursorOutline` | A colour from the theme, such as `"orange"`, or your own, such as `"#FFB000"` |
-| `cursorTheme` | The name of an installed pointer theme, to use it as it is |
+| `cursorTheme` | The name of an installed cursor theme, to use it as it is |
 
-The drawings are [Bibata](https://github.com/ful1e5/Bibata_Cursor). They are downloaded from GitHub the first time (210 KB). If you are offline, your pointer stays as it is and
+The drawings are [Bibata](https://github.com/ful1e5/Bibata_Cursor). They are downloaded from GitHub the first time (210 KB). If you are offline, your cursor stays as it is and
 the bar tries again later.
 
 ## The wallpaper
@@ -134,7 +134,7 @@ Another pill can send a picture to use as wallpaper, such as a screenshot. Turn 
 
 ## In the settings file
 
-The apps are under `"themeApps"` in `config.json`. All of them follow the theme unless you write `false`, except the mouse pointer, which needs `true`:
+The apps are under `"themeApps"` in `config.json`. All of them follow the theme unless you write `false`, except the cursor, which needs `true`:
 
 ```json
 { "themeApps": { "kitty": false, "cursor": true } }

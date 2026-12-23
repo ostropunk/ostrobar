@@ -4,7 +4,7 @@ Shows today's date. Its card is a calendar where you can see, add, change and de
 
 ## Use it
 
-- **Rest the pointer on the pill** to see the month.
+- **Rest the cursor on the pill** to see the month.
 - **Click the pill** to open the whole calendar.
 
 In the month, a dot means that something is planned that day. Public holidays are red and underlined. Use ‹ and ›, or the wheel, to change month.

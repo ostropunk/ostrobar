@@ -66,7 +66,7 @@ Describe each receiver in your `hello`:
 | `icon`? | Its icon |
 | `shows`? | `true` if it only shows what it gets, and never acts on it. It can then receive things from outside the bar without the user being asked |
 
-Also describe it under `extras` in `<Name>Config.json`, so that the user can turn it on: `"extras": { "clock.alarm": "Events from other pills can get an alarm." }`.
+Also describe it under `extras` in `<Name>Config.json`, so that the user can turn it on: `"extras": { "clock.alarm": "You can send an event from another pill to set an alarm for it." }`.
 
 You get a `parcel` message, and answer with `receipt`:
 

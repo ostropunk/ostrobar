@@ -12,7 +12,7 @@ Shows your workspaces: first those with numbers, then those with names, and last
 
 - **Click** a workspace to go there.
 - **Turn the wheel** to go to the next or previous one. Special workspaces are skipped.
-- **Rest the pointer** on a workspace that isn't shown to see its windows. Click a window to go to it.
+- **Rest the cursor** on a workspace that isn't shown to see its windows. Click a window to go to it.
 - **Right-click** to keep that list open, with pictures of the first six windows.
 
 ## Settings
@@ -22,7 +22,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "workspaces": { "p
 | Setting | Default | What it does |
 |---|---|---|
 | `hidden` | `["special:music", "special:signal"]` | Workspaces to leave out. These two have [pills](../musicClient/README.md) [of their own](../signal/README.md) |
-| `preview` | `true` | Shows a workspace's windows when you rest the pointer on it |
+| `preview` | `true` | Shows a workspace's windows when you rest the cursor on it |
 | `thumbnails` | `true` | Shows pictures of the windows when you right-click |
 
 ## What it needs

@@ -236,7 +236,7 @@
         "most_read_the_theme_s_file": "Para seguir el tema, la mayoría de las aplicaciones necesitan una línea en sus propios ajustes.",
         "nothing_to_add_the_bar_puts": "Estas ya siguen el tema, así que no hace falta añadir nada: {apps}.",
         "hyprland_s_borders": "Los bordes de Hyprland",
-        "the_cursor": "el cursor",
+        "the_cursor": "el puntero",
         "hyprpaper_at_login_starts_it_already": "hyprpaper ya se inicia al iniciar sesión, desde {name}.",
         "hyprpaper_at_login": "hyprpaper al iniciar sesión",
         "the_lock_screen_your_hyprlock_conf": "Tu pantalla de bloqueo tiene su propio aspecto, así que no se cambia. Para usar los colores del tema, carga {home_path} en hyprlock.conf y usa los valores que empiezan por $ob_. Hay un ejemplo en theming/apps/hyprlock/hyprlock.conf.",

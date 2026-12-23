@@ -82,7 +82,7 @@ The bar itself. The only part that uses GTK.
 | `app` | Puts everything together |
 | `hub`, `scope` | The pills' programs, and their limits |
 | `window` | A window for each screen and edge |
-| `screen_bar` | One bar on a screen: its boxes, what is open, and the pointer |
+| `screen_bar` | One bar on a screen: its boxes, what is open, and the cursor |
 | `tab`, `nodes` | What a pill shows on the bar |
 | `sheet` | An open card or panel |
 | `elements` | The elements in a card. `make` creates each of them |
@@ -100,7 +100,7 @@ The bar itself. The only part that uses GTK.
 | `own` | The bar's own cards |
 | `log` | Messages |
 | `apps` | Apps' own icons |
-| `bars`, `cover`, `playhead` | The sound bars, a music cover, and how far a track has come |
+| `bars`, `cover`, `playhead` | The audio bars, a music cover, and how far a track has come |
 | `area`, `listening` | A text field with many lines, and a button that waits for a key |
 | `pane`, `centred` | Small containers, and centred text |
 | `surface` | Pictures that a pill draws itself, such as the map |
@@ -146,7 +146,7 @@ The bar's theme in other apps, and `ostrobar fetch`.
 |---|---|
 | `apps` | The list of apps |
 | `reach` | How each app is found, and what it needs |
-| `cursor`, `sddm` | The mouse pointer and the login screen |
+| `cursor`, `sddm` | The cursor and the login screen |
 | `chromium`, `mozilla`, `gtk`, `qt`, `yazi`, `hyprlock`, `fastfetch`, `wallpaper` | Apps that need more than a file of colours |
 | `desk`, `order` | Where the files go, and what the bar asks for |
 | `fetch`, `logo` | `ostrobar fetch` and its logo |

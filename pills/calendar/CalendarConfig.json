@@ -1,4 +1,4 @@
-// The date. Rest the pointer on it to see the month, or click to see the calendar and its events. khal reads the events.
+// The date. Rest the cursor on it to see the month, or click to see the calendar and its events. khal reads the events.
 //
 // These are the settings and their defaults. To change one, write it in config.json and not here: { "calendar": { "rows": 24 } }.
 {

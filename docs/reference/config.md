@@ -33,7 +33,7 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 | `reduceMotion` | `false` | `true` turns off all animations, and everything that moves by itself |
 | `wallpaper` | | Your [wallpapers](theme-apps.md#the-wallpaper) |
 | `themeApps` | | Which [other apps](theme-apps.md#in-the-settings-file) follow the theme |
-| `cursorColor`, `cursorOutline`, `cursorTheme` | `""` | The [mouse pointer](theme-apps.md#the-mouse-pointer) |
+| `cursorColor`, `cursorOutline`, `cursorTheme` | `""` | The [cursor](theme-apps.md#the-cursor) |
 | `loginScreen` | `{}` | `{ "welcome": "Hello!" }` changes the text on the login screen. `""` removes it |
 
 ## Language and region
@@ -53,7 +53,7 @@ It is easier to choose your place in the [weather](../../pills/weather/README.md
 
 | Setting | Default | What it does |
 |---|---|---|
-| `hoverPeek` | `true` | Opens a pill's small card when you rest the pointer on it. `false` opens cards only when you click |
+| `hoverPeek` | `true` | Opens a pill's small card when you rest the cursor on it. `false` opens cards only when you click |
 | `cardTimes` | | Times in milliseconds: `opens` (180) before a card opens, `closes` (400) before it closes, `fadeIn` (200), `fadeOut` (80), and `indicator` (1500), how long the volume is shown on the screen |
 | `awayAfter` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things. `0` turns this off |
 | `reload` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
@@ -140,7 +140,7 @@ They are written next to the pills: `{ "clock": ["calendar", "clock"], "anchor":
 
 ## When there is too little room
 
-On a narrow screen, some pills shrink or move away. They come back when there is room. Pills with `"optional": true`, such as the sound bars, go first.
+On a narrow screen, some pills shrink or move away. They come back when there is room. Pills with `"optional": true`, such as the audio bars, go first.
 
 `giveWay` says what happens next, in order:
 

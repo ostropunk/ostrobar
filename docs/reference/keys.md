@@ -2,7 +2,7 @@
 
 Press **Super+B** to move the keyboard to the bar. Go to a pill with the arrow keys, press Enter to open its card, and Esc to go back.
 
-If you rest the pointer on a button in a card, you see its shortcut.
+If you rest the cursor on a button in a card, you see its shortcut.
 
 ## Change a shortcut
 

@@ -34,7 +34,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 | `icons` | The bar's icons by name: a character from a Nerd Font, an emoji, or any text |
 | `font`, `sizes`, `animation` | [Text and sizes](#sizes) |
 | `desktop` | For your other apps: `font` (`family`, `monospace`, `size`), `icons` (`dark` and `light`, an icon theme for each) and `nvim`, a colour scheme for Neovim |
-| `wallpaper`, `cursor` | [Wallpaper and mouse pointer](#wallpaper-and-mouse-pointer) |
+| `wallpaper`, `cursor` | [Wallpaper and cursor](#wallpaper-and-cursor) |
 | `made` | Written by the editor in ⚙, so that you can continue where you were. Leave it as it is |
 
 ## Colours
@@ -43,7 +43,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 |---|---|
 | `bg` | The background of the bar and the cards |
 | `bgRaised` | Raised parts of a card |
-| `bgHigh` | What is under the pointer, and lines between things |
+| `bgHigh` | What is under the cursor, and lines between things |
 | `border` | Borders |
 | `bgSelect` | Selected text |
 | `text`, `textSoft`, `textDim`, `textFaint` | Text, from the clearest to the faintest |
@@ -52,7 +52,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 | `highlight` | What is current, such as today or the track that is playing |
 | `success`, `warning`, `error` | Things that went well, need a look, or went wrong |
 | `textOnAccent` | Text on top of `accent` or another strong colour |
-| `buttonText`, `buttonHover` | `buttonText`: the text of a button. `buttonHover`: a pill's icon under the pointer, and while its card is open |
+| `buttonText`, `buttonHover` | `buttonText`: the text of a button. `buttonHover`: a pill's icon under the cursor, and while its card is open |
 | `focused`, `urgent` | The workspace you are on, and one that wants attention |
 | `muted` | Do not disturb, and muted sound |
 
@@ -84,7 +84,7 @@ Sizes are in pixels, for a screen at 100 %. The user's own `look` setting goes f
 
 `"animation": { "duration": 280 }` is how long animations take, in milliseconds.
 
-## Wallpaper and mouse pointer
+## Wallpaper and cursor
 
 The user's own choices in ⚙ go before these.
 
@@ -98,7 +98,7 @@ The user's own choices in ⚙ go before these.
 The picture is downloaded the first time someone uses the theme, so it must be free to share. Without a picture, the wallpaper is a gradient in the theme's
 colours.
 
-To use an installed pointer theme instead, write `"cursor": { "theme": "Bibata-Modern-Ice" }`.
+To use an installed cursor theme instead, write `"cursor": { "theme": "Bibata-Modern-Ice" }`.
 
 ## How the editor in ⚙ chooses colours
 

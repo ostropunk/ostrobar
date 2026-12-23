@@ -1,5 +1,5 @@
 // The workspaces, with a tab for each on every screen. Click on one to go there, or use the wheel to step through them. Rest the
-// pointer on a workspace that isn't visible to see its windows, and click on a window to go to it. A right click keeps that card open.
+// cursor on a workspace that isn't visible to see its windows, and click on a window to go to it. A right click keeps that card open.
 //
 // These are the settings and their defaults. To change one, write it in config.json and not here: { "workspaces": { "hidden": […] } }.
 {
@@ -9,7 +9,7 @@
     "settings": {
         // The names of workspaces that are left out. These two have pills of their own: musicClient and signal.
         "hidden": ["special:music", "special:signal"],
-        // Shows the windows of a workspace that isn't visible when the pointer rests on it.
+        // Shows the windows of a workspace that isn't visible when the cursor rests on it.
         "preview": true,
         // Shows still pictures of the first six windows when a right click keeps the card open.
         "thumbnails": true

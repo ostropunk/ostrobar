@@ -23,7 +23,7 @@ There are also [commands](../../docs/reference/commands.md#the-pills), such as `
 
 ## Together with other pills
 
-With `clock.alarm` turned on, events in other pills can get an alarm. [More about sharing](../../docs/how-to/pills-together.md).
+With `clock.alarm` turned on, you can send an event from another pill to set an alarm for it. [More about sharing](../../docs/how-to/pills-together.md).
 
 If you have the phone pill, an alarm can also ring on your phone.
 

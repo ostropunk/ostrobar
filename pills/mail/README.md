@@ -4,7 +4,7 @@ Shows how many unread mails you have. Its card is a mail program for one account
 
 ## Use it
 
-- **Rest the pointer on the pill** to see the newest unread mails.
+- **Rest the cursor on the pill** to see the newest unread mails.
 - **Click the pill** to open your mail.
 - **If you see a lock**, your keyring is locked. Click it to unlock.
 
@@ -78,8 +78,8 @@ Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pi
 
 | Name | What you get |
 |---|---|
-| `mail.compose` | Places, links, text and events can be sent by mail |
-| `mail.notices` | New mail isn't also listed under the bell. It still pops up |
+| `mail.compose` | You can send a place, a link, a text or an event from another pill to put it in a new mail |
+| `mail.notices` | New mail isn't added to the notification list, since you already see it in the mail pill. It still pops up |
 
 ## Settings
 

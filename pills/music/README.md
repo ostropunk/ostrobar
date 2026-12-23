@@ -1,10 +1,10 @@
 # Music (`music`)
 
-Shows what is playing, from any player: a music program, Spotify or a browser.
+Shows what is playing, from any player: a music app, Spotify or a browser.
 
 ## Use it
 
-- **Rest the pointer on the pill** to see the track and its cover.
+- **Rest the cursor on the pill** to see the track and its cover.
 - **Click the pill** to open the player.
 - **Press ▶** on the pill, or click it with the middle button, to play or pause.
 - **Use the media keys** on your keyboard. They work on the lock screen too.

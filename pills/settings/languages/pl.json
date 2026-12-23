@@ -360,7 +360,7 @@
         "option.largeText": "Duży tekst (125 %)",
         "option.highContrast": "Wysoki kontrast",
         "option.reduceMotion": "Mniej ruchu (bez animacji)",
-        "option.bigCursor": "Duży kursor",
+        "option.bigCursor": "Duży wskaźnik",
         "option.osk": "Klawiatura ekranowa (otwiera się podczas pisania)",
         "unit.percent": "{value} procent",
         "unit.milliseconds": "{value} milisekund",

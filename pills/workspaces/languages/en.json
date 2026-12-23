@@ -9,7 +9,7 @@
         "setting.hidden": "Hidden",
         "setting.hidden.note": "The names of the workspaces you don't want to see. The ones for music and Signal are hidden from the start, since they have their own pills.",
         "setting.preview": "Preview on hover",
-        "setting.preview.note": "Shows a workspace's windows when you rest the pointer on it. Click a window to go to it.",
+        "setting.preview.note": "Shows a workspace's windows when you rest the cursor on it. Click a window to go to it.",
         "setting.thumbnails": "Pictures",
         "setting.thumbnails.note": "Shows pictures of the first six windows when you right-click a workspace."
     }

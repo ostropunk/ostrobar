@@ -360,7 +360,7 @@
         "option.largeText": "大きい文字（125%）",
         "option.highContrast": "ハイコントラスト",
         "option.reduceMotion": "動きを減らす（アニメーションなし）",
-        "option.bigCursor": "大きいカーソル",
+        "option.bigCursor": "大きいマウスポインター",
         "option.osk": "スクリーンキーボード（入力するときに開く）",
         "unit.percent": "{value} パーセント",
         "unit.milliseconds": "{value} ミリ秒",

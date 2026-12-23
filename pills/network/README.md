@@ -3,7 +3,7 @@
 Shows whether you are connected to the internet.
 
 A globe means that you are online. Otherwise the pill says what is wrong: that you have to log in, that the connection is limited, or that you are offline. Rest the
-pointer on it to read the state in words.
+cursor on it to read the state in words.
 
 It has no settings.
 

@@ -49,7 +49,7 @@ The pill sends only what has changed:
 {"msg": "update", "place": {"instance": "disks"}, "part": "tab", "nodes": [{"type": "text", "id": "used", "text": "43%"}]}
 ```
 
-The bar takes care of the pointer, the keyboard, Esc, and opening and closing cards. It doesn't wait for the pill.
+The bar takes care of the cursor, the keyboard, Esc, and opening and closing cards. It doesn't wait for the pill.
 
 **Some fields are the same everywhere:**
 
@@ -99,7 +99,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 | `msg` | Fields | What it means |
 |---|---|---|
 | `seen` | `seen` | Whether anyone can see the pill. When `false`, don't fetch anything: the user is away, or there is no room for it |
-| `prepare` | `place` | The pointer or the keyboard has come to the tab, so a card may open soon |
+| `prepare` | `place` | The cursor or the keyboard has come to the tab, so a card may open soon |
 | `opened` | `place`, `part`, `rows` | A card has opened. `rows` is how many rows of text there is room for. A pill with only a peek gets `peek` when it is pinned too |
 | `closed` | `place`, `byTab`? | The card has closed. `byTab` is true if it was by a click on the tab |
 | `action` | `place`, `action`, `value`? | Something in the view was used. [What `value` is](#elements) depends on the element |
@@ -245,14 +245,14 @@ A tab only uses `root` and `name`.
 |---|---|---|
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | Text. `wrap` allows several lines |
 | `heading` | `text` | A heading |
-| `rich` | `runs`, `size`?, `color`?, `lines`? | Text with several styles, on at most `lines` lines. Each run has `text`, and can have `bold`, `italic`, `underlined`, `action` (makes it a link) and `hint` (shown under the pointer). A link must have another way to do the same thing |
+| `rich` | `runs`, `size`?, `color`?, `lines`? | Text with several styles, on at most `lines` lines. Each run has `text`, and can have `bold`, `italic`, `underlined`, `action` (makes it a link) and `hint` (shown under the cursor). A link must have another way to do the same thing |
 | `rolling` | `text`, `size`?, `color`?, `bold`? | A line that scrolls when it is too long |
 
 ### Icons and pictures
 
 | `type` | Fields | What it is |
 |---|---|---|
-| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on. On a tab, one without a `color`, or in `text`, `textSoft`, `textDim` or `buttonText`, turns to `buttonHover` under the pointer and while the card is open |
+| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on. On a tab, one without a `color`, or in `text`, `textSoft`, `textDim` or `buttonText`, turns to `buttonHover` under the cursor and while the card is open |
 | `appIcon` | `app`, `size`?, `faint`? | An app's icon. `app` is its id (`firefox`), an icon's name or a path |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`? | A round picture with the app's icon in the corner. Without a picture, the app's icon is used, and then `icon` |
 | `picture` | `path`, `ratio`? | A picture. `ratio` is its width divided by its height, from 0.1 to 10. With it, the space is kept free even before there is a picture |
@@ -464,7 +464,7 @@ The message always has all the popups that should be there, at most 8. Those tha
 |---|---|
 | `id` | Its name. Use the same one to change it |
 | `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `back` action is sent |
-| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the pointer is on it. Without it, the popup stays |
+| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it. Without it, the popup stays |
 | `urgent`? | Gives it a red border, and a screen reader says it at once |
 | `silent`? | A screen reader doesn't say it |
 

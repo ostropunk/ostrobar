@@ -18,7 +18,7 @@
     // Shortcuts for a notification in the list: the first removes it, and the second opens the first link in it.
     "keys": { "notification.dismiss": ["Delete"], "notification.link": ["o"] },
     "settings": {
-        // How many seconds a popup is shown. It stays longer while the pointer is on it. At most 4 are shown at a time, and the
+        // How many seconds a popup is shown. It stays longer while the cursor is on it. At most 4 are shown at a time, and the
         // others wait.
         "popupSeconds": 6,
         // Lets a screen reader say each new popup. The list can be read with a screen reader even if this is false.

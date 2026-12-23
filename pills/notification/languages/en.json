@@ -32,7 +32,7 @@
         "the_bell_gets_none": "Another program shows your notifications",
         "other_daemon": "{name} shows your notifications now, and only one program can do that. To see them here, uninstall {name}. To keep {name}, take this pill off the bar.",
         "setting.popupSeconds": "Popup time (seconds)",
-        "setting.popupSeconds.note": "How long a notification stays on the screen. It stays longer while the pointer is on it.",
+        "setting.popupSeconds.note": "How long a notification stays on the screen. It stays longer while the cursor is on it.",
         "setting.announce": "Read aloud",
         "setting.announce.note": "Lets a screen reader read new notifications aloud. It can always read the list.",
         "setting.streams": "Groups",

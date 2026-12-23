@@ -6,8 +6,8 @@ ostrobar can set up these aids for you, both in the bar and in the rest of the d
 - [zoom](#zoom)
 - large text
 - high contrast
-- reduced motion
-- a large mouse pointer
+- less motion
+- a large cursor
 - an on-screen keyboard
 
 ## Turn them on
@@ -50,8 +50,8 @@ If you already use one of the shortcuts for something else, yours is kept and th
 |---|---|---|
 | Large text | 125 % size | 125 % text in GTK apps |
 | High contrast | The High contrast theme, light or dark like your current one | GNOME's high contrast |
-| Reduced motion | No animations | No animations in Hyprland and GTK apps |
-| Large pointer | | Size 48 |
+| Less motion | No animations | No animations in Hyprland and GTK apps |
+| Large cursor | | Size 48 |
 | On-screen keyboard | | squeekboard, which appears when you type in a text field |
 
 ## Known limits

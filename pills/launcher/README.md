@@ -15,7 +15,7 @@ Press **Super+Space**, or click the pill. Then type:
 
 The apps you start most often come first.
 
-You can also just rest the pointer on the pill and start typing. A right-click opens the emoji.
+You can also just rest the cursor on the pill and start typing. A right-click opens the emoji.
 
 ## Emoji, symbols and the clipboard
 

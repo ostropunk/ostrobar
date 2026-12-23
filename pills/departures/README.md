@@ -15,7 +15,7 @@ Click the pill to see the board. The line under the stop's name says what is sho
 - **The direction:** when you have picked one line
 - **The walk:** how long it takes you to get to the stop. Departures you can't catch are dimmed
 
-**Change stop** with the search button. Press ⌂ to make it your usual stop.
+**Change stop** with the search button. Press ⌂ to make it your home stop.
 
 **Get a reminder** by pressing 🔔 next to a departure. You are told when it is time to go, also if the departure is late. Press it again to remove the
 reminder. You can also send the departure to the clock or the calendar, but it then keeps its time even if there are delays.
@@ -38,7 +38,7 @@ Pick your stop again after you change it.
 
 ## Together with other pills
 
-With `departures.trip` turned on, a place in another pill can be planned as a trip, and the calendar knows when you have to leave.
+With `departures.trip` turned on, you can send a place from another pill to plan a trip there. The calendar can also tell you when to leave.
 [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings
@@ -48,7 +48,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "departures": { "p
 | Setting | Default | What it does |
 |---|---|---|
 | `provider` | `"sl"` | Where the times come from. See above |
-| `stop` | T-Centralen | Your usual stop. Choose it with ⌂ in the card |
+| `stop` | T-Centralen | Your home stop. Choose it with ⌂ in the card |
 | `walk` | `5` | Minutes to walk to the stop (0 to 60). You can also change it in the card |
 | `rows` | `18` | How many rows are shown before the list scrolls (6 to 40) |
 | `lineColors` | `"official"` | `"official"` uses each line's own colour. `"theme"` uses one colour for each kind of transport. Only for `entur` and `transitous` |

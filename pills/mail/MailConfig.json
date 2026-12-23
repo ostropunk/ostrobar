@@ -1,4 +1,4 @@
-// The number of unread mails. Rest the pointer on it to see the newest ones, or click to open the mail client.
+// The number of unread mails. Rest the cursor on it to see the newest ones, or click to open the mail client.
 //
 // These are the settings and their defaults. To change one, write it in config.json and not here: { "mail": { "client": "thunderbird" } }.
 {

@@ -36,11 +36,11 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 
 - **The bar's window covers the whole screen all the time** (2026-12-16), and clicks pass through where the bar has nothing. We tried making the window larger when a card opens, but Hyprland
   then squeezed or moved the whole bar for a moment. The large window uses some graphics memory.
-- **While a card is pinned, the bar has the mouse everywhere** (2026-12-16). Otherwise the window under the pointer would take the keyboard, and the card would close. A click outside closes
+- **While a card is pinned, the bar has the mouse everywhere** (2026-12-16). Otherwise the window under the cursor would take the keyboard, and the card would close. A click outside closes
   the card and does nothing else, as in a menu. This works in any compositor.
 - **A pinned card stays when a window opens elsewhere** (2026-12-18). Hyprland then gives the keyboard back to the last window, which looks the same as if the user had gone there. The bar can tell
   them apart from the compositor's events, and takes the keyboard back only in that case. A launcher or a lock screen can still take it.
-- **A card is prepared while the pointer rests** (2026-12-16), just before it opens, so that it opens smoothly.
+- **A card is prepared while the cursor rests** (2026-12-16), just before it opens, so that it opens smoothly.
 - **A new version of a view changes what is already there** (2026-12-16). What the user has typed, a slider being moved, the keyboard's place and the scrolling belong to the user and
   aren't lost.
 - **The bar's own cards are made like a pill's** (2026-12-16), with the same code, so that they always work the same way.
@@ -158,7 +158,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 
 - **Pills ask the compositor themselves, through `crates/compositor`** (2026-12-18). It gives the same answers whatever the compositor, with an adapter for each. The protocol isn't involved, so a pill that
   needs something more doesn't require a change in the bar. What only some compositors have, such as special workspaces, is optional.
-- **A pill can have several tabs** (2026-12-18), each with its own cards. The workspaces and the tray need it. A tab whose outermost element is a `press` handles its own clicks and wheel, and its card opens when the pointer
+- **A pill can have several tabs** (2026-12-18), each with its own cards. The workspaces and the tray need it. A tab whose outermost element is a `press` handles its own clicks and wheel, and its card opens when the cursor
   rests on it.
 - **Popups are drawn by the bar, for any pill** (2026-12-18). The pill says what to show, and the bar decides where and for how long. They look the same, don't cover the cards, and are read by a screen reader. A popup
   with a text field keeps the keyboard until you click elsewhere.
@@ -214,7 +214,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   number and only touches free memory.
 - **A pill with a password protects its memory** (2026-12-19), with `ostrobar_pill::private()`, before it reads the password. Encrypting it there wouldn't help, as the key would be next to it. The desktop's file chooser
   refuses such a program, so the pill starts itself once more, without the password, to choose files.
-- **Pictures made by others aren't in the source** (2026-12-19). The pointer's drawings and the themes' paintings are downloaded when first used. The source stays small and under one licence. A local copy is used
+- **Pictures made by others aren't in the source** (2026-12-19). The cursor's drawings and the themes' paintings are downloaded when first used. The source stays small and under one licence. A local copy is used
   first, so a package can include them.
 - **A bar started at login writes to the system's journal** (2026-12-20). Hyprland throws away what its programs say, so faults were lost.
 - **Passwords never go through the bar to another pill** (2026-12-19), not even encrypted. A pill that needs a password reads it from the keyring itself.

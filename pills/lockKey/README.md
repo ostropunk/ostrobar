@@ -1,4 +1,4 @@
-# Num Lock and Caps Lock (`lockKey`)
+# Lock key (`lockKey`)
 
 Shows whether Num Lock or Caps Lock is on. The pill is bright when it is on, and faint when it is off.
 

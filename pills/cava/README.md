@@ -1,4 +1,4 @@
-# Sound bars (`cava`)
+# Audio bars (`cava`)
 
 Shows the sound as moving bars, while something plays on your computer.
 
@@ -12,7 +12,7 @@ It looks best next to the music, in the same box:
 
 There is nothing to click. The bars become taller when the music card is open.
 
-They don't move for music on your phone, and aren't shown if you have turned on reduced motion.
+They don't move for music on your phone, and aren't shown if you have turned on less motion.
 
 ## Settings
 

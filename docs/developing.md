@@ -30,7 +30,7 @@ Some words that you will meet:
 | Word | What it means |
 |---|---|
 | Tab | What a pill shows on the bar |
-| Peek | The small card that opens when the pointer rests on the pill |
+| Peek | The small card that opens when the cursor rests on the pill |
 | Full view | The larger card that opens on a click, and stays open |
 | Card, panel | A card grows out of the bar. A panel opens a little below it |
 | View | A description of what to show, in JSON |

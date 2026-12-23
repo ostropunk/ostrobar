@@ -45,10 +45,10 @@ ok "and it's the one" "$(shown)" "$W/nord.png"; shot Virtual-1 wallpaper
 to "button: Wallpaper: Restore default"; key $SPACE; sleep 1; ok "the theme's again" "$(says wallpaper)" null
 
 echo "== the pointer"
-to "*: Pointer"; key $SPACE; sleep 1; ok "follows the theme" "$(says themeApps)" '{"cursor": true}'
-to "toggle button: Pointer: *"; key $SPACE; sleep 0.4; shot Virtual-1 pointers; until_listed() { n=0; until [ "$(says cursorTheme)" = '"Zebra"' ] || [ $((n += 1)) -gt 8 ]; do key $DOWN $ENTER; sleep 0.5; key $SPACE; done; }; until_listed
+to "*: Cursor"; key $SPACE; sleep 1; ok "follows the theme" "$(says themeApps)" '{"cursor": true}'
+to "toggle button: Cursor: *"; key $SPACE; sleep 0.4; shot Virtual-1 pointers; until_listed() { n=0; until [ "$(says cursorTheme)" = '"Zebra"' ] || [ $((n += 1)) -gt 8 ]; do key $DOWN $ENTER; sleep 0.5; key $SPACE; done; }; until_listed
 key $ESC; ok "an installed one" "$(says cursorTheme)" '"Zebra"'
-o settings section theme; sleep 0.6; to "button: Pointer: Restore default"; key $SPACE; sleep 0.8; ok "the theme's" "$(says cursorTheme)" null
+o settings section theme; sleep 0.6; to "button: Cursor: Restore default"; key $SPACE; sleep 0.8; ok "the theme's" "$(says cursorTheme)" null
 to "toggle button: Contrast: *"; key $SPACE $DOWN $ENTER; sleep 0.8; ok "readable" "$(says contrast)" '"readable"'; key $SPACE $UP $ENTER; sleep 0.8; ok "as the theme has it" "$(says contrast)" null
 
 echo "== the apps' fonts"

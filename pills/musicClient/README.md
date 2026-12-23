@@ -1,12 +1,12 @@
-# Music program (`musicClient`)
+# Music client (`musicClient`)
 
-A button that shows or hides your music program.
+A button that shows or hides your music player.
 
 ## Use it
 
-Click the pill to show the program, and click again to hide it. If it isn't running, it starts.
+Click the pill to show the player, and click again to hide it. If it isn't running, it starts.
 
-The program has a hidden workspace of its own, so it doesn't take up room among your other windows.
+The player has a hidden workspace of its own, so it doesn't take up room among your other windows.
 
 ## Settings
 
@@ -14,7 +14,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "musicClient": { "
 
 | Setting | Default | What it does |
 |---|---|---|
-| `command` | `"kitty --title rmpc rmpc"` | The command that starts your music program |
+| `command` | `"kitty --title rmpc rmpc"` | The command that starts your music player |
 | `workspace` | `"music"` | The name of its workspace |
 
 If you change `workspace`, also change `hidden` for the [workspaces pill](../workspaces/README.md), so that it isn't shown there.
@@ -22,4 +22,4 @@ If you change `workspace`, also change `hidden` for the [workspaces pill](../wor
 ## What it needs
 
 - Hyprland
-- A music program. The usual one is `rmpc`, in the terminal `kitty`
+- A music player. The usual one is `rmpc`, in the terminal `kitty`

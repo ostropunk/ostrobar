@@ -4,7 +4,7 @@ Shows the weather where you are: now, the next 12 hours and the coming week. You
 
 ## Use it
 
-The bar shows the weather and the temperature. Click the pill, or rest the pointer on it, for the rest: wind, rain, humidity, sunrise and sunset, hour by hour and day by
+The bar shows the weather and the temperature. Click the pill, or rest the cursor on it, for the rest: wind, rain, humidity, sunrise and sunset, hour by hour and day by
 day.
 
 With the keyboard, ↑ and ↓ move between the parts, and ← and → along the hours.

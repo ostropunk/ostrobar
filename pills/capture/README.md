@@ -1,4 +1,4 @@
-# Capture (`capture`)
+# Screen capture (`capture`)
 
 Takes screenshots, records the screen, saves the last few seconds, and streams live.
 

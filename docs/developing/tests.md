@@ -70,7 +70,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 |---|---|
 | `settings.sh` | ⚙ with keyboard and mouse, and what is written to the settings file |
 | `pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
-| `forms.sh` | Automations, wallpaper, mouse pointer and fonts in ⚙ |
+| `forms.sh` | Automations, wallpaper, cursor and fonts in ⚙ |
 | `keymap.sh` | Changing shortcuts in ⚙, and the bar's shortcuts in Hyprland |
 | `apps.sh` | Themed apps, and a picture from another pill as wallpaper |
 | `editor.sh` | The theme editor |
@@ -108,8 +108,8 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `music.sh` | Music, with the real MPD and made-up tracks |
 | `mistakes.sh` | Mistakes in the settings of the pills, and the buttons on ⚠ that correct them |
 | `button.sh` | Buttons and switches for the user's own commands |
-| `musicClient.sh` | The button for the music program |
-| `cava.sh` | The sound bars, with the real cava |
+| `musicClient.sh` | The button for the music player |
+| `cava.sh` | The audio bars, with the real cava |
 | `sound.sh` | Volume, devices and apps |
 | `signal.sh` | The button for Signal |
 | `phone.sh` | The phone and its SMS |

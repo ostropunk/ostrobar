@@ -4,7 +4,7 @@ A map with search and directions. The map comes from OpenStreetMap.
 
 ## Use it
 
-- **Rest the pointer on the pill** to see a small map. Start typing to search.
+- **Rest the cursor on the pill** to see a small map. Start typing to search.
 - **Click the pill** to open the large map. Drag to move it, and use the wheel to zoom.
 - **Right-click on the map** to see what is there.
 - **Get directions:** choose a place, and then car, bike, walking or public transport. *Start here* makes a place the start of your
@@ -13,7 +13,7 @@ A map with search and directions. The map comes from OpenStreetMap.
   `phone.send` first.
 - **Change how the map looks:** choose between standard, terrain, cycling, public transport and humanitarian. You can also make it light or
   dark, or let it follow the theme.
-- **Change the bar's location:** choose a place and press ⌂. The weather and the calendar then use it.
+- **Change the bar's place:** choose a place and press ⌂. The weather and the calendar then use it.
 - **Start over:** the crosshair button clears the place and the route, and shows where you are.
 
 ## Shortcuts
@@ -34,8 +34,8 @@ Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pi
 
 | Name | What you get |
 |---|---|
-| `atlas.show` | Places in other pills open on the map, and the calendar knows when to leave home |
-| `atlas.route` | Trips from departures are drawn on the map |
+| `atlas.show` | You can send a place from another pill to see it on the map. The calendar can also tell you when to leave |
+| `atlas.route` | You can see a trip from the departures pill on the map |
 | `atlas.scheme` | Automations can make the map light or dark |
 
 ## Settings
@@ -46,7 +46,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom":
 |---|---|---|
 | `zoom` | `14` | How close the map starts, from 1 (the world) to 19 (a house) |
 | `scheme` | `"auto"` | `"light"`, `"dark"`, or `"auto"` to follow the theme |
-| `locate` | `"auto"` | `"auto"` asks the computer where you are. `"home"` always uses the bar's location |
+| `locate` | `"auto"` | `"auto"` asks the computer where you are. `"home"` always uses the bar's place |
 | `layers` | all | The kinds of map to choose from: `"osm"` (standard), `"topo"` (terrain), `"cycle"`, `"transit"` and `"hot"` (humanitarian) |
 | `themed` | `true` | Draws the standard map in the theme's colours |
 | `darken` | `true` | Makes the other maps darker when the theme is dark |
@@ -55,7 +55,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom":
 ## What it needs
 
 - `curl`
-- `geoclue`, if you want the map to find where you are. Otherwise it uses the bar's location
+- `geoclue`, if you want the map to find where you are. Otherwise it uses the bar's place
 
 The map uses free services run by volunteers, meant for light, personal use. [Privacy](../../docs/reference/privacy.md) says what each of them
 gets, and [THIRD-PARTY.md](../../THIRD-PARTY.md#the-map) has their terms.
