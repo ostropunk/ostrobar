@@ -29,6 +29,14 @@ impl Geo {
         let at = format!("geo:{},{}", self.lat, self.lon);
         if self.name.is_empty() { at } else { format!("{at}?q={}", encoded(&self.name)) }
     }
+
+    /// Writes the place for the map apps on a phone. They search for what is in `q`, so with only a name there
+    /// they would show other places with that name.
+    pub fn write_for_apps(&self) -> String {
+        let at = format!("{},{}", self.lat, self.lon);
+        let name = if self.name.is_empty() { String::new() } else { format!("({})", encoded(&self.name)) };
+        format!("geo:{at}?q={at}{name}")
+    }
 }
 
 fn encoded(text: &str) -> String {
@@ -71,7 +79,13 @@ mod tests {
     #[test]
     fn a_place_thats_written_is_read_again() {
         let place = Geo { lat: 59.33, lon: -18.1, name: "Söder & (malm)+1%".into() };
-        assert_eq!(Geo::read(&place.write()), Some(place));
+        assert_eq!(Geo::read(&place.write()), Some(place.clone()));
+        assert_eq!(Geo::read(&place.write_for_apps()), Some(place));
+        let old = Geo { lat: 59.33, lon: 18.1, name: "Café (old)".into() };
+        assert_eq!(old.write_for_apps(), "geo:59.33,18.1?q=59.33,18.1(Caf%C3%A9%20%28old%29)");
+        assert_eq!(Geo::read(&old.write_for_apps()), Some(old));
+        let unnamed = Geo { lat: 59.33, lon: 18.1, name: String::new() };
+        assert_eq!(unnamed.write_for_apps(), "geo:59.33,18.1?q=59.33,18.1");
     }
 
     #[test]

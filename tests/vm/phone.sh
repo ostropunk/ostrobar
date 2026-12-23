@@ -45,7 +45,7 @@ echo "== files"
 listen; click $AT; sleep 0.5; reach "Send files" $TAB >/dev/null; key $SPACE; ok "a file that was chosen" "$(soon "asked 'links file://$(sed 's/ /%20/g' <<<"$T/a picture.png")'" 1)" 1
 
 echo "== from other pills"
-ok "it takes a place" "$(o giver targets geo)" "phone.send"; o giver send phone.send geo 'geo:59.3,18.1?q=59.3,18.1(Library)' >/dev/null; ok "for its map" "$(soon 'grep -c "^link geo:59.3" "$T/asked"' 1)" 1
+ok "it takes a place" "$(o giver targets geo)" "phone.send"; o giver send phone.send geo 'geo:59.3,18.1?q=59.3,18.1(Library)' >/dev/null; ok "for its map" "$(soon "asked 'link geo:59.3,18.1?q=59.3,18.1(Library)'" 1)" 1
 o giver send phone.send text/uri-list https://example.org/a >/dev/null; ok "a link" "$(soon "asked 'link https://example.org/a'" 1)" 1
 ok "not any link" "$(o giver send phone.send text/uri-list tel:112 | cut -d' ' -f1)" None
 o giver send phone.send notification Ring >/dev/null; ok "an alarm" "$(soon "asked 'ping Ring'" 1)" 1

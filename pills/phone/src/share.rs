@@ -29,7 +29,7 @@ pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
         "notification" => Some(Ask::Ping(parcel.data.chars().take(LONGEST).collect())),
         "text/plain" => Some(Ask::Text(parcel.data.clone())),
         // The phone opens it in its map app.
-        "geo" => Geo::read(&parcel.data).map(|place| Ask::Link(place.write())),
+        "geo" => Geo::read(&parcel.data).map(|place| Ask::Link(place.write_for_apps())),
         gpx::KIND => directions(&parcel.data).map(Ask::Link),
         "text/uri-list" => link(&parcel.data).map(|link| Ask::Link(link.into())),
         "picture" => {
@@ -131,6 +131,8 @@ mod tests {
         assert_eq!(ask("text/uri-list", "# x\nhttps://a.b/c\r\n"), Some(Ask::Link("https://a.b/c".into())));
         assert_eq!(ask("text/uri-list", "tel:112"), None);
         assert_eq!(ask("text/uri-list", "https://a b"), None);
+        let library = Ask::Link("geo:59.3,18.1?q=59.3,18.1(Library)".into());
+        assert_eq!(ask("geo", "geo:59.3,18.1?q=Library"), Some(library));
         assert_eq!(ask("geo", "nowhere"), None);
         assert_eq!(ask("picture", "/not/there.png"), None);
         assert_eq!(ask("text/calendar", "not one"), None);
