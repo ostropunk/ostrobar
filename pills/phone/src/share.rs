@@ -39,16 +39,22 @@ pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
         }
         // The event is sent as a file, and the phone's calendar offers to add it.
         "text/calendar" => {
-            let event = Event::read(&parcel.data)?;
-            let name: String =
-                event.title.chars().filter(|c| c.is_alphanumeric() || *c == ' ').take(40).collect();
-            let name = if name.trim().is_empty() { "event" } else { name.trim() };
-            let file = shelf.put(&format!("{name}.ics"), |path| fs::write(path, event.write(now())));
+            let (name, event) = calendar_file(&parcel.data)?;
+            let file = shelf.put(&name, |path| fs::write(path, event));
             let file = file.inspect_err(|e| eprintln!("the event isn't written: {e}")).ok()?;
             Some(files(&[file]))
         }
         _ => None,
     }
+}
+
+/// Returns the name and the content of the file that an event is sent as. The event is written anew, so that
+/// only its title, time, place and reminder are sent.
+fn calendar_file(data: &str) -> Option<(String, String)> {
+    let event = Event::read(data)?;
+    let name: String = event.title.chars().filter(|c| c.is_alphanumeric() || *c == ' ').take(40).collect();
+    let name = if name.trim().is_empty() { "event" } else { name.trim() };
+    Some((format!("{name}.ics"), event.write(now())))
 }
 
 /// Returns a link that shows the way in Google Maps, from where a trip starts to where it ends. The phone
@@ -106,19 +112,12 @@ mod tests {
 
     #[test]
     fn only_the_event_itself_is_sent() {
-        let shelf = Shelf::new("phone-test-event");
         let data = "BEGIN:VEVENT\nUID:a\nDTSTART:20261204T073000Z\nSUMMARY:Dentist\nATTACH:https://a.b/c\n\
             DESCRIPTION:secret\nATTENDEE:mailto:a@b.c\nEND:VEVENT";
-        let parcel =
-            Parcel { kind: "text/calendar".into(), data: data.into(), label: String::new(), key: None };
-        assert!(asks(&parcel, &shelf).is_some());
-        let file = shelf.put("Dentist.ics", |path| {
-            fs::read_to_string(path).map(|text| {
-                assert!(text.contains("SUMMARY:Dentist") && text.contains("DTSTART:20261204T073000Z"));
-                assert!(!["ATTACH", "secret", "ATTENDEE"].iter().any(|word| text.contains(word)));
-            })
-        });
-        assert!(file.is_ok());
+        let (name, text) = calendar_file(data).unwrap();
+        assert_eq!(name, "Dentist.ics");
+        assert!(text.contains("SUMMARY:Dentist") && text.contains("DTSTART:20261204T073000Z"), "{text}");
+        assert!(!["ATTACH", "secret", "ATTENDEE"].iter().any(|word| text.contains(word)), "{text}");
     }
 
     #[test]

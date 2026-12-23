@@ -32,7 +32,7 @@ jobs:
           apt-get update -q
           apt-get install -qy --no-install-recommends build-essential ca-certificates curl git python3 pkg-config tzdata \
             libgtk-4-dev libgtk4-layer-shell-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Make the user
         shell: bash
         run: |

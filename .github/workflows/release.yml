@@ -18,7 +18,7 @@ jobs:
           apt-get update -q
           apt-get install -qy --no-install-recommends build-essential ca-certificates curl git python3 pkg-config \
             libgtk-4-dev libgtk4-layer-shell-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that the tag is the version in Cargo.toml
         if: github.ref_type == 'tag'
         run: |
@@ -46,7 +46,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           name: ostrobar-x86_64
