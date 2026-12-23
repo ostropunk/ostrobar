@@ -447,7 +447,7 @@ impl Pill {
                     self.follow(bar, &link)?;
                 }
             }
-            "file" | "save" => self.save(number, what == "file"),
+            "file" | "save" => self.save(which.parse().ok(), what == "file"),
             "pictures" => self.fetch_pictures(),
             "always" => {
                 if let Some(letter) = &self.client.letter {
@@ -607,7 +607,7 @@ impl Pill {
         self.open.keys().try_for_each(|place| bar.close_for_window(place))
     }
 
-    fn save(&mut self, part: Option<usize>, open: bool) {
+    fn save(&mut self, part: Option<u32>, open: bool) {
         let letter = self.client.letter.as_ref();
         let file = letter.and_then(|one| one.attachments.iter().find(|file| Some(file.part) == part));
         if let (Some(letter), Some(file)) = (letter, file) {

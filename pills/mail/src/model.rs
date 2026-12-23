@@ -1,10 +1,10 @@
 //! The parts of a mail, and how they are read.
 
 use crate::html;
-use mail_parser::{Address, HeaderValue, Message, MessageParser, MimeHeaders, PartType};
+use mail_parser::{AddressList, Message, MessageParser, MessagePart, PartKind};
 use ostrobar_pill::Shelf;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::{borrow::Cow, fs, path::PathBuf};
 
 /// The most characters that are shown of a mail's text. The rest is cut off.
 const LONGEST: usize = 200_000;
@@ -50,9 +50,9 @@ pub fn people(typed: &str) -> Vec<Person> {
     read.map(|read| list(read.to())).unwrap_or_default()
 }
 
-fn list(address: Option<&Address>) -> Vec<Person> {
+fn list(addresses: Option<AddressList>) -> Vec<Person> {
     let text = |t: Option<&str>| t.unwrap_or_default().trim().to_owned();
-    let all = address.into_iter().flat_map(Address::iter);
+    let all = addresses.into_iter().flat_map(|all| all.mailboxes());
     let all = all.map(|one| Person { name: text(one.name()), addr: text(one.address()) });
     all.filter(|one| one.addr.contains('@') && !one.addr.contains(char::is_whitespace)).collect()
 }
@@ -109,7 +109,7 @@ pub(crate) fn one_line(text: &str) -> String {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Attachment {
-    pub part: usize,
+    pub part: u32,
     pub name: String,
     pub size: u64,
 }
@@ -158,13 +158,12 @@ impl Letter {
             attachments: attachments(&message),
             ..Self::default()
         };
-        let own = message.parts.iter().enumerate().filter_map(|(i, part)| {
+        let own = message.root().parts().filter_map(|part| {
             let is = part.content_type().is_some_and(|its| its.ctype().eq_ignore_ascii_case("image"));
-            let bytes = part.contents();
-            if !is || bytes.is_empty() || bytes.len() > BIGGEST {
+            if !is || !(1..=BIGGEST).contains(&part.decoded_len()) {
                 return None;
             }
-            let put = shelf.put(&format!("{name}-{i}"), |path| fs::write(path, bytes));
+            let put = shelf.put(&format!("{name}-{}", part.id()), |path| fs::write(path, part.decoded()));
             let path = put.map_err(|e| eprintln!("a picture: {e}")).ok()?;
             Some((part.content_id().unwrap_or_default().trim_matches(['<', '>']).to_owned(), path))
         });
@@ -211,41 +210,48 @@ impl Letter {
 /// Returns the mail's plain text and its HTML.
 fn bodies(message: &Message) -> (Option<String>, Option<String>) {
     // If the mail only has one of the two, that part is in both lists, so its type is checked.
-    let plain = message.text_bodies().find_map(|part| match &part.body {
-        PartType::Text(text) => Some(text.replace("\r\n", "\n")),
-        _ => None,
-    });
-    let rich = message.html_bodies().find_map(|part| match &part.body {
-        PartType::Html(text) => Some(text.to_string()),
-        _ => None,
-    });
-    (plain, rich)
+    let plain =
+        message.text_body().find(|part| matches!(part.kind(), PartKind::Text)).and_then(|part| part.text());
+    let is_html = |part: &MessagePart| matches!(part.kind(), PartKind::Html);
+    // HTML with a name counts as an attachment to the parser, even when it is the same text as the plain one.
+    let is_other_form = |part: &MessagePart| {
+        let attached = part.content_disposition().is_some_and(|how| how.is_attachment());
+        let within = part.parent().and_then(|parent| parent.content_type()?.subtype());
+        is_html(part) && !attached && within == Some("alternative")
+    };
+    let rich = message.html_body().find(is_html).or_else(|| message.root().parts().find(is_other_form));
+    let rich = rich.and_then(|part| part.text());
+    (plain.map(|text| text.replace("\r\n", "\n")), rich.map(Cow::into_owned))
 }
 
 fn attachments(message: &Message) -> Vec<Attachment> {
-    let all = message.parts.iter().enumerate().filter_map(|(part, its)| {
+    let all = message.root().parts().filter_map(|its| {
         let attached = its.content_disposition().is_some_and(|how| how.is_attachment());
         let named = its.attachment_name();
-        let multipart = matches!(its.body, PartType::Multipart(_));
+        let multipart = matches!(its.kind(), PartKind::Multipart);
         if multipart || !attached && named.is_none() {
             return None;
         }
-        let name = named.map_or_else(|| format!("attachment-{part}"), one_line);
-        Some(Attachment { part, name, size: contents(its).len() as u64 })
+        let size = match its.kind() {
+            PartKind::Message(message) => message.raw().len() as u64,
+            _ => its.decoded_len() as u64,
+        };
+        let name = named.map_or_else(|| format!("attachment-{}", its.id()), one_line);
+        Some(Attachment { part: its.id(), name, size })
     });
     all.collect()
 }
 
-fn contents<'a>(part: &'a mail_parser::MessagePart) -> &'a [u8] {
-    match &part.body {
-        PartType::Message(message) => message.raw_message(),
-        _ => part.contents(),
+fn contents<'a>(part: &MessagePart<'a>) -> Cow<'a, [u8]> {
+    match part.kind() {
+        PartKind::Message(message) => message.raw().into(),
+        _ => part.decoded(),
     }
 }
 
 /// Returns one of the mail's parts, to be saved as a file.
-pub fn attached(raw: &[u8], part: usize) -> Option<Vec<u8>> {
-    MessageParser::default().parse(raw)?.parts.get(part).map(|part| contents(part).to_vec())
+pub fn attached(raw: &[u8], part: u32) -> Option<Vec<u8>> {
+    MessageParser::default().parse(raw)?.part(part).map(|part| contents(&part).into_owned())
 }
 
 /// What is needed from a mail to answer or forward it.
@@ -268,11 +274,7 @@ impl Original {
         let message = MessageParser::default().parse(raw)?;
         let (plain, rich) = bodies(&message);
         let text = plain.or_else(|| rich.map(|rich| html::plain(&rich))).unwrap_or_default();
-        let references = match message.references() {
-            HeaderValue::Text(one) => vec![one.to_string()],
-            HeaderValue::TextList(all) => all.iter().map(ToString::to_string).collect(),
-            _ => Vec::new(),
-        };
+        let references = message.references().into_iter().flat_map(|all| all.iter().map(ToString::to_string));
         Some(Self {
             subject: one_line(message.subject().unwrap_or_default()),
             from: list(message.from()),
@@ -282,7 +284,7 @@ impl Original {
             date: date(&message),
             text: text.trim_end().to_owned(),
             id: message.message_id().unwrap_or_default().to_owned(),
-            references,
+            references: references.collect(),
         })
     }
 }
@@ -331,6 +333,34 @@ mod tests {
         let [file] = letter.attachments.as_slice() else { panic!("{:?}", letter.attachments) };
         assert_eq!((file.name.as_str(), file.size), ("a b.pdf", 5));
         assert_eq!(attached(MIXED.as_bytes(), file.part).as_deref(), Some(&b"hello"[..]));
+    }
+
+    #[test]
+    fn html_with_a_name() {
+        let mail = "From: bo@example.org\r\nContent-Type: multipart/alternative; boundary=a\r\n\r\n\
+            --a\r\nContent-Type: text/plain\r\n\r\nHello\r\n\
+            --a\r\nContent-Type: text/html; name=\"mail.html\"\r\n\r\n\
+            <p>Hello</p><img src=\"https://example.org/a.png\" alt=\"A cat\">\r\n--a--\r\n";
+        let letter = Letter::read(mail.as_bytes(), &Shelf::new("mail-test-3"), "1").expect("a mail");
+        assert_eq!(letter.pictures, [Picture::Away("https://example.org/a.png".into(), "A cat".into())]);
+    }
+
+    #[test]
+    fn a_mail_in_a_mail() {
+        let inner = MIXED.replace("boundary=a", "boundary=b").replace("--a", "--b");
+        let mail = format!(
+            "From: bo@example.org\r\nContent-Type: multipart/mixed; boundary=c\r\n\r\n\
+            --c\r\n\r\nSee below\r\n\
+            --c\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"files.eml\"\r\n\r\n{inner}\r\n\
+            --c\r\nContent-Type: text/csv\r\nContent-Disposition: attachment; filename=\"c.csv\"\r\n\r\n1,2\r\n--c--\r\n"
+        );
+        let letter = Letter::read(mail.as_bytes(), &Shelf::new("mail-test-2"), "1").expect("a mail");
+        assert_eq!(letter.body.trim(), "See below");
+        let [whole, table] = letter.attachments.as_slice() else { panic!("{:?}", letter.attachments) };
+        assert_eq!((whole.name.as_str(), table.name.as_str()), ("files.eml", "c.csv"));
+        let whole = attached(mail.as_bytes(), whole.part).expect("the mail in it");
+        assert_eq!(String::from_utf8_lossy(&whole).trim(), inner.trim());
+        assert_eq!(attached(mail.as_bytes(), table.part).as_deref(), Some(&b"1,2"[..]));
     }
 
     #[test]

@@ -185,7 +185,7 @@ pub enum Job {
     Save {
         folder: String,
         uid: u32,
-        part: usize,
+        part: u32,
         name: String,
         open: bool,
     },
@@ -577,7 +577,7 @@ impl Clerk {
         &mut self,
         folder: &str,
         uid: u32,
-        part: usize,
+        part: u32,
         name: &str,
         open: bool,
     ) -> Result<PathBuf, Trouble> {

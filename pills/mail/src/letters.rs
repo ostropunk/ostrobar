@@ -296,7 +296,7 @@ mod tests {
             read.body_text(0).as_deref().map(|text| text.replace("\r\n", "\n")),
             Some("Hej!\n.\nen rad\n".into())
         );
-        assert_eq!(read.references().as_text_list().map(<[_]>::len), Some(2));
+        assert_eq!(read.references().map(|all| all.iter().len()), Some(2));
         assert!(read.bcc().is_none());
     }
 

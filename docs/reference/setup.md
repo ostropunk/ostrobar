@@ -82,7 +82,7 @@ The set-up copies your files before each run, to `~/.local/state/ostrobar/setup`
 
 If you run the script from a downloaded copy of the source, it builds that copy.
 
-It installs what it needs to build the bar with your system's package manager: pacman, dnf, apt, zypper or xbps. Building needs Rust 1.95 or
+It installs what it needs to build the bar with your system's package manager: pacman, dnf, apt, zypper or xbps. Building needs Rust 1.98 or
 newer. If your system has an older version, the script downloads a newer one to `~/.cache/ostrobar-install`, only for this. If you
 don't have the bar's font, it is put in `~/.local/share/fonts`.
 

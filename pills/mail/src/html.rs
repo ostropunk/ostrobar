@@ -6,7 +6,7 @@
 //! `LINKS_TEXT`, its text and `LINKS_END`.
 
 use crate::model::one_line;
-use mail_parser::decoders::html::add_html_token;
+use mail_parser::add_html_token;
 
 const PICTURE: char = '\u{e000}';
 const PICTURES_END: char = '\u{e001}';
