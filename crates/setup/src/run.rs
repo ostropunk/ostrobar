@@ -4,13 +4,13 @@ use crate::{
     access::{self, Access},
     apps,
     ask::{Asker, Item},
-    bars, captures,
+    bars,
     changes::{self, Change, Changes, How, Taken},
     diff, editor, hyprland, login,
     lua::Pair,
     mac,
     packages::{self, Needed, has_program},
-    screens, session, summary, system,
+    plugins, screens, session, summary, system,
     wide::fit,
 };
 use ostrobar_core::{
@@ -328,7 +328,8 @@ impl Run {
         session::input_method(self)?;
         mac::top_row(self);
         access::set_up(self, &access)?;
-        captures::plugin(self)?;
+        plugins::lens(self, false)?;
+        plugins::capture(self, false)?;
 
         self.heading(6, "apps_in_the_theme");
         // If the user didn't let the config be written, what the config says is used, not what was chosen.
@@ -370,7 +371,11 @@ impl Run {
 
     /// Prints which of the parts that have a run of their own are set up, as JSON for the settings (⚙).
     pub fn status(&mut self) -> Result<(), String> {
-        println!("{}", json!({ "access": access::status(self), "capture": captures::is_loaded() }));
+        let mut all = json!({ "access": access::status(self) });
+        for (plugin, is_loaded) in plugins::loaded() {
+            all[plugin] = is_loaded;
+        }
+        println!("{all}");
         Ok(())
     }
 

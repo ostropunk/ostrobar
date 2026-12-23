@@ -4,6 +4,7 @@ ostrobar can set up these aids for you, both in the bar and in the rest of the d
 
 - [a screen reader](#screen-reader)
 - [zoom](#zoom)
+- [a magnifying glass](#magnifying-glass) around the cursor
 - large text
 - high contrast
 - less motion
@@ -50,6 +51,28 @@ When you move along the bar with the keyboard, cards don't open by themselves. P
 | Super+Alt+- | Zooms out |
 
 If you already use one of the shortcuts for something else, yours is kept and the set-up tells you.
+
+## Magnifying glass
+
+Zoom enlarges the whole screen. The magnifying glass is a round area around the cursor, and the rest of the screen stays as it is.
+
+It is a small plugin for Hyprland, [ostrobar-cursor-lens](https://github.com/ostropunk/ostrobar-cursor-lens), which also works without the
+bar. Click ⚙, choose **Accessibility** and press **Install the magnifying glass…**, or run this yourself:
+
+```sh
+ostrobar setup --lens
+```
+
+It is built on your computer, and the bar builds it again after a Hyprland update. You need git, make, gcc and pkg-config, which the set-up
+can install.
+
+After that, the same page has a switch for it, and settings for how much it enlarges, its size and the colour of its border. It isn't seen in
+screenshots, recordings and screen sharing unless you choose that. While it is on, you therefore choose which screen to record each time. A
+recording of an area shows it anyway, and so does a recording that you started before you turned it on. The recorder then reads the picture
+straight from the graphics card.
+
+To turn it on and off with a key, go to ⚙ → **Keyboard shortcuts** and choose keys for **Magnifying glass on or off**, **enlarge more** and
+**enlarge less**. The [commands](../reference/commands.md) do the same: `ostrobar lens toggle`.
 
 ## What the other aids change
 

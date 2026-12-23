@@ -7,5 +7,9 @@
 // too, and "repeating": true runs it again while the key is held down. See docs/reference/keys.md.
 {
     // Move the keyboard focus to the bar
-    "bar.nav": { "keys": ["Super+b"], "call": "bar nav" }
+    "bar.nav": { "keys": ["Super+b"], "call": "bar nav" },
+    // Turn the magnifying glass around the cursor on or off, and make it enlarge more or less. They need the lens: ostrobar setup --lens
+    "bar.lens": { "keys": [], "call": "lens toggle" },
+    "bar.lensIn": { "keys": [], "call": "lens in", "repeating": true },
+    "bar.lensOut": { "keys": [], "call": "lens out", "repeating": true }
 }

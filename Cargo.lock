@@ -1037,6 +1037,7 @@ dependencies = [
  "ostrobar-core",
  "png",
  "rustix",
+ "serde",
  "serde_json",
  "wayland-client",
  "wayland-protocols",

@@ -1,21 +1,34 @@
 #!/bin/sh
-# Handles ostrobar-capture, a plugin for Hyprland. "captures" in the config says what should be left out of screenshots and
-# recordings. Hyprland alone paints those things black. With the plugin, they aren't there at all.
+# Handles the bar's two plugins for Hyprland. Both work without the bar as well.
 #
-#   plugin.sh build    fetches it with git and builds it for the installed Hyprland
-#   plugin.sh ensure   loads it, and first builds it again if it was built for another version of Hyprland. Does nothing if it was
-#                      never fetched, or if hyprland.lua doesn't load it. The bar runs this when it starts
+#   capture   ostrobar-capture. "captures" in the config says what should be left out of screenshots and recordings. Hyprland alone
+#             paints those things black. With the plugin, they aren't there at all
+#   lens      ostrobar-cursor-lens, a magnifying glass that follows the cursor
 #
-# The plugin is in ~/.local/share/ostrobar/capture. To build it, you need git, make, a C++ compiler, pkg-config and Hyprland's headers.
-# Set OSTROBAR_CAPTURE_REPO to fetch it from somewhere else.
-dir=${XDG_DATA_HOME:-$HOME/.local/share}/ostrobar/capture
-so=$dir/ostrobar-capture.so
-repo=${OSTROBAR_CAPTURE_REPO:-https://github.com/ostropunk/ostrobar-capture}
+#   plugin.sh build <plugin>    fetches it with git and builds it for the installed Hyprland
+#   plugin.sh ensure [plugin]   loads it, or both, and first builds it again if it was built for another version of Hyprland. Does
+#                               nothing if it was never fetched, or if hyprland.lua doesn't load it. The bar runs this when it starts
+#
+# The plugins are in ~/.local/share/ostrobar. To build them, you need git, make, a C++ compiler, pkg-config and Hyprland's headers.
+# Set OSTROBAR_CAPTURE_REPO or OSTROBAR_LENS_REPO to fetch one from somewhere else.
+if [ "$*" = ensure ]; then
+    sh "$0" ensure capture; first=$?
+    sh "$0" ensure lens && exit $first
+    exit 1
+fi
+case ${2:-} in
+    capture) name=ostrobar-capture; repo=$OSTROBAR_CAPTURE_REPO ;;
+    lens) name=ostrobar-cursor-lens; repo=$OSTROBAR_LENS_REPO ;;
+    *) set -- ;;
+esac
+dir=${XDG_DATA_HOME:-$HOME/.local/share}/ostrobar/${2:-}
+so=$dir/$name.so
+repo=${repo:-https://github.com/ostropunk/$name}
 
 # Prints Hyprland's version and commit: those of the running one, or else of the installed one.
 hyprland() { { hyprctl version -j 2>/dev/null || Hyprland --version-json; } | grep -E '"(commit|tag)"'; }
-loaded() { hyprctl plugin list 2>/dev/null | grep -q ostrobar-capture; }
-wanted() { grep -Eqs '^([^-]|-[^-])*ostrobar-capture\.so' "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"; }
+loaded() { hyprctl plugin list 2>/dev/null | grep -q "$name"; }
+wanted() { grep -Eqs "^([^-]|-[^-])*$name\.so" "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"; }
 fresh() { [ "$(cat "$dir/.built-for" 2>/dev/null)" = "$(hyprland)" ]; }
 
 build() {

@@ -47,6 +47,8 @@ These have no key until you choose one:
 | `capture.replay` | Starts or stops keeping the last seconds in memory |
 | `capture.save` | Saves the last seconds |
 | `capture.stream` | Starts or stops live streaming |
+| `bar.lens` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off |
+| `bar.lensIn`, `bar.lensOut` | Makes the magnifying glass enlarge more or less |
 | `mode.<name>` | Turns a [mode](../how-to/bar-modes.md) on or off, such as `mode.game` |
 
 ### If they don't work

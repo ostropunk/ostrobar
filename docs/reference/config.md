@@ -58,6 +58,7 @@ It is easier to choose your place in the [weather](../../pills/weather/README.md
 | `awayAfter` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things. `0` turns this off |
 | `reload` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
 | `captures` | off | `{ "noBar": true, "noNotifications": true }` [leaves them out of screenshots and recordings](setup.md#screenshots-without-the-bar) |
+| `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` (1.25–10), `size` (its width, 50–2000) and `border` (0–50) in pixels, `color` of the border (a theme colour or `#ffb000`) and `inCaptures` (whether screenshots and recordings show it). What you leave out is as in Hyprland's own config |
 
 ## Keyboard and accessibility
 

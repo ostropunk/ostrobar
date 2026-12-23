@@ -103,6 +103,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `mail.sh` | Mail, with a real mail server (dovecot) and made-up mail |
 | `atlas.sh` | The map, search and routes |
 | `capture.sh` | Screenshots, recordings, replay and streaming |
+| `lens.sh` | The magnifying glass: the settings page, the commands and what the bar passes on. Needs ostrobar-cursor-lens built in `~/dev/lens` |
 | `notification.sh` | Notifications, replies, do not disturb and streams |
 | `launcher.sh` | The launcher and the clipboard history |
 | `music.sh` | Music, with the real MPD and made-up tracks |

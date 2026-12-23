@@ -13,6 +13,8 @@ pub mod picture;
 
 pub use binds::runs;
 use ostrobar_core::{keep, keys::Shortcut};
+use serde::{Deserialize, Serialize};
+use serde_json::Value as Json;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -139,12 +141,63 @@ pub trait Compositor: Send + Sync {
     /// Returns what must be added for the compositor to load that file: the path of the compositor's config
     /// file and the line to add to it. Returns None if the line is already there.
     fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)>;
-    /// Prepares what [`Command::Captured`] needs, by running the bar's script for it. This can take a minute.
-    fn ready_captures(&self, script: &Path) -> io::Result<()>;
+    /// Loads those of the bar's plugins for the compositor that the user has, by running the bar's script for
+    /// them. This can take a minute.
+    fn ready_plugins(&self, script: &Path) -> io::Result<()>;
+    /// Returns the lens as it is now, or None if the compositor has no lens.
+    fn lens(&self) -> io::Result<Option<Lens>>;
+    /// The error is `Unsupported` if the compositor has no lens.
+    fn tell_lens(&self, what: LensDoes) -> io::Result<()>;
+    /// Sets how the lens looks. The settings have the names that the plugin gives them. They hold until the
+    /// compositor reads its config again.
+    fn set_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>>;
+}
+
+/// The magnifying glass that follows the cursor: whether it is on, and its settings.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Lens {
+    pub on: bool,
+    /// How much it enlarges when it is turned on. The user can change that until it is turned off again.
+    pub zoom: f64,
+    /// Its width in px.
+    pub size: f64,
+    /// The colour of its border, as #rrggbb.
+    pub color: String,
+    /// Whether it is visible in screenshots, recordings and screen sharing.
+    pub in_captures: bool,
+}
+
+/// What the lens can be told to do. The names are those of the bar's commands and the plugin's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LensDoes {
+    On,
+    Off,
+    Toggle,
+    In,
+    Out,
+}
+
+impl LensDoes {
+    const ALL: [(&'static str, Self); 5] = [
+        ("on", Self::On),
+        ("off", Self::Off),
+        ("toggle", Self::Toggle),
+        ("in", Self::In),
+        ("out", Self::Out),
+    ];
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL.iter().find(|(its, _)| *its == name).map(|(_, does)| *does)
+    }
+
+    fn name(self) -> &'static str {
+        Self::ALL.iter().find(|(_, does)| *does == self).map_or("", |(name, _)| name)
+    }
 }
 
 /// A change, with as much as the compositor tells about it.
@@ -162,8 +215,11 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     Urgent(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::Captured`] is lost.
+    /// The compositor has read its config again. Everything that was set with [`Command::Captured`] and
+    /// [`Compositor::set_lens`] is lost.
     Reloaded,
+    /// The lens was turned on or off, or its plugin was loaded or unloaded.
+    Lens,
 }
 
 /// Returns the compositor that is running, or None if it isn't a known one.
@@ -177,6 +233,7 @@ impl State {
     pub fn take(&mut self, change: Change) -> bool {
         match change {
             Change::Some | Change::Reloaded | Change::Opened(_) => return false,
+            Change::Lens => {}
             Change::Title { window, title } => {
                 let Some(one) = self.windows.iter_mut().find(|one| one.id == window) else { return false };
                 one.title = title;
@@ -256,15 +313,15 @@ impl Watch {
     }
 }
 
-/// Calls `then` at once, and then each time the compositor has read its config again. The calls are made on
-/// another thread.
-pub fn on_reload(then: impl Fn() + Send + 'static) {
+/// Calls `then` each time the compositor has read its config again, and each time the lens changes. The first
+/// call is made at once, as if the config had just been read. The calls are made on another thread.
+pub fn on_reload_or_lens(then: impl Fn(Change) + Send + 'static) {
     let Some(compositor) = current() else { return };
     keep("the compositor", move |began| {
         let changes = compositor.changes()?;
         began();
-        then();
-        changes.filter(|change| *change == Change::Reloaded).for_each(|_| then());
+        then(Change::Reloaded);
+        changes.filter(|change| matches!(change, Change::Reloaded | Change::Lens)).for_each(&then);
         Err(io::ErrorKind::UnexpectedEof.into())
     });
 }

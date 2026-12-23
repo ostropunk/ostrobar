@@ -145,8 +145,8 @@ impl Folders {
         self.state.join("theme")
     }
 
-    /// Returns the path of the script that builds and loads the capture plugin.
-    pub fn capture_plugin(&self) -> PathBuf {
+    /// Returns the path of the script that builds and loads the bar's plugins for Hyprland.
+    pub fn plugin_script(&self) -> PathBuf {
         self.shipped.join("capture/plugin.sh")
     }
 

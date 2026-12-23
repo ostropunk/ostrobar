@@ -51,6 +51,10 @@
     "reload": "restart",
     // true: leaves the bar, or the notifications, out of screenshots and recordings.
     "captures": { "noBar": false, "noNotifications": false },
+    // The magnifying glass that follows the cursor: how much it enlarges, its width and border in pixels, the colour of the border
+    // (a theme colour such as "accent", or "#ffb000"), and whether it is seen in screenshots and recordings. If you don't set one of
+    // them here, the one in Hyprland's own config is used. Needs the lens: ostrobar setup --lens
+    "lens": { "zoom": 2, "size": 320, "border": 3, "color": "#ffb000", "inCaptures": false },
 
     // ── Keyboard and accessibility ──
 

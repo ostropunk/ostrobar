@@ -4,6 +4,7 @@
 use crate::{
     Got,
     aids::Aid,
+    lens,
     parts::{button, faint, heading, named_in_full, stated, toggle},
 };
 use ostrobar_pill::{TerminalWindow, Words, launch_in_terminal, parts::small};
@@ -48,6 +49,7 @@ impl Installs {
             .map(|(aid, name)| toggle(t(&format!("option.{name}")), aid.is_on(got), &format!("aid:{name}")))
             .collect();
         parts.push(faint(t("aids_take_effect_at_once")));
+        parts.extend(lens::section(got, words));
         parts.push(heading(t("more_aids")));
         parts.push(faint(t("what_the_installer_sets_up_for")));
         parts.push(faint(t("a_screen_reader_reads_that_terminal")));

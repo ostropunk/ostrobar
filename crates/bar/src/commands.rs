@@ -15,7 +15,7 @@ const PATIENCE: i32 = 15_000;
 const LONG_PATIENCE: i32 = 400_000;
 
 /// The bar's own commands: the target, the function, and the arguments it takes.
-pub const OWN: [(&str, &str, &str); 28] = [
+pub const OWN: [(&str, &str, &str); 34] = [
     ("bar", "nav", ""),
     ("bar", "navTo", "<pill>"),
     ("bar", "pills", ""),
@@ -34,6 +34,12 @@ pub const OWN: [(&str, &str, &str); 28] = [
     ("theme", "light", ""),
     ("theme", "dark", ""),
     ("theme", "toggle", ""),
+    ("lens", "state", ""),
+    ("lens", "toggle", ""),
+    ("lens", "on", ""),
+    ("lens", "off", ""),
+    ("lens", "in", ""),
+    ("lens", "out", ""),
     ("lang", "get", ""),
     ("lang", "set", "<code>"),
     ("location", "get", ""),

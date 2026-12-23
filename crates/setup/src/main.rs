@@ -6,7 +6,6 @@ mod access;
 mod apps;
 mod ask;
 mod bars;
-mod captures;
 mod changes;
 mod diff;
 mod editor;
@@ -18,6 +17,7 @@ mod lua;
 mod mac;
 mod packages;
 mod pills;
+mod plugins;
 mod report;
 mod run;
 mod screens;
@@ -30,12 +30,13 @@ use ostrobar_core::folders::Folders;
 use run::Run;
 use std::process::ExitCode;
 
-const HOW: &str = "ostrobar setup [--access | --capture] [--dry-run]
+const HOW: &str = "ostrobar setup [--access | --capture | --lens] [--dry-run]
 ostrobar setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
 ostrobar setup --pill PILL [--dry-run | --undo]
 ostrobar setup --undo | --status
   --access    only the accessibility aids
   --capture   only the plugin for captures without the bar
+  --lens      only the magnifying glass around the cursor
   --add       a pill last in a row: bar/right, bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
               (none given: the last row of the bar, or of its first edge)
   --add-services
@@ -44,7 +45,7 @@ ostrobar setup --undo | --status
   --pill      a pill's own set-up: the calendar's, the map's, the phone's
   --dry-run   ask everything, change nothing
   --undo      take back what a run changed in your files
-  --status    which of those two are set up, as JSON
+  --status    which of those three are set up, as JSON
   --report    what a report of a fault needs (ostrobar report)";
 
 type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
@@ -61,7 +62,8 @@ fn main() -> ExitCode {
     let step: Step = match *rest {
         [] => Box::new(Run::all),
         ["--access"] => Box::new(Run::access_alone),
-        ["--capture"] => Box::new(captures::plugin),
+        ["--capture"] => Box::new(|run| plugins::capture(run, true)),
+        ["--lens"] => Box::new(|run| plugins::lens(run, true)),
         ["--add", pill] => Box::new(move |run| pills::add(run, pill, None)),
         ["--add", pill, row] => Box::new(move |run| pills::add(run, pill, Some(row))),
         ["--add-services", pill] => Box::new(move |run| pills::add_services(run, pill)),

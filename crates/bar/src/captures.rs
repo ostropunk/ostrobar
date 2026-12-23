@@ -4,7 +4,7 @@
 use ostrobar_compositor::{Command, Compositor};
 use ostrobar_core::setup::Setup;
 use serde_json::Value as Json;
-use std::{cell::RefCell, collections::BTreeMap, path::PathBuf};
+use std::{cell::RefCell, collections::BTreeMap};
 
 /// The names of the layers: `BAR` for the bar with its cards, `POPUPS` for the popups. A group of popups has
 /// a name of its own that begins with `POPUPS`.
@@ -13,15 +13,6 @@ pub const POPUPS: &str = "ostrobar-popups";
 
 pub fn popups(group: &str) -> String {
     if group.is_empty() { POPUPS.into() } else { format!("{POPUPS}-{group}") }
-}
-
-/// Gets the compositor ready to leave layers out, in a thread because it can take a minute.
-pub fn ready(script: PathBuf) {
-    std::thread::spawn(move || {
-        if let Some(Err(e)) = ostrobar_compositor::current().map(|one| one.ready_captures(&script)) {
-            log::warn!("the capture plugin: {e}");
-        }
-    });
 }
 
 /// What the compositor has been told: each layer, and whether captures show it.

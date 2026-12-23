@@ -3,13 +3,14 @@
 
 use crate::{
     ask::{Asking, plain},
-    captures::{self, Captures},
+    captures::Captures,
     commands::{self, Answer, Given, OWN},
     elements::Says,
     hub::{Hub, LEAVES, Said, State, What},
     idle::Idle,
     indicator::{self, Indicator},
     large::Large,
+    lens::{self, Lens},
     modes::{Go, Modes},
     nodes::{Look, Side},
     own,
@@ -23,7 +24,7 @@ use crate::{
 };
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
-use ostrobar_compositor::{self as compositor, Command, Compositor};
+use ostrobar_compositor::{self as compositor, Change as Changed, Command, Compositor, LensDoes};
 use ostrobar_core::{
     Object,
     about::{self, OnBar},
@@ -161,6 +162,9 @@ pub struct App {
     /// The few large characters that a pill shows on the screen, and the name of that pill.
     large: RefCell<Option<(String, Large)>>,
     captures: Captures,
+    lens: Lens,
+    /// The lens as it was when the pills that manage the bar were last told about it.
+    lens_told: RefCell<Option<compositor::Lens>>,
     /// The pills' popups, by unit, instance and group.
     popups: RefCell<BTreeMap<(String, String, String), Held>>,
     /// Whether the user is away, which means that there has been no input for a while. Then nobody sees the
@@ -257,6 +261,8 @@ impl App {
             indicator: RefCell::default(),
             large: RefCell::default(),
             captures: Captures::default(),
+            lens: Lens::default(),
+            lens_told: RefCell::default(),
             popups: RefCell::default(),
             idle: Idle::new(leaves),
             away: Cell::new(false),
@@ -356,20 +362,31 @@ impl App {
         });
     }
 
-    /// Loads the compositor's plugin for captures. Gives the compositor the bar's keys, and what captures leave
-    /// out, again each time it has reloaded its config.
+    /// Loads the bar's plugins for the compositor. Gives the compositor the bar's keys, what captures leave out
+    /// and how the lens looks, again each time it has reloaded its config.
     fn follow_the_compositor(self: &Rc<Self>) {
         if !window::guest() {
-            captures::ready(self.setup.borrow().folders.capture_plugin());
+            lens::ready_plugins(self.setup.borrow().folders.plugin_script());
         }
         let (reloaded, reloads) = async_channel::unbounded();
-        compositor::on_reload(move || _ = reloaded.send_blocking(()));
+        self.lens.start({
+            let reloaded = reloaded.clone();
+            move || _ = reloaded.send_blocking(Changed::Lens)
+        });
+        compositor::on_reload_or_lens(move |change| _ = reloaded.send_blocking(change));
         glib::spawn_future_local({
             let this = self.clone();
             async move {
-                while reloads.recv().await.is_ok() {
-                    this.shortcuts_soon();
-                    this.set_captures(true);
+                while let Ok(change) = reloads.recv().await {
+                    if change == Changed::Reloaded {
+                        this.shortcuts_soon();
+                        this.set_captures(true);
+                    }
+                    this.lens.set(&this.setup.borrow(), change == Changed::Reloaded);
+                    let lens = this.lens_now();
+                    if this.lens_told.replace(lens.clone()) != lens {
+                        this.tell_managers();
+                    }
                 }
             }
         });
@@ -461,6 +478,7 @@ impl App {
         self.rebuild();
         self.locate();
         self.set_captures(false);
+        self.lens.set(&self.setup.borrow(), false);
         if let Some(idle) = &self.idle {
             idle.set(away_after(&self.setup.borrow()));
         }
@@ -592,6 +610,11 @@ impl App {
             ["mode", what @ "get"] => self.mode(what, None),
             ["mode", what @ ("set" | "toggle"), name] => self.mode(what, Some(name)),
             ["mode", what @ "toggle"] => self.mode(what, None),
+            ["lens", "state"] => {
+                let state = self.lens_now().map_or("none", |lens| if lens.on { "on" } else { "off" });
+                Ok(state.into())
+            }
+            ["lens", what @ ("on" | "off" | "toggle" | "in" | "out")] => self.tell_lens(what),
             ["theme", what @ ("get" | "light" | "dark" | "toggle")] => self.change(
                 |setup| match what {
                     "get" => Ok(()),
@@ -847,14 +870,21 @@ impl App {
             "get" => {
                 let mut what: Vec<String> =
                     serde_json::from_value(data.clone()).map_err(|_| "a list of what to get")?;
-                let all = what.len();
-                what.retain(|name| name != automations::WHO);
-                let without_keys = what.iter().filter(|name| *name != "keys").cloned().collect::<Vec<_>>();
-                let mut got = manage::get(&self.setup.borrow(), &self.on_bar(), &without_keys)?;
-                if without_keys.len() < what.len() {
+                // The rest is known from the setup alone.
+                let mut takes = |name: &str| {
+                    let all = what.len();
+                    what.retain(|one| one != name);
+                    what.len() < all
+                };
+                let [keys, lens, automations] = ["keys", "lens", automations::WHO].map(&mut takes);
+                let mut got = manage::get(&self.setup.borrow(), &self.on_bar(), &what)?;
+                if keys {
                     got["keys"] = self.keys_for_managers();
                 }
-                if what.len() < all {
+                if lens {
+                    got["lens"] = json!(self.lens_now());
+                }
+                if automations {
                     got[automations::WHO] = self.automations_for_managers();
                 }
                 if let Some(wallpaper) = got.get_mut("wallpaper") {
@@ -883,6 +913,7 @@ impl App {
                 Ok(Json::Null)
             }
             "setKeys" => self.set_keys(data),
+            "lens" => self.tell_lens(data.as_str().unwrap_or_default()).map(|_| Json::Null),
             "preview" => self.preview(data),
             "saveTheme" => self.save_theme(data),
             "setPill" => {
@@ -1214,6 +1245,21 @@ impl App {
         let popups = self.popups.borrow();
         let own = popups.iter().filter_map(|((_, _, group), held)| Some((group.as_str(), held.captured?)));
         self.captures.set(compositor.as_ref(), &self.setup.borrow(), own, anew);
+    }
+
+    /// Returns the lens as it is now, or None if there is none.
+    fn lens_now(&self) -> Option<compositor::Lens> {
+        self.compositor.as_ref()?.lens().ok()?
+    }
+
+    fn tell_lens(&self, what: &str) -> Given {
+        let does = LensDoes::named(what).ok_or("on, off, toggle, in or out")?;
+        let missing = "the lens isn't installed (ostrobar setup --lens)";
+        let compositor = self.compositor.as_ref().ok_or(missing)?;
+        compositor.tell_lens(does).map(|()| String::new()).map_err(|e| match e.kind() {
+            io::ErrorKind::Unsupported => missing.into(),
+            _ => e.to_string(),
+        })
     }
 
     /// Shows a pill's large characters, on the screen that the user was on when the first of them came. An

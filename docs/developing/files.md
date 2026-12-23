@@ -10,7 +10,7 @@
 | `themes/`, `languages/`, `keys/` | Themes, texts and keyboard shortcuts that come with the bar |
 | `config.default.json` | The usual settings |
 | `theming/` | Templates for other apps' colours |
-| `capture/` | Installs the plugin for screenshots without the bar |
+| `capture/` | Installs the plugins for Hyprland: screenshots without the bar, and the magnifying glass |
 | `packaging/` | Packages for Arch and Nix. `build.sh` builds everything, and `lay-out.sh` decides where each file is installed |
 | `recordings/` | Recorded output from pills, for the tests |
 | `tests/` | [Tests in a running bar](tests.md) |
@@ -93,6 +93,7 @@ The bar itself. The only part that uses GTK.
 | `popups` | Small views that open by themselves, such as notifications |
 | `indicator`, `large` | The volume, or a countdown, shown over the screen |
 | `captures` | What is left out of screenshots |
+| `lens` | The magnifying glass, and loading the plugins for Hyprland |
 | `commands`, `ask` | Commands from outside, and the question of which pill gets something |
 | `idle` | Whether the user is away |
 | `style` | The theme as CSS |
@@ -124,7 +125,7 @@ The bar itself. The only part that uses GTK.
 | `access` | Accessibility aids |
 | `apps` | The apps that follow the theme |
 | `bars` | Other bars that are in the way |
-| `captures` | The plugin for screenshots without the bar |
+| `plugins` | The plugins for Hyprland: screenshots without the bar, and the magnifying glass |
 | `editor` | Editing the settings by hand |
 | `report` | `ostrobar report` |
 | `wide` | How wide a text is in the terminal |

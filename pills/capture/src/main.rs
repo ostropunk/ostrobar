@@ -351,14 +351,17 @@ impl Pill {
         bar.send(&FromPill::Targets { request: self.request, kind: "picture".into() })
     }
 
-    /// Returns what to capture when the whole screen is wanted. If the bar or the notifications must be left
-    /// out, it has to go through the screen picker. A direct capture of the screen always includes them,
-    /// whatever the compositor is told.
+    /// Returns what to capture when the whole screen is wanted. If the bar, the notifications or the lens must
+    /// be left out, it has to go through the screen picker. A direct capture of the screen always includes
+    /// them, whatever the compositor is told.
     fn screen(&self) -> Option<Source> {
-        if self.without_bar || self.without_notices {
+        let compositor = compositor::current();
+        let lens = compositor.as_ref().and_then(|c| c.lens().ok()?);
+        let hides_lens = lens.is_some_and(|lens| lens.on && !lens.in_captures);
+        if self.without_bar || self.without_notices || hides_lens {
             return Some(Source::Portal);
         }
-        compositor::current().and_then(|c| c.focused_screen()).map(Source::Screen)
+        compositor.and_then(|c| c.focused_screen()).map(Source::Screen)
     }
 
     // ── doing things ──

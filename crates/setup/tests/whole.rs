@@ -570,6 +570,7 @@ fn accessibility_by_itself() {
     };
     let before: Vec<String> = on(&status());
     assert!(before.is_empty() && status()["capture"] == true, "{}", status());
+    assert_eq!(status()["lens"], false);
 
     let files_before = files(&home.0.join(".config"));
     home.run(&["--access", "--dry-run"], &["y", "a"]);
@@ -773,6 +774,29 @@ fn the_capture_plugin_is_built_and_loaded() {
     assert_eq!(home.text(built), "built\n");
     let said = home.run(&[], &[]);
     assert!(said.contains("already loaded from"), "{said}");
+}
+
+#[test]
+fn the_lens_has_a_run_of_its_own() {
+    let home = Home::new("lens");
+    for program in ["c++", "pkg-config"] {
+        home.program(program, "exit 0");
+    }
+    for tool in ["sh", "mkdir", "rm", "grep", "tail", "cat"] {
+        symlink(Path::new("/usr/bin").join(tool), home.0.join("bin").join(tool)).unwrap();
+    }
+    home.program("git", "for to; do :; done; [ \"$1\" != clone ] || mkdir -p \"$to/.git\"");
+    home.program("make", "echo built >\"$3/ostrobar-cursor-lens.so\"");
+    home.program("Hyprland", "echo '\"commit\": \"one\"'");
+    home.write(".config/hypr/hyprland.lua", "-- mine\n");
+    home.write(".config/ostrobar/config.json", "{ \"language\": \"en\" }\n");
+    let said = home.run(&["--lens"], &[]);
+    assert!(said.contains("Magnifying glass around the cursor") && !said.contains('{'), "{said}");
+    let line = "pcall(hl.plugin.load, os.getenv(\"HOME\") .. \"/.local/share/ostrobar/lens/ostrobar-cursor-lens.so\")";
+    let lua = home.text(".config/hypr/hyprland.lua");
+    assert_eq!(lua.matches(line).count(), 1, "{said}");
+    assert!(!lua.contains("ostrobar-capture"), "{lua}");
+    assert!(home.run(&["--lens"], &[]).contains("already loaded from"));
 }
 
 #[test]

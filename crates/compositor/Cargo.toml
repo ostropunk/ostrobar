@@ -10,6 +10,7 @@ license.workspace = true
 ostrobar-core.workspace = true
 png.workspace = true
 rustix = { workspace = true, features = ["fs"] }
+serde.workspace = true
 serde_json.workspace = true
 wayland-client.workspace = true
 wayland-protocols.workspace = true

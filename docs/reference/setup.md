@@ -16,6 +16,7 @@ the steps. This page has the details.
 | `ostrobar setup --pill calendar` | Runs only that pill's own set-up. Add `--undo` to take it back |
 | `ostrobar setup --access` | Only the accessibility aids |
 | `ostrobar setup --capture` | Only the [plugin for screenshots without the bar](#screenshots-without-the-bar) |
+| `ostrobar setup --lens` | Only the [magnifying glass](../how-to/accessibility.md#magnifying-glass) around the cursor |
 
 ## Pills with a set-up of their own
 

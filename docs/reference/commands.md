@@ -40,6 +40,8 @@ For scripts: a command that works ends with exit code 0. One that fails ends wit
 | `ostrobar theme get` | Shows the current theme |
 | `ostrobar theme set nord/dark` | Changes the theme. With only `nord`, it stays light or dark as it is now |
 | `ostrobar theme light` | Changes to the theme's light version. `dark` and `toggle` work the same way |
+| `ostrobar lens toggle` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off. `on` and `off` choose, and `state` answers `on`, `off` or `none` if it isn't installed |
+| `ostrobar lens in` | Makes it enlarge more until it is turned off. `out` makes it enlarge less |
 | `ostrobar lang get` | Shows the current language |
 | `ostrobar lang set sv` | Changes the language |
 

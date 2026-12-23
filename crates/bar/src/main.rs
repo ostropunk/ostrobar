@@ -16,6 +16,7 @@ mod hub;
 mod idle;
 mod indicator;
 mod large;
+mod lens;
 mod listening;
 mod log;
 mod modes;

@@ -10,6 +10,7 @@ mod desktop;
 mod editor;
 mod installs;
 mod keys;
+mod lens;
 mod maker;
 mod own;
 mod pages;
@@ -66,6 +67,8 @@ pub struct Got {
     automations: Automations,
     wallpaper: desktop::Wallpaper,
     keys: keys::Keys,
+    /// None if the plugin for it isn't loaded.
+    lens: Option<lens::Lens>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -108,7 +111,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 11] = [
+const WHAT: [&str; 12] = [
     "settings",
     "theme",
     "themes",
@@ -120,6 +123,7 @@ const WHAT: [&str; 11] = [
     "automations",
     "wallpaper",
     "keys",
+    "lens",
 ];
 /// The bar has to read these from every pill's files, so they are only asked for while the page with the
 /// pills is shown.
@@ -730,6 +734,9 @@ impl Settings {
             }
             ("intoKeyring", _) => self.place(bar, "place", json!(action), privacy::LOCKED)?,
             ("forget", _) => self.place(bar, "forget", Json::Null, privacy::NOT_PLACES)?,
+            ("lens:on", Some(Value::Bool(on))) => {
+                self.manage(bar, "lens", json!(if *on { "on" } else { "off" }))?;
+            }
             ("askForget" | "keepIt", _) => {
                 self.privacy = Privacy { asking: action == "askForget", said: None };
                 self.show(bar)?;

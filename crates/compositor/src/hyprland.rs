@@ -2,7 +2,10 @@
 //! tells about every change (`.socket2.sock`). Commands are written in Lua, which needs Hyprland 0.56 or
 //! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
-use crate::{Bind, Change, Command, Compositor, Keyboard, Screen, Shortcut, State, Window, Workspace, binds};
+use crate::{
+    Bind, Change, Command, Compositor, Keyboard, Lens, LensDoes, Screen, Shortcut, State, Window, Workspace,
+    binds,
+};
 use serde_json::Value as Json;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
@@ -18,6 +21,8 @@ const PATIENCE: Duration = Duration::from_millis(100);
 /// The most bytes that are read of an answer.
 const MOST: u64 = 4 << 20;
 const SPECIAL: &str = "special:";
+/// What the plugin for the lens calls itself in requests and events.
+const LENS: &str = "cursorlens";
 /// The bit for fullscreen in a window's "fullscreen" value. The values are 1 for maximised, 2 for fullscreen
 /// and 3 for both.
 const FULLSCREEN: i64 = 2;
@@ -39,6 +44,16 @@ impl Hyprland {
         let mut answer = String::new();
         stream.take(MOST).read_to_string(&mut answer)?;
         Ok(answer)
+    }
+
+    /// Asks for something to be done. Everything but "ok" is an error.
+    fn tell(&self, what: &str) -> io::Result<()> {
+        let answer = self.ask(what)?;
+        match answer.trim() {
+            "ok" => Ok(()),
+            "unknown request" => Err(io::ErrorKind::Unsupported.into()),
+            wrong => Err(io::Error::other(wrong.to_owned())),
+        }
     }
 
     fn json(&self, what: &str) -> io::Result<Json> {
@@ -63,8 +78,7 @@ impl Compositor for Hyprland {
     fn send(&self, command: Command) -> io::Result<()> {
         // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
         let how = if matches!(command, Command::Captured(..)) { "eval" } else { "dispatch" };
-        let answer = self.ask(&format!("{how} {}", lua(command)))?;
-        if answer.trim() == "ok" { Ok(()) } else { Err(io::Error::other(answer.trim().to_owned())) }
+        self.tell(&format!("{how} {}", lua(command)))
     }
 
     fn keyboards(&self) -> io::Result<Vec<Keyboard>> {
@@ -90,9 +104,8 @@ impl Compositor for Hyprland {
         binds::line(&config(), file, &home).map(|line| (config_path(), line))
     }
 
-    /// Prepares the capture plugin, if the user has it. It is built again when Hyprland has been updated, and
-    /// loaded.
-    fn ready_captures(&self, script: &Path) -> io::Result<()> {
+    /// The plugins are built again when Hyprland has been updated.
+    fn ready_plugins(&self, script: &Path) -> io::Result<()> {
         let done = process::Command::new("sh").arg(script).arg("ensure").output()?;
         if done.status.success() {
             return Ok(());
@@ -100,9 +113,21 @@ impl Compositor for Hyprland {
         Err(io::Error::other(String::from_utf8_lossy(&done.stderr).trim().to_owned()))
     }
 
+    fn lens(&self) -> io::Result<Option<Lens>> {
+        // Without the plugin, Hyprland answers that it doesn't know the request.
+        Ok(serde_json::from_str(&self.ask(LENS)?).ok())
+    }
+
+    fn tell_lens(&self, what: LensDoes) -> io::Result<()> {
+        self.tell(&format!("{LENS} {}", what.name()))
+    }
+
+    fn set_lens(&self, settings: &[(&str, Json)]) -> io::Result<()> {
+        self.tell(&format!("eval {}", lens(settings)))
+    }
+
     fn reload(&self) -> io::Result<()> {
-        let answer = self.ask("reload")?;
-        if answer.trim() == "ok" { Ok(()) } else { Err(io::Error::other(answer.trim().to_owned())) }
+        self.tell("reload")
     }
 
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>> {
@@ -201,6 +226,7 @@ fn change(line: &str) -> Option<Change> {
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
         | "monitorremovedv2" => Change::Some,
         "configreloaded" => Change::Reloaded,
+        LENS => Change::Lens,
         _ => return None,
     })
 }
@@ -236,6 +262,12 @@ fn lua(command: Command) -> String {
             )
         }
     }
+}
+
+/// Returns the lens's settings in Hyprland's Lua. A JSON value is written in the same way in Lua.
+fn lens(settings: &[(&str, Json)]) -> String {
+    let all: Vec<_> = settings.iter().map(|(name, value)| format!("{name} = {value}")).collect();
+    format!("hl.config({{ plugin = {{ cursor_lens = {{ {} }} }} }})", all.join(", "))
 }
 
 #[cfg(test)]
@@ -275,6 +307,11 @@ mod tests {
         let title = change("windowtitlev2>>abc,a, b");
         assert_eq!(title, Some(Change::Title { window: "abc".into(), title: "a, b".into() }));
         assert_eq!(change("activewindowv2>>"), Some(Change::Active(None)));
+        assert_eq!(change("cursorlens>>on"), Some(Change::Lens));
+        let looks = lens(&[("zoom", json!(2.5)), ("border_color", json!("rgba(83c092ff)"))]);
+        let said =
+            r#"hl.config({ plugin = { cursor_lens = { zoom = 2.5, border_color = "rgba(83c092ff)" } } })"#;
+        assert_eq!(looks, said);
         assert_eq!(change("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(change("workspacev2>>2,2"), Some(Change::Some));
         assert_eq!(change("openwindow>>abc,3,kitty,a, b"), Some(Change::Opened("abc".into())));
