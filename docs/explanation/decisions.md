@@ -106,7 +106,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **The bar reads your location and tells only the pills that need it** (2026-12-17). The keyring is asked once, and ⚙ can show which pills know.
 - **An update doesn't ask the keyring again** (2026-12-22). The old bar gives the new one your location directly, never in a file or anywhere other programs can see it. If you're being asked to unlock the keyring, the update waits until you've answered. `ostrobar restart` does read the keyring again.
 - **Your home is rounded in one place** (2026-12-17), before any pill sees it. No pill can forget to do it. If the bar can't tell whether a place is your home, it is rounded too.
-- **If your location can't be read, the bar says so** (2026-12-17). Showing the weather for another place would be misleading. It tries again when you open the card.
+- **If your location can't be read, the bar says so** (2026-12-17). Showing the weather for another place would be misleading. It tries again when you open the card, and as soon as the keyring is unlocked.
 - **Coordinates are never logged or written on a command line** (2026-12-17), where other programs could read them. The exception is `location set`, which you type yourself.
 - **⚙ isn't told where you are** (2026-12-17), only whether there is a place and where it is saved. Any pill can say that it manages the bar, so this must not reveal your home.
 - **You choose your place in the weather card** (2026-12-17). A pill can change the bar's location only if it is told the location, and only once for each time you use its card. A faulty pill

@@ -19,6 +19,8 @@ const IN_KEYRING: &str = "kept in the keyring";
 const IN_CONFIG: &str = "kept in config.json as text: there's no keyring";
 /// How soon after the user did something in its card a pill may move the bar.
 const JUST: Duration = Duration::from_secs(5);
+/// How long a keyring that says something has to finish, before it's looked at.
+const SETTLED: Duration = Duration::from_millis(300);
 const AWAY: &str = "the keyring your places are in isn't running: nothing's changed";
 
 /// What can be done with them.
@@ -168,9 +170,56 @@ impl App {
             move |_, _| {
                 if let Some(this) = went.upgrade() {
                     this.keyring.set((this.keyring.get().0, false));
+                    this.was_open.set(false);
                 }
             },
         );
+        // (keyrings differ in which signal says that they're unlocked, so each is a reason to look)
+        let (this, looks) = (Rc::downgrade(self), Rc::downgrade(self));
+        glib::spawn_future_local(async move {
+            let Ok(bus) = gio::bus_get_future(gio::BusType::Session).await else { return };
+            let heard = bus.subscribe_to_signal(
+                Some("org.freedesktop.secrets"),
+                None,
+                None,
+                None,
+                None,
+                gio::DBusSignalFlags::NONE,
+                move |_| {
+                    if let Some(this) = this.upgrade() {
+                        this.keyring_changed();
+                    }
+                },
+            );
+            // (dropped, it would hear nothing more: for as long as the bar runs)
+            std::mem::forget(heard);
+            // (what the bar before this one couldn't read)
+            if let Some(this) = looks.upgrade() {
+                this.keyring_changed();
+            }
+        });
+    }
+
+    /// The user may have unlocked it after the bar gave up waiting: what couldn't be read is read now, and nobody's
+    /// asked anything. Once for each time it's unlocked: what isn't in it won't be there the next moment either.
+    fn keyring_changed(self: &Rc<Self>) {
+        let missing = self.kept.borrow().values().any(|kept| *kept == Some(None));
+        if !missing || self.looks_at_keyring.replace(true) {
+            return;
+        }
+        let this = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            // (it says several things at once, and may not be done with all of them)
+            glib::timeout_future(SETTLED).await;
+            if let Some(this) = this.upgrade() {
+                this.looks_at_keyring.set(false);
+            }
+            let open = gio::spawn_blocking(keyring::is_open).await.unwrap_or(false);
+            let Some(this) = this.upgrade() else { return };
+            if !this.was_open.replace(open) && open {
+                this.read_again();
+            }
+        });
     }
 
     /// Something's being read from it, or changed in it.
@@ -209,8 +258,12 @@ impl App {
                 this.keyring_waits().await;
             }
             let times = this.upgrade().map(|this| this.keyring.get().0);
-            let found = gio::spawn_blocking(move || which.kept()).await.ok().flatten();
+            let kept = gio::spawn_blocking(move || which.kept()).await.unwrap_or(Ok(None));
             let Some(this) = this.upgrade() else { return };
+            // (one that's open and fails all the same isn't read over and over)
+            this.was_open.set(this.was_open.get() || kept.is_ok());
+            let locked = kept.is_err();
+            let found = kept.ok().flatten();
             this.keyring_is_done();
             if found.is_none() {
                 log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
@@ -228,6 +281,10 @@ impl App {
             }
             drop(kept);
             this.locate();
+            // (it may have been unlocked just as the bar gave up)
+            if locked {
+                this.keyring_changed();
+            }
         });
     }
 
@@ -401,7 +458,7 @@ impl App {
         if known.is_some() {
             return Ok(known);
         }
-        let found = gio::spawn_blocking(move || which.kept()).await.ok().flatten();
+        let found = gio::spawn_blocking(move || which.kept().ok().flatten()).await.ok().flatten();
         found.map(Some).ok_or_else(|| "it isn't in the keyring, or the keyring wasn't unlocked".into())
     }
 

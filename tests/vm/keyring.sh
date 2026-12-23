@@ -11,14 +11,14 @@ pkill -f gnome-keyring-daemon; mkdir "$T/bin"
 # (the weather and the place search are stand-ins)
 cat >"$T/bin/curl" <<'C'
 #!/bin/sh
-url=$(grep '^url')
+url=$(grep '^url'); echo x >>"$FETCHED"
 case "$url" in *geocoding*) printf '{"results": [{"name": "Testby", "latitude": 60.17, "longitude": 24.94, "country_code": "SE", "country": "Sverige"}]}\n200'; exit ;; esac
 python3 -c '
 import json, time
 s = int(time.time() // 3600) * 3600
 print(json.dumps({"timeSeries": [{"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s + i * 3600)), "data": {"air_temperature": -3, "symbol_code": 1}} for i in range(48)]}), end="\n200")'
 C
-chmod +x "$T/bin/curl"; export PATH=$T/bin:$PATH
+chmod +x "$T/bin/curl"; export PATH=$T/bin:$PATH FETCHED=$T/fetched
 lock() { busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service Lock ao 1 /org/freedesktop/secrets/collection/login >/dev/null; sleep 0.5; }
 kept() { timeout 5 secret-tool lookup service ostrobar-place account location; }
 asks() { hyprctl activewindow | grep -c 'class: gcr-prompter'; }
@@ -42,5 +42,11 @@ ok "⚙ lets it ask too" "$(asks)" 1; wtype hemligt; key $ENTER; sleep 3; ok "fo
 echo "== locked when the bar starts"
 o location set Testby 60.17 24.94 >/dev/null; end; lock; begin; sleep 3; ok "it asks" "$(asks)" 1
 wtype hemligt; key $ENTER; sleep 3; ok "and the bar knows where it is" "$(o location get)" "Testby 60.17 24.94"
+
+echo "== nobody answers, and it's unlocked later, for another program"
+# (without a forecast from before, the weather fetches one as soon as it knows the place)
+end; lock; find "$T/state" -path '*weather*' -type f -delete; begin; sleep 3; ok "it asks" "$(asks)" 1; key $ESC; sleep 3; rm -f "$FETCHED"; sleep 2; ok "the weather has no place" "$(ls "$FETCHED" 2>/dev/null)" ""
+kept >"$T/other" & sleep 2; wtype hemligt; key $ENTER; ok "the weather is told, and no card was opened" "$(soon 'ls "$FETCHED" 2>/dev/null' "$FETCHED")" "$FETCHED"
+ok "nobody was asked again" "$(asks)" 0
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

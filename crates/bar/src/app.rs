@@ -132,6 +132,9 @@ pub struct App {
     waiting: Cell<u32>,
     /// How many times a keyring has started since the bar did, and whether there's one now.
     keyring: Cell<(u32, bool)>,
+    /// Whether it was unlocked when it was last looked at, and whether it's about to be looked at.
+    was_open: Cell<bool>,
+    looks_at_keyring: Cell<bool>,
     reading: Cell<bool>,
     looking: Cell<bool>,
     /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
@@ -224,6 +227,8 @@ impl App {
             tasks: RefCell::default(),
             waiting: Cell::new(0),
             keyring: Cell::new((0, true)),
+            was_open: Cell::new(false),
+            looks_at_keyring: Cell::new(false),
             reading: Cell::new(false),
             looking: Cell::default(),
             pressed: RefCell::default(),

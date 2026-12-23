@@ -17,10 +17,16 @@ const AT_ONCE: u32 = 10;
 /// (`timeout` ends it, not the bar: on a locked keyring `secret-tool` waits for good, and would be left behind by a bar
 /// that's gone.)
 pub fn read(service: &str, account: &str, seconds: u32) -> Option<String> {
+    look(service, account, seconds).ok().flatten()
+}
+
+/// The same, but it tells a keyring that wasn't unlocked in that time (or isn't there: `Closed`, both) from one that's
+/// open: without the secret, or the user wouldn't have it read.
+pub fn look(service: &str, account: &str, seconds: u32) -> Result<Option<String>, Unkept> {
     let until = Instant::now() + Duration::from_secs(seconds.into());
     // (KeePassXC answers a search once the user has unlocked it, and `secret-tool` only waits 25 s for that)
-    if search(service, account, seconds) != Some(true) {
-        return None;
+    if !search(service, account, seconds).ok_or(Unkept::Closed)? {
+        return Ok(None);
     }
     // (never 0: that's no limit to `timeout`)
     let left = until.saturating_duration_since(Instant::now()).as_secs() as u32 + 1;
@@ -29,12 +35,17 @@ pub fn read(service: &str, account: &str, seconds: u32) -> Option<String> {
         Ok(given) => given,
         Err(e) => {
             log::warn!("the keyring can't be read: {e}");
-            return None;
+            return Ok(None);
         }
     };
-    let said = String::from_utf8(given.stdout).ok()?;
+    let said = String::from_utf8(given.stdout).unwrap_or_default();
     let first = said.lines().next().filter(|line| !line.is_empty());
-    first.filter(|_| given.status.success()).map(Into::into)
+    match first.filter(|_| given.status.success()) {
+        Some(secret) => Ok(Some(secret.into())),
+        // (GNOME Keyring finds what's locked too, and only asks the user when it's read)
+        None if is_open() => Ok(None),
+        None => Err(Unkept::Closed),
+    }
 }
 
 fn tool(seconds: u32, args: &[&str]) -> Command {

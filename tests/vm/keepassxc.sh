@@ -8,7 +8,7 @@ SERVICE=/usr/share/dbus-1/services/org.freedesktop.secrets.service; GNOMES="gnom
 bus() { busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig; }
 trap 'end; pkill -x keepassxc; [ -e $SERVICE.off ] && sudo mv $SERVICE.off $SERVICE; systemctl --user unmask --runtime $GNOMES >/dev/null 2>&1; bus; rm -rf "${T:?}"' EXIT
 [ -e $SERVICE ] && sudo mv $SERVICE $SERVICE.off; systemctl --user mask --runtime --now $GNOMES >/dev/null 2>&1; bus; pkill -f gnome-keyring-daemon; sleep 0.5
-export PATH=$T/bin:$PATH; mkdir "$T/bin"; printf '#!/bin/sh\nexit 1\n' >"$T/bin/curl"; chmod +x "$T/bin/curl"
+export PATH=$T/bin:$PATH; mkdir "$T/bin"; printf '#!/bin/sh\necho x >>"%s"\nexit 1\n' "$T/fetched" >"$T/bin/curl"; chmod +x "$T/bin/curl"
 python3 - "$T" <<'P'
 import base64, sys, uuid
 group = uuid.uuid4()
@@ -26,6 +26,9 @@ printf '[General]\nConfigVersion=2\nUpdateCheckMessageShown=true\nMinimizeAfterU
 printf '[Security]\nQuickUnlock=false\n' >"$T/local.ini"
 starts() { keepassxc --config "$T/keepassxc.ini" --localconfig "$T/local.ini" "$T/kept.kdbx" >/dev/null 2>&1 & disown; }
 asks() { timeout 5 hyprctl clients -j | grep -c '"title": "Unlock Database'; }
+gave_up() { grep -c "isn't in the keyring" "$LOG"; }
+# (the weather only fetches once it's been told the place)
+told() { [ -s "$T/fetched" ] && echo 1 || echo 0; }
 unlock() { wtype hemligt; key $ENTER; }
 config <<<'{ "bar": { "left": ["clock", "weather", "capture"] }, "location": "keyring", "home": "keyring" }'
 
@@ -36,7 +39,7 @@ starts; ok "it asks once it's there" "$(soon asks 1 100)" 1; ASKED=$SECONDS; sho
 echo "== unlocked later than D-Bus waits for an answer"
 sleep $((27 - (SECONDS - ASKED))); ok "its window is there, and only one" "$(asks)" 1
 unlock; ok "it's gone" "$(soon asks 0)" 0; ok "and the bar knows where it is" "$(soon 'o location get' "Testby 60.17 24.94")" "Testby 60.17 24.94"; ok "and the home, read at the same time" "$(o location home)" "Hemma 61.5 25.5"
-ok "nothing was given up" "$(grep -c "isn't in the keyring" "$LOG")" 2
+ok "nothing was given up" "$(gave_up)" 2
 
 echo "== locked when a place is kept"
 keepassxc --lock >/dev/null 2>&1; sleep 1
@@ -60,5 +63,11 @@ ok "one window, and it's gone" "$(asks) $(pgrep -xc busctl)" "0 0"; ok "it knows
 echo "== nobody answers"
 keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; ok "it asks" "$(soon asks 1 100)" 1; sleep 1; pkill -x busctl; sleep 1; replace
 ok "updated after that" "$(soon runs new)" new; sleep 3; ok "it doesn't ask again" "$(pgrep -xc busctl)" 0; unlock; ok "the window still answers" "$(soon asks 0)" 0
+
+echo "== nobody answers, and it's unlocked later"
+keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; ok "it asks" "$(soon asks 1 100)" 1; sleep 1; BEFORE=$(gave_up); rm -f "$T/fetched"; pkill -x busctl
+ok "it gives up" "$(soon gave_up $((BEFORE + 2)) 150)" $((BEFORE + 2)); ok "the weather has no place" "$(told)" 0
+unlock; ok "unlocked" "$(soon asks 0)" 0; ok "the weather is told, and no card was opened" "$(soon told 1)" 1; sleep 2
+ok "nobody was asked again, nothing's read for ever" "$(asks) $(gave_up)" "0 $((BEFORE + 2))"
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

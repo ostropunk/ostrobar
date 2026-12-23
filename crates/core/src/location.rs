@@ -31,10 +31,10 @@ impl Which {
         }
     }
 
-    /// From the keyring. Waits for the user, when it has to be unlocked; none in the end: it isn't there, or it
-    /// wasn't unlocked.
-    pub fn kept(self) -> Option<Location> {
-        valid(&serde_json::from_str(&keyring::read(SERVICE, self.key(), keyring::UNLOCKED_WITHIN)?).ok()?)
+    /// From the keyring. Waits for the user, when it has to be unlocked; an error in the end: it wasn't.
+    pub fn kept(self) -> Result<Option<Location>, Unkept> {
+        let kept = keyring::look(SERVICE, self.key(), keyring::UNLOCKED_WITHIN)?;
+        Ok(kept.and_then(|kept| valid(&serde_json::from_str(&kept).ok()?)))
     }
 
     /// Into the keyring, instead of the one that's there.
