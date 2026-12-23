@@ -3,7 +3,7 @@
 //! answers don't say so.
 
 use super::{Credit, Source, first, get, in_zone, items, kinds, ms, ms_of, text};
-use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, minutes, thin};
+use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, thin};
 use jiff::{civil::DateTime, tz::TimeZone};
 use ostrobar_pill::web::Request;
 use serde_json::Value as Json;
@@ -49,11 +49,15 @@ impl Source for Sl {
                 .iter()
                 .any(|state| text(state).to_uppercase().contains("CANCEL"));
             let delay = if scheduled == 0 { 0 } else { minutes(expected - scheduled) };
+            let direction_name = first([&x["direction"], &x["destination"]]);
+            let direction = x["direction_code"].as_u64().and_then(|code| u32::try_from(code).ok());
             Departure {
                 line: line(mode_named(&text(&x["line"]["transport_mode"])), text(&x["line"]["designation"])),
                 destination: text(&x["destination"]),
-                direction: x["direction_code"].as_u64().unwrap_or_default() as u32,
-                direction_name: first([&x["direction"], &x["destination"]]),
+                direction: direction
+                    .filter(|code| *code != 0)
+                    .unwrap_or_else(|| direction_of(&direction_name)),
+                direction_name,
                 scheduled,
                 expected,
                 delay,

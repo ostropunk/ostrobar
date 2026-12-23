@@ -185,3 +185,17 @@ fn only_trips_that_can_be_taken() {
     assert_eq!(given(at(10, false), true), [(10, false), (30, false)]);
     assert_eq!(given(at(40, true), false), [(5, false), (10, false), (30, true)]);
 }
+
+#[test]
+fn a_departure_always_has_a_direction() {
+    let all = serde_json::json!({ "departures": [
+        { "destination": "North", "direction_code": 2 },
+        { "destination": "North" },
+        { "destination": "North", "direction_code": 0 },
+        { "destination": "South" },
+    ] });
+    let board = sl::Sl.read_board(&all).expect("a board");
+    let all: Vec<_> = board.departures.iter().map(|departure| departure.direction).collect();
+    assert_eq!(all[0], 2);
+    assert!(all[1] > 2 && all[1] == all[2] && all[1] != all[3], "made from the name: {all:?}");
+}
