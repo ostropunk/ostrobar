@@ -375,6 +375,8 @@
         "no_login_screen_here_type_after": "Nu e ecran de autentificare aici: scrie {start} după ce te autentifici într-o consolă text.",
         "no_login_screen": "Fără ecran de autentificare",
         "you_log_in_on_a_text": "te autentifici într-o consolă text. Hyprland poate porni imediat după, pe prima (tty1); asta merge la sfârșitul lui {home_path}:",
+        "the_computer_logs_in_by": "calculatorul se autentifică singur. Hyprland poate porni imediat după, pe prima consolă text (tty1); asta merge la sfârșitul lui {home_path}:",
+        "no_login_screen_the_computer": "Fără ecran de autentificare: calculatorul se autentifică singur, apoi pornește Hyprland.",
         "hyprland_at_login": "Hyprland la autentificare",
         "the_installer_hasn_t_changed_any": "Configurarea nu a schimbat niciun fișier de-al tău sau a fost deja anulat.",
         "what_the_installer_changed_newest_first": "Ce a schimbat configurarea, cele mai noi primele:",

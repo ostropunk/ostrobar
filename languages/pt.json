@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Não há ecrã de início de sessão aqui: escreva {start} depois de entrar numa consola de texto.",
         "no_login_screen": "Sem ecrã de início de sessão",
         "you_log_in_on_a_text": "entra numa consola de texto. O Hyprland pode arrancar logo a seguir, na primeira (tty1); isto vai para o fim de {home_path}:",
+        "the_computer_logs_in_by": "o computador entra sozinho. O Hyprland pode arrancar logo a seguir, na primeira consola de texto (tty1); isto vai para o fim de {home_path}:",
+        "no_login_screen_the_computer": "Sem ecrã de início de sessão: o computador entra sozinho e depois arranca o Hyprland.",
         "hyprland_at_login": "Hyprland ao entrar",
         "the_installer_hasn_t_changed_any": "A configuração não alterou nenhum dos seus ficheiros, ou já foi desfeito.",
         "what_the_installer_changed_newest_first": "O que a configuração alterou, do mais recente para o mais antigo:",

@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Pas d’écran de connexion ici : tapez {start} après vous être connecté sur une console texte.",
         "no_login_screen": "Pas d’écran de connexion",
         "you_log_in_on_a_text": "vous vous connectez sur une console texte. Hyprland peut démarrer juste après, sur la première (tty1) ; ceci va à la fin de {home_path} :",
+        "the_computer_logs_in_by": "l’ordinateur se connecte tout seul. Hyprland peut démarrer juste après, sur la première console texte (tty1) ; ceci va à la fin de {home_path} :",
+        "no_login_screen_the_computer": "Pas d’écran de connexion : l’ordinateur se connecte tout seul, puis Hyprland démarre.",
         "hyprland_at_login": "Hyprland à la connexion",
         "the_installer_hasn_t_changed_any": "La configuration n'a modifié aucun de vos fichiers, ou c'est déjà annulé.",
         "what_the_installer_changed_newest_first": "Ce que la configuration a modifié, le plus récent d'abord :",

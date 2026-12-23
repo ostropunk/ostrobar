@@ -47,8 +47,9 @@ It also asks about these, when they apply to you:
 
 ## Starting at login
 
-The set-up can install the login screen SDDM, with the bar's look. If you already have another login screen, it is left alone. You can also
-do without one: Hyprland then starts when you log in on the first text console.
+The set-up can install the login screen SDDM, with the bar's look. If you already have another login screen, it is left alone. If the
+computer logs you in by itself on the first text console, that is kept, and you are not asked about SDDM. You can also do without a login
+screen: Hyprland then starts when you log in on the first text console.
 
 ## Screenshots without the bar
 

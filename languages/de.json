@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Kein Anmeldebildschirm hier: tipp {start}, nachdem du dich auf einer Textkonsole angemeldet hast.",
         "no_login_screen": "Kein Anmeldebildschirm",
         "you_log_in_on_a_text": "du meldest dich auf einer Textkonsole an. Hyprland kann gleich danach starten, auf der ersten (tty1); das kommt ans Ende von {home_path}:",
+        "the_computer_logs_in_by": "der Computer meldet sich von selbst an. Hyprland kann gleich danach starten, auf der ersten Textkonsole (tty1); das kommt ans Ende von {home_path}:",
+        "no_login_screen_the_computer": "Kein Anmeldebildschirm: Der Computer meldet sich von selbst an, und danach startet Hyprland.",
         "hyprland_at_login": "Hyprland beim Anmelden",
         "the_installer_hasn_t_changed_any": "Die Einrichtung hat keine deiner Dateien geändert, oder es wurde schon zurückgenommen.",
         "what_the_installer_changed_newest_first": "Was die Einrichtung geändert hat, das Neueste zuerst:",

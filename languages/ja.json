@@ -375,6 +375,8 @@
         "no_login_screen_here_type_after": "ここにはログイン画面がありません：テキストコンソールでログインした後 {start} と入力してください。",
         "no_login_screen": "ログイン画面なし",
         "you_log_in_on_a_text": "テキストコンソールでログインしています。その直後に最初のコンソール（tty1）で Hyprland を起動できます。これを {home_path} の末尾に追加します：",
+        "the_computer_logs_in_by": "コンピューターは自動的にログインします。その直後に最初のテキストコンソール（tty1）で Hyprland を起動できます。これを {home_path} の末尾に追加します：",
+        "no_login_screen_the_computer": "ログイン画面なし：コンピューターは自動的にログインし、その後 Hyprland が起動します。",
         "hyprland_at_login": "ログイン時に Hyprland",
         "the_installer_hasn_t_changed_any": "セットアップはあなたのファイルを変更していないか、すでに元に戻されています。",
         "what_the_installer_changed_newest_first": "セットアップが変更したもの（新しい順）:",

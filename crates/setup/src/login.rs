@@ -12,9 +12,11 @@ use std::{
     process::{Command, Stdio},
 };
 
-const SDDM: &str = "sddm";
+pub const SDDM: &str = "sddm";
 /// What starts at boot: another name for the login screen's own service.
 const SCREEN: &str = "display-manager.service";
+/// The first console: what asks for the login there.
+const CONSOLE: &str = "getty@tty1.service";
 /// The look, as its install.sh puts it there.
 const INSTALLED: &str = "/usr/share/sddm/themes/ostrobar";
 const LOOK: &str = "Main.qml";
@@ -46,12 +48,41 @@ pub fn into_hyprland(run: &mut Run, has_screen_reader: bool) -> Result<(), Strin
 
 /// The login screen there is: its service's name.
 fn now() -> Option<String> {
-    let said =
-        Command::new("systemctl").args(["show", "-P", "Id", SCREEN]).stderr(Stdio::null()).output().ok()?;
-    let said = String::from_utf8_lossy(&said.stdout).trim().to_owned();
+    let said = shown("Id", SCREEN)?;
     // (its own name is all there is: none)
     let name = said.strip_suffix(".service").filter(|_| said != SCREEN)?;
     Some(name.into())
+}
+
+fn shown(what: &str, service: &str) -> Option<String> {
+    let said =
+        Command::new("systemctl").args(["show", "-P", what, service]).stderr(Stdio::null()).output().ok()?;
+    Some(String::from_utf8_lossy(&said.stdout).trim().to_owned())
+}
+
+/// Whether the first console logs this user in without asking.
+fn logs_in_by_itself() -> bool {
+    let user = env::var("USER").unwrap_or_default();
+    shown("ExecStart", CONSOLE).is_some_and(|start| logged_in(&start).is_some_and(|name| name == user))
+}
+
+/// Who agetty logs in, by how it's started.
+fn logged_in(start: &str) -> Option<&str> {
+    let mut words = start.split_whitespace();
+    while let Some(word) = words.next() {
+        if matches!(word, "--autologin" | "-a") {
+            return words.next();
+        }
+        if let Some(name) = word.strip_prefix("--autologin=").or_else(|| word.strip_prefix("-a")) {
+            return Some(name);
+        }
+    }
+    None
+}
+
+/// Whether there's no login screen, and none is wanted: the console logs in by itself.
+pub fn needs_no_screen() -> bool {
+    now().is_none() && logs_in_by_itself()
 }
 
 /// SDDM in the bar's look, where that is the login screen or there's none. Whether it is, from the next start.
@@ -62,6 +93,9 @@ fn screen(run: &Run, has_screen_reader: bool) -> bool {
         return false;
     }
     let is_sddm = now.is_some();
+    if needs_no_screen() {
+        return false;
+    }
     if has_screen_reader {
         let what = if is_sddm { "sddm_can_t_be_read_by" } else { "none_as_sddm_can_t_be" };
         println!("\n{}: {}", run.bold("the_login_screen"), run.t(what, &[]));
@@ -107,10 +141,14 @@ fn console(run: &mut Run) -> Result<From, String> {
     let profile = run.home().join(profile);
     let text = folders::read(&profile).ok().flatten().unwrap_or_default();
     if starts_it(&text) {
+        if logs_in_by_itself() {
+            println!("\n  ✓ {}", run.t("no_login_screen_the_computer", &[]));
+        }
         return Ok(From::Console);
     }
     let path = ("home_path", run.short(&profile).into());
-    println!("\n{}: {}", run.bold("no_login_screen"), run.t("you_log_in_on_a_text", &[path]));
+    let how = if logs_in_by_itself() { "the_computer_logs_in_by" } else { "you_log_in_on_a_text" };
+    println!("\n{}: {}", run.bold("no_login_screen"), run.t(how, &[path]));
     let is_added = run.offer("hyprland_at_login", &profile, &block(start))?;
     Ok(if is_added { From::Console } else { From::Nowhere })
 }
@@ -132,6 +170,15 @@ fn block(start: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_console_that_logs_in_by_itself() {
+        let start = |given: &str| format!("{{ argv[]=/usr/bin/agetty {given} tty1 $TERM ; pid=0 }}");
+        for given in ["--autologin me --noclear", "--autologin=me", "-a me", "-ame"] {
+            assert_eq!(logged_in(&start(given)), Some("me"), "{given}");
+        }
+        assert_eq!(logged_in(&start("-o '-- \\\\u' --noreset --noclear -")), None);
+    }
 
     #[test]
     fn a_profile_that_starts_it() {

@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Qui non c’è una schermata di accesso: scrivi {start} dopo aver acceduto da una console di testo.",
         "no_login_screen": "Nessuna schermata di accesso",
         "you_log_in_on_a_text": "accedi da una console di testo. Hyprland può partire subito dopo, sulla prima (tty1); questo va alla fine di {home_path}:",
+        "the_computer_logs_in_by": "il computer accede da solo. Hyprland può partire subito dopo, sulla prima console di testo (tty1); questo va alla fine di {home_path}:",
+        "no_login_screen_the_computer": "Nessuna schermata di accesso: il computer accede da solo, poi parte Hyprland.",
         "hyprland_at_login": "Hyprland all’accesso",
         "the_installer_hasn_t_changed_any": "La configurazione non ha cambiato nessuno dei tuoi file, o è già stato annullato.",
         "what_the_installer_changed_newest_first": "Ciò che la configurazione ha cambiato, dal più recente:",

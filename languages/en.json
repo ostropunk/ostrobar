@@ -372,6 +372,8 @@
         "no_login_screen_here_type_after": "No login screen here: type {start} after logging in on a text console.",
         "no_login_screen": "No login screen",
         "you_log_in_on_a_text": "you log in on a text console. Hyprland can start right after that, on the first one (tty1); this goes at the end of {home_path}:",
+        "the_computer_logs_in_by": "the computer logs in by itself. Hyprland can start right after that, on the first text console (tty1); this goes at the end of {home_path}:",
+        "no_login_screen_the_computer": "No login screen: the computer logs in by itself, and Hyprland starts after that.",
         "hyprland_at_login": "Hyprland at login",
         "the_installer_hasn_t_changed_any": "The set-up hasn't changed any of your files, or it has been undone already.",
         "what_the_installer_changed_newest_first": "What the set-up has changed, newest first:",

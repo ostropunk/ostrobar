@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Enginn innskráningarskjár hér: sláðu inn {start} eftir að þú skráir þig inn á textaskjá.",
         "no_login_screen": "Enginn innskráningarskjár",
         "you_log_in_on_a_text": "þú skráir þig inn á textaskjá. Hyprland getur ræst strax á eftir, á þeim fyrsta (tty1); þetta fer í lok {home_path}:",
+        "the_computer_logs_in_by": "tölvan skráir sig inn sjálf. Hyprland getur ræst strax á eftir, á fyrsta textaskjánum (tty1); þetta fer í lok {home_path}:",
+        "no_login_screen_the_computer": "Enginn innskráningarskjár: tölvan skráir sig inn sjálf og Hyprland ræsist á eftir.",
         "hyprland_at_login": "Hyprland við innskráningu",
         "the_installer_hasn_t_changed_any": "Uppsetningin hefur ekki breytt neinni af skránum þínum, eða það hefur þegar verið afturkallað.",
         "what_the_installer_changed_newest_first": "Það sem uppsetningin hefur breytt, nýjast fyrst:",

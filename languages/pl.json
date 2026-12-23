@@ -376,6 +376,8 @@
         "no_login_screen_here_type_after": "Tu nie ma ekranu logowania: wpisz {start} po zalogowaniu w konsoli tekstowej.",
         "no_login_screen": "Brak ekranu logowania",
         "you_log_in_on_a_text": "logujesz się w konsoli tekstowej. Hyprland może startować zaraz potem, na pierwszej (tty1); to trafia na koniec {home_path}:",
+        "the_computer_logs_in_by": "komputer loguje się sam. Hyprland może startować zaraz potem, na pierwszej konsoli tekstowej (tty1); to trafia na koniec {home_path}:",
+        "no_login_screen_the_computer": "Bez ekranu logowania: komputer loguje się sam, a potem startuje Hyprland.",
         "hyprland_at_login": "Hyprland przy logowaniu",
         "the_installer_hasn_t_changed_any": "Konfiguracja nie zmieniła żadnego z twoich plików albo już to cofnięto.",
         "what_the_installer_changed_newest_first": "Co zmieniła konfiguracja, od najnowszych:",

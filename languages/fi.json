@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Täällä ei ole kirjautumisnäyttöä: kirjoita {start}, kun olet kirjautunut tekstikonsolissa.",
         "no_login_screen": "Ei kirjautumisnäyttöä",
         "you_log_in_on_a_text": "kirjaudut tekstikonsolissa. Hyprland voi käynnistyä heti sen jälkeen, ensimmäisessä (tty1); tämä lisätään tiedoston {home_path} loppuun:",
+        "the_computer_logs_in_by": "tietokone kirjautuu itsestään. Hyprland voi käynnistyä heti sen jälkeen, ensimmäisessä tekstikonsolissa (tty1); tämä lisätään tiedoston {home_path} loppuun:",
+        "no_login_screen_the_computer": "Ei kirjautumisnäyttöä: tietokone kirjautuu itsestään, ja Hyprland käynnistyy sen jälkeen.",
         "hyprland_at_login": "Hyprland kirjautuessa",
         "the_installer_hasn_t_changed_any": "Käyttöönotto ei ole muuttanut tiedostojasi, tai muutokset on jo peruttu.",
         "what_the_installer_changed_newest_first": "Käyttöönoton muutokset, uusin ensin:",

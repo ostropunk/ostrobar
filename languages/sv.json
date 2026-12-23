@@ -373,6 +373,8 @@
         "no_login_screen_here_type_after": "Ingen inloggningsskärm här: skriv {start} när du har loggat in i en textkonsol.",
         "no_login_screen": "Ingen inloggningsskärm",
         "you_log_in_on_a_text": "du loggar in i en textkonsol. Hyprland kan starta direkt efter det, i den första (tty1); detta hamnar i slutet av {home_path}:",
+        "the_computer_logs_in_by": "datorn loggar in av sig själv. Hyprland kan starta direkt efter det, i den första textkonsolen (tty1); detta hamnar i slutet av {home_path}:",
+        "no_login_screen_the_computer": "Ingen inloggningsskärm: datorn loggar in av sig själv, och Hyprland startar efter det.",
         "hyprland_at_login": "Hyprland vid inloggning",
         "the_installer_hasn_t_changed_any": "Installationen har inte ändrat någon av dina filer, eller så har det redan ångrats.",
         "what_the_installer_changed_newest_first": "Det installationen har ändrat, nyast först:",

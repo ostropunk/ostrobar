@@ -2,7 +2,7 @@
 
 use crate::{
     ask::Item,
-    hyprland, lua,
+    hyprland, login, lua,
     packages::{self, Needed, has_program, succeeds},
     run::{Run, is_in_hyprland},
 };
@@ -154,7 +154,7 @@ pub fn changes(run: &Run, chosen: &Chosen) -> Object {
 /// The packages that the chosen ones need.
 pub fn packages(run: &Run, chosen: &Chosen, needed: &mut Needed) {
     for app in reach::every().iter().filter(|app| chosen.contains(app.app)) {
-        if app.is_installed && !app.title.is_empty() {
+        if app.is_installed && !app.title.is_empty() || app.app == login::SDDM && login::needs_no_screen() {
             continue;
         }
         let who = run.t("themeapps", &[("who", title(run, app.app, app.title).into())]);

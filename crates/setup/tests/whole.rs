@@ -406,6 +406,20 @@ fn how_hyprland_starts() {
     assert!(at("localectl set-x11-keymap se pc105") > 0, "{told}");
     assert!(!home.0.join(".bash_profile").exists(), "{said}");
 
+    // the computer logs in by itself: that's kept, and Hyprland can start after it
+    let by_itself = "[ \"$1\" = show ] || exit 1; case $3 in ExecStart) echo '{ argv[]=/usr/bin/agetty --autologin me tty1 ; }';; *) echo display-manager.service;; esac";
+    home.program("systemctl", by_itself);
+    let run_as = |user: &str| home.run_with(&[("USER", user)], &["--dry-run"], &[]);
+    let said = run_as("me");
+    assert!(!said.contains(question) && said.contains("loggar in av sig själv. Hyprland kan"), "{said}");
+    assert!(!said.contains("sddm"), "its package isn't asked for: {said}");
+    let said = run_as("another");
+    assert!(said.contains("install.sh"), "only for who is logged in: {said}");
+    home.write(".bash_profile", "exec start-hyprland\n");
+    assert!(run_as("me").contains("✓ Ingen inloggningsskärm"));
+    fs::remove_file(home.0.join(".bash_profile")).unwrap();
+    home.program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
+
     // not wanted in the theme: the first console, once
     home.write(".config/ostrobar/config.json", "{ \"themeApps\": { \"sddm\": false } }\n");
     home.write(".bash_profile", "# mine\n");

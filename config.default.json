@@ -49,10 +49,6 @@
     "awayAfter": 5,
     // "restart": the bar restarts after an update. Anything else: the new version starts at the next login.
     "reload": "restart",
-    // These three do nothing.
-    "checkUpdates": true,
-    "watchCommits": false,
-    "logRestarts": false,
     // true: leaves the bar, or the notifications, out of screenshots and recordings.
     "captures": { "noBar": false, "noNotifications": false },
 
