@@ -1,5 +1,5 @@
-//! Commands from outside, `ostrobar <target> <function> [arguments]`: one method on the session bus, so there's an
-//! answer, and no socket of ours to look after.
+//! Handles commands from outside, `ostrobar <target> <function> [arguments]`. They use a method on the
+//! session bus, so there can be an answer, and the bar doesn't need a socket of its own.
 
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
@@ -9,12 +9,12 @@ const PATH: &str = "/io/github/ostropunk/Ostrobar/Bar";
 const INTERFACE: &str = "<node><interface name='io.github.ostropunk.Ostrobar.Bar'><method name='Call'>
     <arg name='words' type='as' direction='in'/><arg name='ok' type='b' direction='out'/>
     <arg name='text' type='s' direction='out'/></method></interface></node>";
-/// Longer than a pill has to answer.
+/// How long to wait for the bar's answer, in ms. This is longer than a pill has to answer.
 const PATIENCE: i32 = 15_000;
-/// Where the user may have to unlock the keyring, and more than once.
+/// The same for commands where the user may have to unlock the keyring, perhaps more than once.
 const LONG_PATIENCE: i32 = 400_000;
 
-/// The bar's own, and what they take.
+/// The bar's own commands: the target, the function, and the arguments it takes.
 pub const OWN: [(&str, &str, &str); 28] = [
     ("bar", "nav", ""),
     ("bar", "navTo", "<pill>"),
@@ -46,12 +46,12 @@ pub const OWN: [(&str, &str, &str); 28] = [
     ("share", "send", "<type> <data> [label]"),
 ];
 
-/// What a command gives: a text, or why not.
+/// What a command returns: a text, or why it failed.
 pub type Given = Result<String, String>;
-/// Where that goes, once it's there.
+/// Called with the result of a command once it is there.
 pub type Answer = Box<dyn FnOnce(Given)>;
 
-/// Takes them, for as long as the bar runs.
+/// Takes commands for as long as the bar runs, and passes them to `heard`.
 pub fn serve(
     bus: &gio::DBusConnection,
     heard: impl Fn(Vec<String>, Answer) + 'static,
@@ -72,7 +72,7 @@ pub fn serve(
     taken.build().map(|_| ())
 }
 
-/// Gives one to the bar that runs, and says what it answers.
+/// Sends a command to the bar that is running, and prints its answer.
 pub fn give(words: &[String]) -> glib::ExitCode {
     let none = gio::Cancellable::NONE;
     let patience = if words.first().is_some_and(|w| w == "location") { LONG_PATIENCE } else { PATIENCE };

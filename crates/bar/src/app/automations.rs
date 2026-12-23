@@ -1,4 +1,5 @@
-//! What the automations do once their time comes, and take back when it ends. When that is: the core's `automations`.
+//! Does what the user's automations ask for when their time comes, and takes it back when the time ends. The
+//! core's `automations` module decides when that is.
 
 use super::{App, Given, read_json, write_whole};
 use crate::modes;
@@ -22,38 +23,42 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Who they are to the pills they send something to.
+/// The name that the automations use when they send something to a pill.
 pub const WHO: &str = "automations";
 const QUIET: &str = "do-not-disturb";
-/// Their questions, by number.
+/// The numbers of the automations' two questions to the pills.
 const WEATHER: u64 = 1;
 const EVENTS: u64 = 2;
-/// How often they're looked at, in seconds, and how soon after something changed.
+/// How often the automations are checked, in seconds, and how soon they are checked after something has
+/// changed.
 const EVERY: u32 = 30;
 const SOON: Duration = Duration::from_millis(300);
-/// `"nightLight": true`, and what the screen can be, in kelvin.
+/// The colour temperature for `"nightLight": true`, and the lowest and highest that the screen can have, in
+/// kelvin.
 const WARM: u32 = 4_000;
 const KELVIN: (f64, f64) = (1_000.0, 20_000.0);
 const BY_HAND: &str = "by hand";
-/// What one can do.
+/// The settings that make an automation do something.
 const DOES: [&str; 8] = ["variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"];
 
 #[derive(Default)]
 pub struct Automations {
     applied: Applied,
     read: bool,
-    /// The bar's place, once it's known.
+    /// The bar's place. None until it is known.
     place: Option<Location>,
     weather: Weather,
     events: Vec<Event>,
-    /// The questions that have been answered since they were asked.
+    /// The numbers of the questions that have been answered since they were last asked.
     answered: BTreeSet<u64>,
+    /// The stamp of the automation whose mode was turned on last. Empty if none holds.
     mode: String,
     night: Night,
-    /// What's been said about mistakes.
+    /// The mistakes that have already been written to the log.
     said: BTreeSet<String>,
-    /// What they say now, for `automations now`.
+    /// What the automations do now, for `automations now` and for ⚙.
     now: Vec<Doing>,
+    /// Whether a check is about to run.
     due: bool,
 }
 
@@ -63,48 +68,53 @@ impl Automations {
     }
 }
 
-/// What one does now.
+/// One thing that an automation does now.
 #[derive(Debug, Clone)]
 struct Doing {
     what: String,
-    /// The same in the user's language, with how long; none for what's seen anyway.
+    /// The same in the user's language, and until when. None for something that the user can see without
+    /// being told.
     words: Option<String>,
     holds: Holds,
 }
 
-/// What was done last, by its stamp, over a restart too: what's changed by hand since then holds.
+/// What the automations did last, each with the stamp of the start that it was done for. It is saved, so it
+/// survives a restart. A start that has been dealt with isn't dealt with again, so what the user changes by
+/// hand after it stays.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Applied {
     theme: String,
-    /// By the type that was sent.
+    /// By the type of what was sent to the pills.
     sets: BTreeMap<String, String>,
-    /// By the automation's place in the list.
+    /// By the automation's index in the list.
     launches: BTreeMap<usize, Launched>,
-    /// Since when an app's windows have been open.
+    /// Since when the windows of an app have been open.
     apps: BTreeMap<String, i64>,
-    /// The one that holds: not another for a moment as the bar starts.
+    /// The wallpaper of the automation that holds now. It is saved so that another one isn't shown for a
+    /// moment when the bar starts.
     wallpaper: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Launched {
     stamp: String,
-    /// The unit to stop when it ends.
+    /// The systemd unit to stop when the automation ends.
     stop: Option<String>,
 }
 
 #[derive(Default)]
 struct Night {
-    /// How warm the screen was made last; none: normal.
+    /// The colour temperature that the screen was given last. None means the normal colours.
     is: Option<u32>,
-    /// It's known how it is: not at the start.
+    /// Whether `is` is right. At the start, the bar doesn't know what the screen is like.
     known: bool,
     busy: bool,
-    /// The start it's paused in by hand.
+    /// The stamp of the start for which the user paused the night light.
     paused: Option<String>,
-    /// The one that warms the screen now.
+    /// The stamp of the automation whose night light holds now, even while it is paused.
     stamp: Option<String>,
+    /// Why the night light is paused. Empty if it isn't.
     why: String,
 }
 
@@ -117,7 +127,7 @@ fn time(ms: i64, twelve: bool) -> String {
     clock::said(at.hour() as u16 * 60 + at.minute() as u16, twelve)
 }
 
-/// The config's, if they're on.
+/// Returns the automations in the config, or none if they are turned off.
 fn all(data: &Object) -> Vec<Object> {
     let on = are_on(data);
     let all = data.get("automations").and_then(Json::as_array).into_iter().flatten().filter(|_| on);
@@ -134,7 +144,7 @@ fn need_place(all: &[Object]) -> bool {
     all.iter().any(|one| sun(one, "from") || sun(one, "to"))
 }
 
-/// What one sends of a type, as it's sent.
+/// Returns what an automation sends for a type, as the text that is sent.
 fn sends(one: &Object, kind: &str) -> Option<String> {
     if kind == QUIET {
         return one.get("dnd")?.as_bool().map(|on| if on { "on" } else { "off" }.into());
@@ -146,13 +156,13 @@ fn sends(one: &Object, kind: &str) -> Option<String> {
     }
 }
 
-/// A picture, or a folder with some.
+/// Returns the path of an automation's wallpaper: a picture, or a folder of pictures.
 fn wallpaper(one: &Object) -> Option<String> {
     let path = one.get("wallpaper")?.as_str()?.trim();
     (!path.is_empty()).then(|| path.to_owned())
 }
 
-/// How warm one makes the screen; 0: not at all.
+/// Returns the colour temperature that an automation gives the screen. 0 means that the screen stays normal.
 fn kelvin(one: &Object) -> Option<u32> {
     match one.get("nightLight")? {
         Json::Bool(on) => Some(if *on { WARM } else { 0 }),
@@ -177,7 +187,7 @@ impl App {
         self.automations_soon();
     }
 
-    /// Something they go by may be another.
+    /// Checks the automations in a moment, because something that they depend on may have changed.
     pub(super) fn automations_soon(self: &Rc<Self>) {
         if std::mem::replace(&mut self.automations.borrow_mut().due, true) {
             return;
@@ -239,7 +249,8 @@ impl App {
         }
     }
 
-    /// The weather and today's events, if one goes by them. (Answers are kept for a while: it's no work to ask again.)
+    /// Asks the pills for the weather and today's events, if an automation depends on them. The answers are
+    /// kept for a while, so asking often costs nothing.
     fn ask_for_automations(self: &Rc<Self>, all: &[Object]) {
         let has = |keys: &[&str]| all.iter().any(|one| keys.iter().any(|key| one.contains_key(*key)));
         if has(&["weather", "forecast", "temperature"]) {
@@ -265,7 +276,7 @@ impl App {
         self.pass(out);
     }
 
-    /// What's said back to them.
+    /// Takes a message that is meant for the automations.
     pub(super) fn automations_hear(self: &Rc<Self>, message: ToPill) {
         match message {
             ToPill::Answer { request, answer, last, .. } => {
@@ -275,7 +286,7 @@ impl App {
                 if given {
                     automations.answered.insert(request);
                 }
-                // (nobody answers: it isn't known any more)
+                // If nobody answers, what was known before no longer counts.
                 if given || last && !automations.answered.contains(&request) {
                     match request {
                         WEATHER => automations.weather = serde_json::from_value(answer).unwrap_or_default(),
@@ -297,7 +308,7 @@ impl App {
         let at = Timestamp::now().as_millisecond();
         let modes = self.modes.borrow();
         let mut automations = self.automations.borrow_mut();
-        // (before the windows are known an app would seem closed)
+        // Until the windows are known, every app would seem to be closed.
         if let Some(windows) = modes.windows() {
             let wanted = all.iter().map(automations::apps).filter(|apps| !apps.is_empty());
             let open = wanted.filter(|apps| {
@@ -318,7 +329,7 @@ impl App {
         }
     }
 
-    /// Once each.
+    /// Writes the mistakes in the automations to the log, each one once.
     fn say_mistakes(&self, all: &[Object], now: &Now) {
         let mut wrong = automations::mistakes(all, now);
         for (i, one) in all.iter().enumerate() {
@@ -354,7 +365,7 @@ impl App {
         automations.now.iter().filter_map(|doing| doing.words.as_deref()).collect::<Vec<_>>().join(" · ")
     }
 
-    /// For ⚙: whether there are any, whether they're followed, and what they say now.
+    /// Returns what ⚙ shows: whether there are automations, whether they are turned on, and what they do now.
     pub(super) fn automations_for_managers(&self) -> Json {
         let setup = self.setup.borrow();
         let data = setup.config.data();
@@ -362,7 +373,8 @@ impl App {
         json!({ "some": some, "on": are_on(data), "now": self.automations_in_words() })
     }
 
-    /// Set when one's time starts. Nothing when it ends: the next says what it's to be.
+    /// Sets the theme when an automation's time starts. Nothing happens when it ends: the next automation
+    /// says what the theme should be.
     fn automate_theme(self: &Rc<Self>, all: &[Object], now: &Now) {
         let text = |one: &Object, key: &str| one.get(key).and_then(Json::as_str).map(str::to_owned);
         let wants = |one: &Object| text(one, "theme").or_else(|| text(one, "variant"));
@@ -390,7 +402,8 @@ impl App {
         self.automations.borrow_mut().applied.theme = holds.stamp();
     }
 
-    /// While one holds, unless a mode's own windows are there. One set by hand holds until the next start or end.
+    /// Turns on an automation's mode for as long as it holds. A mode whose own windows are there goes first,
+    /// and a mode that the user set by hand stays until the next start or end.
     fn automate_mode(self: &Rc<Self>, all: &[Object], now: &Now) {
         let mode = |one: &Object| one.get("mode").and_then(Json::as_str).map(str::to_owned);
         let holds = automations::first(all, now, |one| mode(one).is_some());
@@ -405,7 +418,7 @@ impl App {
         }
     }
 
-    /// Over the theme's, while one holds.
+    /// Shows an automation's wallpaper instead of the theme's, for as long as it holds.
     fn automate_wallpaper(self: &Rc<Self>, all: &[Object], now: &Now) {
         let holds = automations::first(all, now, |one| wallpaper(one).is_some());
         let picture = holds.as_ref().and_then(|holds| wallpaper(&all[holds.index]));
@@ -418,13 +431,14 @@ impl App {
         }
     }
 
-    /// Do not disturb, the brightness and the like: sent to whoever takes it, and taken back when the time ends.
+    /// Sends settings such as do not disturb and the brightness to the pills that take them, and takes them
+    /// back when the time ends.
     fn automate_sets(self: &Rc<Self>, all: &[Object], now: &Now) {
         let of = |one: &Object| one.get("set").and_then(Json::as_object).cloned().unwrap_or_default();
         let mut kinds: BTreeSet<String> =
             all.iter().flat_map(|one| of(one).into_iter().map(|(k, _)| k)).collect();
         kinds.extend(all.iter().any(|one| one.contains_key("dnd")).then(|| QUIET.into()));
-        // (and those set before by one that's gone)
+        // Include what was set earlier by an automation that is gone now.
         kinds.extend(self.automations.borrow().applied.sets.keys().cloned());
         for kind in kinds {
             let holds = automations::first(all, now, |one| sends(one, &kind).is_some());
@@ -440,7 +454,7 @@ impl App {
                 self.says_now(format!("{kind} {value}"), name.map(|name| self.until(&name, holds)), holds);
             }
             let before = self.automations.borrow().applied.sets.get(&kind).cloned();
-            // (nobody takes it: again when one does)
+            // If no pill takes it now, try again at the next check.
             if before == stamp || takers.is_empty() {
                 continue;
             }
@@ -467,7 +481,8 @@ impl App {
         }
     }
 
-    /// Each starts its own: once for each start of it, not again when the bar does.
+    /// Starts each automation's program, once for each time the automation starts. It isn't started again
+    /// when the bar restarts.
     fn automate_launches(&self, all: &[Object], now: &Now) {
         let line = |one: &Object| one.get("launch").and_then(Json::as_str).map(str::to_owned);
         let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
@@ -491,7 +506,7 @@ impl App {
                 super::run(&[
                     "systemd-run",
                     "--user",
-                    // (a `${…}` is the shell's)
+                    // A `${…}` in the line is for the shell, not for systemd.
                     "--expand-environment=no",
                     "--quiet",
                     "--collect",
@@ -508,12 +523,13 @@ impl App {
         self.automations.borrow_mut().applied.launches = launches;
     }
 
-    /// A warmer screen, by hyprsunset; not while a window's shown whose colours matter.
+    /// Makes the screen warmer with hyprsunset, but not while a window is shown whose colours matter.
     fn automate_night(self: &Rc<Self>, all: &[Object], now: &Now) {
         let holds = automations::first(all, now, |one| kelvin(one).is_some());
         let warm = holds.as_ref().and_then(|holds| kelvin(&all[holds.index])).filter(|warm| *warm > 0);
         let holds = holds.filter(|_| warm.is_some());
-        // (the windows first: no warm flash before a pause)
+        // Wait until the windows are known. Otherwise the screen could turn warm for a moment before the
+        // night light is paused.
         if warm.is_some() && self.follows.get() && self.modes.borrow().windows().is_none() {
             return;
         }
@@ -536,7 +552,8 @@ impl App {
         night.stamp = holds.map(|holds| holds.stamp());
         night.why = why.unwrap_or_default();
         let warm = warm.filter(|_| night.why.is_empty());
-        // (at the start it may be warm since before, which only matters to one who uses it)
+        // At the start, the screen may still be warm from before. That only matters if the user has an
+        // automation with a night light.
         let uses = all.iter().any(|one| one.contains_key("nightLight"));
         if night.busy || night.is == warm && (night.known || !uses) {
             return;
@@ -558,7 +575,7 @@ impl App {
                 }
                 (automations.night.is, automations.night.known) = (warm, true);
             }
-            // (it may have become another meanwhile)
+            // What the screen should be may have changed in the meantime.
             this.automations_soon();
         });
     }
@@ -579,7 +596,7 @@ impl App {
         modes.shown().find(matters).map(|window| window.app.clone())
     }
 
-    /// `automations …`
+    /// Answers the commands `ostrobar automations …`.
     pub(super) fn automations_told(self: &Rc<Self>, what: &str, on: Option<bool>) -> Given {
         let stamp = self.automations.borrow().night.stamp.clone();
         let paused = self.automations.borrow().night.paused.is_some() && stamp.is_some();
@@ -630,7 +647,7 @@ impl App {
     }
 }
 
-/// In kelvin; none: as it is without.
+/// Sets the colour temperature of the screen, in kelvin. None gives it back its normal colours.
 async fn warm_the_screen(warm: Option<u32>) -> Result<(), String> {
     let warm = warm.map(|warm| warm.to_string());
     let mut command = vec!["hyprctl", "hyprsunset"];

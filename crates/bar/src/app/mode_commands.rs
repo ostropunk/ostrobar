@@ -1,5 +1,7 @@
-//! What a mode runs when it turns on (`"onStart"`) and off (`"onEnd"`). Once for each time, not again when the bar starts
-//! anew meanwhile; one that was on when the bar ended gets its end at the next start.
+//! Runs a mode's commands when it turns on, `"onStart"`, and off, `"onEnd"`.
+//!
+//! Each command runs once for each time, and not again if the bar restarts while the mode is on. If a mode
+//! was on when the bar ended and isn't any more, its `"onEnd"` runs at the next start.
 
 use super::{App, read_json, shell, write_whole};
 use crate::window;
@@ -15,24 +17,27 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A game's launcher closes before the game itself is there: that's no end.
+/// How long a mode must stay the same before its commands run. A game's launcher closes before the game
+/// itself has opened, and that must not count as the end of the mode.
 const SETTLES: Duration = Duration::from_secs(2);
-/// One command waits for the one before, for this long: "on" may not overtake "off". One that never ends runs on.
+/// How long to wait for a command to finish before the next one runs, so that "on" can't overtake "off". A
+/// command that takes longer keeps running.
 const PATIENCE: Duration = Duration::from_secs(30);
 
-/// So long after the bar's start none may be on because an automation doesn't know yet: whether the sun is up, say.
+/// How long after the bar's start it can still be unsure that no mode is on. An automation may not know
+/// enough yet, for example whether the sun is up.
 const STARTS: Duration = Duration::from_secs(30);
 
-/// The mode whose start was run last.
+/// The mode whose commands ran last. It is saved in a file.
 #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Ran {
     mode: Option<String>,
-    /// For when the config no longer has that mode.
+    /// The mode's `"onEnd"`, in case the config no longer has the mode when it ends.
     on_end: Option<String>,
 }
 
-/// When the mode was another last; none once its commands are run.
+/// When the mode last changed. `last` is None once the commands for the change have run.
 #[derive(Debug)]
 pub(super) struct Changes {
     last: Cell<Option<Instant>>,
@@ -46,7 +51,7 @@ impl Default for Changes {
 }
 
 impl App {
-    /// The mode may be another one.
+    /// Runs the commands for a change of mode, once the mode has settled.
     pub(super) fn mode_commands_soon(self: &Rc<Self>) {
         if window::guest() || self.mode_changes.last.replace(Some(Instant::now())).is_some() {
             return;
@@ -70,7 +75,8 @@ impl App {
         });
     }
 
-    /// One at a time, and written down before it's run: a bar that starts anew meanwhile goes on with the next.
+    /// Returns the next command to run, one at a time. What it is for is written to the file before it runs,
+    /// so a bar that restarts in the meantime goes on with the next one.
     fn next_command(&self) -> Next {
         let modes = self.modes.borrow();
         if self.follows.get() && modes.windows().is_none() {
@@ -107,15 +113,15 @@ impl App {
 
 enum Next {
     Run(String),
-    /// The mode has no command for it.
+    /// The mode has no command for this.
     Nothing,
-    /// Which mode is on isn't sure yet.
+    /// It isn't certain yet which mode is on.
     Wait,
-    /// It's the same mode as last time.
+    /// The mode is the same as the last time, so there is nothing left to do.
     Done,
 }
 
-/// It's waited for, but goes on when the bar stops.
+/// Runs a command and waits until it has finished. The command goes on even if the bar stops.
 async fn finish(line: &str) {
     log::info!("the mode runs: {line}");
     let run = gio::Subprocess::newv(&shell(line).map(OsStr::new), gio::SubprocessFlags::STDOUT_SILENCE);

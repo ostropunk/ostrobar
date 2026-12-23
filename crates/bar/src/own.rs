@@ -1,5 +1,5 @@
-//! The bar's own cards, made of the same parts as a pill's: what's wrong in the config, and what a pill
-//! that stopped had to say.
+//! Makes the bar's own cards from the same parts as a pill's: one for the problems in the config, and one for
+//! a pill that has stopped, with the last it said.
 
 use ostrobar_core::{
     problem::{Problem, Say},
@@ -11,7 +11,8 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// The action of a button that puts something right: this and which, of all the problems' fixes.
+/// The start of the action of a button that fixes a problem. After it comes the fix's index among the fixes
+/// of all the problems.
 pub const FIX: &str = "fix:";
 
 pub fn problems(problems: &[Problem], setup: &Setup) -> View {

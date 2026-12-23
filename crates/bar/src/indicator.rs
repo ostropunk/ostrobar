@@ -1,4 +1,5 @@
-//! A level (the volume) on the screen for a moment, over everything: for where the bar can't be seen.
+//! Shows a level, such as the volume, on top of everything for a moment. It is used where the bar can't be
+//! seen.
 
 use crate::elements::{Kit, Live, Says};
 use gtk::{cairo, gdk, glib, prelude::*};
@@ -15,12 +16,12 @@ pub struct Indicator {
     window: gtk::Window,
     live: Live,
     monitor: gdk::Monitor,
-    /// Until it goes.
+    /// The timer that removes the indicator.
     pub goes: Option<glib::SourceId>,
 }
 
 impl Indicator {
-    /// Along the bottom (`below`) or the top of the screen.
+    /// Shows a new indicator, along the bottom of the screen if `below` is set and otherwise along the top.
     pub fn new(
         app: &gtk::Application,
         monitor: &gdk::Monitor,
@@ -56,7 +57,7 @@ impl Indicator {
         live.widget.set_hexpand(true);
         content.append(&live.widget);
         window.set_child(Some(&content));
-        // (clicks go through, to what's under it)
+        // Clicks go through the indicator, to what is under it.
         window.connect_map(|window| {
             if let Some(surface) = window.surface() {
                 surface.set_input_region(Some(&cairo::Region::create()));
@@ -66,7 +67,8 @@ impl Indicator {
         Self { window, live, monitor: monitor.clone(), goes: None }
     }
 
-    /// What's on this screen already shows another level. False: it's on another.
+    /// Shows another level in this indicator. Returns false if the indicator is on another screen, and then
+    /// nothing changes.
     pub fn set(&mut self, monitor: &gdk::Monitor, node: &Node) -> bool {
         let here = self.monitor == *monitor;
         if here {
@@ -85,7 +87,7 @@ impl Drop for Indicator {
     }
 }
 
-/// `off`: faint.
+/// Makes what the indicator shows: an icon, a meter and a text. `off` makes them faint.
 pub fn node(icon: String, level: f64, text: String, off: bool) -> Node {
     let color = |on| Some(Color::theme(if off { "textFaint" } else { on }));
     let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };

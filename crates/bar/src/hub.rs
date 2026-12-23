@@ -1,8 +1,8 @@
-//! The pills' programs: started, told things and listened to, each from threads of its own, so the bar
-//! never waits for one. What a pill says is read, checked and kept there; the bar gets whole views.
+//! Runs the pills' programs. Each one is written to and read from in threads of its own, so the bar never
+//! waits for a pill. What a pill says is read, checked and kept there, and the bar gets complete views.
 //!
-//! One that ends, doesn't answer or says too much harms only itself: it's started again with growing
-//! pauses, and stays stopped after some crashes in a row.
+//! A pill that ends, doesn't answer or says too much harms only itself. It is started again after pauses that
+//! get longer, and stays stopped after some crashes in a row.
 
 use crate::scope::Scopes;
 use async_channel::{Receiver, Sender};
@@ -35,32 +35,38 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Messages waiting for a pill that doesn't read them, before they're dropped.
+/// How many messages can wait for a pill that doesn't read them. Any more are dropped.
 const WAITING: usize = 256;
-/// Views a pill may have at once: its instances times the screens, with room to spare.
+/// The most views that a pill may have at once. A pill needs its instances times the screens, and this leaves
+/// room to spare.
 const VIEWS: usize = 256;
-/// Tabs an entry may have, and how long a tab's id may be.
+/// The most tabs that an entry may have.
 const TABS: usize = 64;
-/// What a pill may say is wrong with an entry.
+/// The most problems that a pill may report for an entry, and the most characters in each.
 const WRONG: usize = 8;
 const WRONG_TEXT: usize = 300;
+/// The most bytes in a tab's id.
 const TAB_ID: usize = 64;
-/// What's shown large, in characters.
+/// The most characters that a pill may show large on the screen.
 const LARGE: usize = 4;
-/// How long a pill has to end by itself.
+/// How long a pill has to end by itself after it was told to.
 const FAREWELL: Duration = Duration::from_secs(2);
-/// What a pill may say: so many messages at once, and so many a second (one for each frame, and some).
-/// A long one counts as several. Over that it's read more slowly, so it waits.
+/// How many messages a pill may send at once, and how many per second after that, which is a little more than
+/// one for each frame. A long message counts as several. A pill that sends more is read more slowly, so it
+/// has to wait.
 const MESSAGES: (f64, f64) = (200.0, 100.0);
+/// A message counts as one more for each time it has this many bytes.
 const COUNTS_AS_ONE: f64 = 8192.0;
-/// And lines about it in the log. Over that they're left out, and counted.
+/// How many lines a pill may write to the log at once, and how many per second after that. Any more are left
+/// out and counted.
 const LINES: (f64, f64) = (50.0, 2.0);
 
 #[derive(Debug)]
 pub struct Said {
-    /// Which program said it: the pill's name, or of the simple form its instance's.
+    /// The name of the program that said it: the pill's name, or the instance's name for a pill of the simple
+    /// form.
     pub unit: String,
-    /// Which run of it: what an earlier one still had to say doesn't count.
+    /// The run of the program that said it. What an earlier run still had to say doesn't count.
     pub run: u64,
     pub what: What,
 }
@@ -69,11 +75,12 @@ pub struct Said {
 pub enum What {
     Shows(Place, Part, Box<View>),
     Hides(Place),
-    /// What isn't about how it looks: what it takes, a card to open, something for another pill.
+    /// A message that isn't about how the pill looks, such as its commands, a card to open or something for
+    /// another pill.
     Says(Box<FromPill>),
-    /// Something that can't be shown.
+    /// Why something that the pill sent can't be shown.
     Refused(String),
-    /// To a ping.
+    /// The answer to the ping with this number.
     Answers(u64),
 }
 
@@ -81,23 +88,23 @@ pub enum What {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     Runs,
-    /// It doesn't answer.
+    /// The pill doesn't answer.
     Silent,
-    /// Crashed, and to be started again in a moment.
+    /// The pill has crashed, and will be started again in a moment.
     Waits,
-    /// Crashed too often: it's for the user to start it again.
+    /// The pill has crashed too often, or couldn't be started. The user has to start it again.
     Stopped,
-    /// Of the simple form: it ended by itself, all well. What it showed last stays.
+    /// A pill of the simple form that has ended by itself without an error. What it showed last stays.
     Done,
 }
 
 pub struct Hub {
     folders: Folders,
     scopes: Scopes,
-    /// By unit: see [`Said::unit`].
+    /// The pills' programs by unit, see [`Said::unit`].
     units: HashMap<String, Unit>,
     missing: BTreeMap<String, Missing>,
-    /// Told to end, and not gone yet.
+    /// The programs that were told to end but haven't ended yet, by run.
     leaving: HashMap<u64, Program>,
     runs: u64,
     pings: u64,
@@ -105,28 +112,28 @@ pub struct Hub {
     ended: Sender<(u64, ExitStatus)>,
 }
 
-/// A pill that's on the bar, running or not.
+/// A program that belongs on the bar, whether it is running or not.
 struct Unit {
     pill: String,
     found: Found,
     instances: Instances,
     surroundings: Surroundings,
     state: State,
-    /// Its latest run, and that program while it's there.
+    /// The number of its latest run. `program` is that run, for as long as it goes on.
     run: u64,
     program: Option<Program>,
-    /// Crashes in a row.
+    /// How many times it has crashed in a row.
     crashes: u32,
-    /// The oldest ping it hasn't answered.
+    /// The oldest ping that it hasn't answered.
     asked: Option<u64>,
-    /// The last it said on stderr, for its card when it has stopped.
+    /// The last lines that it wrote on stderr. They are shown on its card if it has stopped.
     errors: Errors,
-    /// Somebody can see it, as it's been told.
+    /// Whether somebody can see the pill, as the pill was last told.
     seen: bool,
 }
 
 type Errors = Arc<Mutex<VecDeque<String>>>;
-/// So many lines of it.
+/// How many of those lines are kept.
 const ERRORS: usize = 6;
 
 struct Program {
@@ -135,21 +142,21 @@ struct Program {
     child: Child,
     since: Instant,
     to: SyncSender<ToPill>,
-    /// Why it was made to end, when it was.
+    /// Why the bar killed it, if the bar did.
     why: Option<&'static str>,
 }
 
-/// What comes after a program's end.
+/// What should happen after a program has ended.
 #[derive(Debug)]
 pub struct Ended {
     pub unit: String,
-    /// When to start it again, if it's to be.
+    /// How long to wait before starting it again. None if it isn't to be started.
     pub again: Option<Duration>,
 }
 
 impl Hub {
-    /// And where what the pills say comes out, and which of them end. The first holds only a little: a pill
-    /// that says more waits.
+    /// Returns the hub, with a channel for what the pills say and one for the runs that have ended. The first
+    /// channel holds only a little, so a pill that says more has to wait.
     pub fn new(folders: Folders) -> (Self, Receiver<Said>, Receiver<(u64, ExitStatus)>) {
         let (say, said) = async_channel::bounded(64);
         let (ended, ends) = async_channel::unbounded();
@@ -167,8 +174,8 @@ impl Hub {
         (hub, said, ends)
     }
 
-    /// The pills that are to run, with their entries: starts, stops and tells them what's changed.
-    /// `services`: those that aren't on a bar.
+    /// Sets which pills should run, and with which entries. Pills are started and stopped as needed, and the
+    /// others are told what has changed. `services` are the pills that aren't on a bar.
     pub fn set(
         &mut self,
         wanted: &BTreeMap<String, Instances>,
@@ -209,7 +216,8 @@ impl Hub {
                 let anew = match found.form() {
                     Form::Full => false,
                     Form::Simple => {
-                        // (what it's told as it starts)
+                        // A pill of the simple form is told these only when it starts, so it has to be
+                        // started again when one of them changes.
                         let (old, new) = (&unit.surroundings, &surroundings);
                         unit.instances != instances
                             || (&old.language, &old.date_time, &old.units)
@@ -250,7 +258,7 @@ impl Hub {
         }
     }
 
-    /// The unit that shows an instance of a pill, and how it's doing.
+    /// Returns the unit that shows an instance of a pill, and how it is doing.
     pub fn unit(&self, pill: &str, instance: &str) -> Option<(&str, State)> {
         [pill, instance].into_iter().find_map(|name| {
             let (name, unit) = self.units.get_key_value(name)?;
@@ -259,18 +267,18 @@ impl Hub {
         })
     }
 
-    /// The last lines a pill said on stderr.
+    /// Returns the last lines that a pill wrote on stderr.
     pub fn errors(&self, unit: &str) -> Vec<String> {
         let errors = self.units.get(unit).map(|u| u.errors.lock().unwrap_or_else(PoisonError::into_inner));
         errors.map(|e| e.iter().cloned().collect()).unwrap_or_default()
     }
 
-    /// A pill's own keys, as it has them itself.
+    /// Returns the keys that a pill comes with, before any changes by the user.
     pub fn keys(&self, pill: &str) -> Option<&serde_json::Value> {
         self.units.values().find(|u| u.pill == pill)?.found.about.get("keys")
     }
 
-    /// One of a pill's settings: the user's, else its own.
+    /// Returns one of a pill's settings: the user's value, or the pill's default.
     pub fn setting(&self, pill: &str, instance: &str, key: &str) -> Option<&serde_json::Value> {
         self.units.values().find(|u| u.pill == pill)?.instances.get(instance)?.get(key)
     }
@@ -279,7 +287,7 @@ impl Hub {
         self.units.get(unit).is_some_and(|u| u.instances.contains_key(instance))
     }
 
-    /// Whether there's such a unit still.
+    /// Whether the unit is still there.
     pub fn is_there(&self, unit: &str) -> bool {
         self.units.contains_key(unit)
     }
@@ -288,7 +296,7 @@ impl Hub {
         self.units.values().find(|u| u.pill == pill).is_some_and(|u| u.found.side_text(settings))
     }
 
-    /// The pills there's nothing to run for.
+    /// Returns the pills that can't be run, and why.
     pub fn missing(&self) -> &BTreeMap<String, Missing> {
         &self.missing
     }
@@ -299,7 +307,7 @@ impl Hub {
         }
     }
 
-    /// Tells each pill whether any of its instances can be seen, when that's another than it was.
+    /// Tells each pill whether any of its instances can be seen, if that has changed.
     pub fn see(&mut self, seen: impl Fn(&str, &str) -> bool) {
         for unit in self.units.values_mut() {
             let now = unit.instances.keys().any(|instance| seen(&unit.pill, instance));
@@ -310,13 +318,16 @@ impl Hub {
         }
     }
 
-    /// Whether it's from the program as it runs now.
+    /// Whether this comes from the run of the program that is going on now.
     pub fn counts(&self, said: &Said) -> bool {
         self.units.get(&said.unit).is_some_and(|u| u.run == said.run)
     }
 
-    /// Asks one pill, or all of them, whether they're there. Then [`Self::silent`] and [`Self::give_up`], each
-    /// a while after. (The simple form has no answer to give.)
+    /// Asks one pill or all of them whether they still answer. Returns the number of the ping, or None if
+    /// there was nobody to ask. Call [`Self::silent`] and then [`Self::give_up`] with that number, each after
+    /// a while.
+    ///
+    /// Pills of the simple form aren't asked, because they have no way to answer.
     pub fn ping(&mut self, only: Option<&str>) -> Option<u64> {
         self.pings += 1;
         let mut any = None;
@@ -338,7 +349,7 @@ impl Hub {
         was != State::Runs
     }
 
-    /// Those that haven't answered this ping yet: they're marked.
+    /// Marks the pills that haven't answered this ping yet as silent, and returns them.
     pub fn silent(&mut self, request: u64) -> Vec<String> {
         let silent =
             self.units.iter_mut().filter(|(_, u)| u.asked == Some(request) && u.state == State::Runs);
@@ -351,7 +362,7 @@ impl Hub {
             .collect()
     }
 
-    /// Those that still haven't are stopped, as if they'd crashed.
+    /// Kills the pills that still haven't answered this ping. This counts as a crash.
     pub fn give_up(&mut self, request: u64) {
         for unit in self.units.values_mut().filter(|u| u.asked == Some(request)) {
             if let Some(program) = &mut unit.program {
@@ -361,10 +372,10 @@ impl Hub {
         }
     }
 
-    /// A program ended.
+    /// Deals with the end of a program. Returns None if the program was meant to end.
     pub fn ended(&mut self, run: u64, status: ExitStatus) -> Option<Ended> {
         if let Some(program) = self.leaving.remove(&run) {
-            // (and what it started, if it left that)
+            // End what the program started too, in case it left something running.
             self.scopes.end(&program.scope);
             return None;
         }
@@ -382,7 +393,7 @@ impl Hub {
         let limit = unit.found.limits().memory;
         let why = match program.why {
             Some(why) => why.into(),
-            // (nobody else ends a pill that way)
+            // Nothing else ends a pill with this signal.
             None if status.signal() == Some(SIGKILL) => {
                 format!("killed, most likely for using more than its {limit} MB of memory")
             }
@@ -398,14 +409,15 @@ impl Hub {
         ended(again)
     }
 
-    /// The pause is over. (Meanwhile it may have been taken off the bar, or started otherwise.)
+    /// Starts a pill again after the pause. In the meantime it may have been taken off the bar or started in
+    /// another way, and then nothing happens.
     pub fn again(&mut self, name: &str) {
         if self.units.get(name).is_some_and(|u| u.state == State::Waits && u.program.is_none()) {
             self.start(name);
         }
     }
 
-    /// The user starts one that stopped.
+    /// Starts a stopped pill again because the user asks for it.
     pub fn restart(&mut self, name: &str) {
         let Some(unit) = self.units.get_mut(name) else { return };
         if unit.program.is_none() {
@@ -425,7 +437,7 @@ impl Hub {
                 unit.run = run;
                 if let Ok(pid) = i32::try_from(program.child.id()) {
                     glib::child_watch_add_local(glib::Pid(pid), move |_, status| {
-                        // (the bar's closing: nobody's there to hear it)
+                        // This fails if the bar is closing, but then nobody needs to know.
                         _ = ended.try_send((run, ExitStatus::from_raw(status)));
                     });
                 }
@@ -434,7 +446,7 @@ impl Hub {
                 unit.asked = None;
             }
             Err(e) => {
-                // (not a fault that passes by itself: it can't be run, or there are no more processes)
+                // Trying again wouldn't help: the program can't be run, or there can't be any more processes.
                 log::warn!("{name}: can't be started: {e}");
                 unit.state = State::Stopped;
             }
@@ -444,12 +456,13 @@ impl Hub {
     fn stop(&mut self, name: &str) {
         let Some(program) = self.units.remove(name).and_then(|u| u.program) else { return };
         log::info!("{name}: stopped");
-        // (one that isn't told, as it doesn't read, is ended in a moment)
+        // A pill that doesn't read its messages may not get this one. It is killed in a moment, see
+        // [`Self::leave`].
         _ = program.to.try_send(ToPill::Bye);
         self.leaving.insert(program.run, program);
     }
 
-    /// Those that were told to end and haven't, a while ago ([`FAREWELL`]).
+    /// Kills the programs that were told to end [`FAREWELL`] ago and are still running.
     pub fn leave(&mut self, runs: &[u64]) {
         for run in runs {
             if let Some(program) = self.leaving.get_mut(run) {
@@ -462,7 +475,8 @@ impl Hub {
         self.leaving.keys().copied().collect()
     }
 
-    /// The bar is closing: a moment for all of them at once, then no more.
+    /// Stops all pills because the bar is closing. Together they get [`FAREWELL`] to end by themselves, and
+    /// are then killed.
     pub fn stop_all(&mut self) {
         let mut programs: Vec<_> = self.units.drain().filter_map(|(_, u)| u.program).collect();
         for program in &programs {
@@ -471,7 +485,7 @@ impl Hub {
         programs.extend(self.leaving.drain().map(|(_, p)| p));
         let step = Duration::from_millis(10);
         for _ in 0..(FAREWELL.as_millis() / step.as_millis()) {
-            // (what can't be asked after has ended, and been collected)
+            // If this returns an error, the program has ended and its result was already collected.
             if programs.iter_mut().all(|p| !matches!(p.child.try_wait(), Ok(None))) {
                 break;
             }
@@ -497,14 +511,15 @@ impl Unit {
 }
 
 impl Program {
-    /// It and all it started. (Only one whose end hasn't been told yet: its number is still its own.)
+    /// Kills the program and everything it has started. This is only for a program whose end hasn't been
+    /// reported yet: until then, its process id can't belong to another program.
     fn kill(&mut self, scopes: &Scopes) {
         _ = self.child.kill();
         scopes.end(&self.scope);
     }
 }
 
-/// A program on its way.
+/// What is needed to start a program.
 struct Started<'a> {
     name: &'a str,
     run: u64,
@@ -516,7 +531,8 @@ impl Started<'_> {
     fn go(&self, unit: &Unit, say: &Sender<Said>) -> io::Result<Program> {
         let state = self.folders.pill_state(&unit.pill);
         std::fs::create_dir_all(&state)?;
-        // (a scope's name is one for ever: a bar started again gets other ones)
+        // The name of a scope must never be used twice. The bar's process id makes the names differ after a
+        // restart.
         let scope = format!("ostrobar-{}-{}-{}", std::process::id(), self.run, unit.pill);
         let form = unit.found.form();
         let mut command = unit.found.command(&self.folders.shipped, |program| {
@@ -573,7 +589,8 @@ impl Started<'_> {
 }
 
 fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
-    // (the simple form is told once that its card is open: it has only one, shown pinned too)
+    // A pill of the simple form is told only once that its card is open. It has a single card, which is shown
+    // both as a peek and pinned.
     let mut open = HashSet::new();
     for message in messages {
         let again = match &message {
@@ -593,7 +610,7 @@ fn write(mut to: ChildStdin, messages: &mpsc::Receiver<ToPill>, form: Form) {
     }
 }
 
-/// What it says on stderr, into the bar's log.
+/// Copies what a pill writes on stderr to the bar's log, and keeps the last lines.
 fn repeat(name: &str, from: impl Read, errors: &Errors) {
     let mut from = BufReader::new(from);
     let mut lines = Lines::new(name);
@@ -613,7 +630,7 @@ fn repeat(name: &str, from: impl Read, errors: &Errors) {
     }
 }
 
-/// What's logged of a pill: not more than anyone could read.
+/// Writes a pill's lines to the log, but no more than anyone could read.
 struct Lines {
     name: String,
     throttle: Throttle,
@@ -653,7 +670,7 @@ struct Listener {
     form: Form,
     run: u64,
     say: Sender<Said>,
-    /// What it shows now: what an update is put into.
+    /// What the pill shows now. Updates are applied to these views.
     views: HashMap<(Place, Part), View>,
     lines: Lines,
 }
@@ -692,7 +709,7 @@ impl Listener {
         }
     }
 
-    /// A line of the simple form is all it shows.
+    /// Reads a line from a pill of the simple form. The line holds everything that the pill shows.
     fn heard_simple(&mut self, text: &str) {
         let simple::Simple { tab, peek } = match simple::read(text, &self.pill) {
             Ok(said) => said,
@@ -788,7 +805,7 @@ impl Listener {
     }
 
     fn say(&self, what: What) {
-        // (closed when the bar is: then nobody's there to hear it)
+        // This fails if the bar has closed, but then nobody needs to know.
         _ = self.say.send_blocking(Said { unit: self.name.clone(), run: self.run, what });
     }
 

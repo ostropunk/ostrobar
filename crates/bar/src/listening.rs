@@ -1,4 +1,4 @@
-//! A button that takes the next key pressed, whatever that does otherwise.
+//! Lets a button take the next key that is pressed, whatever that key would do otherwise.
 
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
@@ -7,7 +7,7 @@ use std::cell::RefCell;
 
 struct Listening {
     button: glib::WeakRef<gtk::Button>,
-    /// What it shows otherwise.
+    /// What the button shows when it isn't listening.
     child: Option<gtk::Widget>,
     then: Box<dyn Fn(String)>,
 }
@@ -16,7 +16,7 @@ thread_local! {
     static NOW: RefCell<Option<Listening>> = const { RefCell::new(None) };
 }
 
-/// `says`: what it shows meanwhile.
+/// Starts to listen for a key. The button shows `says` until a key comes, and `then` gets the key.
 pub fn start(button: &gtk::Button, says: &gtk::Widget, then: impl Fn(String) + 'static) {
     end();
     button.grab_focus();
@@ -27,7 +27,7 @@ pub fn start(button: &gtk::Button, says: &gtk::Widget, then: impl Fn(String) + '
     NOW.replace(Some(new));
 }
 
-/// If it's this one.
+/// Stops listening, if this is the button that listens.
 pub fn stop(button: &gtk::Button) {
     if NOW.with_borrow(|now| now.as_ref().is_some_and(|now| now.button.upgrade().as_ref() == Some(button))) {
         end();
@@ -43,7 +43,8 @@ fn end() -> Option<Listening> {
     Some(was)
 }
 
-/// A key, before anything else gets it. True: it was for a button that listens.
+/// Takes a key before anything else gets it. Returns true if a button was listening, and the key was for
+/// that.
 pub fn heard(
     window: &impl IsA<gtk::Root>,
     key: gdk::Key,
@@ -59,7 +60,7 @@ pub fn heard(
         stop(&button);
         return false;
     }
-    // (the key it's held for is still to come)
+    // A modifier alone isn't enough: the key that goes with it is still to come.
     if is_modifier {
         return true;
     }

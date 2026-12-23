@@ -1,5 +1,5 @@
-//! What's kept in the keyring: where the bar is and where the user lives (read, told to the pills that need it, and changed),
-//! and the pills' own secret settings.
+//! What is kept in the keyring: where the bar is, where the user lives, and the pills' own secret settings.
+//! The bar's place is read, told to the pills that need it, and changed here.
 
 use super::{Answer, App, Given, edit};
 use gtk::{gio, glib};
@@ -17,13 +17,14 @@ use std::{rc::Rc, time::Duration};
 const LOCKED: &str = "the keyring wasn't unlocked: nothing's changed";
 const IN_KEYRING: &str = "kept in the keyring";
 const IN_CONFIG: &str = "kept in config.json as text: there's no keyring";
-/// How soon after the user did something in its card a pill may move the bar.
+/// How soon after the user did something in a pill's card that pill may move the bar.
 const JUST: Duration = Duration::from_secs(5);
-/// How long a keyring that says something has to finish, before it's looked at.
+/// How long to wait after a signal from the keyring before looking at it, so that it has finished what it is
+/// doing.
 const SETTLED: Duration = Duration::from_millis(300);
 const AWAY: &str = "the keyring your places are in isn't running: nothing's changed";
 
-/// What can be done with them.
+/// What can be done with the places and the secrets.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Task {
     Say(Which),
@@ -31,11 +32,11 @@ pub enum Task {
     ClearHome,
     /// Whether the bar's place is the user's home.
     AtHome(bool),
-    /// Those that are written in the config.
+    /// Moves the places that are written in the config into the keyring.
     IntoKeyring,
-    /// The places, and whatever else the bar and its pills keep about the user.
+    /// Forgets the places, and whatever else the bar and its pills keep about the user.
     Forget,
-    /// A pill's own setting, as a secret.
+    /// Saves one of a pill's own settings as a secret. An empty secret removes it.
     Keep {
         pill: String,
         instance: String,
@@ -49,7 +50,7 @@ pub enum Task {
 }
 
 impl Task {
-    /// `ostrobar location …`.
+    /// Reads the words after `ostrobar location`.
     pub fn of(words: &[&str]) -> Option<Self> {
         let place =
             |name: &str, lat: &str, lon: &str| location::place(name, lat.parse().ok()?, lon.parse().ok()?);
@@ -64,7 +65,8 @@ impl Task {
         }
     }
 
-    /// What a pill that manages the bar may do with them: nothing that says where they are.
+    /// Returns the task that a pill that manages the bar asks for. Such a pill can never ask for one that
+    /// says where the places are.
     pub fn managed(command: &str, data: &Json) -> Option<Self> {
         match command {
             "place" if data == "intoKeyring" => Some(Self::IntoKeyring),
@@ -84,15 +86,15 @@ impl App {
             self.told.borrow_mut().remove(pill);
             return;
         }
-        // (one that says hello again may be another run of it, that hasn't been told)
+        // A pill that says hello again may have restarted, so it hasn't been told yet.
         if self.told.borrow_mut().insert(pill.into(), None).is_none() {
             log::info!("{pill}: is told where the bar is");
         }
         self.locate();
     }
 
-    /// Tells those that need it where the bar is, once that's known and each time it's another. What's in the
-    /// keyring is read when the first of them comes, and once.
+    /// Tells the pills that need it where the bar is, as soon as that is known and each time it changes. What
+    /// is in the keyring is read only once, when the first such pill comes.
     pub(super) fn locate(self: &Rc<Self>) {
         let automated = self.automations_need_place();
         if self.told.borrow().is_empty() && !automated {
@@ -126,7 +128,8 @@ impl App {
         }
     }
 
-    /// What a pill gives another says no more of where home is than the bar does.
+    /// Hides the user's home in what one pill sends another, so that it says no more about it than the bar
+    /// itself does.
     pub(super) fn hide_home(&self, message: &mut ToPill) {
         let kept = self.kept.borrow();
         let find = |which| kept.get(&which).cloned().flatten().flatten();
@@ -134,10 +137,11 @@ impl App {
         Places::new(setup.config.data()).hide_in(&setup.language.t("home", &[]), message, find);
     }
 
-    /// The user may be asked to unlock the keyring, in a window of its own: a pinned card has the keyboard and the
-    /// pointer everywhere, and they couldn't answer.
+    /// Counts one more wait for the keyring, and makes room for its window. The user may be asked to unlock
+    /// the keyring there, but a pinned card has the keyboard and the pointer on every screen, so they
+    /// couldn't answer.
     async fn keyring_waits(&self) {
-        // (one that's open asks nothing, and the card keeps the keyboard)
+        // A keyring that is already unlocked asks nothing, so the card can keep the keyboard.
         let asks = gio::spawn_blocking(|| !keyring::is_open()).await.unwrap_or(true);
         self.waiting.set(self.waiting.get() + 1);
         if asks {
@@ -152,7 +156,8 @@ impl App {
         }
     }
 
-    /// One that starts after the bar (KeePassXC at login) is asked for what couldn't be read without it.
+    /// Reads the places again when a keyring starts after the bar, as KeePassXC does at login, or when one is
+    /// unlocked.
     pub(super) fn follow_the_keyring(self: &Rc<Self>) {
         let (came, went) = (Rc::downgrade(self), Rc::downgrade(self));
         let _ = gio::bus_watch_name(
@@ -174,7 +179,8 @@ impl App {
                 }
             },
         );
-        // (keyrings differ in which signal says that they're unlocked, so each is a reason to look)
+        // Keyrings differ in which signal they send when they are unlocked, so the bar looks after every
+        // signal.
         let (this, looks) = (Rc::downgrade(self), Rc::downgrade(self));
         glib::spawn_future_local(async move {
             let Ok(bus) = gio::bus_get_future(gio::BusType::Session).await else { return };
@@ -191,17 +197,20 @@ impl App {
                     }
                 },
             );
-            // (dropped, it would hear nothing more: for as long as the bar runs)
+            // If this were dropped, the signals would stop. They are needed for as long as the bar runs.
             std::mem::forget(heard);
-            // (what the bar before this one couldn't read)
+            // There may be places that the bar before this one couldn't read.
             if let Some(this) = looks.upgrade() {
                 this.keyring_changed();
             }
         });
     }
 
-    /// The user may have unlocked it after the bar gave up waiting: what couldn't be read is read now, and nobody's
-    /// asked anything. Once for each time it's unlocked: what isn't in it won't be there the next moment either.
+    /// Reads the places that couldn't be read earlier, because the user may have unlocked the keyring after
+    /// the bar stopped waiting. The user isn't asked anything.
+    ///
+    /// This happens once each time the keyring is unlocked: a place that isn't in it won't be there a moment
+    /// later either.
     fn keyring_changed(self: &Rc<Self>) {
         let missing = self.kept.borrow().values().any(|kept| *kept == Some(None));
         if !missing || self.looks_at_keyring.replace(true) {
@@ -209,7 +218,7 @@ impl App {
         }
         let this = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            // (it says several things at once, and may not be done with all of them)
+            // The keyring sends several signals at once, and may not be done with everything yet.
             glib::timeout_future(SETTLED).await;
             if let Some(this) = this.upgrade() {
                 this.looks_at_keyring.set(false);
@@ -222,20 +231,23 @@ impl App {
         });
     }
 
-    /// Something's being read from it, or changed in it.
+    /// Whether something is being read from the keyring or changed in it.
     pub(super) fn asks_the_keyring(&self) -> bool {
         !self.tasks.borrow().is_empty() || self.kept.borrow().values().any(Option::is_none)
     }
 
-    /// For the bar that takes this one's place, so that the user isn't asked to unlock the keyring again. One that
-    /// couldn't be read is said too: it's asked for when a card needs it ([`Self::look_again`]), not at the start.
+    /// Returns the known places as JSON for the bar that replaces this one, so that the user isn't asked to
+    /// unlock the keyring again.
+    ///
+    /// A place that couldn't be read is included as null. The new bar then asks for it when a card needs it,
+    /// see [`Self::look_again`], and not at the start.
     pub(super) fn known_places(&self) -> String {
         let kept = self.kept.borrow();
         let known = kept.iter().filter_map(|(which, kept)| Some((which.key().into(), json!(kept.as_ref()?))));
         Json::Object(known.collect()).to_string()
     }
 
-    /// Those that the last bar knew.
+    /// Takes over the places that the last bar knew.
     pub(super) fn take_over(&self, known: &str) {
         let Ok(known) = serde_json::from_str::<Object>(known) else { return };
         let known = Which::ALL.into_iter().filter_map(|which| {
@@ -253,14 +265,15 @@ impl App {
     fn read_kept(self: &Rc<Self>, which: Which) {
         let this = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            // (it may wait for the user to unlock the keyring)
+            // This may take a while, because the user may have to unlock the keyring.
             if let Some(this) = this.upgrade() {
                 this.keyring_waits().await;
             }
             let times = this.upgrade().map(|this| this.keyring.get().0);
             let kept = gio::spawn_blocking(move || which.kept()).await.unwrap_or(Ok(None));
             let Some(this) = this.upgrade() else { return };
-            // (one that's open and fails all the same isn't read over and over)
+            // If the keyring is unlocked and the place still can't be read, this keeps the bar from reading
+            // it over and over.
             this.was_open.set(this.was_open.get() || kept.is_ok());
             let locked = kept.is_err();
             let found = kept.ok().flatten();
@@ -268,10 +281,10 @@ impl App {
             if found.is_none() {
                 log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
             }
-            // (it started while it was being read)
+            // If a keyring started while the place was being read, it is worth another try.
             let again = found.is_none() && Some(this.keyring.get().0) != times;
             let mut kept = this.kept.borrow_mut();
-            // (unless it's been set meanwhile)
+            // Keep the place if it was set in the meantime.
             if kept.get(&which) == Some(&None) {
                 if again {
                     kept.remove(&which)
@@ -281,14 +294,15 @@ impl App {
             }
             drop(kept);
             this.locate();
-            // (it may have been unlocked just as the bar gave up)
+            // The keyring may have been unlocked just as the bar stopped waiting.
             if locked {
                 this.keyring_changed();
             }
         });
     }
 
-    /// A card that couldn't be told where the bar is was opened: the user may unlock the keyring now.
+    /// Tries the keyring again when the user opens the card of a pill that couldn't be told where the bar is.
+    /// The user may unlock it now.
     pub(super) fn look_again(self: &Rc<Self>, pill: &str) {
         if self.told.borrow().get(pill).is_some_and(|told| *told == Some(None)) {
             self.read_again();
@@ -297,8 +311,8 @@ impl App {
 
     // ── changing them ──
 
-    /// A pill in whose card the user chose another place. Each thing done there is good for one move: so one that's gone
-    /// wrong can't move the bar by itself, or again and again.
+    /// Moves the bar to a place that the user chose in a pill's card. Each thing the user does there allows a
+    /// single move, so a faulty pill can't move the bar by itself or again and again.
     pub(super) fn moves(self: &Rc<Self>, pill: &str, request: u64, to: &Location) {
         let just = self.pressed.borrow_mut().remove(pill).is_some_and(|at| at.elapsed() < JUST);
         let place = location::place(&to.name, to.lat, to.lon);
@@ -311,19 +325,20 @@ impl App {
         }
     }
 
-    /// Does it, and tells the pill the result.
+    /// Carries out a task for a pill, and tells it the result.
     pub(super) fn keep(self: &Rc<Self>, pill: &str, request: u64, task: Task) {
         let (this, whose) = (Rc::downgrade(self), pill.to_owned());
         let tell = move |given: Given| {
             let Some(this) = this.upgrade() else { return };
-            // (the new location first)
+            // The pill gets the new place before the result.
             this.locate();
             this.hub.borrow().tell(&whose, ToPill::Kept { request, outcome: outcome(&given) });
         };
         self.place(task, Box::new(tell));
     }
 
-    /// Secrets whose setting has been taken out of the config go from the keyring too.
+    /// Removes the pill's secrets from the keyring when their settings are taken out of the config. A secret
+    /// that another entry of the pill still uses stays.
     pub(super) fn drop_secrets(self: &Rc<Self>, its: &OnBar, change: &Object) {
         let secret = |own: &Object, key: &str| own.get(key).and_then(Json::as_str) == Some("keyring");
         for (key, _) in change.iter().filter(|(key, value)| value.is_null() && secret(&its.own, key)) {
@@ -336,7 +351,8 @@ impl App {
         }
     }
 
-    /// One after the other: two at once, and the one that ended last was kept, not the one asked for last.
+    /// Carries out the tasks one after the other. If two ran at the same time, the one that finished last
+    /// would win, not the one that was asked for last.
     pub(super) fn place(self: &Rc<Self>, task: Task, answer: Answer) {
         self.tasks.borrow_mut().push_back((task, answer));
         if self.tasks.borrow().len() > 1 {
@@ -349,11 +365,11 @@ impl App {
                 this.keyring_waits().await;
                 let given = this.carry_out(task).await;
                 this.keyring_is_done();
-                // (the next goes by what this one wrote, and so does whoever asked)
+                // The next task needs the config that this one wrote, and so does whoever asked.
                 while this.reading.get() {
                     glib::timeout_future(Duration::from_millis(5)).await;
                 }
-                // (it stays first until it's done: so the next waits)
+                // The task stays first in the queue until it is done, so that the next one waits.
                 let done = this.tasks.borrow_mut().pop_front();
                 if let Some((_, answer)) = done {
                     answer(given);
@@ -376,18 +392,18 @@ impl App {
                 if self.places(|places| places.find(Which::Home) == Says::Nothing) {
                     return Err("there's no home yet (ostrobar location setHome)".into());
                 }
-                // (one place kept, not two)
+                // The place is then kept only once, as the user's home.
                 self.take_out(Which::Bar).await?;
                 self.write(Which::Bar, Some(json!("home")))?;
                 Ok(String::new())
             }
-            // its own again: where it is now, to be moved later
+            // The bar gets a place of its own again. It starts as the home's place, and can be changed later.
             Task::AtHome(false) => match self.find(Which::Home).await? {
                 Some(home) => self.put(Which::Bar, home).await,
                 None => self.write(Which::Bar, None).map(|()| String::new()),
             },
             Task::ClearHome => {
-                // the bar stays where it was
+                // The bar stays where it was.
                 if at_home && let Some(home) = self.find(Which::Home).await? {
                     self.put(Which::Bar, home).await?;
                 }
@@ -398,7 +414,7 @@ impl App {
             Task::IntoKeyring => {
                 let mut said = String::new();
                 for which in Which::ALL {
-                    // (the user's own: not the one the bar comes with)
+                    // Only what the user wrote is moved, not the default config's place.
                     let written = Places::new(self.setup.borrow().config.own()).find(which);
                     if let Says::Place(place) = written {
                         said = self.put(which, place).await?;
@@ -409,7 +425,7 @@ impl App {
             Task::Forget => self.forget_all().await,
             Task::Keep { pill, instance, setting, value } => {
                 let Value::Secret { secret } = value else { return Err("it isn't a secret".into()) };
-                // (before anything's kept)
+                // Check this before anything is kept.
                 let known = self.on_bar().iter().any(|p| p.pill == pill && p.instance == instance);
                 if !known || !self.secrets(&pill).contains(&setting) {
                     return Err(format!("{pill} has no secret \"{setting}\""));
@@ -462,7 +478,7 @@ impl App {
         found.map(Some).ok_or_else(|| "it isn't in the keyring, or the keyring wasn't unlocked".into())
     }
 
-    /// Into the keyring, or the config when there's none.
+    /// Saves a place in the keyring, or in the config if there is no keyring.
     async fn put(self: &Rc<Self>, which: Which, place: Location) -> Given {
         let secret = place.clone();
         if self.store(move || which.keep(&secret)).await? {
@@ -479,8 +495,10 @@ impl App {
         self.remove(move || which.forget()).await
     }
 
-    /// False: there's no keyring. An error when the user keeps it locked: what was to be a secret isn't written out
-    /// instead.
+    /// Runs `how`, which saves something in the keyring. Returns false if there is no keyring.
+    ///
+    /// If the user keeps the keyring locked, it returns an error, because something that should be a secret
+    /// must not be written to the config instead.
     async fn store(&self, how: impl FnOnce() -> Result<(), Unkept> + Send + 'static) -> Result<bool, String> {
         match gio::spawn_blocking(how).await.unwrap_or(Err(Unkept::Closed)) {
             Ok(()) => Ok(true),
@@ -498,7 +516,8 @@ impl App {
         }
     }
 
-    /// The config says that something's in it, so there is one, running or not (KeePassXC that isn't started).
+    /// Whether the user has a keyring. If the config says that something is in one, there is one, even if it
+    /// isn't running now, for example because KeePassXC hasn't been started.
     fn has_keyring(&self) -> bool {
         let marked = |own: &Object| own.values().any(|value| value == "keyring");
         Which::ALL.into_iter().any(|which| self.is_in_keyring(which))
@@ -509,15 +528,15 @@ impl App {
         self.places(|places| places.find(which) == Says::InKeyring)
     }
 
-    /// What the config says of one.
+    /// Writes in the config where a place is. None removes the setting.
     fn write(self: &Rc<Self>, which: Which, value: Option<Json>) -> Result<(), String> {
         self.change_config(|text| edit::value(text, which.key(), value.as_ref()))?;
-        // (the config may say the same as it did, and the place be another)
+        // The place can change even when the config still says the same.
         self.once_read(|this| this.locate());
         Ok(())
     }
 
-    /// Once what's been written is read.
+    /// Calls `then` after the changes that were just written have been read.
     fn once_read(self: &Rc<Self>, then: impl FnOnce(&Rc<Self>) + 'static) {
         let this = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
@@ -534,7 +553,7 @@ impl App {
                 Ok(()) => {
                     self.kept.borrow_mut().remove(&which);
                 }
-                // (the rest goes all the same)
+                // Go on with the rest even so.
                 Err(why) => given = Err(why),
             }
         }
@@ -555,7 +574,7 @@ impl App {
         }
         self.share.borrow_mut().last.clear();
         self.share_kept();
-        // (a pill that's told of another place first doesn't ask about the old one again)
+        // The pills learn first that the place has changed, so that they don't ask about the old one again.
         self.once_read(|this| {
             for pill in this.wanted.borrow().keys() {
                 this.hub.borrow().tell(pill, ToPill::Forget);
@@ -565,7 +584,8 @@ impl App {
     }
 }
 
-/// Where a pill's secrets are in the keyring: as the QML bar has them.
+/// Returns the name under which a pill's secrets are in the keyring. The name can't change: users have
+/// secrets saved under it.
 fn service(pill: &str) -> String {
     format!("ostrobar-{pill}")
 }

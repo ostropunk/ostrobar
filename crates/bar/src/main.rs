@@ -1,4 +1,4 @@
-//! The bar: a window per screen and edge, and a program per pill.
+//! The bar: one window for each screen and edge, and one program for each pill.
 
 mod app;
 mod apps;
@@ -63,7 +63,8 @@ fn main() -> glib::ExitCode {
             return glib::ExitCode::FAILURE;
         }
     };
-    // (one bar: started again, it only says it's there)
+    // There is only one bar. If the bar is started a second time, the first one only logs that it is already
+    // running.
     let app = gtk::Application::new(Some(ID), gio::ApplicationFlags::default());
     let running = std::cell::OnceCell::new();
     app.connect_activate(move |app| {
@@ -91,19 +92,20 @@ fn main() -> glib::ExitCode {
     done
 }
 
-/// A program of its own, that needs no desktop, in this one's place.
+/// Replaces this program with another of the bar's programs, which doesn't need a desktop.
 fn instead(name: &str, words: &[String]) -> glib::ExitCode {
     let program = std::env::current_exe().unwrap_or_default().with_file_name(name);
     become_it(Command::new(program).args(words))
 }
 
-/// Since the computer's start. `more`: what journalctl is to have too, "-f" to follow it.
+/// Shows the log since the computer started. `more` are extra arguments for journalctl, such as "-f" to
+/// follow it.
 fn its_log(more: &[String]) -> glib::ExitCode {
     become_it(Command::new("journalctl").args(["--user", "-b", "-t", log::NAME]).args(more))
 }
 
 fn become_it(program: &mut Command) -> glib::ExitCode {
-    // (only here if it couldn't be started)
+    // The code after `exec` runs only if the program couldn't be started.
     let why = program.exec();
     eprintln!("ostrobar: {} can't be started: {why}", program.get_program().display());
     glib::ExitCode::FAILURE

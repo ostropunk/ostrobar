@@ -1,4 +1,5 @@
-//! Puts it together: the user's setup, a window for each bar, and what the pills show in them.
+//! The heart of the bar: it reads the user's setup, opens a window for each bar, and fills the windows with
+//! what the pills show.
 
 use crate::{
     ask::{Asking, plain},
@@ -69,19 +70,23 @@ use automations::Automations;
 use places::Task;
 use theming::Theming;
 
-/// How often the pills are asked whether they're there. (One that's used is asked then.)
+/// How often, in seconds, every pill is asked whether it still answers. A pill is also asked each time it is
+/// used.
 const ASKED_EVERY: u32 = 60;
-/// How long one may take to answer before that's shown, and how much longer before it's started again.
+/// A pill that takes longer than `PATIENCE` to answer is shown as not answering. If it still hasn't answered
+/// after `MORE_PATIENCE` on top of that, it is stopped and started again.
 const PATIENCE: Duration = Duration::from_secs(5);
 const MORE_PATIENCE: Duration = Duration::from_secs(10);
-/// Between one drawing of what the pills say and the next: however much they say, no more often than a
-/// screen shows it.
+/// The pause between two redraws of what the pills show. However much the pills send, the bar draws no more
+/// often than a screen can show.
 const FRAME: Duration = Duration::from_millis(16);
-/// How long a pill has to answer a command.
+/// How long a pill has to answer a command. After that, the command fails.
 const ANSWERS: Duration = Duration::from_secs(10);
-/// How long a window that a mode's key started is waited for, to be gone to.
+/// How long the bar waits for the window of a program that a mode's key started. If the window comes in that
+/// time, it gets the focus.
 const STARTS: Duration = Duration::from_secs(30);
-/// The ⚠ box's pill, as the QML bar calls it.
+/// The name of the ⚠ box and its tab. It stays the same for compatibility: commands such as `ostrobar bar
+/// navTo configCheck` use it.
 const CHECK: &str = "configCheck";
 
 pub struct App {
@@ -90,99 +95,118 @@ pub struct App {
     css: gtk::CssProvider,
     setup: RefCell<Setup>,
     hub: RefCell<Hub>,
-    /// By screen and edge.
+    /// The bars' windows, by screen and edge.
     windows: RefCell<HashMap<(String, Edge), BarWindow>>,
+    /// The pills that should run, with the instances of each.
     wanted: RefCell<BTreeMap<String, Instances>>,
-    /// Those of them that aren't on a bar.
+    /// The pills in `wanted` that aren't on a bar, and run only for their services.
     services: RefCell<BTreeSet<String>>,
-    /// By the unit that shows them ([`Said::unit`]).
+    /// What each pill shows, by unit. See [`Said::unit`].
     tabs: RefCell<HashMap<String, Views>>,
     problems: RefCell<Vec<Problem>>,
-    /// What the pills say is wrong with their settings, by pill and instance.
+    /// What the pills report as wrong with their settings, by pill and instance.
     wrong: RefCell<BTreeMap<(String, String), Vec<String>>>,
+    /// Watches the files that the bar is made from.
     watch: RefCell<Watch>,
+    /// Watches the bar's own program, to notice an update.
     own_program: RefCell<Watch>,
     shared: Rc<Shared>,
     modes: RefCell<Modes>,
     shortcuts: keys::Shortcuts,
     automations: RefCell<Automations>,
-    /// The windows are followed, for the modes.
+    /// Whether the bar follows the compositor's windows, which some modes and automations need. Once on, it
+    /// stays on.
     follows: Cell<bool>,
     mode_changes: mode_commands::Changes,
     compositor: Option<Box<dyn Compositor>>,
     share: RefCell<Broker>,
-    /// Waits for the next pill that takes too long.
+    /// The timer for the next pill that takes too long to answer another pill.
     share_timer: RefCell<Option<glib::SourceId>>,
-    /// Its `last`, as it's in the file.
+    /// The broker's `last` as it is in the file, so the file is written only when that has changed. None
+    /// until it is first compared.
     share_written: RefCell<Option<BTreeMap<String, String>>>,
     asking: Asking,
-    /// What each pill can be told from outside, and what it's been told and hasn't answered.
+    /// The commands that each pill takes from outside, by unit.
     commands: RefCell<BTreeMap<String, Vec<String>>>,
+    /// The commands that wait for a pill's answer, by request number.
     calls: RefCell<HashMap<u64, (String, Answer)>>,
+    /// The request number of the last command that was passed on to a pill.
     called: Cell<u64>,
-    /// Those that have said they manage the bar.
+    /// The pills that have said that they manage the bar.
     managers: RefCell<BTreeSet<String>>,
-    /// Those that need to know where the bar is, and what they've been told.
+    /// The pills that need to know where the bar is, and what each was told last. The outer None means that
+    /// the pill hasn't been told yet, the inner None that it was told that the place isn't known.
     told: RefCell<BTreeMap<String, Option<Option<Location>>>>,
-    /// The places read from the keyring; none while one is being read.
+    /// The places from the keyring. The outer None means that the place is being read, the inner None that it
+    /// couldn't be read or isn't there.
     kept: RefCell<BTreeMap<Which, Option<Option<Location>>>>,
-    /// What's to be done with the places: one at a time, the first is being done.
+    /// The tasks for the user's places and the pills' secrets. They are done one at a time: the first in the
+    /// queue is the one being done.
     tasks: RefCell<VecDeque<(Task, Answer)>>,
-    /// How many are waiting for the keyring now.
+    /// How many reads and tasks are waiting for the keyring now.
     waiting: Cell<u32>,
-    /// How many times a keyring has started since the bar did, and whether there's one now.
+    /// How many times a keyring has started since the bar did, and whether one is running now.
     keyring: Cell<(u32, bool)>,
-    /// Whether it was unlocked when it was last looked at, and whether it's about to be looked at.
+    /// Whether the keyring was unlocked when the bar last looked.
     was_open: Cell<bool>,
+    /// Whether the bar is about to look at the keyring again.
     looks_at_keyring: Cell<bool>,
+    /// Whether the user's files are about to be read again.
     reading: Cell<bool>,
+    /// Whether the bars are about to be drawn again in other colours.
     looking: Cell<bool>,
-    /// When something was last used in a pill's card, by its unit: it may move the bar once for that.
+    /// When something was last used in a pill's card, by unit. Right after that, the pill may move the bar to
+    /// another place, once.
     pressed: RefCell<HashMap<String, Instant>>,
     idle: Option<Idle>,
     indicator: RefCell<Option<Indicator>>,
-    /// A pill's few large characters, and whose they are.
+    /// The few large characters that a pill shows on the screen, and the name of that pill.
     large: RefCell<Option<(String, Large)>>,
     captures: Captures,
     /// The pills' popups, by unit, instance and group.
     popups: RefCell<BTreeMap<(String, String, String), Held>>,
-    /// No input for a while: nobody sees the bar.
+    /// Whether the user is away, which means that there has been no input for a while. Then nobody sees the
+    /// bar.
     away: Cell<bool>,
-    /// A screen reader is found running.
+    /// Whether a screen reader is running.
     reader: Cell<bool>,
     theming: Theming,
 }
 
-/// `"awayAfter"`, in minutes; 0: never.
+/// Returns how long there must be no input before the user counts as away. The setting `"awayAfter"` is in
+/// minutes, and 0 means never.
 fn away_after(setup: &Setup) -> Option<Duration> {
     let minutes = setup.config.data().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
     (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(24.0 * 60.0) * 60.0))
 }
 
-/// A group of popups, as the pill says it, on the screen the user was on when the last one came.
+/// A group of popups as the pill sent it, and the state the bar keeps for it.
 struct Held {
     place: Place,
     spot: Option<Spot>,
     over: bool,
-    /// Whether captures show them, if the pill says.
+    /// Whether screenshots and recordings show the popups. With None, the user's setting decides.
     captured: Option<bool>,
     popups: Vec<Popup>,
     more: Option<Node>,
+    /// The screen that the user was on when the last new popup came.
     screen: String,
-    /// Those a screen reader has said, with what it said.
+    /// What a screen reader has already said: the id of each popup, and the text.
     told: Vec<(String, String)>,
-    /// None: they wait.
+    /// The window that shows the popups. It is None while they wait for an open card to close.
     window: Option<Popups>,
 }
 
 /// What a pill shows.
 #[derive(Default)]
 struct Views {
+    /// The run of the pill's program that this comes from. See [`Said::run`].
     run: u64,
     at: HashMap<(Place, Part), View>,
-    /// An entry's tabs, for one that has several: by instance and screen (none: every screen).
+    /// The ids of an entry's tabs, for an entry that has several. The key is the instance and the screen,
+    /// where None means every screen.
     tabs: HashMap<(String, Option<String>), Vec<String>>,
-    /// Why the last thing it said couldn't be shown.
+    /// Why the last thing the pill sent couldn't be shown.
     refused: Option<String>,
 }
 
@@ -241,7 +265,7 @@ impl App {
             reader: Cell::new(false),
             theming: Theming::default(),
         });
-        // (kept while no screen is on: the application ends with its last window otherwise)
+        // The application ends when its last window closes. This hold keeps it running while no screen is on.
         let hold = app.hold();
         app.connect_shutdown({
             let (this, hold) = (this.clone(), RefCell::new(Some(hold)));
@@ -271,13 +295,14 @@ impl App {
         Some(this)
     }
 
-    /// What the pills say.
+    /// Listens to what the pills send.
     fn hear_the_pills(self: &Rc<Self>, said: async_channel::Receiver<Said>) {
         glib::spawn_future_local({
             let this = self.clone();
             async move {
                 while let Ok(first) = said.recv().await {
-                    // all that's waiting at once: only the newest of each is drawn
+                    // Take everything that is waiting at once, so that only the newest version of each tab is
+                    // drawn.
                     let mut all = vec![first];
                     while let Ok(next) = said.try_recv() {
                         all.push(next);
@@ -289,7 +314,7 @@ impl App {
         });
     }
 
-    /// A pill's program has ended: it may be started again.
+    /// Listens for pills whose program has ended, and starts them again after a pause if they may be.
     fn hear_of_ends(self: &Rc<Self>, ends: async_channel::Receiver<(u64, ExitStatus)>) {
         glib::spawn_future_local({
             let this = self.clone();
@@ -311,7 +336,7 @@ impl App {
         });
     }
 
-    /// Whether the user is away, and whether a screen reader runs.
+    /// Follows whether the user is away, and whether a screen reader is running.
     fn follow_the_user(self: &Rc<Self>, left: async_channel::Receiver<bool>) {
         glib::spawn_future_local({
             let this = self.clone();
@@ -333,7 +358,8 @@ impl App {
         });
     }
 
-    /// What it's to know of the bar, and again when it has read its config anew.
+    /// Loads the compositor's plugin for captures. Gives the compositor the bar's keys, and what captures leave
+    /// out, again each time it has reloaded its config.
     fn follow_the_compositor(self: &Rc<Self>) {
         if !window::guest() {
             captures::ready(self.setup.borrow().folders.capture_plugin());
@@ -351,7 +377,7 @@ impl App {
         });
     }
 
-    /// One opens or closes: they may stand in each other's way.
+    /// Updates the popups each time a card opens or closes, because the two can be in each other's way.
     fn popups_follow_cards(self: &Rc<Self>) {
         self.shared.connect_open({
             let this = Rc::downgrade(self);
@@ -374,7 +400,7 @@ impl App {
         });
     }
 
-    /// One comes, goes, or has another name or size: the bars are made anew.
+    /// Builds the bars again when a screen is connected or removed, or when its name or size changes.
     fn follow_screens(self: &Rc<Self>) {
         let again: Rc<dyn Fn()> = Rc::new({
             let this = Rc::downgrade(self);
@@ -388,7 +414,7 @@ impl App {
             }
         });
         let monitors = self.display.monitors();
-        // (a new screen's name comes after it)
+        // A new screen gets its name only after it has appeared in the list, so its name is followed too.
         let follow = {
             let again = again.clone();
             move |monitors: &gio::ListModel, at: u32, count: u32| {
@@ -408,7 +434,7 @@ impl App {
         });
     }
 
-    /// What `ostrobar <command>` asks of the bar.
+    /// Takes the commands that the user gives with `ostrobar <command>`.
     fn serve_commands(self: &Rc<Self>) {
         if let Some(bus) = self.app.dbus_connection() {
             let this = Rc::downgrade(self);
@@ -422,7 +448,7 @@ impl App {
         }
     }
 
-    /// The files were read: everything that comes from them.
+    /// Updates everything that depends on the user's files. It is called each time they have been read.
     fn setup_read(self: &Rc<Self>) {
         {
             let setup = self.setup.borrow();
@@ -446,14 +472,14 @@ impl App {
         self.shortcuts_soon();
     }
 
-    /// What they know of the bar is another now.
+    /// Tells the pills that manage the bar that something they know about it has changed.
     fn tell_managers(&self) {
         for pill in self.managers.borrow().iter() {
             self.hub.borrow().tell(pill, ToPill::Changed);
         }
     }
 
-    /// Follows every file the bar is made from: the setup's and the pills'.
+    /// Watches every file that the bar is made from: those of the user's setup and those of the pills.
     fn follow(self: &Rc<Self>, setup: &Setup) {
         let changed: Rc<dyn Fn()> = Rc::new({
             let this = Rc::downgrade(self);
@@ -471,14 +497,15 @@ impl App {
 
     // ── modes ──
 
-    /// From the first mode that windows turn on, for as long as the bar runs.
+    /// Starts to follow the compositor's windows as soon as a mode or an automation needs them. It then goes
+    /// on for as long as the bar runs.
     fn follow_windows(self: &Rc<Self>) {
         let needed = self.modes.borrow().need_windows() || self.automations_need_windows();
         if self.follows.get() || !needed {
             return;
         }
         let (changed, changes) = async_channel::bounded(1);
-        // (full: it's about to look anyway)
+        // If the channel is full, a change is already waiting to be looked at, so this one can be dropped.
         let Some(watch) = compositor::Watch::start(move || _ = changed.try_send(())) else { return };
         self.follows.set(true);
         let this = Rc::downgrade(self);
@@ -497,7 +524,7 @@ impl App {
         });
     }
 
-    /// Does something with the modes: the bars are made anew when another is on.
+    /// Runs `then` on the modes. If that turns another mode on or off, the bars are built again.
     fn in_mode<T>(self: &Rc<Self>, then: impl FnOnce(&mut Modes) -> T) -> T {
         let name = || self.modes.borrow().name().map(str::to_owned);
         let before = name();
@@ -535,7 +562,7 @@ impl App {
         }
     }
 
-    /// A screen's bars, as the config or the mode has them.
+    /// Returns the bars of a screen, as the config or the current mode has them.
     fn bars(&self, setup: &Setup, screen: &str) -> Vec<Bar> {
         let modes = self.modes.borrow();
         setup.config.bars_over(screen, modes.now().and_then(|mode| mode.get("bar")))
@@ -608,7 +635,8 @@ impl App {
         answer(given);
     }
 
-    /// Changes something for now, keeps it, and says what it is then.
+    /// Changes something that holds until the config changes, such as the theme, and saves it for the next
+    /// start. Returns what `now` says after the change.
     fn change(
         self: &Rc<Self>,
         change: impl FnOnce(&mut Setup) -> Result<(), String>,
@@ -628,7 +656,7 @@ impl App {
         self.commands.borrow().get(pill).is_some_and(|all| all.iter().any(|c| c == command))
     }
 
-    /// A pill's own command: it has a while to answer.
+    /// Passes a command on to the pill that it is for. The pill has [`ANSWERS`] to answer it.
     fn call(self: &Rc<Self>, pill: &str, command: &str, args: &[&str], answer: Answer) {
         let request = self.called.get() + 1;
         self.called.set(request);
@@ -650,7 +678,8 @@ impl App {
         }
     }
 
-    /// What there is, a line each.
+    /// Lists the commands that can be given, one on each line. With `of`, only those of that pill or part of
+    /// the bar.
     fn all_commands(&self, of: Option<&str>) -> String {
         let own = OWN.iter().map(|(target, function, args)| (*target, format!("{target} {function} {args}")));
         let commands = self.commands.borrow();
@@ -660,7 +689,7 @@ impl App {
         all.map(|(_, line)| line.trim_end().to_owned()).collect::<Vec<_>>().join("\n")
     }
 
-    /// Every pill on every screen, as JSON.
+    /// Returns every tab on every screen as JSON.
     fn pills(&self) -> String {
         let mut all = Vec::new();
         for ((screen, edge), bar) in self.windows.borrow().iter() {
@@ -695,7 +724,9 @@ impl App {
                     log::info!("{pill}: manages the bar");
                     self.managers.borrow_mut().insert(pill.into());
                 }
-                // (it begins anew: what it said before may not hold; and ⚙ can be opened once it's there)
+                // The pill has just started, so the problems it reported before may no longer be there. The
+                // list is also made again because the button that opens a pill's settings is there only while
+                // a pill manages the bar.
                 self.wrong.borrow_mut().retain(|(whose, _), _| whose != pill);
                 if self.find_problems(&self.setup.borrow()) {
                     self.rows_again();
@@ -708,7 +739,7 @@ impl App {
                 self.commands.borrow_mut().insert(pill.into(), commands.into_iter().filter(own).collect());
             }
             FromPill::Reply { request, ok, text } => {
-                // (only to what it was asked itself)
+                // Only the pill that was asked may answer.
                 if self.calls.borrow().get(&request).is_some_and(|(whose, _)| whose == pill) {
                     self.called_back(request, if ok { Ok(text) } else { Err(text) });
                 }
@@ -778,7 +809,7 @@ impl App {
         }
     }
 
-    /// Which tabs an entry has now: what was shown in the others goes.
+    /// Takes the list of tabs that an entry has now, and forgets what was shown in the tabs that are gone.
     fn tabs_said(self: &Rc<Self>, pill: &str, place: Place, tabs: Vec<String>) {
         let changed = {
             let mut all = self.tabs.borrow_mut();
@@ -803,7 +834,7 @@ impl App {
         };
         let manages = self.managers.borrow().contains(pill);
         match Task::managed(command, data) {
-            // (it may wait for the user)
+            // The task may have to wait until the user has unlocked the keyring, so its answer comes later.
             Some(task) if manages => {
                 self.place(task, Box::new(move |given| answer(given.map(Json::String))));
             }
@@ -813,7 +844,7 @@ impl App {
         }
     }
 
-    /// What one asks for, or changes.
+    /// Does what a pill that manages the bar asks for: returns something, or changes something.
     fn managed(self: &Rc<Self>, pill: &str, command: &str, data: &Json) -> Result<Json, String> {
         if !self.managers.borrow().contains(pill) {
             return Err("it hasn't said that it manages the bar (hello's \"manages\")".into());
@@ -850,7 +881,8 @@ impl App {
                 if key == "keyboardVim" {
                     self.set_vim(value == Some(Json::Bool(true)))?;
                 }
-                // (one chosen for now by a command gives way to what's chosen here)
+                // A theme or a language that was chosen with a command gives way to the one that is chosen
+                // here.
                 self.setup.borrow_mut().no_longer(&key);
                 self.keep_now();
                 self.read_soon();
@@ -892,8 +924,10 @@ impl App {
         }
     }
 
-    /// One of a pill's entries to another row, or out of the config; or a new one. The settings said to be its `own` must
-    /// still hold: the entries' names go by their order, which may have changed meanwhile.
+    /// Moves a pill's entry to another row, removes it from the config, or adds a new one.
+    ///
+    /// The settings that the pill sends as the entry's `own` must still match the config. An instance's name
+    /// depends on the order of the entries, which may have changed since the pill read them.
     fn place_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
         let said = |key: &str| data.get(key).and_then(Json::as_str);
         let pill = said("pill").ok_or("which pill?")?;
@@ -925,7 +959,7 @@ impl App {
         })
     }
 
-    /// The pills on the bars, each entry once, and those kept for their services.
+    /// Returns the pills on the bars, with each entry once, and the pills that run only for their services.
     fn on_bar(&self) -> Vec<OnBar> {
         let (wanted, tabs, hub) = (self.wanted.borrow(), self.tabs.borrow(), self.hub.borrow());
         let (windows, told, services) = (self.windows.borrow(), self.told.borrow(), self.services.borrow());
@@ -951,7 +985,8 @@ impl App {
 
     // ── the user's config ──
 
-    /// A pill's own setting, in the entry it's for. Null puts it back to the pill's default.
+    /// Changes one of a pill's own settings, in the entry that the instance stands for. Null puts the setting
+    /// back to the pill's default.
     fn keep_setting(
         self: &Rc<Self>,
         pill: &str,
@@ -969,27 +1004,29 @@ impl App {
         Ok(())
     }
 
-    /// Changes the settings of a pill's entry: the one that has just `own` now.
+    /// Changes the settings of a pill's entry. The right entry is the one whose settings are exactly `own`.
     fn change_entry(self: &Rc<Self>, pill: &str, own: &Object, change: &Object) -> Result<(), String> {
         let defaults = folders::read(&self.setup.borrow().folders.default_config());
         let defaults = defaults.ok().flatten().unwrap_or_default();
         self.change_config(|text| edit::pill(text, &defaults, pill, Some(own), change))
     }
 
-    /// Changes the user's config: the file as it is at this moment, so nothing written meanwhile is lost.
+    /// Changes the user's config. The file is read again first, so nothing that was written in the meantime
+    /// is lost.
     fn change_config(self: &Rc<Self>, change: impl FnOnce(&str) -> Option<String>) -> Result<(), String> {
         let path = self.setup.borrow().config.path().to_path_buf();
         self.change_file(&path, edit::NEW, change)
     }
 
-    /// The same for one of the user's files. `new`: what it starts as.
+    /// Changes one of the user's files in the same way. `new` is the text to start from if the file is
+    /// missing or empty.
     fn change_file(
         self: &Rc<Self>,
         path: &Path,
         new: &str,
         change: impl FnOnce(&str) -> Option<String>,
     ) -> Result<(), String> {
-        // (through a link, as a dotfiles folder has them: the link stays)
+        // In a dotfiles folder, the file is often a link. Writing to the file it leads to keeps the link.
         let path = path.canonicalize().unwrap_or_else(|_| path.into());
         let text = folders::read(&path).map_err(|e| format!("{}: {e}", path.display()))?.unwrap_or_default();
         let text = if text.trim().is_empty() { new.to_owned() } else { text };
@@ -1003,7 +1040,7 @@ impl App {
         Ok(())
     }
 
-    /// Reads the files again, once for all that's changed now.
+    /// Reads the files again. Several calls in a row lead to a single read.
     fn read_soon(self: &Rc<Self>) {
         if self.reading.replace(true) {
             return;
@@ -1023,7 +1060,8 @@ impl App {
         self.drop_old_choices();
     }
 
-    /// What was chosen for now and doesn't hold any more isn't kept: it would come back with the config's old value.
+    /// Saves the choices made with a command again if some of them no longer hold. Otherwise an old choice
+    /// would come back as soon as the config got its old value back.
     fn drop_old_choices(&self) {
         let path = self.setup.borrow().folders.now();
         let kept = folders::read(&path).ok().flatten();
@@ -1040,7 +1078,7 @@ impl App {
         }
     }
 
-    /// Passes on what the broker has for the pills.
+    /// Sends the pills what the broker has for them, and sets the timer for the next answer that is late.
     fn pass(self: &Rc<Self>, out: Out) {
         for (pill, mut message) in out {
             if pill == automations::WHO {
@@ -1066,7 +1104,7 @@ impl App {
         }
     }
 
-    /// Where each pill sent each type last: only which receiver, nothing of what was sent.
+    /// Saves which receiver each pill last sent each type of thing to. What was sent isn't saved.
     fn share_kept(&self) {
         let path = self.setup.borrow().folders.share_last();
         let last = self.share.borrow().last.clone();
@@ -1080,7 +1118,8 @@ impl App {
         }
     }
 
-    /// A pill ended, or is started anew: nobody waits for what it was to answer.
+    /// Forgets what a pill has said, when it has ended or was started again. Whatever still waits for an
+    /// answer from it gets an error.
     fn forget(self: &Rc<Self>, pill: &str) {
         self.commands.borrow_mut().remove(pill);
         if self.managers.borrow_mut().remove(pill) {
@@ -1096,7 +1135,8 @@ impl App {
         self.pass(out);
     }
 
-    /// Something from a script or another app. It goes to what only shows it, or the user is asked.
+    /// Takes something that a script or another app sends. If exactly one receiver only shows such things, it
+    /// goes there. Otherwise the user is asked where it should go.
     fn outside(self: &Rc<Self>, parcel: Parcel) -> Given {
         let outcome = self.share.borrow_mut().outside(&parcel, Instant::now());
         let setup = self.setup.borrow();
@@ -1121,7 +1161,7 @@ impl App {
         }
     }
 
-    /// What's on the bar for who makes a pill: each receiver, what it takes and answers, and if it's on.
+    /// Lists all receivers for people who write pills: what each one takes and answers, and whether it is on.
     fn catalog(&self) -> String {
         let share = self.share.borrow();
         let one = |(r, on): (&Receiver, bool)| {
@@ -1133,7 +1173,8 @@ impl App {
         serde_json::to_string_pretty(&all).unwrap_or_default()
     }
 
-    /// On the screen the user is on, if the bar can't be seen there: a fullscreen window covers it, or there's none.
+    /// Shows a level, such as the volume, on the user's screen when no bar can be seen there. That is so when
+    /// a fullscreen window covers the bar, or when the screen has none.
     fn indicate(self: &Rc<Self>, node: &Node) {
         let Some(state) = self.compositor.as_ref().and_then(|c| c.state().ok()) else { return };
         let Some(screen) = state.screens.iter().find(|screen| screen.focused) else { return };
@@ -1163,7 +1204,7 @@ impl App {
         let this = Rc::downgrade(self);
         let goes = glib::timeout_add_local_once(stays, move || {
             if let Some(mut gone) = this.upgrade().and_then(|this| this.indicator.take()) {
-                // (it has run)
+                // The timer has run, so it must not be removed again.
                 gone.goes = None;
             }
         });
@@ -1172,7 +1213,8 @@ impl App {
         }
     }
 
-    /// What captures leave out. `anew`: the compositor has forgotten it.
+    /// Tells the compositor what screenshots and recordings leave out. `anew` means that the compositor has
+    /// forgotten what it was told.
     fn set_captures(&self, anew: bool) {
         let Some(compositor) = &self.compositor else { return };
         let popups = self.popups.borrow();
@@ -1180,7 +1222,8 @@ impl App {
         self.captures.set(compositor.as_ref(), &self.setup.borrow(), own, anew);
     }
 
-    /// On the screen the user was on when the first of them came.
+    /// Shows a pill's large characters, on the screen that the user was on when the first of them came. An
+    /// empty text removes them.
     fn show_large(&self, pill: &str, text: &str, spoken: &str) {
         let mut large = self.large.borrow_mut();
         if text.is_empty() {
@@ -1197,7 +1240,8 @@ impl App {
                 *large = Some((pill.into(), Large::new(&self.app, monitor, theme, text)));
             }
         }
-        // (by a bar: it's there all the time, and nothing else of the large one is for a screen reader)
+        // A bar makes the announcement, because its window is always there. The window with the large
+        // characters has nothing for a screen reader.
         if !spoken.is_empty()
             && let Some(bar) = self.windows.borrow().values().next()
         {
@@ -1205,7 +1249,8 @@ impl App {
         }
     }
 
-    /// Each group where it belongs now, or waiting.
+    /// Shows each group of popups in its place. The groups that belong at a tab wait while a card is open on
+    /// that screen.
     fn show_popups(self: &Rc<Self>) {
         let setup = self.setup.borrow();
         for ((unit, _, group), held) in self.popups.borrow_mut().iter_mut() {
@@ -1254,7 +1299,7 @@ impl App {
         (0..all.n_items()).filter_map(|i| all.item(i).and_downcast()).collect()
     }
 
-    /// All of them: the one with the keyboard first, then those of the screen the user is on.
+    /// Returns all the bars. A bar that has the keyboard comes first, then the bars on the user's screen.
     fn rails(&self) -> Vec<Rail> {
         let here = self.compositor.as_ref().and_then(|c| c.focused_screen());
         let windows = self.windows.borrow();
@@ -1267,7 +1312,8 @@ impl App {
         all.into_iter().map(|(_, _, rail)| rail.clone()).collect()
     }
 
-    /// Those of a screen; with none said, the one the user is on.
+    /// Returns the bars of a screen. If no screen is given, it returns all bars, with those on the user's
+    /// screen first.
     fn rails_of(&self, screen: Option<&str>) -> Vec<Rail> {
         let Some(screen) = screen else { return self.rails() };
         self.windows
@@ -1278,14 +1324,14 @@ impl App {
             .collect()
     }
 
-    /// The keyboard to the bar of the screen the user is on (its first, when there are more), or back.
+    /// Gives the keyboard to the first bar on the user's screen, or gives it back if that bar has it already.
     fn nav(&self) {
         if let Some(rail) = self.rails().first() {
             rail.toggle_nav();
         }
     }
 
-    /// Asks a pill, or all, whether they're there, and sees to those that don't answer.
+    /// Asks one pill or all of them whether they still answer, and deals with those that don't.
     fn ask(self: &Rc<Self>, only: Option<&str>) {
         let Some(request) = self.hub.borrow_mut().ping(only) else { return };
         let this = self.clone();
@@ -1299,10 +1345,12 @@ impl App {
         });
     }
 
-    /// What's wrong, for the ⚠ box: in the user's files, and the pills that aren't there. The log has each when it comes.
-    /// True: they're others than before.
+    /// Collects what is wrong for the ⚠ box: mistakes in the user's files, pills that can't be run, and what
+    /// the pills report themselves. Problems that are new are also written to the log.
+    ///
+    /// Returns whether the list has changed.
     fn find_problems(&self, setup: &Setup) -> bool {
-        // (what a pill said of an entry that's gone)
+        // A pill may have reported a problem with an entry that is gone by now.
         let is_there = |(pill, instance): &(String, String)| {
             self.wanted.borrow().get(pill).is_some_and(|its| its.contains_key(instance))
         };
@@ -1336,7 +1384,8 @@ impl App {
         *now != before
     }
 
-    /// Something was done with a pill. One that stopped has only the bar's own card.
+    /// Deals with a click, a key or another use of a tab or its card. For a pill that has stopped, the only
+    /// thing to use is the button on the bar's own card, which starts the pill again.
     fn used(self: &Rc<Self>, pill: &str, place: &Place, what: Use) {
         let unit =
             self.hub.borrow().unit(pill, &place.instance).map(|(unit, state)| (unit.to_owned(), state));
@@ -1391,14 +1440,14 @@ impl App {
         Surroundings { mode, screen_reader, ..surroundings(setup) }
     }
 
-    /// Nothing but these has changed: the bars stay as they are.
+    /// Tells the pills about their surroundings when nothing else has changed, so the bars stay as they are.
     fn tell_surroundings(&self) {
         let setup = self.setup.borrow();
         let (wanted, services) = (self.wanted.borrow(), self.services.borrow());
         self.hub.borrow_mut().set(&wanted, &services, &self.surroundings(&setup), &setup.keys);
     }
 
-    /// Every screen's bars as the config has them now.
+    /// Builds the bars of every screen again from the current config.
     fn rebuild(self: &Rc<Self>) {
         let setup = self.setup.borrow();
         let screens: Vec<_> = self
@@ -1426,7 +1475,7 @@ impl App {
             glib::timeout_add_local_once(LEAVES, move || this.hub.borrow_mut().leave(&leaving));
         }
         self.tabs.borrow_mut().retain(|unit, views| {
-            // (by instance: a unit is a pill, or one instance of it)
+            // The check goes by instance, because a unit is either a whole pill or one instance of it.
             let there = |instance: &str| wanted.values().any(|i| i.contains_key(instance));
             views.at.retain(|(place, _), _| there(&place.instance));
             there(unit)
@@ -1434,7 +1483,7 @@ impl App {
         self.wanted.replace(wanted);
         self.services.replace(services);
         self.share.borrow_mut().set_on(setup.config.data().get("extras"));
-        // (those taken off the bar)
+        // Forget the pills that were taken off the bar.
         let known: Vec<_> = self.commands.borrow().keys().cloned().collect();
         known.iter().filter(|pill| !self.hub.borrow().is_there(pill)).for_each(|pill| self.forget(pill));
         self.find_problems(&setup);
@@ -1443,7 +1492,7 @@ impl App {
         let theme = Rc::new(setup.theme.clone());
         let keys = Rc::new(setup.keys.clone());
         let modes = self.modes.borrow();
-        // (a mode with a bar of its own has its own steps too)
+        // A mode that has a bar of its own also has its own `"giveWay"`.
         let steps = modes.now().filter(|mode| mode.contains_key("bar")).unwrap_or(setup.config.data());
         let give: Vec<String> = steps
             .get("giveWay")
@@ -1497,7 +1546,7 @@ impl App {
             }
         }
         self.tell_who_is_seen();
-        // (in the look there is now)
+        // The popups' windows are made again, because the theme may have changed.
         self.popups.borrow_mut().retain(|(unit, instance, _), _| self.hub.borrow().has(unit, instance));
         self.popups.borrow_mut().values_mut().for_each(|held| held.window = None);
         let this = Rc::downgrade(self);
@@ -1508,7 +1557,7 @@ impl App {
         });
     }
 
-    /// A pill that nobody sees needn't fetch anything.
+    /// Tells each pill whether it can be seen. A pill that nobody sees doesn't have to fetch anything.
     fn tell_who_is_seen(&self) {
         let (windows, here) = (self.windows.borrow(), !self.away.get());
         let shows = |pill: &str, instance: &str| windows.values().any(|bar| bar.rail.shows(pill, instance));
@@ -1523,7 +1572,7 @@ impl App {
                 let look = look(bar, theme, hub.side_text(&pill.name, &pill.settings));
                 let instance = wanted.get(&pill.name).and_then(|i| pills::instance(i, &pill.settings));
                 let instance = instance.unwrap_or(&pill.name).to_owned();
-                // (an entry with several tabs: one for each, in its order)
+                // An entry can have several tabs. Then each gets a tab on the bar, in the pill's order.
                 let several = hub.unit(&pill.name, &instance).and_then(|(unit, _)| {
                     let listed = &views.get(unit)?.tabs;
                     let at = |screen: Option<&str>| listed.get(&(instance.clone(), screen.map(Into::into)));
@@ -1569,7 +1618,8 @@ impl App {
         rows
     }
 
-    /// A bar's rows: the pills' boxes, ⚠ when something's wrong (on a screen's first bar), and ⋯.
+    /// Returns the rows of a bar: the pills' boxes, the ⋯ tabs, and the ⚠ box if something is wrong. Only the
+    /// first bar of each screen has the ⚠ box.
     fn all_rows(
         self: &Rc<Self>,
         screen: &str,
@@ -1578,18 +1628,19 @@ impl App {
         theme: &Rc<Theme>,
     ) -> [Vec<TabBox>; 3] {
         let mut rows = self.rows(screen, bar, theme);
-        // what's wrong is on every screen, at the start of its first bar's end
+        // The ⚠ box is on every screen, first in the end row of its first bar.
         if first && !self.problems.borrow().is_empty() {
             rows[2].insert(0, self.check(bar, theme, &self.setup.borrow()));
         }
-        // ⋯, at the outer rows' inner ends
+        // The start row and the end row each get a ⋯ tab, at the end nearest to the centre.
         let setup = self.setup.borrow();
         rows[0].push(more(bar, theme, &setup));
         rows[2].insert(0, more(bar, theme, &setup));
         rows
     }
 
-    /// The bars again with the rows as they are now: an entry's tabs changed.
+    /// Fills the bars again with the current rows, for example because an entry's tabs or the problems have
+    /// changed.
     fn rows_again(self: &Rc<Self>) {
         let windows: Vec<_> =
             self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.rail.clone())).collect();
@@ -1603,7 +1654,7 @@ impl App {
         self.tell_who_is_seen();
     }
 
-    /// A button in the ⚠ box.
+    /// Does what a button in the ⚠ box offers.
     fn put_right(self: &Rc<Self>, fix: &Fix) {
         if let Fix::Settings { pill, instance } = fix {
             let show = ToPill::ShowSettings { pill: pill.clone(), instance: instance.clone() };
@@ -1620,7 +1671,7 @@ impl App {
         }
     }
 
-    /// The ⚠ box.
+    /// Makes the ⚠ box, with a card that lists the problems.
     fn check(self: &Rc<Self>, bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
         let problems = self.problems.borrow();
         let file = setup.config.path().to_path_buf();
@@ -1641,11 +1692,12 @@ impl App {
         TabBox { name: CHECK.into(), stays: true, anchor: false, grow: None, tabs: vec![tab] }
     }
 
-    /// A tab as its pill has it: this screen's own, else the one for every screen.
+    /// Updates a tab and its cards with what its pill shows. What the pill shows on this screen goes before
+    /// what it shows on every screen.
     fn draw(&self, tab: &Tab, screen: &str) {
         let hub = self.hub.borrow();
         let Some((unit, state)) = hub.unit(&tab.pill, &tab.instance) else {
-            // (left out: the ⚠ box says why)
+            // The pill can't be run. The ⚠ box says why.
             return tab.show(None, None);
         };
         let (tabs, setup) = (self.tabs.borrow(), self.setup.borrow());
@@ -1696,7 +1748,7 @@ impl App {
         tab.cards.replace(cards);
     }
 
-    /// A pill's tabs, on every bar.
+    /// Updates a pill's tabs on every bar.
     fn redraw(&self, unit: &str) {
         for ((screen, _), bar) in self.windows.borrow().iter() {
             bar.rail.for_tabs(|tab| {
@@ -1721,7 +1773,7 @@ impl App {
                 }
                 continue;
             }
-            // (an entry it doesn't have, or has no more)
+            // The pill has never had this entry, or it was removed in the meantime.
             if let What::Shows(place, ..) | What::Hides(place) = &said.what
                 && !self.hub.borrow().has(&said.unit, &place.instance)
             {
@@ -1730,13 +1782,14 @@ impl App {
             }
             let anew = self.tabs.borrow().get(&said.unit).is_none_or(|views| views.run != said.run);
             if anew {
-                // (started again: what it showed before has been there until now)
+                // The pill was started again. What it showed before has stayed on the bar until now.
                 self.forget(&said.unit);
                 let views = Views { run: said.run, ..Views::default() };
                 self.tabs.borrow_mut().insert(said.unit.clone(), views);
             }
             if let What::Says(message) = said.what {
-                // (a card opens as it was last shown, not as it was before that)
+                // Draw what the pill sent before this message, so that the card opens with the newest
+                // content.
                 if let FromPill::Open { .. } = *message
                     && let Some(at) = changed.iter().position(|unit| *unit == said.unit)
                 {
@@ -1775,7 +1828,7 @@ fn more(bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
     TabBox { name: MORE.into(), stays: true, anchor: false, grow: None, tabs: vec![tab] }
 }
 
-/// One of `"cardTimes"`.
+/// Returns one of the `"cardTimes"` in the config, which are in milliseconds.
 fn card_time(setup: &Setup, key: &str) -> Duration {
     let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
     Duration::from_millis(ms.clamp(0.0, 10_000.0) as u64)
@@ -1786,12 +1839,13 @@ fn look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> Look {
     Look { theme: theme.clone(), side, folded: false, ink: None }
 }
 
-/// A shell's command line, on its own: it goes on when the bar stops.
+/// Runs a command line in a shell. It gets a scope of its own in systemd, so it goes on when the bar stops.
 fn start(line: &str) {
     run(&shell(line));
 }
 
-/// (systemd would put in its own for a `${…}` or `$$` that's the shell's)
+/// Returns the command that runs a line in a shell. By default, systemd would replace a `${…}` or `$$` in the
+/// line, but those are for the shell.
 fn shell(line: &str) -> [&str; 10] {
     let [scope, plain] = ["--scope", "--expand-environment=no"];
     ["systemd-run", "--user", scope, plain, "--quiet", "--collect", "--", "sh", "-c", line]
@@ -1804,7 +1858,7 @@ fn run(command: &[&str]) {
     }
 }
 
-/// In the user's own editor.
+/// Opens a file in the program that the user has chosen for it.
 fn open_file(file: &Path) {
     let uri = gio::File::for_path(file).uri();
     if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
@@ -1812,20 +1866,21 @@ fn open_file(file: &Path) {
     }
 }
 
-/// How its cards say things. `own`: the pill's `"dateTime"`.
+/// Returns how a pill's cards write times and percentages. `own` is the pill's `"dateTime"` setting.
 fn says(setup: &Setup, own: Option<&Json>) -> Says {
     let percent = setup.language.t("percent", &[("n", "{n}".into())]);
     Says { twelve: twelve(setup, own), percent: percent.into() }
 }
 
-/// Whether a pill's clock has 12 hours: its own `"dateTime"`, else the config's, else the language's.
+/// Whether a pill shows times with a 12-hour clock. The pill's own `"dateTime"` goes first, then the one in
+/// the config, then what is usual in the language.
 fn twelve(setup: &Setup, own: Option<&Json>) -> bool {
     let all = [own, setup.config.data().get("dateTime")];
     let all: Vec<_> = all.into_iter().flatten().filter_map(Json::as_object).collect();
     clock::is_twelve(&all, &setup.language.locale)
 }
 
-/// What every pill is told of the setup.
+/// Returns what every pill is told about the setup.
 fn surroundings(setup: &Setup) -> Surroundings {
     let of = |key: &str| -> Vec<_> {
         setup.config.data().get(key).and_then(Json::as_object).into_iter().collect()
@@ -1839,7 +1894,7 @@ fn surroundings(setup: &Setup) -> Surroundings {
         light: setup.theme.light,
         reduce_motion: setup.theme.reduce_motion,
         colors: setup.theme.hexes(),
-        // (each pill is told its own)
+        // Each pill gets its own keys later.
         keys: BTreeMap::new(),
         service: false,
         screen_reader: false,
@@ -1847,27 +1902,28 @@ fn surroundings(setup: &Setup) -> Surroundings {
     }
 }
 
-/// The user's config as it works now, for a start with a broken one.
+/// Saves a copy of the user's config if it works, for a start when the config is broken.
 fn keep(setup: &Setup) -> io::Result<()> {
     let Some(text) = setup.to_keep() else { return Ok(()) };
     write_whole(&setup.folders.last_good_config(), text)
 }
 
-/// Whole or not at all.
+/// Writes a file so that it is never left half written: the text goes to a new file, which then replaces the
+/// old one.
 fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
     let new = path.with_extension("ostrobar-new");
     std::fs::write(&new, text)?;
-    // (who may read it stays as it was)
+    // The new file gets the permissions of the old one.
     if let Ok(old) = std::fs::metadata(path) {
         std::fs::set_permissions(&new, old.permissions())?;
     }
     std::fs::rename(new, path)
 }
 
-/// One of the bar's own files, if it's there and right.
+/// Reads one of the bar's own files. Returns None if it is missing or can't be read as JSON.
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }

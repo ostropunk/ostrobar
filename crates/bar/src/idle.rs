@@ -1,4 +1,5 @@
-//! Whether the user is away: no input for a while. The compositor tells (ext-idle-notify); a film playing isn't away.
+//! Follows whether the user is away, which means no input for a while. The compositor tells the bar through
+//! the protocol ext-idle-notify. A user who is watching a film doesn't count as away.
 
 use std::{cell::RefCell, thread, time::Duration};
 use wayland_client::{
@@ -20,11 +21,11 @@ pub struct Idle {
     away: async_channel::Sender<bool>,
 }
 
-/// Who's told when the user leaves and comes back.
+/// Gets the compositor's events. It sends true when the user leaves and false when they come back.
 struct Told(async_channel::Sender<bool>);
 
 impl Idle {
-    /// None: the compositor can't tell.
+    /// Returns None if the compositor can't tell whether the user is away.
     pub fn new(away: async_channel::Sender<bool>) -> Option<Self> {
         Self::connect(away).map_err(|e| log::warn!("being away isn't noticed: {e}")).ok()
     }
@@ -39,7 +40,7 @@ impl Idle {
         Ok(Self { connection, queue, notifier, seat, notice: RefCell::default(), away })
     }
 
-    /// Away after this long. None: never.
+    /// Sets how long there must be no input before the user counts as away. None means never.
     pub fn set(&self, after: Option<Duration>) {
         let mut notice = self.notice.borrow_mut();
         if notice.as_ref().map(|(after, _)| *after) == after {
@@ -47,7 +48,7 @@ impl Idle {
         }
         if let Some((_, old)) = notice.take() {
             old.destroy();
-            // (it can't tell any more that they're back)
+            // The old notice can no longer tell that the user is back, so that is done here.
             _ = self.away.try_send(false);
         }
         *notice = after.map(|after| {

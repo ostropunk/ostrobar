@@ -1,4 +1,5 @@
-//! The user's keys: those the compositor has for the bar, anywhere on the desktop, and what's in the way of them.
+//! The bar's keys that work anywhere on the desktop, which the compositor handles for the bar, and other keys
+//! that are in their way.
 
 use super::{App, write_whole};
 use crate::window;
@@ -19,27 +20,30 @@ use std::{
     rc::Rc,
 };
 
-/// More of what a key runs isn't said.
+/// The most characters that are shown of what another key does.
 const LONGEST: usize = 60;
 
 #[derive(Default)]
 pub struct Shortcuts {
     desk: RefCell<Option<Desk>>,
-    /// It's looking: what comes now is for after that.
+    /// Whether the bar is working on the shortcuts. If they should change meanwhile, `more` is set and the
+    /// work is done once again.
     busy: Cell<bool>,
     more: Cell<bool>,
 }
 
-/// What the compositor has.
+/// What the bar knows about the compositor's keys.
 #[derive(PartialEq)]
 struct Desk {
     binds: Vec<Bind>,
-    /// Its config, and the line there that has the bar's own read.
+    /// The compositor's config file, and the line it needs there to read the bar's shortcuts. None if the
+    /// line is there already.
     needs: Option<(PathBuf, String)>,
 }
 
 impl App {
-    /// The compositor's keys, and the bar's own given to it: at the start, and when either has changed.
+    /// Reads the compositor's keys, and gives it the bar's own. This happens at the start, and each time
+    /// either of them has changed.
     pub(super) fn shortcuts_soon(self: &Rc<Self>) {
         if self.compositor.is_none() {
             return;
@@ -68,7 +72,7 @@ impl App {
             let program = setup.folders.programs.join("ostrobar");
             (setup.folders.shortcuts(), program, setup.keys.shortcuts(&self.pills_there()))
         };
-        // (a guest's are the other bar's)
+        // A guest bar doesn't give the compositor any keys, because they belong to the desktop's own bar.
         let gives = !window::guest();
         let desk = match gio::spawn_blocking(move || look(&file, &program, all, gives)).await {
             Ok(Ok(desk)) => desk,
@@ -89,7 +93,8 @@ impl App {
         self.wanted.borrow().keys().cloned().collect()
     }
 
-    /// The keys that something else has too, and some that are free.
+    /// Returns a problem for each of the bar's keys that something else uses too, with suggestions of keys
+    /// that are free.
     pub(super) fn key_problems(&self, setup: &Setup) -> Vec<Problem> {
         let desk = self.shortcuts.desk.borrow();
         let (elsewhere, loaded) =
@@ -100,7 +105,7 @@ impl App {
         all
     }
 
-    /// For who manages the bar.
+    /// Returns all the keys, for the pills that manage the bar.
     pub(super) fn keys_for_managers(&self) -> Json {
         let (setup, desk) = (self.setup.borrow(), self.shortcuts.desk.borrow());
         let parts = keymap::parts(&setup, &self.pills_there(), &self.problems.borrow(), desk.is_some());
@@ -114,7 +119,7 @@ impl App {
         json!({ "parts": parts, "others": others, "needs": needs })
     }
 
-    /// An action's keys, written into the user's file.
+    /// Writes the keys of an action into the user's file.
     pub(super) fn set_keys(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
         let (path, change) = {
             let setup = self.setup.borrow();
@@ -124,7 +129,8 @@ impl App {
         Ok(Json::Null)
     }
 
-    /// vim's keys, in a file of the user's that has the arrows itself.
+    /// Adds vim's keys to the arrow keys in the user's file, or removes them. This is needed only if that
+    /// file sets the arrow keys itself.
     pub(super) fn set_vim(self: &Rc<Self>, on: bool) -> Result<(), String> {
         let path = self.setup.borrow().folders.user_keys();
         let text = folders::read(&path).map_err(|e| format!("{}: {e}", path.display()))?.unwrap_or_default();
@@ -152,7 +158,8 @@ fn elsewhere(binds: &[Bind]) -> Vec<Elsewhere> {
     binds.iter().filter_map(one).collect()
 }
 
-/// Asks the compositor, and writes the file it reads the bar's own from. Not on the bar's thread.
+/// Reads the compositor's keys, and writes the file from which it reads the bar's shortcuts. It can take a
+/// while, so don't call it on the bar's main thread.
 fn look(file: &Path, program: &Path, mut all: Vec<Shortcut>, gives: bool) -> std::io::Result<Desk> {
     let compositor = compositor::current().ok_or(std::io::ErrorKind::NotConnected)?;
     let binds = compositor.binds()?;
@@ -165,7 +172,7 @@ fn look(file: &Path, program: &Path, mut all: Vec<Shortcut>, gives: bool) -> std
     let text = compositor.shortcuts(program, &all);
     if gives && folders::read(file)?.as_deref() != Some(&text) {
         write_whole(file, &text)?;
-        // (then it says that it has read its config, and this is done again)
+        // The compositor then tells the bar that it has read its config, and all of this is done once more.
         if needs.is_none() {
             compositor.reload()?;
         }

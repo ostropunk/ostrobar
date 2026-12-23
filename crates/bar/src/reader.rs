@@ -1,10 +1,11 @@
-//! Whether a screen reader runs: Orca, and Cthulhu made from it, have a name on the session's bus for as long as they do.
+//! Follows whether a screen reader is running. Orca, and Cthulhu which is made from it, have a name on the
+//! session bus for as long as they run.
 
 use gtk::gio::{self, BusNameWatcherFlags, BusType};
 use gtk4 as gtk;
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
-/// What each calls itself, and what it does in other versions.
+/// The names that the two use, in different versions.
 const NAMES: [&str; 4] = [
     "org.gnome.Orca1.Service",
     "org.gnome.Orca.Service",
@@ -12,7 +13,7 @@ const NAMES: [&str; 4] = [
     "org.stormux.Cthulhu.Service",
 ];
 
-/// Tells when one comes, also if it's there already, and when it goes.
+/// Calls `tell` when a screen reader starts, or if one is running already, and when the last one ends.
 pub fn follow(tell: impl Fn(bool) + 'static) {
     let there = RefCell::new(BTreeSet::new());
     let change = Rc::new(move |name: &str, runs: bool| {
@@ -32,7 +33,7 @@ pub fn follow(tell: impl Fn(bool) + 'static) {
     });
     for name in NAMES {
         let (comes, goes) = (change.clone(), change.clone());
-        // (as long as the bar is there)
+        // The names are watched for as long as the bar runs.
         let _ = gio::bus_watch_name(
             BusType::Session,
             name,

@@ -1,4 +1,5 @@
-//! "Where should this go?": one question at a time, in one notification. A newer one takes its place.
+//! Asks the user "Where should this go?" in a notification. There is only one question at a time: a newer one
+//! replaces it.
 
 use gtk::glib;
 use gtk4 as gtk;
@@ -11,14 +12,14 @@ use std::{
     rc::Rc,
 };
 
-/// The most that can be chosen from.
+/// The most receivers that the user can choose from.
 const CHOICES: usize = 6;
 
 #[derive(Default)]
 pub struct Asking(Rc<RefCell<Option<Child>>>);
 
 impl Asking {
-    /// `chosen` gets the receiver's id, if one's chosen.
+    /// Asks where a parcel should go. `chosen` gets the receiver's id if the user chooses one.
     pub fn ask(
         &self,
         parcel: &Parcel,
@@ -74,14 +75,15 @@ impl Drop for Asking {
     }
 }
 
-/// The bar's own, to be given its text.
+/// Returns the command for one of the bar's own notifications. The caller adds the text.
 pub fn notification(icon: &str) -> Command {
     let mut command = Command::new("notify-send");
     command.args(["-a", "ostrobar", "-i", icon]);
     command
 }
 
-/// Text for a notification: a tag in a name mustn't become a link or a picture there. And not too long.
+/// Makes a text safe for a notification. A tag in a name must not become a link or a picture there, and a
+/// long text is cut.
 pub fn plain(text: &str) -> String {
     let mut cut: String = text.chars().take(300).collect();
     if cut.len() < text.len() {

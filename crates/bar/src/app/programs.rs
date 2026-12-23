@@ -1,4 +1,4 @@
-//! The bar's own programs, asked something.
+//! Runs the bar's own helper programs and reads their answers.
 
 use super::App;
 use gtk::{gio, glib};
@@ -7,7 +7,8 @@ use serde_json::{Value as Json, json};
 use std::{ffi::OsString, path::Path, rc::Rc};
 
 impl App {
-    /// What's set up of what the set-up can do by itself, and how that's started, for who manages the bar.
+    /// Tells a pill that manages the bar what has been set up, of the things that the set-up program can do
+    /// by itself, and the command that starts that program.
     pub(super) fn tell_set_up(self: &Rc<Self>, answer: impl FnOnce(Result<Json, String>) + 'static) {
         let programs = self.setup.borrow().folders.programs.clone();
         glib::spawn_future_local(async move {
@@ -21,7 +22,7 @@ impl App {
     }
 }
 
-/// What one of the bar's programs answers; what went wrong in it is in the log.
+/// Runs one of the bar's programs and returns what it prints. What it writes on stderr goes to the log.
 pub(super) async fn run(command: &[OsString], input: Option<String>) -> Result<String, String> {
     let command: Vec<_> = command.iter().map(OsString::as_os_str).collect();
     let mut flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_PIPE;

@@ -1,4 +1,4 @@
-//! The bar's own program replaced while it runs (an update): it starts again as the new one, and says so.
+//! Restarts the bar when an update has replaced its program, and then tells the user what is new.
 
 use super::{App, write_whole};
 use crate::{
@@ -21,30 +21,34 @@ use std::{
     time::Duration,
 };
 
-/// Told to the one that takes this one's place.
+/// An environment variable for the new bar. It means that the bar was updated.
 const UPDATED: &str = "OSTROBAR_UPDATED";
-/// Told to it too: what the bar knew is on its input. It's the bar's own process number, which stays the same: a program
-/// started from the bar has the word as well, but another number.
+/// An environment variable for the new bar. It means that what the old bar knew is waiting on stdin.
+///
+/// Its value is the bar's process id, which stays the same when the new program takes over. A program that
+/// the bar starts gets the variable too, but has another process id.
 const HANDED: &str = "OSTROBAR_HANDED";
-/// While it's there pacman is at work: the pills' programs come with the bar's.
+/// pacman's lock file. While it is there, pacman is still working, and the pills' programs come with the same
+/// update as the bar's.
 const AT_WORK: &str = "/var/lib/pacman/db.lck";
 
-/// How often it's looked whether the keyring has answered.
+/// How often to check whether the keyring has answered.
 const ANSWERED: Duration = Duration::from_secs(1);
 
-/// The notification's button.
+/// The id of the notification's button.
 const NEWS: &str = "news";
-/// The most that it lists.
+/// The most headlines that the notification lists.
 const HEADLINES: usize = 5;
 
-/// What's to take this one's place once it has ended.
+/// The program that should replace this bar once it has ended.
 static NEXT: OnceLock<Next> = OnceLock::new();
 
 struct Next {
     program: PathBuf,
-    /// It's a new one, and says so.
+    /// Whether it is a new version, which then tells the user so.
     updated: bool,
-    /// What an update needn't ask the keyring for. (The user's own restart reads it anew.)
+    /// The known places as JSON, so that the bar doesn't have to ask the keyring for them after an update. It
+    /// is None when the user restarts the bar: then the places are read again.
     places: Option<String>,
 }
 
@@ -78,11 +82,12 @@ impl App {
     }
 
     fn look_at_its_program(self: &Rc<Self>, program: &Path, first: (u64, i64, i64)) {
-        // (once pacman's done its lock goes, and that's told too)
+        // When pacman is done, it removes its lock file, and the bar gets to know that too.
         if Path::new(AT_WORK).exists() || which(program).is_none_or(|now| now == first) {
             return;
         }
-        // (the user would be left with a window that unlocks the keyring for nobody, and be asked once more)
+        // If the bar restarted now, the keyring's window would stay open with nobody waiting for it, and the
+        // user would be asked a second time.
         if self.asks_the_keyring() {
             let (this, program) = (Rc::downgrade(self), program.to_owned());
             glib::timeout_add_local_once(ANSWERED, move || {
@@ -95,7 +100,8 @@ impl App {
         self.start_again();
     }
 
-    /// (`"reload"`: anything but "restart" leaves it to the user)
+    /// Restarts the updated bar if the setting `"reload"` is "restart". With any other value, that is left to
+    /// the user.
     fn start_again(&self) {
         if self.setup.borrow().config.text("reload") != "restart" {
             return;
@@ -104,7 +110,8 @@ impl App {
         self.give_way(true);
     }
 
-    /// Its answers go out before it ends.
+    /// Quits, so that the bar's program can start again in its place. Answers that are on their way are still
+    /// sent.
     pub(super) fn give_way(&self, updated: bool) {
         let program = self.setup.borrow().folders.programs.join("ostrobar");
         let places = updated.then(|| self.known_places());
@@ -113,7 +120,8 @@ impl App {
         }
     }
 
-    /// What the changelog has that it hadn't at the last start. The first time nothing's new: there's nothing to compare with.
+    /// Returns what has been added to the changelog since the last start. At the very first start there is
+    /// nothing to compare with, so nothing is new.
     fn whats_new(&self) -> io::Result<Vec<String>> {
         let folders = &self.setup.borrow().folders;
         let [changelog, last] = folders.changelog();
@@ -130,7 +138,8 @@ impl App {
         Ok(news)
     }
 
-    /// Once there's something that shows it: that may be a pill of the bar's own, which isn't there yet.
+    /// Tells the user that the bar was updated, as soon as something can show notifications. That may be one
+    /// of the bar's own pills, which hasn't started yet.
     fn say_its_updated(&self, news: &[String]) {
         let setup = self.setup.borrow();
         let mut tell = notification("system-software-update");
@@ -146,7 +155,7 @@ impl App {
             gio::BusNameWatcherFlags::NONE,
             move |_, _, _| {
                 let Some((mut tell, page)) = tell.take() else { return };
-                // (it waits for the answer)
+                // This is done in a thread, because `notify-send` waits until the user has answered.
                 std::thread::spawn(move || match tell.output() {
                     Ok(said) if said.stdout.trim_ascii() == NEWS.as_bytes() => open(&page),
                     Ok(_) => {}
@@ -158,7 +167,7 @@ impl App {
     }
 }
 
-/// The first few headlines, one a line.
+/// Returns the first few headlines, one on each line.
 fn listed(news: &[String]) -> String {
     let mut lines: Vec<_> =
         news.iter().take(HEADLINES).map(|entry| format!("• {}", changelog::headline(entry))).collect();
@@ -168,7 +177,7 @@ fn listed(news: &[String]) -> String {
     lines.join("\n")
 }
 
-/// In the user's own program for it, which lives on without the bar.
+/// Opens a page in the user's program for it, which goes on running without the bar.
 fn open(page: &Path) {
     let opened = Command::new("systemd-run")
         .args(["--user", "--scope", "--quiet", "--collect", "--", "xdg-open"])
@@ -181,13 +190,15 @@ fn open(page: &Path) {
     }
 }
 
-/// Which file it is now: a new one has another number or time.
+/// Returns what tells one version of the program's file from another: its inode number and when it was
+/// written. Returns None if it is missing or empty.
 fn which(program: &Path) -> Option<(u64, i64, i64)> {
     let file = fs::metadata(program).ok().filter(|file| file.is_file() && file.len() > 0)?;
     Some((file.ino(), file.mtime(), file.mtime_nsec()))
 }
 
-/// Once the bar has ended: the new one in its place, if that's why. Gives why it couldn't.
+/// Starts the new program in this one's place after the bar has ended, if that is why it ended. It only
+/// returns if there is nothing to start, or with the error if that failed.
 pub fn go_on() -> Option<io::Error> {
     let Next { program, updated, places } = NEXT.get()?;
     let mut next = Command::new(program);
@@ -196,7 +207,8 @@ pub fn go_on() -> Option<io::Error> {
     } else {
         next.env_remove(UPDATED)
     };
-    // (through a pipe: others can read what a program is started with. Without it the new one asks the keyring)
+    // The places go through a pipe, because other programs can read a program's arguments and environment.
+    // Without them, the new bar asks the keyring.
     match places.as_deref().map(handed) {
         Some(Ok(input)) => next.env(HANDED, process::id().to_string()).stdin(input),
         None => next.env_remove(HANDED),
@@ -210,12 +222,14 @@ pub fn go_on() -> Option<io::Error> {
 
 fn handed(places: &str) -> io::Result<io::PipeReader> {
     let (from, mut to) = io::pipe()?;
-    // (two places: far less than a pipe holds, so it doesn't wait for a reader)
+    // The text has at most two places, which is far less than a pipe holds. So this doesn't have to wait for
+    // a reader.
     to.write_all(places.as_bytes())?;
     Ok(from)
 }
 
-/// What the bar whose place this one took knew. Nothing's left of it for the programs started from here.
+/// Returns what the bar before this one knew. Afterwards stdin is empty, so the programs that the bar starts
+/// can't read it.
 pub(super) fn handed_over() -> Option<String> {
     if std::env::var(HANDED).ok()? != process::id().to_string() {
         return None;

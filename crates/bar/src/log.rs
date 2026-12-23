@@ -1,5 +1,7 @@
-//! What the bar and its pills say about themselves: on stderr, a line each. Whoever starts a bar at login throws that away, so
-//! stderr is the system's journal then: for panics, GTK and the programs the bar starts too.
+//! Writes what the bar and its pills say about themselves to stderr, one line each.
+//!
+//! A bar that is started at login often has its stderr thrown away. Then stderr is connected to the system's
+//! journal instead, which also gets panics and what GTK and the programs that the bar starts write.
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::{
@@ -11,12 +13,13 @@ use std::{
     },
 };
 
-/// What the journal has it under (`ostrobar log`).
+/// The name of the bar's lines in the journal. `ostrobar log` finds them by it.
 pub const NAME: &str = "ostrobar";
 const JOURNAL: &str = "/run/systemd/journal/stdout";
 
 struct Stderr {
-    /// The journal reads it: each line begins with its level, as the journal has them.
+    /// Whether the journal reads stderr. Then each line begins with its level, in the way the journal
+    /// expects.
     journal: bool,
 }
 
@@ -51,14 +54,16 @@ pub fn start() {
 fn goes_to_the_journal() -> io::Result<bool> {
     let now = fs::metadata("/proc/self/fd/2")?;
     if now.file_type().is_socket() {
-        // (systemd started it, or a bar that was like this and has been replaced)
+        // Either systemd started the bar, or this bar replaced one whose stderr was already connected to the
+        // journal.
         return Ok(true);
     }
     if now.rdev() != fs::metadata("/dev/null")?.rdev() {
         return Ok(false);
     }
     let mut journal = UnixStream::connect(JOURNAL)?;
-    // its name, no unit, warnings (what has no level: a panic, GTK), levels are read, and nowhere else with it
+    // What the journal wants to know first: the name, no unit, the level "warning" for lines without one,
+    // such as those from a panic or GTK, that levels are read, and that the lines go nowhere else.
     write!(journal, "{NAME}\n\n4\n1\n0\n0\n0\n")?;
     rustix::stdio::dup2_stderr(journal)?;
     Ok(true)

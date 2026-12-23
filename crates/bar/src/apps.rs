@@ -1,4 +1,4 @@
-//! The apps' own icons, from the desktop's icon theme.
+//! Finds the icons of apps in the desktop's icon theme.
 
 use gio_unix::DesktopAppInfo;
 use gtk::{gdk, gio, glib, graphene, gsk, prelude::*};
@@ -9,14 +9,16 @@ thread_local! {
     static FOUND: Found = Found::new();
 }
 
-/// What was looked up before: a name that fits no app is looked for in every app's entry.
+/// The icons that were looked up before. They are kept because a name that fits no app means a search through
+/// all the apps.
 struct Found {
     icons: RefCell<HashMap<String, Option<gio::Icon>>>,
-    /// Apps were installed or removed: all is looked up again. (It tells only as long as it's kept.)
+    /// Tells when apps are installed or removed, and then every icon is looked up again. It only does so for
+    /// as long as it is kept.
     monitor: gio::AppInfoMonitor,
 }
 
-/// At most this many are remembered: the names are a pill's word.
+/// The most icons that are remembered. There is a limit because the names come from the pills.
 const KEPT: usize = 500;
 
 impl Found {
@@ -27,7 +29,8 @@ impl Found {
     }
 }
 
-/// An app's icon, `size` pixels: by the app's id, an icon's name or a picture's path. None when there's none.
+/// Returns an app's icon, `size` pixels large. `app` is the app's id, the name of an icon or the path of a
+/// picture. Returns None if there is no such icon.
 pub fn icon(app: &str, size: i32) -> Option<gtk::Image> {
     let icon = FOUND.with(|found| {
         let _ = &found.monitor;
@@ -42,7 +45,7 @@ pub fn icon(app: &str, size: i32) -> Option<gtk::Image> {
         icons.insert(app.into(), icon.clone());
         icon
     })?;
-    // (asked each time: the icon theme may be another now)
+    // Check this each time, because the icon theme may have changed.
     let there = match icon.downcast_ref::<gio::FileIcon>() {
         Some(file) => file.file().path().is_some_and(|path| path.is_file()),
         None => gtk::IconTheme::for_display(&gdk::Display::default()?).has_gicon(&icon),
@@ -52,7 +55,8 @@ pub fn icon(app: &str, size: i32) -> Option<gtk::Image> {
     Some(image)
 }
 
-/// A picture's file as a round one, `size` pixels: its middle, all of the circle filled.
+/// Returns a picture from a file as a circle, `size` pixels large. The middle of the picture fills the whole
+/// circle.
 pub fn round(path: &str, size: i32) -> Option<gtk::Image> {
     let texture = gdk::Texture::from_filename(path).ok()?;
     let (size, width, height) = (size as f32, texture.width() as f32, texture.height() as f32);
@@ -70,7 +74,7 @@ pub fn round(path: &str, size: i32) -> Option<gtk::Image> {
     Some(image)
 }
 
-/// Less of it, when there's nothing about it now.
+/// Makes an icon fainter if `faint` is set, for something that isn't active now.
 pub fn faint(icon: gtk::Widget, faint: bool) -> gtk::Widget {
     if faint {
         icon.set_opacity(0.6);
@@ -88,7 +92,8 @@ fn find(app: &str) -> Option<gio::Icon> {
     entry(app).and_then(|entry| entry.icon()).or_else(|| Some(gio::ThemedIcon::new(app).upcast()))
 }
 
-/// Its desktop entry: by its id, else in any case, else by the class its windows have.
+/// Finds an app's desktop entry by its id. If there is none, it ignores the case, and then tries the class of
+/// the app's windows.
 fn entry(app: &str) -> Option<DesktopAppInfo> {
     if let Some(entry) = DesktopAppInfo::new(&format!("{app}.desktop")) {
         return Some(entry);

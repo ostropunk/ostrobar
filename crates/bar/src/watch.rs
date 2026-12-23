@@ -1,4 +1,4 @@
-//! Tells when one of some files changes, is made or goes away, once the writing has settled.
+//! Tells when one of some files is changed, created or removed, once the writing has settled.
 
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
@@ -9,8 +9,8 @@ use std::{
     time::Duration,
 };
 
-/// A program that writes in place empties the file first, and one that replaces it takes it away: what's
-/// read the moment it changes may be half of it.
+/// How long to wait after a change. A program may empty a file before it writes to it, or remove it before it
+/// puts a new one there. A file that is read right away may be only half written.
 const SETTLED: Duration = Duration::from_millis(400);
 
 #[derive(Debug, Default)]
@@ -21,9 +21,10 @@ pub struct Watch {
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Watched {
-    /// There or not, but its folder is.
+    /// A file whose folder exists. The file itself may be missing.
     File(PathBuf),
-    /// A folder on the way to one, to be waited for. (GIO would look for it every few seconds.)
+    /// The first missing folder on the way to a file. The bar waits for that folder, because GIO would
+    /// otherwise look for the file every few seconds.
     Folder(PathBuf),
 }
 
@@ -51,9 +52,11 @@ impl Watched {
 }
 
 impl Watch {
-    /// These files from now on. `changed` is called once for all that changes together.
+    /// Watches these files from now on, instead of those before. `changed` is called once for changes that
+    /// come close together.
     pub fn set(&mut self, mut paths: Vec<PathBuf>, changed: &Rc<dyn Fn()>) {
-        // (a link's own folder doesn't tell when what it leads to changes)
+        // If a file is a link, the file it leads to is watched too, because a change there isn't noticed in
+        // the link's own folder.
         paths.extend(paths.clone().iter().filter_map(|p| Path::new(p).canonicalize().ok()));
         let mut all: Vec<_> = paths.iter().filter_map(|path| Watched::new(path)).collect();
         all.sort();
@@ -69,7 +72,7 @@ impl Watch {
                 let monitor = monitor.map_err(|e| log::warn!("{watched:?}: can't be watched: {e}")).ok()?;
                 let (waiting, changed, watched) = (waiting.clone(), changed.clone(), watched.clone());
                 monitor.connect_changed(move |_, _, _, _| {
-                    // (other things in that folder are nothing to do with it)
+                    // Changes to other things in that folder don't matter.
                     if matches!(&watched, Watched::Folder(path) if !path.exists()) {
                         return;
                     }
