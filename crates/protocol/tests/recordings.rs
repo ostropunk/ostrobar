@@ -1,5 +1,5 @@
-//! recordings/trial: what three pills in one box say, a file each, as they'd print it. The bar's
-//! tests play these, so they have to be right.
+//! Checks the files in recordings/trial. Each has the messages from one of three pills that share a box, just
+//! as the pill would print them. The bar's own tests play them back, so they must be valid.
 
 #![allow(clippy::panic)] // the helpers here are test code too
 
@@ -12,7 +12,7 @@ use ostrobar_protocol::{
 };
 use std::{collections::HashMap, fs::File, io::BufReader, path::Path};
 
-/// Plays a recording as the bar would; its views as they are at the end.
+/// Plays a recording as the bar would, and returns the views as they are at the end.
 fn play(pill: &str) -> HashMap<Part, View> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../recordings/trial/{pill}.jsonl"));
     let mut from = BufReader::new(File::open(path).expect("the recording"));

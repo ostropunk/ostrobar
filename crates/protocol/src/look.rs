@@ -1,8 +1,10 @@
-//! How things look, said without a number of pixels or a fixed colour: the theme decides.
+//! Colours, sizes and positions as a pill names them. The theme decides the exact colours and the number of
+//! pixels.
 
 use serde::{Deserialize, Serialize};
 
-/// The theme's colours by what they're for (roles), then its hues, for telling things apart.
+/// The names of the theme's colours. First come those named after what they are used for, and then plain
+/// hues, for telling things apart.
 pub const COLORS: [&str; 28] = [
     "bg",
     "bgRaised",
@@ -34,11 +36,11 @@ pub const COLORS: [&str; 28] = [
     "clear",
 ];
 
-/// Steps of the theme's unit (4 px at 100 %) for gaps, margins and padding.
+/// The steps that gaps, margins and padding can have, in units of 4 pixels at 100 %.
 pub const STEPS: [f32; 9] = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
 
-/// A colour: one of the theme's by name, or one that belongs to the data itself (a line's, a
-/// calendar's): `{"data": "#1c6bba"}`. A bare `"#1c6bba"` is refused by [`crate::check`].
+/// A colour. It is either the name of one of the theme's colours, or a colour that belongs to the data, such
+/// as a bus line's or a calendar's: `{"data": "#1c6bba"}`. [`crate::check`] refuses a plain `"#1c6bba"`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Color {
@@ -51,7 +53,7 @@ impl Color {
         Self::Theme(name.into())
     }
 
-    /// What's wrong with it, if anything is.
+    /// Describes what is wrong with the colour. Returns `None` if nothing is.
     pub fn problem(&self) -> Option<String> {
         match self {
             Self::Theme(name) if COLORS.contains(&name.as_str()) => None,
@@ -78,11 +80,11 @@ pub enum TextSize {
     Body,
     Medium,
     Title,
-    /// For the one thing a card is about: the temperature, the timer.
+    /// For the one thing that a card is about, such as the temperature or a timer.
     Display,
 }
 
-/// A card's or panel's width, in the theme's columns.
+/// The width of a card or panel, in the theme's columns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum CardWidth {
     XS,
@@ -91,7 +93,7 @@ pub enum CardWidth {
     M,
     L,
     XL,
-    /// All the screen has.
+    /// The whole width of the screen.
     Full,
 }
 
@@ -102,6 +104,6 @@ pub enum Align {
     Start,
     Center,
     End,
-    /// As wide (or high) as there's room for.
+    /// Stretches over all the space there is.
     Fill,
 }

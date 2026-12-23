@@ -1,16 +1,17 @@
-//! Reading lines from a program that may send anything, without ever holding more than the limit.
+//! Reads lines from a program that may send anything, without ever keeping more than the limit in memory.
 
 use std::io::{self, BufRead};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Line {
     Text(String),
-    /// Longer than the limit, or not UTF-8: passed by up to its end.
+    /// The line was longer than the limit, or wasn't UTF-8. All of it has been skipped.
     Refused(&'static str),
     End,
 }
 
-/// The next line, without its line break. What's left when the stream ends counts as one.
+/// Reads the next line, without its line break. If the stream ends in the middle of a line, that part counts
+/// as a line.
 pub fn read(from: &mut impl BufRead, limit: usize) -> io::Result<Line> {
     let mut line = Vec::new();
     let (mut any, mut too_long) = (false, false);

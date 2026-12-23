@@ -39,7 +39,7 @@ fn a_secret_never_shows_in_debug() {
 
 #[test]
 fn lines_are_read_within_the_limit() {
-    // a buffer of 3 bytes, so the lines come in pieces
+    // With a buffer of only 3 bytes, the lines arrive in pieces.
     let mut from = BufReader::with_capacity(3, Cursor::new(b"short\nfar too long\n\xff\n\nlast".to_vec()));
     let mut next = || line::read(&mut from, 5).expect("read");
     assert_eq!(next(), Line::Text("short".into()));

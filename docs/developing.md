@@ -127,6 +127,8 @@ A running bar starts the new version by itself. The bar and the other pills don'
 - **Use whole words as names.** A function does one thing.
 - **Wait for something to happen, not for some time to pass.** Timers are for things that are about time.
 - **No `unwrap`, `panic` or `unsafe`** outside tests. There is [one exception](explanation/decisions.md#the-protocol), in `memory.rs`.
+- **Write comments for someone who is new to the code.** Use whole sentences that name the thing they are about. Say what the code can't: why it is done, what a value
+  means, what goes wrong otherwise. Don't put a comment in parentheses, and leave it out if the code already says it.
 - **Tidy up in a commit of its own**, which doesn't change what the program does.
 - **Change the documentation together with the code.**
 - **Tell users what is new** in `CHANGELOG.md`, under "Unreleased". Start with a few words in bold. The bar shows them after an update.

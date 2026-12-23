@@ -1,4 +1,5 @@
-//! A place as pills hand it to each other: a `geo:` address (RFC 5870), its name in `q`.
+//! A place that one pill gives to another. It is written as a `geo:` address (RFC 5870), with the name in
+//! `q`.
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Geo {
@@ -8,14 +9,14 @@ pub struct Geo {
 }
 
 impl Geo {
-    /// None: it's no place, or only a street address.
+    /// Returns `None` if the text isn't a `geo:` address, or if it only has a street address and no position.
     pub fn read(text: &str) -> Option<Self> {
         let text = text.trim();
         let rest = text.get(..4).filter(|scheme| scheme.eq_ignore_ascii_case("geo:")).map(|_| &text[4..])?;
         let (at, asks) = rest.split_once('?').unwrap_or((rest, ""));
         let (lat, lon) = pair(at.split(';').next()?)?;
         let name = asks.split('&').find_map(|ask| ask.strip_prefix("q=")).map(decoded).unwrap_or_default();
-        // ("geo:0,0?q=59.3,18.1(Name)")
+        // Some apps put the position in `q`, as in "geo:0,0?q=59.3,18.1(Name)".
         let inside = name.strip_suffix(')').and_then(|name| name.split_once('('));
         if let Some(((lat, lon), name)) = inside.and_then(|(at, name)| Some((pair(at)?, name))) {
             return Some(Self { lat, lon, name: name.into() });
@@ -38,7 +39,7 @@ fn encoded(text: &str) -> String {
     text.bytes().map(one).collect()
 }
 
-/// "59.3,18.1", and a height that's left out.
+/// Reads "59.3,18.1". A height after them is ignored.
 fn pair(text: &str) -> Option<(f64, f64)> {
     let mut numbers = text.split(',').map(str::parse::<f64>);
     let (lat, lon) = (numbers.next()?.ok()?, numbers.next()?.ok()?);

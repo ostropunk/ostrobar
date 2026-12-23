@@ -12,7 +12,7 @@ fn read(line: Json) -> Simple {
     simple::read(&line.to_string(), "disks").expect("read")
 }
 
-/// Every kind of item, as elements/scripts/ostrobar.py writes them.
+/// A card with every kind of item, written as the Python library writes them.
 #[test]
 fn a_whole_card() {
     let shown = read(
@@ -107,7 +107,7 @@ fn events_as_before() {
         said(&action(Some(Value::Bool(true)))),
         json!({"event": "action", "action": "a", "value": true})
     );
-    // 5, not 5.0
+    // The number is sent as 5, not as 5.0.
     assert_eq!(
         said(&action(Some(Value::Number(5.0)))),
         json!({"event": "action", "action": "a", "value": 5})

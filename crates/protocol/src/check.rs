@@ -1,6 +1,8 @@
-//! What the bar looks at before it draws a view. Two kinds of problem: one that gets the view refused
-//! (the last good one stays), and one that's only reported (the view shows, its maker is told).
-//! What a screen reader would miss is reported, never refused: someone else's pill still works.
+//! Checks a view before the bar draws it.
+//!
+//! There are two kinds of problems. A serious one makes the bar refuse the view and keep showing the last
+//! good one. A lesser one is only reported to the pill's author, and the view is still shown. Something
+//! missing for a screen reader is only reported, so that a pill made by someone else still works.
 
 use crate::{
     drawing::{Area, Fill, Paint, Shape},
@@ -11,28 +13,29 @@ use crate::{
 };
 use std::collections::HashSet;
 
-/// The longest line either side reads, in bytes ([`crate::line::read`]'s limit).
+/// The longest line that either side reads, in bytes. [`crate::line::read`] takes it as its limit.
 pub const LINE: usize = 1024 * 1024;
-/// How much one view may hold.
+/// The most elements that one view may have, and how deep they may be nested.
 pub const NODES: usize = 2000;
 pub const DEPTH: usize = 32;
-/// Shapes and areas, in all the view's drawings together.
+/// The most shapes and areas in one view, counted over all its drawings.
 pub const SHAPES: usize = 5000;
-/// A side of a surface.
+/// The longest side of a surface, in pixels.
 pub const PIXELS: u32 = 16_384;
-/// How many rows high a cover is at most.
+/// The greatest height of a cover, in rows of text.
 pub const COVER: u16 = 20;
-/// Bars beside each other.
+/// The most bars in one `bars` element.
 pub const BARS: usize = 128;
 
-/// At most this many problems of each kind are kept: a view that's wrong throughout shan't fill the log.
+/// The most problems of each kind that are kept, so that a view with mistakes everywhere doesn't fill the
+/// log.
 const KEPT: usize = 20;
-/// At most this many popups in a group.
+/// The most popups in one group.
 pub const POPUPS: usize = 8;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Report {
-    /// Any of these, and the view isn't drawn.
+    /// Serious problems. If there are any, the view isn't drawn.
     pub refused: Vec<String>,
     pub reported: Vec<String>,
 }
@@ -69,14 +72,15 @@ pub fn view(view: &View) -> Report {
     if view.name.trim().is_empty() {
         report.report("the view has no name for a screen reader".into());
     }
-    // a view that was too big wasn't read to its end: its ids aren't all known
+    // A view that was too big wasn't read to its end, so some of its ids may be unknown here.
     if let Some(id) = view.focus.as_deref().filter(|id| report.ok() && !ids.contains(id)) {
         report.report(format!("focus: no \"{id}\" in the view"));
     }
     report
 }
 
-/// Popups, each with its id once, and what's after them.
+/// Checks a group of popups, and the element that comes after the last one. Each popup must have an id of its
+/// own.
 pub fn popups(popups: &[Popup], more: Option<&Node>) -> Report {
     let mut all = Report::default();
     if popups.len() > POPUPS {
@@ -96,8 +100,8 @@ pub fn popups(popups: &[Popup], more: Option<&Node>) -> Report {
     all
 }
 
-/// The view with the nodes in their places, checked as a whole: each may be fine by itself, and the
-/// view too big or an id there twice. `view` stays as it was when the new one is refused.
+/// Checks the whole view with the new nodes in place. Each node may be fine by itself, and still make the
+/// view too big or use an id that is already taken. If the result is refused, `view` is left as it was.
 pub fn update(view: &mut View, nodes: Vec<Node>) -> Report {
     let mut next = view.clone();
     if let Err(why) = next.update(nodes) {
@@ -114,7 +118,7 @@ pub fn update(view: &mut View, nodes: Vec<Node>) -> Report {
 struct Check<'a> {
     report: Report,
     ids: HashSet<&'a str>,
-    /// What the fields pick in.
+    /// The ids of the `choices` that text fields control with `picks`.
     picks: Vec<&'a str>,
     nodes: usize,
     shapes: usize,
@@ -144,13 +148,14 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Too big: what's left isn't worth the time.
+    /// Stops the check because the view is too big. Checking the rest would only waste time.
     fn stop(&mut self, why: String) {
         self.full = true;
         self.report.refuse(why);
     }
 
-    /// What each element has to have. One that asks for more than a line or two has a function of its own below.
+    /// Checks what each type of element must have. A type that needs more than a line or two has a function
+    /// of its own below.
     fn kind(&mut self, node: &'a Node) {
         match &node.kind {
             Kind::Text { color, .. }
@@ -280,7 +285,7 @@ impl<'a> Check<'a> {
 
     fn choices(&mut self, items: &[Item], current: &str, action: &str, rows: u16) {
         self.needs_rows(rows, &format!("choices \"{action}\" with no rows"));
-        // (each is a part, as a row would be)
+        // Each item counts as an element, as a row would.
         self.nodes += items.len();
         if self.nodes > NODES {
             return self.stop(format!("more than {NODES} parts"));
@@ -369,7 +374,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Counts them in. False: that's too many.
+    /// Counts more shapes. Returns false if there are now too many.
     fn count_shapes(&mut self, shapes: usize) -> bool {
         self.shapes += shapes;
         if self.shapes > SHAPES {
@@ -424,8 +429,8 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// A name this bar doesn't know may be a newer one's: the part gets its usual colour. A fixed
-    /// colour is a mistake whatever the version.
+    /// Checks a colour. An unknown name may come from a newer version, so it is only reported, and the
+    /// element gets its usual colour. A fixed colour is always a mistake.
     fn color(&mut self, color: Option<&Color>) {
         let Some((color, problem)) = color.and_then(|c| c.problem().map(|p| (c, p))) else { return };
         match color {
@@ -446,7 +451,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// A number too big for an f32 is read as infinite.
+    /// Refuses infinite numbers. A number that is too big for an `f32` is read as infinite.
     fn finite(&mut self, what: &str, numbers: &[f32]) {
         if !numbers.iter().all(|n| n.is_finite()) {
             self.report.refuse(format!("{what} with a number that's too big"));
@@ -465,7 +470,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// The same, where `""` is an answer: it's only for show.
+    /// Like `needs_spoken`, but `""` is also allowed, for something that is only decoration.
     fn needs_spoken_or_show(&mut self, node: &Node, what: &str) {
         if node.spoken.is_none() {
             self.needs_spoken(node, what);

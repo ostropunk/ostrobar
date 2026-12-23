@@ -1,5 +1,6 @@
-//! Free drawing: shapes the bar draws for the pill, sharp at every scale, in the theme's colours.
-//! Coordinates are the drawing's own (`width` × `height`); the bar scales it to the room it gets.
+//! Drawings: shapes that the bar draws for a pill, in the theme's colours and sharp at every scale.
+//!
+//! A drawing has its own coordinates, from 0 to `width` and `height`. The bar scales it to the space it gets.
 
 use crate::look::{Color, TextSize};
 use serde::{Deserialize, Serialize};
@@ -24,7 +25,7 @@ pub enum Shape {
         #[serde(flatten)]
         paint: Paint,
     },
-    /// An SVG path's `d`: lines, curves and arcs.
+    /// `d` is written as in an SVG path, with lines, curves and arcs.
     Path {
         d: String,
         #[serde(flatten)]
@@ -41,7 +42,7 @@ pub enum Shape {
         #[serde(default)]
         anchor: Anchor,
     },
-    /// From a newer pill: left out.
+    /// A shape from a newer version. It isn't drawn.
     #[serde(other)]
     Unknown,
 }
@@ -64,7 +65,7 @@ pub struct Paint {
     pub stroke: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stroke_width: Option<f32>,
-    /// 0 (clear) to 1.
+    /// From 0, which is invisible, to 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
 }
@@ -72,7 +73,7 @@ pub struct Paint {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Fill {
-    /// Colours from `from` to `to`, spread evenly.
+    /// The colours are spread evenly from the point `from` to the point `to`.
     Gradient {
         colors: Vec<Color>,
         from: [f32; 2],
@@ -81,7 +82,7 @@ pub enum Fill {
     Color(Color),
 }
 
-/// A part of a drawing that can be used: a keyboard stop, a button to a screen reader.
+/// A part of a drawing that can be pressed. The keyboard stops at it, and a screen reader calls it a button.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Area {
@@ -90,6 +91,6 @@ pub struct Area {
     pub width: f32,
     pub height: f32,
     pub action: String,
-    /// What it is, in words. Required: a drawing says nothing by itself.
+    /// What a screen reader calls the area. It is required, because a drawing has no text to read.
     pub spoken: String,
 }

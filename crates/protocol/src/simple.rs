@@ -1,8 +1,8 @@
-//! The simple form: what a pill.py written for the QML bar prints and reads. Each line it prints is all
-//! it shows; here it becomes a tab and a peek. A pill speaks this unless its `<Name>Config.json`
-//! has `"api": 1`.
+//! The simple form, for small pills in Python. Each line that the pill prints is everything it shows. Here it
+//! is turned into a tab and a peek. A pill uses the simple form unless its `<Name>Config.json` has `"api":
+//! 1`.
 //!
-//! It's read as leniently as before: a number where a text belongs is fine, and so is a missing field.
+//! The simple form is forgiving: a field can be missing, and a number works where a text is expected.
 
 use crate::{
     look::{Align, COLORS, CardWidth, Color, TextSize, is_hex},
@@ -14,13 +14,14 @@ use serde_json::{Map, Value as Json, json};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Simple {
-    /// None: nothing to show, the pill goes off the bar.
+    /// The tab. With `None`, there is nothing to show, and the pill is removed from the bar.
     pub tab: Option<View>,
-    /// None: no card, so a left click goes to the pill.
+    /// The card. With `None`, there is no card, so a left click is sent to the pill.
     pub peek: Option<View>,
 }
 
-/// A line from the pill. `pill` is its folder's name, for when it doesn't say what it's called.
+/// Reads a line from the pill. `pill` is the name of its folder, and is used if the pill doesn't say what it
+/// is called.
 pub fn read(line: &str, pill: &str) -> Result<Simple, String> {
     let said = match serde_json::from_str(line) {
         Ok(Json::Object(said)) => said,
@@ -54,7 +55,7 @@ pub fn read(line: &str, pill: &str) -> Result<Simple, String> {
     })
 }
 
-/// The line the pill gets for a message, if it's one the simple form has.
+/// Returns the line that the pill gets for a message, or `None` if the simple form has nothing like it.
 pub fn event(message: &ToPill) -> Option<String> {
     let said = match message {
         ToPill::Opened { part: Part::Peek | Part::Full, .. } => json!({"event": "open"}),
@@ -73,7 +74,7 @@ pub fn event(message: &ToPill) -> Option<String> {
                     Value::Bool(on) => json!(on),
                     Value::Number(n) => number(*n),
                     Value::Text(text) => json!(text),
-                    // the simple form has no secret field
+                    // The simple form has no secret field.
                     Value::Secret { .. } => return None,
                 };
             }
@@ -84,7 +85,8 @@ pub fn event(message: &ToPill) -> Option<String> {
     Some(said.to_string())
 }
 
-/// A whole number without ".0", as it was: in Python 5 and 5.0 aren't the same (`range`, "5 %").
+/// Writes a whole number without ".0", because 5 and 5.0 aren't the same in Python: `range` only takes the
+/// first, and the second gives "5.0 %".
 #[allow(clippy::cast_possible_truncation)]
 fn number(n: f64) -> Json {
     if n.fract() == 0.0 && n.abs() < 1e15 { json!(n as i64) } else { json!(n) }
@@ -94,8 +96,9 @@ fn part(root: Node, name: String, width: CardWidth) -> View {
     View { root, name, width, style: Style::Card, focus: None }
 }
 
-/// An item of the card. Its id is its place: each line is the whole card, and an item in the same place
-/// is the same one to the bar (a slider being moved, the keyboard's place).
+/// Reads an item of the card. Its position becomes its id. Each line has the whole card, so an item in the
+/// same position counts as the same one. The bar can then keep a slider that is being moved, and the place of
+/// the keyboard.
 fn item(d: &Map<String, Json>, fallback: &str, id: &str) -> Node {
     let kind = d.get("type").and_then(Json::as_str).unwrap_or(fallback);
     let kind = match kind {
@@ -131,7 +134,7 @@ fn item(d: &Map<String, Json>, fallback: &str, id: &str) -> Node {
         },
         "list" => {
             let rows = objects(d, "items").enumerate();
-            // a list in a list isn't in the simple form: its rows are rows, whatever they hold
+            // The simple form has no lists inside lists. Whatever such a list contains is shown as a row.
             let children = rows.map(|(i, d)| match d.get("type").and_then(Json::as_str) {
                 Some("list") => Node::from(row(d)).id(format!("{id}.{i}")),
                 _ => item(d, "row", &format!("{id}.{i}")),
@@ -177,7 +180,7 @@ fn row(d: &Map<String, Json>) -> Kind {
     }
 }
 
-/// Its action is its label when it has none.
+/// If the button has no action, its label is used.
 fn button(d: &Map<String, Json>) -> Node {
     let (label, icon) = (text(d, "label"), text(d, "icon"));
     let action = given(d, "action").unwrap_or_else(|| label.clone());
@@ -185,8 +188,8 @@ fn button(d: &Map<String, Json>) -> Node {
     Node { spoken: given(d, "spoken"), ..kind.into() }
 }
 
-/// A theme colour by name, or "#rrggbb", which the full API only takes as data. One that's neither
-/// gives the item its usual colour.
+/// Reads the name of a theme colour, or "#rrggbb", which the full form only allows for data. With anything
+/// else, the item gets its usual colour.
 fn color(d: &Map<String, Json>) -> Option<Color> {
     let name = text(d, "color");
     if is_hex(&name) {
@@ -196,7 +199,7 @@ fn color(d: &Map<String, Json>) -> Option<Color> {
     }
 }
 
-/// A standard width by name, or the one nearest to a number of pixels.
+/// Reads the name of a width, or picks the width nearest to a number of pixels.
 fn width(width: Option<&Json>) -> CardWidth {
     const WIDTHS: [(&str, f64, CardWidth); 5] = [
         ("XS", 300.0, CardWidth::XS),
@@ -220,7 +223,7 @@ fn objects<'a>(d: &'a Map<String, Json>, key: &str) -> impl Iterator<Item = &'a 
     d.get(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_object)
 }
 
-/// None when it's missing or null.
+/// Returns `None` if the field is missing or null.
 fn given(d: &Map<String, Json>, key: &str) -> Option<String> {
     match d.get(key)? {
         Json::Null => None,

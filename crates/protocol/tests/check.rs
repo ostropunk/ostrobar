@@ -12,7 +12,7 @@ fn view(root: Json) -> View {
 fn refused(root: Json) -> String {
     check::view(&view(root)).refused.join("; ")
 }
-/// What's only reported: the view must still show.
+/// Returns the problems that are only reported, and checks that the view would still be shown.
 fn reported(root: Json) -> String {
     let report = check::view(&view(root));
     assert!(report.ok(), "{report:?}");
@@ -48,7 +48,7 @@ fn looks_come_from_the_theme() {
     assert!(refused(json!({"type": "text", "text": "x", "color": "#ff0000"})).contains("theme colour"));
     assert!(refused(json!({"type": "text", "text": "x", "color": {"data": "red"}})).contains("#rrggbb"));
     assert!(refused(json!({"type": "column", "gap": 2.5, "children": []})).contains("steps"));
-    // perhaps a newer theme's
+    // The colour may come from a newer theme.
     assert!(reported(json!({"type": "text", "text": "x", "color": "teal"})).contains("teal"));
 }
 
@@ -133,7 +133,7 @@ fn an_update_is_all_or_nothing() {
     assert!(!check::update(&mut shown, vec![text("a", "new"), text("gone", "x")]).ok());
     assert_eq!(shown, before);
 
-    // fine by itself, but "b" is then there twice
+    // The new node is fine by itself, but the view then has two with the id "b".
     let doubled: Node = serde_json::from_value(
         json!({"type": "column", "id": "a", "children": [{"type": "separator", "id": "b"}]}),
     )

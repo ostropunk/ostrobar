@@ -1,4 +1,7 @@
-//! The messages. `request` is a number the asking side makes up; the answer carries it back.
+//! The messages themselves.
+//!
+//! The side that asks for something chooses a number for `request`. The answer has the same number, so that
+//! the two can be matched.
 
 use crate::{
     node::{Node, is_false},
@@ -8,54 +11,57 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use std::{collections::BTreeMap, fmt};
 
-/// Which of the pill's places something is about. A pill is one process, however many screens it's on.
+/// Where a pill is shown. A pill is one process, even when it is on several screens or several times on the
+/// bar.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Place {
-    /// Which of its entries in config.json (a pill may be there twice, with different settings).
+    /// The pill's entry in config.json. A pill can have several entries, with different settings.
     pub instance: String,
-    /// The screen. From the pill, none means every screen.
+    /// The screen. When a pill sends `None`, it means every screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<String>,
-    /// Which of its tabs, for a pill that has several ([`FromPill::Tabs`]): each with its own card.
+    /// The name of the tab, if the entry has several ([`FromPill::Tabs`]). Each tab has its own card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tab: Option<String>,
 }
 
 impl Place {
-    /// An entry's, on every screen.
+    /// The place of an entry on every screen.
     pub fn of(instance: impl Into<String>) -> Self {
         Self { instance: instance.into(), screen: None, tab: None }
     }
 }
 
-/// One of a pill's [`FromPill::Popups`].
+/// One popup in [`FromPill::Popups`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Popup {
     pub id: String,
-    /// With `focus`: it has the keyboard, for a field to write in, until the user goes elsewhere (its `back` is sent then).
+    /// What the popup shows. If the view has a `focus`, the popup gets the keyboard, so that the user can
+    /// type in it. When the user goes somewhere else, the view's `back` action is sent.
     pub view: View,
-    /// How long it stays: [`ToPill::PopupGone`] says when that's passed. Not counted while the pointer is on it, or it
-    /// waits. None: until the pill takes it away.
+    /// How long the popup stays, in seconds. The time stands still while the pointer is on the popup or the
+    /// popup is waiting. When the time is up, the pill gets [`ToPill::PopupGone`]. With `None`, the popup
+    /// stays until the pill removes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seconds: Option<f64>,
-    /// It matters more than others: it's seen on it, and a screen reader says it at once.
+    /// The popup is important. It looks different from the others, and a screen reader interrupts to read it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub urgent: bool,
-    /// A screen reader doesn't say its `name` as it comes.
+    /// A screen reader doesn't read the popup's `name` when it appears.
     #[serde(default, skip_serializing_if = "is_false")]
     pub silent: bool,
 }
 
-/// A place on a screen, from one of its corners.
+/// A position on a screen, counted from one of its corners.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Spot {
-    /// None, or one that isn't there: the one the user is on.
+    /// The name of the screen. With `None` or an unknown name, it is the screen that the user is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<String>,
     #[serde(default)]
     pub corner: Corner,
-    /// In pixels; none: the theme's margin.
+    /// The distance from the corner in pixels. With `None`, it is the theme's margin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -73,7 +79,7 @@ pub enum Corner {
     TopRight,
 }
 
-/// What an element was set to.
+/// The value that the user gave an element.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Value {
@@ -83,7 +89,7 @@ pub enum Value {
     Secret { secret: String },
 }
 
-/// Never shows a secret, so one can't reach a log by way of `{:?}`.
+/// Hides secrets, so that `{:?}` can't write one to a log.
 impl fmt::Debug for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -95,53 +101,55 @@ impl fmt::Debug for Value {
     }
 }
 
-/// Where the user is, or lives: the config's, or the keyring's.
+/// The place of the bar or of the user's home, from config.json or the keyring.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Location {
     #[serde(default)]
     pub name: String,
     pub lat: f64,
     pub lon: f64,
-    /// It's where the user lives. The name is the word for that then, never the address.
+    /// The place is the user's home. `name` is then only the word for home, never the address.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub home: bool,
 }
 
-/// Never shows it, as with a secret.
+/// Hides the place, so that `{:?}` can't write it to a log.
 impl fmt::Debug for Location {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("(a place)")
     }
 }
 
-/// The result of `move` and `keep`.
+/// How a `move` or `keep` went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kept {
-    /// Done, kept in the keyring.
+    /// Saved in the keyring.
     Keyring,
-    /// Done, kept as text in config.json: there's no keyring.
+    /// Saved as text in config.json, because there is no keyring.
     Config,
-    /// Not done: the keyring wasn't unlocked.
+    /// Not saved: the keyring wasn't unlocked.
     Locked,
-    /// Not done: the keyring in use isn't running.
+    /// Not saved: the user's keyring isn't running.
     Away,
-    /// Not done: the pill may not, or the value isn't valid.
+    /// Not saved: the pill isn't allowed to, or the value isn't valid.
     Refused,
-    /// Not done: it couldn't be written.
+    /// Not saved: it couldn't be written.
     #[serde(other)]
     Failed,
 }
 
-/// What a pill needs to know to say things the user's way.
+/// What a pill needs to know to follow the user's language, units and theme.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Surroundings {
     pub language: String,
-    /// "sv_SE": how that language writes times and dates.
+    /// The language and country, such as "sv_SE". It decides how dates and times are written.
     #[serde(default)]
     pub locale: String,
-    /// config.json's "dateTime" and "units", worked out: "24h", a date's pattern, "monday", "celsius". Never empty.
+    /// `date_time` and `units` are the settings with the same names in config.json. The bar has already
+    /// replaced "follow the language" with real values, such as "24h", "monday" or "celsius", so nothing here
+    /// is empty.
     pub date_time: Map<String, Json>,
     pub units: Map<String, Json>,
     pub theme: String,
@@ -149,16 +157,19 @@ pub struct Surroundings {
     pub reduce_motion: bool,
     /// The theme's colours as #rrggbb, for a pill that draws its own pixels.
     pub colors: BTreeMap<String, String>,
-    /// The pill's own keys, by action: the user's, else its "keys".
+    /// The pill's shortcuts, by action. They are the user's own if there are any, and otherwise those in the
+    /// pill's "keys".
     #[serde(default)]
     pub keys: BTreeMap<String, Vec<String>>,
-    /// It isn't on a bar: it's kept for what it does without that ("services" in config.json).
+    /// The pill isn't on a bar. It only runs for what it does in the background, because "services" in
+    /// config.json lists it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub service: bool,
-    /// A screen reader runs. What's shown is the same: only what moves by itself may wait for the user.
+    /// A screen reader is running. Show the same things as usual, but let things that move by themselves wait
+    /// until the user asks for them.
     #[serde(default, skip_serializing_if = "is_false")]
     pub screen_reader: bool,
-    /// The mode the bar is in ("modes" in config.json).
+    /// The bar's current mode, from "modes" in config.json.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<BarMode>,
 }
@@ -166,7 +177,7 @@ pub struct Surroundings {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct BarMode {
     pub name: String,
-    /// All its entry says: what's for a pill to heed is there too.
+    /// All the settings of the mode, including those that are meant for pills.
     pub says: Map<String, Json>,
 }
 
@@ -181,22 +192,23 @@ pub enum PointerButton {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Parcel {
-    /// A standard format: "geo", "text/calendar", "text/uri-list"…
+    /// The format of `data`, such as "geo", "text/calendar" or "text/uri-list".
     #[serde(rename = "type")]
     pub kind: String,
     pub data: String,
     #[serde(default)]
     pub label: String,
-    /// What the thing is to its sender, the same each time: sent again it's updated, not doubled.
+    /// The sender's own name for this thing. If it is sent again with the same key, the receiver updates it
+    /// instead of adding another.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
 }
 
-/// Something a pill takes from others, or answers.
+/// Something that a pill can receive from other pills, or answer questions about.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Receiver {
-    /// "<pill>.<what>": "clock.alarm".
+    /// The pill and what it receives, such as "clock.alarm".
     pub id: String,
     #[serde(default)]
     pub types: Vec<String>,
@@ -205,7 +217,8 @@ pub struct Receiver {
     pub label: String,
     #[serde(default)]
     pub icon: String,
-    /// It only shows what it gets: something from outside may go there unasked.
+    /// The pill only shows what it receives. Things from outside the bar can then be sent to it without
+    /// asking the user.
     #[serde(default, skip_serializing_if = "is_false")]
     pub shows: bool,
 }
@@ -222,14 +235,15 @@ pub enum ParcelState {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "msg", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ToPill {
-    /// The first message. The pill answers with its own hello.
+    /// The first message to a pill. The pill answers with its own `hello`.
     Hello {
         api: u32,
         pill: String,
-        /// Each entry in config.json, with its settings (the defaults filled in).
+        /// The pill's entries in config.json, with their settings. Settings that the user hasn't changed have
+        /// their usual values.
         instances: BTreeMap<String, Map<String, Json>>,
         surroundings: Surroundings,
-        /// Its own folder for what it keeps.
+        /// A folder where the pill can keep its own files.
         state_dir: String,
     },
     Settings {
@@ -238,39 +252,40 @@ pub enum ToPill {
     Surroundings {
         surroundings: Surroundings,
     },
-    /// To one that manages the bar: the user wants to change these settings.
+    /// The user wants to change the settings of this entry. It is only sent to the pill that manages the bar.
     ShowSettings {
         pill: String,
         instance: String,
     },
-    /// Where the bar is, to a pill whose hello says it needs to know, when that's known and when it's another. None:
-    /// it can't be told (the keyring wasn't unlocked).
+    /// Where the bar is. It is sent to pills that ask for it in `needs`, once the place is known and each
+    /// time it changes. `None` means that it couldn't be read, for example because the keyring is locked.
     Location {
         location: Option<Location>,
     },
-    /// The result of its `move` or `keep`. The new location or settings are sent first.
+    /// The answer to `move` and `keep`. The new location or settings are sent before it.
     Kept {
         request: u64,
         outcome: Kept,
     },
-    /// On show somewhere, or nowhere: nothing needs polling for then.
+    /// Whether anyone can see the pill. When nobody can, the pill shouldn't fetch anything.
     Seen {
         seen: bool,
     },
-    /// The pointer or keyboard has come to the tab: a card may open in a moment.
+    /// The pointer or the keyboard has come to the tab, so a card may open soon.
     Prepare {
         place: Place,
     },
     Opened {
         place: Place,
         part: Part,
-        /// How many rows of text there's room for on that screen, in a panel.
+        /// How many rows of text there is space for in a panel on that screen.
         #[serde(default)]
         rows: u16,
     },
     Closed {
         place: Place,
-        /// By a click on its tab, not by one elsewhere, Esc or another card.
+        /// The user closed the card with a click on its tab, and not with Esc, a click somewhere else or by
+        /// opening another card.
         #[serde(default, skip_serializing_if = "is_false")]
         by_tab: bool,
     },
@@ -285,33 +300,34 @@ pub enum ToPill {
         place: Place,
         button: PointerButton,
     },
-    /// One of the pill's own keys (its "keys"), by the action's name.
+    /// One of the pill's own shortcuts was pressed. `action` is its name in "keys".
     Key {
         place: Place,
         action: String,
-        /// The `id` of the part the keyboard is on (the nearest around it that has one).
+        /// The `id` of the element that the keyboard is on. If that element has none, it is the `id` of the
+        /// nearest one around it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         at: Option<String>,
     },
-    /// A popup has been there for its time.
+    /// A popup's time is up.
     PopupGone {
         place: Place,
         #[serde(default, skip_serializing_if = "String::is_empty")]
         group: String,
         id: String,
     },
-    /// A command from outside (`ostrobar call weather refresh`).
+    /// A command from outside, such as `ostrobar call weather refresh`.
     Call {
         request: u64,
         command: String,
         args: Vec<String>,
     },
-    /// Answered with a pong, or the pill counts as hung.
+    /// Asks whether the pill is still working. If it doesn't answer with `pong`, the bar treats it as stuck.
     Ping {
         request: u64,
     },
 
-    // Share, as a receiver
+    // ── Share: for a pill that receives ──
     Parcel {
         request: u64,
         receiver: String,
@@ -334,12 +350,12 @@ pub enum ToPill {
         question: String,
         data: Json,
     },
-    // Share, as a sender
+    // ── Share: for a pill that sends ──
     Targets {
         request: u64,
         targets: Vec<Receiver>,
     },
-    /// `id` is none when it wasn't taken, or its receiver stopped answering.
+    /// How sending went. `id` is `None` if the receiver said no or didn't answer.
     Sent {
         request: u64,
         id: Option<String>,
@@ -349,7 +365,7 @@ pub enum ToPill {
         request: u64,
         state: ParcelState,
     },
-    /// One answer; `last` when no more will come.
+    /// An answer to the pill's question. `last` is true when no more answers will come.
     Answer {
         request: u64,
         by: Option<Receiver>,
@@ -357,16 +373,17 @@ pub enum ToPill {
         last: bool,
     },
 
-    /// The user wants nothing kept about them: what the pill's `<Name>Config.json` says it `"keeps"` is to go.
+    /// The user wants the bar to forget everything about them. The pill must delete what its
+    /// `<Name>Config.json` lists under `"keeps"`.
     Forget,
-    /// To a pill that manages the bar: something `manage` gives may be another now.
+    /// Something that `manage` returns may have changed. It is only sent to a pill that manages the bar.
     Changed,
-    /// What `manage` gave, or why not.
+    /// The answer to `manage`: either a result, or why it failed.
     Managed {
         request: u64,
         result: Result<Json, String>,
     },
-    /// The bar is closing, or the pill was taken off it. It then gets a moment to end by itself.
+    /// The bar is closing, or the pill was removed from it. The pill gets a moment to finish.
     Bye,
     #[serde(other)]
     Unknown,
@@ -374,21 +391,23 @@ pub enum ToPill {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "msg", rename_all = "camelCase", rename_all_fields = "camelCase")]
-// (a message lives only while it's read or written: its size doesn't matter)
+// The size of the largest variant doesn't matter here, since a message is dropped as soon as it has been read
+// or written.
 #[allow(clippy::large_enum_variant)]
 pub enum FromPill {
     Hello {
         api: u32,
-        /// Its commands from outside.
+        /// The pill's commands, which can be run from outside the bar.
         #[serde(default)]
         commands: Vec<String>,
         #[serde(default)]
         receivers: Vec<Receiver>,
-        /// Changes the bar itself (`manage`). Said here so the user can be told; not a lock.
+        /// The pill wants to read or change the bar's settings with `manage`. Any pill can claim this. It is
+        /// said here so that the user can be told, and doesn't protect anything.
         #[serde(default, skip_serializing_if = "is_false")]
         manages: bool,
-        /// What of the user's it needs to be told: "location". The bar tells nobody else, and knows who's
-        /// told, so the user can be shown it.
+        /// What the pill needs to know about the user, such as "location". Only pills that ask get it, so the
+        /// bar can show the user which ones do.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         needs: Vec<String>,
     },
@@ -397,24 +416,27 @@ pub enum FromPill {
         part: Part,
         view: View,
     },
-    /// Only what changed: each node takes the place of the one with its id.
+    /// Replaces the elements that have the same ids, and leaves the rest of the view as it is.
     Update {
         place: Place,
         part: Part,
         nodes: Vec<Node>,
     },
-    /// Its tabs, for an entry that has several (a workspace each), in their order; each is shown with `show` and
-    /// a `place` with its `tab`. Those left out go. Without a `screen`: on every screen.
+    /// Gives an entry several tabs, such as one for each workspace. `tabs` has their names in order, and a
+    /// tab that is no longer listed is removed. Each one is then shown with `show`, with its name as `tab` in
+    /// `place`. Without a `screen`, the tabs are on every screen.
     Tabs {
         place: Place,
         tabs: Vec<String>,
     },
-    /// What's wrong with an entry's settings, in the pill's own words: it's said on the bar's ⚠. Empty: nothing any more.
+    /// What is wrong with an entry's settings, written for the user. The bar shows it under ⚠. An empty list
+    /// means that all is well again.
     Wrong {
         instance: String,
         says: Vec<String>,
     },
-    /// Nothing to show: the tab goes with its cards (an empty tray). Back with the next `show` of its tab.
+    /// Removes the tab and its cards, because there is nothing to show, as when the tray is empty. The next
+    /// `show` of the tab brings it back.
     Hide {
         place: Place,
     },
@@ -424,71 +446,76 @@ pub enum FromPill {
     },
     Close {
         place: Place,
-        /// For a window that comes or is gone to: the bar lets the keyboard go too.
+        /// The card closes because a window is about to take over, so the bar lets go of the keyboard too.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         away: bool,
     },
-    /// A level that was changed (the volume), for where the bar can't be seen, as under a fullscreen window: it's shown
-    /// on the screen for a moment. Where the bar is seen, nothing is.
+    /// Shows a level that was changed, such as the volume, on the screen for a moment. It is only shown where
+    /// the bar can't be seen, for example under a fullscreen window.
     Indicate {
         icon: String,
-        /// 0 to 1; more is shown as full.
+        /// From 0 to 1. A higher value is shown as full.
         level: f64,
         text: String,
-        /// It's off (muted): shown faint.
+        /// The thing is turned off, such as when the sound is muted. The level is then faint.
         #[serde(default, skip_serializing_if = "is_false")]
         off: bool,
     },
-    /// Something on its open card that the keyboard isn't on has changed (a new row): a screen reader says it.
+    /// Has a screen reader say that something has changed in the open card, somewhere the keyboard isn't,
+    /// such as a new row.
     Announce {
         place: Place,
         text: String,
     },
-    /// A few characters, as large as the screen the user is on lets, over everything: a countdown. It stays until
-    /// another comes; empty: it goes.
+    /// Shows a few characters on top of everything, as large as fits on the user's screen, such as a
+    /// countdown. They stay until the next text comes. An empty text removes them.
     Large {
         text: String,
-        /// What a screen reader says with it, or without any text.
+        /// What a screen reader says instead. It can also be used without any text.
         #[serde(default, skip_serializing_if = "String::is_empty")]
         spoken: String,
     },
-    /// Small views under its tab (beside it, on a side bar) on the screen the user is on, the first nearest the bar; in
-    /// a corner of the screen when it has no tab there. All there are of that `group`: those left out go. They wait
-    /// while a card is open there.
+    /// Shows small views next to the pill's tab, on the screen that the user is on. The first one is nearest
+    /// to the bar. If the pill has no tab there, they are shown in a corner of the screen.
+    ///
+    /// The list replaces all the popups in the same `group`. The popups wait while a card is open on that
+    /// screen.
     Popups {
         place: Place,
-        /// Those of another group are in a place of their own.
+        /// The name of the group. Each group is shown in a place of its own.
         #[serde(default, skip_serializing_if = "String::is_empty")]
         group: String,
-        /// Not at its tab but here.
+        /// Shows the popups here instead of at the tab.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         spot: Option<Spot>,
-        /// Over a fullscreen window too.
+        /// Shows the popups on top of fullscreen windows too.
         #[serde(default, skip_serializing_if = "is_false")]
         over: bool,
-        /// Whether screenshots and recordings show them; none: as the user has it for all.
+        /// Whether screenshots and recordings show the popups. With `None`, the user's setting for all popups
+        /// decides.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         captured: Option<bool>,
         popups: Vec<Popup>,
-        /// After the last: that there are more.
+        /// Shown after the last popup, to say that there are more.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         more: Option<Node>,
     },
-    /// Its own setting, kept in the user's config.json.
+    /// Changes one of the pill's own settings in the user's config.json.
     Set {
         instance: String,
         setting: String,
         value: Json,
     },
-    /// Its own setting, kept in the keyring; config.json then says "keyring". An empty one is removed.
+    /// Saves one of the pill's own settings in the keyring, and writes "keyring" in config.json. An empty
+    /// value removes it.
     Keep {
         request: u64,
         instance: String,
         setting: String,
         value: Value,
     },
-    /// The user chose another place for the bar in this pill's card. Only from a pill that's told where the bar is, and
-    /// right after the user did something in its card.
+    /// Moves the bar to a place that the user chose in the pill's card. The bar only accepts it from a pill
+    /// that is told where the bar is, and only right after the user did something in its card.
     Move {
         request: u64,
         location: Location,
@@ -502,8 +529,9 @@ pub enum FromPill {
         request: u64,
     },
 
-    // Share, as a receiver
-    /// `info`: what the sender may tell ("Alarm 07:40"); none: not taken, `why` says it.
+    // ── Share: for a pill that receives ──
+    /// `info` is what the sender may know about it, such as "Alarm 07:40". With `None`, the pill said no, and
+    /// `why` explains it.
     Receipt {
         request: u64,
         info: Option<String>,
@@ -514,12 +542,12 @@ pub enum FromPill {
         request: u64,
         state: ParcelState,
     },
-    /// null: not a question it can answer.
+    /// The answer. It is null if the pill can't answer the question.
     Answer {
         request: u64,
         answer: Json,
     },
-    // Share, as a sender
+    // ── Share: for a pill that sends ──
     Targets {
         request: u64,
         #[serde(rename = "type", alias = "kind")]

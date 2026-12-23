@@ -1,4 +1,5 @@
-//! docs/reference/protocol.md, and sharing.md: their examples are right, and everything the protocol has is in it.
+//! Checks docs/reference/protocol.md and sharing.md: the examples must be valid, and everything in the
+//! protocol must be described.
 
 #![allow(clippy::panic)] // the helpers here are test code too
 
@@ -49,7 +50,7 @@ fn every_example_is_right() {
     assert!(read >= 14, "only {read} examples found");
 }
 
-/// The names as they're written, from the source: a new one without its line in the page fails here.
+/// Reads the names from the source code, so that the test fails if a new one isn't on the page.
 #[test]
 fn every_message_element_and_shape_is_in_the_page() {
     let sources = [
@@ -61,7 +62,7 @@ fn every_message_element_and_shape_is_in_the_page() {
     for (name, source) in sources {
         let (_, body) = source.split_once(&format!("pub enum {name} {{\n")).expect("the enum");
         let (body, _) = body.split_once("\n}").expect("its end");
-        // a variant is indented one step, its fields more
+        // A variant is indented one step, and its fields are indented more.
         let variants = body.lines().filter_map(|l| l.strip_prefix("    "));
         let variants = variants.filter(|l| l.starts_with(|c: char| c.is_ascii_uppercase()));
         let mut found = 0;
