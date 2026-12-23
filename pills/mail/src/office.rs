@@ -428,7 +428,7 @@ impl Clerk {
 
     fn list(&mut self, wanted: &Wanted, from: usize, count: usize) -> Result<Page, Trouble> {
         let query = wanted.query.trim();
-        let gmail = !query.is_empty() && self.imap.as_ref().is_some_and(|imap| imap.can("X-GM-EXT-1"));
+        let gmail = !query.is_empty() && self.is_gmail()?;
         // Gmail searches all mail, not only the open folder.
         let folder = if gmail { self.folder_for(Role::All)? } else { wanted.folder.clone() };
         let (any, own) = wanted.filter.search();
@@ -535,18 +535,27 @@ impl Clerk {
             .ok_or_else(|| Trouble::Refused("no folder for All, and no Archive".into()))
     }
 
+    /// Whether the server is Gmail's. It connects first if there is no connection, because only the server
+    /// can tell.
+    fn is_gmail(&mut self) -> Result<bool, Trouble> {
+        self.with(|imap| Ok(imap.can("X-GM-EXT-1")))
+    }
+
+    /// Saves a mail that was sent in the folder for sent mails. Gmail does that by itself.
+    fn keep_sent(&mut self, mail: &[u8]) -> Result<(), Trouble> {
+        if self.is_gmail()? {
+            return Ok(());
+        }
+        let command = format!("APPEND {} (\\Seen) ", quoted(&self.folder_for(Role::Sent)?));
+        self.with(|imap| imap.command(&[Say::Plain(&command), Say::Own(mail)]).map(|_| ()))
+    }
+
     fn send(&mut self, draft: &Draft) -> Result<(), Unsent> {
         let password = self.password.clone().unwrap_or_default();
         let mail = draft.send(&self.account, &password)?;
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
-        let gmail = self.imap.as_ref().is_some_and(|imap| imap.can("X-GM-EXT-1"));
-        if !gmail {
-            let kept = self.folder_for(Role::Sent).and_then(|sent| {
-                let command = format!("APPEND {} (\\Seen) ", quoted(&sent));
-                self.with(|imap| imap.command(&[Say::Plain(&command), Say::Own(&mail)]).map(|_| ()))
-            });
-            kept.unwrap_or_else(|e| eprintln!("sent, but it isn't kept among the sent ones: {e}"));
-        }
+        let kept = self.keep_sent(&mail);
+        kept.unwrap_or_else(|e| eprintln!("sent, but it isn't kept among the sent ones: {e}"));
         if let Some((folder, uid)) = &draft.of {
             let marked = self.mark(folder, *uid, "\\Answered", true);
             marked.unwrap_or_else(|e| eprintln!("sent, but not marked as answered: {e}"));
