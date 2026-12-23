@@ -87,6 +87,10 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `keyring.sh` | The real GNOME Keyring |
 | `keepassxc.sh` | The real KeePassXC, started late, unlocked late, and locked while something is saved |
 
+### Pictures
+
+`readme.sh` isn't a test. It takes the pictures in the README, with made-up events and weather. Look at them before you use them.
+
 ### Pills
 
 | Test | What it tries |

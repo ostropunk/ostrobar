@@ -148,3 +148,14 @@ SOFTWARE.
 Tokyo Night (tokyonight.nvim, by folke) is under the Apache License, Version 2.0; the full text is
 in [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). The Tokyo Night palette was first made by
 enkia for Visual Studio Code ([enkia/tokyo-night-vscode-theme](https://github.com/enkia/tokyo-night-vscode-theme), MIT).
+
+## Pictures
+
+The pictures of the bar in `docs/pictures` show these paintings as wallpaper. They are from the
+[National Gallery of Art](https://www.nga.gov), Washington, and are in the public domain (CC0):
+
+- `calendar.webp`: Albert Bierstadt, Mount Corcoran, c. 1876–1877
+- `music.webp`: Johan Christian Dahl, View from Vaekero near Christiania, 1827
+- `weather.webp`: William Stanley Haseltine, Narragansett Bay, 1864
+
+The music in them is by Bortom. The covers are shown with permission, and aren't under ostrobar's licence.

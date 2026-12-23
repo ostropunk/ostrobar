@@ -15,6 +15,7 @@ Create modes for certain tasks, like game mode or creative mode, hiding or closi
 Fully configurable through json or the optional settings pill, with a one config to rule them all mindset. The bar writes to 
 Hyprland-config and themes other apps in one place.
 
+![The calendar's card is open under the bar, with a month and the events of the day](docs/pictures/calendar.webp)
 
 ## What it can do
 
@@ -24,6 +25,10 @@ Hyprland-config and themes other apps in one place.
 - **Your computer:** network, Bluetooth, battery, brightness, processor and memory use, and waiting updates
 - **Tools:** an app launcher, screenshots, screen recording and streaming
 - **Windows:** workspaces, the active window's title, and the icons of apps running in the background
+
+| | |
+|---|---|
+| ![The music card, with the cover, the buttons and the queue](docs/pictures/music.webp) | ![The weather card in a light theme, with the next hours and days](docs/pictures/weather.webp) |
 
 The bar comes with several themes and languages. It can be used with the mouse, with the keyboard alone, or with a screen reader.
 
