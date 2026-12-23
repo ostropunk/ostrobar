@@ -908,7 +908,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-atlas"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cairo-rs",
  "gio",
@@ -922,7 +922,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-bar"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio-unix",
@@ -943,7 +943,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-battery"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
@@ -953,7 +953,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-bluetooth"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
@@ -963,7 +963,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-brightness"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -972,7 +972,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-bus"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gio",
  "ostrobar-core",
@@ -981,7 +981,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-button"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -989,7 +989,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-calendar"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-pill",
@@ -1000,7 +1000,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-capture"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1011,7 +1011,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-cava"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-clock"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1031,7 +1031,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-compositor"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-core",
  "png",
@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "log",
@@ -1055,7 +1055,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-departures"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-pill",
@@ -1066,7 +1066,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-example"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1074,7 +1074,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-launcher"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gdk-pixbuf",
  "gio",
@@ -1086,7 +1086,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-lock-key"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1094,7 +1094,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-mail"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gio",
  "mail-builder",
@@ -1109,7 +1109,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-music"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
@@ -1120,7 +1120,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-musicClient"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1128,7 +1128,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-network"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
@@ -1137,7 +1137,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-notification"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
@@ -1149,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-phone"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gio",
  "ostrobar-bus",
@@ -1160,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-pill"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-compositor",
@@ -1173,7 +1173,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-power"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1182,7 +1182,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1190,7 +1190,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-settings"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-pill",
@@ -1201,7 +1201,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-setup"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-compositor",
@@ -1214,7 +1214,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-signal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1223,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-sound"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1233,7 +1233,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-submap"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1241,7 +1241,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-system"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1249,7 +1249,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-theming"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "ostrobar-core",
@@ -1263,7 +1263,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-tray"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-updates"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-weather"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "ostrobar-pill",
@@ -1294,7 +1294,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-window-title"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
@@ -1302,7 +1302,7 @@ dependencies = [
 
 [[package]]
 name = "ostrobar-workspaces"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
