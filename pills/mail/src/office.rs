@@ -26,8 +26,8 @@ use std::{
 const PATIENCE: u32 = 60;
 /// So long new mail is waited for before it's looked after anyway: some changes are never told.
 const WAIT: Duration = Duration::from_secs(20 * 60);
-/// And the server may be quiet a bit longer than that, in seconds.
-const QUIET: u32 = 21 * 60;
+/// Meanwhile the server is asked so often whether it's still there.
+const SIGN: Duration = Duration::from_secs(5 * 60);
 /// One that can't tell of new mail is asked so often.
 const ASKED: Duration = Duration::from_secs(120);
 /// So long after the connection is lost it's tried again.
@@ -651,11 +651,14 @@ fn follow(
     tell: &Tell,
     last: &mut Option<u32>,
 ) -> Result<(), Trouble> {
-    let mut imap = Imap::connect(&account.imap, password, QUIET)?;
+    let mut imap = Imap::connect(&account.imap, password, PATIENCE)?;
     imap.select(INBOX, false)?;
     loop {
+        imap.has_more = false;
+        // (in this order: one that comes in between is among the unseen, and counted with them)
+        let all = imap.search(&[Say::Plain("ALL")])?;
         let unseen = imap.search(&[Say::Plain("UNSEEN")])?;
-        let top = imap.search(&[Say::Plain("ALL")])?.first().copied().unwrap_or(0);
+        let top = all.first().max(unseen.first()).copied().unwrap_or(0);
         if let Some(last) = last.filter(|last| top > *last) {
             let new: Vec<_> = unseen.into_iter().filter(|uid| *uid > last).take(TOLD).collect();
             let (mails, people) = envelopes(&mut imap, &new)?;
@@ -668,7 +671,7 @@ fn follow(
         *last = Some(last.unwrap_or(0).max(top));
         tell.tell(Done::Changed);
         if imap.can("IDLE") {
-            imap.wait(WAIT)?;
+            imap.wait(WAIT, SIGN)?;
         } else {
             thread::sleep(ASKED);
             imap.run("NOOP")?;

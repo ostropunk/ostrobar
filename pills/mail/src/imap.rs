@@ -53,6 +53,8 @@ pub struct Imap {
     can: Vec<String>,
     /// The folder that's open, and whether it may be changed.
     open: Option<(String, bool)>,
+    /// Mail has come since this was last put out: it may be told of in the answer to anything.
+    pub has_more: bool,
 }
 
 /// A folder's name in a command.
@@ -68,7 +70,7 @@ impl Imap {
         if !greeting.starts_with("* OK") && !greeting.starts_with("* PREAUTH") {
             return Err(Trouble::Refused(greeting));
         }
-        let mut new = Self { wire, count: 0, can: Vec::new(), open: None };
+        let mut new = Self { wire, count: 0, can: Vec::new(), open: None, has_more: false };
         if !server.tls {
             // (never the password before it's secret)
             new.run("STARTTLS")?;
@@ -128,6 +130,7 @@ impl Imap {
                     if rest.first().is_some_and(|part| part.is("BYE")) {
                         return Err(Trouble::Lost(said));
                     }
+                    self.has_more |= rest.get(1).is_some_and(|what| what.is("EXISTS"));
                     all.push(rest);
                 }
                 "+" if ready => return Ok(true),
@@ -203,27 +206,44 @@ impl Imap {
         Ok(all)
     }
 
-    /// Until something in the open folder changes, or so long has gone by.
-    pub fn wait(&mut self, longest: Duration) -> Result<(), Trouble> {
+    /// Until something in the open folder changes (or did, with `has_more`), or so long has gone by. The server is asked for a sign of life every
+    /// `sign`: a connection that's gone, as after the computer slept, says nothing of it.
+    pub fn wait(&mut self, longest: Duration, sign: Duration) -> Result<(), Trouble> {
+        let until = Instant::now() + longest;
+        while !self.has_more && Instant::now() < until {
+            if self.idle(sign)? {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether something changed within that time.
+    fn idle(&mut self, longest: Duration) -> Result<bool, Trouble> {
         self.count += 1;
         let (tag, until) = (format!("a{}", self.count), Instant::now() + longest);
         self.wire.write(format!("{tag} IDLE\r\n").as_bytes())?;
-        loop {
+        let mut has_changed = false;
+        while !has_changed && self.wire.hears(until.saturating_duration_since(Instant::now()))? {
             let (first, rest, said) = self.answer()?;
             if first == tag {
                 return Err(Trouble::Refused(said));
             }
-            let changed = rest
-                .get(1)
-                .is_some_and(|what| ["EXISTS", "EXPUNGE", "FETCH", "RECENT"].iter().any(|one| what.is(one)));
-            // (servers say that they're still there every few minutes)
-            if changed || Instant::now() > until {
-                break;
+            if first == "*" && rest.first().is_some_and(|part| part.is("BYE")) {
+                return Err(Trouble::Lost(said));
             }
+            has_changed = is_change(&rest);
         }
         self.wire.write(b"DONE\r\n")?;
-        self.hear(&tag, &mut Vec::new(), false).map(|_| ())
+        let mut last = Vec::new();
+        self.hear(&tag, &mut last, false)?;
+        Ok(has_changed || last.iter().any(|one| is_change(one)))
     }
+}
+
+/// "3 EXISTS": the folder isn't as it was.
+fn is_change(answer: &[Part]) -> bool {
+    answer.get(1).is_some_and(|what| ["EXISTS", "EXPUNGE", "FETCH", "RECENT"].iter().any(|one| what.is(one)))
 }
 
 /// "… {123}" at a line's end: where it starts, and how long what comes is.
@@ -329,6 +349,11 @@ fn utf16(code: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{
+        io::{BufRead, BufReader, Write},
+        net::TcpListener,
+        thread,
+    };
 
     fn read(line: &str) -> Vec<Part> {
         let mut reader = Reader::default();
@@ -353,6 +378,59 @@ mod tests {
         assert_eq!(literal(b"BODY[] {12}"), Some((7, 12)));
         assert_eq!(literal(b"BODY[] {12+}"), Some((7, 12)));
         assert!(literal(b"{a}").is_none() && literal(b"x}").is_none());
+    }
+
+    /// A server that's quiet, but for what it says after each line it hears.
+    fn waiting(says: &'static [&'static str]) -> (Imap, thread::JoinHandle<Vec<String>>) {
+        let listens = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let port = listens.local_addr().expect("its number").port();
+        let server = thread::spawn(move || {
+            let (mut to, _) = listens.accept().expect("a connection");
+            let from = BufReader::new(to.try_clone().expect("the same"));
+            let mut says = says.iter();
+            from.lines()
+                .map_while(Result::ok)
+                .inspect(|_| to.write_all(says.next().unwrap_or(&"").as_bytes()).expect("said"))
+                .collect()
+        });
+        let server_is = Server { host: "127.0.0.1".into(), port, user: String::new(), tls: false };
+        let wire = Wire::connect(&server_is, 1).expect("a connection");
+        (Imap { wire, count: 0, can: Vec::new(), open: None, has_more: false }, server)
+    }
+
+    #[test]
+    fn a_quiet_server_is_waited_for() {
+        let (mut imap, server) =
+            waiting(&["+ idling\r\n", "a1 OK\r\n", "+ idling\r\n* 4 EXISTS\r\n", "a2 OK\r\n"]);
+        let began = Instant::now();
+        imap.wait(Duration::from_secs(20), Duration::from_millis(1300)).expect("it's there all the time");
+        assert!(began.elapsed() >= Duration::from_millis(1300) && began.elapsed() < Duration::from_secs(10));
+        drop(imap);
+        assert_eq!(server.join().expect("heard"), ["a1 IDLE", "DONE", "a2 IDLE", "DONE"]);
+    }
+
+    #[test]
+    fn what_changes_while_it_ends_counts() {
+        let (mut imap, _server) = waiting(&["+ idling\r\n", "* 5 EXISTS\r\na1 OK\r\n"]);
+        assert!(imap.idle(Duration::from_millis(50)).expect("it's there"));
+    }
+
+    #[test]
+    fn mail_that_comes_during_a_search_isnt_waited_for() {
+        let (mut imap, _server) = waiting(&["* SEARCH 4\r\n* 5 EXISTS\r\na1 OK\r\n"]);
+        assert_eq!(imap.search(&[Say::Plain("ALL")]).expect("found"), [4]);
+        let began = Instant::now();
+        imap.wait(Duration::from_secs(20), Duration::from_secs(20)).expect("not asked");
+        assert!(imap.has_more && began.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_connection_that_is_gone_is_noticed() {
+        let (mut imap, _server) = waiting(&["+ idling\r\n"]);
+        assert!(matches!(
+            imap.wait(Duration::from_secs(20), Duration::from_millis(50)),
+            Err(Trouble::Lost(_))
+        ));
     }
 
     #[test]

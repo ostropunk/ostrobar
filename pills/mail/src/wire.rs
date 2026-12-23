@@ -3,11 +3,13 @@
 
 use crate::account::Server;
 use gio::{
-    InputStreamRead, NetworkAddress, OutputStreamWrite, SocketClient, TlsClientConnection, prelude::*,
+    IOErrorEnum, InputStreamRead, NetworkAddress, OutputStreamWrite, PollableInputStream, Socket,
+    SocketClient, TlsClientConnection, glib::IOCondition, prelude::*,
 };
 use std::{
     fmt,
     io::{self, BufRead, BufReader, Read, Write},
+    time::{Duration, Instant},
 };
 
 /// A line or a literal longer than this isn't read, in bytes.
@@ -43,6 +45,7 @@ impl From<gio::glib::Error> for Trouble {
 pub struct Wire {
     /// None: it goes on as another.
     connection: Option<gio::IOStream>,
+    socket: Socket,
     from: BufReader<InputStreamRead<gio::InputStream>>,
     to: OutputStreamWrite<gio::OutputStream>,
 }
@@ -54,13 +57,14 @@ impl Wire {
         client.set_timeout(patience);
         client.set_tls(server.tls);
         let connection = client.connect_to_host(&server.host, server.port, gio::Cancellable::NONE)?;
-        Ok(Self::over(connection.upcast()))
+        let socket = connection.socket();
+        Ok(Self::over(connection.upcast(), socket))
     }
 
-    fn over(connection: gio::IOStream) -> Self {
+    fn over(connection: gio::IOStream, socket: Socket) -> Self {
         let from = BufReader::new(connection.input_stream().into_read());
         let to = connection.output_stream().into_write();
-        Self { connection: Some(connection), from, to }
+        Self { connection: Some(connection), socket, from, to }
     }
 
     /// The same connection, with TLS from here on. (What came before it isn't believed: it's thrown away.)
@@ -69,7 +73,33 @@ impl Wire {
         let who = NetworkAddress::new(&server.host, server.port);
         let secure = TlsClientConnection::new(&plain, Some(&who))?;
         secure.handshake(gio::Cancellable::NONE)?;
-        Ok(Self::over(secure.upcast()))
+        Ok(Self::over(secure.upcast(), self.socket.clone()))
+    }
+
+    /// Whether the server says something within that time.
+    pub fn hears(&self, within: Duration) -> Result<bool, Trouble> {
+        let until = Instant::now() + within;
+        let stream = self.connection.as_ref().map(IOStreamExt::input_stream);
+        let stream = stream.and_then(|stream| stream.dynamic_cast::<PollableInputStream>().ok());
+        loop {
+            // (what's read already, here or by TLS, isn't in the socket any more)
+            if !self.from.buffer().is_empty()
+                || stream.as_ref().is_some_and(PollableInputStreamExt::is_readable)
+            {
+                return Ok(true);
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(false);
+            }
+            let left = i64::try_from(left.as_micros()).unwrap_or(i64::MAX);
+            match self.socket.condition_timed_wait(IOCondition::IN, left, gio::Cancellable::NONE) {
+                Ok(()) => return Ok(true),
+                // (the socket's own patience may be shorter)
+                Err(e) if e.matches(IOErrorEnum::TimedOut) => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
     }
 
     /// Without its end.
