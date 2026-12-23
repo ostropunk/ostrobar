@@ -197,10 +197,6 @@ impl Tint {
         new
     }
 
-    pub fn color(&self) -> Option<gdk::RGBA> {
-        self.imp().color.get()
-    }
-
     /// Sets the tab's measures around this widget, so that the background can cover the whole tab.
     pub fn fit(&self, inset: i32, radius: f32, ends: (bool, bool)) {
         let imp = self.imp();

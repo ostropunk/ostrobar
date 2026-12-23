@@ -13,11 +13,9 @@ use ostrobar_pill::web::{self, Request};
 use serde_json::Value as Json;
 
 /// The shortest time between two fetches that the pill makes by itself, in seconds. `near` is used while a
-/// reminder waits, and after a fetch that went well. `far` is used otherwise, also after a failed one. `open`
-/// is meant for when the card is open, but nothing uses it.
+/// reminder waits, and after a fetch that went well. `far` is used otherwise, also after a failed one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rates {
-    pub open: i64,
     pub near: i64,
     pub far: i64,
 }
@@ -34,7 +32,7 @@ pub trait Source: Sync {
     fn name(&self) -> &'static str;
     fn credits(&self) -> &'static [Credit];
     fn rates(&self) -> Rates {
-        Rates { open: 30, near: 60, far: 180 }
+        Rates { near: 60, far: 180 }
     }
 
     fn board(&self, stop: &str) -> Request;

@@ -31,7 +31,7 @@ impl Source for Transitous {
     }
 
     fn rates(&self) -> Rates {
-        Rates { open: 60, near: 120, far: 300 }
+        Rates { near: 120, far: 300 }
     }
 
     fn board(&self, stop: &str) -> Request {

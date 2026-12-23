@@ -131,7 +131,7 @@ mod tests {
     use super::*;
 
     const NOW: i64 = 1_797_508_800_000;
-    const RATES: Rates = Rates { open: 30, near: 60, far: 180 };
+    const RATES: Rates = Rates { near: 60, far: 180 };
     const LIMITS: Limits = Limits { low: 30 * MINUTE, old: 60 * MINUTE, open: 0, line: 0 };
 
     /// Returns a timetable whose board covers this many minutes.

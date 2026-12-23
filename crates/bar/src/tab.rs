@@ -297,11 +297,6 @@ impl Tab {
         }
     }
 
-    /// Returns the tab's own background colour, if it has one.
-    pub fn tint(&self) -> Option<gdk::RGBA> {
-        self.tints().first().and_then(Tint::color)
-    }
-
     fn tints(&self) -> Vec<Tint> {
         self.forms().into_iter().filter_map(|one| one.downcast().ok()).collect()
     }
