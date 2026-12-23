@@ -5,8 +5,8 @@
         "key_previous": "前の曲",
         "key_next": "次の曲",
         "key_play_pause": "再生・一時停止",
-        "key_toggle": "音楽カード",
-        "nothing_playing": "再生中のものはありません",
+        "key_toggle": "音楽のカードを開く",
+        "nothing_playing": "何も再生していません",
         "music": "音楽",
         "previous": "前へ",
         "pause": "一時停止",
@@ -24,10 +24,9 @@
         "position_of": "位置 {position} / {length}",
         "tab.queue": "キュー",
         "tab.playlists": "プレイリスト",
-        "config.about": "再生中のトラック（MPRIS）。ホバー：カード、クリック：フルプレーヤー。",
         "pill_name": "音楽",
-        "description": "再生中の曲。どのプレーヤーからでも（rmpc/MPD、Spotify、ブラウザー）、ジャケット、再生ボタン、進行状況つき。カードはピルから広がります。",
+        "description": "音楽プレーヤーやブラウザーで再生中のものを表示します。開くと、ジャケットを見たり、一時停止したり、曲の中を移動したりできます。",
         "setting.step": "スキップ（秒）",
-        "setting.step.note": "キーボードが曲の線にあるとき、← と → で進む長さ。"
+        "setting.step.note": "← と → で曲の中を移動する長さです。"
     }
 }

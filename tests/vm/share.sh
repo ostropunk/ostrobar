@@ -14,7 +14,7 @@ begin; point 600 600
 echo "== commands"
 ok "the theme" "$(o theme get)" gruvbox/dark; ok "another for now" "$(o theme set nord)" nord/dark; ok "light" "$(o theme set gruvbox; o theme light)" "$(printf 'gruvbox/dark\ngruvbox/light')"; shot Virtual-1 light
 ok "toggled" "$(o theme toggle)" gruvbox/dark; o theme set nope >/dev/null; ok "one there isn't: not 0" "$?" 1
-ok "the language" "$(o lang set sv) $(o lang get)" "sv sv"; ok "what's wrong, in it" "$(o config problems | grep -c 'Det finns inget piller')" 1
+ok "the language" "$(o lang set sv) $(o lang get)" "sv sv"; ok "what's wrong, in it" "$(o config problems | grep -c 'finns inte. Kontrollera stavningen')" 1
 o theme set nord >/dev/null; end; begin; ok "kept over a restart" "$(o theme get) $(o lang get)" "nord/dark sv"
 config <<<"{ \"theme\": \"dracula/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras }"; sleep 1.6; ok "until the config has another" "$(o theme get) $(o lang get)" "dracula/dark sv"; o lang set en >/dev/null
 ok "a pill's own" "$(o example count)" 0; point 600 600; click 30 17; ok "after a click" "$(o example count) $(o example reset)" "1 0"
@@ -46,13 +46,13 @@ ok "a question nobody has" "$(o giver ask riddle)" nothing
 
 echo "== from outside"
 o share send geo "geo:59.33,18.07" Stockholm; sleep 0.3; heard "the one that shows it has it" "taker.show from outside: geo geo:59.33,18.07 Stockholm key=None"
-ok "nobody" "$(o share send picture file:///x)" "ostrobar: Nothing on the bar takes this"; ok "nonsense" "$(o share send '<b>' x)" "ostrobar: that isn't a type"
-o share send text/plain 'a <b>bold</b> one' first; sleep 0.3; ok "the user is asked" "$(cat "$T/asks")" "-a ostrobar -i document-send -A taker.dies=The dies -A taker.good=The good -A taker.silent=The silent -- Where should this go? first
+ok "nobody" "$(o share send picture file:///x)" "ostrobar: None of your pills can receive this"; ok "nonsense" "$(o share send '<b>' x)" "ostrobar: that isn't a type"
+o share send text/plain 'a <b>bold</b> one' first; sleep 0.3; ok "the user is asked" "$(cat "$T/asks")" "-a ostrobar -i document-send -A taker.dies=The dies -A taker.good=The good -A taker.silent=The silent -- Where do you want to send this? first
 a &lt;b&gt;bold&lt;/b&gt; one"
 o share send text/calendar second; sleep 0.3; ok "one question at a time" "$(pgrep -fc "^/bin/sh $T/bin/notify-send")" 1
 echo taker.good >"$T/choice"; sleep 0.6; heard "and it goes where they say" "taker.good from outside: text/calendar second  key=None"
 o share send text/calendar third; echo giver.stolen >"$T/choice"; sleep 0.6; heard "nowhere else" ""
-ok "said to be on" "$(o share catalog | python3 -c 'import json, sys; print([r["id"] for r in json.load(sys.stdin) if not r["on"]])')" "['taker.off']"
+ok "said to be on" "$(o share catalog | python3 -c 'import json, sys; print([r["id"] for r in json.load(sys.stdin) if not r["on"]])')" "['taker.off', 'taker.route']"
 ok "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$LOG")" "$(grep -c 'taker: started' "$LOG")"
 config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras }"; sleep 1.6; ok "off the bar, it takes nothing" "$(o giver targets text/plain)" ""; ok "nor commands" "$(o taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
 grep -E "WARNING|CRITICAL|panick|^error" "$LOG" | sort | uniq -c

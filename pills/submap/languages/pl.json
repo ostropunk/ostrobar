@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Tryb skrótów",
-        "config.about": "nazwa aktywnego submapu Hyprlanda; ukryta, gdy go nie ma.",
-        "pill_name": "Podmapa",
-        "description": "Aktywna podmapa Hyprland, tylko gdy jakaś jest."
+        "pill_name": "Tryb skrótów",
+        "description": "Pokazuje nazwę aktywnego trybu skrótów (submap) w Hyprlandzie. Gdy żaden nie jest aktywny, jest ukryta."
     }
 }

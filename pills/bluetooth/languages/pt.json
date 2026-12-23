@@ -2,11 +2,11 @@
 {
     "text": {
         "bluetooth": "Bluetooth",
-        "on": "ligado",
-        "off": "desligado",
+        "on": "ativado",
+        "off": "desativado",
         "bluetooth_settings": "Definições de Bluetooth",
-        "no_paired_devices_pair_one_in": "Nenhum dispositivo emparelhado · emparelhe um no Blueman",
-        "bluetooth_is_off": "O Bluetooth está desligado",
+        "no_paired_devices_pair_one_in": "Nenhum dispositivo emparelhado. Pode emparelhar um no Blueman",
+        "bluetooth_is_off": "O Bluetooth está desativado",
         "connecting": "a ligar…",
         "disconnecting": "a desligar…",
         "connected": "ligado",
@@ -14,12 +14,11 @@
         "new": "novo: {name}",
         "disconnect": "Desligar",
         "connect": "Ligar",
-        "config.about": "Dispositivos Bluetooth.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, com a bateria de um dispositivo ligado.",
+        "description": "Mostra os seus dispositivos Bluetooth e quanta bateria lhes resta.",
         "percent": "{n}%",
         "setting.manager": "Programa de Bluetooth",
-        "setting.manager.note": "Aberto pelo botão do cartão, para emparelhar e configurar. Vazio: sem botão.",
+        "setting.manager.note": "O programa que abre quando prime ⚙ no cartão. Deixe vazio para ocultar o botão.",
         "setting.low": "Bateria fraca (%)"
     }
 }

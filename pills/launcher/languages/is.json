@@ -5,9 +5,9 @@
         "key_previous_tab": "Fyrri flipi",
         "key_toggle": "Opna ræsinn",
         "key_remove_clip": "Fjarlægja úr sögu klippispjaldsins",
-        "which_apps_you_start_how_often": "hvaða forrit þú ræsir og hversu oft, stafirnir sem þú afritaðir",
+        "which_apps_you_start_how_often": "hve oft þú ræsir hvert forrit og hvaða stafi þú hefur afritað",
         "launcher": "Ræsir",
-        "apps_maths_or_a_website": "Forrit, reikningur eða vefsíða…",
+        "apps_maths_or_a_website": "Leitaðu að forritum, reiknaðu eða opnaðu vefsíðu",
         "search": "Leita í {category}…",
         "search_kaomoji": "Leita að kaomoji…",
         "loading": "Hleður…",
@@ -18,16 +18,16 @@
         "no_matches": "Ekkert fannst",
         "open_in_the_browser": "Opna í vafranum",
         "search_the_web": "Leita á vefnum",
-        "enter_copies": "{calc_expr} · Enter afritar",
+        "enter_copies": "{calc_expr} · Ýttu á Enter til að afrita",
         "hidden_looks_like_a_password_characters": {
             "one": "falið: lítur út eins og lykilorð ({count} stafur)",
             "other": "falið: lítur út eins og lykilorð ({count} stafir)"
         },
-        "nothing_matches": "Ekkert passar",
+        "nothing_matches": "Ekkert fannst",
         "nothing_copied_yet": "Ekkert afritað enn",
         "enter_copies_2": "Enter afritar",
         "shift_del_removes": "Shift+Del fjarlægir",
-        "enter_opens_in_the_browser": "Enter opnar í vafranum",
+        "enter_opens_in_the_browser": "Ýttu á Enter til að opna í vafranum",
         "enter_searches": "Enter leitar",
         "enter_starts": "Enter ræsir",
         "tab_switches": "Tab skiptir",
@@ -37,12 +37,11 @@
         "category.symbols": "Tákn",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Klippiborð",
-        "config.about": "forrit, reikningur, vefsíður, vefleit, emoji og tákn, saga klippiborðsins.",
         "pill_name": "Ræsir",
-        "description": "Forrit, reikningur, vefsíður, vefleit, tjáningartákn og tákn, og saga klippiborðsins.",
+        "description": "Opnar forrit og vefsíður, leitar á vefnum og reiknar. Þú getur líka fundið emoji, tákn og það sem þú hefur afritað.",
         "setting.browser": "Vafri",
-        "setting.browser.note": "Vafrinn sem vefsíður opnast í, sem skipun (firefox, zen-browser); tómt: sjálfgefni vafrinn þinn.",
+        "setting.browser.note": "Skipunin fyrir vafrann sem opnar vefsíður, til dæmis firefox. Hafðu reitinn auðan til að nota sjálfgefna vafrann þinn.",
         "setting.search": "Vefleit",
-        "setting.search.note": "Hvert vefleit fer: slóð, %s fyrir orðin; tómt: eigin leitarvél vafrans (vafrar byggðir á Firefox; Vafri þarf að vera stilltur)."
+        "setting.search.note": "Slóð leitarvélarinnar þinnar, með %s þar sem leitarorðin eiga að vera. Hafðu reitinn auðan til að nota leitarvél vafrans. Til þess þarf vafra sem byggir á Firefox, sem þú velur í Vafri."
     }
 }

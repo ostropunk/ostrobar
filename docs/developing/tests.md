@@ -72,7 +72,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
 | `forms.sh` | Automations, wallpaper, mouse pointer and fonts in ⚙ |
 | `keymap.sh` | Changing shortcuts in ⚙, and the bar's shortcuts in Hyprland |
-| `apps.sh` | Apps in the theme, and a picture from another pill as wallpaper |
+| `apps.sh` | Themed apps, and a picture from another pill as wallpaper |
 | `editor.sh` | The theme editor |
 | `dates.sh` | Date and time in ⚙, and that the clock follows |
 | `packages.sh` | Building and installing the packages, and running the set-up. `answers.py` answers its questions |

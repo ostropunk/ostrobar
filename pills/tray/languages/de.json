@@ -1,12 +1,11 @@
 // The tray pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Im Menü zurück",
-        "config.about": "der Systembereich, ein Knopf pro Symbol.",
+        "key_back": "Im Menü zurückgehen",
         "back": "Zurück",
         "pill_name": "Infobereich",
-        "description": "Die Symbole der Apps im Infobereich. Linksklick: die Aktion der App; Mitte: ihre zweite Aktion; rechts: ihr Menü.",
+        "description": "Zeigt Symbole von Apps, die im Hintergrund laufen. Klicke auf ein Symbol, um die App zu verwenden, oder mit der rechten Maustaste, um ihr Menü zu öffnen.",
         "setting.hiddenIds": "Versteckte Symbole",
-        "setting.hiddenIds.note": "Ausgelassene Symbole, nach ihrer ID (die Leiste hat eigene Netzwerk- und Bluetooth-Pillen)."
+        "setting.hiddenIds.note": "Die IDs der Symbole, die du nicht sehen möchtest. Die Symbole für Netzwerk und Bluetooth sind von Anfang an ausgeblendet, weil die Leiste eigene Pillen dafür hat."
     }
 }

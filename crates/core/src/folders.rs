@@ -185,7 +185,8 @@ impl Folders {
     pub fn pills(&self) -> Vec<String> {
         let folders = [&self.config, &self.shipped].map(|f| std::fs::read_dir(f.join("pills")));
         let all = folders.into_iter().flatten().flatten().flatten();
-        let mut all: Vec<_> = all.filter_map(|f| f.file_name().into_string().ok()).collect();
+        let mut all: Vec<_> =
+            all.filter(|f| f.path().is_dir()).filter_map(|f| f.file_name().into_string().ok()).collect();
         all.sort();
         all.dedup();
         all

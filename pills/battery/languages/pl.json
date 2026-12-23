@@ -4,7 +4,7 @@
         "full": "pełna",
         "charging": "ładuje się",
         "on_battery": "na baterii",
-        "plugged_in_not_charging": "podłączony, nie ładuje",
+        "plugged_in_not_charging": "podłączona do prądu, nie ładuje się",
         "hours": {
             "one": "{count} godzina",
             "few": "{count} godziny",
@@ -15,10 +15,10 @@
             "few": "{count} minuty",
             "many": "{count} minut"
         },
-        "full_in": "pełna za {span}",
-        "left": "zostało {span}",
-        "health": "kondycja {value}",
-        "battery_low": "Słaba bateria",
+        "full_in": "do pełna: {span}",
+        "left": "jeszcze {span}",
+        "health": "kondycja baterii {value}",
+        "battery_low": "Niski poziom baterii",
         "left_plug_in_the_charger": "Zostało {pct}. Podłącz ładowarkę.",
         "battery": "Bateria",
         "power_saver": "Oszczędzanie energii",
@@ -30,12 +30,11 @@
             "many": "{count} watów"
         },
         "power_profile": "Profil zasilania",
-        "config.about": "bateria laptopa, widoczna tylko na komputerze, który ją ma.",
-        "config.gives": "Powiadomienie, gdy bateria się wyczerpuje.",
+        "config.gives": "Informuje, gdy bateria się wyczerpuje.",
         "pill_name": "Bateria",
-        "description": "Bateria laptopa; na komputerze bez baterii się nie pokazuje.",
+        "description": "Pokazuje, ile energii zostało w baterii laptopa. Na komputerach bez baterii jest ukryta.",
         "setting.warnAt": "Ostrzegaj przy (%)",
-        "setting.warnAt.note": "Powiadomienie, gdy bateria jest tak słaba, na baterii; 0: brak.",
+        "setting.warnAt.note": "Dostaniesz powiadomienie, gdy poziom baterii spadnie do tej wartości. 0 wyłącza powiadomienie.",
         "percent": "{n}%"
     }
 }

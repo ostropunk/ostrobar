@@ -1,17 +1,16 @@
 // The workspaces pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
-        "workspace": "Area di lavoro {short_name}",
+        "workspace": "Spazio di lavoro {short_name}",
         "needs_attention": "richiede attenzione",
         "shown": "visibile",
-        "config.about": "Gli spazi di lavoro di Hyprland, un pulsante ciascuno.",
         "pill_name": "Spazi di lavoro",
-        "description": "Un pulsante per spazio di lavoro, con la sua icona: un clic ci va, lo scorrimento li passa in rassegna. Passare su uno che non è su uno schermo mostra le sue finestre; un clic destro lo tiene aperto con le loro immagini.",
+        "description": "Mostra i tuoi spazi di lavoro. Fai clic su uno per andarci, o usa la rotellina per passare dall’uno all’altro.",
         "setting.hidden": "Nascosti",
-        "setting.hidden.note": "Spazi esclusi, per nome (special:music e special:signal hanno le loro pillole).",
+        "setting.hidden.note": "I nomi degli spazi di lavoro che non vuoi vedere. Quelli della musica e di Signal sono nascosti dall’inizio, perché hanno le proprie pillole.",
         "setting.preview": "Anteprima al passaggio",
-        "setting.preview.note": "Passare su uno spazio che non è su uno schermo mostra le sue finestre (un clic va a una).",
+        "setting.preview.note": "Mostra le finestre di uno spazio di lavoro quando ci lasci sopra il puntatore. Fai clic su una finestra per andarci.",
         "setting.thumbnails": "Immagini",
-        "setting.thumbnails.note": "Un clic destro tiene aperta la scheda con le prime sei finestre come immagine fissa di sé."
+        "setting.thumbnails.note": "Mostra le immagini delle prime sei finestre quando fai clic destro su uno spazio di lavoro."
     }
 }

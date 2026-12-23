@@ -3,17 +3,16 @@
     "text": {
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
-        "spoken.on": "{name}, á",
-        "spoken.off": "{name}, af",
-        "config.about": "Num Lock eða Caps Lock.",
-        "pill_name": "Læsingarlykill",
-        "description": "Num Lock eða Caps Lock, sem lítill ferningur sem fær áherslulitinn meðan kveikt er. Fyrir báða: tvo í einn kassa.",
+        "spoken.on": "{name}, kveikt",
+        "spoken.off": "{name}, slökkt",
+        "pill_name": "Læsilykill",
+        "description": "Sýnir hvort kveikt er á Num Lock eða Caps Lock. Til að sjá bæði skaltu bæta við tveimur svona pillum.",
         "setting.key": "Lykill",
-        "setting.key.note": "num (Num Lock) eða caps (Caps Lock).",
+        "setting.key.note": "Lykillinn sem er sýndur: num (Num Lock) eða caps (Caps Lock).",
         "system.name": "Læsilyklar",
-        "system.about": "Num Lock- og Caps Lock-pillurnar sýna stöðuna. Þær geta líka skipt um hana með smelli: stikan ýtir þá á lykilinn á lyklaborðinu þínu. Til þess fær notandinn þinn aðeins skrifaðgang að lyklaborðum (hópur og udev-regla): forritin þín gætu ýtt á lykla, en ekkert getur lesið það sem þú skrifar.",
-        "system.ask": "Skipta um þá frá stikunni?",
-        "system.done": "Frá næstu innskráningu skiptir smellur um þá.",
-        "system.there": "Læsilyklar: smellur á Num Lock eða Caps Lock skiptir um hann."
+        "system.about": "Pillurnar fyrir Num Lock og Caps Lock sýna hvort kveikt er á lyklunum. Þú getur líka kveikt og slökkt á lyklunum með því að smella á pillurnar. Þá þarf stikan leyfi til að ýta á lykla á lyklaborðinu þínu. Önnur forrit þín fá sama leyfi, en ekkert þeirra getur lesið það sem þú skrifar.",
+        "system.ask": "Kveikja og slökkva á lyklunum frá stikunni?",
+        "system.done": "Þetta virkar eftir að þú skráir þig inn næst.",
+        "system.there": "Þú getur kveikt og slökkt á Num Lock og Caps Lock með því að smella á pillurnar."
     }
 }

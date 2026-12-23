@@ -3,17 +3,16 @@
     "text": {
         "name.caps": "Bloc Maiusc",
         "name.num": "Bloc Num",
-        "spoken.on": "{name}, accesa",
-        "spoken.off": "{name}, spenta",
-        "config.about": "Bloc Num o Bloc Maiusc.",
+        "spoken.on": "{name}, attivo",
+        "spoken.off": "{name}, disattivato",
         "pill_name": "Tasto di blocco",
-        "description": "Bloc Num o Bloc Maiusc, come un quadratino che prende il colore del focus quando è attivo. Per entrambi, mettine due in un riquadro.",
+        "description": "Mostra se Bloc Num o Bloc Maiusc è attivo. Per vederli entrambi, aggiungi due di queste pillole.",
         "setting.key": "Tasto",
-        "setting.key.note": "num (Bloc Num) o caps (Bloc Maiusc).",
+        "setting.key.note": "Il tasto da mostrare: num (Bloc Num) o caps (Bloc Maiusc).",
         "system.name": "Tasti di blocco",
-        "system.about": "le pillole Bloc Num e Bloc Maiusc mostrano lo stato. Possono anche cambiarlo con un clic: la barra preme allora il tasto sulla tua tastiera. Per questo il tuo utente riceve l'accesso in sola scrittura alle tastiere (un gruppo e una regola udev): i tuoi programmi potrebbero premere tasti, ma niente può leggere ciò che scrivi.",
-        "system.ask": "Cambiarli dalla barra?",
-        "system.done": "Dal tuo prossimo accesso un clic li cambia.",
-        "system.there": "Tasti di blocco: un clic su Bloc Num o Bloc Maiusc lo cambia."
+        "system.about": "Le pillole Bloc Num e Bloc Maiusc mostrano se i tasti sono attivi. Puoi anche attivare e disattivare i tasti facendo clic sulle pillole. In questo caso la barra ha bisogno del permesso di premere i tasti della tua tastiera. Gli altri programmi ricevono lo stesso permesso, ma nessuno di loro può leggere quello che scrivi.",
+        "system.ask": "Attivare e disattivare i tasti dalla barra?",
+        "system.done": "Funzionerà dal prossimo accesso.",
+        "system.there": "Puoi attivare e disattivare Bloc Num e Bloc Maiusc facendo clic sulle pillole."
     }
 }

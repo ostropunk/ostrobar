@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Music player",
-        "config.about": "a button that shows your music client (rmpc) on a special workspace of its own.",
         "pill_name": "Music client",
-        "description": "Shows or hides your music client on a special workspace of its own; while nothing's there, a click starts it there.",
+        "description": "A button that shows and hides your music player on its own workspace. If the player isn't running, the button starts it.",
         "setting.workspace": "Workspace",
-        "setting.workspace.note": "The special workspace it lives on (special:music); hide it in the workspaces pill too.",
+        "setting.workspace.note": "The name of the music player's special workspace. If you change it, also hide the new one in the workspaces pill.",
         "setting.command": "Command",
-        "setting.command.note": "How it's started when that workspace is empty: straight onto it, no window rule needed."
+        "setting.command.note": "The command that starts your music player."
     }
 }

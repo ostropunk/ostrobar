@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, on",
         "spoken.off": "{name}, off",
-        "config.about": "Num Lock or Caps Lock.",
         "pill_name": "Lock key",
-        "description": "Num Lock or Caps Lock, as a small square that takes the focused colour while it's on. For both, put two in one box.",
+        "description": "Shows whether Num Lock or Caps Lock is on. To see both, add two of these pills.",
         "setting.key": "Key",
-        "setting.key.note": "num (Num Lock) or caps (Caps Lock).",
+        "setting.key.note": "The key to show: num (Num Lock) or caps (Caps Lock).",
         "system.name": "Lock keys",
-        "system.about": "the Num Lock and Caps Lock pills show the state. They can also switch it with a click: the bar then presses the key on your keyboard. For that your user gets write-only access to keyboards (a group and a udev rule): your programs could press keys, but nothing can read what you type.",
-        "system.ask": "Switch them from the bar?",
-        "system.done": "From your next login a click switches them.",
-        "system.there": "Lock keys: a click on Num Lock or Caps Lock switches it."
+        "system.about": "The Num Lock and Caps Lock pills show whether the keys are on. You can also turn the keys on and off by clicking the pills. The bar then needs permission to press keys on your keyboard. Your other programs get the same permission, but none of them can read what you type.",
+        "system.ask": "Turn the keys on and off from the bar?",
+        "system.done": "This works after the next time you log in.",
+        "system.there": "You can turn Num Lock and Caps Lock on and off by clicking the pills."
     }
 }

@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Título de la ventana",
-        "config.about": "el título de la ventana activa.",
         "pill_name": "Título de la ventana",
-        "description": "El título de la ventana enfocada, para una ventana del espacio de trabajo visible.",
-        "setting.most": "Máximo de caracteres",
-        "setting.most.note": "La longitud máxima del título; si falta sitio en la barra, la mitad."
+        "description": "Muestra el título de la ventana que estás usando.",
+        "setting.most": "Título más largo (caracteres)",
+        "setting.most.note": "Los títulos más largos se cortan. Cuando hay poco sitio en la barra, solo se muestra la mitad."
     }
 }

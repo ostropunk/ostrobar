@@ -30,7 +30,7 @@ ok "the misspelled one" "$(fix 'Change it to "check"' rename) $(grep -c '"check"
 ok "the id that's there twice" "$(fix 'Give it "id": "1"' id) $(grep -c '"id": "1", "on": "false"' "$CONFIG") $(soon many 2)" "1 1 2"
 ok "the one beside the bar" "$(fix 'Put it on the bar' place) $(grep -c '^    "clock"' "$CONFIG") $(soon many 1) $(o bar pills | grep -c '"pill":"clock"')" "1 0 1 1"
 ok "the comments stay" "$(grep -c '// mine\|// the lamp\|// asks it' "$CONFIG")" 3
-ok "what the pill says" "$(wrong | grep -c 'odd: it has a command for turning off, but none for turning on')" 1
+ok "what the pill says" "$(wrong | grep -c 'odd has a command for turning off, but none for turning on')" 1
 ok "its page" "$(fix 'Change it in the settings' settings) $(open)" '1 "open":"full"'; shot Virtual-1 mistakes-page; o settings close >/dev/null
 sed -i 's/"id": "odd", "off": "true"/"id": "odd", "on": "mv ~ \/nowhere", "off": "true"/' "$CONFIG"; sleep 2; ok "one that's too dangerous" "$(wrong | grep -c 'too dangerous.*mv ~ /nowhere')" 1
 sed -i 's/mv ~ \/nowhere/true/' "$CONFIG"; ok "all is well" "$(soon many 0)" 0; sleep 0.5; shot Virtual-1 mistakes-none

@@ -45,8 +45,8 @@ set_up() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answers.py" "$T/answ
 number() { tr -d '\r' <"$T/said" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{print $1}'; }
 : >"$T/answers"; set_up --dry-run
 ok "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$LUA" "$T/lua.before" && echo same) $(pacman -Qq | grep -c '^ostrobar')" " same 1"
-{ printf 'pills on the bar.*Numbers\tn\npills on the bar.*None chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' 'Lock key') $(number '1. The pills' Settings)"
-  printf 'theme:.*number\t%s\n' "$(number '2. The apps' nord/dark)"; printf 'arrows too\ty\nComment it out\ty\nStart the bar\tn\nUse it\tn\n'; } >"$T/answers"
+{ printf 'pills on the bar.*Write numbers\tn\npills on the bar.*None are chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' 'Lock key') $(number '1. The pills' Settings)"
+  printf 'theme:.*number\t%s\n' "$(number '2. The apps' nord/dark)"; printf 'arrows too\ty\nStop it from starting\ty\nStart the bar\tn\nUse it\tn\n'; } >"$T/answers"
 set_up; grep -a "never asked" "$T/said"
 ok "the packages came" "$(pacman -Qq | grep '^ostrobar' | paste -sd' ')" "ostrobar ostrobar-clock ostrobar-lockkey"
 ok "the config" "$(python3 -c 'import json, re, sys; d = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(d["theme"], d["keyboardVim"], d["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
@@ -59,7 +59,7 @@ ok "those files are there" "$(sed -n 's/^include //p' "$T/config/kitty/kitty.con
 ok "the bar runs as it was set up" "$(o theme get) $(pgrep -f '^/usr/lib/ostrobar/ostrobar-' | wc -l) $(o config problems | grep -vc '^keys.json\|^none$')" "nord/dark 3 0"
 ok "its keys are where the line says" "$([ -s "$T/state/ostrobar/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$LUA")" 1
 printf 'Use it\tn\n' >"$T/answers"; set_up
-ok "once more: nothing to do" "$(grep -ac 'nothing to change\|packages are installed\|at login already\|loads the bar\|bar is running' "$T/said")" 5
+ok "once more: nothing to do" "$(grep -ac 'don.t need to change\|packages are installed\|already starts when you log in\|shortcuts are already in\|bar is running' "$T/said")" 5
 end; set_up --undo
 ok "taken back" "$(cmp "$LUA" "$T/lua.before" && echo same) $(ls "$CONFIG" "$T/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
 
@@ -67,7 +67,7 @@ echo "== a system where Hyprland was never started"
 rm -f "$LUA"
 : >"$T/answers"; set_up --dry-run
 ok "tried: it isn't made" "$([ -e "$LUA" ] && echo made)" ""
-{ printf 'pills on the bar.*Numbers\tn\npills on the bar.*None chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' Launcher)"; printf 'Make it\ty\nUse it\ty\nWhich editor\t3\n'; } >"$T/answers"
+{ printf 'pills on the bar.*Write numbers\tn\npills on the bar.*None are chosen\t%s\n' "$(number '1. The pills' Clock) $(number '1. The pills' Launcher)"; printf 'Make it\ty\nUse it\ty\nWhich one do you want to install\t3\n'; } >"$T/answers"
 set_up; grep -a "never asked" "$T/said"
 Hyprland --verify-config -c "$LUA" >"$T/verified" 2>&1; ok "made, and Hyprland can read it" "$? $(grep -c 'hl.bind(' "$LUA" | sed 's/^[1-9].*/binds/')" "0 binds"; grep -iE "error" "$T/verified" | head -3
 ok "a quiet start, the bar and its keys" "$(grep -c 'no_update_news = true\|force_default_wallpaper = 0\|disable_hyprland_logo   = true\|^    hl.exec_cmd("ostrobar")\|keys/hyprland.lua' "$LUA")" 5
@@ -75,7 +75,7 @@ ok "the launcher as its menu, the clipboard and the input method" "$(grep -c '^l
 ok "recorded from now on" "$(pgrep -fc '^wl-paste .*cliphist store')" 2; pkill -f '^wl-paste .*cliphist store'
 ok "the keyboard is the system's" "$(sed -n 's/^ *kb_layout *= *"\([^"]*\)".*/\1/p' "$LUA")" "$(localectl status | sed -n 's/^ *X11 Layout: *//p' | grep -v unset | grep . || awk -v k="$(localectl status | sed -n 's/^ *VC Keymap: *//p')" '$1 == k { print $2; f = 1 } END { if (!f) print "us" }' /usr/share/systemd/kbd-model-map)"
 ok "the login screen in the bar's look" "$(sed -n 's/^Current=//p' /etc/sddm.conf.d/ostrobar.conf), $(stat -c %U /usr/share/sddm/themes/ostrobar/Main.qml /var/lib/ostrobar-sddm | paste -sd' ')" "ostrobar, root $USER"
-ok "the config by hand" "$(grep -ac 'Your settings, by hand\|Later, by hand' "$T/said")" 2
+ok "the config by hand" "$(grep -ac 'there is no ⚙ on your bar\|Later, by hand' "$T/said")" 2
 set_up --undo; ok "taken back" "$(ls "$LUA" "$CONFIG" "$T/config/cliphist/config" 2>/dev/null | wc -l)" 0
 
 sudo /usr/share/ostrobar/theming/apps/sddm/install.sh --remove >/dev/null; ok "the login screen as it was" "$(ls -d /etc/sddm.conf.d/ostrobar.conf /var/lib/ostrobar-sddm 2>/dev/null | wc -l)" 0

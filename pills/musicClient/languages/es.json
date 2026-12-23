@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Reproductor de música",
-        "config.about": "un botón que muestra tu cliente de música (rmpc) en un espacio de trabajo especial propio.",
-        "pill_name": "Cliente de música",
-        "description": "Muestra u oculta tu cliente de música en un espacio de trabajo especial propio; si no hay nada, un clic lo inicia allí.",
+        "pill_name": "Reproductor de música",
+        "description": "Un botón que muestra y oculta tu reproductor de música en su propio espacio de trabajo. Si el reproductor no está en marcha, el botón lo inicia.",
         "setting.workspace": "Espacio de trabajo",
-        "setting.workspace.note": "El espacio especial donde vive (special:music); ocúltalo también en la píldora de espacios de trabajo.",
-        "setting.command": "Orden",
-        "setting.command.note": "Cómo se inicia cuando ese espacio está vacío: directamente en él, sin regla de ventana."
+        "setting.workspace.note": "El nombre del espacio de trabajo especial del reproductor de música. Si lo cambias, oculta también el nuevo en la píldora de espacios de trabajo.",
+        "setting.command": "Comando",
+        "setting.command.note": "El comando que inicia tu reproductor de música."
     }
 }

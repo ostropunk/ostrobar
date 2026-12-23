@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "special:signal に Signal を表示するボタン。",
-        "config.extra.signal.notices": "Signal ピルがバーにある間、Signal のメッセージは通知一覧に入りません。ポップアップは表示されます。",
+        "config.extra.signal.notices": "Signal のメッセージは Signal のピルに表示されるため、通知の一覧には追加されません。ポップアップは表示されます。",
         "pill_name": "Signal",
-        "description": "Signal を専用の特殊ワークスペースで表示・非表示（必要なら起動）、未読数つき。"
+        "description": "専用のワークスペースで Signal の表示と非表示を切り替えるボタンです。未読メッセージの数も表示します。Signal が起動していなければ起動します。"
     }
 }

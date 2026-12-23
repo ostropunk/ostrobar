@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Tastenmodus",
-        "config.about": "der Name der aktiven Hyprland-Submap; versteckt, wenn es keine gibt.",
-        "pill_name": "Submap",
-        "description": "Die aktive Hyprland-Submap, nur solange es eine gibt."
+        "pill_name": "Tastenmodus",
+        "description": "Zeigt den Namen des aktiven Tastenmodus (Submap) in Hyprland. Wenn keiner aktiv ist, ist die Pille ausgeblendet."
     }
 }

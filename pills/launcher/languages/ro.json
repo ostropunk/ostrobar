@@ -3,11 +3,11 @@
     "text": {
         "key_next_tab": "Fila următoare",
         "key_previous_tab": "Fila anterioară",
-        "key_toggle": "Deschide lansatorul",
+        "key_toggle": "Deschide meniul de aplicații",
         "key_remove_clip": "Elimină din istoricul clipboardului",
-        "which_apps_you_start_how_often": "ce aplicații pornești și cât de des, caracterele copiate",
-        "launcher": "Lansator",
-        "apps_maths_or_a_website": "Aplicații, calcule sau un site…",
+        "which_apps_you_start_how_often": "cât de des pornești fiecare aplicație și ce caractere ai copiat",
+        "launcher": "Meniu de aplicații",
+        "apps_maths_or_a_website": "Caută aplicații, calculează sau deschide un site",
         "search": "Caută {category}…",
         "search_kaomoji": "Caută kaomoji…",
         "loading": "Se încarcă…",
@@ -16,20 +16,20 @@
             "few": "{count} rezultate",
             "other": "{count} de rezultate"
         },
-        "no_matches": "Niciun rezultat",
+        "no_matches": "Nu s-a găsit nimic",
         "open_in_the_browser": "Deschide în browser",
         "search_the_web": "Caută pe web",
-        "enter_copies": "{calc_expr} · Enter copiază",
+        "enter_copies": "{calc_expr} · Apasă Enter ca să copiezi",
         "hidden_looks_like_a_password_characters": {
             "one": "ascuns: pare o parolă ({count} caracter)",
             "few": "ascuns: pare o parolă ({count} caractere)",
             "other": "ascuns: pare o parolă ({count} de caractere)"
         },
-        "nothing_matches": "Nimic nu se potrivește",
+        "nothing_matches": "Nu s-a găsit nimic",
         "nothing_copied_yet": "Nimic copiat încă",
         "enter_copies_2": "Enter copiază",
         "shift_del_removes": "Shift+Del elimină",
-        "enter_opens_in_the_browser": "Enter deschide în browser",
+        "enter_opens_in_the_browser": "Apasă Enter ca să deschizi în browser",
         "enter_searches": "Enter caută",
         "enter_starts": "Enter pornește",
         "tab_switches": "Tab schimbă",
@@ -39,12 +39,11 @@
         "category.symbols": "Simboluri",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Clipboard",
-        "config.about": "aplicații, calcule, site-uri, căutare web, emoji și simboluri, istoricul clipboardului.",
-        "pill_name": "Lansator",
-        "description": "Aplicații, calcule, site-uri, căutare pe web, emoji și simboluri, și istoricul clipboardului.",
+        "pill_name": "Meniu de aplicații",
+        "description": "Deschide aplicații și site-uri, caută pe web și face calcule. Găsești aici și emoji, simboluri și lucruri pe care le-ai copiat.",
         "setting.browser": "Browser",
-        "setting.browser.note": "Browserul în care se deschid site-urile, ca o comandă (firefox, zen-browser); gol: browserul tău implicit.",
+        "setting.browser.note": "Comanda pentru browserul care deschide site-urile, de exemplu firefox. Lasă gol ca să folosești browserul implicit.",
         "setting.search": "Căutare pe web",
-        "setting.search.note": "Unde merge o căutare pe web: o adresă, %s pentru cuvinte; gol: motorul propriu al browserului (browsere bazate pe Firefox; necesită Browser setat)."
+        "setting.search.note": "Adresa motorului tău de căutare, cu %s în locul cuvintelor căutate. Lasă gol ca să-l folosești pe cel al browserului. Pentru asta e nevoie de un browser bazat pe Firefox, pe care îl alegi la Browser."
     }
 }

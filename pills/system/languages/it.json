@@ -11,12 +11,11 @@
         "megabytes": "{value} megabyte",
         "reading": "lettura…",
         "this_bar_ram_cpu": "questa barra: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU e RAM nella barra; al passaggio: grafici, uso per core, temperature, la GPU, i processi più pesanti, il consumo della barra stessa.",
         "pill_name": "Sistema",
-        "description": "Uso di CPU e RAM; giallo o rosso quando la CPU è impegnata o calda.",
+        "description": "Mostra quanto sono occupati il processore e la memoria. Diventa gialla o rossa quando il processore è molto occupato o caldo.",
         "setting.show": "Mostra",
-        "setting.show.note": "Nella barra: uno qualsiasi tra cpu, ram, temp, in quest'ordine.",
-        "setting.interval": "Ogni (s)",
-        "setting.interval.note": "Secondi tra una lettura e l'altra."
+        "setting.show.note": "Che cosa mostra la barra: cpu (processore), ram (memoria) e temp (temperatura), nell’ordine in cui li scrivi.",
+        "setting.interval": "Aggiorna ogni (s)",
+        "setting.interval.note": "Ogni quanto vengono aggiornati i numeri."
     }
 }

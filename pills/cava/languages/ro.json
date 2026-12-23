@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Bare audio",
-        "config.about": "bare audio în culorile temei cât timp se redă ceva (ascunse altfel).",
         "pill_name": "Bare audio",
-        "description": "Bare audio în culorile temei, doar cât cântă ceva.",
+        "description": "Arată sunetul ca bare în mișcare cât timp se redă ceva.",
         "setting.bars": "Bare",
-        "setting.bars.note": "Câte bare, 2–64.",
+        "setting.bars.note": "Câte bare sunt, de la 2 la 64.",
         "setting.framerate": "Cadre pe secundă",
-        "setting.framerate.note": "Cadre pe secundă, 10–60.",
+        "setting.framerate.note": "De câte ori pe secundă se mișcă barele, de la 10 la 60.",
         "setting.direction": "Direcție",
-        "setting.direction.note": "Barele în pastilă: up (în sus), down (în jos) sau center (din mijloc).",
-        "setting.optional": "Face loc",
-        "setting.optional.note": "Pe un ecran îngust face loc prima și revine când e loc pentru tot."
+        "setting.direction.note": "În ce direcție cresc barele: up (în sus), down (în jos) sau center (în ambele direcții, din mijloc).",
+        "setting.optional": "Ascunde când nu e loc",
+        "setting.optional.note": "Ascunde prima dată această pastilă când nu e loc pentru toate pe bară."
     }
 }

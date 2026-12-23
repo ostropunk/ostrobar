@@ -4,6 +4,6 @@
     "settings": {},
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "settings.wallpaper": true } }
     "extras": {
-        "settings.wallpaper": "A picture from another pill can become the wallpaper of the theme you wear (Send to → Wallpaper)."
+        "settings.wallpaper": "You can send a picture from another pill to use it as the wallpaper for your current theme."
     }
 }

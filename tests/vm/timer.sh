@@ -40,7 +40,7 @@ a=$(awk '{print $14+$15}' /proc/$(pgrep -x ostrobar-clock)/stat); sleep 5; b=$(a
 
 echo "== ringing"
 end; left 6; begin; ok "a restart keeps it" "$(o clock timer state)" running; sleep 5.5; ok "it rings: its panel opens" "$(open)" '"open":"full"'; shot Virtual-1 rings
-ok "said once" "$(said "$T/notes")" "Timer finished 05:00 timer is done"; ok "what played is silent, the rest left alone" "$(said "$T/music")" "one Pause"; ok "a sound" "$(head -1 "$T/played")" on
+ok "said once" "$(said "$T/notes")" "The timer is done The 05:00 timer is done"; ok "what played is silent, the rest left alone" "$(said "$T/music")" "one Pause"; ok "a sound" "$(head -1 "$T/played")" on
 ok "the keyboard's on Stop" "$(on)" "button: Stop"; key $SPACE; sleep 0.5; ok "stopped, and closed" "$(o clock timer state) $(open)" "stopped "; ok "what played goes on" "$(said "$T/music")" "one Play"; ok "the sound's cut" "$(tail -1 "$T/played") $(pgrep -fc "$T/bin/pw-play")" "off 0"
 ok "its unit hasn't rung it too" "$(units)" ""
 again() { end; left 4; begin; sleep 3; ok "it rings" "$(open)" '"open":"full"'; said "$T/notes" >/dev/null; said "$T/music" >/dev/null; }

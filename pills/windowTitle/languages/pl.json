@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Tytuł okna",
-        "config.about": "tytuł aktywnego okna.",
         "pill_name": "Tytuł okna",
-        "description": "Tytuł aktywnego okna, dla okna na widocznym obszarze roboczym.",
-        "setting.most": "Najwięcej znaków",
-        "setting.most.note": "Największa długość tytułu; gdy na pasku brakuje miejsca, połowa."
+        "description": "Pokazuje tytuł okna, którego używasz.",
+        "setting.most": "Najdłuższy tytuł (znaki)",
+        "setting.most.note": "Dłuższe tytuły są skracane. Gdy na pasku jest mało miejsca, widać tylko połowę tej długości."
     }
 }

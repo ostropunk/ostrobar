@@ -2,24 +2,23 @@
 {
     "text": {
         "bluetooth": "Bluetooth",
-        "on": "activée",
-        "off": "désactivée",
+        "on": "activé",
+        "off": "désactivé",
         "bluetooth_settings": "Réglages Bluetooth",
-        "no_paired_devices_pair_one_in": "Aucun appareil appairé · appairez-en un dans Blueman",
+        "no_paired_devices_pair_one_in": "Aucun appareil appairé. Vous pouvez en appairer un dans Blueman",
         "bluetooth_is_off": "Le Bluetooth est désactivé",
         "connecting": "connexion…",
         "disconnecting": "déconnexion…",
         "connected": "connecté",
         "not_connected": "non connecté",
-        "new": "nouveau: {name}",
+        "new": "nouveau : {name}",
         "disconnect": "Déconnecter",
         "connect": "Connecter",
-        "config.about": "Appareils Bluetooth.",
         "pill_name": "Bluetooth",
-        "description": "Le Bluetooth, avec la batterie d'un appareil connecté.",
-        "percent": "{n} %",
+        "description": "Montre vos appareils Bluetooth et ce qu’il leur reste de batterie.",
+        "percent": "{n} %",
         "setting.manager": "Programme Bluetooth",
-        "setting.manager.note": "Lancé par le bouton de la carte, pour l'appairage et les réglages. Vide : pas de bouton.",
+        "setting.manager.note": "Le programme qui s’ouvre quand vous appuyez sur ⚙ dans la carte. Laissez vide pour masquer le bouton.",
         "setting.low": "Batterie faible (%)"
     }
 }

@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, på",
         "spoken.off": "{name}, av",
-        "config.about": "Num Lock eller Caps Lock.",
         "pill_name": "Låsetast",
-        "description": "Num Lock eller Caps Lock, som en liten firkant som får fokusfargen mens den er på. For begge: to i én boks.",
+        "description": "Viser om Num Lock eller Caps Lock er på. Legg til to av disse pillene for å se begge.",
         "setting.key": "Tast",
-        "setting.key.note": "num (Num Lock) eller caps (Caps Lock).",
+        "setting.key.note": "Tasten som vises: num (Num Lock) eller caps (Caps Lock).",
         "system.name": "Låsetaster",
-        "system.about": "Num Lock- og Caps Lock-pillene viser tilstanden. De kan også slå den av og på med et klikk: baren trykker da på tasten på tastaturet ditt. Til det får brukeren din bare skrivetilgang til tastaturer (en gruppe og en udev-regel): programmene dine kan trykke på taster, men ingenting kan lese hva du skriver.",
-        "system.ask": "Slå dem av og på fra baren?",
-        "system.done": "Fra neste innlogging slår et klikk dem av og på.",
-        "system.there": "Låsetaster: et klikk på Num Lock eller Caps Lock slår den av og på."
+        "system.about": "Pillene for Num Lock og Caps Lock viser om tastene er på. Du kan også slå tastene på og av ved å klikke på pillene. Baren trenger da tillatelse til å trykke på taster på tastaturet ditt. De andre programmene dine får den samme tillatelsen, men ingen av dem kan lese det du skriver.",
+        "system.ask": "Slå tastene på og av fra baren?",
+        "system.done": "Dette virker neste gang du har logget inn.",
+        "system.there": "Du kan slå Num Lock og Caps Lock på og av ved å klikke på pillene."
     }
 }

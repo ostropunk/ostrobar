@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Ikkunan otsikko",
-        "config.about": "aktiivisen ikkunan otsikko.",
         "pill_name": "Ikkunan otsikko",
-        "description": "Kohdistetun ikkunan otsikko näkyvän työtilan ikkunalle.",
-        "setting.most": "Merkkejä enintään",
-        "setting.most.note": "Otsikon enimmäispituus; kun palkissa on ahdasta, puolet."
+        "description": "Näyttää käyttämäsi ikkunan otsikon.",
+        "setting.most": "Pisin otsikko (merkkiä)",
+        "setting.most.note": "Pidemmät otsikot katkaistaan. Kun palkissa on vähän tilaa, näytetään vain puolet tästä."
     }
 }

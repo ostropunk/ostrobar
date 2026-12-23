@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Leitor de música",
-        "config.about": "um botão que mostra o seu cliente de música (rmpc) numa área de trabalho especial própria.",
-        "pill_name": "Cliente de música",
-        "description": "Mostra ou esconde o seu cliente de música numa área de trabalho especial própria; quando lá não há nada, um clique inicia-o lá.",
+        "pill_name": "Leitor de música",
+        "description": "Um botão que mostra e oculta o seu leitor de música na sua própria área de trabalho. Se o leitor não estiver a funcionar, o botão inicia-o.",
         "setting.workspace": "Área de trabalho",
-        "setting.workspace.note": "A área especial onde vive (special:music); esconda-a também na pílula das áreas de trabalho.",
+        "setting.workspace.note": "O nome da área de trabalho especial do leitor de música. Se o alterar, oculte também a nova na pílula das áreas de trabalho.",
         "setting.command": "Comando",
-        "setting.command.note": "Como é iniciado quando essa área está vazia: diretamente nela, sem regra de janela."
+        "setting.command.note": "O comando que inicia o seu leitor de música."
     }
 }

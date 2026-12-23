@@ -20,14 +20,14 @@ ok "its level" "$(says)" "button: Battery, 62%, on battery"; ok "from outside" "
 
 echo "== the card"
 point 600 600; click 25 17; sleep 0.8; shot Virtual-1 battery
-ok "what it draws, and its health" "$(reach health $UP)" "label: 8.2 watts · health 91%"
+ok "what it draws, and its health" "$(reach health $UP)" "label: 8.2 watts · battery health 91%"
 ok "the profiles there are" "$(reach "Power saver" >/dev/null; reach Balanced $RIGHT)" "toggle button: Balanced"; ok "no others" "$(reach Performance $TAB | grep -c Performance)" 0
 reach "Power saver" $TAB >/dev/null; key $SPACE; sleep 0.5; ok "one is chosen" "$(cat "$T/asked")" "set $M/PowerProfiles ActiveProfile power-saver"; shot Virtual-1 battery-saver; key $ESC; point 600 600
 
 echo "== low, and charging"
 ok "nothing's said yet" "$(cat "$T/said")" ""
 change "[\"$A\", \"$D\", {\"Percentage\": 10.0}]"; change "[\"$A\", \"$D\", {\"Percentage\": 9.0}]"; shot Virtual-1 battery-low
-ok "it's said, once" "$(cat "$T/said")" "-a ostrobar -i battery-caution -u critical -- Battery low 10% left. Plug in the charger."
+ok "it's said, once" "$(cat "$T/said")" "-a ostrobar -i battery-caution -u critical -- The battery is low 10% left. Plug in the charger."
 change "[\"$M\", \"$U\", {\"OnBattery\": false}]"; change "[\"$A\", \"$D\", {\"State\": 1, \"TimeToFull\": 3600}]"
 ok "charging" "$(says)" "button: Battery, 9%, charging"; ok "until it's full" "$(o battery get)" "9% · charging · full in 1 hour"; shot Virtual-1 battery-charging
 change "[\"$M\", \"$U\", {\"OnBattery\": true}]"; change "[\"$A\", \"$D\", {\"State\": 2}]"; ok "and low again" "$(wc -l <"$T/said")" 2

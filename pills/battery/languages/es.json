@@ -15,8 +15,8 @@
         },
         "full_in": "llena en {span}",
         "left": "quedan {span}",
-        "health": "salud {value}",
-        "battery_low": "Batería baja",
+        "health": "salud de la batería: {value}",
+        "battery_low": "Queda poca batería",
         "left_plug_in_the_charger": "Queda {pct}. Conecta el cargador.",
         "battery": "Batería",
         "power_saver": "Ahorro de energía",
@@ -27,12 +27,11 @@
             "other": "{count} vatios"
         },
         "power_profile": "Perfil de energía",
-        "config.about": "la batería del portátil, solo se muestra en un ordenador que la tiene.",
-        "config.gives": "Una notificación cuando la batería se está agotando.",
+        "config.gives": "Te avisa cuando queda poca batería.",
         "pill_name": "Batería",
-        "description": "La batería del portátil; en un ordenador sin batería no aparece.",
+        "description": "Muestra cuánta batería le queda a tu portátil. No aparece en ordenadores sin batería.",
         "setting.warnAt": "Avisar al (%)",
-        "setting.warnAt.note": "Una notificación cuando la batería está así de baja, con batería; 0: ninguna.",
+        "setting.warnAt.note": "Recibes una notificación cuando la batería baja hasta este nivel. Con 0 no se avisa.",
         "percent": "{n} %"
     }
 }

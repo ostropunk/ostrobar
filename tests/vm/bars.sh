@@ -12,7 +12,7 @@ config <<<"{ \"language\": \"sv\", \"bar\": { $rows } }"
 begin; PILL=$(pill); ok "it runs" "$(kill -0 $PILL && echo yes)" yes
 ok "a window per screen" "$(layers)" 2
 ok "one program for both" "$(pills)" 1
-ok "nothing to warn about" "$(grep -c '^warn' "$LOG")" 0
+ok "nothing to warn about" "$(grep '^warn' "$LOG")" ""
 shot BIG top; shot Virtual-1 small
 
 echo "== clicks come back on every screen"
@@ -28,7 +28,7 @@ config <<<'{ "theme": "gruvbox/light", "language": "en", "bar": { "left": [{ "ex
 config <<<'{ "theme": "gruvbox/light" "bar": {} }'; sleep 1.5; shot BIG broken
 ok "a broken config changes none of the pills" "$(for f in light broken; do magick "$SHOTS/$f.png" -crop 1280x34+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 ok "but a warning comes" "$(for f in light broken; do magick "$SHOTS/$f.png" -crop 60x34+2500+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 2
-ok "and is said, with its line" "$(grep -c "can't be read (a comma missing at the end of line 1?)" "$LOG")" 1
+ok "and is said, with its line" "$(grep -c "can't be read (there may be a comma missing at the end of line 1)" "$LOG")" 1
 ok "still the same program" "$(pill)" "$PILL"
 ok "the last that worked is kept" "$(grep -c Again "$T/state/ostrobar/config.last-good.json")" 1
 ln -sf "$T/elsewhere.json" "$CONFIG.link"; echo '{ "bar": { "left": ["clock"] } }' >"$T/elsewhere.json"; mv "$CONFIG.link" "$CONFIG"; sleep 1.5

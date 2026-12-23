@@ -8,18 +8,17 @@
         "card.package_spoken": "{name}、{from} から {to} へ",
         "card.checking": "確認中…",
         "card.checked": "{time} に確認",
-        "terminal.done": "完了 · Enter で閉じる",
+        "terminal.done": "完了しました。Enter を押すと閉じます",
         "notification.count": {
             "other": "アップデート {count} 件"
         },
-        "config.about": "保留中のパッケージ更新（リポジトリ + AUR）の数。ホバー：一覧。↻ で再確認、「アップデート」で更新を実行するターミナルを開きます。",
         "pill_name": "アップデート",
-        "description": "保留中のパッケージ更新（リポジトリと AUR）。あるときだけ表示、確認に失敗したら ⚠。",
+        "description": "AUR のものも含めて、パッケージのアップデートの数を表示します。すべて最新のときは表示されず、確認に失敗すると ⚠ を表示します。",
         "setting.helper": "AUR ヘルパー",
-        "setting.helper.note": "auto（yay、paru、pikaur のうち最初に見つかったもの）、そのいずれか、または none（なし）。",
+        "setting.helper.note": "AUR のパッケージをアップデートするプログラムです：yay、paru、pikaur、none（なし）。auto では、インストール済みのもののうち最初のものを使います。",
         "setting.terminal": "端末",
-        "setting.terminal.note": "更新を実行する端末。空欄：バーの端末（$TERMINAL、なければ最初にインストールされたもの）。",
+        "setting.terminal.note": "アップデートを実行する端末です。空欄にすると、いつもの端末を使います。",
         "setting.checkEvery": "確認間隔（時間）",
-        "setting.checkEvery.note": "バーの動作中の確認間隔（時間、最小 1）。0：ログイン時と ↻ を押したときのみ。"
+        "setting.checkEvery.note": "アップデートを確認する間隔です。0 にすると、バーの起動時と ↻ を押したときだけ確認します。"
     }
 }

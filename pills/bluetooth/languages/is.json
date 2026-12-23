@@ -2,10 +2,10 @@
 {
     "text": {
         "bluetooth": "Bluetooth",
-        "on": "á",
-        "off": "af",
+        "on": "kveikt",
+        "off": "slökkt",
         "bluetooth_settings": "Bluetooth-stillingar",
-        "no_paired_devices_pair_one_in": "Engin pöruð tæki · paraðu eitt í Blueman",
+        "no_paired_devices_pair_one_in": "Engin pöruð tæki. Þú getur parað tæki í Blueman",
         "bluetooth_is_off": "Slökkt er á Bluetooth",
         "connecting": "tengist…",
         "disconnecting": "aftengist…",
@@ -14,12 +14,11 @@
         "new": "nýtt: {name}",
         "disconnect": "Aftengja",
         "connect": "Tengja",
-        "config.about": "Bluetooth-tæki.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, með rafhlöðu tengds tækis.",
+        "description": "Sýnir Bluetooth-tækin þín og hve mikið er eftir á rafhlöðum þeirra.",
         "percent": "{n}%",
         "setting.manager": "Bluetooth-forrit",
-        "setting.manager.note": "Ræst með hnappinum á spjaldinu, fyrir pörun og stillingar. Autt: enginn hnappur.",
+        "setting.manager.note": "Forritið sem opnast þegar þú ýtir á ⚙ í spjaldinu. Hafðu reitinn auðan til að fela hnappinn.",
         "setting.low": "Lág rafhlaða (%)"
     }
 }

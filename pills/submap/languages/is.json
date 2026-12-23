@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Flýtilyklahamur",
-        "config.about": "nafn virka Hyprland-submap; falið þegar ekkert er.",
-        "pill_name": "Undirkort",
-        "description": "Virka Hyprland-undirkortið, aðeins meðan það er til."
+        "pill_name": "Flýtilyklahamur",
+        "description": "Sýnir heiti virka flýtilyklahamsins (submap) í Hyprland. Pillan er falin þegar enginn er virkur."
     }
 }

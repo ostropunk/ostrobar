@@ -1,7 +1,7 @@
 // The system pill's text in Français. Missing or "": the English (en.json).
 {
     "text": {
-        "percent": "{n} %",
+        "percent": "{n} %",
         "size_mib": "{n} Mio",
         "size_gib": "{n} Gio",
         "system": "Système",
@@ -10,13 +10,12 @@
         "gigabytes": "{mem} gigaoctets",
         "megabytes": "{value} mégaoctets",
         "reading": "lecture…",
-        "this_bar_ram_cpu": "cette barre : {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU et RAM dans la barre ; au survol : graphiques, charge par cœur, températures, le GPU, les processus les plus gourmands, la consommation de la barre elle-même.",
+        "this_bar_ram_cpu": "cette barre : {value} RAM · {bar_cpu} CPU",
         "pill_name": "Système",
-        "description": "L'usage du processeur et de la mémoire ; jaune ou rouge quand le processeur est occupé ou chaud.",
+        "description": "Montre à quel point le processeur et la mémoire sont occupés. La pilule devient jaune ou rouge quand le processeur est très occupé ou chaud.",
         "setting.show": "Affiche",
-        "setting.show.note": "Dans la barre : au choix cpu, ram, temp, dans cet ordre.",
-        "setting.interval": "Toutes les (s)",
-        "setting.interval.note": "Secondes entre les relevés."
+        "setting.show.note": "Ce que la barre affiche : cpu (processeur), ram (mémoire) et temp (température), dans l’ordre où vous les écrivez.",
+        "setting.interval": "Actualiser toutes les (s)",
+        "setting.interval.note": "À quelle fréquence les chiffres sont actualisés."
     }
 }

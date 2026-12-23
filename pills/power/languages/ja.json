@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "電源",
-        "click_again": "{action} — もう一度クリック",
+        "click_again": "{action}：もう一度クリック",
         "action.lock": "ロック",
         "action.suspend": "サスペンド",
         "action.hibernate": "ハイバネート",
         "action.reboot": "再起動",
         "action.shutdown": "シャットダウン",
-        "config.about": "ロック（hyprlock）、サスペンド、ハイバネート、再起動、シャットダウン。",
         "pill_name": "電源",
-        "description": "ロック、スリープ、休止状態、再起動、シャットダウン。休止状態・再起動・シャットダウンは 2 回目のクリックで実行。",
+        "description": "コンピューターのロック、サスペンド、ハイバネート、再起動、シャットダウンができます。最後の 3 つは、2 回クリックする必要があります。",
         "setting.lock": "ロックのコマンド"
     }
 }

@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Alimentare",
-        "click_again": "{action} — mai apasă o dată",
+        "click_again": "{action}: dă clic din nou",
         "action.lock": "blochează",
         "action.suspend": "suspendă",
         "action.hibernate": "hibernează",
         "action.reboot": "repornește",
         "action.shutdown": "oprește",
-        "config.about": "blocare (hyprlock), suspendare, hibernare, repornire, oprire.",
         "pill_name": "Alimentare",
-        "description": "Blochează, suspendă, hibernează, repornește, oprește. Hibernarea, repornirea și oprirea cer un al doilea clic.",
+        "description": "Blochează, suspendă, hibernează, repornește sau oprește calculatorul. Ultimele trei îți cer să dai clic de două ori.",
         "setting.lock": "Comandă de blocare"
     }
 }

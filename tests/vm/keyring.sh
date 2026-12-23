@@ -34,7 +34,7 @@ pick; ok "kept, without asking" "$(kept) $(asks) $(grep -c '"location": "keyring
 
 echo "== locked"
 o location set Annan 1 1 >/dev/null; lock; pick; shot Virtual-1 keyring-asks; ok "it asks, with the keyboard, and the card's still open" "$(asks) $(open)" "1 1"
-key $ESC; sleep 2; shot Virtual-1 keyring-cancelled; ok "cancelled: the card has the keyboard, and says so" "$(open) $(reach "keyring wasn")" "1 label: The keyring wasn't unlocked: nothing is changed."
+key $ESC; sleep 2; shot Virtual-1 keyring-cancelled; ok "cancelled: the card has the keyboard, and says so" "$(open) $(reach "keyring wasn")" "1 label: The keyring wasn't unlocked. Nothing was changed."
 reach Save >/dev/null; key $SPACE; sleep 3; wtype hemligt; key $ENTER; sleep 3; shot Virtual-1 keyring-unlocked; ok "unlocked: it's kept" "$(kept) $(open)" "$HERE 1"; key $ESC $ESC
 lock; o settings section privacy >/dev/null; sleep 1; reach "^button: Forget" $TAB >/dev/null; key $SPACE; reach Yes $TAB >/dev/null; key $SPACE; sleep 3
 ok "⚙ lets it ask too" "$(asks)" 1; wtype hemligt; key $ENTER; sleep 3; ok "forgotten" "$(kept)$(grep -c '"location"' "$CONFIG")" 0; key $ESC $ESC

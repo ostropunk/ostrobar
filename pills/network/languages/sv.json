@@ -3,12 +3,11 @@
     "text": {
         "name": "Nätverk",
         "state.online": "uppkopplad",
-        "state.login_needed": "inloggning krävs",
+        "state.login_needed": "du behöver logga in",
         "state.limited": "begränsad",
-        "state.offline": "ingen anslutning",
+        "state.offline": "frånkopplad",
         "state.checking": "kontrollerar…",
-        "config.about": "uppkopplad eller inte (NetworkManagers anslutningskontroll).",
         "pill_name": "Nätverk",
-        "description": "Om du är uppkopplad: jordgloben i vanlig färg när du är det, gul när nätet är begränsat (en inloggningssida), röd när du är frånkopplad."
+        "description": "Visar om du är uppkopplad. Jordgloben är gul när du behöver logga in på nätverket, och röd när du är frånkopplad."
     }
 }

@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Tangentläge",
-        "config.about": "namnet på Hyprlands aktiva submap; dolt när det inte finns någon.",
-        "pill_name": "Undermappning",
-        "description": "Den aktiva Hyprland-undermappningen, bara medan det finns en."
+        "pill_name": "Tangentläge",
+        "description": "Visar namnet på det aktiva tangentläget (submap) i Hyprland. Det är dolt när det inte finns något."
     }
 }

@@ -1,20 +1,19 @@
 // The brightness pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Näppäimistön valo himmeämmäksi",
-        "key_keyboard_up": "Näppäimistön valo kirkkaammaksi",
-        "key_down": "Himmeämmäksi",
-        "key_up": "Kirkkaammaksi",
+        "key_keyboard_down": "Himmennä näppäimistön valoa",
+        "key_keyboard_up": "Kirkasta näppäimistön valoa",
+        "key_down": "Himmennä näyttöä",
+        "key_up": "Kirkasta näyttöä",
         "brightness": "Kirkkaus",
         "screen": "Näyttö",
         "keyboard": "Näppäimistö",
-        "config.about": "näytön kirkkaus ja näppäimistön valo, näkyy vain missä sellainen on (kannettava).",
-        "config.gives": "Näytön kirkkaus näppäimellä, taso näytöllä.",
-        "config.extra.brightness.screen": "Automaatiot voivat himmentää tai kirkastaa näyttöä.",
+        "config.gives": "Näyttää uuden kirkkauden näytöllä, kun muutat sitä näppäimellä.",
+        "config.extra.brightness.screen": "Automaatiosi voivat kirkastaa tai himmentää näyttöä.",
         "pill_name": "Kirkkaus",
-        "description": "Näytön kirkkaus ja näppäimistön valo kannettavassa; tietokoneessa ilman niitä se ei näy.",
+        "description": "Säätää kannettavan näytön ja näppäimistön kirkkautta. Pilleri on piilossa tietokoneissa, joissa se ei ole mahdollista.",
         "setting.osd": "Näytä muutokset",
-        "setting.osd.note": "Kun palkkia ei näy (koko näytön ikkuna), kirkkausnäppäimen muutos näkyy hetken näytöllä.",
+        "setting.osd.note": "Näyttää uuden kirkkauden hetken näytöllä, kun et näe palkkia, esimerkiksi koko näytön ikkunan takana.",
         "percent": "{n} %",
         "setting.step": "Muutos askelta kohti (%)"
     }

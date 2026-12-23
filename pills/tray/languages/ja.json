@@ -1,12 +1,11 @@
 // The tray pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "メニューで戻る",
-        "config.about": "システムトレイ、アイコンごとに 1 ボタン。",
+        "key_back": "メニューで前に戻る",
         "back": "戻る",
         "pill_name": "トレイ",
-        "description": "アプリのトレイアイコン。左クリック：アプリの操作、中クリック：2 番目の操作、右クリック：メニュー。",
+        "description": "バックグラウンドで動いているアプリのアイコンを表示します。クリックするとアプリを操作でき、右クリックするとメニューが開きます。",
         "setting.hiddenIds": "隠すアイコン",
-        "setting.hiddenIds.note": "表示しないトレイアイコンの ID（バーには専用のネットワークと Bluetooth のピルがあります）。"
+        "setting.hiddenIds.note": "表示したくないアイコンの ID です。ネットワークと Bluetooth は、バーに専用のピルがあるため、最初から隠れています。"
     }
 }

@@ -46,13 +46,13 @@ fn places_open_in_the_map_until_thats_taken_back() {
     run(&["--dry-run"], "y\nn\n");
     assert!(!file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
     let (_, said) = run(&[], "y\nn\n");
-    assert!(said.contains("now they open with other.desktop"), "{said}");
+    assert!(said.contains("now open in other.desktop"), "{said}");
     assert!(
         fs::read_to_string(&file)
             .unwrap()
             .contains("ostrobar\" atlas open %u\nMimeType=x-scheme-handler/geo;")
     );
-    assert_eq!(run(&["--status"], ""), (true, "geo: links open in the map\n".into()));
+    assert_eq!(run(&["--status"], ""), (true, "links to places open in the map\n".into()));
     run(&["--undo"], "");
     assert!(!file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
     fs::remove_dir_all(&home).unwrap();

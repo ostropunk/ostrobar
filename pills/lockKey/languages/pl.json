@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, włączony",
         "spoken.off": "{name}, wyłączony",
-        "config.about": "Num Lock lub Caps Lock.",
         "pill_name": "Klawisz blokady",
-        "description": "Num Lock lub Caps Lock jako mały kwadrat, który po włączeniu przyjmuje kolor fokusu. Dla obu: dwa w jednym polu.",
+        "description": "Pokazuje, czy Num Lock lub Caps Lock jest włączony. Aby widzieć oba, dodaj dwie takie pigułki.",
         "setting.key": "Klawisz",
-        "setting.key.note": "num (Num Lock) lub caps (Caps Lock).",
+        "setting.key.note": "Klawisz, który ma być pokazywany: num (Num Lock) lub caps (Caps Lock).",
         "system.name": "Klawisze blokady",
-        "system.about": "Pigułki Num Lock i Caps Lock pokazują stan. Mogą go też przełączać kliknięciem: pasek naciska wtedy klawisz na twojej klawiaturze. W tym celu twój użytkownik dostaje do klawiatur dostęp tylko do zapisu (grupa i reguła udev): twoje programy mogłyby naciskać klawisze, ale nic nie może odczytać tego, co piszesz.",
-        "system.ask": "Przełączać je z paska?",
-        "system.done": "Od następnego logowania kliknięcie je przełącza.",
-        "system.there": "Klawisze blokady: kliknięcie Num Lock lub Caps Lock go przełącza."
+        "system.about": "Pigułki Num Lock i Caps Lock pokazują, czy te klawisze są włączone. Możesz też włączać i wyłączać je, klikając pigułki. Pasek potrzebuje wtedy zgody na naciskanie klawiszy na twojej klawiaturze. Taką samą zgodę dostają inne twoje programy, ale żaden z nich nie może odczytać tego, co piszesz.",
+        "system.ask": "Włączać i wyłączać te klawisze z paska?",
+        "system.done": "Zadziała po następnym zalogowaniu.",
+        "system.there": "Możesz włączać i wyłączać Num Lock i Caps Lock, klikając pigułki."
     }
 }

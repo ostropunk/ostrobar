@@ -5,12 +5,12 @@
 {
     "api": 1,
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "The weather for the automations (one by rain or snow), fetched only when they ask.",
+    "service": "Lets your automations follow the weather, such as when it rains or snows.",
     // On a bar at the side, the pill shows its text and not only its icon. To change that: { "weather": { "sideText": false } }
     "sideText": true,
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "weather.now": true } }
     "extras": {
-        "weather.now": "The automations can follow the weather and the forecast, and the calendar shows each day's weather."
+        "weather.now": "Your automations can follow the weather, and the calendar shows the forecast for each day."
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_forecasts_kept_for_a_while",

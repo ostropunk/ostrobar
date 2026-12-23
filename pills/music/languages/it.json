@@ -5,7 +5,7 @@
         "key_previous": "Brano precedente",
         "key_next": "Brano successivo",
         "key_play_pause": "Riproduci o pausa",
-        "key_toggle": "La scheda musica",
+        "key_toggle": "Apri la scheda della musica",
         "nothing_playing": "Niente in riproduzione",
         "music": "Musica",
         "previous": "Precedente",
@@ -30,10 +30,9 @@
         "position_of": "Posizione {position} di {length}",
         "tab.queue": "Coda",
         "tab.playlists": "Playlist",
-        "config.about": "il brano in riproduzione (MPRIS); al passaggio: una scheda, clic: il lettore completo.",
         "pill_name": "Musica",
-        "description": "Il brano in riproduzione, da qualsiasi lettore (rmpc/MPD, Spotify, un browser), con la copertina, un pulsante play e l'avanzamento. La scheda nasce dalla pillola.",
+        "description": "Mostra che cosa è in riproduzione, in qualsiasi lettore musicale o browser. Aprila per vedere la copertina, mettere in pausa e spostarti nel brano.",
         "setting.step": "Salto (secondi)",
-        "setting.step.note": "Di quanto ← e → si spostano nel brano, con la tastiera sulla sua linea."
+        "setting.step.note": "Di quanto ← e → si spostano nel brano."
     }
 }

@@ -5,15 +5,14 @@
         "name.num": "Bloq Num",
         "spoken.on": "{name}, activada",
         "spoken.off": "{name}, desactivada",
-        "config.about": "Bloq Num o Bloq Mayús.",
         "pill_name": "Tecla de bloqueo",
-        "description": "Bloq Num o Bloq Mayús, como un cuadrito que toma el color de foco mientras está activo. Para ambos, pon dos en una caja.",
+        "description": "Muestra si Bloq Num o Bloq Mayús está activado. Para ver los dos, añade dos de estas píldoras.",
         "setting.key": "Tecla",
-        "setting.key.note": "num (Bloq Num) o caps (Bloq Mayús).",
+        "setting.key.note": "La tecla que se muestra: num (Bloq Num) o caps (Bloq Mayús).",
         "system.name": "Teclas de bloqueo",
-        "system.about": "las píldoras Bloq Num y Bloq Mayús muestran el estado. También pueden cambiarlo con un clic: la barra pulsa entonces la tecla en tu teclado. Para ello tu usuario recibe acceso solo de escritura a los teclados (un grupo y una regla udev): tus programas podrían pulsar teclas, pero nada puede leer lo que escribes.",
-        "system.ask": "¿Cambiarlas desde la barra?",
-        "system.done": "Desde tu próximo inicio de sesión, un clic las cambia.",
-        "system.there": "Teclas de bloqueo: un clic en Bloq Num o Bloq Mayús la cambia."
+        "system.about": "Las píldoras de Bloq Num y Bloq Mayús muestran si las teclas están activadas. También puedes activarlas y desactivarlas haciendo clic en las píldoras. Para eso, la barra necesita permiso para pulsar teclas en tu teclado. Tus demás programas reciben el mismo permiso, pero ninguno puede leer lo que escribes.",
+        "system.ask": "¿Activar y desactivar las teclas desde la barra?",
+        "system.done": "Esto funcionará la próxima vez que inicies sesión.",
+        "system.there": "Puedes activar y desactivar Bloq Num y Bloq Mayús haciendo clic en las píldoras."
     }
 }

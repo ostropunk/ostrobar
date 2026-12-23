@@ -3,12 +3,11 @@
     "text": {
         "name": "Rețea",
         "state.online": "online",
-        "state.login_needed": "e nevoie de autentificare",
+        "state.login_needed": "trebuie să te autentifici",
         "state.limited": "limitată",
         "state.offline": "offline",
         "state.checking": "se verifică…",
-        "config.about": "online sau nu (verificarea de conectivitate a NetworkManager).",
         "pill_name": "Rețea",
-        "description": "Dacă ești online: globul în culoarea obișnuită când ești, galben când rețeaua e limitată (o pagină de autentificare), roșu când ești offline."
+        "description": "Arată dacă ești online. Globul este galben când trebuie să te autentifici în rețea și roșu când ești offline."
     }
 }

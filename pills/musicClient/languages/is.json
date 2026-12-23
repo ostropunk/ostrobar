@@ -1,13 +1,12 @@
 // The musicClient pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
-        "music_player": "Tónlistarspilari",
-        "config.about": "hnappur sem sýnir tónlistarforritið þitt (rmpc) á eigin sérstöku vinnusvæði.",
+        "music_player": "Tónlistarforrit",
         "pill_name": "Tónlistarforrit",
-        "description": "Sýnir eða felur tónlistarforritið þitt á eigin sérstöku vinnusvæði; þegar ekkert er þar ræsir smellur það þar.",
+        "description": "Hnappur sem sýnir og felur tónlistarforritið þitt á eigin vinnusvæði. Ef forritið er ekki í gangi ræsir hnappurinn það.",
         "setting.workspace": "Vinnusvæði",
-        "setting.workspace.note": "Sérstaka vinnusvæðið sem það býr á (special:music); feldu það líka í vinnusvæðapillunni.",
+        "setting.workspace.note": "Heiti sérstaka vinnusvæðisins fyrir tónlistarforritið. Ef þú breytir því skaltu líka fela það nýja í vinnusvæðapillunni.",
         "setting.command": "Skipun",
-        "setting.command.note": "Hvernig það er ræst þegar vinnusvæðið er tómt: beint á það, engin gluggaregla þörf."
+        "setting.command.note": "Skipunin sem ræsir tónlistarforritið þitt."
     }
 }

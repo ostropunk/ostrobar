@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Player muzical",
-        "config.about": "un buton care arată clientul tău de muzică (rmpc) pe un spațiu de lucru special propriu.",
         "pill_name": "Client de muzică",
-        "description": "Arată sau ascunde clientul de muzică pe un spațiu de lucru special al lui; când nu e nimic acolo, un clic îl pornește acolo.",
+        "description": "Un buton care arată și ascunde playerul tău muzical în propriul spațiu de lucru. Dacă playerul nu rulează, butonul îl pornește.",
         "setting.workspace": "Spațiu de lucru",
-        "setting.workspace.note": "Spațiul special pe care stă (special:music); ascunde-l și în pastila spațiilor de lucru.",
+        "setting.workspace.note": "Numele spațiului de lucru special al playerului muzical. Dacă îl schimbi, ascunde-l și pe cel nou în pastila spațiilor de lucru.",
         "setting.command": "Comandă",
-        "setting.command.note": "Cum e pornit când spațiul e gol: direct pe el, fără regulă de fereastră."
+        "setting.command.note": "Comanda care pornește playerul tău muzical."
     }
 }

@@ -11,12 +11,11 @@
         "megabytes": "{value} megatavua",
         "reading": "luetaan…",
         "this_bar_ram_cpu": "tämä palkki: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU ja RAM palkissa; osoitin päällä: kaaviot, käyttö ytimittäin, lämpötilat, GPU, raskaimmat prosessit, palkin oma käyttö.",
         "pill_name": "Järjestelmä",
-        "description": "Suorittimen ja muistin käyttö; keltainen tai punainen, kun suoritin on kiireinen tai kuuma.",
+        "description": "Näyttää, kuinka kuormitettuja suoritin ja muisti ovat. Pilleri muuttuu keltaiseksi tai punaiseksi, kun suoritin on kuormittunut tai kuuma.",
         "setting.show": "Näyttää",
-        "setting.show.note": "Palkissa: mitkä tahansa näistä: cpu, ram, temp, tässä järjestyksessä.",
-        "setting.interval": "Joka (s)",
-        "setting.interval.note": "Sekuntia lukemien välillä."
+        "setting.show.note": "Mitä palkki näyttää: cpu (suoritin), ram (muisti) ja temp (lämpötila), siinä järjestyksessä kuin kirjoitat ne.",
+        "setting.interval": "Päivitysväli (s)",
+        "setting.interval.note": "Kuinka usein luvut päivitetään."
     }
 }

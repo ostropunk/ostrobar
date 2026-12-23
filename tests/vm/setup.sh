@@ -71,8 +71,8 @@ key $SPACE; sleep 0.5; shot Virtual-1 setup-start; ok "the keyboard's in the fie
 wtype "Test & by"; ok "nothing's sent as it's typed" "$(wc -l <"$T/asked")" 0; key $ENTER; sleep 1; shot Virtual-1 setup-found
 ok "it's sent as it is" "$(asked 'name=Test%20%26%20by&count=8&language=en')" 1
 ok "two by that name, told apart" "$(reach Nyland)" "button: Testby, Nyland, Finland"; key $SPACE; sleep 1.2; shot Virtual-1 setup-picked
-ok "the keyboard's on it" "$(on)" "label: Testby, Nyland, Finland"; ok "the country's service is suggested" "$(reach 'Weather service' | grep -c 'Weather service: FMI (made for that country)')" 1; ok "and tried, there" "$(asked 'fmi.fi.*latlon=60.1700,24.9400')" 1
-ok "it works" "$(reach 'Forecast found')" "label: Forecast found: 7°, Clear sky now."; ok "nothing's written yet" "$(cmp "$CONFIG" "$T/first" && echo same)$(ls "$T/keyring")" same
+ok "the keyboard's on it" "$(on)" "label: Testby, Nyland, Finland"; ok "the country's service is suggested" "$(reach 'Weather service' | grep -c 'Weather service: FMI (made for this country)')" 1; ok "and tried, there" "$(asked 'fmi.fi.*latlon=60.1700,24.9400')" 1
+ok "it works" "$(reach 'Forecast found')" "label: Forecast found: 7°, Clear sky"; ok "nothing's written yet" "$(cmp "$CONFIG" "$T/first" && echo same)$(ls "$T/keyring")" same
 reach Save >/dev/null; ok "save" "$(on)" "button: Save"; key $SPACE; sleep 1.5; shot Virtual-1 setup-saved
 ok "the place is in the keyring" "$(says location) $(cat "$T/keyring/location")" '"keyring" {"name":"Testby","lat":60.17,"lon":24.94}'
 ok "the service in the config, without the other's model" "$(says bar)" '{"left": ["clock", {"weather": {"provider": "fmi"}}]}'; ok "the comments are there" "$(grep -c '// mine\|// two' "$CONFIG")" 2
@@ -80,18 +80,18 @@ ok "the card's open, with the weather there" "$(o bar pills | grep -c '"open":"f
 ok "the one that was tried is the one that's shown" "$(asked fmi.fi) $(wc -l <"$T/asked")" "1 2"; key $ESC $ESC
 
 echo "== what doesn't work"
-search Nothing; shot Virtual-1 setup-nothing; ok "nothing by that name" "$(reach 'Nothing by')" "label: Nothing by that name; another spelling, or a bigger place nearby?"; key $ESC $ESC
-echo away >"$T/mode"; search Testby; ok "no search" "$(reach "Can't reach")" "label: Can't reach the place search. Try again later."; key $ESC $ESC
+search Nothing; shot Virtual-1 setup-nothing; ok "nothing by that name" "$(reach 'Nothing found')" "label: Nothing found. Try another spelling, or a bigger place nearby."; key $ESC $ESC
+echo away >"$T/mode"; search Testby; ok "no search" "$(reach "The search can't")" "label: The search can't be reached. Try again later."; key $ESC $ESC
 echo outside >"$T/mode"; o location set Testby 1 1 >/dev/null; sleep 1; cp "$CONFIG" "$T/was"; search Testby; reach Nyland >/dev/null; key $SPACE; sleep 1.2; shot Virtual-1 setup-outside
-ok "no forecast there" "$(reach 'has no')" "label: FMI has no forecast for Testby: choose another service"; ok "can't be saved" "$(for _ in 1 2 3 4 5; do key $DOWN; on; done | grep -c Save)" 0
+ok "no forecast there" "$(reach 'has no')" "label: FMI has no forecast for Testby. Choose another service"; ok "can't be saved" "$(for _ in 1 2 3 4 5; do key $DOWN; on; done | grep -c Save)" 0
 rm "$T/mode"; o weather setup >/dev/null; sleep 0.5; key $ESC $ESC; ok "closed: nothing's changed" "$(cmp "$CONFIG" "$T/was" && echo same)" same
 
 echo "== a keyring that stays locked, and none"
 touch "$T/locked"; search Testby; reach France >/dev/null; key $SPACE; sleep 1.2; reach Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-locked
-ok "locked" "$(reach "keyring wasn" $UP)" "label: The keyring wasn't unlocked: nothing is changed."; ok "nor is it" "$(cmp "$CONFIG" "$T/was" && echo same)" same
+ok "locked" "$(reach "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."; ok "nor is it" "$(cmp "$CONFIG" "$T/was" && echo same)" same
 rm "$T/locked"; reach Save >/dev/null; key $SPACE; sleep 1.5; ok "unlocked, the second time" "$(grep -c '45.5' "$T/keyring/location") $(says bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; key $ESC $ESC
 rm "$T/keyring/location"; cp "$T/first" "$CONFIG"; touch "$T/none"; sleep 1.5; search Testby; reach Nyland >/dev/null; key $SPACE; sleep 1.2; reach Save >/dev/null; key $SPACE; sleep 1.5; shot Virtual-1 setup-text
-ok "none: as text, and it's said" "$(says location) $(reach 'Saved as' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved as text in config.json: there'"'"'s no keyring.'
+ok "none: as text, and it's said" "$(says location) $(reach 'Saved without' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved without encryption in config.json, since there is no keyring.'
 reach Back >/dev/null; key $SPACE; sleep 0.5; ok "back to the weather" "$(top)" "label: Testby, FMI"; key $ESC $ESC; rm "$T/none"
 
 echo "== MET Norway's contact"
@@ -103,7 +103,7 @@ ok "in the keyring, and not in the config" "$(cat "$T/keyring/contact") $(says b
 end; : >"$T/agents"; find "$T/state" -name "*weather*" -exec rm -rf {} +; begin; sleep 3; ok "sent to them" "$(grep -c 'me@example.org' "$T/agents")" 1
 o settings section pills >/dev/null; sleep 1; reach "button: Weather" $TAB >/dev/null; key $SPACE; sleep 0.5; : >"$T/focus"; for _ in $(seq 12); do key $TAB; done; shot Virtual-1 setup-settings
 ok "⚙ shows the service, not the contact" "$(grep -c 'Weather service: MET' "$T/focus") $(grep -ci contact "$T/focus")" "1 0"; key $ESC $ESC
-touch "$T/locked"; cp "$CONFIG" "$T/was"; contact Contact; key $ENTER; wtype x; key $ENTER; reach Save >/dev/null; key $SPACE; sleep 1.5; ok "locked: nothing's changed" "$(reach "keyring wasn" $UP) $(cmp "$CONFIG" "$T/was" && echo same)" "label: The keyring wasn't unlocked: nothing is changed. same"; rm "$T/locked"; key $ESC $ESC
+touch "$T/locked"; cp "$CONFIG" "$T/was"; contact Contact; key $ENTER; wtype x; key $ENTER; reach Save >/dev/null; key $SPACE; sleep 1.5; ok "locked: nothing's changed" "$(reach "keyring wasn" $UP) $(cmp "$CONFIG" "$T/was" && echo same)" "label: The keyring wasn't unlocked. Nothing was changed. same"; rm "$T/locked"; key $ESC $ESC
 o weather setup >/dev/null; sleep 1; reach "Weather service" >/dev/null; key $SPACE; key $DOWN; key $DOWN; key $ENTER; sleep 2; reach Save >/dev/null; key $SPACE; sleep 2
 ok "another service: it's forgotten" "$(ls "$T/keyring") $(says bar)" ' {"left": ["clock", {"weather": {"provider": "fmi"}}], "right": ["settings"]}'; key $ESC $ESC
 config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "metno", "contact": "keyring" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; printf me@example.org >"$T/keyring/contact"; sleep 2

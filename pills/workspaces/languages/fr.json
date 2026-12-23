@@ -4,14 +4,13 @@
         "workspace": "Espace de travail {short_name}",
         "needs_attention": "demande votre attention",
         "shown": "affiché",
-        "config.about": "Les espaces de travail d’Hyprland, un bouton chacun.",
         "pill_name": "Espaces de travail",
-        "description": "Un bouton par espace de travail, avec son icône : un clic y va, le défilement les parcourt. Survoler un espace qui n'est sur aucun écran montre ses fenêtres ; un clic droit le garde ouvert avec leurs images.",
+        "description": "Montre vos espaces de travail. Cliquez sur l’un d’eux pour y aller, ou utilisez la molette pour passer de l’un à l’autre.",
         "setting.hidden": "Cachés",
-        "setting.hidden.note": "Espaces laissés de côté, par nom (special:music et special:signal ont leurs propres pilules).",
+        "setting.hidden.note": "Les noms des espaces de travail que vous ne voulez pas voir. Ceux de la musique et de Signal sont masqués au départ, car ils ont leurs propres pilules.",
         "setting.preview": "Aperçu au survol",
-        "setting.preview.note": "Survoler un espace qui n'est sur aucun écran montre ses fenêtres (un clic va à l'une).",
+        "setting.preview.note": "Montre les fenêtres d’un espace de travail quand vous laissez le pointeur dessus. Cliquez sur une fenêtre pour y aller.",
         "setting.thumbnails": "Images",
-        "setting.thumbnails.note": "Un clic droit garde la carte ouverte avec les six premières fenêtres en image fixe d'elles-mêmes."
+        "setting.thumbnails.note": "Montre des images des six premières fenêtres quand vous faites un clic droit sur un espace de travail."
     }
 }

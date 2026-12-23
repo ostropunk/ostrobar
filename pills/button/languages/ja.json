@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "ボタン",
-        "config.about": "コマンドを実行するボタンと、オン・オフを切り替えるスイッチ。",
-        "description": "自分のコマンドを実行するボタン。オフにするコマンドもあるものはスイッチになります。いくつでも作れます。",
+        "description": "自分のコマンドを実行するボタンです。オフにするコマンドを追加すると、ボタンがスイッチになります。いくつでも作れます。",
         "spoken.on": "{name}、オン",
         "spoken.off": "{name}、オフ",
         "no_command_yet": "まだコマンドがありません。⚙ → ピルで入力してください。",
         "it_didn_t_work": "{name}：コマンドが失敗しました",
-        "it_isn_t_run": "{name}：ボタンから実行するには危険すぎます",
-        "off_but_not_on": "{name}：オフにするコマンドはありますが、オンにするコマンドがありません",
+        "it_isn_t_run": "{name}：このコマンドは、ボタンから実行するには危険すぎます",
+        "off_but_not_on": "{name} には、オフにするコマンドがありますが、オンにするコマンドがありません",
         "setting.id": "ID",
-        "setting.id.note": "ほかと重ならない短い語",
+        "setting.id.note": "ほかのボタンと重ならない短い名前",
         "setting.name": "名前",
-        "setting.name.note": "ボタンの呼び名",
+        "setting.name.note": "ボタンの名前",
         "setting.icon": "アイコン",
-        "setting.icon.note": "アイコンの名前または絵文字",
+        "setting.icon.note": "アイコンの名前、または絵文字",
         "setting.on": "オン",
-        "setting.on.note": "クリック、またはオンにするコマンド",
+        "setting.on.note": "クリックしたとき、またはオンにしたときに実行するコマンド",
         "setting.off": "オフ",
         "setting.off.note": "オフにするコマンド",
         "setting.check": "確認",
-        "setting.check.note": "オンの間は成功するコマンド",
+        "setting.check.note": "オンのときに成功するコマンド",
         "setting.checkEvery": "確認の間隔（秒）",
-        "setting.checkEvery.note": "1–3600。"
+        "setting.checkEvery.note": "1～3600。"
     }
 }

@@ -5,11 +5,11 @@
     "api": 1,
     "dependencies": ["aerc", "curl", "libsecret", "xdg-utils", "xdg-desktop-portal"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "New mail as notifications; their Open and Send to → Mail go to your mail client (its client setting).",
+    "service": "Shows a notification when you get new mail. Opening a mail, or sending something by mail, opens your mail client.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "mail.notices": true } }
     "extras": {
-        "mail.notices": "New mail is left out of the notification list while the envelope is on the bar; its popup still shows.",
-        "mail.compose": "Places, links, text and events can be mailed (Send to → Mail): a new mail with them in it."
+        "mail.notices": "New mail isn't added to the notification list, since you already see it in the mail pill. You still get a popup.",
+        "mail.compose": "You can send a place, a link, a text or an event from another pill to put it in a new mail."
     },
     // The shortcuts in the card. To change them, write your own under "mail" in ~/.config/ostrobar/keys.json.
     "keys": {

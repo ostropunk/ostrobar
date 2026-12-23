@@ -3,12 +3,11 @@
     "text": {
         "name": "Net",
         "state.online": "á netinu",
-        "state.login_needed": "innskráning þarf",
+        "state.login_needed": "þú þarft að skrá þig inn",
         "state.limited": "takmarkað",
         "state.offline": "ótengt",
         "state.checking": "athugar…",
-        "config.about": "á netinu eða ekki (tengingaathugun NetworkManager).",
-        "pill_name": "Netkerfi",
-        "description": "Hvort þú ert tengd(ur): hnötturinn í venjulegum lit þegar svo er, gulur þegar netið er takmarkað (innskráningarsíða), rauður þegar þú ert ótengd(ur)."
+        "pill_name": "Net",
+        "description": "Sýnir hvort þú ert með nettengingu. Hnötturinn er gulur þegar þú þarft að skrá þig inn á netið og rauður þegar engin tenging er."
     }
 }

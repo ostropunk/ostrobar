@@ -8,19 +8,18 @@
         "card.package_spoken": "{name}, úr {from} í {to}",
         "card.checking": "athugar…",
         "card.checked": "athugað {time}",
-        "terminal.done": "Lokið · ýttu á Enter til að loka",
+        "terminal.done": "Lokið. Ýttu á Enter til að loka",
         "notification.count": {
             "one": "{count} uppfærsla",
             "other": "{count} uppfærslur"
         },
-        "config.about": "uppfærslur pakka í bið (pakkasöfn + AUR) sem tala; bendill yfir: listinn; ↻ athugar aftur, Uppfæra opnar skipanaglugga sem keyrir uppfærsluna.",
         "pill_name": "Uppfærslur",
-        "description": "Bíðandi pakkauppfærslur (hugbúnaðarsöfn og AUR), aðeins þegar einhverjar eru, eða ⚠ þegar athugun mistókst.",
+        "description": "Sýnir hve margar uppfærslur eru til fyrir pakkana þína, líka þá sem eru úr AUR. Pillan er falin þegar allt er uppfært og sýnir ⚠ ef athugun mistókst.",
         "setting.helper": "AUR-hjálpari",
-        "setting.helper.note": "auto (sá fyrsti af yay, paru, pikaur), einn þeirra, eða none (enginn).",
+        "setting.helper.note": "Forritið sem uppfærir pakka úr AUR: yay, paru, pikaur eða none (ekkert). Með auto er það fyrsta sem er uppsett notað.",
         "setting.terminal": "Útstöð",
-        "setting.terminal.note": "Keyrir uppfærsluna; tómt: útstöð stikunnar ($TERMINAL, annars sú fyrsta uppsetta).",
+        "setting.terminal.note": "Útstöðin sem uppfærslan keyrir í. Hafðu reitinn auðan til að nota þá venjulegu.",
         "setting.checkEvery": "Athuga á (klst) fresti",
-        "setting.checkEvery.note": "Klukkustundir milli athugana meðan stikan keyrir (minnst 1); 0: aðeins við innskráningu og þegar þú ýtir á ↻."
+        "setting.checkEvery.note": "Hve oft er leitað að uppfærslum. Með 0 er aðeins leitað þegar stikan ræsist og þegar þú ýtir á ↻."
     }
 }

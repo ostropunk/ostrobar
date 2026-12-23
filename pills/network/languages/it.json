@@ -3,12 +3,11 @@
     "text": {
         "name": "Rete",
         "state.online": "online",
-        "state.login_needed": "serve l’accesso",
+        "state.login_needed": "devi accedere",
         "state.limited": "limitata",
         "state.offline": "offline",
         "state.checking": "controllo…",
-        "config.about": "online o no (il controllo di connettività di NetworkManager).",
         "pill_name": "Rete",
-        "description": "Se sei in linea: il globo nel colore normale se sì, giallo se la rete è limitata (una pagina di accesso), rosso se sei offline."
+        "description": "Mostra se sei online. Il globo è giallo quando devi accedere alla rete e rosso quando sei offline."
     }
 }

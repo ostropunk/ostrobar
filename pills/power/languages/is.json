@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Orka",
-        "click_again": "{action} — smelltu aftur",
+        "click_again": "{action}: smelltu aftur",
         "action.lock": "læsa",
         "action.suspend": "svæfa",
         "action.hibernate": "dvala",
         "action.reboot": "endurræsa",
         "action.shutdown": "slökkva",
-        "config.about": "læsa (hyprlock), svæfa, dvala, endurræsa, slökkva.",
-        "pill_name": "Afl",
-        "description": "Læsa, svæfa, leggja í dvala, endurræsa, slökkva. Dvali, endurræsing og slökkvun biðja um annan smell.",
+        "pill_name": "Orka",
+        "description": "Læsir tölvunni, svæfir hana, leggur hana í dvala, endurræsir hana eða slekkur á henni. Fyrir síðustu þrjár aðgerðirnar þarftu að smella tvisvar.",
         "setting.lock": "Læsingarskipun"
     }
 }

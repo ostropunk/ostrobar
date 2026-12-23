@@ -15,11 +15,11 @@ key $SPACE; ok "lock" "$(did) $(open)" "locked "
 card; reach Suspend >/dev/null; key $SPACE; ok "suspend" "$(did) $(open)" "suspend "
 
 echo "== twice"
-for one in Hibernate:hibernate Reboot:reboot Shutdown:poweroff; do
-    card; reach ${one%:*} >/dev/null; key $SPACE; ok "${one%:*}: once does nothing" "$(did)" ""; ok "and says so" "$(on)" "button: ${one%:*} — click again"
-    [ $one = Reboot:reboot ] && shot Virtual-1 power-again; key $SPACE; ok "twice does" "$(did) $(open)" "${one#*:} "
+for one in Hibernate:hibernate Restart:reboot "Shut down:poweroff"; do
+    card; reach "${one%:*}" >/dev/null; key $SPACE; ok "${one%:*}: once does nothing" "$(did)" ""; ok "and says so" "$(on)" "button: ${one%:*}: click again"
+    [ "$one" = Restart:reboot ] && shot Virtual-1 power-again; key $SPACE; ok "twice does" "$(did) $(open)" "${one#*:} "
 done
-card; reach Reboot >/dev/null; key $SPACE; reach Shutdown >/dev/null; key $SPACE; ok "one after the other isn't twice" "$(did)" ""; key $ESC
-card; reach Shutdown >/dev/null; ok "closed: from the start" "$(on)" "button: Shutdown"; key $SPACE; sleep 5.2; ok "too late" "$(on)" "button: Shutdown"; key $SPACE; ok "counts as the first" "$(did)" ""
+card; reach Restart >/dev/null; key $SPACE; reach "Shut down" >/dev/null; key $SPACE; ok "one after the other isn't twice" "$(did)" ""; key $ESC
+card; reach "Shut down" >/dev/null; ok "closed: from the start" "$(on)" "button: Shut down"; key $SPACE; sleep 5.2; ok "too late" "$(on)" "button: Shut down"; key $SPACE; ok "counts as the first" "$(did)" ""
 grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$BAD failed"

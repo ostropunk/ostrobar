@@ -88,7 +88,7 @@ send '{"title": "Corner"}'; ok "without a bell" "$(pops | wc -l)" 1; pops | sed 
 
 echo "== another program has them"
 end; kill $APP; python3 "$REPO/tests/vm/noteapp.py" --server & OTHER=$!; sleep 1; mkconf; begin; click $X 17; sleep 0.6; shot Virtual-1 note-other; key $ESC; point 600 600
-ok "the bell says so" "$(name | grep -o 'The bell gets no notifications')" "The bell gets no notifications"
+ok "the bell says so" "$(name | grep -o 'Another program shows your notifications')" "Another program shows your notifications"
 kill $OTHER; sleep 1; ok "it ends: the bell has them" "$(name | grep -c 'gets no')" 0
 grep -iE 'warn|error|panick|notif' "$LOG" | sort | uniq -c | cut -c1-190 | head; grep -v Warning "$T/app.err" | tail -3
 echo "$BAD failed"

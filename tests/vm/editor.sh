@@ -47,7 +47,7 @@ ok "with how it was made" "$(made "$OWN/current/dark.json" made harmony) $(made 
 ok "the same colour" "$(made "$OWN/current/dark.json" colors bg)" "#$during"
 
 echo "== a colour by hand"
-section; to "button: Error"; key $SPACE; to "text: Error"; type_in "#ff00ff"; to "button: Error: Worked out"
+section; to "button: Error"; key $SPACE; to "text: Error"; type_in "#ff00ff"; to "button: Error: Choose automatically"
 shot Virtual-1 by_hand; to "button: Error: Colour picker"; key $SPACE; sleep 0.5; shot Virtual-1 picker
 to "*: Error: Colour picker: *"; here=$(on); echo "     $here"; announced >/dev/null
 key $LEFT $LEFT $LEFT; said=$(announced); echo "     $said"; differs "the arrows move it, and it's said" "$said" ""
@@ -56,7 +56,7 @@ to "button: Error: Set"; ok "not kept yet" "$(made "$OWN/current/dark.json" made
 ok "set: the keyboard is back on its square" "$(on)" "button: Error: Colour picker"
 to "button: Done"; key $SPACE; sleep 1.5; pin=$(made "$OWN/current/dark.json" made pins error)
 differs "kept, as it was moved" "$pin" "#ff00ff"; ok "it's the theme's" "$(made "$OWN/current/dark.json" colors error)" "$pin"
-to "button: Error, set by hand"; key $SPACE; to "button: Error: Worked out"; key $SPACE; sleep 0.6
+to "button: Error, chosen by you"; key $SPACE; to "button: Error: Choose automatically"; key $SPACE; sleep 0.6
 to "button: Done"; key $SPACE; sleep 1.5; ok "worked out again" "$(made "$OWN/current/dark.json" made pins)" null
 
 echo "== with the pointer"
@@ -83,14 +83,14 @@ if [ "$X" != 0 ]; then
 else echo "FAIL the square isn't found"; BAD=$((BAD + 1)); fi
 
 echo "== from the screen"
-to "button: Colour: Pick from the screen"; key $SPACE; sleep 3
+to "button: Colour: Pick a colour from the screen"; key $SPACE; sleep 3
 ok "the card was out of the way" "$(grep -c '"open":"full"' "$T/while")" 0; ok "and is back" "$(open)" '"open":"full"'
-ok "the keyboard too" "$(on)" "button: Colour: Pick from the screen"; shot Virtual-1 picked
+ok "the keyboard too" "$(on)" "button: Colour: Pick a colour from the screen"; shot Virtual-1 picked
 to "button: Done"; key $SPACE; sleep 1.5; ok "it's made from that" "$(made "$OWN/current/dark.json" made base)" "#b16286"
 
 echo "== by a name"
 to "*: Variant: *"; key $SPACE; sleep 0.5; key $DOWN $ENTER; sleep 1; shot Virtual-1 light
-to "*: Set palette"; key $SPACE; sleep 0.5
+to "*: Matching colours"; key $SPACE; sleep 0.5
 to "text: Name"; key $ENTER; ydotool type -d 30 "Nord" >/dev/null; sleep 0.5; key $TAB; ok "now it can be saved" "$(on)" "button: Save as a new theme"
 key $SPACE; sleep 1; shot Virtual-1 refused; ok "not one of the bar's" "$(says theme) $(ls "$OWN" | paste -sd' ')" '"current/dark" current'
 to "text: Name"; key $ENTER 29+30; ydotool type -d 30 "Night sea" >/dev/null; key $TAB; key $SPACE; sleep 2; shot Virtual-1 saved

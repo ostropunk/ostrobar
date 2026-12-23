@@ -2,7 +2,7 @@
 {
     "text": {
         "key_dismiss": "Fjarlægja tilkynninguna",
-        "key_link": "Opna tengil hennar",
+        "key_link": "Opna tengilinn",
         "notification_from": "Tilkynning frá {clean}: {clean2}",
         "also_from": "líka frá {also}",
         "reply": "Svara",
@@ -13,36 +13,28 @@
             "other": "{count} tilkynningar í viðbót"
         },
         "notifications": "Tilkynningar",
-        "notifications_held_until_the_mode_ends": {
-            "one": "{count} tilkynning bíður þar til hamnum lýkur",
-            "other": "{count} tilkynningar bíða þar til hamnum lýkur"
-        },
-        "notifications_came_during": {
-            "one": "{count} tilkynning kom í {mode}",
-            "other": "{count} tilkynningar komu í {mode}"
-        },
+        "notifications_held_until_the_mode_ends": { "one": "{count} tilkynning bíður þar til hamnum lýkur", "other": "{count} tilkynningar bíða þar til hamnum lýkur" },
+        "notifications_came_during": { "one": "Þú fékkst {count} tilkynningu á meðan {mode} var í gangi", "other": "Þú fékkst {count} tilkynningar á meðan {mode} var í gangi" },
         "do_not_disturb": "Ekki trufla",
-        "clear_all": "Hreinsa allt",
+        "clear_all": "Fjarlægja allar",
         "no_notifications": "Engar tilkynningar",
         "now": "núna",
         "do_not_disturb_2": "ekki trufla",
-        "the_notifications_kept_in_the_bell": "tilkynningarnar sem geymdar eru í bjöllukortinu (saga þeirra)",
-        "config.about": "tilkynningapúkinn: bjallan, sagan og sprettigluggarnir.",
-        "config.gives": "Tilkynningar birtast í horni skjásins (eða hver straumur á sínum stað); Ekki trufla heldur þeim hljóðum. Listi yfir eldri þarf bjölluna.",
-        "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar geta kveikt og slökkt á Ekki trufla.",
-        "the_bell_gets_none": "Bjallan fær engar tilkynningar",
-        "other_daemon": "{name} tekur við tilkynningunum núna, svo bjallan fær engar: aðeins eitt forrit getur haft þær. Fjarlægðu {name} með pakkastjóranum þínum (að stöðva það dugar þar til það ræsist aftur): bjallan tekur sjálf við. Eða haltu {name} og taktu þessa pillu af stikunni.",
-        "take_the_pill_off": "Taka pilluna af stikunni",
+        "the_notifications_kept_in_the_bell": "fyrri tilkynningar þínar",
+        "config.gives": "Sýnir nýjar tilkynningar á skjánum, en ekki þegar kveikt er á „Ekki trufla“. Til að sjá fyrri tilkynningar þarftu að hafa pilluna á stikunni.",
+        "config.extra.notification.dnd": "Sjálfvirku aðgerðirnar þínar geta kveikt og slökkt á „Ekki trufla“.",
+        "the_bell_gets_none": "Annað forrit sýnir tilkynningarnar þínar",
+        "other_daemon": "{name} sýnir tilkynningarnar þínar núna og aðeins eitt forrit getur gert það. Til að sjá þær hér skaltu fjarlægja {name} úr tölvunni. Til að halda {name} skaltu taka þessa pillu af stikunni.",
         "setting.popupSeconds": "Tími sprettiglugga (sekúndur)",
-        "setting.popupSeconds.note": "Hve lengi sprettigluggi helst; á meðan bendillinn er á honum helst hann. Mest 4 í einu, sá næsti bíður.",
+        "setting.popupSeconds.note": "Hve lengi tilkynning er á skjánum. Hún er lengur á meðan bendillinn er á henni.",
         "setting.announce": "Lesa upphátt",
-        "setting.announce.note": "Skjálesari les hvern nýjan sprettiglugga (listi bjöllunnar er lesinn hvort sem er).",
-        "setting.streams": "Straumar",
-        "setting.streams.note": "Hópar sprettiglugga, hver á sínum stað, sýnilegir í skjáupptökum eða ekki (README: Streams).",
+        "setting.announce.note": "Lætur skjálesara lesa nýjar tilkynningar upphátt. Hann getur alltaf lesið listann.",
+        "setting.streams": "Hópar",
+        "setting.streams.note": "Sýnir sumar tilkynningar á öðrum stað á skjánum, eða felur þær á skjámyndum og í upptökum. README pillunnar útskýrir hvernig.",
         "pill_name": "Tilkynningar",
-        "description": "Tilkynningaþjónustan: bjallan með fjöldanum, hver tilkynning í spjaldi hennar og sprettigluggar fyrir nýjar.",
+        "description": "Sýnir tilkynningarnar þínar og hve margar þær eru. Opnaðu pilluna til að sjá fyrri tilkynningar.",
         "closed": "lokað",
         "close": "Loka",
-        "min_short": "{count} min"
+        "min_short": "{count} mín"
     }
 }

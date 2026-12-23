@@ -6,12 +6,12 @@
     "api": 1,
     "dependencies": ["pipewire", "sound-theme-freedesktop"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Alarms: an event sent to Alarm, or ostrobar clock alarm add 07:30; they ring with a notification.",
+    "service": "Rings your alarms and shows a notification.",
     // On a bar at the side, the pill shows its text and not only its icon. To change that: { "clock": { "sideText": false } }
     "sideText": true,
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "clock.alarm": true } }
     "extras": {
-        "clock.alarm": "Events from other pills can get an alarm (Send to → Alarm)."
+        "clock.alarm": "You can send an event from another pill to set an alarm for it."
     },
     "settings": {
         // Also sends a ringing alarm to other pills that can show a notification, such as the phone. With false, the alarm only

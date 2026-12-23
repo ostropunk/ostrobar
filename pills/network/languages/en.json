@@ -3,12 +3,11 @@
     "text": {
         "name": "Network",
         "state.online": "online",
-        "state.login_needed": "login needed",
+        "state.login_needed": "you need to log in",
         "state.limited": "limited",
         "state.offline": "offline",
         "state.checking": "checking…",
-        "config.about": "online or not (NetworkManager's connectivity check).",
         "pill_name": "Network",
-        "description": "Whether you're online: the globe in the normal colour when you are, yellow when the network is limited (a login page), red when you're offline."
+        "description": "Shows whether you are online. The globe is yellow when you need to log in to the network, and red when you are offline."
     }
 }

@@ -15,24 +15,23 @@
         },
         "full_in": "pleine dans {span}",
         "left": "{span} restantes",
-        "health": "santé {value}",
-        "battery_low": "Batterie faible",
+        "health": "état de la batterie : {value}",
+        "battery_low": "La batterie est faible",
         "left_plug_in_the_charger": "Il reste {pct}. Branchez le chargeur.",
         "battery": "Batterie",
-        "power_saver": "Économie d'énergie",
+        "power_saver": "Économie d’énergie",
         "balanced": "Équilibré",
         "performance": "Performance",
         "watts": {
             "one": "{count} watt",
             "other": "{count} watts"
         },
-        "power_profile": "Profil d'énergie",
-        "config.about": "la batterie du portable, affichée seulement sur un ordinateur qui en a une.",
-        "config.gives": "Une notification quand la batterie est presque vide.",
+        "power_profile": "Profil d’énergie",
+        "config.gives": "Vous prévient quand la batterie est presque vide.",
         "pill_name": "Batterie",
-        "description": "La batterie du portable ; sur un ordinateur sans batterie, elle ne s'affiche pas.",
+        "description": "Montre ce qu’il reste dans la batterie de votre ordinateur portable. La pilule est masquée sur les ordinateurs sans batterie.",
         "setting.warnAt": "Avertir à (%)",
-        "setting.warnAt.note": "Une notification quand la batterie est aussi basse, sur batterie ; 0 : aucune.",
-        "percent": "{n} %"
+        "setting.warnAt.note": "Vous recevez une notification quand la batterie descend à ce niveau. 0 désactive l’avertissement.",
+        "percent": "{n} %"
     }
 }

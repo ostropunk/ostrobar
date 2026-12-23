@@ -235,3 +235,10 @@ fn a_pills_settings_with_their_help() {
     }
     std::fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn only_folders_are_pills() {
+    let pills = setup().folders.pills();
+    assert!(pills.contains(&"clock".into()));
+    assert!(!pills.iter().any(|name| name.contains('.')), "{pills:?}");
+}

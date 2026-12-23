@@ -15,9 +15,9 @@
         },
         "full_in": "fullt om {span}",
         "left": "{span} kvar",
-        "health": "hälsa {value}",
-        "battery_low": "Lågt batteri",
-        "left_plug_in_the_charger": "{pct} kvar. Sätt i laddaren.",
+        "health": "batterihälsa {value}",
+        "battery_low": "Batteriet är lågt",
+        "left_plug_in_the_charger": "{pct} kvar. Anslut laddaren.",
         "battery": "Batteri",
         "power_saver": "Energisparläge",
         "balanced": "Balanserad",
@@ -27,12 +27,11 @@
             "other": "{count} watt"
         },
         "power_profile": "Energiprofil",
-        "config.about": "laptopens batteri, visas bara på en dator som har ett.",
-        "config.gives": "En avisering när batteriet håller på att ta slut.",
+        "config.gives": "Säger till när batteriet börjar ta slut.",
         "pill_name": "Batteri",
-        "description": "Den bärbara datorns batteri; på en dator utan batteri syns det inte.",
+        "description": "Visar hur mycket batteri datorn har kvar. Det är dolt på datorer utan batteri.",
         "setting.warnAt": "Varna vid (%)",
-        "setting.warnAt.note": "En avisering när batteriet är så här lågt, på batteri; 0: ingen.",
+        "setting.warnAt.note": "Du får en avisering när batteriet är nere på den här nivån. 0 stänger av den.",
         "percent": "{n} %"
     }
 }

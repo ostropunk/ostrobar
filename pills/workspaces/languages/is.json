@@ -4,14 +4,13 @@
         "workspace": "Vinnusvæði {short_name}",
         "needs_attention": "þarfnast athygli",
         "shown": "sýnt",
-        "config.about": "Vinnusvæði Hyprland, einn hnappur á hvert.",
         "pill_name": "Vinnusvæði",
-        "description": "Hnappur fyrir hvert vinnusvæði, með tákni þess: smellur fer þangað, skrun fer í gegnum þau. Sveimun yfir eitt sem er ekki á skjá sýnir glugga þess; hægri smellur heldur því opnu með myndum af þeim.",
+        "description": "Sýnir vinnusvæðin þín. Smelltu á vinnusvæði til að fara þangað, eða skrunaðu til að skipta á milli þeirra.",
         "setting.hidden": "Falin",
-        "setting.hidden.note": "Vinnusvæði sem sleppt er, eftir nafni (special:music og special:signal hafa eigin pillur).",
+        "setting.hidden.note": "Heiti vinnusvæðanna sem þú vilt ekki sjá. Svæðin fyrir tónlist og Signal eru falin frá upphafi, því þau hafa sínar eigin pillur.",
         "setting.preview": "Forskoðun við sveimun",
-        "setting.preview.note": "Sveimun yfir vinnusvæði sem er ekki á skjá sýnir glugga þess (smellur fer í einn).",
+        "setting.preview.note": "Sýnir glugga vinnusvæðis þegar þú lætur bendilinn hvíla á því. Smelltu á glugga til að fara í hann.",
         "setting.thumbnails": "Myndir",
-        "setting.thumbnails.note": "Hægri smellur heldur spjaldinu opnu með fyrstu sex gluggunum sem kyrrmynd af sjálfum sér."
+        "setting.thumbnails.note": "Sýnir myndir af fyrstu sex gluggunum þegar þú hægrismellir á vinnusvæði."
     }
 }

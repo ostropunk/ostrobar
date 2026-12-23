@@ -5,8 +5,8 @@
         "key_previous": "Faixa anterior",
         "key_next": "Faixa seguinte",
         "key_play_pause": "Reproduzir ou pausar",
-        "key_toggle": "O cartão de música",
-        "nothing_playing": "Nada a tocar",
+        "key_toggle": "Abrir o cartão de música",
+        "nothing_playing": "Nada está a tocar",
         "music": "Música",
         "previous": "Anterior",
         "pause": "Pausa",
@@ -26,14 +26,13 @@
             "other": "{count} listas de reprodução guardadas"
         },
         "loaded": "carregada",
-        "replace_queue_play": "substituir a fila e tocar",
+        "replace_queue_play": "substituir a fila e reproduzir",
         "position_of": "Posição {position} de {length}",
         "tab.queue": "Fila",
         "tab.playlists": "Listas de reprodução",
-        "config.about": "a faixa a tocar (MPRIS); ao passar: um cartão, clique: o leitor completo.",
         "pill_name": "Música",
-        "description": "A faixa a tocar, de qualquer leitor (rmpc/MPD, Spotify, um navegador), com a capa, um botão de reprodução e o progresso. O cartão cresce da pílula.",
+        "description": "Mostra o que está a tocar, em qualquer leitor de música ou navegador. Abra-a para ver a capa, pôr em pausa e avançar ou recuar na faixa.",
         "setting.step": "Saltar (segundos)",
-        "setting.step.note": "Quanto ← e → avançam na faixa, com o teclado na sua linha."
+        "setting.step.note": "Quanto ← e → avançam ou recuam na faixa."
     }
 }

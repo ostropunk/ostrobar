@@ -1,12 +1,11 @@
 // The tray pill's text in Português. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Voltar no menu",
-        "config.about": "a área de notificação, um botão por ícone.",
+        "key_back": "Voltar atrás no menu",
         "back": "Voltar",
-        "pill_name": "Tabuleiro",
-        "description": "Os ícones das apps no tabuleiro. Clique esquerdo: a ação da app; do meio: a segunda ação; direito: o seu menu.",
+        "pill_name": "Bandeja",
+        "description": "Mostra os ícones das apps que funcionam em segundo plano. Clique num ícone para usar a app, ou clique com o botão direito para ver o menu.",
         "setting.hiddenIds": "Ícones ocultos",
-        "setting.hiddenIds.note": "Ícones deixados de fora, pelo seu id (a barra tem as suas próprias pílulas de rede e Bluetooth)."
+        "setting.hiddenIds.note": "Os ids dos ícones que não quer ver. Os ícones de rede e Bluetooth estão ocultos desde o início, porque a barra tem as suas próprias pílulas para eles."
     }
 }

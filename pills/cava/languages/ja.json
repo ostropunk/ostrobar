@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "オーディオバー",
-        "config.about": "何か再生中にテーマの色で表示するオーディオバー（それ以外は非表示）。",
         "pill_name": "オーディオバー",
-        "description": "テーマの色のオーディオバー。何か再生中のときだけ表示。",
+        "description": "何かを再生している間、音を動くバーで表示します。",
         "setting.bars": "バーの数",
-        "setting.bars.note": "バーの数、2〜64。",
+        "setting.bars.note": "バーの本数です。2～64。",
         "setting.framerate": "フレームレート",
-        "setting.framerate.note": "1 秒あたりのフレーム数、10〜60。",
+        "setting.framerate.note": "バーが 1 秒間に動く回数です。10～60。",
         "setting.direction": "向き",
-        "setting.direction.note": "ピル内のバーの向き：up（上）、down（下）、center（中央から外へ）。",
-        "setting.optional": "譲る",
-        "setting.optional.note": "狭い画面では最初に場所を譲り、全部入る余裕ができると戻ります。"
+        "setting.direction.note": "バーが伸びる向きです：up（上）、down（下）、center（中央から上下両方）。",
+        "setting.optional": "場所が足りないときに隠す",
+        "setting.optional.note": "バーにすべてが収まらないとき、このピルを最初に隠します。"
     }
 }

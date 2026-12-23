@@ -11,12 +11,11 @@
         "megabytes": "{value} Megabyte",
         "reading": "liest…",
         "this_bar_ram_cpu": "diese Leiste: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU und RAM in der Leiste; Hover: Graphen, Last pro Kern, Temperaturen, die GPU, die Top-Prozesse, der Verbrauch der Leiste selbst.",
         "pill_name": "System",
-        "description": "CPU- und RAM-Nutzung; gelb oder rot, wenn die CPU ausgelastet oder heiß ist.",
+        "description": "Zeigt, wie stark Prozessor und Arbeitsspeicher ausgelastet sind. Die Pille wird gelb oder rot, wenn der Prozessor stark ausgelastet oder heiß ist.",
         "setting.show": "Zeigt",
-        "setting.show.note": "In der Leiste: beliebige von cpu, ram, temp, in dieser Reihenfolge.",
-        "setting.interval": "Alle (s)",
-        "setting.interval.note": "Sekunden zwischen den Messungen."
+        "setting.show.note": "Was die Leiste zeigt: cpu (Prozessor), ram (Arbeitsspeicher) und temp (Temperatur), in der Reihenfolge, in der du sie schreibst.",
+        "setting.interval": "Aktualisieren alle (s)",
+        "setting.interval.note": "Wie oft die Zahlen aktualisiert werden."
     }
 }

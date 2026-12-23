@@ -4,14 +4,13 @@
         "workspace": "Obszar roboczy {short_name}",
         "needs_attention": "wymaga uwagi",
         "shown": "widoczny",
-        "config.about": "Obszary robocze Hyprlanda, po jednym przycisku.",
         "pill_name": "Obszary robocze",
-        "description": "Przycisk na każdy obszar, z jego ikoną: kliknięcie przenosi tam, przewijanie przechodzi po nich. Najechanie na obszar, którego nie ma na ekranie, pokazuje jego okna; prawy klik trzyma go otwartym z ich obrazami.",
+        "description": "Pokazuje twoje obszary robocze. Kliknij obszar, aby do niego przejść, lub przewijaj, aby się między nimi przełączać.",
         "setting.hidden": "Ukryte",
-        "setting.hidden.note": "Pomijane obszary, według nazwy (special:music i special:signal mają własne pigułki).",
+        "setting.hidden.note": "Nazwy obszarów roboczych, których nie chcesz widzieć. Obszary muzyki i Signala są od początku ukryte, bo mają własne pigułki.",
         "setting.preview": "Podgląd po najechaniu",
-        "setting.preview.note": "Najechanie na obszar, którego nie ma na ekranie, pokazuje jego okna (kliknięcie przenosi do jednego).",
+        "setting.preview.note": "Pokazuje okna obszaru roboczego, gdy zatrzymasz na nim wskaźnik. Kliknij okno, aby do niego przejść.",
         "setting.thumbnails": "Obrazy",
-        "setting.thumbnails.note": "Prawy klik trzyma kartę otwartą z pierwszymi sześcioma oknami jako ich nieruchomy obraz."
+        "setting.thumbnails.note": "Pokazuje obrazy pierwszych sześciu okien, gdy klikniesz obszar roboczy prawym przyciskiem."
     }
 }

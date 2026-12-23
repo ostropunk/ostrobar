@@ -4,7 +4,7 @@
         "full": "plină",
         "charging": "se încarcă",
         "on_battery": "pe baterie",
-        "plugged_in_not_charging": "conectat, nu se încarcă",
+        "plugged_in_not_charging": "conectată la priză, nu se încarcă",
         "hours": {
             "one": "{count} oră",
             "few": "{count} ore",
@@ -15,11 +15,11 @@
             "few": "{count} minute",
             "other": "{count} de minute"
         },
-        "full_in": "plină în {span}",
-        "left": "au rămas {span}",
-        "health": "sănătate {value}",
+        "full_in": "plină peste {span}",
+        "left": "încă {span}",
+        "health": "sănătatea bateriei {value}",
         "battery_low": "Baterie descărcată",
-        "left_plug_in_the_charger": "A rămas {pct}. Conectează încărcătorul.",
+        "left_plug_in_the_charger": "Bateria mai are {pct}. Conectează încărcătorul.",
         "battery": "Baterie",
         "power_saver": "Economisire energie",
         "balanced": "Echilibrat",
@@ -30,12 +30,11 @@
             "other": "{count} de wați"
         },
         "power_profile": "Profil de energie",
-        "config.about": "bateria laptopului, apare doar pe un calculator care are una.",
-        "config.gives": "O notificare când bateria e pe terminate.",
+        "config.gives": "Îți spune când bateria e pe terminate.",
         "pill_name": "Baterie",
-        "description": "Bateria laptopului; pe un calculator fără baterie nu apare.",
+        "description": "Arată câtă baterie mai are laptopul tău. Este ascunsă pe calculatoarele fără baterie.",
         "setting.warnAt": "Avertizează la (%)",
-        "setting.warnAt.note": "O notificare când bateria e atât de descărcată, pe baterie; 0: niciuna.",
+        "setting.warnAt.note": "Primești o notificare când bateria scade la acest nivel. 0 o oprește.",
         "percent": "{n}%"
     }
 }

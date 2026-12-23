@@ -1,19 +1,18 @@
 // The lockKey pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
-        "name.caps": "Feststelltaste",
-        "name.num": "Num-Taste",
+        "name.caps": "Caps Lock",
+        "name.num": "Num Lock",
         "spoken.on": "{name}, an",
         "spoken.off": "{name}, aus",
-        "config.about": "Num Lock oder Caps Lock.",
-        "pill_name": "Feststelltaste",
-        "description": "Num Lock oder Caps Lock, als kleines Quadrat, das eingeschaltet die Fokusfarbe annimmt. Für beide: zwei in einer Box.",
+        "pill_name": "Lock-Taste",
+        "description": "Zeigt, ob Num Lock oder Caps Lock eingeschaltet ist. Um beide zu sehen, füge zwei dieser Pillen hinzu.",
         "setting.key": "Taste",
-        "setting.key.note": "num (Num Lock) oder caps (Caps Lock).",
-        "system.name": "Feststelltasten",
-        "system.about": "Die Num-Lock- und Caps-Lock-Pillen zeigen den Zustand. Sie können ihn auch mit einem Klick umschalten: Die Leiste drückt dann die Taste auf deiner Tastatur. Dafür bekommt dein Benutzer nur Schreibzugriff auf Tastaturen (eine Gruppe und eine udev-Regel): Deine Programme könnten Tasten drücken, aber nichts kann lesen, was du tippst.",
-        "system.ask": "Von der Leiste aus umschalten?",
-        "system.done": "Ab deiner nächsten Anmeldung schaltet ein Klick sie um.",
-        "system.there": "Feststelltasten: Ein Klick auf Num Lock oder Caps Lock schaltet sie um."
+        "setting.key.note": "Die Taste, die angezeigt wird: num (Num Lock) oder caps (Caps Lock).",
+        "system.name": "Lock-Tasten",
+        "system.about": "Die Pillen für Num Lock und Caps Lock zeigen, ob die Tasten eingeschaltet sind. Du kannst die Tasten auch ein- und ausschalten, indem du auf die Pillen klickst. Die Leiste braucht dann die Erlaubnis, Tasten auf deiner Tastatur zu drücken. Deine anderen Programme bekommen dieselbe Erlaubnis, aber keines von ihnen kann lesen, was du schreibst.",
+        "system.ask": "Die Tasten von der Leiste aus ein- und ausschalten?",
+        "system.done": "Das funktioniert, wenn du dich das nächste Mal angemeldet hast.",
+        "system.there": "Du kannst Num Lock und Caps Lock ein- und ausschalten, indem du auf die Pillen klickst."
     }
 }

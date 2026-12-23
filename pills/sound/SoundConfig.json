@@ -6,7 +6,7 @@
     "api": 1,
     "dependencies": ["pipewire", "wireplumber"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "The volume shown on the screen when it changes.",
+    "service": "Shows the volume on the screen when you change it.",
     "settings": {
         // Shows the volume on the screen for a moment when it changes or is muted and the bar can't be seen, for example behind a
         // fullscreen window. It works for both the output and the microphone.

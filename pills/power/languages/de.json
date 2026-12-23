@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Energie",
-        "click_again": "{action} — nochmal klicken",
+        "click_again": "{action}: noch einmal klicken",
         "action.lock": "sperren",
         "action.suspend": "Bereitschaft",
         "action.hibernate": "Ruhezustand",
         "action.reboot": "neu starten",
         "action.shutdown": "herunterfahren",
-        "config.about": "sperren (hyprlock), Bereitschaft, Ruhezustand, neu starten, herunterfahren.",
         "pill_name": "Energie",
-        "description": "Sperren, Bereitschaft, Ruhezustand, Neustart, Herunterfahren. Ruhezustand, Neustart und Herunterfahren wollen einen zweiten Klick.",
+        "description": "Sperrt den Computer, versetzt ihn in Bereitschaft oder in den Ruhezustand, startet ihn neu oder fährt ihn herunter. Bei den letzten drei musst du zweimal klicken.",
         "setting.lock": "Sperrbefehl"
     }
 }

@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, ligado",
         "spoken.off": "{name}, desligado",
-        "config.about": "Num Lock ou Caps Lock.",
         "pill_name": "Tecla de bloqueio",
-        "description": "Num Lock ou Caps Lock, como um pequeno quadrado que fica com a cor de foco enquanto está ligado. Para ambos, ponha dois numa caixa.",
+        "description": "Mostra se o Num Lock ou o Caps Lock está ligado. Para ver os dois, adicione duas destas pílulas.",
         "setting.key": "Tecla",
-        "setting.key.note": "num (Num Lock) ou caps (Caps Lock).",
+        "setting.key.note": "A tecla a mostrar: num (Num Lock) ou caps (Caps Lock).",
         "system.name": "Teclas de bloqueio",
-        "system.about": "as pílulas Num Lock e Caps Lock mostram o estado. Também podem alterá-lo com um clique: a barra prime então a tecla no seu teclado. Para isso o seu utilizador recebe acesso só de escrita aos teclados (um grupo e uma regra udev): os seus programas poderiam premir teclas, mas nada pode ler o que escreve.",
-        "system.ask": "Alterá-las a partir da barra?",
-        "system.done": "A partir do próximo início de sessão, um clique altera-as.",
-        "system.there": "Teclas de bloqueio: um clique em Num Lock ou Caps Lock altera-a."
+        "system.about": "As pílulas Num Lock e Caps Lock mostram se as teclas estão ligadas. Também pode ligar e desligar as teclas clicando nas pílulas. Para isso, a barra precisa de autorização para premir teclas no seu teclado. Os seus outros programas recebem a mesma autorização, mas nenhum deles pode ler o que escreve.",
+        "system.ask": "Ligar e desligar as teclas a partir da barra?",
+        "system.done": "Isto funciona a partir da próxima vez que iniciar sessão.",
+        "system.there": "Pode ligar e desligar o Num Lock e o Caps Lock clicando nas pílulas."
     }
 }

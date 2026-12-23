@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Titre de la fenêtre",
-        "config.about": "le titre de la fenêtre active.",
         "pill_name": "Titre de la fenêtre",
-        "description": "Le titre de la fenêtre active, pour une fenêtre de l'espace de travail affiché.",
-        "setting.most": "Nombre maximal de caractères",
-        "setting.most.note": "La longueur maximale du titre ; si la place manque sur la barre, la moitié."
+        "description": "Montre le titre de la fenêtre que vous utilisez.",
+        "setting.most": "Longueur maximale du titre (caractères)",
+        "setting.most.note": "Les titres plus longs sont coupés. Quand il y a peu de place sur la barre, seule la moitié est affichée."
     }
 }

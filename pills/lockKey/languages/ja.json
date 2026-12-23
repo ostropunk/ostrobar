@@ -3,17 +3,16 @@
     "text": {
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
-        "spoken.on": "{name}, オン",
-        "spoken.off": "{name}, オフ",
-        "config.about": "Num Lock か Caps Lock。",
+        "spoken.on": "{name}、オン",
+        "spoken.off": "{name}、オフ",
         "pill_name": "ロックキー",
-        "description": "Num Lock か Caps Lock を小さな四角で表示し、オンのときはフォーカス色になります。両方なら 1 つのボックスに 2 つ入れます。",
+        "description": "Num Lock または Caps Lock がオンかどうかを表示します。両方を表示するには、このピルを 2 つ追加してください。",
         "setting.key": "キー",
-        "setting.key.note": "num（Num Lock）または caps（Caps Lock）。",
+        "setting.key.note": "表示するキーです：num（Num Lock）または caps（Caps Lock）。",
         "system.name": "ロックキー",
-        "system.about": "Num Lock と Caps Lock のピルは状態を表示します。クリックで切り替えることもできます：そのときバーがキーボードのキーを押します。そのため、あなたのユーザーにキーボードへの書き込み専用のアクセス（グループと udev ルール）が与えられます：あなたのプログラムはキーを押せますが、入力内容を読み取ることはできません。",
-        "system.ask": "バーから切り替えますか？",
-        "system.done": "次のログインからクリックで切り替わります。",
-        "system.there": "ロックキー：Num Lock または Caps Lock をクリックすると切り替わります。"
+        "system.about": "Num Lock と Caps Lock のピルは、キーがオンかどうかを表示します。ピルをクリックして、キーのオン・オフを切り替えることもできます。それには、バーがキーボードのキーを押すための許可が必要です。ほかのプログラムにも同じ許可が与えられますが、入力した内容を読み取ることはできません。",
+        "system.ask": "バーからキーのオン・オフを切り替えますか？",
+        "system.done": "次にログインすると有効になります。",
+        "system.there": "ピルをクリックして、Num Lock と Caps Lock のオン・オフを切り替えられます。"
     }
 }

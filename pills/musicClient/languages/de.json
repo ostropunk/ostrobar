@@ -1,13 +1,12 @@
 // The musicClient pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
-        "music_player": "Musikplayer",
-        "config.about": "ein Knopf, der deinen Musik-Client (rmpc) auf einem eigenen speziellen Arbeitsbereich zeigt.",
+        "music_player": "Musikprogramm",
         "pill_name": "Musikprogramm",
-        "description": "Zeigt oder versteckt dein Musikprogramm auf einem eigenen Spezial-Arbeitsbereich; ist dort nichts, startet ein Klick es dort.",
+        "description": "Ein Knopf, der dein Musikprogramm auf einem eigenen Arbeitsbereich ein- und ausblendet. Wenn das Programm nicht läuft, startet der Knopf es.",
         "setting.workspace": "Arbeitsbereich",
-        "setting.workspace.note": "Der Spezial-Arbeitsbereich, auf dem es lebt (special:music); verstecke ihn auch in der Arbeitsbereich-Pille.",
+        "setting.workspace.note": "Der Name des Spezial-Arbeitsbereichs für das Musikprogramm. Wenn du ihn änderst, blende den neuen auch in der Arbeitsbereiche-Pille aus.",
         "setting.command": "Befehl",
-        "setting.command.note": "Wie es gestartet wird, wenn der Arbeitsbereich leer ist: direkt darauf, keine Fensterregel nötig."
+        "setting.command.note": "Der Befehl, der dein Musikprogramm startet."
     }
 }

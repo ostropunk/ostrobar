@@ -63,8 +63,8 @@ grep -iE 'warn|error|panick|not shown' "$LOG" | sort | uniq -c | cut -c1-170 | h
 echo "== its set-up"
 is '{"paired": false}'; printf '#!/bin/sh\nexit 0\n' >"$T/bin/kdeconnect-cli"; chmod +x "$T/bin/kdeconnect-cli"; export LANG=C.UTF-8
 set_up() { printf "$1" >"$T/answers"; timeout 90 python3 "$REPO/tests/vm/answers.py" "$T/answers" "$REPO/target/release/ostrobar-setup" --pill phone | tr -d '\r' >"$T/set-up"; }
-set_up 'Pair with\t1\n'; ok "paired" "$(asked pair) $(grep -c 'the key A1B2\|^Paired\.' "$T/set-up")" "1 2"
-ok "what it lets through" "$(grep -A9 'these are off' "$T/set-up" | grep '^  - ')" "  - SMS (SMS; Android permission: SMS)"
-set_up ''; ok "and then it's known" "$(asked pair) $(grep -c "^The phone: Ada's phone (smartphone, reachable)" "$T/set-up")" "1 1"
+set_up 'want to pair\t1\n'; ok "paired" "$(asked pair) $(grep -c 'key as here: A1B2\|^Paired\.' "$T/set-up")" "1 2"
+ok "what it lets through" "$(grep -A9 'These are turned off' "$T/set-up" | grep '^  - ')" "  - SMS (SMS; Android permission: SMS)"
+set_up ''; ok "and then it's known" "$(asked pair) $(grep -c "^The phone: Ada's phone (smartphone, connected)" "$T/set-up")" "1 1"
 
 echo "$BAD failed"

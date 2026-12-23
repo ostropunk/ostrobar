@@ -3,12 +3,11 @@
     "text": {
         "name": "Verkko",
         "state.online": "verkossa",
-        "state.login_needed": "kirjautuminen tarvitaan",
+        "state.login_needed": "sinun pitää kirjautua",
         "state.limited": "rajoitettu",
         "state.offline": "ei verkkoa",
         "state.checking": "tarkistetaan…",
-        "config.about": "verkossa vai ei (NetworkManagerin yhteystarkistus).",
         "pill_name": "Verkko",
-        "description": "Oletko verkossa: maapallo tavallisessa värissä, kun olet, keltainen, kun verkko on rajoitettu (kirjautumissivu), punainen, kun et ole."
+        "description": "Näyttää, oletko verkossa. Maapallo on keltainen, kun sinun pitää kirjautua verkkoon, ja punainen, kun yhteyttä ei ole."
     }
 }

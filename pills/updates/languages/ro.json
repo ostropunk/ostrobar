@@ -8,20 +8,19 @@
         "card.package_spoken": "{name}, de la {from} la {to}",
         "card.checking": "se verifică…",
         "card.checked": "verificat {time}",
-        "terminal.done": "Gata · apasă Enter pentru a închide",
+        "terminal.done": "Gata. Apasă Enter ca să închizi",
         "notification.count": {
             "one": "{count} actualizare",
             "few": "{count} actualizări",
             "other": "{count} de actualizări"
         },
-        "config.about": "actualizări de pachete în așteptare (depozite + AUR) ca număr; la trecerea cursorului: lista; ↻ verifică din nou, Actualizează deschide un terminal care rulează actualizarea.",
         "pill_name": "Actualizări",
-        "description": "Actualizări de pachete în așteptare (depozite și AUR), doar când există, sau ⚠ când o verificare a eșuat.",
+        "description": "Arată câte actualizări există pentru pachetele tale, inclusiv pentru cele din AUR. Este ascunsă când totul este la zi și arată ⚠ dacă o verificare a eșuat.",
         "setting.helper": "Asistent AUR",
-        "setting.helper.note": "auto (primul dintre yay, paru, pikaur), unul dintre ele sau none (niciunul).",
+        "setting.helper.note": "Programul care actualizează pachetele din AUR: yay, paru, pikaur sau none (niciunul). Cu auto se folosește primul instalat.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Rulează actualizarea; gol: terminalul barei ($TERMINAL, altfel primul instalat).",
+        "setting.terminal.note": "Terminalul în care rulează actualizarea. Lasă gol ca să-l folosești pe cel obișnuit.",
         "setting.checkEvery": "Verifică la fiecare (h)",
-        "setting.checkEvery.note": "Ore între verificări cât rulează bara (cel puțin 1); 0: doar la autentificare și când apeși ↻."
+        "setting.checkEvery.note": "Cât de des se caută actualizări. Cu 0 se caută doar când pornește bara și când apeși ↻."
     }
 }

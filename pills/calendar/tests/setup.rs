@@ -119,6 +119,6 @@ fn one_on_a_server() {
     );
     // Running the set-up again changes nothing.
     let (_, said) = home.run(&[], "");
-    assert!(said.contains("set up already") && said.contains(": calendar)"), "{said}");
+    assert!(said.contains("already set up") && said.contains(": calendar)"), "{said}");
     assert_eq!(home.run(&["--status"], "").1, "khal and vdirsyncer (calendar)\n");
 }

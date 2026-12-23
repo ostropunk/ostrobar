@@ -11,12 +11,11 @@
         "megabytes": "{value} megabæti",
         "reading": "les…",
         "this_bar_ram_cpu": "þessi stika: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU og RAM á stikunni; bendill yfir: gröf, notkun á kjarna, hitastig, GPU, þyngstu ferlin, eigin notkun stikunnar.",
         "pill_name": "Kerfi",
-        "description": "Notkun örgjörva og vinnsluminnis; gult eða rautt þegar örgjörvinn er upptekinn eða heitur.",
+        "description": "Sýnir hve mikið álag er á örgjörvanum og minninu. Pillan verður gul eða rauð þegar mikið álag er á örgjörvanum eða hann er heitur.",
         "setting.show": "Sýnir",
-        "setting.show.note": "Á stikunni: hvaða sem er af cpu, ram, temp, í þeirri röð.",
-        "setting.interval": "Á (s) fresti",
-        "setting.interval.note": "Sekúndur milli mælinga."
+        "setting.show.note": "Hvað stikan sýnir: cpu (örgjörvi), ram (minni) og temp (hitastig), í þeirri röð sem þú skrifar það.",
+        "setting.interval": "Uppfæra á (s) fresti",
+        "setting.interval.note": "Hve oft tölurnar eru uppfærðar."
     }
 }

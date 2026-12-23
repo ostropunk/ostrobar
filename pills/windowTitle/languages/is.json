@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Gluggatitill",
-        "config.about": "titill virka gluggans.",
-        "pill_name": "Gluggaheiti",
-        "description": "Heiti gluggans sem er í fókus, fyrir glugga á sýnda vinnusvæðinu.",
-        "setting.most": "Hámarksfjöldi stafa",
-        "setting.most.note": "Mesta lengd titilsins; þegar þröngt er á stikunni, helmingurinn."
+        "pill_name": "Gluggatitill",
+        "description": "Sýnir titil gluggans sem þú ert að nota.",
+        "setting.most": "Lengsti titill (stafir)",
+        "setting.most.note": "Lengri titlar eru styttir. Þegar lítið pláss er á stikunni er aðeins helmingurinn af þessu sýndur."
     }
 }

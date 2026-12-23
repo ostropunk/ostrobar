@@ -28,7 +28,7 @@ key $ESC $ESC; echo "$LINE" | tee -a "$T/config/hypr/hyprland.lua" >>"$HYPR"; ti
 echo "== now it does"
 ok "the launcher's is there" "$(soon ours "space=launcher.toggle")" "space=launcher.toggle"
 key $SUPER+$SPACE; sleep 0.8; ok "and opens it" "$(open)" '"open":"full"'; key $ESC; sleep 0.5; ok "closed" "$(open)" ""
-ok "one that Hyprland has for another is said" "$(o config problems | grep -c 'Super+b (bar.nav) runs qs ')" 1; ok "with a free one" "$(o config problems | grep -c 'is free, for bar.nav')" 1
+ok "one that Hyprland has for another is said" "$(o config problems | grep -c 'Super+b, for bar.nav, already runs qs ')" 1; ok "with a free one" "$(o config problems | grep -c 'is not in use, so you can use it for bar.nav')" 1
 ok "nobody's file is written by looking" "$([ -e "$KEYS" ] && echo there)" ""
 echo '{ "bar": { "bar.nonsense": ["x"] } }' >"$KEYS"; sleep 1.5; ok "one more that's wrong" "$(o config problems | grep -c nonsense)" 1
 ok "each is in the log once" "$(grep -a 'keys.json' "$LOG" | sed 's/.*keys.json:/keys.json:/' | sort | uniq -d)" ""; rm "$KEYS"; sleep 1.5
@@ -38,7 +38,7 @@ o settings section keys; sleep 1; to "button: Add a key to Next bar on the scree
 key $SPACE; ok "it's asked for" "$(announced)" "Press a key…"; shot Virtual-1 listening; key $ESC; ok "Esc gives it up, and only that" "$([ -e "$KEYS" ] && echo there) $(open | grep -o full)" " full"
 key $SPACE; key $F9; sleep 0.8; ok "F9" "$(keys bar bar.nextBar)" '["F6", "F9"]'; ok "the others are as they were" "$(keys bar bar.left)" null
 to "button: Remove F9 from Next bar on the screen"; key $SPACE; sleep 0.8; ok "and not any more" "$(keys bar bar.nextBar)" '["F6"]'
-to "button: F6: the only key of Next bar on the screen, it stays"; key $SPACE; sleep 0.8; ok "the only one stays" "$(keys bar bar.nextBar)" '["F6"]'
+to "button: F6 is the only key for Next bar on the screen, so it can't be removed"; key $SPACE; sleep 0.8; ok "the only one stays" "$(keys bar bar.nextBar)" '["F6"]'
 to "button: Add a key to Open the launcher"; key $SPACE; key $SUPER+$F8; sleep 0.8; ok "one for the desktop" "$(keys hyprland launcher.toggle)" '["Super+Space", "Super+F8"]'
 ok "Hyprland has it at once" "$(soon ours "F8=launcher.toggle space=launcher.toggle")" "F8=launcher.toggle space=launcher.toggle"
 shot Virtual-1 changed; key $ESC $ESC; key $SUPER+$F8; sleep 0.8; ok "and it works" "$(open | grep -o full)" full; key $ESC

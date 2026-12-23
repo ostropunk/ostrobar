@@ -11,12 +11,11 @@
         "megabytes": "{value} megabyte",
         "reading": "leser…",
         "this_bar_ram_cpu": "denne baren: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU og RAM i baren; hold over: grafer, bruk per kjerne, temperaturer, GPU-en, de tyngste prosessene, barens eget forbruk.",
         "pill_name": "System",
-        "description": "CPU- og RAM-bruk; gul eller rød når CPU-en er travel eller varm.",
+        "description": "Viser hvor belastet prosessoren og minnet er. Pillen blir gul eller rød når prosessoren er hardt belastet eller varm.",
         "setting.show": "Viser",
-        "setting.show.note": "I linjen: hvilke som helst av cpu, ram, temp, i den rekkefølgen.",
-        "setting.interval": "Hvert (s)",
-        "setting.interval.note": "Sekunder mellom avlesningene."
+        "setting.show.note": "Hva baren viser: cpu (prosessor), ram (minne) og temp (temperatur), i den rekkefølgen du skriver dem.",
+        "setting.interval": "Oppdater hvert (s)",
+        "setting.interval.note": "Hvor ofte tallene oppdateres."
     }
 }

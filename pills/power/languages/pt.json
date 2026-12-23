@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Energia",
-        "click_again": "{action} — clique outra vez",
+        "click_again": "{action}: clique outra vez",
         "action.lock": "bloquear",
         "action.suspend": "suspender",
         "action.hibernate": "hibernar",
         "action.reboot": "reiniciar",
         "action.shutdown": "encerrar",
-        "config.about": "bloquear (hyprlock), suspender, hibernar, reiniciar, encerrar.",
         "pill_name": "Energia",
-        "description": "Bloquear, suspender, hibernar, reiniciar, desligar. Hibernar, reiniciar e desligar pedem um segundo clique.",
+        "description": "Bloqueia, suspende, hiberna, reinicia ou encerra o computador. As três últimas ações pedem dois cliques.",
         "setting.lock": "Comando de bloqueio"
     }
 }

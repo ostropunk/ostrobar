@@ -34,7 +34,7 @@ do_ 'hl.dsp.focus({ workspace = "3" })'; ok "on a screen: its own rows, whatever
 opens "" game_one "4 silent"; ok "the first in the config, anywhere" "$(soon 'o mode get' game): $(names)" "game: notification"; ok "over fullscreen windows" "$(level)" 3
 
 echo "== the notifications meanwhile"
-send '{"title": "Anna", "body": "Lunch?"}' '{"title": "Bo"}'; ok "nothing pops up" "$(pops)" 0; ok "they wait" "$(bell)" "button: Notifications, 0, 2 notifications held until the mode ends"; shot Virtual-1 modes-held
+send '{"title": "Anna", "body": "Lunch?"}' '{"title": "Bo"}'; ok "nothing pops up" "$(pops)" 0; ok "they wait" "$(bell)" "button: Notifications, 0, 2 notifications are waiting until the mode ends"; shot Virtual-1 modes-held
 send '{"title": "Fire", "hints": {"urgency": 2}}'; ok "but one that's critical" "$(pops)" 1
 announced >/dev/null; pkill -f '[c]lass game_one'; ok "over: back to the next" "$(soon 'o mode get' film)" film; sleep 0.5; ok "under them again" "$(level)" 2
 do_ 'hl.dsp.focus({ workspace = "1" })'; ok "none" "$(soon 'o mode get' none): $(names)" "none: clock notification"; sleep 0.5; shot Virtual-1 modes-back; ok "they're in the list" "$(bell)" "button: Notifications, 3"

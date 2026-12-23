@@ -4,14 +4,13 @@
         "workspace": "Spațiul de lucru {short_name}",
         "needs_attention": "cere atenție",
         "shown": "afișat",
-        "config.about": "Spațiile de lucru Hyprland, câte un buton fiecare.",
         "pill_name": "Spații de lucru",
-        "description": "Un buton pentru fiecare spațiu de lucru, cu pictograma lui: un clic merge acolo, derularea le parcurge. Trecerea peste unul care nu e pe ecran îi arată ferestrele; un clic dreapta îl ține deschis cu imagini ale lor.",
+        "description": "Arată spațiile tale de lucru. Dă clic pe unul ca să mergi acolo sau derulează ca să treci de la unul la altul.",
         "setting.hidden": "Ascunse",
-        "setting.hidden.note": "Spații omise, după nume (special:music și special:signal au propriile pastile).",
+        "setting.hidden.note": "Numele spațiilor de lucru pe care nu vrei să le vezi. Cele pentru muzică și Signal sunt ascunse de la început, pentru că au propriile pastile.",
         "setting.preview": "Previzualizare la trecere",
-        "setting.preview.note": "Trecerea peste un spațiu care nu e pe ecran îi arată ferestrele (un clic duce la una).",
+        "setting.preview.note": "Arată ferestrele unui spațiu de lucru când lași indicatorul pe el. Dă clic pe o fereastră ca să mergi la ea.",
         "setting.thumbnails": "Imagini",
-        "setting.thumbnails.note": "Un clic dreapta ține cardul deschis cu primele șase ferestre ca imagine statică a lor."
+        "setting.thumbnails.note": "Arată imagini ale primelor șase ferestre când dai clic dreapta pe un spațiu de lucru."
     }
 }

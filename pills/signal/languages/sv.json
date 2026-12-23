@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "en knapp som visar Signal på special:signal.",
-        "config.extra.signal.notices": "Signals meddelanden visas inte i aviseringslistan medan Signal-pillret finns i baren; popuperna visas ändå.",
+        "config.extra.signal.notices": "Meddelanden från Signal läggs inte till i aviseringslistan, eftersom du redan ser dem i Signal-pillret. Du får fortfarande en popup-ruta.",
         "pill_name": "Signal",
-        "description": "Visar eller döljer Signal på en egen specialarbetsyta (startar det vid behov), med antalet olästa."
+        "description": "En knapp som visar och döljer Signal på en egen arbetsyta, med antalet olästa meddelanden. Om Signal inte är igång startar knappen det."
     }
 }

@@ -3,12 +3,11 @@
     "text": {
         "name": "Netværk",
         "state.online": "online",
-        "state.login_needed": "login påkrævet",
+        "state.login_needed": "du skal logge ind",
         "state.limited": "begrænset",
         "state.offline": "offline",
         "state.checking": "tjekker…",
-        "config.about": "online eller ej (NetworkManagers forbindelsestjek).",
         "pill_name": "Netværk",
-        "description": "Om du er online: globussen i normal farve, når du er, gul når netværket er begrænset (en loginside), rød når du er offline."
+        "description": "Viser, om du er online. Globussen er gul, når du skal logge ind på netværket, og rød, når du er offline."
     }
 }

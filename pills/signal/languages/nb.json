@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "en knapp som viser Signal på special:signal.",
-        "config.extra.signal.notices": "Signal-meldinger holdes utenfor varsellisten mens Signal-pillen er i baren; popupene vises fortsatt.",
+        "config.extra.signal.notices": "Meldinger fra Signal legges ikke til i varsellisten, siden du allerede ser dem i Signal-pillen. Du får fortsatt et sprettoppvindu.",
         "pill_name": "Signal",
-        "description": "Viser eller skjuler Signal på et eget spesialarbeidsområde (starter det ved behov), med antallet uleste."
+        "description": "En knapp som viser og skjuler Signal på et eget arbeidsområde, med antallet uleste meldinger. Hvis Signal ikke kjører, starter knappen det."
     }
 }

@@ -8,12 +8,12 @@
     "setup": true,
     "dependencies": ["curl"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "When to leave on foot, by bike or by car to be at an event in time.",
+    "service": "Tells you when to leave to be on time for an event, on foot, by bike or by car.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "atlas.show": true } }
     "extras": {
-        "atlas.show": "Places from other pills open on the map (Send to → Map), and the calendar learns when to leave home for an event.",
-        "atlas.route": "Trips planned in departures can be drawn on the map.",
-        "atlas.scheme": "The automations can make the map light or dark."
+        "atlas.show": "You can send a place from another pill to see it on the map. The calendar can also tell you when to leave for an event.",
+        "atlas.route": "You can see a trip from the departures pill on the map.",
+        "atlas.scheme": "Your automations can make the map light or dark."
     },
     // The shortcuts in the card. To change them, write your own under "atlas" in ~/.config/ostrobar/keys.json.
     "keys": { "atlas.fullscreen": ["F11", "z"], "atlas.search": ["/"] },

@@ -7,10 +7,10 @@
     "setup": true,
     "dependencies": ["khal", "vdirsyncer"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Events sent to it (Send to → Calendar) go into your calendar, and the automations can hold during your events.",
+    "service": "You can send events to your calendar, and your automations can follow your events.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "calendar.add": true } }
     "extras": {
-        "calendar.add": "Events from other pills can go into your calendar (Send to → Calendar), and the automations can follow your events."
+        "calendar.add": "You can send an event from another pill to add it to your calendar. Your automations can also follow your events."
     },
     // The shortcuts in the card. To change them, write your own under "calendar" in ~/.config/ostrobar/keys.json.
     "keys": {

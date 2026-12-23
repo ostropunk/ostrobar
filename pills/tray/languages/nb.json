@@ -1,12 +1,11 @@
 // The tray pill's text in Norsk bokmål. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Tilbake i menyen",
-        "config.about": "systemstatusfeltet, én knapp per ikon.",
+        "key_back": "Gå tilbake i menyen",
         "back": "Tilbake",
         "pill_name": "Systemstatusfelt",
-        "description": "Appenes ikoner i systemstatusfeltet. Venstreklikk: appens handling; midten: dens andre handling; høyre: menyen.",
+        "description": "Viser ikoner fra apper som kjører i bakgrunnen. Klikk på et ikon for å bruke appen, eller høyreklikk for å se menyen.",
         "setting.hiddenIds": "Skjulte ikoner",
-        "setting.hiddenIds.note": "Ikoner som utelates, etter id-en deres (linjen har egne piller for nettverk og Bluetooth)."
+        "setting.hiddenIds.note": "ID-ene til ikonene du ikke vil se. Ikonene for nettverk og Bluetooth er skjult fra starten, siden baren har egne piller for dem."
     }
 }

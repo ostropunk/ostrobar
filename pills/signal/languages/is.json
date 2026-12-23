@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "hnappur sem sýnir Signal á special:signal.",
-        "config.extra.signal.notices": "Signal-skilaboð eru ekki í tilkynningalistanum meðan Signal-pillan er á stikunni; sprettigluggarnir birtast samt.",
+        "config.extra.signal.notices": "Skilaboðum frá Signal er ekki bætt við tilkynningalistann, því þú sérð þau þegar í Signal-pillunni. Þú færð samt sprettiglugga.",
         "pill_name": "Signal",
-        "description": "Sýnir eða felur Signal á eigin sérstöku vinnusvæði (ræsir það ef þarf), með fjölda ólesinna."
+        "description": "Hnappur sem sýnir og felur Signal á eigin vinnusvæði, með fjölda ólesinna skilaboða. Ef Signal er ekki í gangi ræsir hnappurinn það."
     }
 }

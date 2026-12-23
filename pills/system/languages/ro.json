@@ -11,12 +11,11 @@
         "megabytes": "{value} megaocteți",
         "reading": "se citește…",
         "this_bar_ram_cpu": "această bară: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU și RAM în bară; la trecerea cursorului: grafice, utilizare pe nucleu, temperaturi, GPU-ul, procesele cele mai grele, consumul barei înseși.",
         "pill_name": "Sistem",
-        "description": "Utilizarea procesorului și a memoriei; galben sau roșu când procesorul e ocupat sau fierbinte.",
+        "description": "Arată cât de ocupate sunt procesorul și memoria. Devine galbenă sau roșie când procesorul este ocupat sau fierbinte.",
         "setting.show": "Arată",
-        "setting.show.note": "În bară: oricare dintre cpu, ram, temp, în această ordine.",
-        "setting.interval": "La fiecare (s)",
-        "setting.interval.note": "Secunde între citiri."
+        "setting.show.note": "Ce arată bara: cpu (procesor), ram (memorie) și temp (temperatură), în ordinea în care le scrii.",
+        "setting.interval": "Actualizează la fiecare (s)",
+        "setting.interval.note": "Cât de des se actualizează cifrele."
     }
 }

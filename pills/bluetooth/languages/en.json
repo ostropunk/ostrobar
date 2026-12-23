@@ -5,8 +5,8 @@
         "on": "on",
         "off": "off",
         "bluetooth_settings": "Bluetooth settings",
-        "no_paired_devices_pair_one_in": "No paired devices · pair one in Blueman",
-        "bluetooth_is_off": "Bluetooth is off",
+        "no_paired_devices_pair_one_in": "No paired devices. You can pair one in Blueman",
+        "bluetooth_is_off": "Bluetooth is turned off",
         "connecting": "connecting…",
         "disconnecting": "disconnecting…",
         "connected": "connected",
@@ -14,12 +14,11 @@
         "new": "new: {name}",
         "disconnect": "Disconnect",
         "connect": "Connect",
-        "config.about": "Bluetooth devices.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, with a connected device's battery.",
+        "description": "Shows your Bluetooth devices, and how much battery they have left.",
         "percent": "{n}%",
         "setting.manager": "Bluetooth program",
-        "setting.manager.note": "Started by the button in the card, for pairing and settings. Empty: no button.",
+        "setting.manager.note": "The program that opens when you press ⚙ in the card. Leave it empty to hide the button.",
         "setting.low": "Low battery (%)"
     }
 }

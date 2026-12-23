@@ -1,20 +1,19 @@
 // The brightness pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Tastaturlys mørkere",
-        "key_keyboard_up": "Tastaturlys lysere",
-        "key_down": "Mørkere",
-        "key_up": "Lysere",
+        "key_keyboard_down": "Gør tastaturets lys mørkere",
+        "key_keyboard_up": "Gør tastaturets lys kraftigere",
+        "key_down": "Gør skærmen mørkere",
+        "key_up": "Gør skærmen lysere",
         "brightness": "Lysstyrke",
         "screen": "Skærm",
         "keyboard": "Tastatur",
-        "config.about": "skærmens lysstyrke og tastaturets lys, vises kun hvor der er et (en bærbar).",
-        "config.gives": "Skærmens lysstyrke med tast, niveauet vist på skærmen.",
-        "config.extra.brightness.screen": "Automatiseringerne kan dæmpe eller skrue op for skærmens lys.",
+        "config.gives": "Viser den nye lysstyrke på skærmen, når du ændrer den med en tast.",
+        "config.extra.brightness.screen": "Dine automatiseringer kan gøre skærmen lysere eller mørkere.",
         "pill_name": "Lysstyrke",
-        "description": "Skærmens lysstyrke og tastaturets lys på en bærbar; på en computer uden dem vises den ikke.",
+        "description": "Ændrer lysstyrken på en bærbar computers skærm og tastatur. Pillen er skjult på computere, hvor det ikke kan lade sig gøre.",
         "setting.osd": "Vis ændringer",
-        "setting.osd.note": "Hvor bjælken ikke kan ses (et fuldskærmsvindue), vises en lysstyrketasts ændring på skærmen et øjeblik.",
+        "setting.osd.note": "Viser den nye lysstyrke på skærmen et øjeblik, når du ikke kan se baren, for eksempel bag et fuldskærmsvindue.",
         "percent": "{n} %",
         "setting.step": "Ændring pr. trin (%)"
     }

@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Alimentazione",
-        "click_again": "{action} — clicca di nuovo",
+        "click_again": "{action}: fai di nuovo clic",
         "action.lock": "blocca",
         "action.suspend": "sospendi",
         "action.hibernate": "iberna",
         "action.reboot": "riavvia",
         "action.shutdown": "spegni",
-        "config.about": "blocca (hyprlock), sospendi, iberna, riavvia, spegni.",
         "pill_name": "Alimentazione",
-        "description": "Blocca, sospendi, iberna, riavvia, spegni. Iberna, riavvia e spegni chiedono un secondo clic.",
+        "description": "Blocca, sospende, iberna, riavvia o spegne il computer. Per le ultime tre azioni devi fare clic due volte.",
         "setting.lock": "Comando di blocco"
     }
 }

@@ -1,20 +1,19 @@
 // The brightness pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Lumina tastaturii mai slabă",
-        "key_keyboard_up": "Lumina tastaturii mai puternică",
-        "key_down": "Mai întunecat",
-        "key_up": "Mai luminos",
+        "key_keyboard_down": "Redu lumina tastaturii",
+        "key_keyboard_up": "Mărește lumina tastaturii",
+        "key_down": "Redu luminozitatea ecranului",
+        "key_up": "Mărește luminozitatea ecranului",
         "brightness": "Luminozitate",
         "screen": "Ecran",
         "keyboard": "Tastatură",
-        "config.about": "luminozitatea ecranului și lumina tastaturii, apar doar unde există (un laptop).",
-        "config.gives": "Luminozitatea ecranului cu o tastă, nivelul arătat pe ecran.",
-        "config.extra.brightness.screen": "Automatizările pot reduce sau mări luminozitatea ecranului.",
+        "config.gives": "Arată noua luminozitate pe ecran când o schimbi cu o tastă.",
+        "config.extra.brightness.screen": "Automatizările tale pot face ecranul mai luminos sau mai întunecat.",
         "pill_name": "Luminozitate",
-        "description": "Luminozitatea ecranului și lumina tastaturii, pe laptop; pe un calculator fără ele nu apare.",
+        "description": "Schimbă luminozitatea ecranului și a tastaturii unui laptop. Este ascunsă pe calculatoarele unde acest lucru nu este posibil.",
         "setting.osd": "Arată schimbările",
-        "setting.osd.note": "Unde bara nu se vede (o fereastră pe tot ecranul), schimbarea de la o tastă de luminozitate apare o clipă pe ecran.",
+        "setting.osd.note": "Arată pentru o clipă noua luminozitate pe ecran când nu vezi bara, de exemplu în spatele unei ferestre pe tot ecranul.",
         "percent": "{n}%",
         "setting.step": "Schimbare pe pas (%)"
     }

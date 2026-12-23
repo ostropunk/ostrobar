@@ -15,8 +15,8 @@
         },
         "full_in": "fuldt om {span}",
         "left": "{span} tilbage",
-        "health": "tilstand {value}",
-        "battery_low": "Lavt batteri",
+        "health": "batteriets tilstand {value}",
+        "battery_low": "Batteriniveauet er lavt",
         "left_plug_in_the_charger": "{pct} tilbage. Sæt opladeren i.",
         "battery": "Batteri",
         "power_saver": "Strømbesparelse",
@@ -27,12 +27,11 @@
             "other": "{count} watt"
         },
         "power_profile": "Strømprofil",
-        "config.about": "den bærbares batteri, vises kun på en computer, der har et.",
-        "config.gives": "En notifikation, når batteriet er ved at løbe tør.",
+        "config.gives": "Giver dig besked, når batteriet er ved at løbe tør.",
         "pill_name": "Batteri",
-        "description": "Den bærbare computers batteri; på en computer uden batteri vises den ikke.",
+        "description": "Viser, hvor meget batteri din bærbare computer har tilbage. Pillen er skjult på computere uden batteri.",
         "setting.warnAt": "Advar ved (%)",
-        "setting.warnAt.note": "En notifikation, når batteriet er så lavt, på batteri; 0: ingen.",
+        "setting.warnAt.note": "Du får en notifikation, når batteriet er nede på dette niveau. 0 slår det fra.",
         "percent": "{n} %"
     }
 }

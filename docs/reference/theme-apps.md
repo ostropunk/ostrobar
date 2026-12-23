@@ -6,7 +6,7 @@ When you change the bar's theme, many of your other apps can change with it: the
 
 `ostrobar setup` asks which apps should follow the theme, and prepares them for you.
 
-To change it later, click ⚙ and choose **Apps in the theme**. Each installed app has a switch. If an app needs a line in its own settings, it is shown there,
+To change it later, click ⚙ and choose **Themed apps**. Each installed app has a switch. If an app needs a line in its own settings, it is shown there,
 ready to copy. An app that you turn off goes back to its own colours.
 
 ## The apps

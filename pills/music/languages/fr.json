@@ -5,8 +5,8 @@
         "key_previous": "Piste précédente",
         "key_next": "Piste suivante",
         "key_play_pause": "Lecture ou pause",
-        "key_toggle": "La carte musique",
-        "nothing_playing": "Aucune lecture",
+        "key_toggle": "Ouvrir la carte de la musique",
+        "nothing_playing": "Aucune lecture en cours",
         "music": "Musique",
         "previous": "Précédent",
         "pause": "Pause",
@@ -20,20 +20,19 @@
             "one": "{count} piste",
             "other": "{count} pistes"
         },
-        "from": "de « {last_playlist} »",
+        "from": "de « {last_playlist} »",
         "saved_playlists": {
             "one": "{count} liste de lecture enregistrée",
             "other": "{count} listes de lecture enregistrées"
         },
         "loaded": "chargée",
-        "replace_queue_play": "remplacer la file et lire",
+        "replace_queue_play": "remplacer la file d’attente et lire",
         "position_of": "Position {position} sur {length}",
         "tab.queue": "File d’attente",
         "tab.playlists": "Listes de lecture",
-        "config.about": "la piste en cours (MPRIS) ; au survol : une carte, au clic : le lecteur complet.",
         "pill_name": "Musique",
-        "description": "Le morceau en cours, de n'importe quel lecteur (rmpc/MPD, Spotify, un navigateur), avec la pochette, un bouton de lecture et la progression. Sa carte sort de la pilule.",
+        "description": "Montre ce qui est en cours de lecture, dans n’importe quel lecteur de musique ou navigateur. Ouvrez la pilule pour voir la pochette, mettre en pause et vous déplacer dans la piste.",
         "setting.step": "Saut (secondes)",
-        "setting.step.note": "De combien ← et → se déplacent dans le morceau, avec le clavier sur sa ligne."
+        "setting.step.note": "De combien ← et → avancent ou reculent dans la piste."
     }
 }

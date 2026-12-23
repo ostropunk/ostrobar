@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Butoane",
-        "config.about": "butoane care rulează comenzile tale și comutatoare care pornesc și opresc lucruri.",
-        "description": "Butoane care rulează comenzile tale. Unul care are și o comandă de oprire este un comutator. Fă câte vrei.",
+        "description": "Butoane care rulează comenzile tale. Dacă adaugi o comandă de oprire, butonul devine un comutator. Poți avea oricâte vrei.",
         "spoken.on": "{name}, pornit",
         "spoken.off": "{name}, oprit",
         "no_command_yet": "Nu are încă o comandă. Scrie una în ⚙ → Pastile.",
         "it_didn_t_work": "{name}: comanda nu a funcționat",
-        "it_isn_t_run": "{name}: este prea periculos pentru un buton",
-        "off_but_not_on": "{name}: are o comandă de oprire, dar niciuna de pornire",
+        "it_isn_t_run": "{name}: această comandă este prea periculoasă ca să fie rulată de la un buton",
+        "off_but_not_on": "{name} are o comandă de oprire, dar niciuna de pornire",
         "setting.id": "Id",
-        "setting.id.note": "un cuvânt scurt și unic",
+        "setting.id.note": "un nume scurt pe care nu-l are niciun alt buton",
         "setting.name": "Nume",
-        "setting.name.note": "cum se numește",
+        "setting.name.note": "cum se numește butonul",
         "setting.icon": "Pictogramă",
         "setting.icon.note": "numele unei pictograme sau un emoji",
         "setting.on": "Pornire",
-        "setting.on.note": "comanda pentru un clic sau pentru pornire",
+        "setting.on.note": "comanda care rulează când dai clic sau când îl pornești",
         "setting.off": "Oprire",
-        "setting.off.note": "comanda pentru oprire",
+        "setting.off.note": "comanda care îl oprește",
         "setting.check": "Verificare",
-        "setting.check.note": "o comandă care reușește cât timp este pornit",
+        "setting.check.note": "o comandă care reușește când este pornit",
         "setting.checkEvery": "Secunde între verificări",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "De la 1 la 3600."
     }
 }

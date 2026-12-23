@@ -8,20 +8,19 @@
         "card.package_spoken": "{name}, z {from} na {to}",
         "card.checking": "sprawdzanie…",
         "card.checked": "sprawdzono {time}",
-        "terminal.done": "Gotowe · naciśnij Enter, by zamknąć",
+        "terminal.done": "Gotowe. Naciśnij Enter, aby zamknąć",
         "notification.count": {
             "one": "{count} aktualizacja",
             "few": "{count} aktualizacje",
             "many": "{count} aktualizacji"
         },
-        "config.about": "oczekujące aktualizacje pakietów (repozytoria + AUR) jako liczba; po najechaniu: lista; ↻ sprawdza ponownie, Aktualizuj otwiera terminal, który wykonuje aktualizację.",
         "pill_name": "Aktualizacje",
-        "description": "Oczekujące aktualizacje pakietów (repozytoria i AUR), tylko gdy jakieś są, lub ⚠, gdy sprawdzenie się nie udało.",
+        "description": "Pokazuje, ile jest aktualizacji pakietów, także tych z AUR. Jest ukryta, gdy wszystko jest aktualne, i pokazuje ⚠, gdy sprawdzanie się nie powiodło.",
         "setting.helper": "Pomocnik AUR",
-        "setting.helper.note": "auto (pierwszy z yay, paru, pikaur), jeden z nich lub none (żaden).",
+        "setting.helper.note": "Program, który aktualizuje pakiety z AUR: yay, paru, pikaur lub none (żaden). Przy auto używany jest pierwszy zainstalowany.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Uruchamia aktualizację; puste: terminal paska ($TERMINAL, w przeciwnym razie pierwszy zainstalowany).",
+        "setting.terminal.note": "Terminal, w którym działa aktualizacja. Zostaw puste, aby używać tego co zwykle.",
         "setting.checkEvery": "Sprawdzaj co (h)",
-        "setting.checkEvery.note": "Godziny między sprawdzeniami, gdy pasek działa (co najmniej 1); 0: tylko przy logowaniu i po naciśnięciu ↻."
+        "setting.checkEvery.note": "Jak często szukać aktualizacji. Przy 0 szuka tylko przy uruchomieniu paska i po naciśnięciu ↻."
     }
 }

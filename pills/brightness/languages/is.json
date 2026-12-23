@@ -1,20 +1,19 @@
 // The brightness pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Lyklaborðsljós daufara",
-        "key_keyboard_up": "Lyklaborðsljós bjartara",
-        "key_down": "Daufara",
-        "key_up": "Bjartara",
+        "key_keyboard_down": "Gera lyklaborðsljósið daufara",
+        "key_keyboard_up": "Gera lyklaborðsljósið bjartara",
+        "key_down": "Gera skjáinn dekkri",
+        "key_up": "Gera skjáinn bjartari",
         "brightness": "Birta",
         "screen": "Skjár",
         "keyboard": "Lyklaborð",
-        "config.about": "birta skjásins og ljós lyklaborðsins, sést aðeins þar sem það er (fartölva).",
-        "config.gives": "Birta skjásins með lykli, stigið sýnt á skjánum.",
-        "config.extra.brightness.screen": "Sjálfvirku aðgerðirnar geta dempað eða aukið birtu skjásins.",
+        "config.gives": "Sýnir nýju birtuna á skjánum þegar þú breytir henni með lykli.",
+        "config.extra.brightness.screen": "Sjálfvirku aðgerðirnar þínar geta gert skjáinn bjartari eða dekkri.",
         "pill_name": "Birta",
-        "description": "Birta skjásins og ljós lyklaborðsins á fartölvu; á tölvu án þeirra birtist hún ekki.",
+        "description": "Breytir birtu skjás og lyklaborðs á fartölvu. Pillan er falin á tölvum þar sem það er ekki hægt.",
         "setting.osd": "Sýna breytingar",
-        "setting.osd.note": "Þar sem stikan sést ekki (gluggi á öllum skjánum) birtist breyting birtuhnapps á skjánum augnablik.",
+        "setting.osd.note": "Sýnir nýju birtuna á skjánum í smástund þegar þú sérð ekki stikuna, til dæmis á bak við glugga sem fyllir skjáinn.",
         "percent": "{n}%",
         "setting.step": "Breyting í hverju þrepi (%)"
     }

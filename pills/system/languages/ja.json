@@ -11,12 +11,11 @@
         "megabytes": "{value} メガバイト",
         "reading": "読み込み中…",
         "this_bar_ram_cpu": "このバー：RAM {value} · CPU {bar_cpu}",
-        "config.about": "バーに CPU と RAM。ホバー：グラフ、コアごとの使用率、温度、GPU、重いプロセス、バー自身の使用量。",
         "pill_name": "システム",
-        "description": "CPU とメモリの使用率。CPU が忙しいか熱いと黄色か赤。",
+        "description": "CPU とメモリの使用状況を表示します。CPU の負荷や温度が高くなると、黄色や赤になります。",
         "setting.show": "表示",
-        "setting.show.note": "バーに表示：cpu、ram、temp から任意、この順で。",
-        "setting.interval": "間隔（秒）",
-        "setting.interval.note": "読み取りの間隔（秒）。"
+        "setting.show.note": "バーに表示するものです：cpu（CPU）、ram（メモリ）、temp（温度）。書いた順に表示されます。",
+        "setting.interval": "更新間隔（秒）",
+        "setting.interval.note": "数値を更新する間隔です。"
     }
 }

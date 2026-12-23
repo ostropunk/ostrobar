@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Barre audio",
-        "config.about": "barre audio nei colori del tema mentre qualcosa suona (nascoste altrimenti).",
         "pill_name": "Barre audio",
-        "description": "Barre audio nei colori del tema, solo mentre qualcosa suona.",
+        "description": "Mostra l’audio come barre in movimento durante la riproduzione.",
         "setting.bars": "Barre",
-        "setting.bars.note": "Quante barre, 2–64.",
+        "setting.bars.note": "Quante sono le barre, da 2 a 64.",
         "setting.framerate": "Fotogrammi al secondo",
-        "setting.framerate.note": "Fotogrammi al secondo, 10–60.",
+        "setting.framerate.note": "Quante volte al secondo si muovono le barre, da 10 a 60.",
         "setting.direction": "Direzione",
-        "setting.direction.note": "Le barre nella pillola: up (in su), down (in giù) o center (dal centro).",
-        "setting.optional": "Cede il posto",
-        "setting.optional.note": "Su uno schermo stretto cede il posto per prima e torna quando c'è spazio per tutto."
+        "setting.direction.note": "In che direzione crescono le barre: up (verso l’alto), down (verso il basso) o center (in entrambe le direzioni dal centro).",
+        "setting.optional": "Nascondi se manca spazio",
+        "setting.optional.note": "Nasconde per prima questa pillola quando sulla barra non c’è posto per tutto."
     }
 }

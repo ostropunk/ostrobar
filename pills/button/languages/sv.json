@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Knappar",
-        "config.about": "knappar som kör dina kommandon, och strömbrytare som slår på och av saker.",
-        "description": "Knappar som kör dina kommandon. En som också har ett kommando för att slå av är en strömbrytare. Gör så många du vill.",
+        "description": "Knappar som kör dina egna kommandon. Lägg till ett kommando för att slå av, så blir knappen en strömbrytare. Du kan ha hur många du vill.",
         "spoken.on": "{name}, på",
         "spoken.off": "{name}, av",
         "no_command_yet": "Den har inget kommando än. Skriv ett under ⚙ → Piller.",
         "it_didn_t_work": "{name}: kommandot fungerade inte",
-        "it_isn_t_run": "{name}: det här är för farligt att köra från en knapp",
-        "off_but_not_on": "{name}: den har ett kommando för att slå av, men inget för att slå på",
+        "it_isn_t_run": "{name}: kommandot är för farligt att köra från en knapp",
+        "off_but_not_on": "{name} har ett kommando för att slå av, men inget för att slå på",
         "setting.id": "Id",
-        "setting.id.note": "ett eget kort ord",
+        "setting.id.note": "ett kort namn som ingen annan knapp har",
         "setting.name": "Namn",
-        "setting.name.note": "vad den heter",
+        "setting.name.note": "vad knappen heter",
         "setting.icon": "Ikon",
-        "setting.icon.note": "en ikons namn, eller en emoji",
+        "setting.icon.note": "namnet på en ikon, eller en emoji",
         "setting.on": "På",
-        "setting.on.note": "kommandot för ett klick, eller för att slå på",
+        "setting.on.note": "kommandot som körs när du klickar, eller när du slår på",
         "setting.off": "Av",
-        "setting.off.note": "kommandot för att slå av",
+        "setting.off.note": "kommandot som slår av",
         "setting.check": "Kontroll",
-        "setting.check.note": "ett kommando som lyckas medan den är på",
+        "setting.check.note": "ett kommando som lyckas när den är på",
         "setting.checkEvery": "Sekunder mellan kontrollerna",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Från 1 till 3600."
     }
 }

@@ -4,8 +4,8 @@
         "audio_format": "{khz} kHz / {bits} biți",
         "key_previous": "Piesa anterioară",
         "key_next": "Piesa următoare",
-        "key_play_pause": "Redă sau pauză",
-        "key_toggle": "Cardul de muzică",
+        "key_play_pause": "Redă sau pune pauză",
+        "key_toggle": "Deschide cardul de muzică",
         "nothing_playing": "Nu se redă nimic",
         "music": "Muzică",
         "previous": "Anteriorul",
@@ -32,10 +32,9 @@
         "position_of": "Poziția {position} din {length}",
         "tab.queue": "Coadă",
         "tab.playlists": "Liste de redare",
-        "config.about": "piesa care se redă (MPRIS); la trecerea cursorului: un card, clic: playerul complet.",
         "pill_name": "Muzică",
-        "description": "Piesa care cântă, din orice player (rmpc/MPD, Spotify, un browser), cu coperta, un buton de redare și progresul. Cardul crește din pastilă.",
+        "description": "Arată ce se redă, în orice player muzical sau browser. Deschide-o ca să vezi coperta, să pui pauză și să te deplasezi în piesă.",
         "setting.step": "Salt (secunde)",
-        "setting.step.note": "Cât de departe merg ← și → în piesă, cu tastatura pe linia ei."
+        "setting.step.note": "Cât de departe te duc ← și → în piesă."
     }
 }

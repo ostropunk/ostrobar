@@ -2,11 +2,11 @@
 {
     "text": {
         "bluetooth": "Bluetooth",
-        "on": "accesa",
-        "off": "spenta",
+        "on": "attivo",
+        "off": "disattivato",
         "bluetooth_settings": "Impostazioni Bluetooth",
-        "no_paired_devices_pair_one_in": "Nessun dispositivo associato · associane uno in Blueman",
-        "bluetooth_is_off": "Il Bluetooth è spento",
+        "no_paired_devices_pair_one_in": "Nessun dispositivo associato. Puoi associarne uno in Blueman",
+        "bluetooth_is_off": "Il Bluetooth è disattivato",
         "connecting": "connessione…",
         "disconnecting": "disconnessione…",
         "connected": "connesso",
@@ -14,12 +14,11 @@
         "new": "nuovo: {name}",
         "disconnect": "Disconnetti",
         "connect": "Connetti",
-        "config.about": "Dispositivi Bluetooth.",
         "pill_name": "Bluetooth",
-        "description": "Il Bluetooth, con la batteria di un dispositivo collegato.",
+        "description": "Mostra i tuoi dispositivi Bluetooth e quanta batteria hanno ancora.",
         "percent": "{n}%",
         "setting.manager": "Programma Bluetooth",
-        "setting.manager.note": "Avviato dal pulsante nella scheda, per associare e configurare. Vuoto: nessun pulsante.",
+        "setting.manager.note": "Il programma che si apre quando premi ⚙ nella scheda. Lascia vuoto per nascondere il pulsante.",
         "setting.low": "Batteria scarica (%)"
     }
 }

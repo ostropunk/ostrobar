@@ -5,8 +5,8 @@
         "key_previous": "Forrige nummer",
         "key_next": "Næste nummer",
         "key_play_pause": "Afspil eller pause",
-        "key_toggle": "Musikkortet",
-        "nothing_playing": "Intet spiller",
+        "key_toggle": "Åbn musikkortet",
+        "nothing_playing": "Intet afspilles",
         "music": "Musik",
         "previous": "Forrige",
         "pause": "Pause",
@@ -26,14 +26,13 @@
             "other": "{count} gemte playlister"
         },
         "loaded": "indlæst",
-        "replace_queue_play": "erstat køen og afspil",
+        "replace_queue_play": "erstat køen, og afspil",
         "position_of": "Position {position} af {length}",
         "tab.queue": "Kø",
         "tab.playlists": "Playlister",
-        "config.about": "nummeret, der spiller (MPRIS); hold over: et kort, klik: hele afspilleren.",
         "pill_name": "Musik",
-        "description": "Nummeret der spiller, fra enhver afspiller (rmpc/MPD, Spotify, en browser), med omslaget, en afspilningsknap og forløbet. Kortet vokser ud af pillen.",
+        "description": "Viser, hvad der spiller, i enhver musikafspiller eller browser. Åbn pillen for at se omslaget, sætte på pause og springe i nummeret.",
         "setting.step": "Spring (sekunder)",
-        "setting.step.note": "Hvor langt ← og → går i nummeret, med tastaturet på dets linje."
+        "setting.step.note": "Hvor langt ← og → springer i nummeret."
     }
 }

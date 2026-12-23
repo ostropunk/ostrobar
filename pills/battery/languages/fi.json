@@ -13,10 +13,10 @@
             "one": "{count} minuutti",
             "other": "{count} minuuttia"
         },
-        "full_in": "täynnä {span} kuluttua",
+        "full_in": "aikaa täyteen {span}",
         "left": "{span} jäljellä",
-        "health": "kunto {value}",
-        "battery_low": "Akku vähissä",
+        "health": "akun kunto {value}",
+        "battery_low": "Akku on vähissä",
         "left_plug_in_the_charger": "{pct} jäljellä. Kytke laturi.",
         "battery": "Akku",
         "power_saver": "Virransäästö",
@@ -27,12 +27,11 @@
             "other": "{count} wattia"
         },
         "power_profile": "Virtaprofiili",
-        "config.about": "kannettavan akku, näkyy vain tietokoneessa, jossa sellainen on.",
-        "config.gives": "Ilmoitus, kun akku on loppumassa.",
+        "config.gives": "Kertoo, kun akku on loppumassa.",
         "pill_name": "Akku",
-        "description": "Kannettavan akku; tietokoneessa, jossa ei ole akkua, se ei näy.",
+        "description": "Näyttää, kuinka paljon kannettavan akussa on jäljellä. Pilleri on piilossa tietokoneissa, joissa ei ole akkua.",
         "setting.warnAt": "Varoita (%)",
-        "setting.warnAt.note": "Ilmoitus, kun akku on näin vähissä akkukäytöllä; 0: ei ilmoitusta.",
+        "setting.warnAt.note": "Saat ilmoituksen, kun akku on laskenut tälle tasolle. 0 poistaa ilmoituksen käytöstä.",
         "percent": "{n} %"
     }
 }

@@ -11,12 +11,11 @@
         "megabytes": "{value} megabajtów",
         "reading": "odczyt…",
         "this_bar_ram_cpu": "ten pasek: {value} RAM · {bar_cpu} CPU",
-        "config.about": "CPU i RAM na pasku; po najechaniu: wykresy, użycie na rdzeń, temperatury, GPU, najcięższe procesy, zużycie samego paska.",
         "pill_name": "System",
-        "description": "Użycie procesora i pamięci; żółte lub czerwone, gdy procesor jest zajęty lub gorący.",
+        "description": "Pokazuje obciążenie procesora i pamięci. Zmienia kolor na żółty lub czerwony, gdy procesor jest obciążony lub gorący.",
         "setting.show": "Pokazuje",
-        "setting.show.note": "Na pasku: dowolne z cpu, ram, temp, w tej kolejności.",
-        "setting.interval": "Co (s)",
-        "setting.interval.note": "Sekundy między odczytami."
+        "setting.show.note": "Co pokazuje pasek: cpu (procesor), ram (pamięć) i temp (temperatura), w kolejności, w jakiej je wpiszesz.",
+        "setting.interval": "Aktualizuj co (s)",
+        "setting.interval.note": "Jak często aktualizowane są liczby."
     }
 }

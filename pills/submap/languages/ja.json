@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "キーバインドモード",
-        "config.about": "アクティブな Hyprland サブマップの名前。ないときは非表示。",
-        "pill_name": "サブマップ",
-        "description": "有効な Hyprland のサブマップ。あるときだけ表示。"
+        "pill_name": "キーバインドモード",
+        "description": "Hyprland で有効になっているキーバインドモード（submap）の名前を表示します。有効なモードがないときは表示されません。"
     }
 }

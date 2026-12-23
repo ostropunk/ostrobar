@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Musikafspiller",
-        "config.about": "en knap, der viser din musikklient (rmpc) på sit eget særlige arbejdsområde.",
         "pill_name": "Musikprogram",
-        "description": "Viser eller skjuler dit musikprogram på et særligt arbejdsområde for sig selv; når der intet er, starter et klik det der.",
+        "description": "En knap, der viser og skjuler din musikafspiller på dens eget arbejdsområde. Hvis afspilleren ikke kører, starter knappen den.",
         "setting.workspace": "Arbejdsområde",
-        "setting.workspace.note": "Det særlige arbejdsområde, det bor på (special:music); skjul det også i arbejdsområde-pillen.",
+        "setting.workspace.note": "Navnet på musikafspillerens særlige arbejdsområde. Hvis du ændrer det, skal du også skjule det nye i pillen med arbejdsområder.",
         "setting.command": "Kommando",
-        "setting.command.note": "Hvordan det startes, når arbejdsområdet er tomt: direkte på det, ingen vinduesregel nødvendig."
+        "setting.command.note": "Den kommando, der starter din musikafspiller."
     }
 }

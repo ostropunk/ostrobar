@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "przycisk pokazujący Signal na special:signal.",
-        "config.extra.signal.notices": "Wiadomości z Signal nie trafiają na listę powiadomień, gdy pigułka Signal jest na pasku; wyskakujące okienka nadal się pokazują.",
+        "config.extra.signal.notices": "Wiadomości z Signala nie trafiają na listę powiadomień, bo widać je już w pigułce Signal. Wyskakujące okienko nadal się pojawia.",
         "pill_name": "Signal",
-        "description": "Pokazuje lub ukrywa Signal na jego własnym specjalnym obszarze (uruchamia w razie potrzeby), z liczbą nieprzeczytanych."
+        "description": "Przycisk, który pokazuje i ukrywa Signal na jego własnym obszarze roboczym, z liczbą nieprzeczytanych wiadomości. Jeśli Signal nie działa, przycisk go uruchamia."
     }
 }

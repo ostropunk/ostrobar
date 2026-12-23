@@ -8,19 +8,18 @@
         "card.package_spoken": "{name}, da {from} a {to}",
         "card.checking": "controllo…",
         "card.checked": "controllato {time}",
-        "terminal.done": "Fatto · premi Invio per chiudere",
+        "terminal.done": "Fatto. Premi Invio per chiudere",
         "notification.count": {
             "one": "{count} aggiornamento",
             "other": "{count} aggiornamenti"
         },
-        "config.about": "aggiornamenti dei pacchetti in sospeso (repository + AUR) come numero; al passaggio: la lista; ↻ ricontrolla, Aggiorna apre un terminale che esegue l’aggiornamento.",
         "pill_name": "Aggiornamenti",
-        "description": "Aggiornamenti dei pacchetti in attesa (repository e AUR), solo quando ce ne sono, o ⚠ quando un controllo è fallito.",
+        "description": "Mostra quanti aggiornamenti ci sono per i tuoi pacchetti, compresi quelli dell’AUR. È nascosta quando tutto è aggiornato, e mostra ⚠ se un controllo non è riuscito.",
         "setting.helper": "Helper AUR",
-        "setting.helper.note": "auto (il primo tra yay, paru, pikaur), uno di essi, o none (nessuno).",
+        "setting.helper.note": "Il programma che aggiorna i pacchetti dell’AUR: yay, paru, pikaur o none (nessuno). Con auto viene usato il primo installato.",
         "setting.terminal": "Terminale",
-        "setting.terminal.note": "Esegue l'aggiornamento; vuoto: il terminale della barra ($TERMINAL, altrimenti il primo installato).",
+        "setting.terminal.note": "Il terminale in cui viene eseguito l’aggiornamento. Lascia vuoto per usare quello abituale.",
         "setting.checkEvery": "Controlla ogni (h)",
-        "setting.checkEvery.note": "Ore tra un controllo e l'altro mentre la barra è attiva (almeno 1); 0: solo all'accesso e quando premi ↻."
+        "setting.checkEvery.note": "Ogni quanto cercare aggiornamenti. Con 0, la ricerca avviene solo quando la barra si avvia e quando premi ↻."
     }
 }

@@ -1,12 +1,11 @@
 // The tray pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Til baka í valmyndinni",
-        "config.about": "kerfisbakkinn, einn hnappur á hvert tákn.",
+        "key_back": "Fara til baka í valmyndinni",
         "back": "Til baka",
         "pill_name": "Kerfisbakki",
-        "description": "Kerfisbakkatákn forritanna. Vinstri smellur: aðgerð forritsins; mið: önnur aðgerð þess; hægri: valmynd þess.",
+        "description": "Sýnir tákn frá forritum sem keyra í bakgrunni. Smelltu á tákn til að nota forritið, eða hægrismelltu á það til að opna valmynd þess.",
         "setting.hiddenIds": "Falin tákn",
-        "setting.hiddenIds.note": "Tákn sem sleppt er, eftir auðkenni (stikan hefur eigin net- og Bluetooth-pillur)."
+        "setting.hiddenIds.note": "Auðkenni táknanna sem þú vilt ekki sjá. Tákn fyrir net og Bluetooth eru falin frá upphafi, því stikan hefur sínar eigin pillur fyrir þau."
     }
 }

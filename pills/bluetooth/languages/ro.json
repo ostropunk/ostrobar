@@ -2,10 +2,10 @@
 {
     "text": {
         "bluetooth": "Bluetooth",
-        "on": "pornită",
-        "off": "oprită",
+        "on": "pornit",
+        "off": "oprit",
         "bluetooth_settings": "Setări Bluetooth",
-        "no_paired_devices_pair_one_in": "Niciun dispozitiv asociat · asociază unul în Blueman",
+        "no_paired_devices_pair_one_in": "Niciun dispozitiv asociat. Poți asocia unul în Blueman",
         "bluetooth_is_off": "Bluetooth este oprit",
         "connecting": "se conectează…",
         "disconnecting": "se deconectează…",
@@ -14,12 +14,11 @@
         "new": "nou: {name}",
         "disconnect": "Deconectează",
         "connect": "Conectează",
-        "config.about": "Dispozitive Bluetooth.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, cu bateria unui dispozitiv conectat.",
+        "description": "Arată dispozitivele tale Bluetooth și câtă baterie mai au.",
         "percent": "{n}%",
         "setting.manager": "Program Bluetooth",
-        "setting.manager.note": "Pornit cu butonul din card, pentru asociere și setări. Gol: fără buton.",
+        "setting.manager.note": "Programul care se deschide când apeși ⚙ în card. Lasă gol ca să ascunzi butonul.",
         "setting.low": "Baterie descărcată (%)"
     }
 }

@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Vindustittel",
-        "config.about": "tittelen på det aktive vinduet.",
         "pill_name": "Vindustittel",
-        "description": "Tittelen på vinduet i fokus, for et vindu på det viste arbeidsområdet.",
-        "setting.most": "Høyst antall tegn",
-        "setting.most.note": "Tittelens lengde på det meste; når det er trangt på baren, halvparten."
+        "description": "Viser tittelen på vinduet du bruker.",
+        "setting.most": "Lengste tittel (tegn)",
+        "setting.most.note": "Lengre titler kortes ned. Når det er lite plass på baren, vises bare halvparten så mye."
     }
 }

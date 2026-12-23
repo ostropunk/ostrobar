@@ -1,12 +1,11 @@
 // The tray pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Takaisin valikossa",
-        "config.about": "ilmoitusalue, painike kullekin kuvakkeelle.",
+        "key_back": "Palaa valikossa takaisin",
         "back": "Takaisin",
         "pill_name": "Ilmoitusalue",
-        "description": "Sovellusten ilmoitusaluekuvakkeet. Vasen napsautus: sovelluksen toiminto; keski: sen toinen toiminto; oikea: sen valikko.",
+        "description": "Näyttää taustalla toimivien sovellusten kuvakkeet. Käytä sovellusta napsauttamalla kuvaketta, tai avaa sen valikko napsauttamalla kakkospainikkeella.",
         "setting.hiddenIds": "Piilotetut kuvakkeet",
-        "setting.hiddenIds.note": "Pois jätettävät kuvakkeet tunnuksen mukaan (palkissa on omat verkko- ja Bluetooth-pillerit)."
+        "setting.hiddenIds.note": "Niiden kuvakkeiden tunnukset, joita et halua nähdä. Verkon ja Bluetoothin kuvakkeet ovat alusta asti piilossa, koska palkissa on niille omat pillerit."
     }
 }

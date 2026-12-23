@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, på",
         "spoken.off": "{name}, av",
-        "config.about": "Num Lock eller Caps Lock.",
         "pill_name": "Låstangent",
-        "description": "Num Lock eller Caps Lock, som en liten ruta som får fokusfärgen när den är på. För båda, lägg två i en ruta.",
+        "description": "Visar om Num Lock eller Caps Lock är på. Lägg till två av de här pillren för att se båda.",
         "setting.key": "Tangent",
-        "setting.key.note": "num (Num Lock) eller caps (Caps Lock).",
+        "setting.key.note": "Tangenten som visas: num (Num Lock) eller caps (Caps Lock).",
         "system.name": "Låstangenter",
-        "system.about": "Num Lock- och Caps Lock-pillren visar läget. De kan också slå om det med ett klick: baren trycker då på tangenten på ditt tangentbord. För det får din användare bara skrivrätt till tangentborden (en grupp och en udev-regel): dina program kan trycka på tangenter, men inget kan läsa vad du skriver.",
-        "system.ask": "Slå om dem från baren?",
-        "system.done": "Från nästa inloggning slår ett klick om dem.",
-        "system.there": "Låstangenter: ett klick på Num Lock eller Caps Lock slår om den."
+        "system.about": "Pillren för Num Lock och Caps Lock visar om tangenterna är på. Du kan också slå på och av tangenterna genom att klicka på pillren. Baren behöver då tillåtelse att trycka på tangenter på ditt tangentbord. Dina andra program får samma tillåtelse, men inget av dem kan läsa vad du skriver.",
+        "system.ask": "Slå på och av tangenterna från baren?",
+        "system.done": "Det här fungerar när du har loggat in nästa gång.",
+        "system.there": "Du kan slå på och av Num Lock och Caps Lock genom att klicka på pillren."
     }
 }

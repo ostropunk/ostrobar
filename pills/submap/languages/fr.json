@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Mode de raccourcis",
-        "config.about": "le nom du submap Hyprland actif ; masqué quand il n’y en a pas.",
-        "pill_name": "Sous-mappe",
-        "description": "La sous-mappe Hyprland active, seulement quand il y en a une."
+        "pill_name": "Mode de raccourcis",
+        "description": "Montre le nom du mode de raccourcis actif (submap) dans Hyprland. La pilule est masquée quand il n’y en a pas."
     }
 }

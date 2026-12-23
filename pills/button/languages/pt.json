@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Botões",
-        "config.about": "botões que executam os seus comandos, e interruptores que ligam e desligam coisas.",
-        "description": "Botões que executam os seus comandos. Com um comando para desligar também, é um interruptor. Crie quantos quiser.",
+        "description": "Botões que executam os seus próprios comandos. Adicione um comando para desligar, e o botão passa a ser um interruptor. Pode ter quantos quiser.",
         "spoken.on": "{name}, ligado",
         "spoken.off": "{name}, desligado",
         "no_command_yet": "Ainda não tem comando. Escreva um em ⚙ → Pílulas.",
         "it_didn_t_work": "{name}: o comando não funcionou",
-        "it_isn_t_run": "{name}: é demasiado perigoso para um botão",
-        "off_but_not_on": "{name}: tem um comando para desligar, mas nenhum para ligar",
+        "it_isn_t_run": "{name}: este comando é demasiado perigoso para ser executado a partir de um botão",
+        "off_but_not_on": "{name} tem um comando para desligar, mas nenhum para ligar",
         "setting.id": "Id",
-        "setting.id.note": "uma palavra curta e única",
+        "setting.id.note": "um nome curto que nenhum outro botão tenha",
         "setting.name": "Nome",
-        "setting.name.note": "como se chama",
+        "setting.name.note": "como se chama o botão",
         "setting.icon": "Ícone",
         "setting.icon.note": "o nome de um ícone, ou um emoji",
         "setting.on": "Ligar",
-        "setting.on.note": "o comando de um clique, ou para ligar",
+        "setting.on.note": "o comando que é executado quando clica ou quando liga",
         "setting.off": "Desligar",
-        "setting.off.note": "o comando para desligar",
+        "setting.off.note": "o comando que o desliga",
         "setting.check": "Verificação",
-        "setting.check.note": "um comando que tem êxito enquanto está ligado",
+        "setting.check.note": "um comando que termina com êxito quando está ligado",
         "setting.checkEvery": "Segundos entre verificações",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "De 1 a 3600."
     }
 }

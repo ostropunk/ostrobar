@@ -24,9 +24,9 @@ printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$T" >"$T/bin/kitty"; 
 end; config <<<"{ $bar, \"reduceMotion\": true }"; begin; listen; TABS=60
 ran() { n=0; until [ -s "$T/terminal" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$T/terminal"; rm -f "$T/terminal"; }
 o settings section access; sleep 1.5; shot Virtual-1 access
-to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "Reduced motion.*, (not )?set up|Large cursor, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, not set up;Reduced motion, set up"
+to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "Less motion.*, (not )?set up|Large cursor, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, not set up;Less motion, set up"
 to "button: Choose and set up…"; key $SPACE; ok "a terminal, for that alone" "$(ran)" --access; ok "the card's out of its way" "$(open)" ""
-o settings section captures; sleep 1.5; shot Virtual-1 captures; to "switch: No bar in captures"; key $SPACE; sleep 1; ok "left out of captures" "$(says captures)" '{"noBar": true}'; shot Virtual-1 captures-none
+o settings section captures; sleep 1.5; shot Virtual-1 captures; to "switch: Hide the bar"; key $SPACE; sleep 1; ok "left out of captures" "$(says captures)" '{"noBar": true}'; shot Virtual-1 captures-none
 to "button: Install the capture plugin…"; key $SPACE; ok "the plugin" "$(ran)" --capture
 end; config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"; begin; listen; TABS=60
 
@@ -40,7 +40,7 @@ until_shown() { n=0; until [ "$(shown)" = "$1" ] || [ $((n += 1)) -gt 25 ]; do s
 ok "it's shown" "$(until_shown "$W/nord.png")" "$W/nord.png"; ok "it's the one" "$(o giver state settings.wallpaper "$id")" active
 o giver withdraw settings.wallpaper "$id" >/dev/null; sleep 1; ok "taken back" "$(pictures)" null; ok "unknown then" "$(o giver state settings.wallpaper "$id")" unknown
 ok "two can't be" "$(o giver send settings.wallpaper picture "$W/nord.png
-$W/snow.png")" "None Only one picture can be the wallpaper"
+$W/snow.png")" "None You can only use one picture as the wallpaper"
 ok "and what isn't one" "$(o giver send settings.wallpaper picture /etc/passwd)" "None no picture there"; ok "nothing's written" "$(pictures)" null
 config <<<"{ $bar, \"themeApps\": { \"wallpaper\": false }, \"extras\": { \"settings.wallpaper\": true } }"; sleep 1.5
 ok "left out of the theme: nobody takes them" "$(o giver targets picture)" ""

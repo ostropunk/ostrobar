@@ -1,20 +1,19 @@
 // The brightness pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "キーボードライトを暗く",
-        "key_keyboard_up": "キーボードライトを明るく",
-        "key_down": "暗く",
-        "key_up": "明るく",
+        "key_keyboard_down": "キーボードのライトを暗くする",
+        "key_keyboard_up": "キーボードのライトを明るくする",
+        "key_down": "画面を暗くする",
+        "key_up": "画面を明るくする",
         "brightness": "明るさ",
         "screen": "画面",
         "keyboard": "キーボード",
-        "config.about": "画面の明るさとキーボードのライト。それがある所(ノートパソコン)でのみ表示。",
-        "config.gives": "キーで画面の明るさ、そのレベルを画面に表示。",
-        "config.extra.brightness.screen": "オートメーションで画面を暗くしたり明るくしたりできます。",
+        "config.gives": "キーで明るさを変えたとき、新しい明るさを画面に表示します。",
+        "config.extra.brightness.screen": "オートメーションで、画面を明るくしたり暗くしたりできます。",
         "pill_name": "明るさ",
-        "description": "ノートパソコンの画面の明るさとキーボードのライト。ないコンピューターでは表示されません。",
+        "description": "ノートパソコンの画面とキーボードの明るさを変えます。変えられないコンピューターでは表示されません。",
         "setting.osd": "変更を表示",
-        "setting.osd.note": "バーが見えないとき（全画面ウィンドウ）、明るさキーでの変更を画面に少しの間表示します。",
+        "setting.osd.note": "全画面のウィンドウに隠れているときなど、バーが見えないときに、新しい明るさを画面に少しの間表示します。",
         "percent": "{n}%",
         "setting.step": "1段階の変化量 (%)"
     }

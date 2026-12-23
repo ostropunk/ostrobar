@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Botones",
-        "config.about": "botones que ejecutan tus comandos, e interruptores que encienden y apagan cosas.",
-        "description": "Botones que ejecutan tus comandos. El que también tiene un comando para apagar es un interruptor. Haz tantos como quieras.",
+        "description": "Botones que ejecutan tus propios comandos. Añade un comando para apagar y el botón se convierte en un interruptor. Puedes tener tantos como quieras.",
         "spoken.on": "{name}, activado",
         "spoken.off": "{name}, desactivado",
         "no_command_yet": "Todavía no tiene comando. Escribe uno en ⚙ → Píldoras.",
         "it_didn_t_work": "{name}: el comando no funcionó",
-        "it_isn_t_run": "{name}: es demasiado peligroso para un botón",
-        "off_but_not_on": "{name}: tiene un comando para apagar, pero ninguno para encender",
+        "it_isn_t_run": "{name}: este comando es demasiado peligroso para ejecutarlo desde un botón",
+        "off_but_not_on": "{name} tiene un comando para apagar, pero ninguno para encender",
         "setting.id": "Id",
-        "setting.id.note": "una palabra corta y única",
+        "setting.id.note": "un nombre corto que no tenga ningún otro botón",
         "setting.name": "Nombre",
-        "setting.name.note": "cómo se llama",
+        "setting.name.note": "cómo se llama el botón",
         "setting.icon": "Icono",
         "setting.icon.note": "el nombre de un icono, o un emoji",
         "setting.on": "Encender",
-        "setting.on.note": "el comando de un clic, o para encender",
+        "setting.on.note": "el comando que se ejecuta al hacer clic o al encender",
         "setting.off": "Apagar",
-        "setting.off.note": "el comando para apagar",
+        "setting.off.note": "el comando que lo apaga",
         "setting.check": "Comprobación",
-        "setting.check.note": "un comando que tiene éxito mientras está encendido",
+        "setting.check.note": "un comando que termina bien cuando está encendido",
         "setting.checkEvery": "Segundos entre comprobaciones",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "De 1 a 3600."
     }
 }

@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Pikanäppäintila",
-        "config.about": "aktiivisen Hyprland-submapin nimi; piilossa, kun sitä ei ole.",
-        "pill_name": "Alikartta",
-        "description": "Aktiivinen Hyprland-alikartta, vain kun sellainen on."
+        "pill_name": "Pikanäppäintila",
+        "description": "Näyttää Hyprlandin aktiivisen pikanäppäintilan (submap) nimen. Pilleri on piilossa, kun mikään tila ei ole aktiivinen."
     }
 }

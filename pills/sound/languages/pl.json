@@ -12,19 +12,18 @@
         "microphone_in_use_2": "Mikrofon w użyciu: {recorder_names}",
         "apps": "Aplikacje",
         "no_apps_are_playing_sound": "Żadna aplikacja nie odtwarza dźwięku",
-        "config.about": "głośność, wyjścia, wejścia i aplikacje.",
-        "config.gives": "Głośność pokazana na ekranie, gdy się zmienia.",
+        "config.gives": "Pokazuje głośność na ekranie, gdy ją zmieniasz.",
         "pill_name": "Dźwięk",
-        "description": "Głośność, z czerwonym mikrofonem przy ikonie, gdy aplikacja nagrywa z mikrofonu (kto: na karcie).",
+        "description": "Pokazuje głośność, a gdy jakaś aplikacja słucha, także czerwony mikrofon. Otwórz ją, aby wybrać głośniki i mikrofon oraz ustawić głośność każdej aplikacji.",
         "setting.osd": "Pokazuj zmiany",
-        "setting.osd.note": "Gdy paska nie widać (okno pełnoekranowe), zmiana głośności lub wyciszenie pokazuje się na chwilę na ekranie.",
-        "setting.level": "Pokazuj %",
-        "setting.level.note": "% obok ikony; wyłączone: sama ikona.",
+        "setting.osd.note": "Pokazuje przez chwilę głośność na ekranie, gdy nie widać paska, na przykład za oknem pełnoekranowym.",
+        "setting.level": "Pokazuj procenty",
+        "setting.level.note": "Pokazuje obok ikony głośność w procentach.",
         "percent": "{n}%",
-        "spoken.on": "{name}, włączony",
-        "spoken.off": "{name}, wyłączony",
+        "spoken.on": "{name}, włączone",
+        "spoken.off": "{name}, wyłączone",
         "setting.step": "Zmiana na krok (%)",
         "setting.most": "Największa głośność (%)",
-        "setting.most.note": "Kółkiem i strzałkami, od 100 do 150. Suwak kończy się na 100."
+        "setting.most.note": "Największa głośność, jaką można ustawić kółkiem i strzałkami, od 100 do 150. Suwak kończy się na 100."
     }
 }

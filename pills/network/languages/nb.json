@@ -3,12 +3,11 @@
     "text": {
         "name": "Nettverk",
         "state.online": "på nett",
-        "state.login_needed": "innlogging trengs",
+        "state.login_needed": "du må logge inn",
         "state.limited": "begrenset",
         "state.offline": "frakoblet",
         "state.checking": "sjekker…",
-        "config.about": "tilkoblet eller ikke (NetworkManagers tilkoblingssjekk).",
         "pill_name": "Nettverk",
-        "description": "Om du er tilkoblet: globusen i vanlig farge når du er det, gul når nettet er begrenset (en innloggingsside), rød når du er frakoblet."
+        "description": "Viser om du er på nett. Globusen er gul når du må logge inn på nettverket, og rød når du er frakoblet."
     }
 }

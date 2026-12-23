@@ -5,8 +5,8 @@
         "key_previous": "Fyrra lag",
         "key_next": "Næsta lag",
         "key_play_pause": "Spila eða gera hlé",
-        "key_toggle": "Tónlistarspjaldið",
-        "nothing_playing": "Ekkert í spilun",
+        "key_toggle": "Opna tónlistarspjaldið",
+        "nothing_playing": "Ekkert er í spilun",
         "music": "Tónlist",
         "previous": "Fyrra",
         "pause": "Hlé",
@@ -26,14 +26,13 @@
             "other": "{count} vistaðir lagalistar"
         },
         "loaded": "hlaðið",
-        "replace_queue_play": "skipta út biðröð og spila",
+        "replace_queue_play": "skipta um biðröð og spila",
         "position_of": "Staða {position} af {length}",
         "tab.queue": "Biðröð",
         "tab.playlists": "Lagalistar",
-        "config.about": "lagið í spilun (MPRIS); bendill yfir: spjald, smellur: allur spilarinn.",
         "pill_name": "Tónlist",
-        "description": "Lagið sem spilar, úr hvaða spilara sem er (rmpc/MPD, Spotify, vafri), með umslaginu, spilunarhnappi og framvindu. Spjaldið vex út úr pillunni.",
+        "description": "Sýnir hvað er í spilun, í hvaða tónlistarforriti eða vafra sem er. Opnaðu pilluna til að sjá umslagið, gera hlé og færa þig til í laginu.",
         "setting.step": "Stökk (sekúndur)",
-        "setting.step.note": "Hve langt ← og → fara í laginu, með lyklaborðið á línu þess."
+        "setting.step.note": "Hve langt ← og → fara í laginu."
     }
 }

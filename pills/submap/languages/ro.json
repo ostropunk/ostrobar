@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Mod de taste",
-        "config.about": "numele submap-ului Hyprland activ; ascuns când nu e niciunul.",
-        "pill_name": "Submapă",
-        "description": "Submapa Hyprland activă, doar cât există una."
+        "pill_name": "Mod de taste",
+        "description": "Arată numele modului de taste activ (submap) din Hyprland. Este ascunsă când nu există niciunul."
     }
 }

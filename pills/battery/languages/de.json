@@ -15,8 +15,8 @@
         },
         "full_in": "voll in {span}",
         "left": "noch {span}",
-        "health": "Zustand {value}",
-        "battery_low": "Akku schwach",
+        "health": "Akkuzustand {value}",
+        "battery_low": "Der Akku ist schwach",
         "left_plug_in_the_charger": "{pct} übrig. Schließ das Ladegerät an.",
         "battery": "Akku",
         "power_saver": "Energiesparen",
@@ -27,12 +27,11 @@
             "other": "{count} Watt"
         },
         "power_profile": "Energieprofil",
-        "config.about": "der Akku des Laptops, nur auf einem Rechner zu sehen, der einen hat.",
-        "config.gives": "Eine Benachrichtigung, wenn der Akku fast leer ist.",
+        "config.gives": "Sagt dir, wenn der Akku fast leer ist.",
         "pill_name": "Akku",
-        "description": "Der Akku des Laptops; auf einem Rechner ohne Akku erscheint sie nicht.",
+        "description": "Zeigt, wie viel Akku dein Laptop noch hat. Auf Computern ohne Akku ist die Pille ausgeblendet.",
         "setting.warnAt": "Warnen bei (%)",
-        "setting.warnAt.note": "Eine Benachrichtigung, wenn der Akku so leer ist, im Akkubetrieb; 0: keine.",
+        "setting.warnAt.note": "Du bekommst eine Benachrichtigung, wenn der Akku auf diesen Stand gesunken ist. 0 schaltet sie aus.",
         "percent": "{n} %"
     }
 }

@@ -4,6 +4,8 @@ What changed from one version to the next. The newest is first.
 
 ## Unreleased
 
+- **Clearer texts**: the texts in the bar and in the set-up are rewritten in all 14 languages. They are shorter, and errors say what to do.
+
 ## 0.2.0
 
 The first release of ostrobar, a status bar for [Hyprland](https://hypr.land) where every part, called a pill, is a program of its own.

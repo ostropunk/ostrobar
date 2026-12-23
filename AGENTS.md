@@ -53,6 +53,23 @@ cargo test
 - **Only made-up names, places and addresses** in code, tests, examples, pictures and commit messages. Check that nothing from the person's own
   settings has slipped in.
 
+## Texts that a user sees
+
+Agents tend to write these too long, too clever or too technical. Write them as you would say them to a friend who has never seen the code.
+
+- Say first what it does for the user. Leave out how it works inside, and exceptions that few will meet.
+- Whole sentences with everyday words. Only buttons and labels are shorter.
+- Two short sentences instead of one with brackets, a semicolon or a colon in the middle.
+- An error says what is wrong, and then what to do about it.
+- Call the same thing the same name everywhere. Look at how the texts around it are written.
+- One text is one or more whole sentences. Never split a sentence over two texts, since other languages have another word order.
+- Translate what it means, not word for word. Look at where the text is shown: `clear` can be a button or the weather.
+
+| Instead of | Write |
+|---|---|
+| The phone isn't reachable (from here); open the app on it | Your phone isn't connected. Open KDE Connect on the phone and pull down to refresh. |
+| not a time: HH:MM | Write a time as HH:MM |
+
 ## When you are done
 
 - Read through your whole change once more, and remove what isn't needed.

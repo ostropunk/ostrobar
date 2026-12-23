@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Äänipalkit",
-        "config.about": "äänipalkit teeman väreissä, kun jokin soi (muuten piilossa).",
         "pill_name": "Äänipalkit",
-        "description": "Äänipalkit teeman väreissä, vain kun jotain soi.",
+        "description": "Näyttää äänen liikkuvina palkkeina, kun jotain soi.",
         "setting.bars": "Palkit",
-        "setting.bars.note": "Kuinka monta palkkia, 2–64.",
+        "setting.bars.note": "Palkkien määrä, 2–64.",
         "setting.framerate": "Kuvataajuus",
-        "setting.framerate.note": "Kuvaa sekunnissa, 10–60.",
+        "setting.framerate.note": "Kuinka monta kertaa sekunnissa palkit liikkuvat, 10–60.",
         "setting.direction": "Suunta",
-        "setting.direction.note": "Pillerin palkit: up (ylös), down (alas) tai center (keskeltä ulos).",
-        "setting.optional": "Väistää",
-        "setting.optional.note": "Kapealla näytöllä se väistää ensimmäisenä ja palaa, kun kaikki mahtuvat."
+        "setting.direction.note": "Mihin suuntaan palkit kasvavat: up (ylös), down (alas) tai center (keskeltä molempiin suuntiin).",
+        "setting.optional": "Piilota, kun tila on vähissä",
+        "setting.optional.note": "Piilottaa tämän pillerin ensimmäisenä, kun kaikki ei mahdu palkkiin."
     }
 }

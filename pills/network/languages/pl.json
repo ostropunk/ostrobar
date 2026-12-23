@@ -4,11 +4,10 @@
         "name": "Sieć",
         "state.online": "online",
         "state.login_needed": "wymagane logowanie",
-        "state.limited": "ograniczone",
+        "state.limited": "ograniczona",
         "state.offline": "offline",
         "state.checking": "sprawdzanie…",
-        "config.about": "online czy nie (sprawdzanie łączności NetworkManagera).",
         "pill_name": "Sieć",
-        "description": "Czy jesteś online: globus w zwykłym kolorze, gdy tak, żółty, gdy sieć jest ograniczona (strona logowania), czerwony, gdy jesteś offline."
+        "description": "Pokazuje, czy masz połączenie z internetem. Globus jest żółty, gdy trzeba zalogować się do sieci, i czerwony, gdy nie ma połączenia."
     }
 }

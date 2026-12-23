@@ -1,20 +1,19 @@
 // The brightness pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "key_keyboard_down": "Keyboard light dimmer",
-        "key_keyboard_up": "Keyboard light brighter",
-        "key_down": "Dimmer",
-        "key_up": "Brighter",
+        "key_keyboard_down": "Make the keyboard light darker",
+        "key_keyboard_up": "Make the keyboard light brighter",
+        "key_down": "Make the screen darker",
+        "key_up": "Make the screen brighter",
         "brightness": "Brightness",
         "screen": "Screen",
         "keyboard": "Keyboard",
-        "config.about": "the screen's brightness and the keyboard's light, shown only where there's one (a laptop).",
-        "config.gives": "The screen's brightness by key, its level shown on the screen.",
-        "config.extra.brightness.screen": "The automations can dim or brighten the screen.",
+        "config.gives": "Shows the new brightness on the screen when you change it with a key.",
+        "config.extra.brightness.screen": "Your automations can make the screen brighter or darker.",
         "pill_name": "Brightness",
-        "description": "The screen's brightness and the keyboard's light, on a laptop; on a computer without them it doesn't show.",
+        "description": "Changes the brightness of a laptop's screen and keyboard. It is hidden on computers where that isn't possible.",
         "setting.osd": "Show changes",
-        "setting.osd.note": "Where the bar can't be seen (a fullscreen window), a brightness key's change shows on the screen for a moment.",
+        "setting.osd.note": "Shows the new brightness on the screen for a moment when you can't see the bar, such as behind a fullscreen window.",
         "percent": "{n}%",
         "setting.step": "Change per step (%)"
     }

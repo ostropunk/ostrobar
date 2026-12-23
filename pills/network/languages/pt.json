@@ -3,12 +3,11 @@
     "text": {
         "name": "Rede",
         "state.online": "online",
-        "state.login_needed": "é preciso iniciar sessão",
+        "state.login_needed": "tem de iniciar sessão",
         "state.limited": "limitada",
-        "state.offline": "offline",
+        "state.offline": "sem ligação",
         "state.checking": "a verificar…",
-        "config.about": "online ou não (a verificação de conectividade do NetworkManager).",
         "pill_name": "Rede",
-        "description": "Se está ligado: o globo na cor normal quando está, amarelo quando a rede é limitada (uma página de início de sessão), vermelho quando está desligado."
+        "description": "Mostra se está online. O globo fica amarelo quando tem de iniciar sessão na rede, e vermelho quando está sem ligação."
     }
 }

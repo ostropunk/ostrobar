@@ -1,20 +1,19 @@
 // The brightness pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Tangentbordsljus mörkare",
-        "key_keyboard_up": "Tangentbordsljus ljusare",
-        "key_down": "Mörkare",
-        "key_up": "Ljusare",
+        "key_keyboard_down": "Gör tangentbordets ljus mörkare",
+        "key_keyboard_up": "Gör tangentbordets ljus ljusare",
+        "key_down": "Gör skärmen mörkare",
+        "key_up": "Gör skärmen ljusare",
         "brightness": "Ljusstyrka",
         "screen": "Skärm",
         "keyboard": "Tangentbord",
-        "config.about": "skärmens ljusstyrka och tangentbordets belysning, visas bara där det finns (en laptop).",
-        "config.gives": "Skärmens ljusstyrka med tangent, nivån visad på skärmen.",
-        "config.extra.brightness.screen": "Automationerna kan dämpa eller skruva upp skärmens ljus.",
+        "config.gives": "Visar den nya ljusstyrkan på skärmen när du ändrar den med en tangent.",
+        "config.extra.brightness.screen": "Dina automationer kan göra skärmen ljusare eller mörkare.",
         "pill_name": "Ljusstyrka",
-        "description": "Skärmens ljusstyrka och tangentbordets belysning på en bärbar dator; på en dator utan dem syns det inte.",
+        "description": "Ändrar ljusstyrkan på den bärbara datorns skärm och tangentbord. Det är dolt på datorer där det inte går.",
         "setting.osd": "Visa ändringar",
-        "setting.osd.note": "Där baren inte syns (ett helskärmsfönster) visas en ljusstyrketangents ändring på skärmen en stund.",
+        "setting.osd.note": "Visar den nya ljusstyrkan på skärmen en stund när du inte ser baren, till exempel bakom ett helskärmsfönster.",
         "percent": "{n} %",
         "setting.step": "Ändring per steg (%)"
     }

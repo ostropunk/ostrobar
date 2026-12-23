@@ -4,14 +4,13 @@
         "workspace": "Työtila {short_name}",
         "needs_attention": "vaatii huomiota",
         "shown": "näkyvissä",
-        "config.about": "Hyprlandin työtilat, painike kullekin.",
         "pill_name": "Työtilat",
-        "description": "Painike kullekin työtilalle kuvakkeineen: napsautus vie sinne, vieritys käy ne läpi. Osoittaminen työtilaa, joka ei ole näytöllä, näyttää sen ikkunat; oikea napsautus pitää sen auki kuvien kera.",
+        "description": "Näyttää työtilasi. Siirry työtilaan napsauttamalla sitä, tai vaihda työtilaa vierittämällä.",
         "setting.hidden": "Piilotetut",
-        "setting.hidden.note": "Pois jätettävät työtilat nimen mukaan (special:musicilla ja special:signalilla on omat pillerit).",
+        "setting.hidden.note": "Niiden työtilojen nimet, joita et halua nähdä. Musiikin ja Signalin työtilat ovat alusta asti piilossa, koska niillä on omat pillerit.",
         "setting.preview": "Esikatselu osoitettaessa",
-        "setting.preview.note": "Työtilan osoittaminen, kun se ei ole näytöllä, näyttää sen ikkunat (napsautus vie yhteen).",
+        "setting.preview.note": "Näyttää työtilan ikkunat, kun pidät osoitinta sen päällä. Siirry ikkunaan napsauttamalla sitä.",
         "setting.thumbnails": "Kuvat",
-        "setting.thumbnails.note": "Oikea napsautus pitää kortin auki kuuden ensimmäisen ikkunan pysäytyskuvien kera."
+        "setting.thumbnails.note": "Näyttää kuvat kuudesta ensimmäisestä ikkunasta, kun napsautat työtilaa kakkospainikkeella."
     }
 }

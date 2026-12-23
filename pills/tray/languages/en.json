@@ -1,12 +1,11 @@
 // The tray pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
-        "key_back": "Back in the menu",
-        "config.about": "the system tray, one button per icon.",
+        "key_back": "Go back in the menu",
         "back": "Back",
         "pill_name": "Tray",
-        "description": "The apps' tray icons. Left click: the app's action; middle: its second action; right: its menu.",
+        "description": "Shows icons from apps that run in the background. Click an icon to use the app, or right-click it for its menu.",
         "setting.hiddenIds": "Hidden icons",
-        "setting.hiddenIds.note": "Tray icons left out, by their id (the bar has its own network and Bluetooth pills)."
+        "setting.hiddenIds.note": "The ids of the icons you don't want to see. The network and Bluetooth icons are hidden from the start, since the bar has its own pills for them."
     }
 }

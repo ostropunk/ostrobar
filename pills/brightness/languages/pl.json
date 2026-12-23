@@ -1,20 +1,19 @@
 // The brightness pill's text in Polski. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Ciemniejsze podświetlenie klawiatury",
-        "key_keyboard_up": "Jaśniejsze podświetlenie klawiatury",
-        "key_down": "Ciemniej",
-        "key_up": "Jaśniej",
+        "key_keyboard_down": "Przyciemnij podświetlenie klawiatury",
+        "key_keyboard_up": "Rozjaśnij podświetlenie klawiatury",
+        "key_down": "Przyciemnij ekran",
+        "key_up": "Rozjaśnij ekran",
         "brightness": "Jasność",
         "screen": "Ekran",
         "keyboard": "Klawiatura",
-        "config.about": "jasność ekranu i podświetlenie klawiatury, widoczne tylko tam, gdzie są (laptop).",
-        "config.gives": "Jasność ekranu klawiszem, jej poziom pokazany na ekranie.",
-        "config.extra.brightness.screen": "Automatyzacje mogą przyciemnić lub rozjaśnić ekran.",
+        "config.gives": "Pokazuje nową jasność na ekranie, gdy zmieniasz ją klawiszem.",
+        "config.extra.brightness.screen": "Twoje automatyzacje mogą rozjaśniać lub przyciemniać ekran.",
         "pill_name": "Jasność",
-        "description": "Jasność ekranu i podświetlenie klawiatury w laptopie; na komputerze bez nich się nie pokazuje.",
+        "description": "Zmienia jasność ekranu i klawiatury laptopa. Na komputerach, na których to niemożliwe, jest ukryta.",
         "setting.osd": "Pokazuj zmiany",
-        "setting.osd.note": "Gdy paska nie widać (okno pełnoekranowe), zmiana klawiszem jasności pokazuje się na chwilę na ekranie.",
+        "setting.osd.note": "Pokazuje przez chwilę nową jasność na ekranie, gdy nie widać paska, na przykład za oknem pełnoekranowym.",
         "percent": "{n}%",
         "setting.step": "Zmiana na krok (%)"
     }

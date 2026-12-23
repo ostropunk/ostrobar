@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Audio bars",
-        "config.about": "audio bars in the theme's colours while something plays (hidden otherwise).",
         "pill_name": "Audio bars",
-        "description": "Audio bars in the theme's colours, only while something plays.",
+        "description": "Shows the sound as moving bars while something is playing.",
         "setting.bars": "Bars",
-        "setting.bars.note": "How many bars, 2–64.",
+        "setting.bars.note": "How many bars there are, from 2 to 64.",
         "setting.framerate": "Frame rate",
-        "setting.framerate.note": "Frames a second, 10–60.",
+        "setting.framerate.note": "How many times a second the bars move, from 10 to 60.",
         "setting.direction": "Direction",
-        "setting.direction.note": "The bars in the pill: up, down or center (out from the middle).",
-        "setting.optional": "Gives way",
-        "setting.optional.note": "On a narrow screen it gives way first, and comes back when there's room for it all."
+        "setting.direction.note": "Which way the bars grow: up, down, or center for both ways from the middle.",
+        "setting.optional": "Hide when space is short",
+        "setting.optional.note": "Hides this pill first when there isn't room for everything on the bar."
     }
 }

@@ -5,8 +5,8 @@
         "on": "an",
         "off": "aus",
         "bluetooth_settings": "Bluetooth-Einstellungen",
-        "no_paired_devices_pair_one_in": "Keine gekoppelten Geräte · koppel eins in Blueman",
-        "bluetooth_is_off": "Bluetooth ist aus",
+        "no_paired_devices_pair_one_in": "Keine gekoppelten Geräte. Du kannst eines in Blueman koppeln",
+        "bluetooth_is_off": "Bluetooth ist ausgeschaltet",
         "connecting": "verbindet…",
         "disconnecting": "trennt…",
         "connected": "verbunden",
@@ -14,12 +14,11 @@
         "new": "neu: {name}",
         "disconnect": "Trennen",
         "connect": "Verbinden",
-        "config.about": "Bluetooth-Geräte.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, mit dem Akku eines verbundenen Geräts.",
+        "description": "Zeigt deine Bluetooth-Geräte und wie viel Akku sie noch haben.",
         "percent": "{n} %",
         "setting.manager": "Bluetooth-Programm",
-        "setting.manager.note": "Startet mit der Schaltfläche in der Karte, zum Koppeln und für Einstellungen. Leer: keine Schaltfläche.",
+        "setting.manager.note": "Das Programm, das sich öffnet, wenn du in der Karte auf ⚙ drückst. Lass das Feld leer, um den Knopf auszublenden.",
         "setting.low": "Niedriger Akkustand (%)"
     }
 }

@@ -4,23 +4,22 @@
         "name": "Opdateringer",
         "card.repositories": "Pakkearkiver · {count}",
         "card.check_button": "Søg efter opdateringer",
-        "card.update_button": "Opdatér",
+        "card.update_button": "Opdater",
         "card.package_spoken": "{name}, fra {from} til {to}",
         "card.checking": "tjekker…",
         "card.checked": "tjekket {time}",
-        "terminal.done": "Færdig · tryk Enter for at lukke",
+        "terminal.done": "Færdig. Tryk på Enter for at lukke",
         "notification.count": {
             "one": "{count} opdatering",
             "other": "{count} opdateringer"
         },
-        "config.about": "ventende pakkeopdateringer (arkiver + AUR) som et tal; hold over: listen; ↻ tjekker igen, Opdatér åbner en terminal, der kører opdateringen.",
         "pill_name": "Opdateringer",
-        "description": "Ventende pakkeopdateringer (arkiver og AUR), kun når der er nogen, eller ⚠ når et tjek mislykkedes.",
+        "description": "Viser, hvor mange opdateringer der er til dine pakker, også dem fra AUR. Pillen er skjult, når alt er opdateret, og viser ⚠, hvis et tjek mislykkedes.",
         "setting.helper": "AUR-hjælper",
-        "setting.helper.note": "auto (den første af yay, paru, pikaur), en af dem eller none (ingen).",
+        "setting.helper.note": "Det program, der opdaterer pakker fra AUR: yay, paru, pikaur eller none (intet). Med auto bruges det første, der er installeret.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Kører opdateringen; tom: bjælkens terminal ($TERMINAL, ellers den første installerede).",
+        "setting.terminal.note": "Den terminal, opdateringen kører i. Lad feltet stå tomt for at bruge din sædvanlige.",
         "setting.checkEvery": "Tjek hver (t)",
-        "setting.checkEvery.note": "Timer mellem tjek, mens bjælken kører (mindst 1); 0: kun ved login og når du trykker ↻."
+        "setting.checkEvery.note": "Hvor tit der søges efter opdateringer. Med 0 søges der kun, når baren starter, og når du trykker på ↻."
     }
 }

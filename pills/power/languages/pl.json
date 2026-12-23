@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Zasilanie",
-        "click_again": "{action} — kliknij jeszcze raz",
+        "click_again": "{action}: kliknij jeszcze raz",
         "action.lock": "zablokuj",
         "action.suspend": "uśpij",
         "action.hibernate": "hibernuj",
         "action.reboot": "uruchom ponownie",
         "action.shutdown": "wyłącz",
-        "config.about": "blokada (hyprlock), uśpienie, hibernacja, ponowne uruchomienie, wyłączenie.",
         "pill_name": "Zasilanie",
-        "description": "Zablokuj, uśpij, hibernuj, uruchom ponownie, wyłącz. Hibernacja, restart i wyłączenie proszą o drugie kliknięcie.",
+        "description": "Blokuje, usypia, hibernuje, uruchamia ponownie lub wyłącza komputer. Trzy ostatnie czynności wymagają dwóch kliknięć.",
         "setting.lock": "Polecenie blokady"
     }
 }

@@ -3,12 +3,11 @@
     "text": {
         "name": "ネットワーク",
         "state.online": "オンライン",
-        "state.login_needed": "ログインが必要",
+        "state.login_needed": "ログインが必要です",
         "state.limited": "制限あり",
         "state.offline": "オフライン",
         "state.checking": "確認中…",
-        "config.about": "オンラインかどうか（NetworkManager の接続チェック）。",
         "pill_name": "ネットワーク",
-        "description": "オンラインかどうか：接続中は通常の色の地球、制限付き（ログインページ）は黄色、オフラインは赤。"
+        "description": "オンラインかどうかを表示します。地球のアイコンは、ネットワークへのログインが必要なときは黄色、オフラインのときは赤になります。"
     }
 }

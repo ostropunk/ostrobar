@@ -12,19 +12,18 @@
         "microphone_in_use_2": "Mikrofoni käytössä: {recorder_names}",
         "apps": "Sovellukset",
         "no_apps_are_playing_sound": "Mikään sovellus ei toista ääntä",
-        "config.about": "äänenvoimakkuus, ulostulot, sisääntulot ja sovellukset.",
-        "config.gives": "Äänenvoimakkuus näytöllä, kun se muuttuu.",
+        "config.gives": "Näyttää äänenvoimakkuuden näytöllä, kun muutat sitä.",
         "pill_name": "Ääni",
-        "description": "Äänenvoimakkuus ja punainen mikrofoni kuvakkeen vieressä, kun sovellus tallentaa mikrofonista (kuka: kortissa).",
+        "description": "Näyttää äänenvoimakkuuden sekä punaisen mikrofonin, kun jokin sovellus kuuntelee. Avaa se, kun haluat valita kaiuttimet ja mikrofonin tai säätää kunkin sovelluksen äänenvoimakkuutta.",
         "setting.osd": "Näytä muutokset",
-        "setting.osd.note": "Kun palkkia ei näy (koko näytön ikkuna), äänenvoimakkuuden muutos tai mykistys näkyy hetken näytöllä.",
-        "setting.level": "Näytä %",
-        "setting.level.note": "Prosentti kuvakkeen vieressä; pois: pelkkä kuvake.",
+        "setting.osd.note": "Näyttää äänenvoimakkuuden hetken näytöllä, kun et näe palkkia, esimerkiksi koko näytön ikkunan takana.",
+        "setting.level": "Näytä prosentit",
+        "setting.level.note": "Näyttää äänenvoimakkuuden prosentteina kuvakkeen vieressä.",
         "percent": "{n} %",
         "spoken.on": "{name}, päällä",
         "spoken.off": "{name}, pois",
         "setting.step": "Muutos askelta kohti (%)",
         "setting.most": "Suurin voimakkuus (%)",
-        "setting.most.note": "Rullalla ja nuolinäppäimillä, 100–150. Liukusäädin pysähtyy sataan."
+        "setting.most.note": "Suurin äänenvoimakkuus, jonka voit asettaa rullalla ja nuolinäppäimillä, 100–150. Liukusäädin pysähtyy arvoon 100."
     }
 }

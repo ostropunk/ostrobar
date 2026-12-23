@@ -5,9 +5,9 @@
         "key_previous_tab": "Edellinen välilehti",
         "key_toggle": "Avaa käynnistin",
         "key_remove_clip": "Poista leikepöydän historiasta",
-        "which_apps_you_start_how_often": "mitä sovelluksia käynnistät ja kuinka usein, kopioimasi merkit",
+        "which_apps_you_start_how_often": "kuinka usein käynnistät kunkin sovelluksen ja mitä merkkejä olet kopioinut",
         "launcher": "Käynnistin",
-        "apps_maths_or_a_website": "Sovelluksia, laskuja tai verkkosivu…",
+        "apps_maths_or_a_website": "Hae sovelluksia, laske tai avaa verkkosivusto",
         "search": "Hae: {category}…",
         "search_kaomoji": "Hae kaomojia…",
         "loading": "Ladataan…",
@@ -15,19 +15,19 @@
             "one": "{count} osuma",
             "other": "{count} osumaa"
         },
-        "no_matches": "Ei osumia",
+        "no_matches": "Mitään ei löytynyt",
         "open_in_the_browser": "Avaa selaimessa",
         "search_the_web": "Hae verkosta",
-        "enter_copies": "{calc_expr} · Enter kopioi",
+        "enter_copies": "{calc_expr} · Kopioi painamalla Enter",
         "hidden_looks_like_a_password_characters": {
             "one": "piilotettu: näyttää salasanalta ({count} merkki)",
             "other": "piilotettu: näyttää salasanalta ({count} merkkiä)"
         },
-        "nothing_matches": "Mikään ei täsmää",
+        "nothing_matches": "Mitään ei löytynyt",
         "nothing_copied_yet": "Mitään ei ole vielä kopioitu",
         "enter_copies_2": "Enter kopioi",
         "shift_del_removes": "Shift+Del poistaa",
-        "enter_opens_in_the_browser": "Enter avaa selaimessa",
+        "enter_opens_in_the_browser": "Avaa selaimessa painamalla Enter",
         "enter_searches": "Enter hakee",
         "enter_starts": "Enter käynnistää",
         "tab_switches": "Tab vaihtaa",
@@ -37,12 +37,11 @@
         "category.symbols": "Symbolit",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Leikepöytä",
-        "config.about": "sovellukset, laskut, verkkosivut, verkkohaku, emojit ja symbolit, leikepöydän historia.",
         "pill_name": "Käynnistin",
-        "description": "Sovellukset, laskut, verkkosivut, verkkohaku, emojit ja symbolit sekä leikepöydän historia.",
+        "description": "Avaa sovelluksia ja verkkosivustoja, hakee verkosta ja laskee. Löydät siitä myös emojeja, symboleja ja kopioimiasi asioita.",
         "setting.browser": "Selain",
-        "setting.browser.note": "Selain, jossa verkkosivut avautuvat, komentona (firefox, zen-browser); tyhjä: oletusselaimesi.",
+        "setting.browser.note": "Komento selaimelle, joka avaa verkkosivustot, esimerkiksi firefox. Jätä tyhjäksi, jos haluat käyttää oletusselaintasi.",
         "setting.search": "Verkkohaku",
-        "setting.search.note": "Minne verkkohaku menee: osoite, %s sanoille; tyhjä: selaimen oma hakukone (Firefox-pohjaiset selaimet; vaatii Selaimen)."
+        "setting.search.note": "Hakukoneesi osoite, jossa hakusanojen kohdalla on %s. Jätä tyhjäksi, jos haluat käyttää selaimen omaa hakukonetta. Siihen tarvitaan Firefoxiin perustuva selain, jonka valitset kohdassa Selain."
     }
 }

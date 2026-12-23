@@ -5,7 +5,7 @@
         "on": "päällä",
         "off": "pois",
         "bluetooth_settings": "Bluetooth-asetukset",
-        "no_paired_devices_pair_one_in": "Ei paritettuja laitteita · parita yksi Bluemanissa",
+        "no_paired_devices_pair_one_in": "Ei paritettuja laitteita. Voit parittaa laitteen Bluemanissa",
         "bluetooth_is_off": "Bluetooth on pois päältä",
         "connecting": "yhdistetään…",
         "disconnecting": "katkaistaan…",
@@ -14,12 +14,11 @@
         "new": "uusi: {name}",
         "disconnect": "Katkaise",
         "connect": "Yhdistä",
-        "config.about": "Bluetooth-laitteet.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth ja yhdistetyn laitteen akku.",
+        "description": "Näyttää Bluetooth-laitteesi ja kuinka paljon niiden akuissa on jäljellä.",
         "percent": "{n} %",
         "setting.manager": "Bluetooth-ohjelma",
-        "setting.manager.note": "Käynnistyy kortin painikkeesta, laiteparin muodostukseen ja asetuksiin. Tyhjä: ei painiketta.",
+        "setting.manager.note": "Ohjelma, joka avautuu, kun painat kortissa ⚙. Jätä tyhjäksi, jos haluat piilottaa painikkeen.",
         "setting.low": "Akku vähissä (%)"
     }
 }

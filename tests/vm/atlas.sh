@@ -143,13 +143,13 @@ point 800 400; timeout 5 ydotool click 0xC1 >/dev/null; has place "A bench" "the
 n=$(wc -l <"$T/asked"); key $ESC; sleep 0.6; o atlas toggle; sleep 1.2; ok "as it was left, from what's kept" "$(grep -c png <(tail -n +$((n + 1)) "$T/asked"))" 0
 
 echo "== search and routes"
-timeout 5 wtype /; has on "Search a place" "/ comes to the search"; timeout 5 wtype "castle"; has 'cat "$T/asked"' "photon.*q=castle&limit=8&lat=" "asked when the typing rests"; sleep 0.6; shot Virtual-1 atlas-found
+timeout 5 wtype /; has on "Search for a place" "/ comes to the search"; timeout 5 wtype "castle"; has 'cat "$T/asked"' "photon.*q=castle&limit=8&lat=" "asked when the typing rests"; sleep 0.6; shot Virtual-1 atlas-found
 ok "once" "$(grep -c photon "$T/asked")" 1; key $ENTER; has place "^Castle" "Enter takes the first"; has on "Castle" "the keyboard is on it"; shot Virtual-1 atlas-place
 reach "By bike" $TAB >/dev/null; key $SPACE; has 'cat "$T/asked"' '"costing":"bicycle"' "a way there"; sleep 1; shot Virtual-1 atlas-route
 reach "Public transport" $TAB >/dev/null; n=0; until [ "$(grep -c transitous "$T/asked")" -gt 0 ] || [ $((n += 1)) -gt 4 ]; do key $SPACE; reach "Public transport" $TAB >/dev/null; done; has 'cat "$T/asked"' "transitous.*toPlace=59.35,18.1" "by public transport"; sleep 1; shot Virtual-1 atlas-transit
 reach "The show" $TAB >/dev/null; key $SPACE; has 'cat "$HEARD"' "taker.show from atlas: geo geo:59.35,18.1" "sent on"
 reach "The route" $TAB >/dev/null; shot Virtual-1 atlas-send-route; key $SPACE; has 'cat "$HEARD"' '<type>transit</type>.*lat="59.35" lon="18.1"' "and the route"
-key $ESC; point 640 16; sleep 1.2; shot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; has on "Search a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; has 'cat "$T/asked"' "q=nowhere" "all of it"; sleep 0.5; shot Virtual-1 atlas-nothing; point 900 780; key $ESC $ESC
+key $ESC; point 640 16; sleep 1.2; shot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; has on "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; has 'cat "$T/asked"' "q=nowhere" "all of it"; sleep 0.5; shot Virtual-1 atlas-nothing; point 900 780; key $ESC $ESC
 
 echo "== the rest of it"
 o atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; reach "Map layer: Terrain" $TAB >/dev/null; key $SPACE; has 'cat "$T/asked"' "opentopomap.org/1" "another layer"

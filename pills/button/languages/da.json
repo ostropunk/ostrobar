@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Knapper",
-        "config.about": "knapper, der kører dine kommandoer, og kontakter, der tænder og slukker for ting.",
-        "description": "Knapper, der kører dine kommandoer. En, der også har en kommando til at slukke, er en kontakt. Lav så mange, du vil.",
+        "description": "Knapper, der kører dine egne kommandoer. Tilføj en kommando til at slå fra, så bliver knappen en kontakt. Du kan have så mange, du vil.",
         "spoken.on": "{name}, til",
         "spoken.off": "{name}, fra",
         "no_command_yet": "Den har ingen kommando endnu. Skriv en under ⚙ → Piller.",
         "it_didn_t_work": "{name}: kommandoen virkede ikke",
-        "it_isn_t_run": "{name}: det her er for farligt at køre fra en knap",
-        "off_but_not_on": "{name}: den har en kommando til at slukke, men ingen til at tænde",
+        "it_isn_t_run": "{name}: Denne kommando er for farlig at køre fra en knap",
+        "off_but_not_on": "{name} har en kommando til at slå fra, men ingen til at slå til",
         "setting.id": "Id",
-        "setting.id.note": "et kort ord for sig selv",
+        "setting.id.note": "et kort navn, som ingen anden knap har",
         "setting.name": "Navn",
-        "setting.name.note": "hvad den hedder",
+        "setting.name.note": "hvad knappen hedder",
         "setting.icon": "Ikon",
         "setting.icon.note": "navnet på et ikon, eller en emoji",
         "setting.on": "Til",
-        "setting.on.note": "kommandoen for et klik, eller for at tænde",
+        "setting.on.note": "kommandoen, der kører, når du klikker, eller når du slår den til",
         "setting.off": "Fra",
-        "setting.off.note": "kommandoen for at slukke",
+        "setting.off.note": "kommandoen, der slår den fra",
         "setting.check": "Tjek",
-        "setting.check.note": "en kommando, der lykkes, mens den er tændt",
+        "setting.check.note": "en kommando, der lykkes, når den er slået til",
         "setting.checkEvery": "Sekunder mellem tjek",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Fra 1 til 3600."
     }
 }

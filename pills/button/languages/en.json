@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Buttons",
-        "config.about": "buttons that run your commands, and switches that turn things on and off.",
-        "description": "Buttons that run your commands. One with a command for turning off too is a switch. Make as many as you like.",
+        "description": "Buttons that run your own commands. Add a command for turning off, and the button becomes a switch. You can have as many as you like.",
         "spoken.on": "{name}, on",
         "spoken.off": "{name}, off",
         "no_command_yet": "It has no command yet. Write one under ⚙ → Pills.",
         "it_didn_t_work": "{name}: the command didn't work",
-        "it_isn_t_run": "{name}: this is too dangerous to run from a button",
-        "off_but_not_on": "{name}: it has a command for turning off, but none for turning on",
+        "it_isn_t_run": "{name}: this command is too dangerous to run from a button",
+        "off_but_not_on": "{name} has a command for turning off, but none for turning on",
         "setting.id": "Id",
-        "setting.id.note": "a short word of its own",
+        "setting.id.note": "a short name that no other button has",
         "setting.name": "Name",
-        "setting.name.note": "what it's called",
+        "setting.name.note": "what the button is called",
         "setting.icon": "Icon",
-        "setting.icon.note": "an icon's name, or an emoji",
+        "setting.icon.note": "the name of an icon, or an emoji",
         "setting.on": "On",
-        "setting.on.note": "the command for a click, or for turning on",
+        "setting.on.note": "the command that runs when you click, or when you turn it on",
         "setting.off": "Off",
-        "setting.off.note": "the command for turning off",
+        "setting.off.note": "the command that turns it off",
         "setting.check": "Check",
-        "setting.check.note": "a command that succeeds while it's on",
+        "setting.check.note": "a command that succeeds when it is on",
         "setting.checkEvery": "Seconds between checks",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "From 1 to 3600."
     }
 }

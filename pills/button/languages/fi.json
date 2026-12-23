@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Painikkeet",
-        "config.about": "painikkeita, jotka suorittavat komentosi, ja kytkimiä, jotka kytkevät asioita päälle ja pois.",
-        "description": "Painikkeita, jotka suorittavat komentosi. Jos painikkeella on myös komento pois kytkemiseen, se on kytkin. Tee niitä niin monta kuin haluat.",
+        "description": "Painikkeita, jotka suorittavat omia komentojasi. Kun lisäät komennon, joka kytkee pois, painikkeesta tulee kytkin. Voit tehdä niitä niin monta kuin haluat.",
         "spoken.on": "{name}, päällä",
         "spoken.off": "{name}, pois",
         "no_command_yet": "Sillä ei ole vielä komentoa. Kirjoita se kohtaan ⚙ → Pillerit.",
         "it_didn_t_work": "{name}: komento ei toiminut",
-        "it_isn_t_run": "{name}: tämä on liian vaarallista painikkeelle",
-        "off_but_not_on": "{name}: sillä on komento pois kytkemiseen, mutta ei päälle kytkemiseen",
+        "it_isn_t_run": "{name}: komento on liian vaarallinen suoritettavaksi painikkeella",
+        "off_but_not_on": "{name}: poiskytkemiselle on komento, mutta päällekytkemiselle ei",
         "setting.id": "Tunnus",
-        "setting.id.note": "oma lyhyt sana",
+        "setting.id.note": "lyhyt nimi, jota millään muulla painikkeella ei ole",
         "setting.name": "Nimi",
-        "setting.name.note": "mikä sen nimi on",
+        "setting.name.note": "painikkeen nimi",
         "setting.icon": "Kuvake",
         "setting.icon.note": "kuvakkeen nimi tai emoji",
         "setting.on": "Päälle",
-        "setting.on.note": "napsautuksen tai päälle kytkemisen komento",
+        "setting.on.note": "komento, joka suoritetaan, kun napsautat tai kytket painikkeen päälle",
         "setting.off": "Pois",
-        "setting.off.note": "komento pois kytkemiseen",
+        "setting.off.note": "komento, joka kytkee sen pois",
         "setting.check": "Tarkistus",
         "setting.check.note": "komento, joka onnistuu, kun se on päällä",
         "setting.checkEvery": "Sekunteja tarkistusten välillä",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Välillä 1–3600."
     }
 }

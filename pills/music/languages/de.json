@@ -5,8 +5,8 @@
         "key_previous": "Vorheriger Titel",
         "key_next": "Nächster Titel",
         "key_play_pause": "Abspielen oder Pause",
-        "key_toggle": "Die Musikkarte",
-        "nothing_playing": "Es läuft nichts",
+        "key_toggle": "Musikkarte öffnen",
+        "nothing_playing": "Es wird nichts abgespielt",
         "music": "Musik",
         "previous": "Zurück",
         "pause": "Pause",
@@ -23,14 +23,13 @@
             "other": "{count} gespeicherte Playlists"
         },
         "loaded": "geladen",
-        "replace_queue_play": "Warteschlange ersetzen & abspielen",
+        "replace_queue_play": "Warteschlange ersetzen und abspielen",
         "position_of": "Position {position} von {length}",
         "tab.queue": "Warteschlange",
         "tab.playlists": "Playlists",
-        "config.about": "der laufende Titel (MPRIS); Hover: eine Karte, Klick: der ganze Player.",
         "pill_name": "Musik",
-        "description": "Der laufende Titel aus jedem Player (rmpc/MPD, Spotify, ein Browser), mit Cover, Wiedergabeknopf und Fortschritt. Die Karte wächst aus der Pille.",
+        "description": "Zeigt, was gerade läuft, in jedem Musikprogramm oder Browser. Öffne die Pille, um das Cover zu sehen, zu pausieren und im Titel zu springen.",
         "setting.step": "Springen (Sekunden)",
-        "setting.step.note": "Wie weit ← und → im Titel springen, mit der Tastatur auf seiner Linie."
+        "setting.step.note": "Wie weit ← und → im Titel springen."
     }
 }

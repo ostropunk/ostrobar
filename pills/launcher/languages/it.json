@@ -3,11 +3,11 @@
     "text": {
         "key_next_tab": "Scheda successiva",
         "key_previous_tab": "Scheda precedente",
-        "key_toggle": "Apri il launcher",
+        "key_toggle": "Apri l’avviatore",
         "key_remove_clip": "Rimuovi dalla cronologia degli appunti",
-        "which_apps_you_start_how_often": "quali app avvii e quanto spesso, i caratteri copiati",
+        "which_apps_you_start_how_often": "quanto spesso avvii ogni app, e quali caratteri hai copiato",
         "launcher": "Avviatore",
-        "apps_maths_or_a_website": "App, calcoli o un sito…",
+        "apps_maths_or_a_website": "Cerca app, fai calcoli o apri un sito",
         "search": "Cerca {category}…",
         "search_kaomoji": "Cerca kaomoji…",
         "loading": "Caricamento…",
@@ -18,16 +18,16 @@
         "no_matches": "Nessun risultato",
         "open_in_the_browser": "Apri nel browser",
         "search_the_web": "Cerca sul web",
-        "enter_copies": "{calc_expr} · Invio copia",
+        "enter_copies": "{calc_expr} · Premi Invio per copiare",
         "hidden_looks_like_a_password_characters": {
             "one": "nascosto: sembra una password ({count} carattere)",
             "other": "nascosto: sembra una password ({count} caratteri)"
         },
-        "nothing_matches": "Nessuna corrispondenza",
+        "nothing_matches": "Nessun risultato",
         "nothing_copied_yet": "Ancora niente copiato",
         "enter_copies_2": "Invio copia",
         "shift_del_removes": "Maiusc+Canc rimuove",
-        "enter_opens_in_the_browser": "Invio apre nel browser",
+        "enter_opens_in_the_browser": "Premi Invio per aprire nel browser",
         "enter_searches": "Invio cerca",
         "enter_starts": "Invio avvia",
         "tab_switches": "Tab cambia",
@@ -37,12 +37,11 @@
         "category.symbols": "Simboli",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Appunti",
-        "config.about": "app, calcoli, siti, ricerca web, emoji e simboli, la cronologia degli appunti.",
         "pill_name": "Avviatore",
-        "description": "App, calcoli, siti web, ricerca web, emoji e simboli, e la cronologia degli appunti.",
+        "description": "Apre app e siti, cerca sul web e fa calcoli. Puoi anche trovare emoji, simboli e le cose che hai copiato.",
         "setting.browser": "Browser",
-        "setting.browser.note": "Il browser in cui si aprono i siti, come comando (firefox, zen-browser); vuoto: il tuo browser predefinito.",
+        "setting.browser.note": "Il comando del browser che apre i siti, per esempio firefox. Lascia vuoto per usare il browser predefinito.",
         "setting.search": "Ricerca web",
-        "setting.search.note": "Dove va una ricerca web: un indirizzo, %s per le parole; vuoto: il motore del browser stesso (browser basati su Firefox; serve Browser impostato)."
+        "setting.search.note": "L’indirizzo del tuo motore di ricerca, con %s al posto delle parole cercate. Lascia vuoto per usare quello del browser. In questo caso serve un browser basato su Firefox, che scegli in Browser."
     }
 }

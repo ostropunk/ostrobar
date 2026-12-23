@@ -3,12 +3,11 @@
     "text": {
         "name": "Netzwerk",
         "state.online": "online",
-        "state.login_needed": "Anmeldung nötig",
+        "state.login_needed": "du musst dich anmelden",
         "state.limited": "eingeschränkt",
         "state.offline": "offline",
         "state.checking": "prüft…",
-        "config.about": "online oder nicht (die Verbindungsprüfung von NetworkManager).",
         "pill_name": "Netzwerk",
-        "description": "Ob du online bist: der Globus in der normalen Farbe, wenn ja, gelb, wenn das Netz eingeschränkt ist (eine Anmeldeseite), rot, wenn du offline bist."
+        "description": "Zeigt, ob du online bist. Der Globus ist gelb, wenn du dich beim Netzwerk anmelden musst, und rot, wenn du offline bist."
     }
 }

@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "un buton care arată Signal pe special:signal.",
-        "config.extra.signal.notices": "Mesajele Signal nu apar în lista de notificări cât timp pastila Signal e în bară; ferestrele pop-up apar totuși.",
+        "config.extra.signal.notices": "Mesajele Signal nu se adaugă în lista de notificări, pentru că le vezi deja în pastila Signal. Fereastra pop-up apare în continuare.",
         "pill_name": "Signal",
-        "description": "Arată sau ascunde Signal pe spațiul lui special (îl pornește la nevoie), cu numărul de necitite."
+        "description": "Un buton care arată și ascunde Signal în propriul spațiu de lucru, cu numărul de mesaje necitite. Dacă Signal nu rulează, butonul îl pornește."
     }
 }

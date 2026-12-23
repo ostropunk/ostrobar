@@ -3,7 +3,7 @@
     "text": {
         "full": "cheia",
         "charging": "a carregar",
-        "on_battery": "na bateria",
+        "on_battery": "a usar a bateria",
         "plugged_in_not_charging": "ligado, sem carregar",
         "hours": {
             "one": "{count} hora",
@@ -14,10 +14,10 @@
             "other": "{count} minutos"
         },
         "full_in": "cheia em {span}",
-        "left": "faltam {span}",
-        "health": "saúde {value}",
-        "battery_low": "Bateria fraca",
-        "left_plug_in_the_charger": "Resta {pct}. Liga o carregador.",
+        "left": "restam {span}",
+        "health": "saúde da bateria: {value}",
+        "battery_low": "A bateria está fraca",
+        "left_plug_in_the_charger": "Resta {pct}. Ligue o carregador.",
         "battery": "Bateria",
         "power_saver": "Poupança de energia",
         "balanced": "Equilibrado",
@@ -27,12 +27,11 @@
             "other": "{count} watts"
         },
         "power_profile": "Perfil de energia",
-        "config.about": "a bateria do portátil, só aparece num computador que a tem.",
-        "config.gives": "Uma notificação quando a bateria está a acabar.",
+        "config.gives": "Avisa-o quando a bateria está a acabar.",
         "pill_name": "Bateria",
-        "description": "A bateria do portátil; num computador sem bateria não aparece.",
+        "description": "Mostra quanta bateria resta ao seu portátil. Não aparece em computadores sem bateria.",
         "setting.warnAt": "Avisar aos (%)",
-        "setting.warnAt.note": "Uma notificação quando a bateria está assim tão baixa, a bateria; 0: nenhuma.",
+        "setting.warnAt.note": "Recebe uma notificação quando a bateria desce até este nível. Com 0 não há aviso.",
         "percent": "{n}%"
     }
 }

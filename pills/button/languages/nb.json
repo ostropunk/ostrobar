@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Knapper",
-        "config.about": "knapper som kjører kommandoene dine, og brytere som slår ting av og på.",
-        "description": "Knapper som kjører kommandoene dine. En som også har en kommando for å slå av, er en bryter. Lag så mange du vil.",
+        "description": "Knapper som kjører dine egne kommandoer. Legg til en kommando for å slå av, så blir knappen en bryter. Du kan ha så mange du vil.",
         "spoken.on": "{name}, på",
         "spoken.off": "{name}, av",
         "no_command_yet": "Den har ingen kommando ennå. Skriv en under ⚙ → Piller.",
         "it_didn_t_work": "{name}: kommandoen virket ikke",
-        "it_isn_t_run": "{name}: dette er for farlig å kjøre fra en knapp",
-        "off_but_not_on": "{name}: den har en kommando for å slå av, men ingen for å slå på",
+        "it_isn_t_run": "{name}: Denne kommandoen er for farlig å kjøre fra en knapp",
+        "off_but_not_on": "{name} har en kommando for å slå av, men ingen for å slå på",
         "setting.id": "Id",
-        "setting.id.note": "et eget kort ord",
+        "setting.id.note": "et kort navn som ingen annen knapp har",
         "setting.name": "Navn",
-        "setting.name.note": "hva den heter",
+        "setting.name.note": "hva knappen heter",
         "setting.icon": "Ikon",
         "setting.icon.note": "navnet på et ikon, eller en emoji",
         "setting.on": "På",
-        "setting.on.note": "kommandoen for et klikk, eller for å slå på",
+        "setting.on.note": "kommandoen som kjøres når du klikker, eller når du slår den på",
         "setting.off": "Av",
-        "setting.off.note": "kommandoen for å slå av",
+        "setting.off.note": "kommandoen som slår den av",
         "setting.check": "Sjekk",
-        "setting.check.note": "en kommando som lykkes mens den er på",
+        "setting.check.note": "en kommando som lykkes når den er på",
         "setting.checkEvery": "Sekunder mellom sjekkene",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Fra 1 til 3600."
     }
 }

@@ -8,19 +8,18 @@
         "card.package_spoken": "{name}, from {from} to {to}",
         "card.checking": "checking…",
         "card.checked": "checked {time}",
-        "terminal.done": "Done · press Enter to close",
+        "terminal.done": "Done. Press Enter to close",
         "notification.count": {
             "one": "{count} update",
             "other": "{count} updates"
         },
-        "config.about": "pending package updates (repos + AUR) as a count; hover: the list; ↻ checks again, Update opens a terminal that runs the update.",
         "pill_name": "Updates",
-        "description": "Pending package updates (repositories and AUR), only when there are some, or ⚠ when a check failed.",
+        "description": "Shows how many updates there are for your packages, including those from the AUR. It is hidden when everything is up to date, and shows ⚠ if a check failed.",
         "setting.helper": "AUR helper",
-        "setting.helper.note": "auto (the first of yay, paru, pikaur), one of them, or none.",
+        "setting.helper.note": "The program that updates packages from the AUR: yay, paru, pikaur or none. With auto, the first one installed is used.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Runs the update; empty: the bar's terminal ($TERMINAL, else the first one installed).",
+        "setting.terminal.note": "The terminal that the update runs in. Leave it empty to use your usual one.",
         "setting.checkEvery": "Check every (h)",
-        "setting.checkEvery.note": "Hours between checks while the bar runs (at least 1); 0: only at login and when you press ↻."
+        "setting.checkEvery.note": "How often to look for updates. With 0, it only looks when the bar starts and when you press ↻."
     }
 }

@@ -48,7 +48,7 @@ cp "$T/first" "$CONFIG"; sleep 1.2; ok "none" "$(o location setHome Hemma 5 5)" 
 echo "== in the settings, with the keyboard"
 o settings section units; sleep 0.8; shot Virtual-1 units; ok "units" "$(reach Temperature $TAB)" "toggle button: Temperature: Celsius (°C) *"; key $SPACE $DOWN $ENTER; sleep 0.8; ok "another" "$(says units)" '{"temperature": "fahrenheit"}'; key $ESC $ESC
 o settings section privacy; sleep 0.8; shot Virtual-1 privacy
-reach "Move them" $TAB >/dev/null; key $SPACE; sleep 1.2; ok "the keyboard's on what's there now" "$(on)" "label: Your places are kept in the keyring, encrypted."; ok "into the keyring" "$(says home) $(kept home | grep -c Hemma)" '"keyring" 1'; shot Virtual-1 privacy-keyring
+reach "Move them" $TAB >/dev/null; key $SPACE; sleep 1.2; ok "the keyboard's on what's there now" "$(on)" "label: Your places are saved in your keyring, encrypted."; ok "into the keyring" "$(says home) $(kept home | grep -c Hemma)" '"keyring" 1'; shot Virtual-1 privacy-keyring
 ok "still open" "$(o bar pills | grep -c '"open":"full"')" 1; reach "place: " $TAB >/dev/null; echo "     $(on)"; key $SPACE $DOWN $ENTER; sleep 1.2; ok "at home" "$(says location)" '"home"'
 ok "where isn't in what ⚙ was told" "$(grep -cE 'Hemma|Storgatan|10\.12' "$LOG")" 0
 reach "^button: Forget" $TAB >/dev/null; key $SPACE; sleep 0.4; ok "it asks, on what changes nothing" "$(on)" "button: Keep it"; shot Virtual-1 privacy-ask; key $SPACE; sleep 0.4; ok "kept" "$(on | grep -c 'Forget everything') $(ls "$T/keyring")" "1 home"

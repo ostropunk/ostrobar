@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Titlul ferestrei",
-        "config.about": "titlul ferestrei active.",
         "pill_name": "Titlul ferestrei",
-        "description": "Titlul ferestrei focalizate, pentru o fereastră de pe spațiul de lucru afișat.",
-        "setting.most": "Numărul maxim de caractere",
-        "setting.most.note": "Lungimea maximă a titlului; când nu e loc pe bară, jumătate."
+        "description": "Arată titlul ferestrei pe care o folosești.",
+        "setting.most": "Cel mai lung titlu (caractere)",
+        "setting.most.note": "Titlurile mai lungi se scurtează. Când e puțin loc pe bară, se arată doar jumătate din această lungime."
     }
 }

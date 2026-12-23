@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Tastemodus",
-        "config.about": "navnet på det aktive Hyprland-submap-et; skjult når det ikke er noe.",
-        "pill_name": "Underkart",
-        "description": "Det aktive Hyprland-underkartet, bare mens det finnes et."
+        "pill_name": "Tastemodus",
+        "description": "Viser navnet på den aktive tastemodusen (submap) i Hyprland. Pillen er skjult når det ikke er noen."
     }
 }

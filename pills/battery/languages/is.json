@@ -15,8 +15,8 @@
         },
         "full_in": "full eftir {span}",
         "left": "{span} eftir",
-        "health": "ástand {value}",
-        "battery_low": "Rafhlaðan að tæmast",
+        "health": "ástand rafhlöðu {value}",
+        "battery_low": "Lítið er eftir á rafhlöðunni",
         "left_plug_in_the_charger": "{pct} eftir. Settu hleðslutækið í samband.",
         "battery": "Rafhlaða",
         "power_saver": "Orkusparnaður",
@@ -27,12 +27,11 @@
             "other": "{count} vött"
         },
         "power_profile": "Orkusnið",
-        "config.about": "rafhlaða fartölvunnar, sést aðeins á tölvu sem hefur hana.",
-        "config.gives": "Tilkynning þegar rafhlaðan er að tæmast.",
+        "config.gives": "Lætur þig vita þegar rafhlaðan er að tæmast.",
         "pill_name": "Rafhlaða",
-        "description": "Rafhlaða fartölvunnar; á tölvu án rafhlöðu birtist hún ekki.",
+        "description": "Sýnir hve mikið er eftir á rafhlöðu fartölvunnar. Pillan er falin á tölvum án rafhlöðu.",
         "setting.warnAt": "Vara við (%)",
-        "setting.warnAt.note": "Tilkynning þegar rafhlaðan er svona lág, á rafhlöðu; 0: engin.",
+        "setting.warnAt.note": "Þú færð tilkynningu þegar rafhlaðan er komin niður í þetta. 0 slekkur á henni.",
         "percent": "{n}%"
     }
 }

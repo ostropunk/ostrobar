@@ -13,8 +13,8 @@
         },
         "full_in": "満充電まで {span}",
         "left": "残り {span}",
-        "health": "劣化状態 {value}",
-        "battery_low": "バッテリー残量低下",
+        "health": "バッテリーの状態 {value}",
+        "battery_low": "バッテリーが残りわずかです",
         "left_plug_in_the_charger": "残り {pct}。充電器をつないでください。",
         "battery": "バッテリー",
         "power_saver": "省電力",
@@ -24,12 +24,11 @@
             "other": "{count} ワット"
         },
         "power_profile": "電源プロファイル",
-        "config.about": "ノートパソコンのバッテリー。バッテリーのあるコンピューターでのみ表示。",
-        "config.gives": "バッテリーが少なくなったときの通知。",
+        "config.gives": "バッテリーが少なくなるとお知らせします。",
         "pill_name": "バッテリー",
-        "description": "ノートパソコンのバッテリー。バッテリーのないコンピューターでは表示されません。",
+        "description": "ノートパソコンのバッテリー残量を表示します。バッテリーのないコンピューターでは表示されません。",
         "setting.warnAt": "警告する残量（%）",
-        "setting.warnAt.note": "バッテリー駆動中、この残量になると通知します。0：通知しない。",
+        "setting.warnAt.note": "バッテリーがこの残量まで減ると通知します。0 にすると通知しません。",
         "percent": "{n}%"
     }
 }

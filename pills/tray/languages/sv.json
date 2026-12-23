@@ -1,12 +1,11 @@
 // The tray pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Tillbaka i menyn",
-        "config.about": "systemfältet, en knapp per ikon.",
+        "key_back": "Gå tillbaka i menyn",
         "back": "Tillbaka",
         "pill_name": "Systemfält",
-        "description": "Apparnas ikoner i systemfältet. Vänsterklick: appens åtgärd; mitten: dess andra åtgärd; höger: dess meny.",
+        "description": "Visar ikoner från appar som körs i bakgrunden. Klicka på en ikon för att använda appen, eller högerklicka för att se dess meny.",
         "setting.hiddenIds": "Dolda ikoner",
-        "setting.hiddenIds.note": "Ikoner som utelämnas, efter deras id (baren har egna piller för nätverk och Bluetooth)."
+        "setting.hiddenIds.note": "Id för de ikoner du inte vill se. Ikonerna för nätverk och Bluetooth är dolda från början, eftersom baren har egna piller för dem."
     }
 }

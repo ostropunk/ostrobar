@@ -4,14 +4,13 @@
         "workspace": "Área de trabalho {short_name}",
         "needs_attention": "precisa de atenção",
         "shown": "visível",
-        "config.about": "As áreas de trabalho do Hyprland, um botão cada.",
         "pill_name": "Áreas de trabalho",
-        "description": "Um botão por área de trabalho, com o seu ícone: um clique vai lá, deslizar percorre-as. Passar o rato por uma que não está num ecrã mostra as suas janelas; um clique direito mantém-na aberta com imagens delas.",
+        "description": "Mostra as suas áreas de trabalho. Clique numa para ir para lá, ou use a roda do rato para passar de uma para outra.",
         "setting.hidden": "Ocultas",
-        "setting.hidden.note": "Áreas deixadas de fora, pelo nome (special:music e special:signal têm as suas próprias pílulas).",
+        "setting.hidden.note": "Os nomes das áreas de trabalho que não quer ver. As da música e do Signal estão ocultas desde o início, porque têm as suas próprias pílulas.",
         "setting.preview": "Pré-visualização ao passar",
-        "setting.preview.note": "Passar sobre uma área que não está num ecrã mostra as suas janelas (um clique vai a uma).",
+        "setting.preview.note": "Mostra as janelas de uma área de trabalho quando deixa o ponteiro sobre ela. Clique numa janela para ir para ela.",
         "setting.thumbnails": "Imagens",
-        "setting.thumbnails.note": "Um clique direito mantém o cartão aberto com as primeiras seis janelas como imagem fixa de si mesmas."
+        "setting.thumbnails.note": "Mostra imagens das primeiras seis janelas quando clica com o botão direito numa área de trabalho."
     }
 }

@@ -1035,9 +1035,12 @@ mod tests {
         // An event that goes on past midnight can be changed. One that lasts several days or repeats can't.
         assert_eq!(of("night", 4).as_deref(), Some("Thursday 10 December 22:30 – Friday 11 December 07:10"));
         assert_eq!(of("trip", 3).as_deref(), Some("Friday 11 December – Sunday 13 December"));
-        assert_eq!(of("trip", 1).as_deref(), Some("Over several days: change it in your calendar app"));
+        assert_eq!(
+            of("trip", 1).as_deref(),
+            Some("This event lasts several days. Change it in your calendar app")
+        );
         assert_eq!(of("standup", 2).as_deref(), Some("Work  ·  repeats"));
-        assert_eq!(of("standup", 1).as_deref(), Some("A repeating event: change it in your calendar app"));
+        assert_eq!(of("standup", 1).as_deref(), Some("This event repeats. Change it in your calendar app"));
     }
 
     #[test]
@@ -1065,7 +1068,10 @@ mod tests {
         let said = said(&show, Part::Full);
         let at = said.iter().position(|one| one.starts_with("Leave home at")).expect("the way");
         assert!(said[at].ends_with(" (25 minutes by public transport), bus 4"), "{}", said[at]);
-        assert_eq!(said[at + 1..at + 7], ["Reminder then", "Alarm", "Place to", "Map", "Event to", "Alarm"]);
+        assert_eq!(
+            said[at + 1..at + 7],
+            ["Remind me then", "Alarm", "Send the place to", "Map", "Send the event to", "Alarm"]
+        );
     }
 
     #[test]
@@ -1117,6 +1123,6 @@ mod tests {
     fn it_says_why_there_are_no_events() {
         let last = |trouble| said(&Show { trouble: Some(trouble), ..THURSDAY }, Part::Full).pop();
         assert_eq!(last(Trouble::Missing).as_deref(), Some("khal isn't installed."));
-        assert_eq!(last(Trouble::Failed).as_deref(), Some("Couldn't read the calendars from khal."));
+        assert_eq!(last(Trouble::Failed).as_deref(), Some("Your calendars can't be read."));
     }
 }

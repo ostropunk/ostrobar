@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "un bouton qui montre Signal sur special:signal.",
-        "config.extra.signal.notices": "Les messages de Signal sont retirés de la liste des notifications tant que la pilule Signal est dans la barre ; leurs fenêtres surgissantes s'affichent toujours.",
+        "config.extra.signal.notices": "Les messages de Signal ne sont pas ajoutés à la liste des notifications, car vous les voyez déjà dans la pilule Signal. Une fenêtre vous prévient quand même.",
         "pill_name": "Signal",
-        "description": "Montre ou cache Signal sur son propre espace spécial (le lance si besoin), avec le nombre de non-lus."
+        "description": "Un bouton qui affiche et masque Signal sur son propre espace de travail, avec le nombre de messages non lus. Si Signal n’est pas lancé, le bouton le démarre."
     }
 }

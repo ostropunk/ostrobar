@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Power",
-        "click_again": "{action} — click again",
+        "click_again": "{action}: click again",
         "action.lock": "lock",
         "action.suspend": "suspend",
         "action.hibernate": "hibernate",
-        "action.reboot": "reboot",
-        "action.shutdown": "shutdown",
-        "config.about": "lock (hyprlock), suspend, hibernate, reboot, shut down.",
+        "action.reboot": "restart",
+        "action.shutdown": "shut down",
         "pill_name": "Power",
-        "description": "Lock, suspend, hibernate, reboot, shut down. Hibernate, reboot and shut down ask for a second click.",
+        "description": "Locks, suspends, hibernates, restarts or shuts down the computer. The last three ask you to click twice.",
         "setting.lock": "Lock command"
     }
 }

@@ -2,7 +2,7 @@
 {
     "text": {
         "key_dismiss": "Ta bort aviseringen",
-        "key_link": "Öppna dess länk",
+        "key_link": "Öppna länken",
         "notification_from": "Avisering från {clean}: {clean2}",
         "also_from": "även från {also}",
         "reply": "Svara",
@@ -14,33 +14,31 @@
         },
         "notifications": "Aviseringar",
         "notifications_held_until_the_mode_ends": {
-            "one": "{count} avisering väntar tills läget slutar",
-            "other": "{count} aviseringar väntar tills läget slutar"
+            "one": "{count} avisering väntar tills läget är slut",
+            "other": "{count} aviseringar väntar tills läget är slut"
         },
         "notifications_came_during": {
-            "one": "{count} avisering kom under {mode}",
-            "other": "{count} aviseringar kom under {mode}"
+            "one": "Du fick {count} avisering under {mode}",
+            "other": "Du fick {count} aviseringar under {mode}"
         },
         "do_not_disturb": "Stör ej",
-        "clear_all": "Rensa alla",
+        "clear_all": "Ta bort alla",
         "no_notifications": "Inga aviseringar",
         "now": "nu",
         "do_not_disturb_2": "stör ej",
-        "the_notifications_kept_in_the_bell": "aviseringarna som sparas i klockkortet (deras historik)",
-        "config.about": "aviseringstjänsten: klockan, historiken och popup-rutorna.",
-        "config.gives": "Aviseringar dyker upp i skärmens hörn (eller varje ström på sin plats); stör ej håller dem tysta. Listan över tidigare behöver klockan.",
-        "config.extra.notification.dnd": "Automationerna kan slå på och av stör ej.",
-        "the_bell_gets_none": "Klockan får inga aviseringar",
-        "other_daemon": "{name} tar emot aviseringarna nu, så klockan får inga: bara ett program kan ha dem. Avinstallera {name} med din pakethanterare (att stoppa det räcker tills det startar igen): klockan tar över av sig själv. Eller behåll {name} och ta bort det här pillret från baren.",
-        "take_the_pill_off": "Ta bort pillret från baren",
+        "the_notifications_kept_in_the_bell": "dina tidigare aviseringar",
+        "config.gives": "Visar nya aviseringar på skärmen, men inte när stör ej är på. För att se tidigare aviseringar behöver du ha pillret på baren.",
+        "config.extra.notification.dnd": "Dina automationer kan slå på och av stör ej.",
+        "the_bell_gets_none": "Ett annat program visar dina aviseringar",
+        "other_daemon": "{name} visar dina aviseringar nu, och bara ett program kan göra det. Avinstallera {name} för att se dem här. Ta bort det här pillret från baren om du vill behålla {name}.",
         "setting.popupSeconds": "Popup-tid (sekunder)",
-        "setting.popupSeconds.note": "Hur länge en popup-ruta stannar; medan pekaren är på den stannar den. Högst 4 visas samtidigt, nästa väntar.",
+        "setting.popupSeconds.note": "Hur länge en avisering visas på skärmen. Den stannar längre medan pekaren är på den.",
         "setting.announce": "Läs upp",
-        "setting.announce.note": "En skärmläsare säger varje ny popup-ruta (klockans lista läses ändå).",
-        "setting.streams": "Strömmar",
-        "setting.streams.note": "Grupper av popup-rutor, var och en på sin plats, synliga i skärminspelningar eller inte (README: Streams).",
+        "setting.announce.note": "Låter en skärmläsare läsa upp nya aviseringar. Listan kan den alltid läsa.",
+        "setting.streams": "Grupper",
+        "setting.streams.note": "Visar vissa aviseringar på en annan plats på skärmen, eller döljer dem i skärmbilder och inspelningar. Pillrets README förklarar hur.",
         "pill_name": "Aviseringar",
-        "description": "Aviseringstjänsten: klockan med antalet, varje avisering i dess kort och popup-rutor för nya.",
+        "description": "Visar dina aviseringar och hur många de är. Öppna det för att se tidigare aviseringar.",
         "closed": "stängd",
         "close": "Stäng",
         "min_short": "{count} min"

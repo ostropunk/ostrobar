@@ -5,7 +5,7 @@
         "key_previous": "Edellinen kappale",
         "key_next": "Seuraava kappale",
         "key_play_pause": "Toista tai tauko",
-        "key_toggle": "Musiikkikortti",
+        "key_toggle": "Avaa musiikkikortti",
         "nothing_playing": "Mitään ei soi",
         "music": "Musiikki",
         "previous": "Edellinen",
@@ -14,7 +14,7 @@
         "next": "Seuraava",
         "track": "Kappale {track_no}",
         "shuffle": "Sekoita",
-        "repeat": "Toista uudelleen",
+        "repeat": "Jatkuva toisto",
         "queue": "Jono",
         "tracks": {
             "one": "{count} kappale",
@@ -26,14 +26,13 @@
             "other": "{count} tallennettua soittolistaa"
         },
         "loaded": "ladattu",
-        "replace_queue_play": "korvaa jono ja soita",
+        "replace_queue_play": "korvaa jono ja toista",
         "position_of": "Kohta {position} / {length}",
         "tab.queue": "Jono",
         "tab.playlists": "Soittolistat",
-        "config.about": "soiva kappale (MPRIS); osoitin päällä: kortti, napsautus: koko soitin.",
         "pill_name": "Musiikki",
-        "description": "Soiva kappale mistä tahansa soittimesta (rmpc/MPD, Spotify, selain) kansikuvan, toistopainikkeen ja edistymisen kera. Kortti kasvaa pilleristä.",
+        "description": "Näyttää, mitä missä tahansa musiikkisoittimessa tai selaimessa soi. Avaa se, kun haluat nähdä kansikuvan, pitää tauon tai siirtyä kappaleessa.",
         "setting.step": "Hyppy (sekuntia)",
-        "setting.step.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa, kun näppäimistö on sen viivalla."
+        "setting.step.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa."
     }
 }

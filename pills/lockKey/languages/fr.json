@@ -3,17 +3,16 @@
     "text": {
         "name.caps": "Verr. Maj",
         "name.num": "Verr. Num",
-        "spoken.on": "{name}, activée",
-        "spoken.off": "{name}, désactivée",
-        "config.about": "Verr. Num ou Verr. Maj.",
+        "spoken.on": "{name}, activé",
+        "spoken.off": "{name}, désactivé",
         "pill_name": "Touche de verrouillage",
-        "description": "Verr. Num ou Verr. Maj, en petit carré qui prend la couleur de focus quand elle est active. Pour les deux, mettez-en deux dans une boîte.",
+        "description": "Montre si Verr. Num ou Verr. Maj est activé. Pour voir les deux, ajoutez deux de ces pilules.",
         "setting.key": "Touche",
-        "setting.key.note": "num (Verr. Num) ou caps (Verr. Maj).",
+        "setting.key.note": "La touche à montrer : num (Verr. Num) ou caps (Verr. Maj).",
         "system.name": "Touches de verrouillage",
-        "system.about": "les pilules Verr. Num et Verr. Maj montrent l'état. Elles peuvent aussi le basculer d'un clic : la barre appuie alors sur la touche de votre clavier. Pour cela, votre utilisateur reçoit un accès en écriture seule aux claviers (un groupe et une règle udev) : vos programmes pourraient appuyer sur des touches, mais rien ne peut lire ce que vous tapez.",
-        "system.ask": "Les basculer depuis la barre ?",
-        "system.done": "Dès votre prochaine connexion, un clic les bascule.",
-        "system.there": "Touches de verrouillage : un clic sur Verr. Num ou Verr. Maj la bascule."
+        "system.about": "Les pilules Verr. Num et Verr. Maj montrent si ces touches sont activées. Vous pouvez aussi activer et désactiver les touches en cliquant sur les pilules. La barre a alors besoin de l’autorisation d’appuyer sur des touches de votre clavier. Vos autres programmes reçoivent la même autorisation, mais aucun ne peut lire ce que vous tapez.",
+        "system.ask": "Activer et désactiver ces touches depuis la barre ?",
+        "system.done": "Cela fonctionnera à votre prochaine connexion.",
+        "system.there": "Vous pouvez activer et désactiver Verr. Num et Verr. Maj en cliquant sur les pilules."
     }
 }

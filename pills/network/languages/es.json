@@ -3,12 +3,11 @@
     "text": {
         "name": "Red",
         "state.online": "en línea",
-        "state.login_needed": "hay que iniciar sesión",
+        "state.login_needed": "tienes que iniciar sesión",
         "state.limited": "limitada",
         "state.offline": "sin conexión",
         "state.checking": "comprobando…",
-        "config.about": "en línea o no (la comprobación de conectividad de NetworkManager).",
         "pill_name": "Red",
-        "description": "Si tienes conexión: el globo en el color normal si la tienes, amarillo si la red es limitada (una página de acceso), rojo si no hay conexión."
+        "description": "Muestra si tienes conexión. El globo está amarillo cuando tienes que iniciar sesión en la red, y rojo cuando no hay conexión."
     }
 }

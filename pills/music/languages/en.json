@@ -5,8 +5,8 @@
         "key_previous": "Previous track",
         "key_next": "Next track",
         "key_play_pause": "Play or pause",
-        "key_toggle": "The music card",
-        "nothing_playing": "Nothing playing",
+        "key_toggle": "Open the music card",
+        "nothing_playing": "Nothing is playing",
         "music": "Music",
         "previous": "Previous",
         "pause": "Pause",
@@ -26,14 +26,13 @@
             "other": "{count} saved playlists"
         },
         "loaded": "loaded",
-        "replace_queue_play": "replace queue & play",
+        "replace_queue_play": "replace the queue and play",
         "position_of": "Position {position} of {length}",
         "tab.queue": "Queue",
         "tab.playlists": "Playlists",
-        "config.about": "the playing track (MPRIS); hover: a card, click: the full player.",
         "pill_name": "Music",
-        "description": "The playing track, from any player (rmpc/MPD, Spotify, a browser), with the cover, a play button and the progress. Its card grows out of the pill.",
+        "description": "Shows what is playing, in any music player or browser. Open it to see the cover, pause, and move in the track.",
         "setting.step": "Skip (seconds)",
-        "setting.step.note": "How far ← and → go in the track, with the keyboard on its line."
+        "setting.step.note": "How far ← and → move in the track."
     }
 }

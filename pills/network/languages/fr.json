@@ -3,12 +3,11 @@
     "text": {
         "name": "Réseau",
         "state.online": "en ligne",
-        "state.login_needed": "connexion requise",
+        "state.login_needed": "vous devez vous connecter",
         "state.limited": "limitée",
         "state.offline": "hors ligne",
         "state.checking": "vérification…",
-        "config.about": "en ligne ou non (la vérification de connectivité de NetworkManager).",
         "pill_name": "Réseau",
-        "description": "Si vous êtes en ligne : le globe dans la couleur normale si oui, jaune si le réseau est limité (une page de connexion), rouge hors ligne."
+        "description": "Montre si vous êtes en ligne. Le globe est jaune quand vous devez vous identifier sur le réseau, et rouge quand vous êtes hors ligne."
     }
 }

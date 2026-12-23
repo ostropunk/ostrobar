@@ -2,15 +2,14 @@
 {
     "text": {
         "power": "Virta",
-        "click_again": "{action} — napsauta uudelleen",
+        "click_again": "{action}: napsauta uudelleen",
         "action.lock": "lukitse",
         "action.suspend": "valmiustila",
         "action.hibernate": "horrostila",
         "action.reboot": "käynnistä uudelleen",
         "action.shutdown": "sammuta",
-        "config.about": "lukitse (hyprlock), valmiustila, horrostila, käynnistä uudelleen, sammuta.",
         "pill_name": "Virta",
-        "description": "Lukitse, valmiustila, horrostila, käynnistä uudelleen, sammuta. Horros, uudelleenkäynnistys ja sammutus pyytävät toisen napsautuksen.",
+        "description": "Lukitsee tietokoneen, siirtää sen valmiustilaan tai horrostilaan, käynnistää sen uudelleen tai sammuttaa sen. Kolme viimeistä vaativat kaksi napsautusta.",
         "setting.lock": "Lukituskomento"
     }
 }

@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "ein Knopf, der Signal auf special:signal zeigt.",
-        "config.extra.signal.notices": "Signal-Nachrichten bleiben aus der Benachrichtigungsliste heraus, solange die Signal-Pille in der Leiste ist; die Popups erscheinen trotzdem.",
+        "config.extra.signal.notices": "Nachrichten von Signal kommen nicht in die Liste der Benachrichtigungen, weil du sie schon in der Signal-Pille siehst. Ein Popup bekommst du trotzdem.",
         "pill_name": "Signal",
-        "description": "Zeigt oder versteckt Signal auf einem eigenen Spezial-Arbeitsbereich (startet es bei Bedarf), mit der Zahl ungelesener."
+        "description": "Ein Knopf, der Signal auf einem eigenen Arbeitsbereich ein- und ausblendet, mit der Zahl der ungelesenen Nachrichten. Wenn Signal nicht läuft, startet der Knopf es."
     }
 }

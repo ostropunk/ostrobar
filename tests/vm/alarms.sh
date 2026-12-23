@@ -48,7 +48,7 @@ again 8 once ""; o clock alarm; sleep 0.6; for i in 1 2; do ydotool key 42:1 $TA
 again 4 once ""; ok "it rings" "$(sounds)" on; o clock timer start 10 >/dev/null; sleep 0.4; ok "a timer set meanwhile silences it, and runs" "$(sounds) $(o clock timer state)" "0 running"; o clock timer reset >/dev/null
 
 echo "== missed"
-end; nounits; alarms -3600 once Lunch -7200 daily "" 4000 once ""; : >"$T/notes"; begin; ok "told of, once" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/g') $(sounds)" "Missed alarm T · Lunch, T (the computer was off) 0"; ok "the daily one goes on" "$(kept | sed 's/[0-9:]\{5\}//g' | tr ' ' '\n' | sort | paste -sd' ')" " * -=Lunch"
+end; nounits; alarms -3600 once Lunch -7200 daily "" 4000 once ""; : >"$T/notes"; begin; ok "told of, once" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/g') $(sounds)" "You missed an alarm T · Lunch, T (the computer was off) 0"; ok "the daily one goes on" "$(kept | sed 's/[0-9:]\{5\}//g' | tr ' ' '\n' | sort | paste -sd' ')" " * -=Lunch"
 end; begin; ok "not again" "$(said "$T/notes")" ""
 
 echo "== for other pills"
@@ -59,8 +59,8 @@ ok "who takes an event" "$(o giver targets text/calendar)" clock.alarm
 r=$(o giver send clock.alarm text/calendar "$(event a ${day}T101000 Dentist)"); ok "an alarm at its reminder" "${r#* } $(kept)" "Alarm 10:00 10:00=Dentist"
 r=$(o giver send clock.alarm text/calendar "$(event a ${day}T111500 Dentist)"); ok "moved, not doubled" "${r#* } $(kept)" "Alarm 11:05 11:05=Dentist"
 ok "active" "$(o giver state clock.alarm "${r%% *}")" active; : >"$T/focus"; o clock alarm; sleep 0.8; ok "opened the first time, on its page: the keyboard's on +" "$(on)" "button: Add the alarm"; shot Virtual-1 event; o clock alarm; sleep 0.4
-ok "a day that's been" "$(o giver send clock.alarm text/calendar "$(event a 20200101T101000 Old)")" "None Old: that time has passed"; ok "and said" "$(said "$T/notes")" "No alarm set Old: that time has passed"
-ok "a whole day" "$(o giver send clock.alarm text/calendar "$(event a $day Party)")" "None Party: a whole day has no time to ring at"; ok "a reminder ages before" "$(o giver send clock.alarm text/calendar "$(event a ${day}T101000 Far | sed "s/PT10M/PT999999999999999S/")")" "None Far: that time has passed"; ok "nonsense" "$(o giver send clock.alarm text/calendar hello)" "None This isn't an event"
+ok "a day that's been" "$(o giver send clock.alarm text/calendar "$(event a 20200101T101000 Old)")" "None Old: the time has already passed"; ok "and said" "$(said "$T/notes")" "No alarm is set Old: the time has already passed"
+ok "a whole day" "$(o giver send clock.alarm text/calendar "$(event a $day Party)")" "None Party lasts all day, so there is no time to ring at"; ok "a reminder ages before" "$(o giver send clock.alarm text/calendar "$(event a ${day}T101000 Far | sed "s/PT10M/PT999999999999999S/")")" "None Far: the time has already passed"; ok "nonsense" "$(o giver send clock.alarm text/calendar hello)" "None Only events can have an alarm"
 o giver withdraw clock.alarm "${r%% *}" >/dev/null; sleep 0.4; ok "taken back" "$(kept)" ""; ok "and gone" "$(o giver state clock.alarm "${r%% *}")" gone
 
 echo "== its own clock"

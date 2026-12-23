@@ -165,7 +165,7 @@ fn a_bar_is_made_and_taken_back() {
     // The answer "?" shows the lines in the file, and then the question comes again.
     let answers = [&answers[..14], &["?"], &answers[14..]].concat();
     let said = home.run(&[], &answers);
-    assert!(said.contains("not a number in the list"), "in the language that was chosen: {said}");
+    assert!(said.contains("isn't in the list"), "in the language that was chosen: {said}");
     let step = said.split_once("\n3. ").unwrap().1.split_once("\n4. ").unwrap().0;
     let (words, lines) = step.split_once("The lines in the file:").unwrap_or_else(|| panic!("{step}"));
     let words: Vec<_> = words.lines().filter_map(|line| line.trim().strip_prefix("• ")).collect();
@@ -202,7 +202,7 @@ fn a_bar_is_made_and_taken_back() {
     // A second run, with Enter for every question, changes nothing, because everything is there.
     let (before, said) = (files(&home.0.join(".config")), home.run(&[], &[]));
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
-    assert!(said.contains("Your settings: nothing to change."), "{said}");
+    assert!(said.contains("Your settings don't need to change."), "{said}");
 
     home.write(".config/hypr/hyprland.lua", &format!("{lua}-- later\n"));
     let said = home.run(&["--undo"], &[]);
@@ -427,7 +427,7 @@ fn how_hyprland_starts() {
     let said = run_as("another");
     assert!(said.contains("install.sh"), "only for who is logged in: {said}");
     home.write(".bash_profile", "exec start-hyprland\n");
-    assert!(run_as("me").contains("✓ Ingen inloggningsskärm"));
+    assert!(run_as("me").contains("✓ Datorn loggar in av sig själv"));
     fs::remove_file(home.0.join(".bash_profile")).unwrap();
     home.program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
 
@@ -439,7 +439,7 @@ fn how_hyprland_starts() {
     assert!(!said.contains(question), "{said}");
     let profile = home.text(".bash_profile");
     assert!(profile.starts_with("# mine\n") && profile.contains("exec start-hyprland"), "{profile}");
-    assert!(said.contains("(exit)") && !said.contains("sudo reboot"), "{said}");
+    assert!(said.contains("med exit") && !said.contains("sudo reboot"), "{said}");
     home.run(&[], &[]);
     assert_eq!(home.text(".bash_profile"), profile);
 }
@@ -528,14 +528,20 @@ fn accessibility_is_set_up_and_taken_back() {
     assert_eq!((settings("text-scaling-factor"), settings("cursor-size")), ("1.25".into(), "48".into()));
     assert_eq!(home.text(".config/chromium-flags.conf"), "--force-renderer-accessibility\n");
     assert!(home.text("sudo").contains("systemctl enable --now espeakup"), "{}", home.text("sudo"));
-    assert!(said.contains("SDDM can't be read") && !home.text("sudo").contains("sddm"), "{said}");
-    assert!(said.contains("Super+Q: a terminal."), "{said}");
+    assert!(
+        said.contains("can't read the login screen SDDM") && !home.text("sudo").contains("sddm"),
+        "{said}"
+    );
+    assert!(said.contains("Super+Q opens a terminal."), "{said}");
 
     // A second run, with Enter for every question, changes nothing, because everything is there.
     let before = files(&home.0.join(".config"));
     let said = home.run(&[], &[]);
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
-    assert!(said.contains("settings are set already") && said.contains("Orca already"), "{said}");
+    assert!(
+        said.contains("settings for your apps are already right") && said.contains("Orca already"),
+        "{said}"
+    );
 
     // A setting that has been changed since the run stays as it is.
     home.write("gsettings/cursor-size", "96\n");
@@ -697,7 +703,10 @@ fn a_key_that_is_taken_is_left_alone() {
     let said = home.run(&[], &["", "y", "a"]);
     let new = home.text(".config/hypr/hyprland.lua");
     for key in ["Super+Alt+S", "Super+Alt+="] {
-        assert!(said.contains(&format!("{key} is taken in hyprland.lua: left out.")), "{key}: {said}");
+        assert!(
+            said.contains(&format!("{key} is already used in hyprland.lua, so it isn't added.")),
+            "{key}: {said}"
+        );
     }
     assert!(!new.contains("ALT + S\"") && new.matches("ALT + equal").count() == 1, "{new}");
     assert!(
@@ -722,7 +731,7 @@ fn the_screens_are_asked_about_whatever_the_config_is() {
     assert!(home.text(".config/hypr/hyprland.lua").contains(line), "{said}");
     // The config has a line for the screen now, so Enter means "no".
     let said = run();
-    assert!(said.contains("resolution and scale? [y/N]"), "{said}");
+    assert!(said.contains("scale of each screen? [y/N]"), "{said}");
     assert_eq!(home.text(".config/hypr/hyprland.lua").matches("hl.monitor").count(), 1);
 }
 
@@ -755,7 +764,7 @@ fn the_capture_plugin_is_built_and_loaded() {
         "{ \"language\": \"en\", \"captures\": { \"noBar\": true } }\n",
     );
     let said = home.run(&[], &[]);
-    assert!(said.contains("The build failed (no headers)") && said.contains("Building it"), "{said}");
+    assert!(said.contains("It couldn't be built (no headers)") && said.contains("Building."), "{said}");
     assert!(!home.text(".config/hypr/hyprland.lua").contains("plugin"));
     home.program("make", "echo built >\"$3/ostrobar-capture.so\"");
     let said = home.run(&[], &[]);
@@ -763,7 +772,7 @@ fn the_capture_plugin_is_built_and_loaded() {
     assert_eq!(home.text(".config/hypr/hyprland.lua").matches(&line).count(), 1, "{said}");
     assert_eq!(home.text(built), "built\n");
     let said = home.run(&[], &[]);
-    assert!(said.contains("loads it already"), "{said}");
+    assert!(said.contains("already loaded from"), "{said}");
 }
 
 #[test]

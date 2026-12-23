@@ -1,12 +1,11 @@
 // The tray pill's text in Français. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Retour dans le menu",
-        "config.about": "la zone de notification, un bouton par icône.",
+        "key_back": "Revenir en arrière dans le menu",
         "back": "Retour",
         "pill_name": "Zone de notification",
-        "description": "Les icônes des applis dans la zone de notification. Clic gauche : l'action de l'appli ; milieu : sa seconde action ; droit : son menu.",
+        "description": "Montre les icônes des applis qui fonctionnent en arrière-plan. Cliquez sur une icône pour utiliser l’appli, ou faites un clic droit pour ouvrir son menu.",
         "setting.hiddenIds": "Icônes cachées",
-        "setting.hiddenIds.note": "Icônes laissées de côté, par leur id (la barre a ses propres pilules réseau et Bluetooth)."
+        "setting.hiddenIds.note": "Les id des icônes que vous ne voulez pas voir. Les icônes du réseau et du Bluetooth sont masquées au départ, car la barre a ses propres pilules pour cela."
     }
 }

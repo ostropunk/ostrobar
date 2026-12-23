@@ -8,19 +8,18 @@
         "card.package_spoken": "{name}, versiosta {from} versioon {to}",
         "card.checking": "tarkistetaan…",
         "card.checked": "tarkistettu {time}",
-        "terminal.done": "Valmis · sulje painamalla Enter",
+        "terminal.done": "Valmis. Sulje painamalla Enter",
         "notification.count": {
             "one": "{count} päivitys",
             "other": "{count} päivitystä"
         },
-        "config.about": "odottavat pakettipäivitykset (lähteet + AUR) lukuna; osoitin päällä: lista; ↻ tarkistaa uudelleen, Päivitä avaa päätteen, joka ajaa päivityksen.",
         "pill_name": "Päivitykset",
-        "description": "Odottavat pakettipäivitykset (ohjelmalähteet ja AUR), vain kun niitä on, tai ⚠, kun tarkistus epäonnistui.",
+        "description": "Näyttää, kuinka monta päivitystä paketeillesi on, myös AURista. Pilleri on piilossa, kun kaikki on ajan tasalla, ja näyttää ⚠, jos tarkistus epäonnistui.",
         "setting.helper": "AUR-apuri",
-        "setting.helper.note": "auto (ensimmäinen näistä: yay, paru, pikaur), jokin niistä tai none (ei mitään).",
+        "setting.helper.note": "Ohjelma, joka päivittää AURin paketit: yay, paru, pikaur tai none (ei mitään). Kun arvo on auto, käytetään ensimmäistä asennettua.",
         "setting.terminal": "Pääte",
-        "setting.terminal.note": "Suorittaa päivityksen; tyhjä: palkin pääte ($TERMINAL, muuten ensimmäinen asennettu).",
-        "setting.checkEvery": "Tarkista joka (h)",
-        "setting.checkEvery.note": "Tunteja tarkistusten välillä palkin ollessa käynnissä (vähintään 1); 0: vain kirjautuessa ja kun painat ↻."
+        "setting.terminal.note": "Pääte, jossa päivitys suoritetaan. Jätä tyhjäksi, jos haluat käyttää tavallista päätettäsi.",
+        "setting.checkEvery": "Tarkistusväli (h)",
+        "setting.checkEvery.note": "Kuinka usein päivityksiä etsitään. Jos arvo on 0, niitä etsitään vain, kun palkki käynnistyy ja kun painat ↻."
     }
 }

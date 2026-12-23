@@ -1,21 +1,20 @@
 // The brightness pill's text in Français. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Rétroéclairage du clavier plus faible",
-        "key_keyboard_up": "Rétroéclairage du clavier plus fort",
-        "key_down": "Moins lumineux",
-        "key_up": "Plus lumineux",
+        "key_keyboard_down": "Assombrir l’éclairage du clavier",
+        "key_keyboard_up": "Éclaircir l’éclairage du clavier",
+        "key_down": "Assombrir l’écran",
+        "key_up": "Éclaircir l’écran",
         "brightness": "Luminosité",
         "screen": "Écran",
         "keyboard": "Clavier",
-        "config.about": "la luminosité de l'écran et l'éclairage du clavier, affichés seulement là où il y en a (un portable).",
-        "config.gives": "La luminosité de l'écran par touche, son niveau affiché à l'écran.",
-        "config.extra.brightness.screen": "Les automatisations peuvent baisser ou monter la luminosité de l'écran.",
+        "config.gives": "Montre la nouvelle luminosité à l’écran quand vous la changez avec une touche.",
+        "config.extra.brightness.screen": "Vos automatisations peuvent éclaircir ou assombrir l’écran.",
         "pill_name": "Luminosité",
-        "description": "La luminosité de l'écran et l'éclairage du clavier, sur un portable ; sur un ordinateur qui n'en a pas, elle ne s'affiche pas.",
+        "description": "Règle la luminosité de l’écran et du clavier d’un ordinateur portable. La pilule est masquée sur les ordinateurs où ce n’est pas possible.",
         "setting.osd": "Montrer les changements",
-        "setting.osd.note": "Là où la barre ne se voit pas (une fenêtre en plein écran), le changement d'une touche de luminosité s'affiche un instant à l'écran.",
-        "percent": "{n} %",
+        "setting.osd.note": "Montre brièvement la nouvelle luminosité à l’écran quand vous ne voyez pas la barre, par exemple derrière une fenêtre en plein écran.",
+        "percent": "{n} %",
         "setting.step": "Variation par cran (%)"
     }
 }

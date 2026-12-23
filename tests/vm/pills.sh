@@ -21,7 +21,7 @@ to "button: Sky"; key $SPACE; sleep 0.5; shot Virtual-1 sky
 to "*Source: *"; ok "the one that doesn't apply isn't there" "$(grep -c contact "$T/focus")" 0
 key $SPACE $DOWN 28; sleep 1; ok "its source" "$(changed)" '< "left": ["example", "sky"], // mine > "left": ["example", { "sky": { "provider": "metno" } }], // mine'; shot Virtual-1 metno
 to "*contact*"; type 45; ok "a text" "$(changed | grep -o '> .*')" '> "left": ["example", { "sky": { "provider": "metno", "contact": "x" } }], // mine'
-to "*Warn at*"; type 48; ok "not a number: nothing's written" "$(changed)" ""; key $TAB; ydotool key 42:1 15:1 15:0 42:0; sleep 0.4; ok "and it's said, on coming back to it" "$(on)" "text: Warn at (%): not a number"; shot Virtual-1 wrong
+to "*Warn at*"; type 48; ok "write a number: nothing's written" "$(changed)" ""; key $TAB; ydotool key 42:1 15:1 15:0 42:0; sleep 0.4; ok "and it's said, on coming back to it" "$(on)" "text: Warn at (%): write a number"; shot Virtual-1 wrong
 type 10 6; ok "a number, and the pill has it" "$(changed | grep -o '"warnAt": 95')" '"warnAt": 95'; shot Virtual-1 number
 to "*mounts*"; type 30 51 48; ok "a list" "$(changed | grep -o '"mounts": \[[^]]*\]')" '"mounts": ["a", "b"]'
 to "*dots*"; key $SPACE; sleep 0.8; ok "on and off" "$(changed | grep -o '"dots": [a-z]*')" '"dots": false'

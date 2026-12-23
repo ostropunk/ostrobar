@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "painike, joka näyttää Signalin työtilassa special:signal.",
-        "config.extra.signal.notices": "Signalin viestit jätetään pois ilmoitusluettelosta, kun Signal-pilleri on palkissa; ponnahdukset näkyvät silti.",
+        "config.extra.signal.notices": "Signalin viestejä ei lisätä ilmoitusluetteloon, koska näet ne jo Signal-pillerissä. Saat silti ponnahdusikkunan.",
         "pill_name": "Signal",
-        "description": "Näyttää tai piilottaa Signalin omalla erikoistyötilallaan (käynnistää tarvittaessa) lukemattomien määrän kera."
+        "description": "Painike, joka näyttää ja piilottaa Signalin omassa työtilassaan ja kertoo lukemattomien viestien määrän. Jos Signal ei ole käynnissä, painike käynnistää sen."
     }
 }

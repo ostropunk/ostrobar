@@ -4,14 +4,13 @@
         "workspace": "Arbejdsområde {short_name}",
         "needs_attention": "kræver opmærksomhed",
         "shown": "vises",
-        "config.about": "Hyprlands arbejdsområder, én knap hver.",
         "pill_name": "Arbejdsområder",
-        "description": "En knap pr. arbejdsområde, med dets ikon: et klik går derhen, rulning går igennem dem. Hover over et, der ikke er på en skærm, viser dets vinduer; et højreklik holder det åbent med billeder af dem.",
+        "description": "Viser dine arbejdsområder. Klik på et for at gå dertil, eller rul for at skifte mellem dem.",
         "setting.hidden": "Skjulte",
-        "setting.hidden.note": "Arbejdsområder der udelades, efter navn (special:music og special:signal har egne piller).",
-        "setting.preview": "Forhåndsvisning ved hover",
-        "setting.preview.note": "Hover over et arbejdsområde, der ikke er på en skærm, viser dets vinduer (et klik går til et).",
+        "setting.hidden.note": "Navnene på de arbejdsområder, du ikke vil se. Dem til musik og Signal er skjult fra starten, da de har deres egne piller.",
+        "setting.preview": "Forhåndsvisning, når du peger",
+        "setting.preview.note": "Viser et arbejdsområdes vinduer, når du lader markøren hvile på det. Klik på et vindue for at gå til det.",
         "setting.thumbnails": "Billeder",
-        "setting.thumbnails.note": "Et højreklik holder kortet åbent med de første seks vinduer som et stillbillede af sig selv."
+        "setting.thumbnails.note": "Viser billeder af de første seks vinduer, når du højreklikker på et arbejdsområde."
     }
 }

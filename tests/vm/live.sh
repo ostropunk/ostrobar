@@ -42,9 +42,9 @@ replace() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; sleep 1; before=$(pgrep -x ostrobar-clock); LOCK=/var/lib/pacman/db.lck
 sudo touch $LOCK; replace; sleep 2; ok "not while pacman is at work" "$(runs)" "the old one"; sudo rm $LOCK
 ok "it takes the old one's place" "$(soon runs "the new one")" "the new one"; ok "with its pills, each once" "$(soon 'tabs 2>/dev/null' "clock notification") $(pgrep -xc ostrobar-clock) $([ "$(pgrep -x ostrobar-clock)" != "$before" ] && echo new)" "clock notification 1 new"
-ok "and says so, once" "$(soon 'grep -c "ostrobar was updated" "$T/said"' 1)" 1
+ok "and says so, once" "$(soon 'grep -c "ostrobar has been updated" "$T/said"' 1)" 1
 was=$(pgrep -x ostrobar-clock); "$BIN" restart; ok "asked to, it starts again" "$(soon 'now=$(pgrep -x ostrobar-clock); [[ $now =~ ^[0-9]+$ && $now != "$was" ]] && echo new' new)" new
-ok "the same one: nothing's said of an update" "$(soon 'tabs 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar was updated" "$T/said")" "$(printf 'clock notification\n1')"
+ok "the same one: nothing's said of an update" "$(soon 'tabs 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$T/said")" "$(printf 'clock notification\n1')"
 config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace; sleep 2; ok "not when it isn't wanted" "$(runs)" "the old one"
 
 echo "== what's new"
@@ -52,8 +52,8 @@ end; cp CHANGELOG.md "$T/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/said"\nc
 config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; soon 'tabs 2>/dev/null' "clock notification" >/dev/null; sleep 1; ok "nothing's new: nothing's said" "$(grep -c updated "$T/said")" 0
 end; trap 'end; cp "$T/source" "$SOURCE"; cp "$T/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${T:?}"' EXIT
 sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; begin
-ok "a new entry is told of" "$(soon 'grep -c "ostrobar was updated • A made-up change" "$T/said"' 1)" 1; ok "its button opens what came, and only that" "$(soon 'cat "$T/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
-"$BIN" restart; sleep 2; ok "once" "$(grep -c "ostrobar was updated" "$T/said")" 1; cp "$T/changelog" CHANGELOG.md
+ok "a new entry is told of" "$(soon 'grep -c "ostrobar has been updated • A made-up change" "$T/said"' 1)" 1; ok "its button opens what came, and only that" "$(soon 'cat "$T/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
+"$BIN" restart; sleep 2; ok "once" "$(grep -c "ostrobar has been updated" "$T/said")" 1; cp "$T/changelog" CHANGELOG.md
 
 echo "== its log"
 end; config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; since=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR=$!; disown

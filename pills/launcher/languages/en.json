@@ -5,9 +5,9 @@
         "key_previous_tab": "Previous tab",
         "key_toggle": "Open the launcher",
         "key_remove_clip": "Remove from the clipboard history",
-        "which_apps_you_start_how_often": "which apps you start how often, the characters you copied",
+        "which_apps_you_start_how_often": "how often you start each app, and which characters you have copied",
         "launcher": "Launcher",
-        "apps_maths_or_a_website": "Apps, maths or a website…",
+        "apps_maths_or_a_website": "Search apps, do sums or open a website",
         "search": "Search {category}…",
         "search_kaomoji": "Search kaomoji…",
         "loading": "Loading…",
@@ -15,19 +15,19 @@
             "one": "{count} hit",
             "other": "{count} hits"
         },
-        "no_matches": "No matches",
+        "no_matches": "Nothing found",
         "open_in_the_browser": "Open in the browser",
         "search_the_web": "Search the web",
-        "enter_copies": "{calc_expr} · Enter copies",
+        "enter_copies": "{calc_expr} · Press Enter to copy",
         "hidden_looks_like_a_password_characters": {
             "one": "hidden: looks like a password ({count} character)",
             "other": "hidden: looks like a password ({count} characters)"
         },
-        "nothing_matches": "Nothing matches",
+        "nothing_matches": "Nothing found",
         "nothing_copied_yet": "Nothing copied yet",
         "enter_copies_2": "Enter copies",
         "shift_del_removes": "Shift+Del removes",
-        "enter_opens_in_the_browser": "Enter opens in the browser",
+        "enter_opens_in_the_browser": "Press Enter to open in the browser",
         "enter_searches": "Enter searches",
         "enter_starts": "Enter starts",
         "tab_switches": "Tab switches",
@@ -37,12 +37,11 @@
         "category.symbols": "Symbols",
         "category.kaomoji": "Kaomoji",
         "category.clipboard": "Clipboard",
-        "config.about": "apps, maths, websites, web search, emoji and symbols, the clipboard history.",
         "pill_name": "Launcher",
-        "description": "Apps, maths, websites, web search, emoji and symbols, and the clipboard history.",
+        "description": "Opens apps and websites, searches the web and does sums. You can also find emoji, symbols and things you have copied.",
         "setting.browser": "Browser",
-        "setting.browser.note": "The browser websites open in, as a command (firefox, zen-browser); empty: your default browser.",
+        "setting.browser.note": "The command for the browser that opens websites, such as firefox. Leave it empty to use your default browser.",
         "setting.search": "Web search",
-        "setting.search.note": "Where a web search goes: an address, %s for the words; empty: the browser's own search engine (Firefox-based browsers; needs Browser set)."
+        "setting.search.note": "The address of your search engine, with %s where the search words go. Leave it empty to use the browser's own. That needs a browser based on Firefox, which you choose in Browser."
     }
 }

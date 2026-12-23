@@ -16,7 +16,7 @@ manager 4; sleep 1.5
 ok "online" "$(there) $(says)" "1 button: Network, online"; point 600 600; shot Virtual-1 network-online
 point 25 17; sleep 1; shot Virtual-1 network-hovered; ok "a card says it" "$(open)" '"open":"peek"'; point 600 600; sleep 0.6
 becomes 1; ok "offline" "$(says)" "button: Network: offline"; shot Virtual-1 network-offline
-becomes 2; ok "a page to log in on" "$(says)" "button: Network: login needed"; shot Virtual-1 network-login
+becomes 2; ok "a page to log in on" "$(says)" "button: Network: you need to log in"; shot Virtual-1 network-login
 becomes 3; ok "limited" "$(says)" "button: Network: limited"
 becomes 0; ok "not known" "$(says)" "button: Network: checking…"
 kill $MANAGER; sleep 1; ok "NetworkManager ends: gone" "$(there)" 0

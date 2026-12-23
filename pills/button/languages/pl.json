@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Przyciski",
-        "config.about": "przyciski, które uruchamiają twoje polecenia, i przełączniki, które coś włączają i wyłączają.",
-        "description": "Przyciski, które uruchamiają twoje polecenia. Z poleceniem wyłączania to przełącznik. Zrób ich, ile chcesz.",
+        "description": "Przyciski, które uruchamiają twoje własne polecenia. Jeśli dodasz polecenie wyłączania, przycisk stanie się przełącznikiem. Możesz mieć ich dowolnie wiele.",
         "spoken.on": "{name}, włączone",
         "spoken.off": "{name}, wyłączone",
         "no_command_yet": "Nie ma jeszcze polecenia. Wpisz je w ⚙ → Pigułki.",
         "it_didn_t_work": "{name}: polecenie nie zadziałało",
-        "it_isn_t_run": "{name}: to zbyt niebezpieczne dla przycisku",
-        "off_but_not_on": "{name}: ma polecenie wyłączania, ale nie ma polecenia włączania",
+        "it_isn_t_run": "{name}: to polecenie jest zbyt niebezpieczne, aby uruchamiać je przyciskiem",
+        "off_but_not_on": "{name} ma polecenie wyłączania, ale nie ma polecenia włączania",
         "setting.id": "Id",
-        "setting.id.note": "własne krótkie słowo",
+        "setting.id.note": "krótka nazwa, której nie ma żaden inny przycisk",
         "setting.name": "Nazwa",
-        "setting.name.note": "jak się nazywa",
+        "setting.name.note": "jak nazywa się przycisk",
         "setting.icon": "Ikona",
         "setting.icon.note": "nazwa ikony albo emoji",
         "setting.on": "Włącz",
-        "setting.on.note": "polecenie kliknięcia albo włączania",
+        "setting.on.note": "polecenie uruchamiane po kliknięciu lub przy włączaniu",
         "setting.off": "Wyłącz",
-        "setting.off.note": "polecenie wyłączania",
+        "setting.off.note": "polecenie, które wyłącza",
         "setting.check": "Sprawdzanie",
-        "setting.check.note": "polecenie, które udaje się, gdy jest włączone",
+        "setting.check.note": "polecenie, które kończy się powodzeniem, gdy jest włączone",
         "setting.checkEvery": "Sekundy między sprawdzeniami",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Od 1 do 3600."
     }
 }

@@ -2,9 +2,8 @@
 {
     "text": {
         "signal": "Signal",
-        "config.about": "un pulsante che mostra Signal su special:signal.",
-        "config.extra.signal.notices": "I messaggi di Signal restano fuori dall'elenco delle notifiche finché la pillola di Signal è nella barra; i popup compaiono comunque.",
+        "config.extra.signal.notices": "I messaggi di Signal non vengono aggiunti all’elenco delle notifiche, perché li vedi già nella pillola Signal. Ricevi comunque un popup.",
         "pill_name": "Signal",
-        "description": "Mostra o nasconde Signal sul suo spazio speciale (lo avvia se serve), con il numero di non letti."
+        "description": "Un pulsante che mostra e nasconde Signal nel suo spazio di lavoro, con il numero di messaggi non letti. Se Signal non è in esecuzione, il pulsante lo avvia."
     }
 }

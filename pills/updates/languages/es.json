@@ -8,19 +8,18 @@
         "card.package_spoken": "{name}, de {from} a {to}",
         "card.checking": "comprobando…",
         "card.checked": "comprobado {time}",
-        "terminal.done": "Hecho · pulsa Intro para cerrar",
+        "terminal.done": "Hecho. Pulsa Intro para cerrar",
         "notification.count": {
             "one": "{count} actualización",
             "other": "{count} actualizaciones"
         },
-        "config.about": "actualizaciones de paquetes pendientes (repositorios + AUR) como número; al pasar el ratón: la lista; ↻ comprueba otra vez, Actualizar abre una terminal que hace la actualización.",
         "pill_name": "Actualizaciones",
-        "description": "Actualizaciones de paquetes pendientes (repositorios y AUR), solo cuando las hay, o ⚠ cuando falló una comprobación.",
+        "description": "Muestra cuántas actualizaciones hay para tus paquetes, también las del AUR. No aparece cuando todo está actualizado, y muestra ⚠ si falló una comprobación.",
         "setting.helper": "Asistente de AUR",
-        "setting.helper.note": "auto (el primero de yay, paru, pikaur), uno de ellos o none (ninguno).",
+        "setting.helper.note": "El programa que actualiza los paquetes del AUR: yay, paru, pikaur o none (ninguno). Con auto se usa el primero que esté instalado.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Ejecuta la actualización; vacío: la terminal de la barra ($TERMINAL, si no la primera instalada).",
+        "setting.terminal.note": "La terminal en la que se ejecuta la actualización. Déjalo vacío para usar la habitual.",
         "setting.checkEvery": "Comprobar cada (h)",
-        "setting.checkEvery.note": "Horas entre comprobaciones mientras la barra funciona (al menos 1); 0: solo al iniciar sesión y al pulsar ↻."
+        "setting.checkEvery.note": "Cada cuánto se buscan actualizaciones. Con 0, solo se buscan cuando se inicia la barra y cuando pulsas ↻."
     }
 }

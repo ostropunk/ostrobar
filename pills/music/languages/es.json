@@ -5,7 +5,7 @@
         "key_previous": "Pista anterior",
         "key_next": "Pista siguiente",
         "key_play_pause": "Reproducir o pausar",
-        "key_toggle": "La tarjeta de música",
+        "key_toggle": "Abrir la tarjeta de música",
         "nothing_playing": "No suena nada",
         "music": "Música",
         "previous": "Anterior",
@@ -30,10 +30,9 @@
         "position_of": "Posición {position} de {length}",
         "tab.queue": "Cola",
         "tab.playlists": "Listas de reproducción",
-        "config.about": "la pista que suena (MPRIS); al pasar el ratón: una tarjeta, clic: el reproductor completo.",
         "pill_name": "Música",
-        "description": "La pista que suena, de cualquier reproductor (rmpc/MPD, Spotify, un navegador), con la portada, un botón de reproducción y el avance. Su tarjeta sale de la píldora.",
+        "description": "Muestra lo que suena en cualquier reproductor de música o navegador. Ábrela para ver la portada, pausar y moverte por la pista.",
         "setting.step": "Saltar (segundos)",
-        "setting.step.note": "Cuánto avanzan ← y → en la pista, con el teclado en su línea."
+        "setting.step.note": "Cuánto se mueven ← y → en la pista."
     }
 }

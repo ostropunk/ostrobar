@@ -5,8 +5,8 @@
         "key_previous": "Poprzedni utwór",
         "key_next": "Następny utwór",
         "key_play_pause": "Odtwórz lub wstrzymaj",
-        "key_toggle": "Karta muzyki",
-        "nothing_playing": "Nic nie gra",
+        "key_toggle": "Otwórz kartę muzyki",
+        "nothing_playing": "Nic nie jest odtwarzane",
         "music": "Muzyka",
         "previous": "Poprzedni",
         "pause": "Pauza",
@@ -32,10 +32,9 @@
         "position_of": "Pozycja {position} z {length}",
         "tab.queue": "Kolejka",
         "tab.playlists": "Playlisty",
-        "config.about": "odtwarzany utwór (MPRIS); po najechaniu: karta, kliknięcie: pełny odtwarzacz.",
         "pill_name": "Muzyka",
-        "description": "Odtwarzany utwór z dowolnego odtwarzacza (rmpc/MPD, Spotify, przeglądarka), z okładką, przyciskiem odtwarzania i postępem. Karta wyrasta z pigułki.",
+        "description": "Pokazuje, co jest odtwarzane w dowolnym odtwarzaczu lub przeglądarce. Otwórz ją, aby zobaczyć okładkę, wstrzymać utwór i przewijać go.",
         "setting.step": "Skok (sekundy)",
-        "setting.step.note": "Jak daleko ← i → przechodzą w utworze, gdy klawiatura jest na jego linii."
+        "setting.step.note": "Jak daleko ← i → przewijają utwór."
     }
 }

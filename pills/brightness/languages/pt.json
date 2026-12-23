@@ -1,20 +1,19 @@
 // The brightness pill's text in Português. Missing or "": the English (en.json).
 {
     "text": {
-        "key_keyboard_down": "Menos luz do teclado",
-        "key_keyboard_up": "Mais luz do teclado",
-        "key_down": "Menos brilho",
-        "key_up": "Mais brilho",
+        "key_keyboard_down": "Diminuir a luz do teclado",
+        "key_keyboard_up": "Aumentar a luz do teclado",
+        "key_down": "Diminuir o brilho do ecrã",
+        "key_up": "Aumentar o brilho do ecrã",
         "brightness": "Brilho",
         "screen": "Ecrã",
         "keyboard": "Teclado",
-        "config.about": "o brilho do ecrã e a luz do teclado, só onde existem (um portátil).",
-        "config.gives": "O brilho do ecrã por tecla, o nível mostrado no ecrã.",
-        "config.extra.brightness.screen": "As automações podem baixar ou subir o brilho do ecrã.",
+        "config.gives": "Mostra o novo brilho no ecrã quando o altera com uma tecla.",
+        "config.extra.brightness.screen": "As suas automações podem aumentar ou diminuir o brilho do ecrã.",
         "pill_name": "Brilho",
-        "description": "O brilho do ecrã e a luz do teclado, num portátil; num computador sem eles não aparece.",
+        "description": "Altera o brilho do ecrã e do teclado de um portátil. Não aparece em computadores onde isso não é possível.",
         "setting.osd": "Mostrar alterações",
-        "setting.osd.note": "Onde a barra não se vê (uma janela em ecrã inteiro), a alteração de uma tecla de brilho aparece por um momento no ecrã.",
+        "setting.osd.note": "Mostra por um momento o novo brilho no ecrã quando não vê a barra, por exemplo atrás de uma janela em ecrã inteiro.",
         "percent": "{n}%",
         "setting.step": "Variação por passo (%)"
     }

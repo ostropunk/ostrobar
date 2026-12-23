@@ -1,12 +1,11 @@
 // The tray pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Înapoi în meniu",
-        "config.about": "zona de notificare, un buton pe pictogramă.",
+        "key_back": "Mergi înapoi în meniu",
         "back": "Înapoi",
         "pill_name": "Zona de notificare",
-        "description": "Pictogramele aplicațiilor din zona de notificare. Clic stânga: acțiunea aplicației; mijloc: a doua acțiune; dreapta: meniul ei.",
+        "description": "Arată pictogramele aplicațiilor care rulează în fundal. Dă clic pe o pictogramă ca să folosești aplicația sau clic dreapta pentru meniul ei.",
         "setting.hiddenIds": "Pictograme ascunse",
-        "setting.hiddenIds.note": "Pictograme omise, după id (bara are propriile pastile de rețea și Bluetooth)."
+        "setting.hiddenIds.note": "Id-urile pictogramelor pe care nu vrei să le vezi. Pictogramele pentru rețea și Bluetooth sunt ascunse de la început, pentru că bara are propriile pastile pentru ele."
     }
 }

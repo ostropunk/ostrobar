@@ -2,27 +2,26 @@
 {
     "text": {
         "pill_name": "Knöpfe",
-        "config.about": "Knöpfe, die deine Befehle ausführen, und Schalter, die Dinge ein- und ausschalten.",
-        "description": "Knöpfe, die deine Befehle ausführen. Einer, der auch einen Befehl zum Ausschalten hat, ist ein Schalter. Mach so viele, wie du willst.",
-        "spoken.on": "{name}, ein",
+        "description": "Knöpfe, die deine eigenen Befehle ausführen. Füge einen Befehl zum Ausschalten hinzu, und der Knopf wird zum Schalter. Du kannst so viele haben, wie du möchtest.",
+        "spoken.on": "{name}, an",
         "spoken.off": "{name}, aus",
         "no_command_yet": "Er hat noch keinen Befehl. Trage einen unter ⚙ → Pillen ein.",
         "it_didn_t_work": "{name}: Der Befehl hat nicht funktioniert",
-        "it_isn_t_run": "{name}: Das ist für einen Knopf zu gefährlich",
-        "off_but_not_on": "{name}: Es gibt einen Befehl zum Ausschalten, aber keinen zum Einschalten",
+        "it_isn_t_run": "{name}: Dieser Befehl ist zu gefährlich, um ihn mit einem Knopf auszuführen",
+        "off_but_not_on": "{name} hat einen Befehl zum Ausschalten, aber keinen zum Einschalten",
         "setting.id": "ID",
-        "setting.id.note": "ein eigenes kurzes Wort",
+        "setting.id.note": "ein kurzer Name, den kein anderer Knopf hat",
         "setting.name": "Name",
-        "setting.name.note": "wie er heißt",
+        "setting.name.note": "wie der Knopf heißt",
         "setting.icon": "Symbol",
         "setting.icon.note": "der Name eines Symbols oder ein Emoji",
         "setting.on": "Ein",
-        "setting.on.note": "der Befehl für einen Klick oder zum Einschalten",
+        "setting.on.note": "der Befehl, der beim Klicken oder beim Einschalten ausgeführt wird",
         "setting.off": "Aus",
-        "setting.off.note": "der Befehl zum Ausschalten",
+        "setting.off.note": "der Befehl, der ausschaltet",
         "setting.check": "Prüfung",
-        "setting.check.note": "ein Befehl, der gelingt, solange es an ist",
+        "setting.check.note": "ein Befehl, der erfolgreich ist, solange eingeschaltet ist",
         "setting.checkEvery": "Sekunden zwischen den Prüfungen",
-        "setting.checkEvery.note": "1–3600."
+        "setting.checkEvery.note": "Von 1 bis 3600."
     }
 }

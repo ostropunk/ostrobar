@@ -15,8 +15,8 @@
         },
         "full_in": "carica tra {span}",
         "left": "{span} rimanenti",
-        "health": "salute {value}",
-        "battery_low": "Batteria scarica",
+        "health": "stato della batteria: {value}",
+        "battery_low": "La batteria è scarica",
         "left_plug_in_the_charger": "Resta il {pct}. Collega il caricabatterie.",
         "battery": "Batteria",
         "power_saver": "Risparmio energetico",
@@ -27,12 +27,11 @@
             "other": "{count} watt"
         },
         "power_profile": "Profilo energetico",
-        "config.about": "la batteria del portatile, mostrata solo su un computer che ne ha una.",
-        "config.gives": "Una notifica quando la batteria sta per finire.",
+        "config.gives": "Ti avvisa quando la batteria sta per finire.",
         "pill_name": "Batteria",
-        "description": "La batteria del portatile; su un computer senza batteria non compare.",
+        "description": "Mostra quanta batteria resta al tuo portatile. È nascosta sui computer senza batteria.",
         "setting.warnAt": "Avvisa al (%)",
-        "setting.warnAt.note": "Una notifica quando la batteria è così bassa, a batteria; 0: nessuna.",
+        "setting.warnAt.note": "Ricevi una notifica quando la batteria scende a questo livello. 0 la disattiva.",
         "percent": "{n}%"
     }
 }

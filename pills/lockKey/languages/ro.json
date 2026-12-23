@@ -3,17 +3,16 @@
     "text": {
         "name.caps": "Caps Lock",
         "name.num": "Num Lock",
-        "spoken.on": "{name}, pornită",
-        "spoken.off": "{name}, oprită",
-        "config.about": "Num Lock sau Caps Lock.",
+        "spoken.on": "{name}, pornit",
+        "spoken.off": "{name}, oprit",
         "pill_name": "Tastă de blocare",
-        "description": "Num Lock sau Caps Lock, ca un pătrățel care ia culoarea de focalizare cât e pornit. Pentru ambele, pune două într-o casetă.",
+        "description": "Arată dacă Num Lock sau Caps Lock este pornit. Ca să le vezi pe amândouă, adaugă două astfel de pastile.",
         "setting.key": "Tastă",
-        "setting.key.note": "num (Num Lock) sau caps (Caps Lock).",
+        "setting.key.note": "Tasta care se afișează: num (Num Lock) sau caps (Caps Lock).",
         "system.name": "Taste de blocare",
-        "system.about": "pastilele Num Lock și Caps Lock arată starea. Pot s-o și comute cu un clic: bara apasă atunci tasta pe tastatura ta. Pentru asta, utilizatorul tău primește acces doar de scriere la tastaturi (un grup și o regulă udev): programele tale ar putea apăsa taste, dar nimic nu poate citi ce scrii.",
-        "system.ask": "Le comuți din bară?",
-        "system.done": "De la următoarea autentificare, un clic le comută.",
-        "system.there": "Taste de blocare: un clic pe Num Lock sau Caps Lock o comută."
+        "system.about": "Pastilele Num Lock și Caps Lock arată dacă tastele sunt pornite. Poți și să pornești și să oprești tastele dând clic pe pastile. Pentru asta, bara are nevoie de permisiunea de a apăsa taste pe tastatura ta. Celelalte programe ale tale primesc aceeași permisiune, dar niciunul nu poate citi ce scrii.",
+        "system.ask": "Pornești și oprești tastele din bară?",
+        "system.done": "Funcționează după următoarea autentificare.",
+        "system.there": "Poți porni și opri Num Lock și Caps Lock dând clic pe pastile."
     }
 }

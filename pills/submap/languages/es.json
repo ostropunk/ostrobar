@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Modo de atajos",
-        "config.about": "el nombre del submap activo de Hyprland; oculto cuando no hay ninguno.",
-        "pill_name": "Submapa",
-        "description": "El submapa activo de Hyprland, solo mientras haya uno."
+        "pill_name": "Modo de atajos",
+        "description": "Muestra el nombre del modo de atajos (submap) activo en Hyprland. No aparece cuando no hay ninguno."
     }
 }

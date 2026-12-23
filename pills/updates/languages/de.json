@@ -3,24 +3,23 @@
     "text": {
         "name": "Updates",
         "card.repositories": "Paketquellen · {count}",
-        "card.check_button": "Nach Aktualisierungen suchen",
+        "card.check_button": "Nach Updates suchen",
         "card.update_button": "Aktualisieren",
         "card.package_spoken": "{name}, von {from} auf {to}",
         "card.checking": "prüft…",
         "card.checked": "geprüft {time}",
-        "terminal.done": "Fertig · Enter zum Schließen",
+        "terminal.done": "Fertig. Drücke Enter zum Schließen",
         "notification.count": {
             "one": "{count} Update",
             "other": "{count} Updates"
         },
-        "config.about": "ausstehende Paket-Updates (Paketquellen + AUR) als Zahl; Hover: die Liste; ↻ prüft nochmal, Aktualisieren öffnet ein Terminal, das das Update ausführt.",
-        "pill_name": "Aktualisierungen",
-        "description": "Ausstehende Paketaktualisierungen (Paketquellen und AUR), nur wenn es welche gibt, oder ⚠, wenn eine Prüfung fehlschlug.",
+        "pill_name": "Updates",
+        "description": "Zeigt, wie viele Updates es für deine Pakete gibt, auch für die aus dem AUR. Wenn alles aktuell ist, ist die Pille ausgeblendet. Wenn eine Prüfung fehlgeschlagen ist, zeigt sie ⚠.",
         "setting.helper": "AUR-Helfer",
-        "setting.helper.note": "auto (der erste von yay, paru, pikaur), einer davon oder none (keiner).",
+        "setting.helper.note": "Das Programm, das Pakete aus dem AUR aktualisiert: yay, paru, pikaur oder none (keines). Mit auto wird das erste verwendet, das installiert ist.",
         "setting.terminal": "Terminal",
-        "setting.terminal.note": "Führt die Aktualisierung aus; leer: das Terminal der Leiste ($TERMINAL, sonst das erste installierte).",
+        "setting.terminal.note": "Das Terminal, in dem das Update läuft. Lass das Feld leer, um dein übliches zu verwenden.",
         "setting.checkEvery": "Prüfen alle (h)",
-        "setting.checkEvery.note": "Stunden zwischen den Prüfungen, solange die Leiste läuft (mindestens 1); 0: nur bei der Anmeldung und wenn du ↻ drückst."
+        "setting.checkEvery.note": "Wie oft nach Updates gesucht wird. Mit 0 wird nur gesucht, wenn die Leiste startet und wenn du auf ↻ drückst."
     }
 }

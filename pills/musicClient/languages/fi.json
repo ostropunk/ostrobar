@@ -2,12 +2,11 @@
 {
     "text": {
         "music_player": "Musiikkisoitin",
-        "config.about": "painike, joka näyttää musiikkiohjelmasi (rmpc) omassa erikoistyötilassaan.",
         "pill_name": "Musiikkiohjelma",
-        "description": "Näyttää tai piilottaa musiikkiohjelmasi omalla erikoistyötilallaan; kun siellä ei ole mitään, napsautus käynnistää sen sinne.",
+        "description": "Painike, joka näyttää ja piilottaa musiikkiohjelmasi omassa työtilassaan. Jos ohjelma ei ole käynnissä, painike käynnistää sen.",
         "setting.workspace": "Työtila",
-        "setting.workspace.note": "Erikoistyötila, jolla se asuu (special:music); piilota se myös työtilapilleristä.",
+        "setting.workspace.note": "Musiikkiohjelman erikoistyötilan nimi. Jos muutat sen, piilota uusi työtila myös työtilapillerissä.",
         "setting.command": "Komento",
-        "setting.command.note": "Miten se käynnistetään, kun työtila on tyhjä: suoraan sille, ikkunasääntöä ei tarvita."
+        "setting.command.note": "Komento, joka käynnistää musiikkiohjelmasi."
     }
 }

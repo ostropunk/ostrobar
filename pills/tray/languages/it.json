@@ -1,12 +1,11 @@
 // The tray pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Indietro nel menu",
-        "config.about": "l’area di notifica, un pulsante per icona.",
+        "key_back": "Torna indietro nel menu",
         "back": "Indietro",
         "pill_name": "Area di notifica",
-        "description": "Le icone delle app nell'area di notifica. Clic sinistro: l'azione dell'app; centrale: la sua seconda azione; destro: il suo menu.",
+        "description": "Mostra le icone delle app in esecuzione in background. Fai clic su un’icona per usare l’app, o fai clic destro per aprirne il menu.",
         "setting.hiddenIds": "Icone nascoste",
-        "setting.hiddenIds.note": "Icone escluse, per id (la barra ha le sue pillole di rete e Bluetooth)."
+        "setting.hiddenIds.note": "Gli id delle icone che non vuoi vedere. Le icone della rete e del Bluetooth sono nascoste dall’inizio, perché la barra ha le proprie pillole per queste funzioni."
     }
 }

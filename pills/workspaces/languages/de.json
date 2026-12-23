@@ -1,17 +1,16 @@
 // The workspaces pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
-        "workspace": "Arbeitsfläche {short_name}",
+        "workspace": "Arbeitsbereich {short_name}",
         "needs_attention": "braucht Aufmerksamkeit",
         "shown": "angezeigt",
-        "config.about": "Hyprlands Arbeitsbereiche, je ein Knopf.",
         "pill_name": "Arbeitsbereiche",
-        "description": "Ein Knopf pro Arbeitsbereich mit seinem Symbol: ein Klick geht hin, Scrollen geht sie durch. Überfahren eines nicht sichtbaren zeigt seine Fenster; ein Rechtsklick hält es offen mit Bildern davon.",
+        "description": "Zeigt deine Arbeitsbereiche. Klicke auf einen, um dorthin zu gehen, oder scrolle, um zwischen ihnen zu wechseln.",
         "setting.hidden": "Versteckt",
-        "setting.hidden.note": "Ausgelassene Arbeitsbereiche, nach Name (special:music und special:signal haben eigene Pillen).",
+        "setting.hidden.note": "Die Namen der Arbeitsbereiche, die du nicht sehen möchtest. Die für Musik und Signal sind von Anfang an ausgeblendet, weil sie eigene Pillen haben.",
         "setting.preview": "Vorschau beim Überfahren",
-        "setting.preview.note": "Überfahren eines Arbeitsbereichs, der auf keinem Bildschirm ist, zeigt seine Fenster (ein Klick geht zu einem).",
+        "setting.preview.note": "Zeigt die Fenster eines Arbeitsbereichs, wenn du den Zeiger darauf ruhen lässt. Klicke auf ein Fenster, um dorthin zu gehen.",
         "setting.thumbnails": "Bilder",
-        "setting.thumbnails.note": "Ein Rechtsklick hält die Karte offen, mit den ersten sechs Fenstern als Standbild ihrer selbst."
+        "setting.thumbnails.note": "Zeigt Bilder der ersten sechs Fenster, wenn du mit der rechten Maustaste auf einen Arbeitsbereich klickst."
     }
 }

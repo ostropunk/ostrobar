@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Ljudstaplar",
-        "config.about": "ljudstaplar i temats färger medan något spelas (dolda annars).",
         "pill_name": "Ljudstaplar",
-        "description": "Ljudstaplar i temats färger, bara medan något spelas.",
+        "description": "Visar ljudet som rörliga staplar medan något spelas.",
         "setting.bars": "Staplar",
-        "setting.bars.note": "Hur många staplar, 2–64.",
+        "setting.bars.note": "Hur många staplar det är, från 2 till 64.",
         "setting.framerate": "Bildfrekvens",
-        "setting.framerate.note": "Bilder per sekund, 10–60.",
+        "setting.framerate.note": "Hur många gånger i sekunden staplarna rör sig, från 10 till 60.",
         "setting.direction": "Riktning",
-        "setting.direction.note": "Staplarna i pillret: up (uppåt), down (nedåt) eller center (ut från mitten).",
-        "setting.optional": "Viker undan",
-        "setting.optional.note": "På en smal skärm viker den undan först, och kommer tillbaka när allt får plats."
+        "setting.direction.note": "Åt vilket håll staplarna växer: up (uppåt), down (nedåt) eller center (åt båda hållen från mitten).",
+        "setting.optional": "Dölj när det är ont om plats",
+        "setting.optional.note": "Döljer det här pillret först när allt inte får plats på baren."
     }
 }

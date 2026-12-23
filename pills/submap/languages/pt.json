@@ -2,8 +2,7 @@
 {
     "text": {
         "keybind_mode": "Modo de atalhos",
-        "config.about": "o nome do submap ativo do Hyprland; oculto quando não há nenhum.",
-        "pill_name": "Submapa",
-        "description": "O submapa ativo do Hyprland, só enquanto existir um."
+        "pill_name": "Modo de atalhos",
+        "description": "Mostra o nome do modo de atalhos (submap) ativo no Hyprland. Não aparece quando não há nenhum."
     }
 }

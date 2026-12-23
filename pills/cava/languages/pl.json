@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Słupki dźwięku",
-        "config.about": "słupki dźwięku w kolorach motywu, gdy coś gra (w przeciwnym razie ukryte).",
         "pill_name": "Słupki dźwięku",
-        "description": "Słupki dźwięku w kolorach motywu, tylko gdy coś gra.",
+        "description": "Pokazuje dźwięk jako ruchome słupki, gdy coś jest odtwarzane.",
         "setting.bars": "Słupki",
-        "setting.bars.note": "Ile słupków, 2–64.",
+        "setting.bars.note": "Liczba słupków, od 2 do 64.",
         "setting.framerate": "Klatki na sekundę",
-        "setting.framerate.note": "Klatek na sekundę, 10–60.",
+        "setting.framerate.note": "Ile razy na sekundę poruszają się słupki, od 10 do 60.",
         "setting.direction": "Kierunek",
-        "setting.direction.note": "Słupki w pigułce: up (w górę), down (w dół) lub center (od środka).",
-        "setting.optional": "Ustępuje",
-        "setting.optional.note": "Na wąskim ekranie ustępuje pierwsza i wraca, gdy wszystko się zmieści."
+        "setting.direction.note": "W którą stronę rosną słupki: up (w górę), down (w dół) lub center (w obie strony od środka).",
+        "setting.optional": "Ukryj przy braku miejsca",
+        "setting.optional.note": "Ukrywa tę pigułkę jako pierwszą, gdy na pasku nie mieści się wszystko."
     }
 }

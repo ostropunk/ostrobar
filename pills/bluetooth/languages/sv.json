@@ -5,8 +5,8 @@
         "on": "på",
         "off": "av",
         "bluetooth_settings": "Bluetooth-inställningar",
-        "no_paired_devices_pair_one_in": "Inga parade enheter · para i Blueman",
-        "bluetooth_is_off": "Bluetooth är av",
+        "no_paired_devices_pair_one_in": "Inga parkopplade enheter. Du kan parkoppla en i Blueman",
+        "bluetooth_is_off": "Bluetooth är avstängt",
         "connecting": "ansluter…",
         "disconnecting": "kopplar från…",
         "connected": "ansluten",
@@ -14,12 +14,11 @@
         "new": "ny: {name}",
         "disconnect": "Koppla från",
         "connect": "Anslut",
-        "config.about": "Bluetooth-enheter.",
         "pill_name": "Bluetooth",
-        "description": "Bluetooth, med en ansluten enhets batteri.",
+        "description": "Visar dina Bluetooth-enheter och hur mycket batteri de har kvar.",
         "percent": "{n} %",
         "setting.manager": "Bluetooth-program",
-        "setting.manager.note": "Startas med knappen i kortet, för parning och inställningar. Tomt: ingen knapp.",
+        "setting.manager.note": "Programmet som öppnas när du trycker på ⚙ i kortet. Lämna tomt för att dölja knappen.",
         "setting.low": "Låg batterinivå (%)"
     }
 }

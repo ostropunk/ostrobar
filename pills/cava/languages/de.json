@@ -2,16 +2,15 @@
 {
     "text": {
         "audio_bars": "Audiobalken",
-        "config.about": "Audio-Balken in den Farben des Themas, während etwas spielt (sonst versteckt).",
         "pill_name": "Audiobalken",
-        "description": "Audiobalken in den Farben des Themas, nur während etwas spielt.",
+        "description": "Zeigt den Ton als bewegte Balken, während etwas abgespielt wird.",
         "setting.bars": "Balken",
-        "setting.bars.note": "Wie viele Balken, 2–64.",
+        "setting.bars.note": "Wie viele Balken es gibt, von 2 bis 64.",
         "setting.framerate": "Bildrate",
-        "setting.framerate.note": "Bilder pro Sekunde, 10–60.",
+        "setting.framerate.note": "Wie oft pro Sekunde sich die Balken bewegen, von 10 bis 60.",
         "setting.direction": "Richtung",
-        "setting.direction.note": "Die Balken in der Pille: up (nach oben), down (nach unten) oder center (aus der Mitte).",
-        "setting.optional": "Weicht aus",
-        "setting.optional.note": "Auf einem schmalen Bildschirm weicht sie zuerst aus und kommt zurück, wenn alles Platz hat."
+        "setting.direction.note": "In welche Richtung die Balken wachsen: up (nach oben), down (nach unten) oder center (von der Mitte in beide Richtungen).",
+        "setting.optional": "Bei Platzmangel ausblenden",
+        "setting.optional.note": "Blendet diese Pille zuerst aus, wenn nicht alles auf die Leiste passt."
     }
 }

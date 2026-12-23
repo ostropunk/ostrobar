@@ -2,10 +2,9 @@
 {
     "text": {
         "window_title": "Título da janela",
-        "config.about": "o título da janela ativa.",
         "pill_name": "Título da janela",
-        "description": "O título da janela em foco, para uma janela da área de trabalho mostrada.",
-        "setting.most": "Máximo de caracteres",
-        "setting.most.note": "O comprimento máximo do título; com pouco espaço na barra, metade."
+        "description": "Mostra o título da janela que está a usar.",
+        "setting.most": "Título mais longo (caracteres)",
+        "setting.most.note": "Os títulos mais longos são cortados. Quando há pouco espaço na barra, só é mostrada metade."
     }
 }

@@ -5,15 +5,14 @@
         "name.num": "Num Lock",
         "spoken.on": "{name}, päällä",
         "spoken.off": "{name}, pois",
-        "config.about": "Num Lock tai Caps Lock.",
         "pill_name": "Lukitusnäppäin",
-        "description": "Num Lock tai Caps Lock pienenä neliönä, joka saa kohdistusvärin, kun se on päällä. Molemmille: kaksi samaan laatikkoon.",
+        "description": "Näyttää, onko Num Lock tai Caps Lock päällä. Lisää kaksi tällaista pilleriä, jos haluat nähdä molemmat.",
         "setting.key": "Näppäin",
-        "setting.key.note": "num (Num Lock) tai caps (Caps Lock).",
+        "setting.key.note": "Näytettävä näppäin: num (Num Lock) tai caps (Caps Lock).",
         "system.name": "Lukitusnäppäimet",
-        "system.about": "Num Lock- ja Caps Lock -pillerit näyttävät tilan. Ne voivat myös vaihtaa sen napsautuksella: palkki painaa silloin näppäintä näppäimistölläsi. Sitä varten käyttäjäsi saa näppäimistöihin pelkän kirjoitusoikeuden (ryhmä ja udev-sääntö): ohjelmasi voisivat painaa näppäimiä, mutta mikään ei voi lukea, mitä kirjoitat.",
-        "system.ask": "Vaihdetaanko ne palkista?",
-        "system.done": "Seuraavasta kirjautumisesta alkaen napsautus vaihtaa ne.",
-        "system.there": "Lukitusnäppäimet: napsautus Num Lockiin tai Caps Lockiin vaihtaa sen."
+        "system.about": "Num Lock- ja Caps Lock -pillerit näyttävät, ovatko näppäimet päällä. Voit myös kytkeä näppäimet päälle ja pois napsauttamalla pillereitä. Silloin palkki tarvitsee luvan painaa näppäimistösi näppäimiä. Muut ohjelmasi saavat saman luvan, mutta mikään niistä ei voi lukea, mitä kirjoitat.",
+        "system.ask": "Kytketäänkö näppäimet päälle ja pois palkista?",
+        "system.done": "Tämä toimii, kun olet kirjautunut seuraavan kerran.",
+        "system.there": "Voit kytkeä Num Lockin ja Caps Lockin päälle ja pois napsauttamalla pillereitä."
     }
 }

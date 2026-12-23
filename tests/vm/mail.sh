@@ -122,7 +122,7 @@ has name "Unread · 10" "it's read"
 echo "== answers"
 o mail toggle; sleep 1; seek Lunch
 key $ENTER; has on "Lunch, From" "it's open"; key 42+19; sleep 1.2; shot Virtual-1 mail-reply
-has on "Your message" "R: the keyboard is in its text"
+has on "Your mail" "R: the keyboard is in its text"
 timeout 5 wtype "Yes, at noon"; key 29+28
 has 'cat "$T/sent/1"' "RCPT TO:<cy@example.org>" "Ctrl+Enter sends it, to all"
 has 'cat "$T/sent/1"' "Yes, at noon" "what's typed is in it"; has 'cat "$T/sent/1"' "> At noon?" "with what it answers"
@@ -136,7 +136,7 @@ timeout 5 wtype "made"; sleep 0.8; shot Virtual-1 mail-suggest; key $ENTER; slee
 has 'cat "$T/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion is taken"
 has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "Some text" "and the text"
 key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB $TAB; timeout 5 wtype "Gone"; key 29+28; sleep 1.2; shot Virtual-1 mail-refused
-has on "Your message" "refused: it's still there"; key $ESC; sleep 0.6
+has on "Your mail" "refused: it's still there"; key $ESC; sleep 0.6
 
 echo "== files, moving"
 o mail toggle; sleep 0.6; o mail toggle; sleep 1; seek Files $UP; key $ENTER; has on "Files, From" "one with a file"

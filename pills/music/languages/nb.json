@@ -5,7 +5,7 @@
         "key_previous": "Forrige spor",
         "key_next": "Neste spor",
         "key_play_pause": "Spill av eller pause",
-        "key_toggle": "Musikkortet",
+        "key_toggle": "Åpne musikkortet",
         "nothing_playing": "Ingenting spilles",
         "music": "Musikk",
         "previous": "Forrige",
@@ -27,10 +27,9 @@
         "position_of": "Posisjon {position} av {length}",
         "tab.queue": "Kø",
         "tab.playlists": "Spillelister",
-        "config.about": "sporet som spilles (MPRIS); hold over: et kort, klikk: hele spilleren.",
         "pill_name": "Musikk",
-        "description": "Sporet som spilles, fra hvilken som helst spiller (rmpc/MPD, Spotify, en nettleser), med omslaget, en spilleknapp og fremdriften. Kortet vokser ut av pillen.",
+        "description": "Viser hva som spilles, i en hvilken som helst musikkspiller eller nettleser. Åpne pillen for å se omslaget, sette på pause og hoppe i sporet.",
         "setting.step": "Hopp (sekunder)",
-        "setting.step.note": "Hvor langt ← og → går i sporet, med tastaturet på linjen."
+        "setting.step.note": "Hvor langt ← og → hopper i sporet."
     }
 }

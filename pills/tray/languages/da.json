@@ -1,12 +1,11 @@
 // The tray pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
-        "key_back": "Tilbage i menuen",
-        "config.about": "systembakken, én knap per ikon.",
+        "key_back": "Gå tilbage i menuen",
         "back": "Tilbage",
         "pill_name": "Statusfelt",
-        "description": "Apps' ikoner i statusfeltet. Venstreklik: appens handling; midterste: dens anden handling; højre: dens menu.",
+        "description": "Viser ikoner fra apps, der kører i baggrunden. Klik på et ikon for at bruge appen, eller højreklik for at se dens menu.",
         "setting.hiddenIds": "Skjulte ikoner",
-        "setting.hiddenIds.note": "Ikoner der udelades, efter deres id (bjælken har sine egne netværks- og Bluetooth-piller)."
+        "setting.hiddenIds.note": "Id'erne på de ikoner, du ikke vil se. Ikonerne for netværk og Bluetooth er skjult fra starten, da baren har sine egne piller til dem."
     }
 }
