@@ -15,7 +15,7 @@ use chart::{Inks, Look, Pane, Point, Scene};
 use names::Board;
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, file, gpx, is_on, list_of,
+    Bar, Clock, Geo, Held, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, gpx, is_on, list_of,
     now, places, run, text_of, web, words,
 };
 use ostrobar_protocol::{
@@ -27,7 +27,6 @@ use services::{Mode, Route, Spot, Step};
 use std::{
     collections::{BTreeMap, HashMap},
     fs, io,
-    path::PathBuf,
     process::ExitCode,
     thread,
 };
@@ -73,18 +72,14 @@ struct Map {
     old: bool,
 }
 
-/// The colour schemes that automations have set, by the id of the parcel. Each has the scheme from before,
-/// which is empty if there was none, and the one that was set.
-type Ledger = BTreeMap<String, (String, String)>;
-
 struct Pill {
     words: Words,
     clock: Clock,
     surroundings: Surroundings,
     settings: Settings,
     instances: Vec<String>,
-    ledger: Ledger,
-    folder: PathBuf,
+    /// The colour schemes that automations have set. A scheme from before is empty if there was none.
+    held: Held<String>,
     /// The bar's place, as the bar last reported it.
     bar_place: Option<Location>,
     /// Where geoclue found the computer. None until the user has asked for it.
@@ -130,7 +125,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let ledger: Ledger = file::read(&folder.join("atlas-share.json"));
+        let held = Held::<String>::read(folder.join("atlas-share.json"));
         let mut pill = Self {
             words: words(&surroundings),
             clock: Clock::new(&surroundings, &Settings::default()),
@@ -138,9 +133,8 @@ impl Program for Pill {
             settings: Settings::default(),
             instances: Vec::new(),
             // What an automation has set still holds after a restart.
-            scheme: ledger.values().next_back().and_then(|(_, its)| Scheme::named(its)),
-            ledger,
-            folder,
+            scheme: held.newest().and_then(|its| Scheme::named(its)),
+            held,
             bar_place: None,
             here: None,
             note: String::new(),
@@ -236,14 +230,12 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some((before, _)) = self.ledger.remove(&id) {
-                    self.scheme = Scheme::named(&before);
-                    self.keep_ledger();
+                if let Some(before) = self.held.take_back(&id) {
+                    self.set_scheme(Scheme::named(&before));
                 }
             }
             ToPill::ParcelState { request, id, .. } => {
-                let state =
-                    if self.ledger.contains_key(&id) { ParcelState::Active } else { ParcelState::Unknown };
+                let state = if self.held.has(&id) { ParcelState::Active } else { ParcelState::Unknown };
                 bar.send(&FromPill::ParcelState { request, state })?;
             }
             ToPill::Question { request, question, data, .. } => {
@@ -533,18 +525,11 @@ impl Pill {
             _ => {
                 let Some(scheme) = Scheme::named(&parcel.data) else { return Ok(false) };
                 let now = self.scheme.map_or("", Scheme::id).to_owned();
-                let before = self.ledger.get(id).map_or(now, |(before, _)| before.clone());
-                self.ledger.insert(id.into(), (before, scheme.id().into()));
-                self.keep_ledger();
+                self.held.put(id.into(), now, scheme.id().into());
                 self.set_scheme(Some(scheme));
                 Ok(true)
             }
         }
-    }
-
-    fn keep_ledger(&mut self) {
-        file::keep(&self.folder.join("atlas-share.json"), &self.ledger);
-        self.redraw();
     }
 
     /// Sets the colour scheme. None means the one in the settings.

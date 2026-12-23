@@ -32,6 +32,7 @@ mod changer;
 pub mod event;
 pub mod file;
 pub mod gpx;
+mod held;
 mod launch;
 mod memory;
 pub mod notice;
@@ -52,6 +53,7 @@ mod work;
 
 pub use changer::Changer;
 pub use event::Event;
+pub use held::Held;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
 /// The compositor's screens, workspaces and windows. [`compositor::Watch`] tells when they change.
 pub use ostrobar_compositor as compositor;

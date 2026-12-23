@@ -20,7 +20,9 @@ says() { o bar navTo brightness >/dev/null; sleep 0.6; on; key $ESC; }
 there() { o bar pills | grep -c '"pill":"brightness"'; }
 # soon WHAT IS: waits for a value for up to 8 s
 soon() { for _ in $(seq 80); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
-config <<<'{ "bar": { "left": ["brightness", "giver"] }, "hoverPeek": true, "extras": { "brightness.screen": true } }'
+# conf [AUTOMATION]: writes a config
+conf() { config <<<"{ \"bar\": { \"left\": [\"brightness\", \"giver\"] }, \"hoverPeek\": true, \"extras\": { \"brightness.screen\": true }, \"automations\": [${1:-}] }"; }
+conf
 listen; begin
 
 echo "== the tab"
@@ -39,6 +41,8 @@ echo "== from another pill"
 sent=$(o giver send brightness.screen brightness 30); sleep 0.8; ok "it's set" "$(screen)" 30
 end; begin; sleep 0.5; ok "what it was is kept" "$(cat "$(find "$T/state" -name brightness.json)" | grep -c 55)" 1; listen
 o giver withdraw brightness.screen "${sent% *}" >/dev/null; sleep 0.8; ok "taken back: as it was" "$(screen)" 55
+sent=$(o giver send brightness.screen brightness 30); sleep 0.8; conf "{ \"from\": \"$(date -d '-1 hour' +%H:%M)\", \"to\": \"$(date -d '+1 hour' +%H:%M)\", \"set\": { \"brightness\": 80 } }"; ok "an automation too, after it" "$(soon screen 80)" 80
+o giver withdraw brightness.screen "${sent% *}" >/dev/null; sleep 0.8; ok "the first taken back: the automation still holds" "$(screen)" 80; conf; ok "both taken back: as it was" "$(soon screen 55)" 55
 
 echo "== under a fullscreen window"
 kitty --title Full >/dev/null 2>&1 & sleep 1.5

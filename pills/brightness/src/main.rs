@@ -6,7 +6,7 @@ mod light;
 
 use light::{Light, Lights, Which};
 use ostrobar_pill::{
-    Bar, Changer, Program, Sent, Settings, Start, Words, Work, file, first_of, is_on, now, number,
+    Bar, Changer, Held, Program, Sent, Settings, Start, Words, Work, first_of, is_on, now, number,
     parts::{glyph, line, text, view},
     run, words,
 };
@@ -16,7 +16,7 @@ use ostrobar_protocol::{
     node::{Kind, Node},
     view::{Part, View},
 };
-use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
+use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How often the lights are read again while the pill is visible, in milliseconds. Another program may have
 /// changed them.
@@ -46,10 +46,8 @@ struct Pill {
     moment: Option<i64>,
     /// Other pills have been told that there is a screen whose brightness they can set.
     offered: bool,
-    /// The screen's brightness before another pill changed it, in percent. The key is the id of what that
-    /// pill sent.
-    before: BTreeMap<String, f64>,
-    file: PathBuf,
+    /// The screen's brightness that other pills have set, in percent.
+    held: Held<f64>,
     sent: Sent,
 }
 
@@ -59,7 +57,6 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let file = folder.join("brightness.json");
         let (entries, step) = entries(&instances);
         let mut pill = Self {
             words: words(&surroundings),
@@ -74,8 +71,7 @@ impl Program for Pill {
             seen: false,
             moment: None,
             offered: false,
-            before: file::read(&file),
-            file,
+            held: Held::read(folder.join("brightness.json")),
             sent: Sent::default(),
         };
         pill.greet(bar)?;
@@ -122,8 +118,7 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(before) = self.before.remove(&id) {
-                    file::keep(&self.file, &self.before);
+                if let Some(before) = self.held.take_back(&id) {
                     self.change(Which::Screen, |light| light.set(before));
                 }
             }
@@ -258,9 +253,8 @@ impl Pill {
     /// pill withdraws what it sent.
     fn receive(&mut self, id: String, parcel: &Parcel) -> Option<String> {
         let to = parcel.data.parse::<u8>().ok().filter(|to| parcel.kind == KIND && (1..=100).contains(to))?;
-        let before = self.lights.screen.as_ref().map(Light::percent)?;
-        self.before.entry(id).or_insert(before);
-        file::keep(&self.file, &self.before);
+        let now = self.lights.screen.as_ref().map(Light::percent)?;
+        self.held.put(id, now, to.into());
         self.change(Which::Screen, |light| light.set(to.into()));
         self.lights.screen.as_ref().map(|light| self.percent(light))
     }
