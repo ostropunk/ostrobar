@@ -5,6 +5,7 @@ What changed from one version to the next. The newest is first.
 ## Unreleased
 
 - **Clearer texts**: the texts in the bar and in the set-up are rewritten in all 14 languages. They are shorter, and errors say what to do.
+- **Accessibility switches**: large text, high contrast and less motion turn on and off right away under ⚙ → Accessibility.
 
 ## 0.2.0
 

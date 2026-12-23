@@ -21,11 +21,28 @@ key $ESC $ESC
 
 echo "== what the set-up sees to"
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$T" >"$T/bin/kitty"; export TERMINAL=kitty
-end; config <<<"{ $bar, \"reduceMotion\": true }"; begin; listen; TABS=60
+mkdir -p "$T/config/hypr"; echo 'hl.env("XCURSOR_SIZE", "48")' >"$T/config/hypr/hyprland.lua"
+end; config <<<"{ $bar, \"look\": { \"scale\": 110 } }"; begin; listen; TABS=60
 ran() { n=0; until [ -s "$T/terminal" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$T/terminal"; rm -f "$T/terminal"; }
 o settings section access; sleep 1.5; shot Virtual-1 access
-to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "Less motion.*, (not )?set up|Large cursor, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, not set up;Less motion, set up"
+to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "(Zoom|Large cursor).*, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, set up;Zoom, not set up"
 to "button: Choose and set up…"; key $SPACE; ok "a terminal, for that alone" "$(ran)" --access; ok "the card's out of its way" "$(open)" ""
+
+echo "== the aids with a switch"
+# gsettings reads its file from the test's config folder, but the service writes to the user's.
+ln -sfn ~/.config/dconf "$T/config/dconf"
+desk() { gsettings get "org.gnome.desktop.$1" "$2"; }
+others() { echo "$(desk interface text-scaling-factor) $(desk a11y.interface high-contrast) $(desk interface enable-animations)"; }
+as_it_was() { gsettings set org.gnome.desktop.interface text-scaling-factor "$1"; gsettings set org.gnome.desktop.a11y.interface high-contrast "$2"; gsettings set org.gnome.desktop.interface enable-animations "$3"; }
+had=$(others); as_it_was 1.5 false true
+turn() { to "switch: $1*"; key $SPACE; sleep 1.5; }
+bar_has() { echo "$(says look) $(says theme) $(says reduceMotion)"; }
+o settings section access; sleep 1.5
+turn "Large text"; turn "High contrast"; turn "Less motion"; shot Virtual-1 access-on
+ok "on in the bar" "$(bar_has)" '{"scale": 125} "highcontrast/dark" true'; ok "and in other apps" "$(others)" "1.25 true false"
+turn "Large text"; turn "High contrast"; turn "Less motion"; shot Virtual-1 access-off
+ok "off: the bar as it was" "$(bar_has)" '{"scale": 110} "nord/dark" null'; ok "and the other apps" "$(others)" "1.5 false true"
+as_it_was $had; key $ESC $ESC
 o settings section captures; sleep 1.5; shot Virtual-1 captures; to "switch: Hide the bar"; key $SPACE; sleep 1; ok "left out of captures" "$(says captures)" '{"noBar": true}'; shot Virtual-1 captures-none
 to "button: Install the capture plugin…"; key $SPACE; ok "the plugin" "$(ran)" --capture
 end; config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"; begin; listen; TABS=60

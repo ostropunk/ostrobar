@@ -105,6 +105,7 @@ Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' fi
 | **Notifications:** the last 100 | `pills/notification/` | Newer ones take their place, or Forget everything |
 | **Updates:** the list from the last check | `pills/updates/` | The next check |
 | **Settings:** which picture another pill sent as wallpaper, and the one before it | `pills/settings/` | You choose another |
+| **Settings:** the size, theme and app settings you had before you turned on an accessibility switch | `pills/settings/` | You turn on the same switch again |
 
 Your clipboard history is saved by another program, cliphist, if you use it. Its own settings decide where. The launcher only reads it.
 

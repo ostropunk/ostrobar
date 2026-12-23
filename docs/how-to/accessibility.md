@@ -12,13 +12,20 @@ ostrobar can set up these aids for you, both in the bar and in the rest of the d
 
 ## Turn them on
 
-Click ⚙ and choose **Accessibility**, or run this in a terminal:
+Click ⚙ and choose **Accessibility**.
+
+**Large text**, **high contrast** and **less motion** have a switch each. They change the bar and many other apps right away. When you turn one
+off, you get back the size, theme or setting you had before.
+
+The other aids need a set-up that runs in a terminal. Press **Choose and set up…**, or run this yourself:
 
 ```sh
 ostrobar setup --access
 ```
 
 Choose the aids you want. You see each change before it is made. Most of them start working the next time you log in.
+
+The set-up can turn on the three with a switch too. For less motion, it also turns off Hyprland's animations, which the switch doesn't.
 
 To take the changes back, run `ostrobar setup --undo`. Unticking an aid later doesn't remove what was already set up.
 
@@ -50,7 +57,7 @@ If you already use one of the shortcuts for something else, yours is kept and th
 |---|---|---|
 | Large text | 125 % size | 125 % text in GTK apps |
 | High contrast | The High contrast theme, light or dark like your current one | GNOME's high contrast |
-| Less motion | No animations | No animations in Hyprland and GTK apps |
+| Less motion | No animations | No animations in GTK apps, and none in Hyprland if you use the set-up |
 | Large cursor | | Size 48 |
 | On-screen keyboard | | squeekboard, which appears when you type in a text field |
 

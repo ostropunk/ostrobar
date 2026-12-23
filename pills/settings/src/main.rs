@@ -2,6 +2,7 @@
 //! full card has all of them. It is a pill like any other: it reads and changes the bar's settings through
 //! `manage` in the protocol.
 
+mod aids;
 mod apps;
 mod automations;
 mod dates;
@@ -206,6 +207,8 @@ struct Settings {
     /// theme.
     offered: Option<String>,
     ledger: share::Ledger,
+    /// The accessibility aids that have a switch.
+    switches: aids::Switches,
     /// The pictures that are being written to the config, by the request that writes them.
     receiving: BTreeMap<u64, Receiving>,
     request: u64,
@@ -262,6 +265,7 @@ impl Program for Settings {
             copied: None,
             offered: None,
             ledger: share::Ledger::read(folder.join("wallpaper-share.json")),
+            switches: aids::Switches::read(folder.join("aids.json")),
             receiving: BTreeMap::new(),
             request: 0,
             asked: 0,
@@ -669,6 +673,10 @@ impl Settings {
         if let Some(action) = action.strip_prefix("editor:") {
             return self.edit(bar, action, value.as_ref());
         }
+        if let Some(aid) = action.strip_prefix("aid:").and_then(aids::Aid::named) {
+            let change = self.switches.turn(aid, value == Some(Value::Bool(true)), &self.got);
+            return self.manage(bar, "set", change).map(drop);
+        }
         if let Some(name) = action.strip_prefix("default:") {
             let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
             let change = own::change(pill, key, Json::Null);
@@ -937,7 +945,7 @@ impl Settings {
             }
             Page::Keys => got.keys.page(words, self.copied.as_deref() == Some(keys::LINE)),
             Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
-            Page::Access => self.installs.access(words),
+            Page::Access => self.installs.access(got, words),
             Page::Captures => self.installs.captures(got, words),
             Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };

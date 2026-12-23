@@ -3,7 +3,8 @@
 
 use crate::{
     Got,
-    parts::{button, faint, named_in_full, stated, toggle},
+    aids::Aid,
+    parts::{button, faint, heading, named_in_full, stated, toggle},
 };
 use ostrobar_pill::{TerminalWindow, Words, launch_in_terminal, parts::small};
 use ostrobar_protocol::node::Node;
@@ -38,19 +39,26 @@ impl Installs {
         true
     }
 
-    pub fn access(&self, words: &Words) -> Node {
+    /// Builds the page with the accessibility aids. The ones that are only settings have a switch each, and
+    /// the others are set up in a terminal.
+    pub fn access(&self, got: &Got, words: &Words) -> Node {
         let t = |key: &str| words.t(key, &[]);
-        let mut parts =
-            vec![faint(t("what_the_installer_sets_up_for")), faint(t("a_screen_reader_reads_that_terminal"))];
-        parts.extend(self.access.iter().map(|(need, on)| {
+        let mut parts: Vec<_> = Aid::ALL
+            .iter()
+            .map(|(aid, name)| toggle(t(&format!("option.{name}")), aid.is_on(got), &format!("aid:{name}")))
+            .collect();
+        parts.push(faint(t("aids_take_effect_at_once")));
+        parts.push(heading(t("more_aids")));
+        parts.push(faint(t("what_the_installer_sets_up_for")));
+        parts.push(faint(t("a_screen_reader_reads_that_terminal")));
+        let others = self.access.iter().filter(|(need, _)| Aid::named(need).is_none());
+        parts.extend(others.map(|(need, on)| {
             let name = t(&format!("option.{need}"));
             let (sign, said) = if *on { ("✓", t("set_up_2")) } else { ("–", t("not_set_up")) };
             stated(named_in_full(name.clone()), &name, sign, &said, *on).id(format!("aid {need}"))
         }));
         parts.push(button(t("choose_and_set_up"), "", "setUp:access"));
-        let (look, theme) = (t("look"), t("theme"));
-        let pages = [("look", look.as_str().into()), ("theme", theme.as_str().into())];
-        parts.push(faint(words.t("taking_one_out_again_install_sh", &pages)));
+        parts.push(faint(t("taking_one_out_again_install_sh")));
         crate::parts::column(1.5, parts)
     }
 
