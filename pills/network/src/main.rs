@@ -1,4 +1,4 @@
-//! Whether the computer is online, by NetworkManager's own connectivity check.
+//! Shows whether the computer is online, according to NetworkManager's own connectivity check.
 
 use ostrobar_bus::{Objects, Wanted, Watch};
 use ostrobar_pill::{
@@ -16,12 +16,12 @@ use std::{io, process::ExitCode};
 const SERVICE: &str = "org.freedesktop.NetworkManager";
 const WANTED: Wanted = Wanted::These(&[("/org/freedesktop/NetworkManager", SERVICE)]);
 
-/// NetworkManager's numbers for it.
+/// The numbers that NetworkManager uses for the connectivity.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     Checking = 0,
     Offline = 1,
-    /// A page to log in on first.
+    /// The network has a page where the user must log in first.
     Login = 2,
     Limited = 3,
     Online = 4,
@@ -31,7 +31,7 @@ struct Network {
     words: Words,
     instances: Vec<String>,
     watch: Watch,
-    /// None: NetworkManager isn't running.
+    /// None if NetworkManager isn't running.
     online: Option<State>,
     sent: Sent,
 }

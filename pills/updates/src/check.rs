@@ -1,4 +1,5 @@
-//! What waits, by the package manager's own tools. Nothing here installs anything.
+//! Finds the packages that can be updated, with the package manager's own programs. Nothing here installs
+//! anything.
 
 use ostrobar_pill::is_installed;
 use serde::{Deserialize, Serialize};
@@ -8,14 +9,15 @@ use std::{
     time::Duration,
 };
 
-/// The AUR helpers it knows, the first that's there.
+/// The AUR helpers that the pill knows. The first one that is installed is used.
 const HELPERS: [&str; 3] = ["yay", "paru", "pikaur"];
-/// A check may take this long, in seconds.
+/// The longest time a check may take, in seconds.
 const LONGEST: &str = "180";
-/// What `timeout` says when it took longer, and when there's no such program.
+/// The exit code of `timeout` when the program took too long.
 const TOO_LONG: i32 = 124;
+/// The exit code of `timeout` when the program isn't installed.
 const NOT_THERE: i32 = 127;
-/// Before it tries a second time.
+/// How long to wait before a failed check is tried again.
 const AGAIN_AFTER: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,10 +27,10 @@ pub struct Package {
     pub to: String,
 }
 
-/// What the last check found.
+/// The result of the last check.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Found {
-    /// When, in ms.
+    /// When the check was made, in milliseconds since 1970.
     pub checked: i64,
     pub repositories: Vec<Package>,
     pub aur: Vec<Package>,
@@ -37,8 +39,8 @@ pub struct Found {
     pub told: Told,
 }
 
-/// The names the user has been told of. Only they are kept: the packages may have been updated before the pill starts
-/// again.
+/// The names of the packages that the user has been told about. Only the names are saved, because the
+/// packages may have been updated before the pill starts again.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Told {
@@ -50,13 +52,14 @@ impl Found {
         self.repositories.len() + self.aur.len()
     }
 
-    /// The names of those that weren't there at the last check.
+    /// Returns the names of the packages that weren't there at the last check, and remembers what is there
+    /// now.
     fn new_since(&mut self, before: &Self) -> Vec<String> {
         let names = self.repositories.iter().chain(&self.aur).map(|one| one.name.clone());
         self.told.told = names.collect();
         let new = self.told.told.iter().filter(|name| !before.told.told.contains(name)).cloned().collect();
         if !self.errors.is_empty() {
-            // (those a failed check didn't find aren't new the next time)
+            // If a check failed, the packages it didn't find must not count as new the next time.
             let missed: Vec<_> =
                 before.told.told.iter().filter(|name| !self.told.told.contains(name)).cloned().collect();
             self.told.told.extend(missed);
@@ -65,7 +68,7 @@ impl Found {
     }
 }
 
-/// `wanted`: the setting.
+/// Returns the AUR helper to use. `wanted` is the user's setting.
 pub fn helper(wanted: &str) -> Option<&str> {
     let there = |name: &&str| is_installed(name);
     match wanted {
@@ -75,15 +78,15 @@ pub fn helper(wanted: &str) -> Option<&str> {
     }
 }
 
-/// What waits now, and the names that are new since `before`.
+/// Finds the packages that can be updated now, and the names of those that are new since `before`.
 pub fn check(now: i64, helper: Option<&str>, before: &Found) -> (Found, Vec<String>) {
     let mut found = Found { checked: now, helper: helper.map(Into::into), ..Found::default() };
-    // (2: there are none)
+    // `checkupdates` ends with 2 if there are no updates.
     match list("checkupdates", "--nocolor", 2) {
         Ok(all) => found.repositories = all,
         Err(e) => found.errors.push(e),
     }
-    // (1: there are none)
+    // The AUR helpers end with 1 if there are no updates.
     match helper.map(|helper| list(helper, "-Qua", 1)) {
         Some(Ok(all)) => found.aur = all,
         Some(Err(e)) => found.errors.push(e),
@@ -93,12 +96,12 @@ pub fn check(now: i64, helper: Option<&str>, before: &Found) -> (Found, Vec<Stri
     (found, new)
 }
 
-/// `none`: what it ends with when there are none.
+/// Runs a program and reads its list. `none` is the exit code that means there are no updates.
 fn list(program: &str, how: &str, none: i32) -> Result<Vec<Package>, String> {
     ask(program, how, none, true)
 }
 
-/// `again`: when it fails it's tried once more.
+/// Does the work for `list`. `again` is whether a failed check is tried once more.
 fn ask(program: &str, how: &str, none: i32, again: bool) -> Result<Vec<Package>, String> {
     let mut command = Command::new("timeout");
     let out = command.args([LONGEST, program, how]).stdin(Stdio::null()).output();
@@ -109,7 +112,8 @@ fn ask(program: &str, how: &str, none: i32, again: bool) -> Result<Vec<Package>,
         }
         Some(TOO_LONG) => format!("no answer in {LONGEST} s"),
         Some(NOT_THERE) => "not installed".into(),
-        // (a check that was cut off leaves its lock: `checkupdates` fails on it once, and takes it away)
+        // If a check was cut off, it leaves a lock behind. `checkupdates` then fails once and removes the
+        // lock, so the second try works.
         _ if again => {
             sleep(AGAIN_AFTER);
             return ask(program, how, none, false);
@@ -123,7 +127,7 @@ fn ask(program: &str, how: &str, none: i32, again: bool) -> Result<Vec<Package>,
     Err(format!("{program}: {why}"))
 }
 
-/// "firefox 133.0-1 -> 134.0-1"
+/// Reads a line such as "firefox 133.0-1 -> 134.0-1".
 fn package(line: &str) -> Option<Package> {
     let mut words = line.split_whitespace();
     let (name, from, arrow, to) = (words.next()?, words.next()?, words.next()?, words.next()?);

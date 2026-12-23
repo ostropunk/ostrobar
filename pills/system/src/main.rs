@@ -1,4 +1,5 @@
-//! The computer's load: the CPU and the memory on the bar, and all the rest in the card, read only while that's open.
+//! Shows the computer's load. The tab has the CPU and the memory. The card has everything else, which is only
+//! read while the card is open.
 
 mod computer;
 mod gpu;
@@ -23,9 +24,10 @@ use std::{
 };
 use view::{Load, Part};
 
-/// What the graphs show, in seconds.
+/// How much time the graphs show, in seconds.
 const GRAPHS: i64 = 120;
-/// How long after a card is opened the processes are read for the second time, in ms: what they use is the difference.
+/// How long after the card opens the processes are read a second time, in milliseconds. Their CPU use is the
+/// difference between two readings.
 const SOON: i64 = 500;
 
 struct Entry {
@@ -47,8 +49,9 @@ struct System {
     gpu: Option<Gpu>,
     seen: bool,
     open: HashSet<Place>,
-    /// When it's read next, and the processes by themselves.
+    /// When everything is read next. None while the pill can't be seen.
     next: Option<i64>,
+    /// When the processes are read a second time, soon after the card has opened.
     soon: Option<i64>,
     sent: Sent,
 }
@@ -96,17 +99,17 @@ impl Program for System {
             }
             ToPill::Seen { seen } => {
                 self.seen = seen;
-                // (at once, and then time after time)
+                // Read once now, and then regularly.
                 self.next = seen.then(now);
             }
-            // (shown as it is now: while it's closed it isn't kept up with each reading)
+            // The card isn't updated while it is closed, so it must be sent again before it opens.
             ToPill::Prepare { .. } => self.sent.forget(show::Part::Peek),
             ToPill::Opened { place, .. } => {
                 if self.open.is_empty() {
                     self.processes.read();
                     self.computer.read_disks();
                     self.soon = Some(now() + SOON);
-                    // (without its tool there's none of NVIDIA's)
+                    // If `nvidia-smi` isn't installed, nothing is shown from an NVIDIA GPU.
                     self.nvidia = Nvidia::start(self.every, self.waker.clone()).ok();
                 }
                 self.open.insert(place);
@@ -135,7 +138,8 @@ impl Program for System {
             self.read();
             if !self.open.is_empty() {
                 self.computer.read_disks();
-                // (not twice in a moment: there'd be next to nothing between them)
+                // The processes are soon read a second time anyway. If they were read now too, there would be
+                // almost no time between the readings.
                 if self.soon.is_none() {
                     self.processes.read();
                 }
@@ -165,7 +169,7 @@ impl System {
         self.entries =
             self.instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
         self.open.retain(|place| self.instances.contains_key(&place.instance));
-        // (read as often as the one that wants it most)
+        // The entry with the shortest interval decides how often the computer is read.
         self.every = self.instances.values().map(|one| number(one, "interval", 1..=60)).min().unwrap_or(1);
         self.sent.forget(show::Part::Peek);
     }
@@ -178,7 +182,7 @@ impl System {
         self.computer.read(self.keeps());
     }
 
-    /// NVIDIA's as its tool says, else what the kernel does.
+    /// Takes the GPU's values from `nvidia-smi`, or else the load that the kernel reports.
     fn find_gpu(&mut self) {
         let kernels =
             || Some(Gpu { name: "GPU".into(), load: Some(self.computer.gpu_load()?), ..Gpu::default() });

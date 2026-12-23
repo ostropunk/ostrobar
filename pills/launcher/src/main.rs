@@ -1,5 +1,8 @@
-//! The launcher: apps, maths, websites, web search, emoji and symbols, the clipboard history. Hovered it's a field, ready
-//! to be typed in; that, or a click, opens all of it.
+//! The launcher. It finds apps, does maths, opens websites, searches the web, and has emoji, symbols and the
+//! clipboard history.
+//!
+//! When the user points at the pill, it shows a field that is ready to type in. Typing or a click opens the
+//! whole launcher.
 
 mod apps;
 mod clips;
@@ -27,10 +30,11 @@ use std::{
 };
 use symbols::Symbols;
 
-/// ✓ on the tab after something's been copied, and how long the symbols stay after the card has closed (ms).
+/// How long the tab shows a ✓ after something was copied, in milliseconds.
 const COPIED: i64 = 1400;
+/// How long the symbols stay in memory after the card has closed, in milliseconds.
 const SYMBOLS_STAY: i64 = 120_000;
-/// The characters copied last: this many are kept.
+/// How many of the last copied characters are remembered.
 const RECENT: usize = 48;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,44 +73,45 @@ impl Tab {
     }
 }
 
-/// What it keeps about the user.
+/// What the pill remembers about the user.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Kept {
-    /// An app's id → how many times it's been started.
+    /// How many times each app has been started, by the app's id.
     launches: BTreeMap<String, u32>,
-    /// The characters copied, the last first.
+    /// The copied characters, with the latest first.
     recent: Vec<String>,
 }
 
-/// What took a while, and is done.
+/// The result of work that was done on another thread.
 enum Done {
     Apps(Vec<App>),
-    /// An expression, and its answer.
+    /// An expression and its answer.
     Answer(String, String),
     Symbols(Symbols),
     Clips(Vec<Clip>),
-    /// Of the opening with this number: the pictures there are, by the entry's id.
+    /// The files of the pictures, by the ids of their clipboard entries. The number tells which opening of
+    /// the card they were made for.
     Pictures(u64, HashMap<String, PathBuf>),
 }
 
 struct Launcher {
     surroundings: Surroundings,
     words: Words,
-    /// Each entry's browser and where it searches.
+    /// Each entry's browser and search address.
     entries: BTreeMap<String, (String, String)>,
     file: PathBuf,
     kept: Kept,
     work: Work<Done>,
     apps: Vec<App>,
-    /// Looked for again now.
+    /// The list of apps is being read again.
     looking: bool,
-    /// What the answer is to, and the answer.
+    /// The last expression that was worked out, and its answer.
     answer: (String, String),
     working_out: bool,
     symbols: Option<Symbols>,
     loading_symbols: bool,
-    /// Let go of then.
+    /// When the symbols are dropped from memory. None if that isn't planned.
     drop_symbols: Option<i64>,
     clips: Option<Vec<Clip>>,
     pictures: HashMap<String, PathBuf>,
@@ -115,14 +120,16 @@ struct Launcher {
     open: Option<(Place, Part)>,
     tab: Tab,
     typed: String,
-    /// What the pill itself has put in the field: what's typed there is the bar's to keep.
+    /// The text that the pill itself has put in the field. What the user types there is kept by the bar.
     put: String,
-    /// And how many times: each is a field of its own.
+    /// How many times the pill has put a text in the field. Each time makes a new field with an id of its
+    /// own.
     puts: u64,
-    /// The one the keys came to; "": the first still.
+    /// The id of the item that the user has moved to in the list. It is empty while that is still the first
+    /// one.
     at: String,
     first: Option<String>,
-    /// Something was copied: until then the tab says so.
+    /// Something was copied, and the tab shows that until this time.
     copied: Option<i64>,
     sent: Sent,
 }
@@ -205,7 +212,8 @@ impl Program for Launcher {
                     "typed" => return self.type_in(bar, text),
                     "take" => return self.take(bar, place, &text),
                     "at" => return self.stand(bar, text),
-                    // (hovered: there's no list yet, so it's the one that would be first)
+                    // While the user only points at the pill, there is no list. Take the item that would be
+                    // first in it.
                     "enter" => {
                         if let Some(first) = self.found().first().map(|item| item.id.clone()) {
                             return self.take(bar, place, &first);
@@ -215,7 +223,8 @@ impl Program for Launcher {
                         if let Some(tab) = action.strip_prefix("tab:").and_then(Tab::named) {
                             self.go_to(tab);
                         }
-                        // (a chip that's pressed while it's on goes off in the bar: it's shown again)
+                        // The bar turns off a chip that is pressed while it is on. Send the card again to
+                        // show it correctly.
                         self.sent.forget(Part::Full);
                     }
                 }
@@ -236,7 +245,8 @@ impl Program for Launcher {
     }
 
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        // (a message is shown as it's heard: all there is to choose from isn't made again for each key)
+        // `hear` already shows the changes from a message. Doing it here too would build the whole list twice
+        // for each key.
         if self.look() { self.show(bar) } else { Ok(()) }
     }
 
@@ -245,7 +255,7 @@ impl Program for Launcher {
     }
 }
 
-/// Neither the clipboard's pictures nor anything else stays on the disk.
+/// Removes the pill's files when it ends, so that pictures from the clipboard don't stay behind.
 impl Drop for Launcher {
     fn drop(&mut self) {
         self.shelf.clear();
@@ -259,7 +269,8 @@ fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, (String, 
 }
 
 impl Launcher {
-    /// What's done since, and what it's time for; false: nothing.
+    /// Handles work that has finished and things whose time has come. Returns false if there is nothing new
+    /// to show.
     fn look(&mut self) -> bool {
         let mut some = false;
         while let Some(done) = self.work.take() {
@@ -279,7 +290,7 @@ impl Launcher {
                 Done::Pictures(opening, pictures) if opening == self.opening && self.open.is_some() => {
                     self.pictures = pictures;
                 }
-                // (closed meanwhile: nothing of it stays)
+                // The card was closed in the meantime, so its pictures must not stay behind.
                 Done::Pictures(..) if self.open.is_none() => self.shelf.clear(),
                 Done::Clips(_) | Done::Pictures(..) => {}
             }
@@ -298,7 +309,8 @@ impl Launcher {
         }
     }
 
-    /// One at a time: what's typed meanwhile is worked out after.
+    /// Works out what is typed, if it is maths. Only one expression is worked out at a time. If the text
+    /// changes meanwhile, the new one comes next.
     fn work_out(&mut self) {
         let Some(expression) = maths::expression(&self.typed).filter(|_| self.tab == Tab::Apps) else {
             return;
@@ -314,7 +326,7 @@ impl Launcher {
         });
     }
 
-    /// What its page needs.
+    /// Loads what the current tab needs.
     fn load(&mut self) {
         if self.tab.has_symbols() {
             self.drop_symbols = None;
@@ -337,7 +349,8 @@ impl Launcher {
         self.work.start(move || Done::Pictures(opening, clips::pictures(&clips, &shelf, opening)));
     }
 
-    /// The next time it opens, it starts anew. The clipboard's history isn't kept.
+    /// Resets everything, so that the launcher starts from the beginning the next time. The clipboard history
+    /// isn't kept.
     fn closed(&mut self) {
         self.open = None;
         self.tab = Tab::Apps;
@@ -357,7 +370,7 @@ impl Launcher {
         if tab != self.tab {
             self.tab = tab;
             self.at.clear();
-            // (read anew each time it's gone to)
+            // The clipboard history is read again each time its tab opens.
             self.clips = None;
             if self.open.is_some() {
                 self.load();
@@ -378,7 +391,8 @@ impl Launcher {
         self.show(bar)
     }
 
-    /// Another text in the field: a new one, as what's typed in the one that's there is the bar's to keep.
+    /// Puts another text in the field. This makes a new field, because the bar keeps what is typed in the old
+    /// one.
     fn put_in(&mut self, bar: &Bar, text: String) -> io::Result<()> {
         self.puts += 1;
         (self.put, self.typed) = (text.clone(), text);
@@ -386,7 +400,7 @@ impl Launcher {
         self.show(bar)
     }
 
-    /// The keys came to another: only the foot says so.
+    /// The user has moved to another item in the list. Only the line at the bottom of the card changes.
     fn stand(&mut self, bar: &Bar, at: String) -> io::Result<()> {
         self.at = at;
         let foot = self.foot();
@@ -432,7 +446,7 @@ impl Launcher {
         self.copied = Some(now() + COPIED);
     }
 
-    /// Out of the clipboard's history; the keys go to the one after it.
+    /// Removes the selected entry from the clipboard history. The one after it is selected instead.
     fn remove(&mut self) {
         let found = self.found();
         let Some(clips) = self.clips.as_mut().filter(|_| self.tab == Tab::Clipboard) else { return };
@@ -441,7 +455,7 @@ impl Launcher {
         if let Some(i) = clips.iter().position(|clip| clip.id == id) {
             let clip = clips.remove(i);
             if let Some(file) = self.pictures.remove(&id) {
-                // (gone already, when the card has closed)
+                // The file may already be gone if the card has been closed.
                 let _ = std::fs::remove_file(file);
             }
             self.at = found
@@ -457,7 +471,7 @@ impl Launcher {
         file::keep(&self.file, &self.kept);
     }
 
-    /// Opens on a tab; on the one that's open already: closes.
+    /// Opens the launcher on a tab. If that tab is already open, the launcher is closed.
     fn toggle(&mut self, bar: &Bar, place: Place, tab: Option<Tab>) -> io::Result<()> {
         if let Some((open, Part::Full)) = &self.open
             && tab.is_none_or(|tab| tab == self.tab)
@@ -496,7 +510,8 @@ impl Launcher {
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let full = self.full();
         self.first = first(&full);
-        // (its foot says what the first one is)
+        // The line at the bottom depends on which item is first, so the card is built again now that this is
+        // known.
         let full = if self.at.is_empty() { self.full() } else { full };
         let views = [(Part::Tab, self.tab_view()), (Part::Peek, self.peek()), (Part::Full, full)];
         for instance in self.entries.keys() {
@@ -506,7 +521,7 @@ impl Launcher {
     }
 }
 
-/// The id of the first that was found.
+/// Returns the id of the first item in the list.
 fn first(view: &View) -> Option<String> {
     let found = view.root.children().iter().find_map(|node| match &node.kind {
         Kind::Choices { items, .. } => items.first(),

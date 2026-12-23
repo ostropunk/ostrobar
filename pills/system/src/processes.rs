@@ -1,16 +1,17 @@
-//! The processes, from `/proc`: those that use the CPU most, and what the bar and its pills use.
+//! Reads the processes from `/proc`: those that use the CPU most, and how much the bar and its pills use
+//! together.
 
 use std::{collections::HashMap, fs, time::Instant};
 
-/// How many are shown.
+/// How many processes are shown.
 const MOST: usize = 5;
-/// The kernel counts a process's time in these, for all it tells a program: a second has a hundred.
+/// The kernel reports CPU time in ticks, and there are always a hundred in a second.
 const TICKS: f64 = 100.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Used {
     pub name: String,
-    /// In % of one core.
+    /// In percent of one core.
     pub cpu: f64,
     /// In MiB.
     pub memory: f64,
@@ -21,16 +22,16 @@ struct Process {
     id: u32,
     parent: u32,
     name: String,
-    /// The time it has had.
+    /// The CPU time that the process has used since it started, in ticks.
     ticks: u64,
-    /// In memory pages.
+    /// The memory it uses, in memory pages.
     resident: u64,
 }
 
 #[derive(Debug, Default)]
 pub struct Processes {
     before: Option<(Instant, HashMap<u32, u64>)>,
-    /// None until they've been read twice.
+    /// The processes that use the CPU most. None until the processes have been read twice.
     pub top: Option<Vec<Used>>,
     pub bar: Option<Used>,
 }
@@ -40,7 +41,7 @@ impl Processes {
         let (now, all) = (Instant::now(), all());
         if let Some((then, ticks)) = &self.before {
             let took = now.duration_since(*then).as_secs_f64();
-            // (one that's new since had all its time in between)
+            // A process that is new since the last reading has used all its time in between.
             let cpu = |one: &Process| {
                 let had = one.ticks.saturating_sub(ticks.get(&one.id).copied().unwrap_or_default());
                 had as f64 / TICKS / took.max(0.01) * 100.0
@@ -53,11 +54,12 @@ impl Processes {
                 memory: kib(one.id, "status", "VmRSS:") / 1024.0,
             };
             self.top = Some(by_use.iter().take(MOST).map(used).collect());
-            // the bar started this pill, as it did the others
+            // The bar is the parent of this pill, and of the other pills too.
             let bar = std::os::unix::process::parent_id();
             let its = by_use.iter().filter(|(_, one)| one.id == bar || one.parent == bar);
             let sum = its.fold((0.0, 0.0), |(cpu, memory), (more, one)| {
-                // (what several share is divided among them)
+                // `Pss` divides memory that several processes share among them, so that it isn't counted more
+                // than once.
                 (cpu + more, memory + kib(one.id, "smaps_rollup", "Pss:") / 1024.0)
             });
             self.bar = Some(Used { name: String::new(), cpu: sum.0, memory: sum.1 });
@@ -69,11 +71,11 @@ impl Processes {
 fn all() -> Vec<Process> {
     let there = fs::read_dir("/proc").into_iter().flatten().flatten();
     let ids = there.filter_map(|one| one.file_name().to_str()?.parse::<u32>().ok());
-    // (it may have ended by now)
+    // The process may have ended since the list was read.
     ids.filter_map(|id| process(id, &fs::read_to_string(format!("/proc/{id}/stat")).ok()?)).collect()
 }
 
-/// "12 (a (name)) S 1 …"
+/// Reads a line such as "12 (a (name)) S 1 …". The name can contain spaces and parentheses.
 fn process(id: u32, stat: &str) -> Option<Process> {
     let (start, end) = (stat.find('(')?, stat.rfind(')')?);
     let rest: Vec<_> = stat.get(end + 1..)?.split_whitespace().collect();
@@ -87,7 +89,7 @@ fn process(id: u32, stat: &str) -> Option<Process> {
     })
 }
 
-/// A line of one of its files, in KiB; 0 when it isn't told.
+/// Reads a value in KiB from one of the process's files. Returns 0 if it isn't there.
 fn kib(id: u32, file: &str, line: &str) -> f64 {
     let text = fs::read_to_string(format!("/proc/{id}/{file}")).unwrap_or_default();
     let said = text.lines().find_map(|one| one.strip_prefix(line)?.split_whitespace().next()?.parse().ok());

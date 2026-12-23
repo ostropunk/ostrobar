@@ -1,4 +1,5 @@
-//! The icons the apps have, followed on a thread of its own (`org.kde.StatusNotifierItem`), and what's done with them.
+//! Follows the apps' tray icons on a thread of its own, and passes on what the user does with them. The apps
+//! use the D-Bus interface `org.kde.StatusNotifierItem`.
 
 use crate::{menu::Entry, watcher};
 use gio::{
@@ -22,30 +23,32 @@ use std::{
 const ITEM: &str = "org.kde.StatusNotifierItem";
 const MENU: &str = "com.canonical.dbusmenu";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
-/// How long an app may take to answer, in ms.
+/// How long an app gets to answer, in milliseconds.
 const PATIENCE: i32 = 5_000;
-/// An app that changes all the time (an icon that moves) is asked this often.
+/// The shortest time between two questions to an app that changes all the time, such as one with a moving
+/// icon.
 const PAUSE: Duration = Duration::from_millis(100);
-/// Of an icon's sizes, the first that's this wide (a tab's, at 200 %); else the largest.
+/// The width that a picture needs in a tab, in pixels, when the screen is scaled to 200 %. An app can send
+/// several sizes. The smallest that is at least this wide is used, or else the largest.
 const WIDE: u32 = 32;
-/// No icon is wider or higher.
+/// The greatest width and height of a picture, in pixels.
 const MOST: u32 = 1_024;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Item {
-    /// Its own as long as it's there.
+    /// The icon's number, which never changes and isn't used again.
     pub number: u64,
-    /// What the app calls it.
+    /// The app's id for the icon.
     pub id: String,
-    /// In words.
+    /// The name that the user sees.
     pub name: String,
-    /// The app has nothing to say with it.
+    /// The app has nothing important to show right now.
     pub passive: bool,
-    /// An icon's name, or a picture's path.
+    /// The name of an icon, or the path of a picture.
     pub icon: String,
-    /// A click opens its menu, too.
+    /// A left click also opens the menu.
     pub only_menu: bool,
-    /// None: it has none.
+    /// None if the icon has no menu.
     pub menu: Option<Entry>,
 }
 
@@ -53,7 +56,7 @@ pub struct Item {
 pub enum Ask {
     Activate,
     Second,
-    /// A menu (0: the whole) is about to be seen.
+    /// A menu is about to be shown. The number is the id of its entry, and 0 is the whole menu.
     Opened(i32),
     Closed(i32),
     Chosen(i32),
@@ -81,7 +84,7 @@ impl Host {
         Self { latest, ask }
     }
 
-    /// The icons, if they're others since they were last taken.
+    /// Returns the icons if they have changed since the last call.
     pub fn take(&self) -> Option<Vec<Item>> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
@@ -91,7 +94,8 @@ impl Host {
     }
 }
 
-/// What's asked for again when it changes: one question at a time, and one more when it has changed meanwhile.
+/// Keeps track of a question that is asked again whenever something changes. Only one is asked at a time. If
+/// something changes meanwhile, it is asked once more afterwards.
 #[derive(Debug, Default)]
 struct Asking {
     now: Cell<bool>,
@@ -102,7 +106,7 @@ struct Held {
     service: String,
     path: String,
     item: RefCell<Item>,
-    /// Nothing's shown until it has said what it is.
+    /// The app has described the icon. Until then the icon isn't shown.
     known: Cell<bool>,
     menu: RefCell<Option<(String, SignalSubscription)>>,
     asking: [Asking; 2],
@@ -112,14 +116,14 @@ struct Held {
 struct Tray {
     bus: DBusConnection,
     shelf: Shelf,
-    /// The pictures that are there now.
+    /// The files of the pictures that are in use.
     pictures: RefCell<BTreeSet<PathBuf>>,
     held: RefCell<Vec<Rc<Held>>>,
     count: Cell<u64>,
     tell: Box<dyn Fn(Vec<Item>)>,
 }
 
-/// Until the bus is gone.
+/// Follows the icons until the connection to the bus is lost.
 fn follow(
     tell: impl Fn(Vec<Item>) + 'static,
     asked: async_channel::Receiver<(u64, Ask)>,
@@ -162,7 +166,7 @@ fn follow(
             let tray = there.clone();
             glib::MainContext::ref_thread_default().spawn_local(async move { tray.begin().await });
         };
-        // (another may have the name next: the apps register there)
+        // Another program may take over the name, and the apps then register their icons there.
         let ends = move |_: DBusConnection, _: &str| {
             gone.held.borrow_mut().clear();
             gone.say();
@@ -196,7 +200,8 @@ impl Tray {
         call.await
     }
 
-    /// Whoever keeps the list, it's told there's someone to show them, and asked for those there are.
+    /// Tells the program that keeps the list of icons that there is someone to show them, and asks for the
+    /// icons it already has. That program may be this pill or another one.
     async fn begin(self: Rc<Self>) {
         let watcher = (watcher::NAME, watcher::PATH);
         let host = (format!("org.kde.StatusNotifierHost-{}", std::process::id()),).to_variant();
@@ -232,7 +237,7 @@ impl Tray {
             asking: Default::default(),
             signals: RefCell::default(),
         });
-        // (whatever it says has changed, it's asked how it is)
+        // Whatever the signal says has changed, ask for everything about the icon again.
         held.signals.replace(Some(self.listen(&held, None, path, Tray::look)));
         self.held.borrow_mut().push(held.clone());
         self.look(&held);
@@ -260,7 +265,7 @@ impl Tray {
         self.bus.subscribe_to_signal(Some(&held.service), interface, None, Some(path), None, flags, hear)
     }
 
-    /// The icon, as the app says it.
+    /// Asks the app to describe the icon.
     fn look(self: &Rc<Self>, held: &Rc<Held>) {
         self.again(held, 0, |tray, held| async move {
             let about = (ITEM,).to_variant();
@@ -275,7 +280,7 @@ impl Tray {
         });
     }
 
-    /// And its menu.
+    /// Asks the app for the icon's menu.
     fn look_in(self: &Rc<Self>, held: &Rc<Held>) {
         self.again(held, 1, |tray, held| async move {
             let Some(path) = held.menu_path() else { return };
@@ -334,7 +339,7 @@ impl Tray {
         let tip = its.lookup_value("ToolTip", None).and_then(|tip| tip.try_child_value(2)?.get::<String>());
         let names = [tip.unwrap_or_default(), word("Title"), word("Id")];
         let menu = its.lookup_value("Menu", None).and_then(|menu| Some(menu.str()?.to_owned()));
-        // (some say so for none)
+        // Some apps give a path like this when they have no menu.
         let menu = menu.filter(|menu| menu.len() > 1 && menu != "/NO_DBUSMENU");
         {
             let mut item = held.item.borrow_mut();
@@ -357,7 +362,8 @@ impl Tray {
         }
     }
 
-    /// A picture under a name that's its own, so another is another's. None: it can't be kept.
+    /// Saves a picture under a name made from its content, so that a new picture always gets a new name.
+    /// Returns None if it can't be saved.
     fn keep(&self, data: &[u8], write: impl FnOnce(&Path) -> io::Result<()>) -> Option<String> {
         let mut hash = DefaultHasher::new();
         data.hash(&mut hash);
@@ -394,7 +400,8 @@ impl Tray {
                 Ask::Chosen(entry) => tray.call(menu, MENU, "Event", told(entry, "clicked")).await,
                 Ask::Closed(entry) => tray.call(menu, MENU, "Event", told(entry, "closed")).await,
                 Ask::Opened(entry) => {
-                    // (some fill it in only now; those without this have it filled in)
+                    // Some apps fill in the menu only now. Those that don't know this method have already
+                    // filled it in, so an error doesn't matter.
                     let _ = tray.call(menu, MENU, "AboutToShow", (entry,).to_variant()).await;
                     let done = tray.call(menu, MENU, "Event", told(entry, "opened")).await;
                     tray.look_in(&held);
@@ -415,7 +422,7 @@ impl Held {
 }
 
 impl Item {
-    /// Whether that picture is in it.
+    /// Whether the icon or its menu uses this picture.
     fn shows(&self, path: &Path) -> bool {
         fn has(entry: &Entry, path: &Path) -> bool {
             Path::new(&entry.icon) == path || entry.entries.iter().any(|e| has(e, path))
@@ -424,14 +431,14 @@ impl Item {
     }
 }
 
-/// An icon's name, or its file in the folder the app has its own in.
+/// Finds the icon's file in the app's own icon folder. If it isn't there, the name of the icon is returned.
 fn named(name: &str, folder: &str) -> String {
     fn find(folder: &Path, name: &str, depth: usize) -> Option<PathBuf> {
         let there = |end: &str| Some(folder.join(format!("{name}.{end}"))).filter(|file| file.is_file());
         if let Some(file) = ["svg", "png"].into_iter().find_map(there) {
             return Some(file);
         }
-        // (hicolor/48x48/status)
+        // Icons can lie a few folders down, as in hicolor/48x48/status.
         let folders = fs::read_dir(folder).ok().filter(|_| depth < 3)?.flatten().map(|f| f.path());
         folders.filter(|f| f.is_dir()).find_map(|folder| find(&folder, name, depth + 1))
     }
@@ -440,8 +447,8 @@ fn named(name: &str, folder: &str) -> String {
     file.and_then(|file| Some(file.to_str()?.to_owned())).unwrap_or_else(|| name.into())
 }
 
-/// The best of an icon's sizes, and its data as it came. Each is a width, a height, and for each pixel how solid, red,
-/// green and blue.
+/// Picks the best size of the icon, and returns it with its data as it came. Each size has a width, a height,
+/// and four bytes for each pixel: opacity, red, green and blue.
 fn drawn(sizes: &Variant) -> Option<(Picture, Vec<u8>)> {
     let size = |one: &Variant, i| one.try_child_value(i)?.get::<i32>()?.try_into().ok();
     let mut all: Vec<(u32, u32, Variant)> = Vec::new();

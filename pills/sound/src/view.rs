@@ -1,4 +1,4 @@
-//! What's shown: the tab, the card, and what's said of a level where the bar can't be seen.
+//! What the pill shows: the tab, the card, and the volume on the screen when the bar can't be seen.
 
 use crate::pipewire::{Graph, Node as Sound, What};
 use ostrobar_pill::{
@@ -12,10 +12,11 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// The microphone's level, in the card.
+/// The id of the microphone's level in the card.
 pub const LEVEL: &str = "level";
-/// How many apps show before they scroll, and how many rows of text are seen then.
+/// If more apps than this play sound, their list scrolls.
 const APPS: usize = 5;
+/// The height of that list, in rows of text.
 const ROWS: u16 = 14;
 
 fn volume_icon(sound: &Sound) -> &'static str {
@@ -47,7 +48,7 @@ fn percent(words: &Words, volume: f64) -> String {
     words.t("percent", &[("n", (volume * 100.0).round().into())])
 }
 
-/// `level`: the % beside the icon.
+/// Builds the tab. `level` is whether the percentage is shown beside the icon.
 pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
     let output = graph.output();
     let muted = output.is_some_and(|out| out.muted);
@@ -77,7 +78,7 @@ pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
     View { root: root.wheel("step"), name, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
-/// `heard`: how loud the microphone is.
+/// Builds the card. `heard` is how loud the microphone is.
 pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     let mut all = Vec::new();
     if let Some(out) = graph.output() {
@@ -119,13 +120,14 @@ pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     }
 }
 
-/// The microphone's level: only for show.
+/// Builds the microphone's level. Screen readers skip it.
 pub fn level(heard: f64) -> Node {
     let color = Some(Color::theme("highlight"));
     Node::from(Kind::Meter { label: String::new(), value: heard, text: None, color }).id(LEVEL).spoken("")
 }
 
-/// Mute, and how loud: 0 to 100 % on the slider, and over that with the wheel and the arrow keys.
+/// Builds a mute button and a volume slider. The slider goes from 0 to 100 %, but the wheel and the arrow
+/// keys can go above that.
 fn volume(words: &Words, sound: &Sound, icon: &str) -> Node {
     let (id, volume) = (sound.id, sound.volume());
     let muted = words.t("mute", &[]) + ": " + &sound.label;
@@ -149,7 +151,7 @@ fn volume(words: &Words, sound: &Sound, icon: &str) -> Node {
     line(1.5, vec![button("", icon, &format!("mute:{id}")).spoken(muted).id(format!("mute:{id}")), slider])
 }
 
-/// An app, and what it plays.
+/// Builds the volume of an app, and what the app is playing.
 fn player(words: &Words, app: &Sound) -> Node {
     let mut both = vec![volume(words, app, volume_icon(app))];
     if !app.media.is_empty() {
@@ -158,7 +160,7 @@ fn player(words: &Words, app: &Sound) -> Node {
     aligned(0.0, Align::Fill, both)
 }
 
-/// To choose from, when there are several.
+/// Builds the list of devices to choose from. It is empty if there is only one device.
 fn devices(graph: &Graph, words: &Words, what: What, current: Option<&Sound>) -> Vec<Node> {
     let all: Vec<_> = graph.all(what).collect();
     if all.len() < 2 {
@@ -181,7 +183,7 @@ fn devices(graph: &Graph, words: &Words, what: What, current: Option<&Sound>) ->
     vec![column(0.0, all.iter().map(row).collect())]
 }
 
-/// For where the bar can't be seen.
+/// Shows a volume on the screen, for when the bar can't be seen.
 pub fn indicator(words: &Words, sound: &Sound) -> FromPill {
     let icon = match sound.what {
         What::Input if sound.muted => "micOff",

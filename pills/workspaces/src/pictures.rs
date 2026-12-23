@@ -1,11 +1,14 @@
-//! The windows' pictures for the card that's kept open: in memory (the session's runtime folder), and gone with the card.
+//! Takes the pictures of windows for the card that stays open. They are kept in memory, in the session's
+//! runtime folder, and removed when the card closes.
 
 use ostrobar_pill::{Shelf, Waker, Work, compositor, now};
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
-/// What they're made to fit in: twice a tile's size, for a screen at 200 %.
+/// The largest size of a picture, in pixels. It is twice the size of a tile, for screens that are scaled to
+/// 200 %.
 const SIZE: (u32, u32) = (512, 320);
-/// A window that comes while the card is open has drawn itself by then (ms).
+/// How long a window that appears while the card is open gets to draw itself before its picture is taken, in
+/// milliseconds.
 const SETTLED: i64 = 500;
 
 type Taken = (u64, Vec<(String, PathBuf)>);
@@ -13,12 +16,13 @@ type Taken = (u64, Vec<(String, PathBuf)>);
 pub struct Pictures {
     shelf: Shelf,
     work: Work<Taken>,
-    /// Each time a card opens is another: what's taken for an earlier one is thrown away.
+    /// Goes up each time a card opens or closes. Pictures that were taken for an earlier card are thrown
+    /// away.
     opening: u64,
-    /// The card they're for: its workspace.
+    /// The id of the workspace whose card is open.
     open: Option<String>,
     taken: BTreeMap<String, PathBuf>,
-    /// Those asked for, so none is asked for twice.
+    /// The windows whose pictures have been asked for, so that none is asked for twice.
     asked: Vec<String>,
     again: Option<i64>,
 }
@@ -44,7 +48,7 @@ impl Pictures {
         self.open.as_deref()
     }
 
-    /// When to look for windows that have come meanwhile.
+    /// Returns when to take pictures of windows that have appeared since the card opened.
     pub fn again(&self) -> Option<i64> {
         self.again
     }
@@ -63,7 +67,7 @@ impl Pictures {
         self.shelf.clear();
     }
 
-    /// The windows may be others now.
+    /// Handles a change of the windows on the workspace. Pictures of windows that are gone are removed.
     pub fn changed(&mut self, windows: &[String]) {
         self.asked.retain(|one| windows.contains(one));
         self.taken.retain(|one, path| {
@@ -78,7 +82,7 @@ impl Pictures {
         }
     }
 
-    /// Takes those that are missing, if it's time.
+    /// Takes the pictures that are missing, if it is time to do so.
     pub fn look(&mut self, windows: Vec<String>) {
         if self.again.is_some_and(|at| at <= now()) {
             self.again = None;
@@ -102,7 +106,7 @@ impl Pictures {
         });
     }
 
-    /// What has been taken since; true: something has.
+    /// Collects the pictures that have been taken. Returns true if there are any new ones.
     pub fn take(&mut self) -> bool {
         let mut some = false;
         while let Some((opening, all)) = self.work.take() {
@@ -126,7 +130,7 @@ impl Drop for Pictures {
 }
 
 fn remove(path: &PathBuf) {
-    // (gone already, with the folder)
+    // The file may already be gone, together with its folder.
     let _ = fs::remove_file(path);
 }
 

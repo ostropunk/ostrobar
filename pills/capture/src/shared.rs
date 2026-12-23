@@ -1,4 +1,5 @@
-//! Whether another app has the screen (a call, OBS, the browser): the desktop's portal gives it as a stream of PipeWire's.
+//! Knows whether another app is capturing the screen, such as a video call, OBS or a browser. The desktop's
+//! portal gives such an app the screen as a PipeWire stream, so this looks for those streams.
 
 use ostrobar_pill::{Running, Waker};
 use serde_json::Value as Json;
@@ -12,7 +13,7 @@ use std::{
     thread,
 };
 
-/// How Hyprland's portal names them.
+/// The names of the streams from Hyprland's portal begin with this.
 const STREAM: &str = "xdph";
 
 #[derive(Clone)]
@@ -22,7 +23,7 @@ pub struct Shared {
 }
 
 impl Shared {
-    /// `waker` is woken when it changes.
+    /// Starts watching. `waker` is woken each time the answer changes.
     pub fn watch(waker: Waker) -> Self {
         let new = Self { is: Arc::default(), program: Running::default() };
         let its = new.clone();
@@ -49,7 +50,7 @@ impl Shared {
     }
 }
 
-/// Something of PipeWire's, as it's now; without "info" it's gone.
+/// Updates `streams` with what PipeWire says about one of its objects. An object without "info" is gone.
 fn follow(streams: &mut HashSet<u64>, one: &Json) {
     let Some(id) = one["id"].as_u64() else { return };
     if one["info"].is_null() {

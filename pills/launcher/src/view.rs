@@ -1,4 +1,5 @@
-//! What the launcher shows: its tab, the field alone (hovered), and all of it.
+//! What the launcher shows: its tab, the field that appears when the user points at it, and the whole
+//! launcher.
 
 use crate::{Launcher, TABS, Tab, maths, web};
 use ostrobar_pill::parts::{chip, column, glyph, line, text};
@@ -8,9 +9,9 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// What's found, in rows of text: the card is as high whatever it is.
+/// The height of the list, in rows of text. It is always the same, so that the card doesn't change size.
 const ROWS: u16 = 14;
-/// Shown for one that looks like a password.
+/// Shown instead of a text that looks like a password.
 const HIDDEN: &str = "••••••••";
 
 impl Tab {
@@ -44,7 +45,7 @@ impl Launcher {
     }
 
     pub fn peek(&self) -> View {
-        // (it always starts on the apps)
+        // This field always searches the apps, whatever tab was open last.
         self.view(self.field(Tab::Apps, None), CardWidth::S)
     }
 
@@ -112,7 +113,7 @@ impl Launcher {
         Node::from(field).id(format!("search {}", self.puts)).spoken(says)
     }
 
-    /// What's on, and what the keys do with it.
+    /// The line at the bottom of the card: the name of the selected symbol, and what the keys do.
     pub fn foot(&self) -> Node {
         let on = self
             .symbols
@@ -140,7 +141,7 @@ impl Launcher {
         line(4.0, vec![name, text(keys.join(" · "), TextSize::Tiny, "textFaint")]).id("foot")
     }
 
-    /// What fits what's typed.
+    /// Returns what matches the typed text.
     pub fn found(&self) -> Vec<Item> {
         match self.tab {
             Tab::Apps => self.found_apps(),

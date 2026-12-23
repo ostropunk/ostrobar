@@ -1,4 +1,4 @@
-//! The computer's load, as the kernel tells it: `/proc`, and the sensors under `/sys`.
+//! Reads the computer's load from the kernel: from `/proc`, and from the sensors under `/sys`.
 
 use std::{
     collections::VecDeque,
@@ -6,11 +6,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// The CPU's sensor, by the driver's name.
+/// The names of the drivers for the CPU's temperature sensor.
 const CPU_SENSORS: [&str; 3] = ["k10temp", "coretemp", "zenpower"];
 const DISK_SENSOR: &str = "nvme";
 
-/// In bytes.
+/// Sizes in bytes.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Memory {
     pub total: f64,
@@ -27,22 +27,23 @@ impl Memory {
 
 #[derive(Debug, Default)]
 pub struct Computer {
-    /// "/", but in tests.
+    /// The root of the file system. It is "/", except in tests.
     root: PathBuf,
     cpu_sensor: Option<PathBuf>,
     disk_sensors: Vec<PathBuf>,
-    /// A GPU that isn't NVIDIA's.
+    /// The file with the load of a GPU that isn't from NVIDIA.
     gpu_load: Option<PathBuf>,
-    /// The time spent busy and in all, of the CPU and then each core, at the last reading.
+    /// The counters from the last reading: the busy time and the total time, for the whole CPU and then for
+    /// each core.
     counted: Vec<(f64, f64)>,
-    /// In %.
+    /// In percent, for the whole CPU and for each core.
     pub cpu: f64,
     pub cores: Vec<f64>,
     pub memory: Memory,
-    /// In °C, as the disks'.
+    /// In °C, like the temperatures of the disks.
     pub cpu_temperature: Option<f64>,
     pub disks: Vec<Option<f64>>,
-    /// The last readings in %, the newest last.
+    /// The last readings in percent, with the newest last. The graphs show them.
     pub cpu_before: VecDeque<f64>,
     pub memory_before: VecDeque<f64>,
 }
@@ -64,7 +65,7 @@ impl Computer {
         new
     }
 
-    /// `keeps`: how many readings the graphs have.
+    /// Reads the CPU and the memory. `keeps` is how many readings the graphs show.
     pub fn read(&mut self, keeps: usize) {
         let counted = counts(&self.text("proc/stat"));
         if counted.len() == self.counted.len() {
@@ -86,7 +87,7 @@ impl Computer {
         self.disks = self.disk_sensors.iter().map(|at| degrees(at)).collect();
     }
 
-    /// In %, as the kernel says it.
+    /// Returns the GPU's load in percent, if the kernel reports it.
     pub fn gpu_load(&self) -> Option<f64> {
         number(self.gpu_load.as_ref()?)
     }
@@ -96,7 +97,8 @@ impl Computer {
     }
 }
 
-/// "hwmon0", "hwmon1", …, in their order: not "card0-DP-1".
+/// Returns the entries "hwmon0", "hwmon1" and so on, sorted by number. A name such as "card0-DP-1" is left
+/// out.
 fn numbered(folder: &Path, name: &str) -> Vec<PathBuf> {
     let number = |path: &Path| path.file_name()?.to_str()?.strip_prefix(name)?.parse::<u32>().ok();
     let there = fs::read_dir(folder).into_iter().flatten().flatten();
@@ -118,11 +120,13 @@ fn degrees(file: &Path) -> Option<f64> {
     number(file).map(|thousandths| thousandths / 1000.0)
 }
 
-/// `/proc/stat`'s lines "cpu", "cpu0", …: the time spent busy, and in all.
+/// Reads the lines "cpu", "cpu0" and so on in `/proc/stat`. Returns the busy time and the total time for
+/// each.
 fn counts(stat: &str) -> Vec<(f64, f64)> {
     let lines = stat.lines().take_while(|line| line.starts_with("cpu"));
     let count = |line: &str| {
-        // user, nice, system, idle, iowait, irq, softirq, steal (a guest's are in user and nice already)
+        // The columns are user, nice, system, idle, iowait, irq, softirq and steal. The time of virtual
+        // machines comes after them, but it is already included in user and nice.
         let times: Vec<f64> =
             line.split_whitespace().skip(1).take(8).filter_map(|n| n.parse().ok()).collect();
         let all: f64 = times.iter().sum();
@@ -139,7 +143,7 @@ fn memory(meminfo: &str) -> Memory {
         kib.unwrap_or_default() * 1024.0
     };
     let (total, swap_total) = (of("MemTotal"), of("SwapTotal"));
-    // (what's free once the caches are given up)
+    // MemAvailable includes the memory that is free once the caches are given up.
     Memory { total, used: total - of("MemAvailable"), swap_total, swap_used: swap_total - of("SwapFree") }
 }
 

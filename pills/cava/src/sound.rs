@@ -1,4 +1,4 @@
-//! The sound as numbers, by `cava`: it prints them instead of drawing.
+//! Gets the sound as numbers from `cava`, which can print the bars instead of drawing them.
 
 use ostrobar_pill::{Running, Waker};
 use std::{
@@ -9,9 +9,11 @@ use std::{
     thread,
 };
 
-/// What a bar is at most, as `cava` prints it.
+/// The value of a bar at its highest, as `cava` prints it.
 const FULL: u32 = 100;
 
+/// How `cava` should run: the number of bars, and how many times a second they
+/// change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Manner {
     pub bars: usize,
@@ -24,7 +26,7 @@ struct Heard {
     ended: bool,
 }
 
-/// Listened to as long as this is there.
+/// A `cava` that is running. It is stopped when this is dropped.
 #[derive(Debug)]
 pub struct Sound {
     heard: Arc<Mutex<Heard>>,
@@ -32,7 +34,7 @@ pub struct Sound {
 }
 
 impl Sound {
-    /// `file`: where its config is written.
+    /// Starts `cava`. Its config is written to `file`.
     pub fn start(manner: Manner, file: &Path, waker: Waker) -> io::Result<Self> {
         if let Some(folder) = file.parent() {
             fs::create_dir_all(folder)?;
@@ -56,7 +58,7 @@ impl Sound {
         Ok(Self { heard, running })
     }
 
-    /// 0 to 1 for each bar. None: it has ended by itself.
+    /// Returns the height of each bar, from 0 to 1. Returns None if `cava` has ended by itself.
     pub fn now(&self) -> Option<Vec<f32>> {
         let heard = self.heard.lock().unwrap_or_else(PoisonError::into_inner);
         (!heard.ended).then(|| heard.values.clone())
@@ -79,7 +81,7 @@ fn config(Manner { bars, framerate }: Manner) -> String {
     )
 }
 
-/// "12;0;100;": always as many as were asked for.
+/// Reads a line such as "12;0;100;". The result always has as many values as there are bars.
 fn read(line: &str, bars: usize) -> Vec<f32> {
     let value = |text: &str| text.trim().parse::<u32>().unwrap_or(0).min(FULL) as f32 / FULL as f32;
     line.split(';').map(value).chain(std::iter::repeat(0.0)).take(bars).collect()

@@ -1,4 +1,5 @@
-//! The clipboard history, as `cliphist` has it. It's read when its tab opens, and never kept here.
+//! The clipboard history, which `cliphist` keeps. It is read when its tab opens, and the pill never keeps it
+//! afterwards.
 
 use gdk_pixbuf::{Pixbuf, gio::Cancellable, gio::MemoryInputStream, glib::Bytes};
 use ostrobar_pill::{Shelf, launch};
@@ -10,26 +11,29 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// The newest pictures are shown as they are, this many, and no bigger than this.
+/// How many of the newest pictures are shown as pictures.
 const PICTURES: usize = 24;
+/// The largest width and height of such a picture, in pixels.
 const PICTURE: (i32, i32) = (184, 104);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Clip {
     pub id: String,
     pub text: String,
-    /// It's a picture.
+    /// The entry is a picture.
     pub picture: bool,
-    /// It looks like a password: it's shown hidden, and not searched, as that would tell what's in it.
+    /// The entry looks like a password. It is shown as dots and can't be found by searching, because a match
+    /// would reveal what it contains.
     pub secret: bool,
-    /// As cliphist says it, which is how it's deleted.
+    /// The whole line from `cliphist`, which is needed to delete the entry.
     line: String,
 }
 
-/// The newest first; nothing without cliphist.
+/// Returns the entries, with the newest first. Returns nothing if `cliphist` isn't installed.
 pub fn all() -> Vec<Clip> {
     match Command::new("cliphist").arg("list").stdin(Stdio::null()).output() {
-        // (it fails when nothing was ever copied)
+        // `cliphist` fails if nothing has ever been copied. The output is then empty, so the failure doesn't
+        // matter.
         Ok(out) => read(&String::from_utf8_lossy(&out.stdout)),
         Err(e) => {
             eprintln!("cliphist: {e}");
@@ -53,7 +57,8 @@ fn read(list: &str) -> Vec<Clip> {
     list.lines().filter_map(one).collect()
 }
 
-/// "[[ binary data 12 KiB png 640x480 ]]" → "png 640×480"
+/// Turns "[[ binary data 12 KiB png 640x480 ]]" into "png 640×480". Returns None if the text doesn't describe
+/// a picture.
 fn picture(body: &str) -> Option<String> {
     let inside = body.strip_prefix("[[ binary data ")?.strip_suffix(" ]]")?;
     let mut words = inside.rsplit(' ');
@@ -62,7 +67,7 @@ fn picture(body: &str) -> Option<String> {
     (known && size.contains('x')).then(|| format!("{kind} {}", size.replace('x', "×")))
 }
 
-/// Those that have all the words typed.
+/// Returns the entries that contain all the typed words.
 pub fn find<'a>(all: &'a [Clip], typed: &str) -> Vec<&'a Clip> {
     let words: Vec<String> = typed.to_lowercase().split_whitespace().map(Into::into).collect();
     let fits = |clip: &&Clip| {
@@ -72,9 +77,11 @@ pub fn find<'a>(all: &'a [Clip], typed: &str) -> Vec<&'a Clip> {
     all.iter().filter(fits).collect()
 }
 
-/// What a password, a key or a token looks like: one of the known beginnings, or a word of 10 to 128 characters with digits
-/// and three kinds of character that change at least every other one, as a generated one does. Not an address, a path, a
-/// version or a hash.
+/// Whether a text looks like a password, a key or a token.
+///
+/// It does if it has one of the known beginnings. It also does if it is a single word of 10 to 128 characters
+/// that looks generated: it has digits and at least three kinds of characters, and the kind changes at least
+/// at every other character. Web and mail addresses, paths, version numbers and hashes don't count.
 fn looks_secret(text: &str) -> bool {
     let text = text.trim();
     let count = text.chars().count();
@@ -125,7 +132,7 @@ fn looks_secret(text: &str) -> bool {
 }
 
 impl Clip {
-    /// On the clipboard again, as it was.
+    /// Copies the entry to the clipboard again, exactly as it was.
     pub fn copy(&self) {
         launch(&["sh", "-c", "cliphist decode \"$1\" | wl-copy", "sh", &self.id]);
     }
@@ -141,7 +148,7 @@ impl Clip {
         delete().unwrap_or_else(|e| eprintln!("cliphist: {e}"));
     }
 
-    /// Made small. (Big ones would hold the bar up.)
+    /// Returns the picture as a small PNG. Large pictures would slow down the bar.
     fn small(&self) -> io::Result<Vec<u8>> {
         let out = Command::new("cliphist").args(["decode", &self.id]).stdin(Stdio::null()).output()?;
         let from = MemoryInputStream::from_bytes(&Bytes::from_owned(out.stdout));
@@ -151,7 +158,8 @@ impl Clip {
     }
 }
 
-/// The newest pictures' files, by their entries' ids.
+/// Makes small files of the newest pictures. Returns the files by the ids of their entries. `opening` is the
+/// number of times that the card has been opened, and makes the file names unique.
 pub fn pictures(clips: &[Clip], shelf: &Shelf, opening: u64) -> HashMap<String, PathBuf> {
     let newest = clips.iter().filter(|clip| clip.picture).take(PICTURES);
     let made = newest.filter_map(|clip| {

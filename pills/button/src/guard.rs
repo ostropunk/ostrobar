@@ -1,9 +1,13 @@
-//! Commands that a slip of the finger shan't run: those that wipe a disk or a home, and those that want root. It reads the command as
-//! it's written, so it's a rail and not a wall: what a script does isn't seen. (`sudo` in a script doesn't work all the same: main.rs.)
+//! Refuses commands that nobody should be able to run by a slip of the finger: those that erase a disk or a
+//! home folder, and those that need root.
+//!
+//! This only looks at the text of the command, so it prevents accidents but isn't a security barrier. It
+//! can't see what a script does. `sudo` inside a script still doesn't work, because of how `main.rs` runs the
+//! commands.
 
-/// They only make another program root.
+/// Programs that do nothing but run another program as root, or edit a file as root.
 const ROOT: [&str; 6] = ["sudo", "su", "doas", "pkexec", "run0", "sudoedit"];
-/// Disks and partitions.
+/// Programs that change disks and partitions.
 const DISKS: [&str; 11] = [
     "dd",
     "wipefs",
@@ -17,7 +21,7 @@ const DISKS: [&str; 11] = [
     "cryptsetup",
     "shred",
 ];
-/// They run what's after them.
+/// Words that can come before the program that is really run, such as `env` and `then`.
 const BEFORE: [&str; 21] = [
     "env",
     "nice",
@@ -43,13 +47,13 @@ const BEFORE: [&str; 21] = [
 ];
 const SHELLS: [&str; 7] = ["sh", "bash", "dash", "zsh", "fish", "ksh", "eval"];
 const LOADERS: [&str; 2] = ["curl", "wget"];
-/// With one of these `find` takes only some.
+/// If `find` has one of these options, it only selects some of the files.
 const FILTERS: [&str; 14] = [
     "-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime",
     "-newer", "-size", "-user", "-empty",
 ];
 
-/// The part of it that's not to be run; none: it's fine.
+/// Returns the part of the command line that must not be run, or None if the line is fine.
 pub fn refuses(line: &str) -> Option<String> {
     if line.replace(char::is_whitespace, "").contains(":(){:|:&") {
         return Some(line.to_owned());
@@ -73,7 +77,8 @@ fn is_harmful(program: &str, rest: &[String]) -> bool {
     let paths: Vec<_> = rest.iter().filter(|word| !word.starts_with('-')).map(String::as_str).collect();
     match program {
         "rm" => has(&['r', 'R'], "recursive") && paths.iter().any(|path| is_whole(path)),
-        // (in a folder that was gone into it's a usual thing)
+        // Changing everything in the folder that a script has just moved into is common, so `.` and `*` are
+        // allowed here.
         "chmod" | "chown" | "chgrp" => {
             has(&['R'], "recursive")
                 && paths.iter().any(|path| is_whole(path) && !path.starts_with(['.', '*']))
@@ -85,7 +90,7 @@ fn is_harmful(program: &str, rest: &[String]) -> bool {
             let deletes = rest.iter().any(|word| word == "-delete" || word == "rm");
             deletes && is_all && !rest.iter().any(|word| FILTERS.contains(&word.as_str()))
         }
-        // (the last is where to, if that isn't said)
+        // The last path is the destination, unless an option gives it.
         "mv" => {
             let to = usize::from(paths.len() > 1 && !has(&['t'], "target-directory"));
             paths[..paths.len() - to].iter().any(|path| is_whole(path))
@@ -94,14 +99,16 @@ fn is_harmful(program: &str, rest: &[String]) -> bool {
     }
 }
 
-/// Everything, a home, a folder right under `/`, all that's here, or what's one of those when a variable is empty.
+/// Whether the path covers too much to be erased: the whole disk, a home folder, a folder directly under `/`,
+/// or everything in the current folder. A path that becomes one of these when a variable is empty also
+/// counts.
 fn is_whole(path: &str) -> bool {
     let path = path.replace("${HOME}", "~").replace("$HOME", "~");
     let mut short = path.as_str();
     while let Some(less) = ["/", "/*", "/.", "/.*"].iter().find_map(|end| short.strip_suffix(end)) {
         short = less;
     }
-    // (anyone's, and meant to be emptied)
+    // The temporary folders are shared by all, and are meant to be emptied.
     if short == "/tmp" || short == "/var/tmp" {
         return false;
     }
@@ -116,7 +123,7 @@ fn is_whole(path: &str) -> bool {
     parts.len() < 2 || parts.len() == 2 && parts[0] == "home"
 }
 
-/// The program a command runs, without its folder, and what it's given.
+/// Returns the program that a command runs, without its folder, and the program's arguments.
 fn program(words: &[String]) -> Option<(&str, &[String])> {
     for (at, word) in words.iter().enumerate() {
         let name = word.rsplit('/').next().unwrap_or(word);
@@ -134,23 +141,24 @@ fn program(words: &[String]) -> Option<(&str, &[String])> {
 #[derive(Debug, Default)]
 struct Command {
     words: Vec<String>,
-    /// It's given what the one before says.
+    /// The command reads the output of the command before it.
     is_piped: bool,
-    /// And that's from the internet.
+    /// What the command reads comes from the internet.
     is_fed: bool,
-    /// Something from the internet is among its words: `"$(curl …)"`.
+    /// The command's words include something from the internet, as in `"$(curl …)"`.
     holds_loaded: bool,
 }
 
-/// A line, or what's in a `$(…)`, `<(…)`, `(…)` or between backticks in one.
+/// The state while reading a command line, or the part of one that is inside `$(…)`, `<(…)`, `(…)` or
+/// backticks.
 #[derive(Debug, Default)]
 struct Level {
     now: Command,
     word: Option<String>,
     quote: Option<char>,
-    /// What ends it.
+    /// The character that ends this part. None for the whole line.
     end: Option<char>,
-    /// The last command says what's from the internet.
+    /// The output of the last command comes from the internet.
     loads: bool,
 }
 
@@ -159,7 +167,7 @@ impl Level {
         self.now.words.extend(self.word.take());
     }
 
-    /// Gives its command, and begins the next.
+    /// Ends the current command and returns it, and begins the next one.
     fn end_command(&mut self, is_piped: bool) -> Command {
         self.end_word();
         let mut done = std::mem::replace(&mut self.now, Command { is_piped, ..Command::default() });
@@ -169,7 +177,7 @@ impl Level {
     }
 }
 
-/// A line's commands, about as a shell reads them.
+/// Splits a line into its commands, roughly as a shell would.
 fn split(line: &str) -> Vec<Command> {
     let (mut all, mut outer) = (Vec::new(), Vec::<Level>::new());
     let mut level = Level::default();
@@ -185,7 +193,7 @@ fn split(line: &str) -> Vec<Command> {
             continue;
         }
         if c == '\\' {
-            // (a line that goes on)
+            // A backslash at the end of a line means that the command continues on the next line.
             if let Some(next) = letters.next().filter(|next| *next != '\n') {
                 level.word.get_or_insert_default().push(next);
             }
@@ -225,7 +233,7 @@ fn split(line: &str) -> Vec<Command> {
     all
 }
 
-/// The braces of a `${…}`.
+/// Whether the brace belongs to a variable written as `${…}`.
 fn in_variable(word: Option<&str>, c: char) -> bool {
     let word = word.unwrap_or_default();
     c == '{' && word.ends_with('$')

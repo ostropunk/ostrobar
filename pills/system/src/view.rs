@@ -1,4 +1,4 @@
-//! What's shown: the tab, and the card.
+//! What the pill shows: the tab and the card.
 
 use crate::{
     computer::Computer,
@@ -17,14 +17,19 @@ use ostrobar_protocol::{
 };
 use std::collections::VecDeque;
 
-/// From these on it's busy (in %), warm and hot (in °C); and a process uses much of a core (in %).
+/// The CPU, the memory or the GPU counts as busy from here, in percent.
 const BUSY: f64 = 90.0;
+/// From here the temperature is shown as a warning, in °C.
 const WARM: f64 = 75.0;
+/// From here the temperature is shown as an error, in °C.
 const HOT: f64 = 85.0;
+/// From here a process is marked for using a lot of CPU, in percent of one core.
 const MUCH: f64 = 50.0;
-/// The drawings' own measures.
+/// The width of the drawings, in their own units.
 const WIDE: f32 = 368.0;
+/// The height of a graph.
 const GRAPH: f32 = 34.0;
+/// The height of the bars for the cores.
 const CORES: f32 = 16.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,14 +50,14 @@ impl Part {
     }
 }
 
-/// What it's all made from.
+/// Everything that the views are made from.
 pub struct Load<'a> {
     pub words: &'a Words,
     pub units: Units,
     pub computer: &'a Computer,
     pub processes: &'a Processes,
     pub gpu: Option<&'a Gpu>,
-    /// How many readings a graph is wide.
+    /// How many readings a graph has room for.
     pub keeps: usize,
 }
 
@@ -69,7 +74,7 @@ impl Load<'_> {
         celsius.map_or("–".into(), |celsius| self.units.temperature_in_full(celsius))
     }
 
-    /// "512 MiB", "15.6 GiB".
+    /// Writes a size as "512 MiB" or "15.6 GiB".
     fn size(&self, mib: f64) -> String {
         if mib >= 1024.0 {
             return self.gib(mib / 1024.0, 1);
@@ -93,7 +98,7 @@ impl Load<'_> {
         self.words.t("of_gigabytes", &[("gib", gib(used).into()), ("gib2", gib(total).into())])
     }
 
-    /// Hot goes before busy.
+    /// Returns the colour for the CPU. A high temperature is more important than a high load.
     fn cpu_color(&self) -> &'static str {
         match self.computer.cpu_temperature {
             Some(degrees) if degrees >= WARM => heat(Some(degrees)),
@@ -101,7 +106,7 @@ impl Load<'_> {
         }
     }
 
-    /// For `system get`.
+    /// The answer to the command `system get`.
     pub fn said(&self) -> String {
         let memory = &self.computer.memory;
         let temperature = self.computer.cpu_temperature.map(|_| self.degrees(self.computer.cpu_temperature));
@@ -135,7 +140,7 @@ impl Load<'_> {
             let icon = glyph(icon, TextSize::Body, "textDim");
             Some(line(1.0, vec![icon, text(said, TextSize::Body, color)]))
         };
-        // (short of room: the first alone)
+        // If there is too little room on the bar, only the first part is shown.
         let parts = show.iter().filter_map(part).enumerate();
         let parts = parts.map(|(i, part)| if i == 0 { part } else { part.extra() }).collect();
         self.view(line(1.5, parts))
@@ -243,7 +248,7 @@ impl Load<'_> {
         column(1.0, vec![heading, rows.into()])
     }
 
-    /// The bar and its pills.
+    /// Builds the line about the bar and its pills.
     fn bar(&self, bar: &Used) -> Node {
         let said = |memory: String, cpu: String| {
             self.words.t("this_bar_ram_cpu", &[("value", memory.into()), ("bar_cpu", cpu.into())])
@@ -276,14 +281,16 @@ fn heat_or(degrees: Option<f64>, cool: &'static str) -> &'static str {
     }
 }
 
-/// What it is and how busy, and more at the end: read as one.
+/// Builds a heading: what it is and how busy it is, with more details at the end. A screen reader reads it
+/// all as one text, `said`.
 fn head((icon, title, color): (&str, String, &str), more: Vec<Node>, said: String) -> Node {
     let mut parts = vec![glyph(icon, TextSize::Medium, color), bold(title, TextSize::Medium, color).grow()];
     parts.extend(more);
     line(1.5, parts).spoken(said)
 }
 
-/// 0 to 100 %, the newest at the right, on a ground of its own: it's a graph when it's flat too.
+/// Draws a graph from 0 to 100 %, with the newest reading to the right. It has a background, so that it looks
+/// like a graph even when the line is flat.
 fn graph(values: &VecDeque<f64>, keeps: usize, color: &str) -> Node {
     let ground = rect((0.0, 0.0, WIDE, GRAPH), 0.0, "bgRaised");
     let step = WIDE / keeps.saturating_sub(1).max(1) as f32;
@@ -306,10 +313,10 @@ fn graph(values: &VecDeque<f64>, keeps: usize, color: &str) -> Node {
     drawing(GRAPH, shapes)
 }
 
-/// A bar for each.
+/// Draws a bar for each core.
 fn cores(all: &[f64]) -> Node {
     let step = (WIDE + 2.0) / all.len() as f32;
-    // (many of them are close together)
+    // If there are many cores, the space between the bars gets smaller.
     let wide = (step - 2.0).max(step / 2.0);
     let bar = |(i, percent): (usize, &f64)| {
         let (x, high) = (i as f32 * step, (*percent as f32 / 100.0 * CORES).max(1.0));

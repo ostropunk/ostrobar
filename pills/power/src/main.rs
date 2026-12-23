@@ -1,4 +1,4 @@
-//! Lock, suspend, hibernate, reboot and shut down, from the card.
+//! Locks, suspends, hibernates, restarts or shuts down the computer, from the card.
 
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start, Words, launch, now,
@@ -13,17 +13,17 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// The second press comes within this, in milliseconds.
+/// How long the user has to press a second time, in milliseconds.
 const AGAIN: i64 = 5_000;
 
 struct Action {
-    /// Its icon, and its text.
+    /// The action's id, which is also part of the key of its text.
     name: &'static str,
     icon: &'static str,
     color: &'static str,
-    /// What `systemctl` calls it; none: the lock's command.
+    /// The command for `systemctl`. None for the lock, which has a command of its own in the settings.
     verb: Option<&'static str>,
-    /// What's open is lost, or the computer takes a while to come back: asked for twice.
+    /// The user must press twice, because open work is lost or the computer takes a while to come back.
     twice: bool,
 }
 
@@ -37,9 +37,9 @@ const ACTIONS: [Action; 5] = [
 
 struct Pill {
     words: Words,
-    /// Each entry's command that locks.
+    /// The command that locks the screen, by entry.
     entries: BTreeMap<String, String>,
-    /// Pressed once, on the card of an entry, and until when the second press counts.
+    /// The action that was pressed once: the entry, the action's name, and until when a second press counts.
     armed: Option<(String, &'static str, i64)>,
     sent: Sent,
 }

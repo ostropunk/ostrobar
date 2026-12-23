@@ -1,5 +1,5 @@
-//! MPD, spoken to as its own protocol has it: the queue, the playlists and how it plays. It says itself when something is
-//! another (`idle`), so it's never asked for nothing.
+//! Talks to MPD in its own protocol about the queue, the playlists and the playback. MPD tells when something
+//! changes, through its command `idle`, so the pill never has to ask over and over.
 
 use ostrobar_pill::{Waker, keep};
 use std::{
@@ -18,11 +18,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// How long it may take to answer.
+/// How long MPD gets to answer.
 const PATIENCE: Duration = Duration::from_secs(5);
-/// In bytes: a longer line isn't MPD's.
+/// The most bytes in a line. If a line is longer, the program at the other end isn't MPD.
 const LINE: u64 = 64 * 1024;
-/// What's told of.
+/// The kinds of changes that MPD should tell about.
 const KINDS: &str = "player playlist options stored_playlist mixer";
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -40,16 +40,16 @@ pub struct Status {
     pub shuffle: bool,
     pub repeat: bool,
     pub single: bool,
-    /// Which of the queue it's on.
+    /// The place of the current track in the queue, from 0.
     pub at: Option<usize>,
-    /// In seconds.
+    /// How far into the track MPD is, in seconds.
     pub elapsed: f64,
     pub length: f64,
-    /// Samples a second, and bits in each.
+    /// Samples per second, and bits in each sample.
     pub audio: Option<(u32, u32)>,
-    /// What the queue was last filled from.
+    /// The playlist that was last loaded into the queue.
     pub playlist: String,
-    /// The queue's version.
+    /// The version of the queue. MPD changes it each time the queue changes.
     version: String,
 }
 
@@ -62,7 +62,7 @@ pub struct Now {
 }
 
 impl Now {
-    /// Where it is in the track, in seconds.
+    /// Returns the position in the track, in seconds.
     pub fn position(&self) -> f64 {
         let gone = if self.status.playing { self.asked.elapsed().as_secs_f64() } else { 0.0 };
         (self.status.elapsed + gone).min(self.status.length)
@@ -71,14 +71,14 @@ impl Now {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Ask {
-    /// One of the queue.
+    /// Plays the track at this place in the queue.
     Play(usize),
-    /// In seconds.
+    /// Goes to this position in the track, in seconds.
     GoTo(f64),
     Shuffle(bool),
     Repeat(bool),
     Single(bool),
-    /// In the queue's place, from its start.
+    /// Replaces the queue with this playlist, and plays it from the start.
     Playlist(String),
 }
 
@@ -96,7 +96,7 @@ impl Ask {
     }
 }
 
-/// Followed beside the pill's thread, while there's an MPD.
+/// Follows MPD on another thread, for as long as there is an MPD.
 #[derive(Debug)]
 pub struct Mpd {
     latest: Arc<Mutex<Option<Option<Now>>>>,
@@ -114,7 +114,7 @@ impl Mpd {
             };
             let done = follow(&tell, began);
             tell(None);
-            // (there's none: nothing that's wrong)
+            // If MPD isn't running, that isn't an error.
             match done {
                 Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
                     Ok(())
@@ -127,12 +127,13 @@ impl Mpd {
         Self { latest, asks }
     }
 
-    /// How it is, if that's another since this was last asked; none inside: it isn't running.
+    /// Returns MPD's state if it has changed since the last call. The inner value is None if MPD isn't
+    /// running.
     pub fn take(&self) -> Option<Option<Now>> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 
-    /// One after the other, in this order.
+    /// Sends the requests to MPD, one after another in this order.
     pub fn ask(&self, what: Vec<Ask>) {
         let _ = self.asks.send(what);
     }
@@ -149,7 +150,7 @@ fn answer(asked: &Receiver<Vec<Ask>>) {
     }
 }
 
-/// Until it's gone.
+/// Follows MPD until the connection ends.
 fn follow(tell: &dyn Fn(Option<Now>), began: &mut dyn FnMut()) -> io::Result<()> {
     let mut mpd = Connection::open()?;
     began();
@@ -161,7 +162,7 @@ fn follow(tell: &dyn Fn(Option<Now>), began: &mut dyn FnMut()) -> io::Result<()>
             queue = Arc::new(tracks(&mpd.ask("playlistinfo")?));
             version = Some(status.version.clone());
         }
-        // (one that keeps none says so as an error)
+        // An MPD that has no folder for playlists answers with an error.
         let playlists = match mpd.ask("listplaylists") {
             Err(e) if e.kind() == io::ErrorKind::Other => Vec::new(),
             answer => playlists(&answer?),
@@ -192,7 +193,8 @@ impl Stream for UnixStream {
 struct Connection(BufReader<Box<dyn Stream>>);
 
 impl Connection {
-    /// Where MPD's own programs look: `MPD_HOST` ("password@host", a socket's path, or "@name") and `MPD_PORT`.
+    /// Connects to MPD in the same place as MPD's own programs do. That is set by `MPD_HOST` and `MPD_PORT`.
+    /// `MPD_HOST` can be a host, "password@host", the path of a socket, or "@name" for an abstract socket.
     fn open() -> io::Result<Self> {
         let set = |key: &str| env::var(key).ok().filter(|value| !value.is_empty());
         let host = set("MPD_HOST").unwrap_or_else(|| "localhost".into());
@@ -251,7 +253,7 @@ impl Connection {
         }
     }
 
-    /// Until something is another, however long.
+    /// Waits until something changes, however long it takes.
     fn wait(&mut self) -> io::Result<()> {
         self.0.get_ref().patience(None)?;
         self.ask(&format!("idle {KINDS}"))?;
@@ -259,7 +261,7 @@ impl Connection {
     }
 }
 
-/// The password, and where it is.
+/// Splits `MPD_HOST` into the password and the host.
 fn place(host: &str) -> (Option<&str>, &str) {
     match host.split_once('@') {
         Some((password, host)) if !password.is_empty() => (Some(password), host),
@@ -268,7 +270,7 @@ fn place(host: &str) -> (Option<&str>, &str) {
 }
 
 fn quoted(text: &str) -> String {
-    // (a line's end would begin another command)
+    // A line break would begin another command.
     let text: String = text.chars().filter(|c| !matches!(c, '\n' | '\r')).collect();
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
@@ -279,7 +281,8 @@ fn status(said: &[(String, String)]) -> Status {
     let on = |key: &str| get(key).is_some_and(|value| value != "0");
     let audio = get("audio").and_then(|audio| {
         let mut parts = audio.split(':');
-        // (bits may be "f" or "dsd64": no number, nothing said)
+        // The bits can be "f" instead of a number, and DSD has another format, such as "dsd64:2". Then the
+        // audio format isn't shown.
         Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
     });
     Status {
@@ -300,7 +303,7 @@ fn tracks(said: &[(String, String)]) -> Vec<Track> {
     let mut all: Vec<Track> = Vec::new();
     for (key, value) in said {
         if key == "file" {
-            // (until its title is said, if it has one)
+            // The file name is used unless a title follows.
             let title = value.rsplit('/').next().unwrap_or(value).to_owned();
             all.push(Track { title, ..Track::default() });
             continue;

@@ -1,5 +1,8 @@
-//! Buttons that run the user's commands, and switches between two: bright while they're on. A switch with a command that tells how it
-//! is asks it first, then runs the one that's right, and asks again.
+//! Buttons that run the user's commands, and switches that change between two commands. A switch is bright
+//! while it is on.
+//!
+//! A switch can have a check: a command that tells whether it is on. The check runs first after a click, so
+//! that the right one of the two commands is run, and once more when that command has ended.
 
 mod guard;
 
@@ -19,15 +22,19 @@ use std::{
     process::{Command, ExitCode, Stdio},
 };
 
-/// A check that takes longer says no, in seconds.
+/// The longest time a check may take, in seconds. If it takes longer, the switch counts as off.
 const CHECK: &str = "10";
-/// While a command runs it isn't checked: what it does may take a while. After this long it is, in ms.
+/// How long to wait before a switch is checked while its command is still running, in milliseconds. The
+/// command may need a while to have its effect.
 const RUNS: i64 = 30_000;
-/// One that fails later than this did start: a program that was closed, say. A switch waits as long for its command to end before
-/// it can be pressed again, or the two would run at once. In ms.
+/// How long a command counts as starting, in milliseconds.
+///
+/// If a command fails later than this, no error is shown, because it did start. It may be a program that the
+/// user has closed. A switch can't be pressed again until its command has ended or this time has passed,
+/// because otherwise both of its commands could run at once.
 const STARTS: i64 = 5_000;
 
-/// One of them, as the user has it.
+/// The user's settings for one button or switch.
 #[derive(Debug, Default, Clone, PartialEq)]
 struct Entry {
     name: String,
@@ -35,9 +42,9 @@ struct Entry {
     on: String,
     off: String,
     check: String,
-    /// What its check would run that it mustn't: it has none then.
+    /// The part of the check command that was refused as too dangerous. The switch then has no check.
     refused: Option<String>,
-    /// Between two checks, in ms.
+    /// The time between two checks, in milliseconds.
     every: i64,
 }
 
@@ -55,35 +62,38 @@ impl Entry {
         !self.off.is_empty()
     }
 
-    /// Something tells how it is.
+    /// Whether this is a switch with a command that tells if it is on.
     fn is_checked(&self) -> bool {
         self.is_switch() && !self.check.is_empty()
     }
 
-    /// It's for the same thing, whatever it's called and wherever it is.
+    /// Whether two entries do the same thing. Their names and icons don't matter.
     fn does_as(&self, other: &Self) -> bool {
         (&self.on, &self.off, &self.check, &self.refused)
             == (&other.on, &other.off, &other.check, &other.refused)
     }
 }
 
-/// What's started has a number of its own, so an answer finds its button, or none that has moved on since.
+/// A button and what is going on with it. Each command and check that is started gets a number of its own.
+/// The number connects the result to the right button, or to none if the button has done something else
+/// since.
 #[derive(Debug, Default)]
 struct Button {
     entry: Entry,
     is_on: bool,
-    /// It was clicked, and is to run once its check has said how it is.
+    /// The switch was clicked, and its command will run when the check has told whether it is on.
     waits: bool,
-    /// Its command that hasn't ended, and when it was started.
+    /// The number of the command that is running, and when it started. None if no command is running.
     runs: Option<(u64, i64)>,
-    /// Its check on its way.
+    /// The number of the check that is running.
     checks: Option<u64>,
-    /// When it's checked next.
+    /// When the next check is due.
     next: i64,
 }
 
 impl Button {
-    /// A click. True: it's to run now. One whose command was just started, or that waits already, isn't clicked again.
+    /// Handles a click. Returns true if the command should run now. A click is ignored if the switch is
+    /// already waiting for its check, or if its command has just been started.
     fn click(&mut self, now: i64) -> bool {
         let entry = &self.entry;
         let is_busy = entry.is_switch() && self.runs.is_some_and(|(_, since)| now < since + STARTS);
@@ -94,7 +104,8 @@ impl Button {
         !self.waits
     }
 
-    /// The command to run, none if there isn't one. A switch shows at once what it's about to be.
+    /// Returns the command to run, or None if the user hasn't written one. A switch shows its new state at
+    /// once, before the command has ended.
     fn run(&mut self, number: u64, now: i64) -> Option<String> {
         let entry = &self.entry;
         let line = if entry.is_switch() && self.is_on { &entry.off } else { &entry.on };
@@ -104,7 +115,7 @@ impl Button {
         Some(line)
     }
 
-    /// Its command has ended.
+    /// Handles the end of the command. If it failed, a switch goes back to its old state.
     fn ended(&mut self, well: bool) {
         (self.runs, self.next) = (None, 0);
         if !well && self.entry.is_switch() {
@@ -112,13 +123,15 @@ impl Button {
         }
     }
 
-    /// True: it waited for this, and is to run now.
+    /// Stores the result of a check. Returns true if a click was waiting for it, so that the command should
+    /// run now.
     fn checked(&mut self, is_on: bool, now: i64) -> bool {
         (self.checks, self.is_on, self.next) = (None, is_on, now + self.entry.every);
         std::mem::take(&mut self.waits)
     }
 
-    /// When to check it; none: there's nothing to check, or a check is on its way.
+    /// Returns when the next check is due. Returns None if there is nothing to check, or if a check is
+    /// already running.
     fn due(&self) -> Option<i64> {
         let checks = self.entry.is_checked() && self.checks.is_none();
         let usual = || self.runs.map_or(self.next, |(_, since)| self.next.max(since + RUNS));
@@ -126,7 +139,7 @@ impl Button {
     }
 }
 
-/// A command that was started for a click.
+/// A command that was started by a click.
 struct Run {
     number: u64,
     name: String,
@@ -142,12 +155,12 @@ enum Done {
 struct Buttons {
     words: Words,
     all: BTreeMap<String, Button>,
-    /// The last number given.
+    /// The number that was given to the latest command or check.
     number: u64,
     seen: bool,
     work: Work<Done>,
     sent: Sent,
-    /// What the bar was last told is wrong, by instance.
+    /// The problems that the bar was last told about, by instance.
     told: BTreeMap<String, Vec<String>>,
 }
 
@@ -176,7 +189,7 @@ impl Program for Buttons {
             ToPill::Settings { instances } => {
                 self.read(&instances);
                 self.sent.retain_entries(&instances);
-                // (the bar forgets those that are gone too)
+                // The bar also forgets the problems of entries that are gone.
                 self.told.retain(|instance, _| instances.contains_key(instance));
             }
             ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
@@ -211,7 +224,8 @@ impl Program for Buttons {
 }
 
 impl Buttons {
-    /// One that's for the same as before goes on as it was, wherever it is now.
+    /// Reads the entries. An entry that does the same as one from before the change keeps that button's
+    /// state, even if it has changed place.
     fn read(&mut self, instances: &BTreeMap<String, Settings>) {
         let mut before: Vec<_> = std::mem::take(&mut self.all).into_values().collect();
         let one = |(instance, settings): (&String, &Settings)| {
@@ -236,7 +250,7 @@ impl Buttons {
         self.words.t(state, &[("name", name.as_str().into())])
     }
 
-    /// What can't be as the user has it.
+    /// Returns the problems with the user's settings.
     fn wrong(&self, entry: &Entry) -> Vec<String> {
         let name = self.name(entry);
         let refused = [guard::refuses(&entry.on), guard::refuses(&entry.off), entry.refused.clone()];
@@ -295,7 +309,8 @@ impl Buttons {
             Done::Ended { run, well, soon } => {
                 let mut all = self.all.values_mut();
                 let button = all.find(|button| button.runs.is_some_and(|(number, _)| number == run.number));
-                // (a switch turned the other way since may have ended it itself)
+                // If the button is no longer waiting for this command, the switch was turned the other way in
+                // the meantime. That may be what ended the command, so it isn't reported as an error.
                 let tells = !well && soon && (button.is_some() || !run.is_switch);
                 if let Some(button) = button {
                     button.ended(well);
@@ -308,7 +323,8 @@ impl Buttons {
         }
     }
 
-    /// Those that are due, while the bar is seen; and those that were clicked.
+    /// Starts the checks that are due. While the bar can't be seen, only switches that were clicked are
+    /// checked.
     fn check(&mut self) {
         let (now, seen) = (now(), self.seen);
         for button in self.all.values_mut() {
@@ -323,14 +339,17 @@ impl Buttons {
     }
 }
 
-/// Programs that make one root (`sudo`, `pkexec`) don't for it, nor for what it starts: the kernel sees to that. (What it asks a
-/// service to do is up to that, which may ask the user.)
+/// Runs a command in a way that keeps it from becoming root. The kernel makes sure that `sudo` and `pkexec`
+/// have no effect for the command, nor for what it starts. The command can still ask a service to do
+/// something, and the service may then ask the user for permission.
 const NO_ROOT: [&str; 4] = ["setpriv", "--no-new-privs", "sh", "-c"];
 
-/// A shell's command line, to its end. (In a scope of its own: what it starts lives on without the pill.)
+/// Runs a shell command and waits for it to end. Returns whether it succeeded. It runs in a systemd scope of
+/// its own, so that what it starts lives on when the pill ends.
 fn runs_well(line: &str) -> bool {
     let mut command = Command::new("systemd-run");
-    // (systemd would put in its own for a `${…}` or `$$` that's the shell's)
+    // Without `--expand-environment=no`, systemd would replace `${…}` and `$$`, which are meant for the
+    // shell.
     command.args(["--user", "--scope", "--expand-environment=no", "--quiet", "--collect"]);
     command.args(["--description=button", "--"]).args(NO_ROOT).arg(line);
     match command.stdin(Stdio::null()).stdout(Stdio::null()).status() {

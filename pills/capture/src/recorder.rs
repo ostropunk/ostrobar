@@ -1,5 +1,7 @@
-//! gpu-screen-recorder: a recording, the replay buffer and a stream, each a unit of the user's systemd, so that they go on when
-//! the bar starts again. All of it waits: not on the pill's own thread.
+//! Runs gpu-screen-recorder for a recording, the replay buffer and a stream. Each is a systemd unit of the
+//! user's, so it goes on if the bar restarts.
+//!
+//! Most of these functions wait for other programs, so they must not run on the pill's own thread.
 
 use serde::{Deserialize, Serialize};
 use std::{
@@ -12,13 +14,15 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So long it has to write the end of its file, and to end at all.
+/// How long a recording gets to write the end of its file.
 const ENDS: Duration = Duration::from_secs(10);
+/// How long the replay buffer or a stream gets to end, before it is killed.
 const GOES: Duration = Duration::from_secs(5);
+/// How often it is checked whether a recorder has ended.
 const LOOKS: Duration = Duration::from_millis(200);
-/// From the picture flowing until the screen picker has faded.
+/// How long the screen picker's window takes to fade away once the picture has begun to arrive.
 const FADES: Duration = Duration::from_millis(500);
-/// What it says once the picked screen's picture comes.
+/// The recorder logs this when the picture from the picked screen begins to arrive.
 const FLOWS: &str = "new state: \"streaming\"";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -30,27 +34,27 @@ pub enum Kind {
 
 pub const ALL: [Kind; 3] = [Kind::Recording, Kind::Replay, Kind::Stream];
 
-/// One that's going.
+/// A recorder that is running.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Going {
-    /// Where a recording is written.
+    /// The file that a recording is written to. Empty for the replay buffer and the stream.
     pub file: PathBuf,
-    /// When it began, in ms.
+    /// When it started, in milliseconds since 1970.
     pub started: i64,
-    /// It goes through the screen picker.
+    /// It captures through the screen picker.
     pub portal: bool,
-    /// systemd's name for this run of it.
+    /// systemd's id for this run of the unit. It is used to find the right lines in the log.
     run: String,
 }
 
-/// Where its picture comes from.
+/// Where the picture comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
-    /// The user draws one.
+    /// An area that the user draws.
     Area,
     Screen(String),
-    /// The desktop's screen picker: what's left out of captures is left out of this.
+    /// The desktop's screen picker. Only this way are the things left out that captures should leave out.
     Portal,
 }
 
@@ -60,11 +64,11 @@ pub enum Sound {
     None,
     #[default]
     Desktop,
-    /// And the microphone.
+    /// The desktop's sound and the microphone.
     Both,
 }
 
-/// What a recording is to be, once it's been counted in.
+/// A recording that is ready to start when the countdown is over.
 #[derive(Debug, Clone)]
 pub struct Ready {
     file: PathBuf,
@@ -74,9 +78,10 @@ pub struct Ready {
 
 #[derive(Debug, Clone)]
 enum Picked {
-    /// Its arguments.
+    /// The recorder's arguments that choose the screen or the area. The recorder isn't running yet.
     Screen(Vec<String>),
-    /// It waits with the picture, and keeps nothing.
+    /// The id of the recorder's run. The recorder already gets the picture through the screen picker, but
+    /// doesn't save anything yet.
     Portal(String),
 }
 
@@ -89,7 +94,7 @@ impl Kind {
         }
     }
 
-    /// What's known of it while it goes, and where it's told things.
+    /// The file that describes the recorder while it is running, so that the pill can find it again.
     fn state(self) -> PathBuf {
         runtime().join(format!("{}.json", self.unit()))
     }
@@ -102,7 +107,7 @@ impl Kind {
         systemctl(&["is-active", "--quiet", self.unit()]).is_ok_and(|done| done.status.success())
     }
 
-    /// One from before the bar started again.
+    /// Returns the recorder if it is still running since before the bar restarted.
     pub fn going(self) -> Option<Going> {
         let state = fs::read(self.state()).ok()?;
         serde_json::from_slice(&state).ok().filter(|_| self.is_on())
@@ -126,9 +131,9 @@ impl Kind {
         true
     }
 
-    /// Its run, or why it can't.
+    /// Starts the recorder. Returns the id of the run, or why it couldn't start.
     fn launch(self, args: &[String]) -> Result<String, String> {
-        // (one that failed before holds the name)
+        // A run that failed earlier keeps the unit's name occupied until it is reset.
         let _ = systemctl(&["reset-failed", self.unit()]);
         let mut run = Command::new("systemd-run");
         run.args(["--user", "--quiet", "--collect", &format!("--unit={}", self.unit())]);
@@ -152,7 +157,8 @@ impl Kind {
         }
     }
 
-    /// The screen picker is done, and the picture comes; false: it was cancelled.
+    /// Waits until the user has used the screen picker and the picture arrives. Returns false if the user
+    /// cancelled.
     fn flows(self, run: &str) -> bool {
         let mut log = Command::new("journalctl");
         log.args(["--user", "-f", "-n", "all", "-o", "cat", &format!("_SYSTEMD_INVOCATION_ID={run}")]);
@@ -166,11 +172,11 @@ impl Kind {
             let mut lines =
                 says.into_iter().flat_map(|says| BufReader::new(says).lines()).map_while(Result::ok);
             if lines.any(|line| line.contains(FLOWS)) {
-                // (nobody may be waiting any more)
+                // Sending fails if nobody is waiting any more, and that is fine.
                 let _ = told.send(());
             }
         });
-        // (as long as the user takes; a cancelled one ends)
+        // The user can take as long as they like. If they cancel, the recorder ends.
         let flows = loop {
             if hears.recv_timeout(Duration::from_secs(1)).is_ok() {
                 break true;
@@ -189,13 +195,13 @@ fn systemctl(args: &[&str]) -> io::Result<Output> {
     Command::new("systemctl").arg("--user").args(args).stdin(Stdio::null()).output()
 }
 
-/// Only the user's own to read.
+/// Returns the folder for the recorder's sockets and state files. Only the user can read it.
 fn runtime() -> PathBuf {
     let runtime = env::var_os("XDG_RUNTIME_DIR").map_or_else(env::temp_dir, PathBuf::from);
     runtime.join("ostrobar").join("capture")
 }
 
-/// What it said went wrong, or the last it said.
+/// Returns the last error in the log of a run, or its last line if there is no error.
 fn why(run: &str) -> String {
     let log = Command::new("journalctl")
         .args(["--user", "-o", "cat", &format!("_SYSTEMD_INVOCATION_ID={run}")])
@@ -213,7 +219,7 @@ fn words(all: &[&str]) -> Vec<String> {
 fn source(from: &Source) -> Vec<String> {
     match from {
         Source::Screen(screen) => words(&["-w", screen]),
-        // (asked once, and reused)
+        // The user picks the screen once, and the choice is then used again.
         _ => words(&["-w", "portal", "-restore-portal-session", "yes"]),
     }
 }
@@ -226,7 +232,7 @@ fn sound(sound: Sound) -> Vec<String> {
     }
 }
 
-/// The user picks what's recorded. None: they cancelled.
+/// Lets the user pick what to record. Returns None if they cancelled.
 pub fn pick(from: &Source, with: Sound, file: PathBuf) -> Result<Option<Ready>, String> {
     let from = match from {
         Source::Area => match area()? {
@@ -237,7 +243,8 @@ pub fn pick(from: &Source, with: Sound, file: PathBuf) -> Result<Option<Ready>, 
         Source::Portal => {
             let folder = file.parent().unwrap_or(Path::new("/")).to_string_lossy().into_owned();
             let mut args = source(from);
-            // (as a replay buffer, which keeps nothing: the file is begun later, without the picker in it)
+            // Start the recorder as a replay buffer, which saves nothing by itself. The real file is begun
+            // later, when the screen picker is no longer in the picture.
             args.extend(words(&["-r", "5", "-ro", &folder, "-c", "mp4", "-ipc", &Kind::Recording.socket()]));
             args.extend(sound(with));
             args.extend(words(&["-f", "60", "-o", &folder]));
@@ -251,14 +258,14 @@ pub fn pick(from: &Source, with: Sound, file: PathBuf) -> Result<Option<Ready>, 
     Ok(Some(Ready { file, sound: with, from }))
 }
 
-/// "800x600+10+20"; none: Esc.
+/// Lets the user draw an area. Returns it as "800x600+10+20", or None if they pressed Esc.
 fn area() -> Result<Option<String>, String> {
     let drawn = Command::new("slurp").arg("-d").stdin(Stdio::null()).output();
     let drawn = drawn.map_err(|e| format!("slurp: {e}"))?;
     Ok(region(&String::from_utf8_lossy(&drawn.stdout)).filter(|_| drawn.status.success()))
 }
 
-/// slurp's "10,20 800x600" as the recorder has it.
+/// Turns an area from slurp, such as "10,20 800x600", into the form that the recorder reads.
 fn region(drawn: &str) -> Option<String> {
     let (at, size) = drawn.trim().split_once(' ')?;
     let (x, y) = at.split_once(',')?;
@@ -288,7 +295,7 @@ impl Ready {
         Ok(going)
     }
 
-    /// It isn't to be, after all.
+    /// Gives up the recording before it has started.
     pub fn drop_it(&self) {
         if matches!(self.from, Picked::Portal(_)) {
             Kind::Recording.signal("KILL");
@@ -296,9 +303,9 @@ impl Ready {
     }
 }
 
-/// The screen picker is still there: it goes, and nothing's recorded.
+/// Closes the screen picker while the user is still choosing, so that nothing is recorded.
 pub fn stop_picking() {
-    // (it doesn't hear anything gentler then)
+    // At this point the recorder doesn't react to any gentler signal.
     Kind::Recording.signal("KILL");
     let picker = Command::new("pkill").args(["-n", "-f", "^hyprland-share-picker"]).status();
     if let Err(e) = picker {
@@ -306,13 +313,14 @@ pub fn stop_picking() {
     }
 }
 
-/// A recording's file, when it's whole.
+/// Stops a recording. Returns its file when that is complete, or why there is none.
 pub fn stop_recording(going: &Going) -> Result<PathBuf, String> {
     let kind = Kind::Recording;
     let _ = fs::remove_file(kind.state());
     if kind.is_on() {
         if going.portal {
-            // (it waits until it's written, under a name of its own)
+            // The recorder answers when the file has been written. It chooses the name by itself, so the file
+            // must be renamed.
             match tell(kind, "stop-replay-recording") {
                 Ok(written) => fs::rename(written.trim(), &going.file).map_err(|e| e.to_string())?,
                 Err(e) => eprintln!("the recording: {e}"),
@@ -325,7 +333,8 @@ pub fn stop_recording(going: &Going) -> Result<PathBuf, String> {
     if whole { Ok(going.file.clone()) } else { Err(why(&going.run)) }
 }
 
-/// The replay buffer: the last seconds, in memory. None: the user picked nothing.
+/// Starts the replay buffer, which keeps the last seconds in memory. Returns None if the user cancelled the
+/// screen picker.
 pub fn start_replay(
     from: &Source,
     with: Sound,
@@ -337,7 +346,8 @@ pub fn start_replay(
     start(Kind::Replay, from, with, &[&kept[..], &["-ipc", &Kind::Replay.socket()]].concat())
 }
 
-/// `address`: with the stream's key. (It's among the recorder's arguments, as it has no other way to be told.)
+/// Starts a stream. `address` includes the stream key. It has to be given as an argument, where other
+/// programs can see it, because the recorder can't get it in any other way.
 pub fn start_stream(
     from: &Source,
     with: Sound,
@@ -363,7 +373,7 @@ fn start(kind: Kind, from: &Source, with: Sound, how: &[&str]) -> Result<Option<
     Ok(Some(going))
 }
 
-/// The replay buffer or the stream ends; nothing's saved.
+/// Stops the replay buffer or the stream. Nothing is saved.
 pub fn stop(kind: Kind) {
     let _ = fs::remove_file(kind.state());
     if kind.is_on() {
@@ -374,19 +384,19 @@ pub fn stop(kind: Kind) {
     }
 }
 
-/// It has ended by itself.
+/// Cleans up after a recorder that ended by itself. Returns why it ended.
 pub fn ended(kind: Kind, going: &Going) -> String {
     let _ = fs::remove_file(kind.state());
     why(&going.run)
 }
 
-/// The last seconds, in a file.
+/// Saves the last seconds. Returns the file.
 pub fn save_replay() -> Result<PathBuf, String> {
     let written = tell(Kind::Replay, "save-replay")?;
     Ok(PathBuf::from(written.trim().lines().next_back().unwrap_or_default()))
 }
 
-/// What it answers.
+/// Sends a command to the recorder. Returns its answer, or its error message.
 fn tell(kind: Kind, what: &str) -> Result<String, String> {
     let told = Command::new("gsr-cli").args(["-ipc", &kind.socket(), what]).stdin(Stdio::null()).output();
     let told = told.map_err(|e| format!("gsr-cli: {e}"))?;

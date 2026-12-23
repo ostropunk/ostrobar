@@ -1,4 +1,4 @@
-//! The apps on the computer: which fit what's typed, and starting one.
+//! The apps on the computer. This finds the ones that match what the user types, and starts them.
 
 use gio::{glib, prelude::*};
 use gio_unix::DesktopAppInfo;
@@ -7,7 +7,7 @@ use std::{cmp::Reverse, collections::BTreeMap, path::PathBuf};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct App {
-    /// Its desktop entry's, without ".desktop".
+    /// The name of the app's desktop file, without ".desktop".
     pub id: String,
     pub name: String,
     pub generic: String,
@@ -18,7 +18,7 @@ pub struct App {
     file: PathBuf,
 }
 
-/// All that are shown in menus, by name.
+/// Returns all the apps that should be shown in menus, sorted by name.
 pub fn all() -> Vec<App> {
     let text = |text: Option<glib::GString>| text.map(String::from).unwrap_or_default();
     let one = |entry: gio::AppInfo| {
@@ -40,7 +40,8 @@ pub fn all() -> Vec<App> {
     all
 }
 
-/// Those that fit, the best first. Nothing typed: all, the ones started most first.
+/// Returns the apps that match, with the best match first. If nothing is typed, it returns all of them, with
+/// the most used first.
 pub fn find<'a>(all: &'a [App], typed: &str, started: &BTreeMap<String, u32>) -> Vec<&'a App> {
     let typed = typed.trim().to_lowercase();
     let times = |app: &App| started.get(&app.id).copied().unwrap_or_default();
@@ -50,7 +51,7 @@ pub fn find<'a>(all: &'a [App], typed: &str, started: &BTreeMap<String, u32>) ->
         let fits = all.iter().filter_map(|app| Some((app.fits(&typed)?, app)));
         fits.map(|(fits, app)| (fits + (times(app) * 2).min(30), app)).collect()
     };
-    // (they come by name, and stay so among equals)
+    // The apps are already sorted by name, and those with the same score stay in that order.
     found.sort_by_key(|(score, _)| Reverse(*score));
     found.into_iter().map(|(_, app)| app).collect()
 }
@@ -74,7 +75,7 @@ impl App {
         } else if self.command.to_lowercase().contains(typed) {
             25
         } else {
-            // its letters in order: "lbo" → LibreOffice
+            // The letters appear in the name in the same order, so "lbo" finds LibreOffice.
             let mut name = name.chars();
             typed.chars().all(|letter| name.any(|c| c == letter)).then_some(10)?
         })
@@ -87,7 +88,7 @@ impl App {
         match glib::shell_parse_argv(&self.command) {
             Ok(words) => {
                 let words: Vec<_> = words.iter().map(|word| word.to_string_lossy()).collect();
-                // (where files would go: there are none)
+                // Leave out codes such as `%f`, which stand for files to open. There are none here.
                 let is_code = |word: &str| word.len() == 2 && word.starts_with('%') && word != "%%";
                 let words: Vec<_> = words.iter().map(AsRef::as_ref).filter(|word| !is_code(word)).collect();
                 launch_in_terminal(&words, &TerminalWindow::default());

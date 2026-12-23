@@ -1,4 +1,5 @@
-//! The phone, by KDE Connect's own service. All of it waits for an answer: not on the pill's own thread.
+//! Talks to the phone through KDE Connect's service. All of these functions wait for an answer, so they must
+//! not run on the pill's own thread.
 
 use gio::glib::{Variant, prelude::*};
 use ostrobar_bus::session::Object;
@@ -9,19 +10,19 @@ const DAEMON: Object =
     Object { service: SERVICE, path: "/modules/kdeconnect", interface: "org.kde.kdeconnect.daemon" };
 const DEVICE: &str = "org.kde.kdeconnect.device";
 
-/// What's known of it.
+/// What is known about the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Phone {
-    /// KDE Connect's id; empty: none is paired.
+    /// KDE Connect's id for the phone. Empty if no phone is paired.
     pub id: String,
     pub name: String,
     pub reachable: bool,
-    /// In %, while it can be reached.
+    /// In percent. None if the phone can't be reached or hasn't reported it.
     pub battery: Option<u8>,
     pub charging: bool,
 }
 
-/// `wanted`: the one with that id; empty: the first phone that's paired.
+/// Reads the state of the phone with the id `wanted`. If that is empty, it takes the first paired phone.
 pub fn look(wanted: &str) -> Phone {
     let id = if wanted.is_empty() { first_phone() } else { Some(wanted.to_owned()) };
     let Some(id) = id.filter(|id| is_id(id)) else { return Phone::default() };
@@ -31,7 +32,7 @@ pub fn look(wanted: &str) -> Phone {
     Phone {
         name: is("", "name").and_then(|name| name.get()).unwrap_or_default(),
         reachable,
-        // (-1: it hasn't said)
+        // The value is -1 if the phone hasn't reported it.
         battery: battery.and_then(|charge| u8::try_from(charge).ok()),
         charging: reachable && is("battery", "isCharging").and_then(|is| is.get()).unwrap_or(false),
         id,
@@ -46,7 +47,7 @@ fn first_phone() -> Option<String> {
     devices(true).ok()?.into_iter().find(is_phone)
 }
 
-/// Their ids, also of those that can't be reached.
+/// Returns the ids of the devices, including those that can't be reached.
 pub fn devices(only_paired: bool) -> Result<Vec<String>, String> {
     let only_reachable = false;
     let all = DAEMON.call("devices", Some(&(only_reachable, only_paired).to_variant()))?;
@@ -54,12 +55,13 @@ pub fn devices(only_paired: bool) -> Result<Vec<String>, String> {
     Ok(all.into_iter().filter(|id| is_id(id)).collect())
 }
 
-/// It becomes part of a path.
+/// Whether the id is safe to use as part of a D-Bus path.
 fn is_id(id: &str) -> bool {
     !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// With one of its plugins, or ("") the device itself.
+/// Calls `what` with the D-Bus object for one of the device's plugins, or for the device itself if `plugin`
+/// is empty.
 pub fn about<T>(id: &str, plugin: &str, what: impl FnOnce(&Object) -> T) -> T {
     let path = format!("{}/devices/{id}", DAEMON.path);
     if plugin.is_empty() {
@@ -69,20 +71,20 @@ pub fn about<T>(id: &str, plugin: &str, what: impl FnOnce(&Object) -> T) -> T {
     what(&Object { service: SERVICE, path: &path, interface: &interface })
 }
 
-/// Has KDE Connect look for it on the network again.
+/// Makes KDE Connect search the network for the phone again.
 pub fn search() -> Result<(), String> {
     DAEMON.call("forceOnNetworkChange", None).map(|_| ())
 }
 
-/// What it can be asked to do.
+/// What the phone can be asked to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
     Ring,
-    /// A notification there.
+    /// Show a notification on the phone.
     Ping(String),
     Clipboard,
     Text(String),
-    /// A web page, a place, or a file here.
+    /// Open a web page or a place, or receive a file from this computer.
     Link(String),
     Links(Vec<String>),
 }

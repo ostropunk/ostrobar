@@ -1,4 +1,6 @@
-//! The screen's brightness and the keyboard's light: with the wheel, the card's sliders, commands for the keys, and for other pills.
+//! Controls the brightness of the screen and of the keyboard's light. The user changes it with the wheel,
+//! with the sliders on the card, or with commands bound to keys. Other pills can also set the screen's
+//! brightness.
 
 mod light;
 
@@ -16,34 +18,36 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
-/// Something else may change them: they're read again this often while the pill is seen, in milliseconds.
+/// How often the lights are read again while the pill is visible, in milliseconds. Another program may have
+/// changed them.
 const AGAIN: i64 = 5_000;
-/// One that was set is there by then.
+/// How long it takes until a light has reached the level it was set to, in milliseconds.
 const SETTLES: i64 = 500;
-/// The keyboard's light shows on the tab this long after its key.
+/// How long the tab shows the keyboard's light after its key was pressed, in milliseconds.
 const MOMENT: i64 = 1_500;
-/// What other pills send, a whole number of %.
+/// The type of what other pills send here. The data is a whole number of percent.
 const KIND: &str = "brightness";
 
 struct Pill {
     words: Words,
-    /// Each entry, and whether a change shows where the bar can't be seen.
+    /// Each entry, and whether a change is also shown on the screen when the bar can't be seen.
     entries: BTreeMap<String, bool>,
-    /// In %.
+    /// How much one step changes the brightness, in percent.
     step: f64,
     lights: Lights,
     changer: Changer<Which>,
-    /// Each tells when it began.
+    /// Readings of the lights. Each result includes the time when the reading began.
     reading: Work<(i64, Option<Lights>)>,
     reads: bool,
     read_at: i64,
     set_at: i64,
     seen: bool,
-    /// The keyboard's light is on the tab until then.
+    /// The tab shows the keyboard's light until this time. None if it shows the screen's brightness as usual.
     moment: Option<i64>,
-    /// Others are told that there's a screen to set.
+    /// Other pills have been told that there is a screen whose brightness they can set.
     offered: bool,
-    /// What the screen was at before another pill set it, in %, by what that sent.
+    /// The screen's brightness before another pill changed it, in percent. The key is the id of what that
+    /// pill sent.
     before: BTreeMap<String, f64>,
     file: PathBuf,
     sent: Sent,
@@ -105,7 +109,8 @@ impl Program for Pill {
                         if what == "step" { light.step(number, step) } else { light.set(number) }
                     },
                 );
-                // (a slider is where it was let go, also when the light goes no further)
+                // The bar leaves the slider where the user let go of it, even if the light can't go that far.
+                // Send the card again to correct it.
                 self.sent.forget(Part::Peek);
             }
             ToPill::Call { request, command, args } => {
@@ -131,7 +136,7 @@ impl Program for Pill {
         self.moment.take_if(|until| *until <= now());
         while let Some((began, read)) = self.reading.take() {
             self.reads = false;
-            // (one that was set meanwhile is newer than what was read)
+            // A light that was set in the meantime is newer than what was read, so such a reading is ignored.
             if let Some(lights) = read.filter(|_| began >= self.set_at + SETTLES || self.set_at == 0) {
                 self.lights = lights;
             }
@@ -151,7 +156,8 @@ impl Program for Pill {
     }
 }
 
-/// Each with whether a change shows where the bar can't be seen; and the first one's step.
+/// Returns each entry with whether a change is also shown when the bar can't be seen, and the step from the
+/// first entry.
 fn entries(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
     let osd = instances.iter().map(|(name, settings)| (name.clone(), is_on(settings, "osd")));
     (osd.collect(), number(first_of(instances), "step", 1..=25) as f64)
@@ -179,9 +185,10 @@ impl Pill {
         bar.hello(&["up", "down", "keyboardUp", "keyboardDown", "set", "get"], receivers)
     }
 
-    // ── reading them ──
+    // ── reading the lights ──
 
-    /// When to read them again. (On a computer with none it isn't seen.)
+    /// Returns when to read the lights again. Returns None while the pill can't be seen, while a reading is
+    /// under way, or if the computer has no lights.
     fn read_due(&self) -> Option<i64> {
         let there = self.lights != Lights::default();
         (self.seen && there && !self.reads).then(|| (self.read_at + AGAIN).max(self.set_at + SETTLES))
@@ -196,9 +203,9 @@ impl Pill {
         }
     }
 
-    // ── changing them ──
+    // ── changing the lights ──
 
-    /// False: there's none.
+    /// Changes a light. Returns false if the computer doesn't have it.
     fn change(&mut self, which: Which, how: impl FnOnce(&mut Light)) -> bool {
         let Some(light) = self.lights.get_mut(which) else { return false };
         how(light);
@@ -207,7 +214,9 @@ impl Pill {
         true
     }
 
-    /// As a key does: what it's at shows, also where the bar can't be seen.
+    /// Runs a command, which is usually bound to a key. The new level is also shown on the screen, for when
+    /// the bar can't be seen, if an entry asks for that. Returns whether the command worked, and the answer
+    /// to it.
     fn call(&mut self, bar: &Bar, command: &str, args: &[String]) -> io::Result<(bool, String)> {
         let (which, steps) = match command {
             "up" => (Which::Screen, 1.0),
@@ -237,7 +246,7 @@ impl Pill {
         Ok((there, if there { String::new() } else { "no light".into() }))
     }
 
-    /// For `brightness get`.
+    /// The answer to the command `brightness get`.
     fn said(&self) -> String {
         let one = |(which, name)| Some(format!("{name} {}", self.percent(self.lights.get(which)?)));
         let all = [(Which::Screen, "screen"), (Which::Keyboard, "keyboard")];
@@ -245,7 +254,8 @@ impl Pill {
         if all.is_empty() { "no light".into() } else { all.join(" · ") }
     }
 
-    /// The screen, set by another pill until that takes it back.
+    /// Sets the screen's brightness for another pill. The old brightness is kept, and comes back when that
+    /// pill withdraws what it sent.
     fn receive(&mut self, id: String, parcel: &Parcel) -> Option<String> {
         let to = parcel.data.parse::<u8>().ok().filter(|to| parcel.kind == KIND && (1..=100).contains(to))?;
         let before = self.lights.screen.as_ref().map(Light::percent)?;
@@ -255,7 +265,7 @@ impl Pill {
         self.lights.screen.as_ref().map(|light| self.percent(light))
     }
 
-    // ── what's shown ──
+    // ── showing the lights ──
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         for instance in self.entries.keys() {
@@ -268,7 +278,7 @@ impl Pill {
         Ok(())
     }
 
-    /// None: there's no light.
+    /// Returns None if the computer has no lights.
     fn tab(&self) -> Option<View> {
         let first = if self.moment.is_some() { Which::Keyboard } else { Which::Screen };
         let (which, light) = [first, Which::Screen, Which::Keyboard]
@@ -302,7 +312,7 @@ impl Pill {
             Some(line(1.5, vec![glyph(&icon(which, light), TextSize::Medium, "text"), slider]))
         };
         let all = [(Which::Screen, "screen", "screen"), (Which::Keyboard, "keyboard", "keyboard")];
-        // (a table: the sliders start at the same place, whatever the icons' width)
+        // In a table, the sliders start at the same place even if the icons have different widths.
         let children = all.into_iter().filter_map(row).collect();
         view(Kind::Table { gap: 1.5, children }.into(), self.t("brightness"), CardWidth::S)
     }

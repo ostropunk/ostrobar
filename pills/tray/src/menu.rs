@@ -1,8 +1,8 @@
-//! An app's menu, as it says it (`com.canonical.dbusmenu`).
+//! Reads an app's menu, which it sends through the D-Bus interface `com.canonical.dbusmenu`.
 
 use gio::glib::{Variant, VariantDict};
 
-/// No menu is deeper.
+/// How many levels of submenus are read.
 const DEEPEST: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -11,22 +11,24 @@ pub struct Entry {
     pub label: String,
     pub enabled: bool,
     pub separator: bool,
-    /// One to turn on and off, and whether it's on.
+    /// Whether the entry is turned on. None if it isn't something that can be turned on and off.
     pub on: Option<bool>,
-    /// An icon's name, or a picture's path.
+    /// The name of an icon, or the path of a picture.
     pub icon: String,
-    /// It opens another menu; this is what's in it.
+    /// The entry opens a submenu, and `entries` is what is in it.
     pub opens: bool,
     pub entries: Vec<Entry>,
 }
 
 impl Entry {
-    /// What `GetLayout` answers: (its number, the menu). `picture`: where an entry's own picture (a PNG) is kept.
+    /// Reads the answer to `GetLayout`, which is the version of the menu and the menu itself. `picture` saves
+    /// an entry's own picture, which is a PNG, and returns its path.
     pub fn read(answer: &Variant, picture: &dyn Fn(&[u8]) -> Option<String>) -> Option<Self> {
         read(&answer.try_child_value(1)?, picture, 0)
     }
 
-    /// The menu that's reached by these entries, one in the other, and as much of the way as there still is.
+    /// Follows a path of entry ids into the submenus. Returns every menu on the way, beginning with this one.
+    /// If a submenu is gone, it stops there.
     pub fn follow(&self, path: &[i32]) -> Vec<&Self> {
         let mut all = vec![self];
         for id in path {
@@ -38,7 +40,7 @@ impl Entry {
     }
 }
 
-/// None: it isn't one, or isn't to be seen.
+/// Reads one entry. Returns None if it can't be read or is hidden.
 fn read(said: &Variant, picture: &dyn Fn(&[u8]) -> Option<String>, depth: usize) -> Option<Entry> {
     let its = VariantDict::new(Some(&said.try_child_value(1).filter(|its| its.type_().as_str() == "a{sv}")?));
     let word = |key: &str| its.lookup::<String>(key).ok().flatten().unwrap_or_default();
@@ -65,7 +67,8 @@ fn read(said: &Variant, picture: &dyn Fn(&[u8]) -> Option<String>, depth: usize)
     })
 }
 
-/// Without its mnemonic's underscore: "_Quit" → "Quit", "a__b" → "a_b".
+/// Removes the underscore that marks the shortcut letter: "_Quit" becomes "Quit". A double underscore is a
+/// real one, so "a__b" becomes "a_b".
 fn label(said: &str) -> String {
     said.split("__").map(|part| part.replace('_', "")).collect::<Vec<_>>().join("_")
 }

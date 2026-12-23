@@ -1,6 +1,8 @@
-//! The workspaces: a tab each, on every screen, numbered ones first, then named ones, then special ones. A click
-//! goes there, the wheel steps through the ones that aren't special. Hovering one that isn't on a screen shows its
-//! windows (a click goes to one); a right click keeps that card open, with the windows' pictures.
+//! Shows a tab for each workspace, on every screen. Numbered workspaces come first, then named ones, and then
+//! special ones. A click goes to the workspace, and the wheel steps through those that aren't special.
+//!
+//! Pointing at a workspace that isn't on any screen shows a list of its windows, and a click on a window goes
+//! to it. A right click opens a card that stays open, with pictures of the windows.
 
 mod pictures;
 
@@ -20,11 +22,11 @@ use ostrobar_protocol::{
 use pictures::Pictures;
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// How many window rows show before they scroll.
+/// The greatest height of the list of windows before it scrolls, in rows of text.
 const ROWS: u16 = 12;
-/// How many windows have a picture; the rest are rows.
+/// How many windows are shown as pictures. The rest are shown as rows of text.
 const TILES: usize = 6;
-/// A picture's room: its width for a height of 1.
+/// The shape of a picture: its width divided by its height.
 const RATIO: f32 = 1.6;
 
 #[derive(Default, Clone, PartialEq)]
@@ -120,14 +122,14 @@ fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
 }
 
 impl Workspaces {
-    /// Whether that tab has a card.
+    /// Whether the tab has a card to open.
     fn opens(&self, place: &Place) -> bool {
         let workspace = self.state.workspaces.iter().find(|w| Some(&w.id) == place.tab.as_ref());
         let entry = self.entries.get(&place.instance);
         workspace.zip(entry).is_some_and(|(w, entry)| peek(&self.state, w, entry, &self.words).is_some())
     }
 
-    /// The windows there that have a picture.
+    /// Returns the ids of the windows on a workspace that are shown as pictures.
     fn tiled(&self, workspace: &str) -> Vec<String> {
         on(&self.state, workspace).take(TILES).map(|w| w.id.clone()).collect()
     }
@@ -181,7 +183,8 @@ impl Workspaces {
     }
 }
 
-/// Numbered ones first, then named ones, then special ones; each once, the hidden ones left out.
+/// Returns the workspaces to show: numbered ones first, then named ones, then special ones. Each comes only
+/// once, and the hidden ones are left out.
 fn sorted<'a>(state: &'a State, entry: &Entry) -> Vec<&'a Workspace> {
     let mut all: Vec<&Workspace> = Vec::new();
     for one in &state.workspaces {
@@ -198,7 +201,8 @@ fn sorted<'a>(state: &'a State, entry: &Entry) -> Vec<&'a Workspace> {
     all
 }
 
-/// The one the wheel goes to from the one the user is on: up, the one before. None at either end.
+/// Returns the workspace that the wheel goes to from the one the user is on. Scrolling up goes to the
+/// previous one. Returns None at either end.
 fn step<'a>(state: &'a State, entry: &Entry, up: f64) -> Option<&'a Workspace> {
     let list: Vec<&Workspace> = sorted(state, entry).into_iter().filter(|w| !w.special).collect();
     let here = state.screens.iter().find(|s| s.focused).map(|s| &s.shown)?;
@@ -207,7 +211,7 @@ fn step<'a>(state: &'a State, entry: &Entry, up: f64) -> Option<&'a Workspace> {
     list.get(next).copied()
 }
 
-/// On a screen; and the one the user is on.
+/// Returns whether the workspace is on any screen, and whether it is on the screen that the user is on.
 fn shown(state: &State, workspace: &Workspace) -> (bool, bool) {
     let on = |s: &compositor::Screen| s.shown == workspace.id || s.special.as_ref() == Some(&workspace.id);
     let shown = state.screens.iter().any(on);
@@ -215,7 +219,7 @@ fn shown(state: &State, workspace: &Workspace) -> (bool, bool) {
     (shown, focused)
 }
 
-/// The windows there, by the workspace's id.
+/// Returns the windows on the workspace with this id.
 fn on<'a>(state: &'a State, workspace: &'a str) -> impl Iterator<Item = &'a Window> {
     state.windows.iter().filter(move |w| w.workspace == workspace)
 }
@@ -258,7 +262,8 @@ fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
     view(root, spoken, CardWidth::S)
 }
 
-/// Its windows, for one that isn't on a screen and has some.
+/// Builds the list of a workspace's windows. Returns None if the workspace is on a screen, has no windows, or
+/// if the user has turned the list off.
 fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Words) -> Option<View> {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     if !entry.preview || shown(state, workspace).0 || windows.is_empty() {
@@ -270,7 +275,8 @@ fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Words) -> O
     Some(card(root, CardWidth::S, workspace, words))
 }
 
-/// Kept open: the first as pictures of themselves (wider for more of them), the rest as rows.
+/// Builds the card that stays open. The first windows are shown as pictures, and the rest as rows. The card
+/// is wider if there are more pictures.
 fn full(state: &State, workspace: &Workspace, pictures: &Pictures, words: &Words) -> View {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     let (tiled, listed) = windows.split_at(windows.len().min(TILES));
@@ -306,7 +312,8 @@ fn row(window: &Window) -> Node {
     .into()
 }
 
-/// Its picture over its title; until there's one, its app's icon in the same room.
+/// Builds a window's picture with its title below. Until there is a picture, the app's icon is shown in the
+/// same space.
 fn tile(window: &Window, pictures: &Pictures) -> Node {
     let taken = pictures.of(&window.id);
     let path = taken.map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();

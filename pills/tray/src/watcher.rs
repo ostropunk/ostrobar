@@ -1,5 +1,5 @@
-//! Where the apps register their icons (`org.kde.StatusNotifierWatcher`). One program on the desktop has this name: this
-//! one, when no other does.
+//! The list where the apps register their tray icons, `org.kde.StatusNotifierWatcher`. Only one program on
+//! the desktop can have this name. This pill takes it if no other program has it.
 
 use gio::{BusNameOwnerFlags, BusNameWatcherFlags, DBusConnection, DBusNodeInfo, WatcherId, glib};
 use glib::{Variant, prelude::*};
@@ -22,10 +22,12 @@ const ABOUT: &str = r#"<node><interface name="org.kde.StatusNotifierWatcher">
     <signal name="StatusNotifierHostRegistered"/>
 </interface></node>"#;
 
-/// The icons there are, each as its service and path in one, in the order they came; and who looks out for its service.
+/// The next free number, and the icons by their numbers, so that they stay in the order they came. Each icon
+/// has its service and path as one text, and a watcher that notices when the service is gone.
 type Items = Rc<RefCell<(u64, BTreeMap<u64, (String, WatcherId)>)>>;
 
-/// Waits for the name, for as long as the connection lasts.
+/// Offers the list on the bus. If another program has the name, this one waits for it, for as long as the
+/// connection lasts.
 pub fn start(bus: &DBusConnection) -> Result<(), glib::Error> {
     let about = DBusNodeInfo::for_xml(ABOUT)?;
     let Some(about) = about.lookup_interface(NAME) else { return Ok(()) };
@@ -53,7 +55,8 @@ pub fn start(bus: &DBusConnection) -> Result<(), glib::Error> {
     Ok(())
 }
 
-/// An app says its service's name, or its icon's path.
+/// Returns the icon's service and path as one text. An app registers either the name of its service or the
+/// path of its icon.
 fn address(sender: &str, said: &str) -> String {
     if said.starts_with('/') { format!("{sender}{said}") } else { format!("{said}/StatusNotifierItem") }
 }

@@ -1,5 +1,5 @@
-//! Bluetooth: the paired devices with their battery, connected and disconnected from the card; on and off. Pairing is another
-//! program's, which the card starts.
+//! Shows Bluetooth: the paired devices and their batteries. The card connects and disconnects devices, and
+//! turns Bluetooth on and off. Pairing is left to another program, which the card can start.
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
@@ -33,16 +33,17 @@ struct Device {
     icon: &'static str,
     connected: bool,
     battery: Option<u8>,
-    /// Not paired any more, on a card that's open since it was.
+    /// The device is no longer paired. It is still listed because it was there when the open card was opened.
     gone: bool,
 }
 
 #[derive(Debug, Default, PartialEq)]
 struct Bluetooth {
-    /// The adapter, when there is one.
+    /// The D-Bus path of the Bluetooth adapter. None if the computer has none.
     adapter: Option<String>,
     on: bool,
-    /// Connected ones first, then by name; while a card is open, in the order it opened with.
+    /// The connected devices come first, and then they are sorted by name. While a card is open, they keep
+    /// the order they had when it opened.
     devices: Vec<Device>,
 }
 
@@ -56,11 +57,11 @@ struct Pill {
     entries: BTreeMap<String, Entry>,
     watch: Watch,
     bluetooth: Bluetooth,
-    /// Where its card is open.
+    /// The places where the pill's card is open.
     open: Vec<Place>,
-    /// Being connected or disconnected.
+    /// The paths of the devices that are being connected or disconnected.
     busy: BTreeSet<String>,
-    /// Each tells which device it was for.
+    /// Finished work. Each result is the path of the device or adapter that it was for.
     work: Work<String>,
     sent: Sent,
 }
@@ -165,7 +166,8 @@ impl Bluetooth {
         self.devices.sort_by_key(|one| (!one.connected, one.name.to_lowercase()));
     }
 
-    /// As it is now, on a card that's open since before.
+    /// Returns the new state for a card that is already open. The devices from `before` stay where they are,
+    /// those that are gone are marked, and new ones come last.
     fn on_open_card(mut self, before: Self) -> Self {
         let gone = |one: &mut Device| (one.connected, one.battery, one.gone) = (false, None, true);
         self.devices = steady(before.devices, self.devices, |one| one.path.clone(), gone);
@@ -173,7 +175,7 @@ impl Bluetooth {
     }
 }
 
-/// BlueZ's name for what it is → the theme's.
+/// Turns BlueZ's name for a kind of device into the name of an icon in the theme.
 fn icon(kind: &str) -> &'static str {
     let has = |words: &[&str]| words.iter().any(|word| kind.contains(word));
     match () {
@@ -219,12 +221,14 @@ impl Pill {
                 }
             }
         }
-        // (the click has turned the chip)
+        // The chip has already changed in the bar because of the click, so the card must be sent again to
+        // show the real state.
         self.sent.forget(Part::Peek);
         Ok(())
     }
 
-    /// The devices that are new on an open card: they come last, where the keyboard isn't.
+    /// Tells screen readers about devices that are new on an open card. New devices are added last, away from
+    /// the keyboard focus, so they would otherwise go unnoticed.
     fn announce(&self, bar: &Bar, before: &Bluetooth, now: &Bluetooth) -> io::Result<()> {
         let new = |one: &&Device| !before.devices.iter().any(|was| was.path == one.path);
         for one in now.devices.iter().filter(new) {

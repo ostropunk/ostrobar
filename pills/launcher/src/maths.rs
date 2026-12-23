@@ -1,8 +1,9 @@
-//! The calculator, by `qalc`.
+//! The calculator, which uses the program `qalc`.
 
 use std::process::{Command, Stdio};
 
-/// What's to be worked out; none when it doesn't look like maths ("firefox" would be 0).
+/// Returns the expression to work out. Returns None if the text doesn't look like maths, because `qalc` would
+/// answer 0 for a word like "firefox".
 pub fn expression(typed: &str) -> Option<&str> {
     let typed = typed.trim();
     if let Some(after) = typed.strip_prefix('=') {
@@ -17,7 +18,7 @@ pub fn expression(typed: &str) -> Option<&str> {
     }
     let sign = typed.contains(|c| "-+*/^%×÷!()".contains(c));
     let word = has(&["to", "in", "sqrt", "sin", "cos", "tan", "log", "ln", "exp", "mod", "rem"]);
-    // a number with its unit: "10 kg", "5€"
+    // Whether the text has a number with a unit, such as "10 kg" or "5€".
     let unit = || {
         let letters: Vec<char> = typed.chars().filter(|c| !c.is_whitespace()).collect();
         letters
@@ -27,7 +28,7 @@ pub fn expression(typed: &str) -> Option<&str> {
     (sign || word || unit()).then_some(typed)
 }
 
-/// Its answer; "" when it has none.
+/// Returns the answer, or an empty text if there is none.
 pub fn work_out(expression: &str) -> String {
     let mut command = Command::new("qalc");
     command.args(["-t", "--", expression]).stdin(Stdio::null());
@@ -40,7 +41,8 @@ pub fn work_out(expression: &str) -> String {
     }
 }
 
-/// Words it doesn't know come back as they are.
+/// Reads the answer from what `qalc` printed. If it repeats the expression, it didn't understand the words,
+/// so there is no answer.
 fn answer(said: &str, expression: &str) -> String {
     let last = said.trim().lines().last().unwrap_or_default().trim();
     let none = last == expression || last.to_lowercase().starts_with("error");

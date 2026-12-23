@@ -1,4 +1,4 @@
-//! An NVIDIA GPU, by its own tool, which tells it time after time.
+//! Reads an NVIDIA GPU through `nvidia-smi`, which reports again and again by itself.
 
 use ostrobar_pill::{Running, Waker};
 use std::{
@@ -10,15 +10,15 @@ use std::{
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Gpu {
     pub name: String,
-    /// In %.
+    /// In percent.
     pub load: Option<f64>,
     /// In °C.
     pub temperature: Option<f64>,
-    /// Used and in all, in MiB.
+    /// The used and the total memory, in MiB.
     pub memory: Option<(f64, f64)>,
 }
 
-/// Told as long as this is there.
+/// An `nvidia-smi` that is running. It is stopped when this is dropped.
 #[derive(Debug)]
 pub struct Nvidia {
     latest: Arc<Mutex<Option<Gpu>>>,
@@ -26,7 +26,7 @@ pub struct Nvidia {
 }
 
 impl Nvidia {
-    /// `every`: in seconds.
+    /// Starts `nvidia-smi`. `every` is the time between reports, in seconds.
     pub fn start(every: i64, waker: Waker) -> io::Result<Self> {
         let every = (every * 1000).to_string();
         let wanted = "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total";
@@ -54,7 +54,8 @@ impl Drop for Nvidia {
     }
 }
 
-/// "NVIDIA GeForce RTX 3080, 12, 45, 1804, 10240"; what it can't tell is "[N/A]".
+/// Reads a line such as "NVIDIA GeForce RTX 3080, 12, 45, 1804, 10240". A value that the GPU can't report is
+/// "[N/A]", and becomes None.
 fn read(line: &str) -> Option<Gpu> {
     let parts: Vec<_> = line.split(',').map(str::trim).collect();
     let [name, load, temperature, used, total] = parts[..] else { return None };

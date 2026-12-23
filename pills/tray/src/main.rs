@@ -1,5 +1,5 @@
-//! The apps' tray icons, a tab each. Left click: what the app does; middle: its second action; right: its menu, in the
-//! bar's own card.
+//! Shows the apps' tray icons, each on a tab of its own. A left click does what the app decides, a middle
+//! click does the app's second action, and a right click opens the app's menu in one of the bar's cards.
 
 mod host;
 mod menu;
@@ -20,21 +20,22 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// How many rows of a menu show before it scrolls.
+/// The greatest height of a menu before it scrolls, in rows of text.
 const ROWS: u16 = 24;
-/// No more tabs are taken.
+/// The most icons that are shown.
 const TABS: usize = 64;
 
 struct Tray {
     host: Host,
-    /// "Back", from a submenu.
+    /// The word "Back", which leads out of a submenu.
     back: String,
-    /// The theme is a light one.
+    /// The theme has a light background.
     light: bool,
-    /// Each entry's hidden icons.
+    /// The ids of the icons that each entry hides.
     entries: BTreeMap<String, Vec<String>>,
     items: Vec<Item>,
-    /// The menu that's open: its icon, and the submenus gone into.
+    /// The menu that is open: the number of its icon, and the ids of the submenus that the user has gone
+    /// into.
     open: Option<(u64, Vec<i32>)>,
     tabs: Tabs,
 }
@@ -98,7 +99,7 @@ fn hidden(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Vec<String
     instances.iter().map(|(name, settings)| (name.clone(), hidden(settings))).collect()
 }
 
-/// The icon whose tab it is.
+/// Returns the number of the icon that the tab shows.
 fn number(place: &Place) -> Option<u64> {
     place.tab.as_ref()?.parse().ok()
 }
@@ -115,7 +116,7 @@ impl Tray {
                 bar.close(&place)?;
             }
             PointerButton::Right => bar.open(place, Part::Full)?,
-            // (the keyboard's, on one without a menu)
+            // This comes from the keyboard, on a tab without a menu.
             PointerButton::Left => self.host.ask(item.number, Ask::Activate),
         }
         Ok(())
@@ -145,7 +146,7 @@ impl Tray {
             }
             Some(entry) => {
                 self.host.ask(number, Ask::Chosen(entry.id));
-                // (a switch opens no window: the keyboard stays on the bar)
+                // Turning something on or off doesn't open a window, so the bar keeps the keyboard focus.
                 if entry.on.is_some() { bar.close(place) } else { bar.close_for_window(place) }
             }
             None => Ok(()),
@@ -153,7 +154,7 @@ impl Tray {
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        // (a submenu may have gone meanwhile)
+        // The app may have removed the submenu in the meantime.
         if let Some((open, path)) = &mut self.open {
             let menu =
                 self.items.iter().find(|item| item.number == *open).and_then(|item| item.menu.as_ref());
@@ -176,11 +177,12 @@ impl Tray {
 fn tab(item: &Item, light: bool) -> View {
     let mut root: Node =
         Kind::AppIcon { app: item.icon.clone(), size: TextSize::Body, faint: item.passive }.into();
-    // (the icons are drawn for the system's icon theme, light ones for a dark one: a darker ground makes them visible)
+    // Tray icons are drawn for the system's icon theme, and light icons are common because many themes are
+    // dark. On a light bar they need a darker background to be visible.
     if light {
         let ground = Some(Color::theme("textFaint"));
         let framed = Kind::Frame { color: ground, padding: 0.5, child: Box::new(root) };
-        // (in a line: as high as it is, not as the bar)
+        // Inside a line, the frame is only as high as the icon. Otherwise it would be as high as the bar.
         root = line(0.0, vec![framed.into()]);
     }
     if !(item.only_menu && item.menu.is_some()) {
@@ -194,7 +196,8 @@ fn row_id(entry: &Entry) -> String {
     format!("entry:{}", entry.id)
 }
 
-/// A menu, or the submenu that's been gone into: the last of `way`.
+/// Builds the card with a menu. `way` leads from the whole menu to the submenu that is open, so the last one
+/// is shown.
 fn card(item: &Item, way: &[&Entry], back: &str) -> View {
     let mut rows = Vec::new();
     if way.len() > 1 {

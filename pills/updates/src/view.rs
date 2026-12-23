@@ -1,4 +1,4 @@
-//! What's shown: the count, and the list.
+//! What the pill shows: the number of updates, and the list of them.
 
 use crate::check::{Found, Package};
 use ostrobar_pill::{
@@ -11,9 +11,9 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// Rows before the list scrolls.
+/// The greatest height of the list before it scrolls, in rows of text.
 const ROWS: u16 = 15;
-/// More aren't listed: a view has its limit.
+/// The most rows in the list, because a view has a limited size.
 const MOST: usize = 500;
 
 pub struct Shown<'a> {
@@ -35,7 +35,7 @@ impl Shown<'_> {
     pub fn tab(&self) -> View {
         let count = self.found.count();
         let failed = self.failed();
-        // (a sign of its own, not only a colour)
+        // A failure has an icon of its own, so that it can be seen without telling the colours apart.
         let (icon, color) = if failed.is_some() { ("warning", "warning") } else { ("updates", "text") };
         let mut parts = vec![glyph(icon, TextSize::Body, color)];
         let mut said = vec![self.t("name")];
@@ -80,7 +80,7 @@ impl Shown<'_> {
         view(column(2.0, all), self.t("name"))
     }
 
-    /// When it was checked, or what went wrong.
+    /// Tells when the last check was made, or what went wrong.
     fn state(&self) -> Node {
         if self.checking {
             return small(self.t("card.checking"), "textFaint").id("state");

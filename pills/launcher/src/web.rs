@@ -1,4 +1,4 @@
-//! Websites and web searches, in the user's browser.
+//! Opens websites and web searches in the user's browser.
 
 use ostrobar_pill::{
     compositor::{self, Command, Window},
@@ -6,12 +6,12 @@ use ostrobar_pill::{
 };
 use std::{process, thread, time::Duration};
 
-/// The browser opens the tab in this time.
+/// How long the browser gets to open the tab, before its window is brought to the front.
 const OPENS: Duration = Duration::from_millis(500);
-/// When there's nowhere else to search.
+/// Used for searches when neither a search address nor a browser is set.
 const SEARCH: &str = "https://duckduckgo.com/?q=%s";
 
-/// The address that's typed, in full; none when it isn't one.
+/// Returns the full address, if the text is one.
 pub fn address(typed: &str) -> Option<String> {
     let typed = typed.trim();
     if typed.is_empty() || typed.contains(char::is_whitespace) {
@@ -32,7 +32,7 @@ pub fn address(typed: &str) -> Option<String> {
     if host == "localhost" {
         return Some(format!("http://{typed}"));
     }
-    // (its last part is letters: "1.5" is none)
+    // The last part of the name must be letters, so "1.5" isn't an address.
     let parts: Vec<&str> = host.split('.').collect();
     let part = |part: &&str| !part.is_empty() && part.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-');
     let last =
@@ -40,13 +40,14 @@ pub fn address(typed: &str) -> Option<String> {
     (parts.len() > 1 && last && parts.iter().all(part)).then(|| format!("https://{typed}"))
 }
 
-/// In a new tab. `browser`: a command; "" for the user's default.
+/// Opens the address in a new tab. `browser` is a command, or empty for the user's default browser.
 pub fn open(address: &str, browser: &str) {
     launch(&[if browser.is_empty() { "xdg-open" } else { browser }, address]);
     come_forward(browser);
 }
 
-/// `place`: an address with %s for the words; "" for the browser's own search.
+/// Searches the web. `place` is an address with `%s` where the words go. If it is empty, the browser's own
+/// search is used, or DuckDuckGo if `browser` is empty too.
 pub fn search(words: &str, browser: &str, place: &str) {
     let words = words.trim();
     if place.is_empty() && !browser.is_empty() {
@@ -65,7 +66,8 @@ fn encoded(text: &str) -> String {
     text.bytes().map(one).collect()
 }
 
-/// The tab opens in the window the browser has, which doesn't come forward by itself.
+/// Brings the browser's window to the front. The tab opens in a window that is already there, and that window
+/// doesn't come forward by itself.
 fn come_forward(browser: &str) {
     let browser = browser.to_owned();
     thread::spawn(move || {
@@ -80,13 +82,15 @@ fn come_forward(browser: &str) {
     });
 }
 
-/// The default browser's desktop entry ("zen"): its window is found by it.
+/// Returns the name of the default browser's desktop file, such as "zen". It is used to find the browser's
+/// window.
 fn default() -> Option<String> {
     let out = process::Command::new("xdg-settings").args(["get", "default-web-browser"]).output().ok()?;
     Some(String::from_utf8(out.stdout).ok()?.trim().trim_end_matches(".desktop").into())
 }
 
-/// The app's name is in the command's, or the other way round ("zen" in "zen-browser").
+/// Finds the browser's window. The name of the window's app may be part of the browser's command, or the
+/// other way round, as "zen" is part of "zen-browser".
 fn its_window<'a>(windows: &'a [Window], browser: &str) -> Option<&'a Window> {
     let name = browser.rsplit('/').next().unwrap_or_default().to_lowercase();
     windows.iter().find(|window| {

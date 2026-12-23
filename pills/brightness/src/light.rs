@@ -1,4 +1,5 @@
-//! The lights, by `brightnessctl`: it asks logind, so no rights are needed.
+//! Reads and sets the lights with `brightnessctl`. That program asks logind to make the change, so the user
+//! needs no special rights.
 
 use std::{io, process::Command};
 
@@ -8,14 +9,15 @@ pub enum Which {
     Keyboard,
 }
 
-/// In its own steps, up to `most`.
+/// A light that can be dimmed. Its levels are the device's own steps, from 0 to `most`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Light {
     class: String,
     name: String,
     now: u32,
     most: u32,
-    /// The screen never goes dark: it would look off.
+    /// The lowest level that can be set. For the screen it is above 0, because a black screen would look as
+    /// if it were turned off.
     least: u32,
 }
 
@@ -25,7 +27,7 @@ pub struct Lights {
     pub keyboard: Option<Light>,
 }
 
-/// None: it couldn't be asked. Without the program there are none.
+/// Returns None if `brightnessctl` couldn't be run. If the program isn't installed, the result has no lights.
 pub fn read() -> Option<Lights> {
     match Command::new("brightnessctl").args(["-l", "-m"]).output() {
         Ok(said) => Some(Lights::of(&String::from_utf8_lossy(&said.stdout))),
@@ -38,7 +40,7 @@ pub fn read() -> Option<Lights> {
 }
 
 impl Lights {
-    /// A line each: name,class,current,percent,max.
+    /// Reads the output of `brightnessctl`. Each line is `name,class,current,percent,max`.
     fn of(said: &str) -> Self {
         let light = |line: &str| {
             let parts: Vec<_> = line.split(',').collect();
@@ -49,7 +51,8 @@ impl Lights {
         };
         let all: Vec<_> = said.lines().filter_map(light).collect();
         let screens = || all.iter().filter(|one| one.class == "backlight");
-        // (acpi_video is a second way to the same screen, and often doesn't work)
+        // `acpi_video` is a second way to control the same screen, and it often doesn't work. Use it only if
+        // there is nothing else.
         let own = screens().find(|one| !one.name.starts_with("acpi_video")).or_else(|| screens().next());
         let keyboard = all.iter().find(|one| one.class == "leds" && one.name.contains("kbd_backlight"));
         Self { screen: own.cloned(), keyboard: keyboard.cloned() }
@@ -75,7 +78,7 @@ impl Light {
         (f64::from(self.now) * 100.0 / f64::from(self.most)).round()
     }
 
-    /// Below this its slider doesn't go.
+    /// The lowest value of the light's slider, in percent.
     pub fn least(&self) -> f64 {
         if self.least > 0 { 1.0 } else { 0.0 }
     }
@@ -84,7 +87,9 @@ impl Light {
         self.now = ((percent / 100.0 * f64::from(self.most)).round() as u32).clamp(self.least, self.most);
     }
 
-    /// `steps` of `by` %, or of its own when it has few. The screen goes by 1 % at the bottom, where it shows most.
+    /// Changes the level by `steps` times `by` percent. A light with few steps moves by its own steps
+    /// instead. Near the bottom the screen moves by 1 percent at a time, because a change is most visible
+    /// there.
     pub fn step(&mut self, steps: f64, by: f64) {
         const FEW: u32 = 10;
         let before = self.now;
@@ -96,14 +101,14 @@ impl Light {
         let percent = self.percent();
         let by = if self.least > 0 && percent + steps.signum() <= by { 1.0 } else { by };
         self.set(percent + steps * by);
-        // (a step of its own is more than that)
+        // The light's own step is larger than the change, so nothing happened. Move by one of its own steps.
         if self.now == before {
             self.now = (f64::from(before) + steps.signum()).clamp(f64::from(self.least), f64::from(self.most))
                 as u32;
         }
     }
 
-    /// What sets it as it is here.
+    /// Returns the program, with its arguments, that sets the real light to the level stored here.
     pub fn program(&self) -> Vec<String> {
         let now = self.now.to_string();
         ["brightnessctl", "-q", "-c", &self.class, "-d", &self.name, "set", &now].map(Into::into).into()

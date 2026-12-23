@@ -1,4 +1,4 @@
-//! Screenshots, and where captures are written.
+//! Takes screenshots, and finds the folders where captures are saved.
 
 use std::{
     env, fs,
@@ -25,10 +25,11 @@ impl Of {
     }
 }
 
-/// None: the user cancelled. It's copied too.
+/// Takes a screenshot, saves it in `file` and copies it to the clipboard. Returns false if the user
+/// cancelled.
 pub fn take(of: Of, file: &Path) -> Result<bool, String> {
     let how: &[&str] = match of {
-        // (the screen stands still meanwhile)
+        // The screen is frozen while the user draws the area.
         Of::Area => &["-z", "-m", "region"],
         Of::Window => &["-m", "window"],
         Of::Screen => &["-m", "active", "-m", "output"],
@@ -47,7 +48,8 @@ pub fn take(of: Of, file: &Path) -> Result<bool, String> {
 
 fn copy(picture: &[u8]) -> io::Result<()> {
     let mut tool = Command::new("wl-copy");
-    // (it stays, for whoever pastes it: what the pill says to the bar isn't its to hold)
+    // `wl-copy` keeps running, so that the picture can be pasted. It must not keep the pill's stdout open,
+    // because that is the pill's connection to the bar.
     tool.args(["-t", "image/png"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut tool = tool.spawn()?;
     if let Some(mut to) = tool.stdin.take() {
@@ -56,8 +58,9 @@ fn copy(picture: &[u8]) -> io::Result<()> {
     tool.wait().map(|_| ())
 }
 
-/// The folder a setting says, or the desktop's own ("PICTURES"), and `within` that; made if it isn't there. None: nothing can be
-/// written there.
+/// Returns the folder that a setting names, and creates it if it isn't there. If the setting is empty, it is
+/// the folder `within` in one of the desktop's own folders, such as "PICTURES". If nothing can be written
+/// there, the folder is returned as the error.
 pub fn folder(setting: &str, desktops: &str, within: &str) -> Result<PathBuf, PathBuf> {
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let folder = match setting.trim() {
@@ -78,7 +81,8 @@ fn desktop(name: &str) -> Option<PathBuf> {
     path.is_absolute().then_some(path)
 }
 
-/// One that isn't there, by the time: "2026-12-19_03-20-05.png", "…-2.png".
+/// Returns a file name that isn't used yet, made from the time: "2026-12-19_03-20-05.png", or
+/// "2026-12-19_03-20-05-2.png" if that is taken.
 pub fn fresh(folder: &Path, stamp: &str, kind: &str) -> PathBuf {
     let more = std::iter::once(String::new()).chain((2_u32..).map(|n| format!("-{n}")));
     let mut all = more.map(|more| folder.join(format!("{stamp}{more}.{kind}")));

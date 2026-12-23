@@ -1,4 +1,4 @@
-//! What other pills send to the phone.
+//! Handles what other pills send to the phone.
 
 use crate::connect::{Ask, files};
 use ostrobar_pill::{Event, Geo, Shelf};
@@ -6,7 +6,7 @@ use ostrobar_protocol::message::{Parcel, Receiver};
 use std::{fs, path::PathBuf};
 
 pub const RECEIVER: &str = "phone.send";
-/// A notification there isn't longer.
+/// The most characters in a notification on the phone. The rest is cut off.
 const LONGEST: usize = 500;
 
 pub fn receiver(label: String) -> Receiver {
@@ -21,13 +21,14 @@ pub fn receiver(label: String) -> Receiver {
     }
 }
 
-/// What the phone's asked to do with it; none: nothing that can be sent. What opens something there is made anew from what's
-/// in it, not passed on as it came.
+/// Returns what to ask the phone to do with something from another pill, or None if it can't be sent. What
+/// the phone will open is checked first: a place is read and written anew, a link must be a web address, and
+/// an event must be readable.
 pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
     match parcel.kind.as_str() {
         "notification" => Some(Ask::Ping(parcel.data.chars().take(LONGEST).collect())),
         "text/plain" => Some(Ask::Text(parcel.data.clone())),
-        // (its map opens it)
+        // The phone opens it in its map app.
         "geo" => Geo::read(&parcel.data).map(|place| Ask::Link(place.write())),
         "text/uri-list" => link(&parcel.data).map(|link| Ask::Link(link.into())),
         "picture" => {
@@ -35,7 +36,7 @@ pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
             let all = !paths.is_empty() && paths.iter().all(|path| path.is_absolute() && path.is_file());
             all.then(|| files(&paths))
         }
-        // (as a file: its calendar offers to add it)
+        // The event is sent as a file, and the phone's calendar offers to add it.
         "text/calendar" => {
             let event = Event::read(&parcel.data)?;
             let name: String =
@@ -49,7 +50,7 @@ pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
     }
 }
 
-/// The first; only to the web.
+/// Returns the first link in the list, if it is a web address.
 fn link(list: &str) -> Option<&str> {
     let link = list.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'))?;
     let is_web = ["http://", "https://"].iter().any(|start| {

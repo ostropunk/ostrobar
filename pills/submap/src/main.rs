@@ -1,4 +1,5 @@
-//! The submap: the compositor's mode (Hyprland's submap) by its name, while it's in one; gone otherwise.
+//! Shows the name of the compositor's keybind mode, which Hyprland calls a submap. The pill is hidden when no
+//! mode is active.
 
 use ostrobar_pill::{Bar, Program, Sent, Start, Words, compositor::Watch, parts::view, run, words};
 use ostrobar_protocol::{

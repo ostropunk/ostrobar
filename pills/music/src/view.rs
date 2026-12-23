@@ -1,4 +1,4 @@
-//! What's shown: the tab, the track's card and the player.
+//! What the pill shows: the tab, the small card with the track, and the full player.
 
 use crate::mpd::{Now, Track};
 use ostrobar_bus::players::Player;
@@ -12,12 +12,14 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// How high the cover is, in rows of text.
+/// The height of the cover on the small card, in rows of text.
 const SMALL: u16 = 3;
+/// The height of the cover in the full player, in rows of text.
 const LARGE: u16 = 11;
-/// The queue's height, in rows.
+/// The height of the queue, in rows of text.
 const ROWS: u16 = 15;
-/// Of a longer queue this many are shown, around the one that plays: a view has room for no more.
+/// The most tracks that are shown. A longer queue is cut around the track that is playing, because a view has
+/// a limited size.
 const MOST: usize = 1_500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -27,15 +29,17 @@ pub enum Tab {
     Playlists,
 }
 
-/// What it's all made from.
+/// Everything that the views are made from.
 pub struct Music<'a> {
     pub words: &'a Words,
     pub player: Option<&'a Player>,
-    /// MPD, when that's the player.
+    /// MPD's state, if MPD is the player that is shown.
     pub mpd: Option<&'a Now>,
     pub cover: &'a str,
+    /// The queue and the playlists are shown beside the track.
     pub beside: bool,
     pub tab: Tab,
+    /// How many seconds the arrow keys move in the track.
     pub step: f64,
 }
 
@@ -61,7 +65,8 @@ impl Music<'_> {
         self.player.map_or("", |player| what(player))
     }
 
-    /// Where it is and how long it is, in seconds. (MPD knows its own better: its player may be behind after a new track.)
+    /// Returns the position in the track and the track's length, in seconds. MPD's own values are used if
+    /// there are any, because its player on D-Bus may lag behind after a new track.
     fn time(&self) -> (f64, f64) {
         match (self.mpd.filter(|mpd| mpd.status.length > 0.0), self.player) {
             (Some(mpd), _) => (mpd.position(), mpd.status.length),
@@ -77,7 +82,7 @@ impl Music<'_> {
 
     pub fn tab(&self) -> View {
         let playing = self.playing();
-        // (what it does now, not what a press would do)
+        // The icon shows whether the music plays now, not what a press would do.
         let icon = Kind::Glyph {
             icon: if playing { "play" } else { "pause" }.into(),
             size: TextSize::Body,
@@ -119,7 +124,7 @@ impl Music<'_> {
         View { focus: Some("play".into()), ..self.view(root, CardWidth::L) }
     }
 
-    /// The cover, what it is, and the buttons.
+    /// Builds the cover, the text about the track, and the buttons.
     fn track(&self) -> Node {
         let of = |what: fn(&Player) -> &String| self.player.map_or("", |player| what(player));
         let number = of(|player| &player.number);
@@ -149,13 +154,13 @@ impl Music<'_> {
             buttons.push(self.chip("repeat", repeat, status.repeat || status.single));
             buttons.push(self.chip("queue", "queue", self.beside));
         }
-        // (the buttons over the time, as on the small card)
+        // The buttons are above the time, as on the small card.
         rows.push(aligned(0.0, Align::Center, vec![line(1.5, buttons)]));
         rows.push(self.playhead());
         column(1.0, rows)
     }
 
-    /// "44.1 kHz / 16-bit", as MPD plays it.
+    /// Returns the sound format that MPD plays, such as "44.1 kHz / 16-bit".
     fn format(&self) -> String {
         let Some((rate, bits)) = self.mpd.and_then(|mpd| mpd.status.audio) else { return String::new() };
         let khz = f64::from(rate) / 1000.0;
@@ -271,7 +276,7 @@ impl Music<'_> {
     }
 }
 
-/// The tracks, the one that plays marked. Their ids are their places in the queue.
+/// Returns the queue as items, with the current track marked. The id of an item is its place in the queue.
 fn queue(all: &[Track], at: Option<usize>, playing: bool) -> Vec<Item> {
     let first = at.unwrap_or(0).saturating_sub(MOST / 2).min(all.len().saturating_sub(MOST));
     let item = |(i, track): (usize, &Track)| {
@@ -297,12 +302,12 @@ fn rolling(text: String, size: TextSize, color: &str, bold: bool) -> Node {
     Kind::Rolling { text, size, color: Some(Color::theme(color)), bold }.into()
 }
 
-/// Those that say something.
+/// Joins the parts that aren't empty.
 fn joined(parts: &[&str]) -> String {
     parts.iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("  ·  ")
 }
 
-/// "4:05", "1:02:05".
+/// Writes a length of time as "4:05", or as "1:02:05" if it is an hour or more.
 fn clock(seconds: f64) -> String {
     let all = seconds.max(0.0) as u64;
     let (h, m, s) = (all / 3600, all / 60 % 60, all % 60);

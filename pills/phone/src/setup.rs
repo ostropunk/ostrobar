@@ -1,4 +1,5 @@
-//! The phone's set-up: one paired through KDE Connect, which of several the pill has, and what it lets through.
+//! The phone's setup. It pairs a phone through KDE Connect, lets the user choose if there are several, and
+//! checks what the phone allows.
 
 use crate::connect::{self, about, devices};
 use ostrobar_pill::{
@@ -11,10 +12,11 @@ use std::{env, thread, time::Duration};
 pub const SET_UP: SetUp = SetUp { status, choose, undo: None };
 
 const SECOND: Duration = Duration::from_secs(1);
-/// How long one is looked for, and how long the user has to accept it there, in seconds.
+/// How long to search for devices, in seconds.
 const LOOKING: u32 = 4;
+/// How long the user has to accept the pairing on the phone, in seconds.
 const ACCEPTING: u32 = 60;
-/// KDE Connect's parts that the pill uses, and the keys of what each is for.
+/// The KDE Connect plugins that the pill uses, and the keys of the texts that say what each is for.
 const PARTS: [(&str, &str); 6] = [
     ("kdeconnect_battery", "battery_battery_report"),
     ("kdeconnect_findmyphone", "ringing_it_ring_my_phone"),
@@ -23,7 +25,7 @@ const PARTS: [(&str, &str); 6] = [
     ("kdeconnect_sms", "sms_sms_android_permission_sms"),
     ("kdeconnect_contacts", "names_in_sms_contacts_synchronizer_android"),
 ];
-/// The firewalls, and how each lets it through.
+/// The firewalls that are known, and the commands that let KDE Connect through each of them.
 const FIREWALLS: [(&str, &str); 2] = [
     ("ufw", "sudo ufw allow 1714:1764/udp; sudo ufw allow 1714:1764/tcp"),
     ("firewalld", "sudo firewall-cmd --permanent --add-service=kdeconnect; sudo firewall-cmd --reload"),
@@ -86,7 +88,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
     if !is_installed("kdeconnect-cli") {
         return Err(terminal.t("kde_connect_isn_t_installed_pacman", &[]));
     }
-    // (the bus starts it, but not on a text console)
+    // D-Bus starts KDE Connect when it is needed, but not on a text console.
     let mut paired = all(true).map_err(|_| {
         if ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|name| env::var_os(name).is_none()) {
             return terminal.t("kde_connect_starts_with_your_desktop", &[])
@@ -114,7 +116,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
         let Some(chosen) = which(terminal, &paired, now) else { return Ok(()) };
         chosen
     };
-    // (the one the pill takes by itself needn't be named)
+    // If the choice is the phone that the pill would take anyway, the setting is left empty.
     let wanted = if Some(chosen) == first { "" } else { &paired[chosen].id };
     if wanted != setting {
         terminal.set("device", Some(wanted).filter(|id| !id.is_empty()).map(Into::into));
@@ -123,7 +125,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
     Ok(())
 }
 
-/// Enter: the one that's there.
+/// Asks which device to use. If the user just presses Enter, the current one is kept.
 fn which(terminal: &Terminal, paired: &[Device], now: Option<usize>) -> Option<usize> {
     println!();
     terminal.say("the_paired_devices");
@@ -135,7 +137,7 @@ fn which(terminal: &Terminal, paired: &[Device], now: Option<usize>) -> Option<u
     terminal.one(&terminal.t(question, &[]), &lines).or(now)
 }
 
-/// What it takes, and pairing one that's near. None: it isn't.
+/// Tells what is needed for pairing, and pairs a device that is nearby. Returns None if no device was paired.
 fn pair(terminal: &Terminal) -> Option<Device> {
     println!();
     terminal.say("no_phone_is_paired_yet_what");

@@ -1,5 +1,5 @@
-//! Package updates that wait: how many on the bar, and in the card which. It checks now and then; the update itself is run by
-//! the user, in a terminal.
+//! Shows how many package updates there are, and lists them in the card. The pill checks for them regularly.
+//! The update itself runs in a terminal, when the user asks for it.
 
 mod check;
 mod view;
@@ -16,17 +16,18 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 use view::Shown;
 
-/// After it has started, and after the computer has slept: then there's a network. In ms, as the rest.
+/// How long to wait before a check when the pill has just started or the computer has been asleep, so that
+/// the network is up. In milliseconds, like the other times here.
 const SETTLED: i64 = 60_000;
-/// It slept, if it's this late.
+/// If a check is this late, the computer has been asleep.
 const LATE: i64 = 10_000;
 const HOUR: i64 = 3_600_000;
-/// By itself it doesn't check again sooner.
+/// The shortest time between two checks that the pill makes by itself.
 const SOONEST: i64 = HOUR;
-/// A notification has so many names.
+/// The most names in a notification.
 const NAMED: usize = 6;
 
-/// Runs the update ($1), and has the bar check again.
+/// A shell script that runs the update command, `$1`, and then makes the pill check again.
 const UPDATE: &str = r#"echo "$ $1"; $1
 busctl --user call io.github.ostropunk.Ostrobar /io/github/ostropunk/Ostrobar/Bar io.github.ostropunk.Ostrobar.Bar Call as 2 updates check >/dev/null"#;
 
@@ -38,7 +39,7 @@ struct Updates {
     found: Found,
     work: Work<(Found, Vec<String>)>,
     checking: bool,
-    /// When it checks by itself next.
+    /// When the pill makes its next check by itself. None if it won't.
     next: Option<i64>,
     sent: Sent,
 }
@@ -70,7 +71,7 @@ impl Program for Updates {
                 let before = self.every();
                 self.sent.retain_entries(&instances);
                 self.instances = instances;
-                // (the first check, soon after the start, stays when it is)
+                // The first check comes soon after the start, and keeps its time even if the setting changes.
                 if self.every() != before && self.found.checked != 0 {
                     self.next = self.every().map(|every| now() + every);
                 }
@@ -112,7 +113,8 @@ impl Program for Updates {
                 self.next = Some(now + SETTLED);
             } else {
                 self.next = self.every().map(|every| now + every);
-                // (one to come is from before the clock was set back)
+                // If the last check seems to be in the future, the clock has been set back since. Then the
+                // time of that check says nothing.
                 if !(0..SOONEST).contains(&(now - self.found.checked)) {
                     self.check();
                 }
@@ -127,12 +129,13 @@ impl Program for Updates {
 }
 
 impl Updates {
-    /// The first entry's: there's one check for them all.
+    /// Returns a setting from the first entry, because there is only one check for all the entries.
     fn setting(&self, key: &str) -> &str {
         text_of(first_of(&self.instances), key)
     }
 
-    /// In ms; none: only after it starts.
+    /// Returns the time between checks, in milliseconds. Returns None if the pill should only check after it
+    /// starts.
     fn every(&self) -> Option<i64> {
         let hours = first_of(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
         hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR as f64) as i64)

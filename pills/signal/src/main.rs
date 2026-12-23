@@ -1,4 +1,5 @@
-//! Signal: a button that shows or hides the special workspace it lives on, with how many messages are unread.
+//! A button for Signal, which has a special workspace of its own. The button shows or hides that workspace,
+//! and shows how many messages are unread.
 
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start, Words,
@@ -15,12 +16,12 @@ use serde_json::Value as Json;
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 const RECEIVER: &str = "signal.notices";
-/// Whether a notification is shown by somebody already.
+/// The question whether a notification is already shown by some pill.
 const NOTICE: &str = "notice";
-/// What its windows are called.
+/// The name of the app that Signal's windows have.
 const APP: &str = "signal";
 
-/// An entry's settings.
+/// The settings of an entry.
 struct Entry {
     workspace: String,
     command: String,
@@ -77,7 +78,8 @@ impl Program for Signal {
         Ok(())
     }
 
-    /// Each screen its own: the background is where it's shown.
+    /// Shows a tab of its own for each screen, because the background tells whether Signal is shown on that
+    /// screen.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
             self.state = state;
@@ -121,13 +123,14 @@ impl Signal {
         let (Some(compositor), Some(entry)) = (&self.compositor, self.entries.get(instance)) else {
             return Ok(());
         };
-        // (asked now: started a moment ago it's there already)
+        // Ask the compositor now. If Signal was started a moment ago, the stored state may not have its
+        // window yet, and it would be started twice.
         let state = compositor.state()?;
         match window(&state) {
             None => compositor.send(Command::StartOnSpecial(&entry.workspace, &entry.command)),
             Some(window) => match state.workspaces.iter().find(|one| one.id == window.workspace) {
                 Some(there) if there.special => compositor.send(Command::ShowWorkspace(there)),
-                // (the user has moved it: gone to where it is)
+                // The user has moved the window to an ordinary workspace, so go there.
                 _ => compositor.send(Command::FocusWindow(&window.id)),
             },
         }
@@ -142,13 +145,14 @@ fn is_shown(window: &Window, screen: &Screen) -> bool {
     screen.special.as_ref() == Some(&window.workspace)
 }
 
-/// "Signal (3)": what its window says.
+/// Reads the number of unread messages from the window's title, such as "Signal (3)".
 fn unread(title: &str) -> u32 {
     let mut parts = title.split('(').skip(1).filter_map(|part| part.split_once(')')?.0.parse().ok());
     parts.next().unwrap_or(0)
 }
 
-/// Signal's own, or the phone's, that KDE Connect shows here: those messages come to Signal here too.
+/// Whether the notification is Signal's own, or comes from Signal on the phone through KDE Connect. Those
+/// messages also arrive in Signal on this computer.
 fn is_ours(notice: &Json) -> bool {
     let is = |key: &str| notice.get(key).and_then(Json::as_str).unwrap_or_default().to_lowercase();
     let (entry, app, title) = (is("entry"), is("app"), is("title"));

@@ -1,5 +1,5 @@
-//! The example pill: an icon, a word, and how many times it's been clicked. One program, however many
-//! screens it's on: a click on one of them shows on all.
+//! The example pill. It shows an icon, a word, and how many times it has been clicked. It is one program
+//! however many screens it is on, so a click on one screen shows on all of them.
 
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start,
@@ -40,7 +40,7 @@ impl Program for Example {
             }
             ToPill::Surroundings { surroundings } => self.surroundings = surroundings,
             ToPill::Click { place, .. } => *self.clicks.entry(place.instance).or_default() += 1,
-            // ostrobar example count
+            // Answers `ostrobar example count` and `ostrobar example reset`.
             ToPill::Call { request, command, .. } => {
                 if command == "reset" {
                     self.clicks.clear();
@@ -52,7 +52,7 @@ impl Program for Example {
         Ok(())
     }
 
-    /// After each message, with whatever it changed.
+    /// Called after the start and after each message. It shows whatever has changed.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let name = words(&self.surroundings).t("pill_name", &[]);
         for (instance, settings) in &self.instances {
@@ -62,7 +62,7 @@ impl Program for Example {
             };
             let count = self.clicks.get(instance).map(u32::to_string).unwrap_or_default();
             let icon = Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None, breathes: false };
-            // (short of room, its icon and its count are left)
+            // If there is too little room on the bar, the word is left out, and the icon and the count stay.
             let parts = vec![icon.into(), plain(said).extra(), plain(&count).id("count")];
             let tab = view(line(1.0, parts), name.clone(), CardWidth::default());
             self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
@@ -71,7 +71,7 @@ impl Program for Example {
     }
 }
 
-/// Text in the bar's own colour.
+/// Returns text in the bar's own colour.
 fn plain(said: &str) -> Node {
     Kind::Text { text: said.into(), size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }

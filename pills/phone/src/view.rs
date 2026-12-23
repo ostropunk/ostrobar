@@ -1,4 +1,5 @@
-//! What's shown: the battery on the bar; in the card the phone, its conversations, one of them, or a new message.
+//! What the pill shows. The tab has the battery. The card has the phone and one of these: the list of
+//! conversations, one conversation, or a new message.
 
 use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
@@ -11,16 +12,16 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// So little is low, in %.
+/// The battery counts as low at this level or below, in percent.
 const LOW: u8 = 15;
-/// Rows before a list scrolls.
+/// The greatest height of a list before it scrolls, in rows of text.
 const ROWS: u16 = 18;
-/// So much of the last message is shown in the list, in characters.
+/// How much of the last message is shown in the list, in characters.
 const BEGINNING: usize = 160;
 
-/// What the card is at.
+/// What the card shows.
 pub enum At<'a> {
-    /// `from`: the one the user comes back from.
+    /// The list of conversations. `from` is the conversation that the user has just left.
     Threads {
         all: &'a [Message],
         loading: bool,
@@ -38,14 +39,16 @@ pub enum At<'a> {
     },
 }
 
-/// A message that's being written.
+/// A message that is being written.
 #[derive(Debug, Clone, Default)]
 pub struct Draft {
     pub number: String,
     pub text: String,
-    /// As its fields were opened: the bar keeps what's typed since.
+    /// The number and the text that the fields had when they were opened. What is typed after that is kept by
+    /// the bar.
     pub opened: (String, String),
-    /// Another one's fields are others.
+    /// A number that is part of the fields' ids. It goes up for each new draft, so that the bar makes new
+    /// fields.
     pub round: u32,
 }
 
@@ -191,7 +194,7 @@ impl Shown<'_> {
             .spoken([names, start, time].join(", "))
     }
 
-    /// Those the user wrote to the right, in the accent colour.
+    /// Builds a message. Those that the user wrote are on the right, in the accent colour.
     fn message(&self, i: usize, one: &Message) -> Node {
         let (align, ground, color) = if one.sent {
             (Align::End, "accent", "textOnAccent")

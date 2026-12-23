@@ -1,5 +1,6 @@
-//! The window title: the active window's title, while it's on a workspace that's shown (the compositor keeps the
-//! last one active on an empty workspace) or on a special one shown over it. Gone when there's none.
+//! Shows the title of the active window. The window must be on the workspace that the focused screen shows,
+//! or on a special workspace over it. This has to be checked, because on an empty workspace the compositor
+//! still reports the window that was active last. The pill is hidden if there is no title to show.
 
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start, Words,
@@ -18,7 +19,7 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 
 struct WindowTitle {
     words: Words,
-    /// Each entry in config.json → its most characters.
+    /// The most characters that each entry in config.json shows.
     most: BTreeMap<String, usize>,
     watch: Option<Watch>,
     title: String,
@@ -64,7 +65,7 @@ impl Program for WindowTitle {
                 continue;
             }
             let [first, rest] = halves(&self.title, *most);
-            // (short of room: its first half)
+            // If there is too little room on the bar, only the first half is shown.
             let root = line(0.0, vec![text(first), text(rest).extra()]);
             let tab = view(root, self.words.t("window_title", &[]), CardWidth::S);
             self.sent.show(bar, &place, [(Part::Tab, tab)])?;
@@ -78,7 +79,8 @@ fn most(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
     instances.iter().map(|(name, settings)| (name.clone(), most(settings))).collect()
 }
 
-/// The active window's, if it's on a workspace that's shown.
+/// Returns the active window's title, or an empty text if the window isn't on a workspace that the focused
+/// screen shows.
 fn title(state: &State) -> String {
     let Some(window) = state.active_window() else { return String::new() };
     let shown = state.screens.iter().any(|screen| {
@@ -88,12 +90,13 @@ fn title(state: &State) -> String {
     if shown { window.title.clone() } else { String::new() }
 }
 
-/// In the bar's own colour.
+/// Returns text in the bar's own colour.
 fn text(text: String) -> Node {
     Kind::Text { text, size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }
 
-/// At most `most` characters, "…" for the rest, cut in two halves.
+/// Shortens the title to at most `most` characters, with "…" at the end if something was cut off, and splits
+/// it into two halves.
 fn halves(title: &str, most: usize) -> [String; 2] {
     let chars: Vec<char> = title.chars().collect();
     let mut shown: String = chars.iter().take(most).collect();

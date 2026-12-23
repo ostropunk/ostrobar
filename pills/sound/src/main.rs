@@ -1,5 +1,6 @@
-//! The volume: of the output, the microphone and the apps that play. The wheel on the tab changes it, the middle button
-//! mutes it. Where the bar can't be seen, a change shows on the screen.
+//! Controls the volume of the output, the microphone and the apps that play sound. The wheel on the tab
+//! changes the volume, and the middle button mutes it. If the bar can't be seen, a change is shown on the
+//! screen instead.
 
 mod pipewire;
 mod view;
@@ -17,12 +18,14 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 struct Entry {
     osd: bool,
     level: bool,
-    /// Both as shares: 5 % is 0.05.
+    /// How much one step of the wheel changes the volume, as a share: 0.05 is 5 %.
     step: f64,
+    /// The highest volume that the wheel can set, as a share: 1.5 is 150 %.
     most: f64,
 }
 
-/// A level as it's told of: the device, its volume in % and whether it's muted.
+/// What is remembered about a device to notice a change: its id, its volume in percent, and whether it is
+/// muted.
 type Told = Option<(u32, i64, bool)>;
 
 struct Pill {
@@ -32,10 +35,10 @@ struct Pill {
     graph: Graph,
     changer: Changer<u32>,
     waker: Waker,
-    /// Where its card is open: the microphone is listened to only then.
+    /// The places where the pill's card is open. Only then is the microphone listened to.
     open: Vec<Place>,
     heard: Option<Level>,
-    /// The output's and the microphone's, as last told of.
+    /// The last known state of the output and of the microphone.
     told: [Told; 2],
     sent: Sent,
 }
@@ -140,12 +143,12 @@ impl Pill {
         self.changer.run(sound.id, self.graph.set(sound, now()));
     }
 
-    /// A volume that has changed, for where the bar can't be seen.
+    /// Shows a changed volume on the screen, for when the bar can't be seen.
     fn indicate(&mut self, bar: &Bar) -> io::Result<()> {
         for (told, sound) in self.told.iter_mut().zip([self.graph.output(), self.graph.input()]) {
             let new = sound.map(|s| (s.id, (s.volume() * 100.0).round() as i64, s.muted));
             let before = std::mem::replace(told, new);
-            // (another device, or the first there is, isn't a change of its volume)
+            // If there is another device now, or the first one, its volume hasn't changed.
             let same = before.zip(new).is_some_and(|(before, new)| before.0 == new.0 && before != new);
             if let Some(sound) = sound.filter(|_| same && self.entries.values().any(|entry| entry.osd)) {
                 bar.send(&view::indicator(&self.words, sound))?;
@@ -154,7 +157,7 @@ impl Pill {
         Ok(())
     }
 
-    /// To how loud the microphone is, while that's shown.
+    /// Measures how loud the microphone is, but only while a card shows it.
     fn listen(&mut self) {
         let wanted = !self.open.is_empty() && self.graph.input().is_some_and(|input| !input.muted);
         if !wanted {
@@ -168,7 +171,7 @@ impl Pill {
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let level = self.heard.as_ref().map_or(0.0, Level::now);
-        // (it's another many times a second: most often only that is sent)
+        // This level changes many times a second, so it is sent by itself. Usually nothing else has changed.
         self.sent.update(bar, Part::Peek, &view::level(level))?;
         for (instance, entry) in &self.entries {
             let tab = view::tab(&self.graph, &self.words, entry.level);

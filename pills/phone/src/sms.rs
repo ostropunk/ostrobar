@@ -1,4 +1,5 @@
-//! The phone's SMS, by KDE Connect. They're read from the phone when they're asked for, and nothing of them is kept or logged here.
+//! Reads and sends the phone's SMS through KDE Connect. The messages are read from the phone when they are
+//! needed, and are never saved or logged here.
 
 use gio::glib::{Variant, prelude::*};
 use ostrobar_bus::{json, session::Object};
@@ -12,17 +13,21 @@ use std::{
 };
 
 const CONVERSATIONS: &str = "org.kde.kdeconnect.device.conversations";
-/// How many of a conversation's messages are read, and how many conversations are shown.
+/// The most messages that are read of a conversation.
 const MESSAGES: i32 = 40;
+/// The most conversations that are shown.
 const THREADS: usize = 60;
-/// So long the phone has to send the newest of each conversation.
+/// How long the phone gets to send the newest message of each conversation.
 const ANSWERS: Duration = Duration::from_millis(1500);
-/// And a conversation; once it says that's all, one may still be on its way.
+/// How long the phone gets to send a conversation.
 const LOADS: Duration = Duration::from_secs(6);
+/// How long to wait after the phone says that the whole conversation is sent, because a message may still be
+/// on its way.
 const STRAGGLER: Duration = Duration::from_millis(300);
-/// So long until the phone tells of one that was sent. (An old KDE Connect doesn't: it's sent all the same.)
+/// How long to wait for the phone to report a message that was sent. An old KDE Connect never reports it, but
+/// the message is sent anyway.
 const TELLS: Duration = Duration::from_secs(8);
-/// What KDE Connect calls one that the user wrote.
+/// KDE Connect's number for a message that the user wrote.
 const SENT: i64 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,24 +35,24 @@ pub struct Message {
     pub thread: i64,
     id: i64,
     addresses: Vec<String>,
-    /// From the contacts, else the number.
+    /// The names from the phone's contacts, or the numbers of those who aren't there.
     pub names: Vec<String>,
     pub body: String,
-    /// In ms.
+    /// Milliseconds since 1970.
     pub date: i64,
     pub sent: bool,
     pub read: bool,
     pub attachments: usize,
 }
 
-/// Where one goes.
+/// Who a message is sent to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum To {
     Thread(i64),
     Number(String),
 }
 
-/// The newest of each conversation, the newest first.
+/// Returns the newest message of each conversation, with the newest first.
 pub fn threads(phone: &str) -> Result<Vec<Message>, String> {
     let names = contacts(phone);
     with(phone, |its| {
@@ -62,7 +67,7 @@ pub fn threads(phone: &str) -> Result<Vec<Message>, String> {
     })
 }
 
-/// The last of one, the newest last.
+/// Returns the last messages of a conversation, with the newest last.
 pub fn conversation(phone: &str, thread: i64) -> Result<Vec<Message>, String> {
     let names = contacts(phone);
     let mut all = BTreeMap::new();
@@ -81,7 +86,8 @@ pub fn conversation(phone: &str, thread: i64) -> Result<Vec<Message>, String> {
     Ok(all.into_values().skip(first).collect())
 }
 
-/// Sends one, and waits until the phone tells of it, so that what's read next has it.
+/// Sends a message, and waits until the phone reports it. The message is then included the next time the
+/// conversation is read.
 pub fn send(phone: &str, to: &To, text: &str) -> Result<(), String> {
     let files = Vec::<Variant>::new();
     let (method, about) = match to {
@@ -106,11 +112,11 @@ pub fn send(phone: &str, to: &To, text: &str) -> Result<(), String> {
 }
 
 fn with<T>(phone: &str, what: impl FnOnce(&Object) -> T) -> T {
-    // (its messages are told of by the device itself, not by a part of it)
+    // The signals about messages come from the device's own object, not from a plugin's.
     crate::connect::about(phone, "", |its| what(&Object { interface: CONVERSATIONS, ..*its }))
 }
 
-/// The message a signal is about.
+/// Reads the message from a signal, if the signal is about one.
 fn told(signal: &str, what: &Variant, names: &HashMap<String, String>) -> Option<Message> {
     if !["conversationUpdated", "conversationCreated"].contains(&signal) {
         return None;
@@ -118,7 +124,8 @@ fn told(signal: &str, what: &Variant, names: &HashMap<String, String>) -> Option
     message(json(what).get(0)?, names)
 }
 
-/// KDE Connect's: [event, text, [[address], …], date, type, read, thread, id, sub id, [attachment, …]].
+/// Reads a message as KDE Connect writes it: [event, text, [[address], …], date, type, read, thread, id, sub
+/// id, [attachment, …]].
 fn message(one: &Json, names: &HashMap<String, String>) -> Option<Message> {
     let number = |at: usize| one.get(at)?.as_i64();
     let addresses = one.get(2)?.as_array()?.iter().filter_map(|one| one.get(0)?.as_str().map(str::to_owned));
@@ -137,13 +144,13 @@ fn message(one: &Json, names: &HashMap<String, String>) -> Option<Message> {
     })
 }
 
-/// A number's last nine digits: +46 70… and 070… are the same.
+/// Returns the last nine digits of a number, so that +46 70… and 070… count as the same.
 fn comparable(number: &str) -> String {
     let digits: String = number.chars().filter(char::is_ascii_digit).collect();
     if digits.len() < 7 { digits } else { digits[digits.len().saturating_sub(9)..].to_owned() }
 }
 
-/// Names by their numbers, from the contacts KDE Connect keeps here.
+/// Returns names by their numbers, from the contacts that KDE Connect keeps on this computer.
 fn contacts(phone: &str) -> HashMap<String, String> {
     let data = env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|data| data.is_absolute());
     let data = data.or_else(|| Some(PathBuf::from(env::var_os("HOME")?).join(".local/share")));
@@ -160,7 +167,7 @@ fn names(card: &str) -> Vec<(String, String)> {
     let values = |wanted: &'static str| {
         card.lines().filter_map(move |line| {
             let (what, value) = line.split_once(':')?;
-            // ("TEL;CELL:…")
+            // A line can have parameters after the name, as in "TEL;CELL:…".
             (what.split(';').next() == Some(wanted)).then(|| value.trim().to_owned())
         })
     };

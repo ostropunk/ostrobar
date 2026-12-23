@@ -1,9 +1,11 @@
-//! The lock key: Num Lock or Caps Lock, as what it types on a keycap ("1", "a" / "A"); bright with a tiny lock while
-//! on, faint while off. The lights are read from the keyboard's LEDs once a second while it's seen.
+//! Shows Num Lock or Caps Lock as a keycap with what the key types: "1", or "a" and "A". It is bright with a
+//! tiny lock while the lock is on, and faint while it is off. The state is read from the keyboard's lights
+//! once a second while the pill can be seen.
 //!
-//! A click switches it where the bar may press the key on the keyboards (the installer's opt-in: write access to
-//! their event devices), and Caps Lock only while the layout doesn't make that key another. The press goes into
-//! each keyboard's own device, so the compositor sees it come from that keyboard: it keeps a state for each.
+//! A click switches the lock, if the pill is allowed to press keys. That needs write access to the keyboards'
+//! event devices, which the user can choose in the installer. Caps Lock can only be switched if the keyboard
+//! layout doesn't give that key another meaning. The key press is written to each keyboard's own device,
+//! because the compositor keeps a separate state for each keyboard.
 
 mod keys;
 
@@ -23,9 +25,9 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// How often the lights are read while it's seen, in ms.
+/// How often the lights are read while the pill can be seen, in milliseconds.
 const EVERY: i64 = 1000;
-/// Without lights (no keyboard yet), how many reads before they're looked for again.
+/// If there are no lights, because no keyboard is connected, they are looked for again after this many reads.
 const LOOK_AGAIN: u32 = 10;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -36,16 +38,16 @@ enum Key {
 
 struct LockKey {
     words: Words,
-    /// Each entry in config.json → its key.
+    /// The key that each entry in config.json shows.
     keys: BTreeMap<String, Key>,
     compositor: Option<Box<dyn Compositor>>,
     seen: bool,
-    /// When the lights are read again, while it's seen.
+    /// When the lights are read next, if the pill can be seen.
     next: i64,
     lights: keys::Lights,
-    /// What's on: [num, caps].
+    /// Which locks are on: [num, caps].
     on: [bool; 2],
-    /// Whether the bar may switch it: [num, caps].
+    /// Which locks the pill may switch: [num, caps].
     can: [bool; 2],
     reads: u32,
     sent: Sent,
@@ -105,7 +107,7 @@ impl Program for LockKey {
             let on = self.on[key as usize];
             let state = if on { "spoken.on" } else { "spoken.off" };
             let spoken = self.words.t(state, &[("name", name.as_str().into())]);
-            // (its name says it all: "Caps Lock, on")
+            // The tab's name already says everything, as in "Caps Lock, on".
             let root = line(0.0, vec![keycap(key, on)]).spoken("");
             let tab = view(root, spoken, CardWidth::S);
             self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
@@ -124,7 +126,8 @@ fn keys_of(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
 }
 
 impl LockKey {
-    /// The lights; a keyboard that's gone or come, and with it whether the bar may switch them.
+    /// Reads the lights. If a keyboard was connected or unplugged, it also finds the lights again and checks
+    /// what the pill may switch.
     fn look(&mut self) {
         let compositor = self.compositor.as_deref();
         self.reads += 1;
@@ -137,14 +140,14 @@ impl LockKey {
                 self.on = self.lights.read().unwrap_or_default();
             }
         }
-        // (the layout's options change with the compositor's config)
+        // The keyboard options change if the compositor's config is changed.
         if self.reads.is_multiple_of(LOOK_AGAIN) {
             self.can = keys::can_switch(compositor);
         }
     }
 }
 
-/// A square around what the key types; while on, a tiny lock on its corner.
+/// Draws a square around what the key types. While the lock is on, it has a tiny lock in the corner.
 fn keycap(key: Key, on: bool) -> Node {
     let color = Color::theme(if on { "buttonText" } else { "textFaint" });
     let left = if on { 0.5 } else { 2.5 };
@@ -166,7 +169,7 @@ fn keycap(key: Key, on: bool) -> Node {
         },
     ];
     if on {
-        // (a padlock: its shackle, then its body)
+        // A padlock: first the shackle, then the body.
         let lock = Paint { opacity: Some(0.8), ..Paint::default() };
         let ink = Some(Color::theme("buttonText"));
         let shackle = Paint { stroke: ink.clone(), stroke_width: Some(1.0), ..lock.clone() };

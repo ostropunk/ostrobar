@@ -1,4 +1,5 @@
-//! The playing track, from any player: a tab in a colour of its own, a card that grows out of it, and all of the player.
+//! Shows the playing track, from any player. It has a tab with its own colour, a card that grows out of the
+//! tab, and a full player.
 
 mod covers;
 mod mpd;
@@ -18,7 +19,7 @@ use view::{Music, Tab};
 
 const COMMANDS: [&str; 7] = ["toggle", "peek", "playPause", "setPlaying", "playState", "next", "previous"];
 
-/// What's kept.
+/// What is remembered between runs.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct Kept {
@@ -33,7 +34,7 @@ impl Default for Kept {
 
 struct Pill {
     words: Words,
-    /// How far the arrows go in a track, by entry.
+    /// How many seconds the arrow keys move in a track, by entry.
     entries: BTreeMap<String, f64>,
     watch: Players,
     players: Vec<Player>,
@@ -44,7 +45,8 @@ struct Pill {
     kept: Kept,
     file: PathBuf,
     open: Vec<(Place, Part)>,
-    /// Something is another since it was shown. (A track that plays is another each time it's looked at.)
+    /// Something has changed since the pill was last shown. This has to be tracked, because the position in a
+    /// playing track makes every new view differ from the last.
     changed: bool,
     sent: Sent,
 }
@@ -126,14 +128,14 @@ fn is_mpd(player: &Player) -> bool {
     format!("{} {}", player.identity, player.name).to_lowercase().contains("mpd")
 }
 
-/// The one that plays, else MPD, else the first.
+/// Returns the player to show: the one that is playing, or else MPD, or else the first.
 fn chosen(players: &[Player]) -> Option<&Player> {
     let playing = players.iter().find(|player| player.playing);
     playing.or_else(|| players.iter().find(|player| is_mpd(player))).or(players.first())
 }
 
 impl Pill {
-    /// MPD, when that's the player.
+    /// Returns MPD's state, if MPD is the player that is shown.
     fn mpd(&self) -> Option<&Now> {
         self.mpd.as_ref().filter(|_| chosen(&self.players).is_some_and(is_mpd))
     }
@@ -163,7 +165,7 @@ impl Pill {
                 let on = modes.is_some_and(|(shuffle, ..)| shuffle);
                 self.asks.ask(vec![Ask::Shuffle(!on)]);
             }
-            // off, all of it, one track, off again
+            // Each press goes one step further: off, repeat everything, repeat one track, and off again.
             ("repeat", _) => self.asks.ask(match modes {
                 Some((_, false, _)) => vec![Ask::Repeat(true)],
                 Some((_, true, false)) => vec![Ask::Single(true)],
@@ -185,7 +187,7 @@ impl Pill {
             ("tab:playlists", _) => self.tab = Tab::Playlists,
             _ => {}
         }
-        // (a chip that's pressed changes in the bar by itself: it's shown as it is)
+        // The bar changes a chip by itself when it is pressed. Send the card again to show the real state.
         self.sent.forget(Part::Full);
         self.changed = true;
     }
@@ -201,7 +203,7 @@ impl Pill {
             Some(false) => "paused",
             None => "no player",
         };
-        // (what was asked: the player says so itself a moment later)
+        // Answers with what was asked for, because the player only reports the change a moment later.
         let put = |on: bool| {
             if playing.is_some_and(|playing| playing != on) {
                 self.play(on);

@@ -1,4 +1,5 @@
-//! The laptop's battery, from UPower: its level and what it's doing, a notification when it's low, and the power profiles.
+//! Shows the laptop's battery, as UPower describes it: its level and whether it is charging. It also sends a
+//! notification when the battery is low, and lets the user choose a power profile.
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
@@ -18,21 +19,21 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 const SERVICE: &str = "org.freedesktop.UPower";
 const MANAGER: &str = "/org/freedesktop/UPower";
 const DEVICE: &str = "org.freedesktop.UPower.Device";
-/// All the batteries as one.
+/// UPower's combined view of all the batteries, as if they were one.
 const ALL: &str = "/org/freedesktop/UPower/devices/DisplayDevice";
 const WANTED: Wanted = Wanted::These(&[(MANAGER, SERVICE), (ALL, DEVICE)]);
 
 const PROFILES: &str = "org.freedesktop.UPower.PowerProfiles";
 const PROFILES_AT: &str = "/org/freedesktop/UPower/PowerProfiles";
 const WANTED_PROFILES: Wanted = Wanted::These(&[(PROFILES_AT, PROFILES)]);
-/// Its name for each, the word and the icon.
+/// The power profiles that can be shown: UPower's name, the key of the text, and the icon.
 const KNOWN: [(&str, &str, &str); 3] = [
     ("power-saver", "power_saver", "powerSaver"),
     ("balanced", "balanced", "powerBalanced"),
     ("performance", "performance", "powerPerformance"),
 ];
 
-/// UPower's numbers.
+/// The numbers that UPower uses for a device's type and state.
 const BATTERY: u64 = 2;
 const CHARGING: u64 = 1;
 const FULL: u64 = 4;
@@ -42,7 +43,7 @@ enum State {
     Full,
     Charging,
     OnBattery,
-    /// Plugged in, not charging.
+    /// Plugged in, but not charging.
     Idle,
 }
 
@@ -50,9 +51,10 @@ enum State {
 struct Battery {
     percent: u8,
     state: State,
-    /// Until it's empty, or full, in minutes.
+    /// How many minutes are left until the battery is empty, or full if it is charging. None if UPower
+    /// doesn't know, or if the battery is neither charging nor in use.
     left: Option<u64>,
-    /// What it draws or takes in, in tenths of a watt.
+    /// The power that the battery gives or takes, in tenths of a watt.
     draws: u64,
 }
 
@@ -64,15 +66,17 @@ struct Profiles {
 
 struct Pill {
     words: Words,
-    /// Each entry's `warnAt`.
+    /// Each entry's `warnAt` setting: the level, in percent, where the battery counts as low. With 0 there is
+    /// no warning.
     entries: BTreeMap<String, u8>,
     waker: Waker,
     watch: Watch,
     battery: Option<Battery>,
-    /// Only once there's a battery: it's a service that's started for it.
+    /// The watch on the power profiles. It begins only when a battery has been found, because it makes the
+    /// system start the service that handles the profiles.
     watch_profiles: Option<Watch>,
     profiles: Profiles,
-    /// How much it holds, of what it held new, in %.
+    /// How much the battery can hold, in percent of what it held when it was new.
     health: Option<u8>,
     read_health: Work<Option<u8>>,
     warned: bool,
@@ -109,7 +113,8 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
             ToPill::Action { action, .. } if self.profiles.all.contains(&action) => {
-                // (the click has turned the chip)
+                // The chip has already changed in the bar because of the click, so the card must be sent
+                // again to show the real profile.
                 self.sent.forget(Part::Peek);
                 std::thread::spawn(move || {
                     if let Err(e) = bus::set(PROFILES, PROFILES_AT, PROFILES, "ActiveProfile", &*action) {
@@ -153,7 +158,7 @@ fn warn_at(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
     instances.iter().map(|(name, settings)| (name.clone(), warn_at(settings))).collect()
 }
 
-/// Of the first battery that says: the one that stands for all doesn't.
+/// Reads the health of the first battery that reports it. The combined battery doesn't report any.
 fn read_health() -> Option<u8> {
     let devices = bus::call(SERVICE, MANAGER, SERVICE, "EnumerateDevices")
         .inspect_err(|e| eprintln!("the batteries: {e}"))
@@ -167,7 +172,7 @@ fn read_health() -> Option<u8> {
     paths.into_iter().find_map(health)
 }
 
-/// A laptop's battery: not a mouse's, nor a UPS.
+/// Whether the device is a laptop's battery that is in place. A mouse's battery or a UPS doesn't count.
 fn is_there(its: &Map<String, Json>) -> bool {
     let is = |key| its.get(key) == Some(&Json::Bool(true));
     its.get("Type").and_then(Json::as_u64) == Some(BATTERY) && is("IsPresent") && is("PowerSupply")
@@ -178,7 +183,7 @@ fn amount(its: &Map<String, Json>, key: &str) -> f64 {
 }
 
 impl Battery {
-    /// None: the computer has none, or UPower isn't running.
+    /// Returns None if the computer has no battery or UPower isn't running.
     fn read(said: &Objects) -> Option<Self> {
         let at = |path: &str, interface: &str| said.get(&(path.into(), interface.into()));
         let its = at(ALL, DEVICE).filter(|its| is_there(its))?;
@@ -246,7 +251,7 @@ impl Pill {
         })
     }
 
-    /// "2 hours 15 minutes left", in whole words.
+    /// Returns the time that is left in whole words, such as "2 hours 15 minutes left".
     fn left(&self, battery: &Battery) -> Option<String> {
         let left = battery.left?;
         let part = |key, count: u64| (count > 0).then(|| self.count(key, count as f64));
@@ -256,14 +261,14 @@ impl Pill {
         Some(self.words.t(key, &[("span", span.join(" ").into())]))
     }
 
-    /// For `battery get`.
+    /// The answer to the command `battery get`.
     fn said(&self) -> String {
         let Some(battery) = &self.battery else { return "no battery".into() };
         let parts = [Some(self.percent(battery.percent)), Some(self.state(battery)), self.left(battery)];
         parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
     }
 
-    /// Once each time it gets there.
+    /// Sends one notification each time the battery becomes low.
     fn warn(&mut self) {
         let low = self.battery.as_ref().filter(|one| self.entries.values().any(|at| one.is_low(*at)));
         if let Some(battery) = low.filter(|_| !self.warned) {

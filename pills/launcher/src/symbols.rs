@@ -1,5 +1,5 @@
-//! Emoji, symbols, kaomoji and the icon font's characters, some 18 000, from rofimoji's files. Emoji have their names in
-//! the bar's language too, where GTK 3 has them.
+//! The emoji, symbols, kaomoji and characters from the icon font, about 18 000 in all. They come from the
+//! files of the program rofimoji. If GTK 3 has the emoji names in the bar's language, those are used too.
 
 use crate::Tab;
 use gio::glib;
@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// No more are shown.
+/// The most symbols that are shown at once.
 const MOST: usize = 1500;
 const SYMBOLS: [&str; 16] = [
     "arrows",
@@ -37,7 +37,7 @@ enum Group {
     Emoji,
     Kaomoji,
     Symbol,
-    /// The icon font's own.
+    /// A character from the icon font.
     Nerd,
 }
 
@@ -56,7 +56,7 @@ impl Group {
 pub struct Symbol {
     pub text: String,
     pub name: String,
-    /// What it's found by, in small letters: its names and words.
+    /// All the names and words that the symbol can be found by, in small letters.
     words: String,
     group: Group,
 }
@@ -99,7 +99,7 @@ impl Symbols {
             .collect();
         emoji.sort();
         for name in emoji {
-            // 😀 grinning face <small>(face, grin, …)</small>
+            // A line looks like this: 😀 grinning face <small>(face, grin, …)</small>
             for line in file(&name).lines() {
                 let (text, rest) = line.split_once(' ').unwrap_or((line, ""));
                 let (name, words) = rest.split_once(" <small>(").unwrap_or((rest, ""));
@@ -123,7 +123,8 @@ impl Symbols {
         Self(all)
     }
 
-    /// Those that fit, the best first. Nothing typed: all, those copied last first.
+    /// Returns the symbols that match, with the best match first. If nothing is typed, it returns all of
+    /// them, with the last copied first.
     pub fn find(&self, tab: Tab, typed: &str, recent: &[String]) -> Vec<&Symbol> {
         let words: Vec<String> = typed.to_lowercase().split_whitespace().map(Into::into).collect();
         let here = self.0.iter().filter(|one| one.group.is_on(tab));
@@ -160,12 +161,13 @@ fn starts_a_word(name: &str, word: &str) -> bool {
     name.match_indices(word).any(|(at, _)| name[..at].chars().next_back().is_none_or(between))
 }
 
-/// The face may have spaces in it; its name is the words in small letters at the end.
+/// Splits a line into the face and its name. The face may contain spaces. The name is the words in small
+/// letters at the end of the line.
 fn kaomoji(line: &str) -> Option<(&str, &str)> {
     let of_name = |c: char| c.is_ascii_lowercase() || " '-".contains(c);
     let start =
         line.rfind(|c| !of_name(c)).map_or(0, |at| at + line[at..].chars().next().map_or(0, char::len_utf8));
-    // (from its first space: what's before that belongs to the face)
+    // The name begins after a space. Anything before that space belongs to the face.
     let tail = &line[start..];
     let letters = tail
         .char_indices()
@@ -175,7 +177,7 @@ fn kaomoji(line: &str) -> Option<(&str, &str)> {
     (!face.is_empty()).then(|| (face, line[letters..].trim_end()))
 }
 
-/// rofimoji's, in whichever Python it's installed for.
+/// Finds rofimoji's data folder, whichever version of Python it is installed for.
 fn folder() -> Option<PathBuf> {
     let found = ["/usr/lib", "/usr/local/lib"].iter().flat_map(|lib| fs::read_dir(lib).into_iter().flatten());
     let pythons = found.flatten().filter(|one| one.file_name().to_string_lossy().starts_with("python3"));
@@ -186,7 +188,8 @@ fn folder() -> Option<PathBuf> {
         .find(|folder| folder.is_dir())
 }
 
-/// Each emoji's name and words, from GTK 3's own file for the language; nothing without one.
+/// Reads each emoji's name and search words from GTK 3's file for the language. Returns nothing if there is
+/// no such file.
 fn local_names(language: &str) -> HashMap<String, (String, String)> {
     let short = language.split(['_', '-']).next().unwrap_or(language);
     let read = |code: &str| {

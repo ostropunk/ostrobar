@@ -1,4 +1,5 @@
-//! What's shown: on the bar a camera, or what's going on; in the card what can be captured, and how.
+//! What the pill shows. The tab has a camera, or what is being captured now. The card has everything that can
+//! be captured, and the choices for it.
 
 use crate::recorder::Sound;
 use ostrobar_pill::{
@@ -13,12 +14,13 @@ use ostrobar_protocol::{
 };
 use std::path::Path;
 
-/// The last screenshot's room, its width for a height of 1.
+/// The shape of the last screenshot in the card: its width divided by its height.
 const RATIO: f32 = 3.0;
-/// The card's choices of a count-in, in seconds. (config.json has any.)
+/// The countdowns that can be chosen in the card, in seconds. In config.json it can be
+/// any number up to 60.
 const COUNTS: [i64; 4] = [0, 3, 5, 10];
 
-/// Where the stream's address is asked for.
+/// The service that the user streams to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Service {
     Twitch,
@@ -37,7 +39,7 @@ impl Service {
         }
     }
 
-    /// What its key comes after.
+    /// The part of the address that comes before the stream key.
     pub fn address(self) -> &'static str {
         match self {
             Self::Twitch => "rtmp://live.twitch.tv/app/",
@@ -49,23 +51,25 @@ impl Service {
 
 pub struct Shown<'a> {
     pub words: &'a Words,
-    /// Seconds left until the recording starts.
+    /// Seconds left until the recording starts. None if there is no countdown.
     pub counting: Option<i64>,
-    /// For how long, in seconds: the recording, the stream.
+    /// How long the recording has been going, in seconds. None if there is no recording.
     pub recording: Option<i64>,
+    /// How long the stream has been going, in seconds. None if there is no stream.
     pub streaming: Option<i64>,
     pub replaying: bool,
-    /// Another app has the screen.
+    /// Another app is capturing the screen.
     pub shared: bool,
     pub sound: Sound,
-    /// A recording is of the whole screen, not an area.
+    /// Recordings are of the whole screen. If false, the user draws an area.
     pub screen: bool,
     pub count_in: i64,
     pub replay_seconds: i64,
-    /// The stream has an address.
+    /// The stream has an address, so it can be started.
     pub can_stream: bool,
-    /// It's being asked for, and what came of it.
+    /// The service whose address the user is being asked for. None if the card doesn't ask.
     pub asks: Option<Service>,
+    /// The key of a message about the stream's address.
     pub said: Option<&'a str>,
     pub without_bar: bool,
     pub without_notices: bool,
@@ -73,7 +77,7 @@ pub struct Shown<'a> {
     pub takers: &'a [Receiver],
 }
 
-/// "04:07", "1:04:07".
+/// Writes a length of time as "04:07", or as "1:04:07" if it is an hour or more.
 pub fn length(seconds: i64) -> String {
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {
@@ -122,7 +126,7 @@ impl Shown<'_> {
             parts.push(glyph("replay", TextSize::Body, "accent"));
             said.push(self.t("replay_buffer_on"));
         }
-        // (its own button: a click elsewhere on the pill opens the card, as ever)
+        // Stop is a button of its own. A click anywhere else on the tab opens the card as usual.
         if self.recording.is_some() || self.counting.is_some() {
             let stop = glyph("stop", TextSize::Body, "error");
             let press = Kind::Press { action: "stop".into(), aside: None, child: Box::new(stop) };
@@ -169,7 +173,8 @@ impl Shown<'_> {
         column(1.5, children).id(format!("part:{heading}"))
     }
 
-    /// Beside each other; a screen reader hears what it's of first: "Recording: Area".
+    /// Returns buttons in a row. A screen reader says what each button is about before its label, as in
+    /// "Recording: Area".
     fn choices(&self, of: &str, all: &[(&str, &str, &str)]) -> Node {
         let one = |(label, icon, action): &(&str, &str, &str)| {
             let says = format!("{}: {}", self.t(of), self.t(label));
@@ -220,7 +225,8 @@ impl Shown<'_> {
             };
             Node::from(chip).id(action).spoken(says)
         });
-        // (red, with the dot: what starts it, set apart from the choices above it)
+        // The button that starts the recording is red and has a dot, to set it apart from the choices above
+        // it.
         let dot = glyph("record", TextSize::Body, "textOnAccent");
         let label = line(1.0, vec![dot, bold(self.t("record"), TextSize::Body, "textOnAccent")]);
         let frame = Kind::Frame { color: Some(Color::theme("error")), padding: 1.0, child: Box::new(label) };

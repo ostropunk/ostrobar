@@ -1,5 +1,5 @@
-//! PipeWire, by its own tools: `pw-dump` tells each change, `pw-cli` and `wpctl` change something, `pw-record` hears
-//! how loud the microphone is.
+//! Talks to PipeWire through its own programs. `pw-dump` reports each change, `pw-cli` and `wpctl` make
+//! changes, and `pw-record` is used to measure how loud the microphone is.
 
 use ostrobar_pill::{Running, Waker, keep};
 use serde::Deserialize;
@@ -15,10 +15,10 @@ use std::{
     thread,
 };
 
-/// The bar's own streams are known by this, so they aren't taken for an app's.
+/// The app name of the bar's own streams, so that they aren't taken for another app's.
 const OWN: &str = "ostrobar";
 
-/// What `pw-dump` says of one thing; without `info` and `metadata` it's gone.
+/// What `pw-dump` reports about one object. If both `info` and `metadata` are missing, the object is gone.
 #[derive(Debug, Deserialize)]
 pub struct Object {
     id: u32,
@@ -57,8 +57,9 @@ struct Entry {
 pub enum What {
     Output,
     Input,
-    /// An app that plays, and one that records.
+    /// An app that plays sound.
     Player,
+    /// An app that records sound.
     Recorder,
 }
 
@@ -66,17 +67,18 @@ pub enum What {
 pub struct Node {
     pub id: u32,
     pub what: What,
-    /// What PipeWire calls it.
+    /// PipeWire's name for it.
     pub name: String,
-    /// What the user does: a device's, or an app's.
+    /// The name that the user sees, of a device or an app.
     pub label: String,
-    /// What an app plays.
+    /// What an app is playing.
     pub media: String,
     pub description: String,
     pub muted: bool,
-    /// Each channel's volume, as it's heard: 1 is 100 %.
+    /// The volume of each channel, as the ear hears it. 1 is 100 %.
     channels: Vec<f64>,
-    /// The device whose route sets it, and which of the device's it is.
+    /// The id of the device whose route sets the volume, and the device's own number for this output or
+    /// input. None if there is no such device.
     device: Option<(u32, i64)>,
 }
 
@@ -88,7 +90,7 @@ impl Node {
         self.channels.iter().sum::<f64>() / self.channels.len() as f64
     }
 
-    /// Another volume, the balance between the channels as it was.
+    /// Changes the volume, and keeps the balance between the channels.
     pub fn set_volume(&mut self, volume: f64) {
         let now = self.volume();
         for channel in &mut self.channels {
@@ -97,20 +99,22 @@ impl Node {
     }
 }
 
-/// All there is, kept up to date from what `pw-dump` says.
+/// All the devices and streams, kept up to date with what `pw-dump` reports.
 #[derive(Debug, Default)]
 pub struct Graph {
     nodes: BTreeMap<u32, Node>,
-    /// A device's routes: its own number of what each is for → the route's number.
+    /// The routes of each device. The device's own number for an output or input leads to the number of its
+    /// route.
     routes: BTreeMap<u32, BTreeMap<i64, i64>>,
     defaults: Option<u32>,
     output: String,
     input: String,
-    /// What was asked for and PipeWire may not have done yet, until when that's what is shown.
+    /// Changes that PipeWire may not have made yet. Each is shown as if it were done, until the given time.
     asked: BTreeMap<u32, (Node, i64)>,
 }
 
-/// How long it may take PipeWire to do what it's asked, in ms: meanwhile a slider on its way doesn't jump back.
+/// How long PipeWire gets to make a change, in milliseconds. During that time the new value is shown, so that
+/// a slider that is being moved doesn't jump back.
 const DONE_IN: i64 = 300;
 
 impl Graph {
@@ -143,7 +147,7 @@ impl Graph {
         }
     }
 
-    /// Only those that are said: the others are as they were.
+    /// Updates only the defaults that are in `entries`, and leaves the others as they are.
     fn set_defaults(&mut self, entries: &[Entry]) {
         for Entry { key, value } in entries {
             let its = match key.as_str() {
@@ -175,7 +179,7 @@ impl Graph {
         self.asked.get(&node.id).map_or(node, |(asked, _)| asked)
     }
 
-    /// When what was asked for is to have been done.
+    /// Returns when the next change should have been made.
     pub fn done_by(&self) -> Option<i64> {
         self.asked.values().map(|(_, by)| *by).min()
     }
@@ -184,8 +188,9 @@ impl Graph {
         self.asked.retain(|_, (_, by)| *by > now);
     }
 
-    /// Shown from now on, and the program that gives it the volume and mute it has here. (A device's are set by its route, which is also how they're
-    /// remembered; `wpctl` would lose the balance.)
+    /// Shows the volume and mute of `node` from now on, and returns the program that sets them in PipeWire.
+    /// For a device they are set through its route, because that is also how they are remembered. `wpctl`
+    /// isn't used, because it would lose the balance between the channels.
     pub fn set(&mut self, node: Node, now: i64) -> Vec<String> {
         let channels: Vec<f64> = node.channels.iter().map(|volume| volume.powi(3)).collect();
         let props = json!({ "mute": node.muted, "channelVolumes": channels });
@@ -202,12 +207,12 @@ impl Graph {
     }
 }
 
-/// The program that makes a device the one that's used.
+/// Returns the program that makes a device the default one.
 pub fn choose(id: u32) -> Vec<String> {
     ["wpctl", "set-default", &id.to_string()].map(Into::into).into()
 }
 
-/// None: nothing that's heard or recorded.
+/// Reads an object. Returns None if it neither plays nor records sound.
 fn node(id: u32, props: &Json, params: &[Json]) -> Option<Node> {
     let text = |key: &str| match &props[key] {
         Json::String(text) => text.clone(),
@@ -246,14 +251,15 @@ fn node(id: u32, props: &Json, params: &[Json]) -> Option<Node> {
     })
 }
 
-/// An app that uses the microphone: not one that listens to what's played (a visualiser), nor a filter, nor a bar's own.
+/// Whether this is an app that uses the microphone. Programs that listen to what is being played, such as
+/// visualisers, don't count, nor do filters, `cava` or the streams of a bar.
 fn records(app: &str, of_output: &str, filter: &str) -> bool {
     let app = app.to_lowercase();
     let own = [OWN, "quickshell", "cava"].iter().any(|own| app.starts_with(own));
     !app.is_empty() && !own && of_output != "true" && filter != "true"
 }
 
-/// What PipeWire says, as it says it; asked again when it has been away.
+/// Follows what PipeWire reports. If `pw-dump` ends, it is started again.
 #[derive(Debug)]
 pub struct Follower {
     says: Receiver<Said>,
@@ -262,7 +268,7 @@ pub struct Follower {
 
 #[derive(Debug)]
 pub enum Said {
-    /// From the beginning: what was there before is gone.
+    /// The list begins again, so everything from before is gone.
     Anew,
     Objects(Vec<Object>),
 }
@@ -281,7 +287,7 @@ impl Follower {
                     began();
                     let _ = tell.send(Said::Anew);
                 }
-                // (nobody's there to take it: the pill is ending)
+                // Sending fails only if the pill is ending, and that is fine.
                 let _ = tell.send(Said::Objects(objects));
                 waker.wake();
             }
@@ -303,7 +309,8 @@ impl Drop for Follower {
     }
 }
 
-/// How loud the microphone is, ten times a second, for as long as this is kept. Nothing of it is kept.
+/// Measures how loud the microphone is, ten times a second, for as long as this exists. The sound itself is
+/// never saved.
 #[derive(Debug)]
 pub struct Level {
     peak: Arc<AtomicU32>,
@@ -346,7 +353,7 @@ impl Level {
         Ok(Self { peak, running })
     }
 
-    /// 0 to 1, as it's heard, in whole hundredths.
+    /// Returns the level from 0 to 1, as the ear hears it, in whole hundredths.
     pub fn now(&self) -> f64 {
         let loudest = f64::from(self.peak.load(Ordering::Relaxed)) / f64::from(i16::MAX);
         (loudest.cbrt() * 100.0).round().min(100.0) / 100.0

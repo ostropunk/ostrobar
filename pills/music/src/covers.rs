@@ -1,4 +1,5 @@
-//! The playing track's cover as a file: many players have it as one, others on the web.
+//! Finds the cover of the playing track as a file. Many players give the address of a file, and others an
+//! address on the web, which is downloaded.
 
 use ostrobar_pill::{Shelf, Waker, Work, web};
 use std::{
@@ -11,7 +12,7 @@ use std::{
 pub struct Covers {
     shelf: Shelf,
     work: Work<(String, Option<PathBuf>)>,
-    /// The address last asked for, and its file once it's there.
+    /// The web address that was last asked for.
     asked: String,
     file: Option<PathBuf>,
 }
@@ -21,7 +22,7 @@ impl Covers {
         Self { shelf: Shelf::new("music"), work: Work::new(waker), asked: String::new(), file: None }
     }
 
-    /// The file for that address; "" while there's none.
+    /// Returns the path of the cover at this address, or an empty text while there is none.
     pub fn get(&mut self, address: &str) -> String {
         if let Some(path) = local(address) {
             return path;
@@ -47,7 +48,7 @@ impl Covers {
         self.file.as_ref().map(|file| file.to_string_lossy().into_owned()).unwrap_or_default()
     }
 
-    /// True: one has come.
+    /// Returns true if a download has finished since the last call.
     pub fn take(&mut self) -> bool {
         let mut came = false;
         while let Some((address, file)) = self.work.take() {
@@ -60,14 +61,14 @@ impl Covers {
     }
 }
 
-/// (The bar keeps what it has read by its name.)
+/// Returns a file name of its own for each address, because the bar remembers a picture by its file name.
 fn name(address: &str) -> String {
     let mut hash = DefaultHasher::new();
     address.hash(&mut hash);
     format!("{:016x}", hash.finish())
 }
 
-/// "file:///a%20b.jpg": "/a b.jpg".
+/// Turns the address of a file into its path: "file:///a%20b.jpg" becomes "/a b.jpg".
 fn local(address: &str) -> Option<String> {
     let path = address.strip_prefix("file://")?;
     let bytes = &path.as_bytes()[path.find('/')?..];

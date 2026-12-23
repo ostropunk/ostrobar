@@ -1,4 +1,5 @@
-//! The music client: a button that shows or hides the special workspace it lives on, and starts it there while that's empty.
+//! A button for the music client, which has a special workspace of its own. The button shows or hides that
+//! workspace, and starts the client there if the workspace is empty.
 
 use ostrobar_pill::{
     Bar, Program, Sent, Settings, Start, Words,
@@ -13,7 +14,7 @@ use ostrobar_protocol::{
 };
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-/// An entry's settings.
+/// The settings of an entry.
 struct Entry {
     workspace: String,
     command: String,
@@ -62,7 +63,8 @@ impl Program for MusicClient {
         Ok(())
     }
 
-    /// Each screen its own: the background is where the workspace is shown.
+    /// Shows a tab of its own for each screen, because the background tells whether the workspace is shown on
+    /// that screen.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
             self.state = state;
@@ -95,7 +97,8 @@ impl MusicClient {
         let (Some(compositor), Some(entry)) = (&self.compositor, self.entries.get(instance)) else {
             return Ok(());
         };
-        // (asked now: started a moment ago it's there already)
+        // Ask the compositor now. If the client was started a moment ago, the stored state may not have its
+        // workspace yet, and the client would be started twice.
         let state = compositor.state()?;
         match special(&state, &entry.workspace) {
             Some(there) => compositor.send(Command::ShowWorkspace(there)),
@@ -104,7 +107,7 @@ impl MusicClient {
     }
 }
 
-/// It's there only while there's something on it.
+/// Finds the special workspace. It only exists while there is a window on it.
 fn special<'a>(state: &'a State, name: &str) -> Option<&'a Workspace> {
     state.workspaces.iter().find(|one| one.special && one.name == name)
 }

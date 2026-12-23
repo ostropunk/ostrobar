@@ -1,4 +1,5 @@
-//! The keyboards: their lights (sysfs), whether the bar may press their keys, and pressing them.
+//! The keyboards. This reads their lights from sysfs, checks whether the pill may press their keys, and
+//! presses them.
 
 use ostrobar_pill::compositor::{Compositor, Keyboard};
 use std::{
@@ -16,10 +17,10 @@ const EV_KEY: u16 = 1;
 const KEY_CAPSLOCK: u16 = 58;
 const KEY_NUMLOCK: u16 = 69;
 const BUS_VIRTUAL: u32 = 0x06;
-/// Between a press's events: the kernel takes them as typed.
+/// The pause between the events of a key press, so that the kernel treats them as real typing.
 const BETWEEN: Duration = Duration::from_millis(20);
 
-/// The lights' files, the first keyboard's that has them: [num, caps].
+/// The files of the lights: [num, caps]. Each is from the first keyboard that has such a light.
 #[derive(Default)]
 pub struct Lights([Option<PathBuf>; 2]);
 
@@ -36,7 +37,7 @@ impl Lights {
         self.0.iter().all(Option::is_none)
     }
 
-    /// None: one can't be read (its keyboard went), or there are none.
+    /// Returns None if there are no lights, or if one can't be read because its keyboard was unplugged.
     pub fn read(&self) -> Option<[bool; 2]> {
         if self.none() {
             return None;
@@ -51,14 +52,14 @@ impl Lights {
     }
 }
 
-/// A physical keyboard with lock lights, as the kernel has it.
+/// A physical keyboard with lock lights, as the kernel describes it.
 #[derive(Debug, PartialEq, Eq)]
 struct Device {
     name: String,
     path: PathBuf,
 }
 
-/// From /proc/bus/input/devices: blocks of `X: what` lines.
+/// Reads /proc/bus/input/devices, which has a block of `X: what` lines for each device.
 fn devices(text: &str) -> Vec<Device> {
     text.split("\n\n")
         .filter_map(|block| {
@@ -79,7 +80,8 @@ fn writable() -> Vec<Device> {
     all.into_iter().filter(|one| fs::OpenOptions::new().write(true).open(&one.path).is_ok()).collect()
 }
 
-/// Whether the bar may switch them: [num, caps]. Caps Lock not while the layout makes its key another.
+/// Whether the pill may switch the keys: [num, caps]. It can't switch Caps Lock if the keyboard layout gives
+/// that key another meaning.
 pub fn can_switch(compositor: Option<&dyn Compositor>) -> [bool; 2] {
     let Some(compositor) = compositor else { return [false; 2] };
     let can = !writable().is_empty();
@@ -87,7 +89,7 @@ pub fn can_switch(compositor: Option<&dyn Compositor>) -> [bool; 2] {
     [can, can && !options.iter().any(|one| remaps_caps(one))]
 }
 
-/// xkb options that make the Caps Lock key something else.
+/// Whether an xkb option gives the Caps Lock key another meaning.
 fn remaps_caps(option: &str) -> bool {
     let caps = option
         .strip_prefix("caps:")
@@ -95,7 +97,8 @@ fn remaps_caps(option: &str) -> bool {
     caps || ["ctrl:nocaps", "ctrl:swapcaps"].iter().any(|one| option.starts_with(one))
 }
 
-/// The opposite of the main keyboard's state, on each keyboard that isn't so yet.
+/// Switches the lock to the opposite of its state on the main keyboard. The key is pressed on every keyboard
+/// that isn't in the new state yet.
 pub fn switch(compositor: Option<&dyn Compositor>, caps: bool) -> io::Result<()> {
     let compositor = compositor.ok_or_else(|| io::Error::other("no compositor that's known"))?;
     let keyboards = compositor.keyboards()?;
@@ -119,8 +122,8 @@ pub fn switch(compositor: Option<&dyn Compositor>, caps: bool) -> io::Result<()>
     }
 }
 
-/// Whether the compositor's name is that device's: lower case, spaces as dashes; a second one of the same name
-/// has "-1", "-2" added.
+/// Whether the compositor's name for a keyboard means this device. The compositor writes the name in lower
+/// case, with dashes for spaces. If several keyboards have the same name, it adds "-1", "-2" and so on.
 fn named(compositor: &str, device: &str, devices: &[Device]) -> bool {
     let slug = |name: &str| name.to_lowercase().replace(' ', "-");
     let known = devices.iter().any(|one| slug(&one.name) == compositor);
@@ -131,8 +134,8 @@ fn named(compositor: &str, device: &str, devices: &[Device]) -> bool {
     slug(device) == wanted
 }
 
-/// A release first: the kernel drops a press of a key it thinks is still down, and ignores a release of one
-/// that isn't.
+/// Presses a key and lets it go. It begins with a release, because the kernel ignores a press of a key that
+/// it thinks is already down. A release of a key that isn't down does nothing.
 fn press(device: &Path, code: u16) -> io::Result<()> {
     let mut file = fs::OpenOptions::new().write(true).open(device)?;
     for value in [0, 1, 0] {
@@ -143,7 +146,8 @@ fn press(device: &Path, code: u16) -> io::Result<()> {
     Ok(())
 }
 
-/// The kernel's input_event: a time (left 0: the kernel's own), type, code, value.
+/// Builds the kernel's `input_event`: a time, the type, the code and the value. The time is left at 0, and
+/// the kernel fills in its own.
 fn event(kind: u16, code: u16, value: i32) -> Vec<u8> {
     let mut bytes = vec![0; 16];
     bytes.extend(kind.to_ne_bytes());

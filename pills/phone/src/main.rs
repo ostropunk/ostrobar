@@ -1,4 +1,5 @@
-//! The phone, through KDE Connect: its battery on the bar; in the card what can be done with it, and its SMS.
+//! Shows the phone, through KDE Connect. The tab has its battery. The card has what can be done with the
+//! phone, and its SMS.
 
 mod connect;
 mod setup;
@@ -25,25 +26,27 @@ use std::{
 };
 use view::{At, Draft, Shown};
 
-/// How often it's looked at, in ms: while it's seen; and while it isn't, for those who may send it something.
+/// How often the phone's state is read while the pill can be seen, in milliseconds.
 const SEEN: i64 = 20_000;
+/// The same while the pill can't be seen, in milliseconds. It must still be read, so that other pills know
+/// whether they can send something to the phone.
 const UNSEEN: i64 = 300_000;
-/// So long it has to answer when it's searched for.
+/// How long the phone gets to answer a search, in milliseconds.
 const ANSWERS: i64 = 4_000;
 
-/// What came of something that took a while.
+/// The result of work that was done on another thread.
 enum Done {
     Looked(Phone),
     Threads(Result<Vec<Message>, String>),
     Thread(i64, Result<Vec<Message>, String>),
-    /// A message, as it was written.
+    /// Whether an SMS was sent. The draft is kept here, so that it can be restored if sending failed.
     Sent(To, Draft, Result<(), String>),
     Files(Vec<PathBuf>),
-    /// What another pill sent.
+    /// Something from another pill was sent on to the phone. The number is the request to answer.
     Given(u64, Parcel, Result<(), String>),
 }
 
-/// A conversation that's open.
+/// The conversation that is open.
 struct Thread {
     id: i64,
     names: String,
@@ -59,23 +62,24 @@ struct Pill {
     shelf: Shelf,
     phone: Phone,
     looking: bool,
-    /// Whether the bar has been told that it can be sent something.
+    /// The bar has been told that other pills can send things to the phone.
     offered: bool,
     seen: bool,
     open: HashSet<Place>,
-    /// When it's looked at next, and until when it's searched for.
+    /// When the phone's state is read next.
     next: i64,
+    /// Until when the phone is searched for. None if it isn't.
     searching: Option<i64>,
     threads: Vec<Message>,
     loading: bool,
     error: Option<String>,
     thread: Option<Thread>,
-    /// The one that was open before.
+    /// The conversation that the user was in before going back to the list.
     from: Option<i64>,
-    /// A new one is being written.
+    /// The user is writing to a new number.
     new: bool,
     draft: Draft,
-    /// Those that were begun for others: a conversation's, or a new one.
+    /// Unfinished messages that aren't on the card now, by conversation. None is the message to a new number.
     drafts: HashMap<Option<i64>, Draft>,
     sent: Sent,
 }
@@ -173,7 +177,7 @@ impl Program for Pill {
                     bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
                 }
             }
-            // (what it has got is its own)
+            // What was sent belongs to the phone now, so the pill can't tell what became of it.
             ToPill::ParcelState { request, .. } => {
                 bar.send(&FromPill::ParcelState { request, state: ParcelState::Unknown })?;
             }
@@ -225,7 +229,7 @@ impl Pill {
                 return self.write_at(bar, place);
             }
             "back" => self.leave(),
-            // (as it's typed: the bar shows it by itself)
+            // The bar itself shows what is typed, so it is only stored here.
             "text" => self.draft.text = typed,
             "number" => self.draft.number = typed,
             "send" => {
@@ -249,20 +253,21 @@ impl Pill {
         Ok(())
     }
 
-    /// There's a field to write in now: the keyboard goes there.
+    /// Shows the card with the keyboard focus in the field where the user writes.
     fn write_at(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
         self.show(bar)?;
         bar.open(place.clone(), Part::Full)
     }
 
-    /// The commands, and what others may send: only while it can be reached.
+    /// Tells the bar about the commands, and about what other pills can send. They can only send something
+    /// while the phone can be reached.
     fn hello(&mut self, bar: &Bar) -> io::Result<()> {
         self.offered = self.phone.reachable;
         let receivers = self.offered.then(|| share::receiver(self.words.t("phone", &[])));
         bar.hello(&["ring", "status"], receivers.into_iter().collect())
     }
 
-    /// For `phone status`.
+    /// The answer to the command `ostrobar phone status`.
     fn said(&self) -> String {
         let phone = &self.phone;
         if phone.id.is_empty() {
@@ -279,7 +284,7 @@ impl Pill {
             return;
         }
         self.looking = true;
-        // (the first entry's: there's one phone)
+        // There is only one phone, so the first entry decides which it is.
         let wanted = text_of(first_of(&self.instances), "device").to_owned();
         self.work.start(move || Done::Looked(look(&wanted)));
     }
@@ -319,7 +324,7 @@ impl Pill {
             }
             Done::Threads(all) => {
                 self.loading = false;
-                // (nothing's kept once the card is closed)
+                // No messages are kept after the card is closed.
                 if !self.open.is_empty() {
                     match all {
                         Ok(all) => (self.threads, self.error) = (all, None),
@@ -349,7 +354,7 @@ impl Pill {
                     Ok(()) => (Some(self.words.t("sent_to_the_phone", &[])), String::new()),
                     Err(why) => (None, why),
                 };
-                // (an alarm's ping says itself)
+                // A notification, such as an alarm, is seen on the phone itself, so it isn't confirmed here.
                 if let Some(title) = info.as_ref().filter(|_| parcel.kind != "notification") {
                     let text = if parcel.label.is_empty() { &parcel.data } else { &parcel.label };
                     notice::tell("phone", false, title, text);
@@ -376,19 +381,19 @@ impl Pill {
         self.work.start(move || Done::Thread(id, sms::conversation(&phone, id)));
     }
 
-    /// Whom what's written is for; none: somebody new.
+    /// Returns the conversation that the user is writing in. Returns None if the message is to a new number.
     fn whom(&self) -> Option<i64> {
         self.thread.as_ref().map(|thread| thread.id)
     }
 
-    /// Its fields, with what was begun for them.
+    /// Prepares new fields for a conversation or a new number, with the message that was begun there earlier.
     fn write_for(&mut self, whom: Option<i64>) {
         let round = self.draft.round + 1;
         let before = self.drafts.remove(&whom).unwrap_or_default();
         self.draft = Draft { opened: (before.number.clone(), before.text.clone()), round, ..before };
     }
 
-    /// Back to the list; what's begun waits.
+    /// Goes back to the list. A message that was begun is kept for later.
     fn leave(&mut self) {
         if self.thread.is_some() || self.new {
             if !self.draft.text.is_empty() {
@@ -408,7 +413,7 @@ impl Pill {
             return;
         }
         let draft = self.draft.clone();
-        // (its fields are empty for the next one)
+        // The fields are emptied for the next message.
         self.write_for(whom);
         self.new = false;
         let phone = self.phone.id.clone();
@@ -418,7 +423,8 @@ impl Pill {
         });
     }
 
-    /// What was written is back in its field, unless something else has been begun there.
+    /// Tells the user that the message wasn't sent, and puts it back in its field. If the user has begun
+    /// another message there, that one stays.
     fn not_sent(&mut self, to: To, draft: Draft, error: &str) {
         let (whom, who) = match to {
             To::Thread(id) => {

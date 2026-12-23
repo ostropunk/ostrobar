@@ -1,4 +1,4 @@
-//! The sound as bars, while something plays on this computer.
+//! Shows the sound as moving bars while something is playing on this computer.
 
 mod sound;
 
@@ -13,15 +13,16 @@ use ostrobar_protocol::{
 use sound::{Manner, Sound};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
-/// How long until `cava` is started again when it has ended by itself, in ms.
+/// How long to wait before `cava` is started again if it has ended by itself, in milliseconds.
 const AGAIN: i64 = 5_000;
-/// The players of another device, that KDE Connect shows here: their sound isn't.
+/// Players whose names begin with this are on another device, and KDE Connect only shows them here. Their
+/// sound isn't heard on this computer.
 const ELSEWHERE: &str = "kdeconnect.";
 
 struct Cava {
-    /// Its name, for a screen reader.
+    /// The pill's name for screen readers.
     name: String,
-    /// The user wants little motion: moving bars aren't shown.
+    /// The user has asked for less motion, so the moving bars aren't shown.
     still: bool,
     manner: Option<Manner>,
     entries: BTreeMap<String, Grow>,
@@ -31,9 +32,9 @@ struct Cava {
     plays: bool,
     seen: bool,
     sound: Option<Sound>,
-    /// Not before then.
+    /// `cava` failed and isn't started again before this time.
     waits: Option<i64>,
-    /// What's shown, by entry.
+    /// What each entry shows now.
     shown: BTreeMap<String, (Grow, Vec<f32>)>,
 }
 
@@ -76,7 +77,7 @@ impl Program for Cava {
             ToPill::Surroundings { surroundings } => {
                 self.name = words(&surroundings).t("audio_bars", &[]);
                 self.still = surroundings.reduce_motion;
-                // (with nothing to show now it's hidden first)
+                // If the bars should no longer be shown, the list is still needed to hide them.
                 if self.is_shown() {
                     self.shown.clear();
                 }
@@ -100,7 +101,7 @@ impl Program for Cava {
     }
 }
 
-/// How each entry's bars grow.
+/// Returns the direction in which each entry's bars grow.
 fn ways(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Grow> {
     let way = |settings| match text_of(settings, "direction") {
         "down" => Grow::Down,
@@ -110,7 +111,8 @@ fn ways(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Grow> {
     instances.iter().map(|(name, settings)| (name.clone(), way(settings))).collect()
 }
 
-/// `cava` runs once: as the first entry says.
+/// Returns how `cava` should run. There is only one `cava` for all the entries, so the first entry's settings
+/// decide.
 fn manner(instances: &BTreeMap<String, Settings>) -> Option<Manner> {
     instances.values().next().map(|settings| Manner {
         bars: number(settings, "bars", 2..=64) as usize,
@@ -127,7 +129,7 @@ impl Cava {
         self.plays && !self.still
     }
 
-    /// `cava` runs while its bars are seen.
+    /// Runs `cava` while its bars can be seen, and stops it otherwise.
     fn listen(&mut self) {
         let Some(manner) = self.manner.filter(|_| self.is_shown() && self.seen) else {
             (self.sound, self.waits) = (None, None);

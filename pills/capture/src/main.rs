@@ -1,4 +1,4 @@
-//! Screenshots, recordings, the last seconds saved, and live streaming.
+//! Takes screenshots, makes recordings, saves the last seconds of the screen, and streams live.
 
 mod recorder;
 mod shared;
@@ -41,39 +41,42 @@ const COMMANDS: [&str; 11] = [
     "setStream",
     "streamState",
 ];
-/// How often those that are going are looked at: one may end by itself.
+/// How often the pill checks that the recorders are still running, in milliseconds. A recorder may end by
+/// itself.
 const LOOKS: i64 = 2_000;
 const SECOND: i64 = 1_000;
-/// From a card closing, or the last number, until neither is on the screen.
+/// How long it takes for a card, or the last number of the countdown, to disappear from the screen.
 const GONE: Duration = Duration::from_millis(300);
-/// Where the stream's address is kept, with its key: in the keyring, and nowhere else.
+/// The names under which the stream's address is kept in the keyring. The address includes the stream key, so
+/// it is kept nowhere else.
 const SECRET: (&str, &str) = ("ostrobar-stream", "default");
-/// So long the user has to unlock that, in seconds.
+/// How long the user has to unlock the keyring, in seconds.
 const UNLOCKS: u32 = 120;
 
-/// What's chosen in the card, for the next time too.
+/// The user's choices in the card, which are kept for the next time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Choices {
-    /// The last recording was of the whole screen, not an area.
+    /// Record the whole screen. If false, the user draws an area.
     screen: bool,
     sound: Sound,
 }
 
-/// What came of something that took a while.
+/// The result of work that was done on another thread.
 enum Done {
     Shot(Result<Option<PathBuf>, String>),
-    /// It's picked what to record.
+    /// The user has picked what to record, or has cancelled.
     Picked(Result<Option<Ready>, String>),
     Began(Kind, Result<Option<Going>, String>),
     Ended(Result<PathBuf, String>),
-    /// Those that are still going.
+    /// Which of the recorders are still running.
     Looked(Vec<(Kind, bool)>),
-    /// Whether the stream has an address (none: the keyring is locked, so it isn't known), and what's said of it.
+    /// Whether the stream has an address, and a message to show about it. The first is None if the keyring is
+    /// locked, because then it isn't known.
     Address(Option<bool>, Option<&'static str>),
 }
 
-/// The numbers before a recording.
+/// The countdown before a recording.
 struct Count {
     left: i64,
     next: i64,
@@ -88,12 +91,13 @@ struct Pill {
     work: Work<Done>,
     shared: Shared,
     going: BTreeMap<Kind, Going>,
-    /// Those being begun or ended: nothing else is done with them meanwhile.
+    /// The recorders that are being started or stopped. Nothing else is done with them until that has
+    /// finished.
     busy: HashSet<Kind>,
     looking: bool,
     looks: i64,
     count: Option<Count>,
-    /// The last screenshot.
+    /// The file of the last screenshot.
     last: Option<PathBuf>,
     open: HashSet<Place>,
     takers: Vec<Receiver>,
@@ -172,7 +176,8 @@ impl Program for Pill {
                 self.close(bar)?;
             }
             ToPill::Action { place, action, value } => {
-                // (a chip that's pressed changes in the bar by itself: it's shown as it is)
+                // The bar changes a chip by itself when it is pressed. Send the card again to show the real
+                // state.
                 self.sent.forget(Part::Peek);
                 self.act(bar, &place, &action, value)?;
             }
@@ -219,7 +224,7 @@ impl Pill {
         self.words.t(key, &[])
     }
 
-    /// The first entry's settings: what there is one of for all.
+    /// The settings of the first entry. They decide what all the entries share.
     fn settings(&self) -> &Settings {
         first_of(&self.instances)
     }
@@ -283,7 +288,7 @@ impl Pill {
         Ok(())
     }
 
-    /// A command's answer, and whether it's one.
+    /// Runs a command. Returns whether it was valid, and the answer to it.
     fn told(&mut self, bar: &Bar, command: &str, with: Option<&str>) -> io::Result<(bool, String)> {
         let kind = if command.to_lowercase().contains("stream") { Kind::Stream } else { Kind::Replay };
         let is = self.going.contains_key(&kind);
@@ -325,7 +330,7 @@ impl Pill {
         Ok((true, if wanted { "on" } else { "off" }.into()))
     }
 
-    // ── the bar's own: what captures leave out ──
+    // ── the bar's own settings: what captures leave out ──
 
     fn manage(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<()> {
         self.request += 1;
@@ -346,8 +351,9 @@ impl Pill {
         bar.send(&FromPill::Targets { request: self.request, kind: "picture".into() })
     }
 
-    /// The screen as it is holds the bar whatever the compositor is told: what's left out is so only through the screen
-    /// picker.
+    /// Returns what to capture when the whole screen is wanted. If the bar or the notifications must be left
+    /// out, it has to go through the screen picker. A direct capture of the screen always includes them,
+    /// whatever the compositor is told.
     fn screen(&self) -> Option<Source> {
         if self.without_bar || self.without_notices {
             return Some(Source::Portal);
@@ -355,9 +361,9 @@ impl Pill {
         compositor::current().and_then(|c| c.focused_screen()).map(Source::Screen)
     }
 
-    // ── doing ──
+    // ── doing things ──
 
-    /// The card, so that it isn't in what's captured.
+    /// Closes the card, so that it isn't part of the capture. Returns whether it was open.
     fn close(&mut self, bar: &Bar) -> io::Result<bool> {
         let was = !self.open.is_empty();
         for place in &self.open {
@@ -371,7 +377,8 @@ impl Pill {
         file::keep(&self.folder.join("choices.json"), &choices);
     }
 
-    /// Where a capture goes; told if it can't.
+    /// Returns the folder where captures are saved. If nothing can be saved there, it notifies the user and
+    /// returns None.
     fn folder(&self, setting: &str, desktops: &str, within: &str, failed: &str) -> Option<PathBuf> {
         let folder = shot::folder(text_of(self.settings(), setting), desktops, within);
         folder
@@ -401,7 +408,8 @@ impl Pill {
         Ok(())
     }
 
-    /// Starts one as the last was, or stops it.
+    /// Starts a recording with the same choices as the last one. If one is already running or about to start,
+    /// it is stopped.
     fn record(&mut self, bar: &Bar) -> io::Result<()> {
         let kind = Kind::Recording;
         if self.going.contains_key(&kind) || self.count.is_some() || self.busy.contains(&kind) {
@@ -449,7 +457,8 @@ impl Pill {
         self.set_going(Kind::Stream, on, |pill| {
             let (from, sound) = (pill.screen()?, pill.choices.sound);
             Some(Box::new(move || {
-                // (the user asked for it: a locked keyring may ask them to unlock it)
+                // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
+                // it.
                 let address = keyring::read(SECRET.0, SECRET.1, UNLOCKS);
                 let address = address.filter(|address| is_address(address)).ok_or_else(String::new)?;
                 recorder::start_stream(&from, sound, &address, bitrate)
@@ -457,7 +466,8 @@ impl Pill {
         });
     }
 
-    /// The replay buffer or the stream: `start` is made ready here, and run beside.
+    /// Turns the replay buffer or the stream on or off. `start` prepares the work here, and returns what is
+    /// then run on another thread.
     fn set_going(&mut self, kind: Kind, on: bool, start: impl FnOnce(&Self) -> Option<Starts>) {
         if self.busy.contains(&kind) || on == self.going.contains_key(&kind) {
             return;
@@ -488,7 +498,8 @@ impl Pill {
         });
     }
 
-    /// A capture's buttons: `first` ("open" or "edit"), and its folder.
+    /// The buttons in the notification about a capture. `first` is "open" or "edit", and the second button
+    /// opens the folder.
     fn offers(&self, first: &'static str) -> Vec<(&'static str, String)> {
         vec![(first, self.t(first)), ("folder", self.t("open_folder"))]
     }
@@ -499,7 +510,7 @@ impl Pill {
         self.work.start(|| Done::Address(keyring::has(SECRET.0, SECRET.1), None));
     }
 
-    /// Empty: the one there is goes.
+    /// Saves the stream's address. If `key` is empty, the saved address is removed.
     fn keep_address(&mut self, service: Service, key: &str) {
         let address = format!("{}{key}", service.address());
         if !key.is_empty() && !is_address(&address) {
@@ -524,9 +535,9 @@ impl Pill {
         });
     }
 
-    // ── as time goes ──
+    // ── as time passes ──
 
-    /// The next number; after the last the recording.
+    /// Shows the next number of the countdown. After the last one, the recording starts.
     fn count_on(&mut self, bar: &Bar) -> io::Result<()> {
         let Some(count) = &mut self.count else { return Ok(()) };
         count.left -= 1;
@@ -602,10 +613,10 @@ impl Pill {
                 self.looking = false;
                 self.looks = now() + LOOKS;
                 for kind in all.into_iter().filter_map(|(kind, is)| (!is).then_some(kind)) {
-                    // (none: it was stopped meanwhile)
+                    // If it is no longer in the list, it was stopped in the meantime.
                     let Some(going) = self.going.remove(&kind) else { continue };
                     if kind == Kind::Recording {
-                        // (what it has written may be whole)
+                        // The recording ended by itself, but the file may still be complete.
                         self.work.start(move || Done::Ended(recorder::stop_recording(&going)));
                     } else {
                         self.say(bar, ended(kind))?;
@@ -624,14 +635,15 @@ impl Pill {
         Ok(())
     }
 
-    /// `why`: the recorder's own words; none: the stream has no address.
+    /// Notifies the user that something failed. `why` is the recorder's own message. It is empty if the
+    /// stream has no address.
     fn failed(&self, title: &str, why: &str) {
         let unset = self.t("not_set_up_yet");
         let why = if why.is_empty() && title == fails(Kind::Stream) { &unset } else { why };
         notice::tell("dialog-error", true, &self.t(title), why);
     }
 
-    /// To a screen reader; the tab shows it.
+    /// Tells screen readers what happened. Others can see it on the tab.
     fn say(&self, bar: &Bar, key: &str) -> io::Result<()> {
         if key.is_empty() {
             return Ok(());
@@ -649,7 +661,8 @@ impl Pill {
                 recording: since(Kind::Recording),
                 streaming: since(Kind::Stream),
                 replaying: self.going.contains_key(&Kind::Replay),
-                // (one of ours through the picker is there too)
+                // The pill's own capture through the screen picker also looks like a shared screen, so it
+                // isn't counted.
                 shared: self.shared.is()
                     && !self.going.values().any(|going| going.portal)
                     && self.busy.is_empty(),
@@ -672,7 +685,7 @@ impl Pill {
     }
 }
 
-/// Starts one, or says why not.
+/// Starts the replay buffer or the stream, or returns why it couldn't.
 type Starts = Box<dyn FnOnce() -> Result<Option<Going>, String> + Send>;
 
 fn started(kind: Kind) -> &'static str {
@@ -683,7 +696,7 @@ fn started(kind: Kind) -> &'static str {
     }
 }
 
-/// (A recording that's ended has a notification.)
+/// The text to say when something has ended. It is empty for a recording, because that gets a notification.
 fn ended(kind: Kind) -> &'static str {
     match kind {
         Kind::Recording => "",
@@ -704,7 +717,7 @@ fn name(file: &Path) -> String {
     file.file_name().unwrap_or_default().to_string_lossy().into()
 }
 
-/// rtmp(s)://server/app/key
+/// Whether this is a complete stream address, such as `rtmp://server/app/key` or the same with `rtmps`.
 fn is_address(address: &str) -> bool {
     let rest = ["rtmp://", "rtmps://"].iter().find_map(|start| address.strip_prefix(start));
     let parts = rest.and_then(|rest| rest.split_once('/'));
@@ -712,7 +725,7 @@ fn is_address(address: &str) -> bool {
         && !address.contains(char::is_whitespace)
 }
 
-/// Says that it's saved, and does what's chosen there. It waits for that.
+/// Shows a notification about a saved file, waits for the user's answer, and does what they chose.
 fn offer(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)]) {
     let path = file.to_string_lossy();
     match notice::ask(icon, title, &name(file), buttons).as_deref() {
