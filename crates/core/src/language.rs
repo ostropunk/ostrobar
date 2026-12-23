@@ -1,4 +1,4 @@
-//! The bar's words, by key, in the user's language; English for what it lacks.
+//! The bar's texts in the user's language, found by key. A text that is missing is shown in English.
 
 use crate::{
     Object,
@@ -11,25 +11,26 @@ use std::{cell::RefCell, collections::HashSet};
 #[derive(Debug, Clone, Default)]
 pub struct Language {
     pub code: String,
-    /// "sv_SE": for dates, months and days.
+    /// The locale, such as "sv_SE". It is used for dates and for the names of months and days.
     pub locale: String,
-    /// A day in full, as a pattern: "dddd d MMMM yyyy".
+    /// The pattern for a complete date, such as "dddd d MMMM yyyy".
     pub long_date: String,
     decimal: String,
     here: Object,
     english: Object,
-    /// Keys already said to be missing, once each.
+    /// The missing keys that have been logged, so that each one is only logged once.
     missing: RefCell<HashSet<String>>,
 }
 
-/// A file's name in `languages/`: letters, `-` and `_`, so it can't point elsewhere.
+/// Whether the code can be the name of a file in `languages/`. Only letters, `-` and `_` are allowed, so that
+/// it can't point to another folder.
 pub fn is_code(code: &str) -> bool {
     code.starts_with(|c: char| c.is_ascii_alphabetic())
         && code.chars().all(|c| c.is_ascii_alphabetic() || c == '-' || c == '_')
 }
 
 impl Language {
-    /// From the language's file and the English one.
+    /// Builds a language from its own file and the English one.
     pub fn new(code: &str, file: &Object, english: &Object) -> Self {
         let text = |file: &Object| file.get("text").and_then(Json::as_object).cloned().unwrap_or_default();
         let word =
@@ -45,7 +46,8 @@ impl Language {
         }
     }
 
-    /// Numbers as they're written there: for words that don't say it themselves (a pill's).
+    /// Uses the way that a locale writes numbers. This is for a pill's language files, which don't say it
+    /// themselves.
     pub fn with_locale(mut self, locale: &str) -> Self {
         if let Ok(found) = Locale::try_from(locale) {
             self.decimal = locale_match!(found => LC_NUMERIC::DECIMAL_POINT).into();
@@ -54,7 +56,8 @@ impl Language {
         self
     }
 
-    /// `t("close", &[])`; a text with a number takes it as "count". The key itself when there's no text.
+    /// Returns the text for a key, such as `t("close", &[])`. If the text has a form for each number, the
+    /// value called "count" chooses the form. If there is no text, the key itself is returned.
     pub fn t(&self, key: &str, values: &[(&str, Say)]) -> String {
         let filled = |v: &&Json| match v {
             Json::String(s) => !s.is_empty(),
@@ -81,18 +84,18 @@ impl Language {
         self.fill(form.and_then(Json::as_str).unwrap_or(key), values)
     }
 
-    /// A problem in words.
+    /// Describes a problem in words.
     pub fn problem(&self, problem: &Problem) -> String {
         self.t(problem.key, &problem.values)
     }
 
-    /// The same, with where it is.
+    /// Describes a problem in words, followed by the file and the line where it is.
     pub fn problem_at(&self, problem: &Problem) -> String {
         let line = problem.line.map(|line| format!(":{line}")).unwrap_or_default();
         format!("{} ({}{line})", self.problem(problem), problem.file.display())
     }
 
-    /// `{name}` → its value. What a value says isn't looked through again.
+    /// Replaces each `{name}` with its value. Braces inside a value are left as they are.
     fn fill(&self, text: &str, values: &[(&str, Say)]) -> String {
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
@@ -121,13 +124,13 @@ impl Language {
         }
     }
 
-    /// With so many decimals, and the language's mark before them.
+    /// Writes a number with a fixed number of decimals and the decimal mark of the language.
     pub fn number(&self, number: f64, decimals: usize) -> String {
         format!("{number:.decimals$}").replace('.', &self.decimal)
     }
 }
 
-/// Which form a number takes (CLDR's rules, for whole numbers).
+/// Returns which form of a text goes with a number, by CLDR's rules for whole numbers.
 pub fn plural(code: &str, count: f64) -> &'static str {
     let n = count.abs().floor() as u64;
     let (ten, hundred) = (n % 10, n % 100);

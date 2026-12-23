@@ -1,4 +1,4 @@
-//! What's kept in the keyring (GNOME Keyring, KeePassXC …), through `secret-tool`.
+//! Stores secrets in the user's keyring, such as GNOME Keyring or KeePassXC, with the program `secret-tool`.
 
 use std::{
     io::Write,
@@ -6,29 +6,32 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// How long the user has to unlock it, in seconds.
+/// How long the user has to unlock the keyring, in seconds.
 pub const UNLOCKED_WITHIN: u32 = 120;
-/// For what's answered without the user, in seconds.
+/// The time limit for questions that are answered without the user, in seconds.
 const AT_ONCE: u32 = 10;
 
-/// A secret, its first line. It waits while the user is asked to unlock the keyring, at most that long: not for the
-/// bar's own thread. None: it isn't there, there's no keyring, or it wasn't unlocked.
+/// Reads the first line of a secret. If the keyring is locked, this waits up to `seconds` for the user to
+/// unlock it, so it must not run on the bar's main thread. Returns `None` if there is no such secret, if
+/// there is no keyring, or if it wasn't unlocked.
 ///
-/// (`timeout` ends it, not the bar: on a locked keyring `secret-tool` waits for good, and would be left behind by a bar
-/// that's gone.)
+/// The time limit is set with the program `timeout`, not by the bar. On a locked keyring, `secret-tool` waits
+/// forever, and it would be left running if the bar ended.
 pub fn read(service: &str, account: &str, seconds: u32) -> Option<String> {
     look(service, account, seconds).ok().flatten()
 }
 
-/// The same, but it tells a keyring that wasn't unlocked in that time (or isn't there: `Closed`, both) from one that's
-/// open: without the secret, or the user wouldn't have it read.
+/// Reads a secret like [`read`], but tells apart why there is none. `Err(Closed)` means that the keyring
+/// wasn't unlocked in time, or that there is no keyring. `Ok(None)` means that the keyring is open, but
+/// doesn't have the secret or the user refused to let it be read.
 pub fn look(service: &str, account: &str, seconds: u32) -> Result<Option<String>, Unkept> {
     let until = Instant::now() + Duration::from_secs(seconds.into());
-    // (KeePassXC answers a search once the user has unlocked it, and `secret-tool` only waits 25 s for that)
+    // Search first. KeePassXC doesn't answer a search until the user has unlocked it, and `secret-tool`
+    // itself waits only 25 seconds for that.
     if !search(service, account, seconds).ok_or(Unkept::Closed)? {
         return Ok(None);
     }
-    // (never 0: that's no limit to `timeout`)
+    // This must never be 0, because `timeout` takes that as no limit.
     let left = until.saturating_duration_since(Instant::now()).as_secs() as u32 + 1;
     let mut tool = tool(left, &["lookup", "service", service, "account", account]);
     let given = match tool.stdin(Stdio::null()).stderr(Stdio::null()).output() {
@@ -42,7 +45,7 @@ pub fn look(service: &str, account: &str, seconds: u32) -> Result<Option<String>
     let first = said.lines().next().filter(|line| !line.is_empty());
     match first.filter(|_| given.status.success()) {
         Some(secret) => Ok(Some(secret.into())),
-        // (GNOME Keyring finds what's locked too, and only asks the user when it's read)
+        // GNOME Keyring also finds secrets that are locked, and only asks the user when one is read.
         None if is_open() => Ok(None),
         None => Err(Unkept::Closed),
     }
@@ -56,32 +59,33 @@ fn tool(seconds: u32, args: &[&str]) -> Command {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unkept {
-    /// There's no keyring, or no `secret-tool`.
+    /// There is no keyring, or `secret-tool` isn't installed.
     None,
-    /// It wasn't unlocked in that time, or wouldn't do it.
+    /// The keyring wasn't unlocked in time, or it refused.
     Closed,
 }
 
-/// Keeps a secret, under a label that says what it is. It waits for the user as [`read`] does.
+/// Saves a secret, with a label that tells the user what it is. It waits for the user in the same way as
+/// [`read`].
 pub fn store(service: &str, account: &str, label: &str, secret: &str, seconds: u32) -> Result<(), Unkept> {
     if !is_there() {
         return Err(Unkept::None);
     }
     let label = format!("--label={label}");
     let mut tool = tool(seconds, &["store", &label, "service", service, "account", account]);
-    // (the secret comes on its input, never on its command line)
+    // The secret is written to the program's stdin. Everyone on the computer can read a command line.
     let run = tool.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
     let mut run = run.map_err(|_| Unkept::None)?;
     let given = run.stdin.take().is_some_and(|mut to| to.write_all(secret.as_bytes()).is_ok());
     match run.wait().map_err(|_| Unkept::Closed)?.code() {
         Some(0) if given => Ok(()),
-        // (`timeout`'s, when there's no such program)
+        // `timeout` ends with these codes when it can't run the program.
         Some(126 | 127) => Err(Unkept::None),
         _ => Err(Unkept::Closed),
     }
 }
 
-/// Takes it out, if it's there. It waits for the user as [`read`] does.
+/// Removes a secret, if it is there. It waits for the user in the same way as [`read`].
 pub fn clear(service: &str, account: &str, seconds: u32) -> Result<(), Unkept> {
     match search(service, account, seconds) {
         Some(true) => {}
@@ -89,7 +93,8 @@ pub fn clear(service: &str, account: &str, seconds: u32) -> Result<(), Unkept> {
         None if is_there() => return Err(Unkept::Closed),
         None => return Err(Unkept::None),
     }
-    // (`clear` leaves what's locked where it is, and says nothing: reading it has it unlocked)
+    // `secret-tool clear` leaves a locked secret where it is, without saying so. Reading the secret first
+    // makes the keyring ask the user to unlock it.
     read(service, account, seconds);
     let mut tool = tool(seconds, &["clear", "service", service, "account", account]);
     if let Err(e) = tool.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status() {
@@ -98,20 +103,21 @@ pub fn clear(service: &str, account: &str, seconds: u32) -> Result<(), Unkept> {
     if has(service, account) == Some(false) { Ok(()) } else { Err(Unkept::Closed) }
 }
 
-/// There's a keyring, locked or not. The user isn't asked anything.
+/// Whether there is a keyring, locked or not. The user isn't asked anything.
 pub fn is_there() -> bool {
     let what = ["/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "Collections"];
     ask("get-property", &what, AT_ONCE).is_some()
 }
 
-/// It's unlocked: nothing that's done with it now asks the user for the password.
+/// Whether the keyring is unlocked. If it is, using it doesn't make it ask the user for the password.
 pub fn is_open() -> bool {
     let what = ["/org/freedesktop/secrets/aliases/default", "org.freedesktop.Secret.Collection", "Locked"];
     ask("get-property", &what, AT_ONCE).is_some_and(|given| given.stdout.starts_with(b"b false"))
 }
 
-/// Whether it's there, without reading it. The user isn't asked anything. None: there's no keyring, or it's locked. (Even
-/// a search has KeePassXC ask the user to unlock it, and it stands still meanwhile.)
+/// Whether a secret exists, without reading it. The user isn't asked anything. Returns `None` if there is no
+/// keyring, or if it is locked. A locked keyring isn't even searched, because KeePassXC then asks the user to
+/// unlock it, and is frozen until they answer.
 pub fn has(service: &str, account: &str) -> Option<bool> {
     is_open().then(|| search(service, account, AT_ONCE)).flatten()
 }
@@ -119,11 +125,13 @@ pub fn has(service: &str, account: &str) -> Option<bool> {
 fn search(service: &str, account: &str, seconds: u32) -> Option<bool> {
     let what = ["/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "SearchItems", "a{ss}", "2"];
     let given = ask("call", &[&what[..], &["service", service, "account", account]].concat(), seconds)?;
-    // ("aoao 1 "/org/…/7" 0": those that are unlocked, and those that aren't)
+    // The answer is two lists, first the unlocked secrets and then the locked ones, such as `aoao 1
+    // "/org/…/7" 0`. A slash means that there is at least one.
     Some(given.stdout.contains(&b'/'))
 }
 
-/// The keyring itself, on D-Bus. None: it isn't there, or didn't answer in that time.
+/// Asks the keyring directly over D-Bus. Returns `None` if there is no keyring, or if it didn't answer in
+/// time.
 fn ask(how: &str, what: &[&str], seconds: u32) -> Option<Output> {
     let mut ask = Command::new("busctl");
     ask.args(["--user", &format!("--timeout={seconds}"), how, "org.freedesktop.secrets"]).args(what);

@@ -1,11 +1,11 @@
-//! Times of day, as the user's clock has them.
+//! Reads and writes times of day the way the user's clock shows them.
 
 use crate::Object;
 use pure_rust_locales::{Locale, locale_match};
 use serde_json::Value as Json;
 
-/// Whether the clock has 12 hours: the first `"dateTime"` that says so (a pill's own, then the config's), else as
-/// the language's country writes it.
+/// Whether the clock has 12 hours. The first `"dateTime"` that says so decides. A pill's own comes first, and
+/// then the config's. If none does, it follows the country of the user's language.
 pub fn is_twelve(date_time: &[&Object], locale: &str) -> bool {
     let said = date_time.iter().find_map(|d| d.get("clock").and_then(Json::as_str).filter(|c| !c.is_empty()));
     match said {
@@ -18,7 +18,7 @@ pub fn is_twelve(date_time: &[&Object], locale: &str) -> bool {
     }
 }
 
-/// Minutes after midnight in words: "07:40", or "7:40 AM".
+/// Writes a time, given in minutes after midnight, as "07:40" or "7:40 AM".
 pub fn said(minutes: u16, twelve: bool) -> String {
     let (hour, minute) = (minutes / 60 % 24, minutes % 60);
     if !twelve {
@@ -28,7 +28,8 @@ pub fn said(minutes: u16, twelve: bool) -> String {
     format!("{of_twelve}:{minute:02} {half}")
 }
 
-/// The hour alone, for a row of them: "18"; with 12 hours "6", and "6PM" `with_half`.
+/// Writes only the hour, for a row of hours. It is "18" on a 24-hour clock. On a 12-hour clock it is "6", or
+/// "6PM" if `with_half` is true.
 pub fn hour(hour: u16, twelve: bool, with_half: bool) -> String {
     match (twelve, with_half) {
         (false, _) => format!("{hour:02}"),
@@ -37,7 +38,8 @@ pub fn hour(hour: u16, twelve: bool, with_half: bool) -> String {
     }
 }
 
-/// What was typed: "7:40", "7.40", "0740", "7", "7:40 pm".
+/// Reads a time that the user typed, such as "7:40", "7.40", "0740", "7" or "7:40 pm". Returns minutes after
+/// midnight.
 pub fn read(text: &str) -> Option<u16> {
     let text = text.trim().to_lowercase();
     let half =

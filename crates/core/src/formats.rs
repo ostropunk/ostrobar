@@ -1,5 +1,5 @@
-//! How the user has times, dates and temperatures, worked out: what a pill is told says it all, and nobody else has to know
-//! how a country writes them.
+//! Works out how the user wants times, dates and temperatures. The pills get the finished result, so they
+//! don't have to know what is usual in each country.
 
 use crate::{
     Object, clock,
@@ -7,8 +7,9 @@ use crate::{
 };
 use serde_json::{Value as Json, json};
 
-/// `"dateTime"` with nothing left open: `clock` is "12h" or "24h", `date` a pattern and `weekStart` a weekday. `all`: a pill's
-/// own, if it has one, then the config's.
+/// Fills in everything in `"dateTime"` that is left open. In the result, `clock` is "12h" or "24h", `date` is
+/// a pattern and `weekStart` is a weekday. `all` is the pill's own `"dateTime"`, if it has one, followed by
+/// the config's.
 pub fn date_time(all: &[&Object], locale: &str) -> Object {
     let clock = if clock::is_twelve(all, locale) { "12h" } else { "24h" };
     object(json!({
@@ -19,13 +20,14 @@ pub fn date_time(all: &[&Object], locale: &str) -> Object {
     }))
 }
 
-/// The same of `"units"`: `temperature` is "celsius" or "fahrenheit".
+/// Does the same for `"units"`. In the result, `temperature` is "celsius" or "fahrenheit".
 pub fn units(all: &[&Object], locale: &str) -> Object {
     let temperature = if is_fahrenheit(all, locale) { "fahrenheit" } else { "celsius" };
     object(json!({ "temperature": temperature }))
 }
 
-/// The first that says so, else as the language's country has it.
+/// Whether temperatures are shown in Fahrenheit. The first of the `"units"` that says so decides. If none
+/// does, it follows the country of the user's language.
 pub fn is_fahrenheit(all: &[&Object], locale: &str) -> bool {
     match all.iter().find_map(|units| units.get("temperature")?.as_str().filter(|said| !said.is_empty())) {
         Some("fahrenheit") => true,
@@ -34,17 +36,19 @@ pub fn is_fahrenheit(all: &[&Object], locale: &str) -> bool {
     }
 }
 
-/// Degrees Celsius, in the one or the other.
+/// Converts a temperature from Celsius to Fahrenheit if `fahrenheit` is true.
 pub fn degrees(celsius: f64, fahrenheit: bool) -> f64 {
     if fahrenheit { celsius * 9.0 / 5.0 + 32.0 } else { celsius }
 }
 
-/// What a pill's own settings have under a key, then everybody's.
+/// Returns the object under `key` in a pill's own settings, if there is one, followed by the one that is for
+/// all pills.
 pub fn own_first<'a>(own: &'a Object, key: &str, all: &'a Object) -> Vec<&'a Object> {
     own.get(key).and_then(Json::as_object).into_iter().chain([all]).collect()
 }
 
-/// All of it for a pill of the simple form, with the names a date's pattern may need. `own`: the pill's settings.
+/// Returns all the formats for a pill that uses the simple form, with the names of days and months that a
+/// date pattern may need. `own` is the pill's settings.
 pub fn told(own: &Object, date_time: &Object, units: &Object, locale: &str) -> Json {
     let names = Dates::new(&[], locale);
     let of_days = |pattern: &str| (0..7).map(|day| names.of_weekday(pattern, day)).collect::<Vec<_>>();

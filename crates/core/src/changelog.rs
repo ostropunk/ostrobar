@@ -1,15 +1,15 @@
-//! What's new in a changelog, against the one that was read before: its entries are the lines that begin with "- ", with those indented
-//! under them.
+//! Finds what is new in a changelog, compared with an earlier version of it. An entry is a line that begins
+//! with "- ", together with the indented lines under it.
 
 use std::collections::HashSet;
 
-/// The entries that `before` hadn't, new or changed since, as they're written.
+/// Returns the entries that are new or changed since `before`, as they are written.
 pub fn news(before: &str, now: &str) -> Vec<String> {
     let known: HashSet<_> = entries(before).iter().map(|entry| flat(entry)).collect();
     entries(now).into_iter().filter(|entry| !known.contains(&flat(entry))).collect()
 }
 
-/// What an entry is about: what's bold in it, else its first sentence.
+/// Returns what an entry is about: the bold text in it, or its first sentence if nothing is bold.
 pub fn headline(entry: &str) -> String {
     let entry = flat(entry);
     if let Some((bold, _)) = entry.split_once("**").and_then(|(_, rest)| rest.split_once("**")) {
@@ -39,7 +39,7 @@ fn entries(changelog: &str) -> Vec<String> {
     all
 }
 
-/// On one line: where it's broken says nothing.
+/// Puts an entry on one line. An entry whose lines are only broken in other places isn't a changed one.
 fn flat(entry: &str) -> String {
     entry.split_whitespace().collect::<Vec<_>>().join(" ")
 }

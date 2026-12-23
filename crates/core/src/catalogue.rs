@@ -1,53 +1,55 @@
-//! Every pill there is to choose from: those that are there, and the bar's own that could be installed.
+//! Lists every pill the user can choose: those that are installed, and the bar's own pills that could be.
 
 use crate::{Object, about::Words, config, folders, folders::Folders, pills};
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, path::PathBuf};
 
-/// A pill, as it's shown to who chooses: its texts in their language.
+/// A pill as it is shown to a user who is choosing. Its texts are in the user's language.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Kind {
     pub name: String,
     pub title: String,
     pub about: String,
-    /// What it gives without being on the bar.
+    /// What the pill provides without being on the bar.
     pub gives: Option<String>,
-    /// What it gives other pills when that's turned on: the id, and what it is.
+    /// What the pill can give to other pills when the user turns it on. Each one has its id and a
+    /// description.
     pub extras: Vec<(String, String)>,
-    /// The package it comes in, while it isn't installed.
+    /// The package to install to get the pill. It is `None` if the pill is already installed.
     pub package: Option<String>,
-    /// There may be many, told apart by this setting.
+    /// The setting that tells the entries apart, if the pill can be on the bar several times.
     pub several: Option<String>,
-    /// The packages it needs.
+    /// The packages that the pill needs.
     pub needs: Vec<String>,
-    /// What it needs of the system; only said of one that's installed.
+    /// The change that the pill needs in the system. It is only known for an installed pill.
     pub system: Option<System>,
-    /// Its program has a set-up of its own, in a terminal.
+    /// Whether the pill's program has a setup of its own, which runs in a terminal.
     pub setup: bool,
 }
 
-/// In the pill's folder.
+/// The name of the script in the pill's folder.
 const SYSTEM_SCRIPT: &str = "install.sh";
 
-/// A pill's own script, run as root when the user says yes.
+/// A script that comes with a pill. It runs as root if the user agrees.
 #[derive(Debug, Clone, PartialEq)]
 pub struct System {
     pub script: PathBuf,
-    /// A file it makes: it's been run.
+    /// A file that the script creates. If the file exists, the script has already been run.
     pub makes: PathBuf,
     pub name: String,
     pub about: String,
     pub ask: String,
     pub done: String,
+    /// What to say if the script has already been run.
     pub there: String,
 }
 
-/// By their names.
+/// Returns every pill, sorted by name.
 pub fn all(folders: &Folders, language: &str) -> Vec<Kind> {
     some(folders, language, |_| true)
 }
 
-/// Those that are wanted: the others aren't read.
+/// Returns the pills whose names `wanted` accepts. The others aren't read from disk.
 pub fn some(folders: &Folders, language: &str, wanted: impl Fn(&str) -> bool) -> Vec<Kind> {
     let list = folders::read(&folders.catalogue()).ok().flatten();
     let list = list.and_then(|text| config::object(&text).ok()).unwrap_or_default();
@@ -60,7 +62,7 @@ pub fn some(folders: &Folders, language: &str, wanted: impl Fn(&str) -> bool) ->
     all.into_values().collect()
 }
 
-/// One that's there: from its folder.
+/// Describes an installed pill from its folder.
 fn there(folders: &Folders, name: String, language: &str) -> Kind {
     let about = pills::about(folders, &name);
     let folder = folders.pill(&name).into_iter().find(|f| f.is_dir()).unwrap_or_default();
@@ -96,7 +98,7 @@ fn there(folders: &Folders, name: String, language: &str) -> Kind {
     }
 }
 
-/// One that isn't: as packaging/pills.py wrote it.
+/// Describes a pill that isn't installed, from the list that packaging/pills.py writes.
 fn listed_one(name: &str, listed: &Json, language: &str) -> Kind {
     let said = |texts: Option<&Json>| {
         let text = texts.and_then(|t| t.get(language).or_else(|| t.get("en")))?;

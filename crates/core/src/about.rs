@@ -1,5 +1,5 @@
-//! A pill's settings as a person is shown them: from its `<Name>Config.json`, with the comments there as the help,
-//! or its languages' own words for them.
+//! A pill's settings, as they are shown to the user. They come from the pill's `<Name>Config.json`. The help
+//! for each setting is the comment beside it there, or the text in the pill's language files.
 
 use crate::{
     Object,
@@ -14,24 +14,25 @@ use serde::Serialize;
 use serde_json::Value as Json;
 use std::path::Path;
 
-/// A pill that's on the bar, once for each set of settings; or kept for its services.
+/// A pill that is on the bar, or that only runs as a service. A pill with several entries has one of these
+/// for each different set of settings.
 #[derive(Debug, Clone)]
 pub struct OnBar {
     pub pill: String,
     pub instance: String,
-    /// What the user has in its entry.
+    /// What the user has written in the pill's entry.
     pub own: Object,
-    /// It opens something.
+    /// Whether the pill has something to open, such as a card.
     pub opens: bool,
-    /// It's on a bar at a side.
+    /// Whether the pill is on a bar at the left or right edge.
     pub on_side: bool,
-    /// It's told where the bar is.
+    /// Whether the pill is told the bar's geographic location.
     pub told: bool,
-    /// It isn't on a bar: it runs for its services alone.
+    /// Whether the pill isn't on any bar, and only runs as a service.
     pub only_service: bool,
 }
 
-/// Its page.
+/// Everything that the pill's page in the settings shows.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct About {
@@ -39,34 +40,36 @@ pub struct About {
     pub instance: String,
     pub title: String,
     pub opens: bool,
-    /// "card" or "panel", when the user has said.
+    /// "card" or "panel", if the user has chosen one.
     pub opens_as: Option<String>,
-    /// Its text on a side bar, when it's on one.
+    /// Whether the pill shows its text on a side bar. It is `None` if the pill isn't on one.
     pub side_text: Option<bool>,
     pub settings: Vec<Setting>,
     pub extras: Vec<Extra>,
-    /// It's told where the bar is.
+    /// Whether the pill is told the bar's geographic location.
     pub told: bool,
-    /// What it keeps about the user, in their words (`"keeps"`); "" for nothing.
+    /// What the pill stores about the user, in the user's language. It comes from `"keeps"`, and is empty if
+    /// the pill stores nothing.
     pub keeps: String,
-    /// What it gives without being on the bar; "" for nothing.
+    /// What the pill provides without being on the bar. It is empty if it provides nothing.
     pub gives: String,
-    /// That's kept when it isn't on the bar (`"services"`).
+    /// Whether the pill is listed in `"services"`, so that it runs even when it isn't on the bar.
     pub kept: bool,
     pub on_the_bar: bool,
-    /// There may be many, told apart by this setting (`"several"`).
+    /// The setting that tells the entries apart, if the pill can be on the bar several times. It comes from
+    /// `"several"`.
     pub several: Option<String>,
-    /// The rows it's in, the keys to each: "bar/right".
+    /// The rows that the pill is in, each written as the path to it in the config, such as "bar/right".
     pub places: Vec<String>,
 }
 
-/// One that's neither on the bar nor kept, installed or not.
+/// A pill that is neither on the bar nor a service. It may or may not be installed.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Other {
     pub pill: String,
     pub title: String,
     pub about: String,
-    /// What it gives without being on the bar, or nothing.
+    /// What the pill provides without being on the bar. It is empty if it provides nothing.
     pub gives: String,
     pub needs: Vec<String>,
     pub installed: bool,
@@ -77,13 +80,13 @@ pub struct Setting {
     pub key: String,
     pub name: String,
     pub note: String,
-    /// "boolean", "number", "text", "list" or "object": [`config::kind`].
+    /// "boolean", "number", "text", "list" or "object", from [`config::kind`].
     pub kind: &'static str,
     pub value: Json,
     pub default: Json,
-    /// The user's own.
+    /// Whether the user has set the value.
     pub own: bool,
-    /// The values there are, when they're listed.
+    /// The possible values, if the pill's config file lists them.
     pub options: Vec<Choice>,
 }
 
@@ -94,7 +97,7 @@ pub struct Choice {
     pub note: String,
 }
 
-/// Something it gives other pills, when the user has it on (`"extras"`).
+/// Something the pill gives to other pills if the user has turned it on. It comes from `"extras"`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Extra {
     pub id: String,
@@ -102,12 +105,12 @@ pub struct Extra {
     pub on: bool,
 }
 
-/// The settings every pill has, whatever it is: how it opens, and its text on a side bar.
+/// The settings that every pill has: how it opens, and whether it shows its text on a side bar.
 const OF_THE_BAR: [&str; 2] = ["opensAs", "sideText"];
 
 pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar) -> Option<About> {
     let found = Found::new(folders, &on_bar.pill).ok()?;
-    // (it's in "services" for nothing, and doesn't run)
+    // The pill is listed in "services" but provides no service, so it doesn't run.
     if on_bar.only_service && found.service().is_none() {
         return None;
     }
@@ -181,7 +184,7 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
     })
 }
 
-/// The pills there are to choose from, but for those that are there already.
+/// Returns the pills that the user can add, without those that are already there.
 pub fn others(folders: &Folders, language: &str, on_bar: &[OnBar]) -> Vec<Other> {
     let is_wanted = |name: &str| !on_bar.iter().any(|p| p.pill == name);
     let one = |kind: Kind| Other {
@@ -197,8 +200,9 @@ pub fn others(folders: &Folders, language: &str, on_bar: &[OnBar]) -> Vec<Other>
     all
 }
 
-/// What to change in a pill's entry for one setting: that, and those that don't apply any more with it. None
-/// (or the default itself) is back to the default.
+/// Works out what to change in a pill's entry when one setting changes. The result has that setting, and
+/// removes the settings that no longer apply because of it. A `value` of `None`, or one equal to the default,
+/// brings back the default.
 pub fn change(folders: &Folders, on_bar: &OnBar, key: &str, value: Option<&Json>) -> Result<Object, String> {
     let found = Found::new(folders, &on_bar.pill).map_err(|_| format!("no pill \"{}\"", on_bar.pill))?;
     let defaults = settings(&found);
@@ -231,7 +235,8 @@ fn settings(found: &Found) -> Object {
     found.about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default()
 }
 
-/// `"secrets": ["contact"]`: the settings that are set in the pill's own card and kept in the keyring.
+/// Returns the settings that are set in the pill's own card and saved in the keyring, such as `"secrets":
+/// ["contact"]`.
 pub fn secrets(folders: &Folders, pill: &str) -> Vec<String> {
     Found::new(folders, pill).map(|found| secret(&found)).unwrap_or_default()
 }
@@ -241,7 +246,8 @@ fn secret(found: &Found) -> Vec<String> {
     all.into_iter().flatten().filter_map(Json::as_str).map(String::from).collect()
 }
 
-/// `"shownWhen": { "model": { "provider": "openmeteo" } }`: one that only means something with another's value.
+/// Whether a setting applies now. With `"shownWhen": { "model": { "provider": "openmeteo" } }`, the setting
+/// `model` only has a meaning when `provider` is `openmeteo`.
 fn applies(found: &Found, key: &str, filled: &Object) -> bool {
     let when = found.about.get("shownWhen").and_then(|w| w.get(key)).and_then(Json::as_object);
     when.into_iter().flatten().all(|(other, wanted)| {
@@ -250,8 +256,9 @@ fn applies(found: &Found, key: &str, filled: &Object) -> bool {
     })
 }
 
-/// Each setting's help in the file: the comment over it and the one after it. Lines that list its values, one
-/// each (`// "smhi"   SMHI (Sweden)`), are those.
+/// A setting's key, its help and its possible values. The help is the comment above the setting in the file
+/// and the comment after it. If two or more of the lines list a value, such as `// "smhi"   SMHI (Sweden)`,
+/// those lines are the possible values instead.
 type Note = (String, String, Vec<(String, String)>);
 
 fn notes(found: &Found, pill: &str) -> Vec<Note> {
@@ -270,7 +277,7 @@ fn notes(found: &Found, pill: &str) -> Vec<Note> {
     edit::comments(&text, "settings").into_iter().map(one).collect()
 }
 
-/// A pill's words: in the language, else in English.
+/// A pill's texts in the user's language, and in English for those that are missing.
 pub(crate) struct Words {
     here: Object,
     english: Object,

@@ -1,5 +1,6 @@
-//! Which key does what: the user's `keys.json`, the same file as the QML bar's, over a preset (`keys/`) and what each
-//! pill comes with. An action that isn't in it has the keys it comes with; `[]` is none.
+//! Decides which key does what. The user's `keys.json` goes over a preset from `keys/` and over the keys that
+//! each pill comes with. An action that isn't in the user's file keeps the keys it comes with, and `[]` means
+//! that it has none.
 
 use crate::programs::quoted;
 use crate::{
@@ -16,7 +17,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// What the bar itself does on a key.
+/// What a key can make the bar itself do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Left,
@@ -54,7 +55,7 @@ impl Act {
     }
 }
 
-/// A key as it's pressed, or written in the file: in one spelling.
+/// A key with its modifiers. It is spelled in one way only, whether it was pressed or read from the file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Key(String);
 
@@ -66,17 +67,18 @@ pub struct Held {
     pub shift: bool,
 }
 
-/// The parts of the file that aren't a pill's.
+/// The part of the file with the bar's own keys. The other parts are `DESKTOP` and one for each pill.
 pub const BAR: &str = "bar";
-/// Those that work anywhere on the desktop: the compositor has them. Called as the QML bar does.
+/// The part with the shortcuts that work anywhere on the desktop, which the compositor handles. The name
+/// can't change: users have it in their files.
 pub const DESKTOP: &str = "hyprland";
-/// What a file that isn't there yet starts as.
+/// The text that a new file starts with.
 pub const NEW: &str =
     "// Your own keys for the bar, over those it comes with: docs/reference/keys.md.\n{\n}\n";
 
 const MODIFIERS: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
 
-/// The names `keys.json` has (in lower case), and what GTK calls them where that's another.
+/// The names of keys in `keys.json`, in lower case, and what GTK calls each of them.
 const NAMES: [(&str, &str); 15] = [
     ("left", "left"),
     ("right", "right"),
@@ -96,10 +98,11 @@ const NAMES: [(&str, &str); 15] = [
 ];
 
 impl Key {
-    /// "Shift+Tab", "h", "?"; none for one the bar can't know.
+    /// Reads a key as it is written in the file, such as "Shift+Tab", "h" or "?". Returns `None` if the bar
+    /// doesn't know the key.
     pub fn written(text: &str) -> Option<Self> {
         let (before, key) = match text.strip_suffix('+') {
-            // (the key "+" itself)
+            // The key is "+" itself.
             Some(before) => (before.strip_suffix('+').unwrap_or(before), "+"),
             None => text.rsplit_once('+').unwrap_or(("", text)),
         };
@@ -118,7 +121,8 @@ impl Key {
         known.then(|| Self::spelt(MODIFIERS.map(|m| held.contains(&m)), &key))
     }
 
-    /// As GTK has it: the key's name ("Left", "ISO_Left_Tab", "a"), and the character it types, if any.
+    /// Reads a key that was pressed. `name` is GTK's name for it, such as "Left", "ISO_Left_Tab" or "a".
+    /// `typed` is the character that it types, if any.
     pub fn pressed(name: &str, typed: Option<char>, held: Held) -> Self {
         let name = name.to_lowercase();
         let Held { logo, control, alt, mut shift } = held;
@@ -127,7 +131,8 @@ impl Key {
         let key = match (named, typed) {
             (Some(key), _) => key,
             (None, Some(c)) if !c.is_control() && !c.is_whitespace() => {
-                // (a character as it's typed: Shift is in it already; a letter or a digit has it beside it)
+                // A sign such as "?" already depends on Shift, so Shift isn't counted. With a letter or a
+                // digit, Shift is kept as a modifier.
                 shift &= c.is_alphanumeric();
                 c.to_lowercase().collect()
             }
@@ -136,8 +141,8 @@ impl Key {
         Self::spelt([logo, control, alt, shift], &key)
     }
 
-    /// As it's written in the file ("Super+Shift+r", "PageUp"); none for one the bar can't know. `name`, `typed` and `held` as
-    /// in [`Self::pressed`].
+    /// Returns a pressed key as it is written in the file, such as "Super+Shift+r" or "PageUp". Returns
+    /// `None` if the bar can't recognize the key. The arguments are the same as for [`Self::pressed`].
     pub fn spelling(name: &str, typed: Option<char>, held: Held) -> Option<String> {
         let key = Self::pressed(name, typed, held);
         let mut last = key.0.as_str();
@@ -156,12 +161,12 @@ impl Key {
         (Self::written(&spelt)? == key).then_some(spelt)
     }
 
-    /// A character: in a text field it's typed.
+    /// Whether the key types a character, so that it belongs to a text field that has the keyboard focus.
     pub fn types(&self) -> bool {
         self.typed().is_some()
     }
 
-    /// What it types, if it's a character.
+    /// Returns the character that the key types, if it types one.
     pub fn typed(&self) -> Option<String> {
         let (key, shift) = self.0.strip_prefix("Shift+").map_or((self.0.as_str(), false), |key| (key, true));
         match key {
@@ -172,7 +177,8 @@ impl Key {
         }
     }
 
-    /// Its name, held with nothing ("pageup").
+    /// Returns the key's name in lower case, such as "pageup". If modifiers are held, they come before it, as
+    /// in "Ctrl+pageup".
     pub fn name(&self) -> &str {
         &self.0
     }
@@ -183,40 +189,43 @@ impl Key {
     }
 }
 
-/// One that works anywhere on the desktop: the compositor has it, and runs the bar's command.
+/// A shortcut that works anywhere on the desktop. The compositor handles the key, and runs one of the bar's
+/// commands.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Shortcut {
     #[serde(skip)]
     pub action: String,
-    /// The pill it's for; "" for the bar's own.
+    /// The pill that the shortcut belongs to. It is empty for the bar's own.
     #[serde(skip)]
     pub pill: String,
     pub keys: Vec<String>,
-    /// `ostrobar` and this: "launcher toggle".
+    /// The arguments to `ostrobar`, such as "launcher toggle".
     #[serde(rename = "call")]
     pub command: String,
-    /// On the lock screen too.
+    /// Whether the shortcut also works on the lock screen.
     #[serde(default)]
     pub locked: bool,
-    /// Again and again while it's held.
+    /// Whether the command is repeated while the key is held.
     #[serde(default)]
     pub repeating: bool,
-    /// It opens a menu of the apps: the set-up gives it to Hyprland's own example as that.
+    /// Whether the command opens a menu of the apps. The setup then uses it for the menu in Hyprland's
+    /// example config.
     #[serde(default)]
     pub menu: bool,
 }
 
-/// All there can be a key for, with the keys it comes with.
+/// Every action that can have a key, with the keys it comes with.
 #[derive(Debug, Clone, Default)]
 pub struct Known {
     pub bar: Object,
-    /// Each pill's, in its card.
+    /// The actions in each pill's card, by the pill's name.
     pub cards: BTreeMap<String, Object>,
     pub desktop: Vec<Shortcut>,
 }
 
 impl Known {
-    /// `modes`: the names of the user's.
+    /// Reads the actions from the files of the bar and the pills. `modes` are the names of the user's modes,
+    /// and each one gets a shortcut without a key.
     pub fn read<'a>(folders: &Folders, vim: bool, modes: impl Iterator<Item = &'a String>) -> Self {
         let file = |path: &Path| {
             let text = folders::read(path).ok().flatten()?;
@@ -248,7 +257,7 @@ impl Known {
         Self { bar, cards, desktop }
     }
 
-    /// The actions of a part of the file, each with its keys.
+    /// Returns the actions in one part of the file, each with the keys it comes with.
     fn part(&self, part: &str) -> Option<Object> {
         match part {
             BAR => Some(self.bar.clone()),
@@ -267,20 +276,20 @@ fn shortcuts(pill: &str, all: Object) -> Vec<Shortcut> {
     all.into_iter().filter_map(one).collect()
 }
 
-/// A key the compositor has for something else.
+/// A key that the compositor already uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Elsewhere {
     pub key: Key,
-    /// As it's shown ("Super+Q").
+    /// The key as it is shown to the user, such as "Super+Q".
     pub shown: String,
     pub does: String,
-    /// This bar's command it runs, if it does.
+    /// The bar's command that the key runs, if it runs one.
     pub command: Option<String>,
-    /// It's one of the bar's own ([`Shortcut`]).
+    /// Whether the bar itself added it, from a [`Shortcut`].
     pub ours: bool,
 }
 
-/// The keys as they are now.
+/// The keys that are in use now.
 #[derive(Debug, Clone, Default)]
 pub struct Keys {
     yours: Object,
@@ -290,11 +299,12 @@ pub struct Keys {
     pub problems: Vec<Problem>,
 }
 
-/// An action of a part, with its keys as they're written.
+/// The name of an action, and its keys as they are written.
 type Keyed = (String, Vec<String>);
 
 impl Keys {
-    /// `yours` as text (nothing: no file). A file that can't be read leaves the keys as they were.
+    /// Reads the user's file, whose text is `yours`. It is empty if there is no file. If the file can't be
+    /// read, the user's keys stay as they were.
     pub fn read(&mut self, yours: &str, known: Known, path: &Path) {
         (self.known, self.path, self.problems) = (known, path.into(), Vec::new());
         let mut broken = None;
@@ -322,7 +332,8 @@ impl Keys {
             parts.iter().filter(|part| *part != BAR && self.yours[*part].is_object()).collect();
         for part in others {
             for (key, action) in self.check(part, yours) {
-                // (one it comes with is meant to be: in a card that's opened with the mouse it goes first)
+                // A key that the pill comes with may be the same as one of the bar's on purpose. In a card
+                // that was opened with the mouse, the pill's key goes first.
                 let own = self.known.part(part).and_then(|all| all.get(&action).cloned()).unwrap_or_default();
                 let nav =
                     self.bar.iter().find(|(k, _)| *k == key && part != DESKTOP).map(|(_, act)| act.name());
@@ -340,7 +351,8 @@ impl Keys {
             }
         }
         if let Some(line) = broken {
-            // (what's checked is what was there before)
+            // The checks above were made on the keys from before, so their problems don't belong to this
+            // file.
             self.problems.clear();
             self.wrong("problem.keys_unreadable", Vec::new(), Some(line));
         }
@@ -350,14 +362,16 @@ impl Keys {
         self.problems.push(Problem { key, values, file: self.path.clone(), line, fixes: Vec::new() });
     }
 
-    /// A part's keys, each with what it does: of two with the same, the first in the file gets it. What's wrong is said.
+    /// Returns the keys in one part, each with its action. If two actions have the same key, the first one in
+    /// the file gets it. Everything that is wrong is added to the problems.
     fn check(&mut self, part: &str, src: &str) -> Vec<(Key, String)> {
         let known = self.known.part(part).unwrap_or_default();
         let yours = self.yours.get(part).and_then(Json::as_object).cloned().unwrap_or_default();
         let mut all: Vec<_> =
             yours.iter().map(|(name, keys)| (text::line_within(src, &[part, name]), name, keys)).collect();
         all.sort_by_key(|(line, ..)| *line);
-        // (the desktop's go with their pills: whether they're there isn't known here)
+        // Shortcuts that aren't in the user's file are left out. They only count if their pill is there, and
+        // that isn't known here.
         all.extend(
             known
                 .iter()
@@ -398,23 +412,26 @@ impl Keys {
         self.bar.iter().find(|(k, _)| k == key).map(|(_, act)| *act)
     }
 
-    /// One of a pill's own ("mail.reply"), as the user's file has it, else as the pill does (its "keys").
+    /// Returns the pill's action for a key, such as "mail.reply". The keys are those in the user's file, and
+    /// otherwise those in `own`, which is the pill's "keys".
     pub fn of_pill(&self, pill: &str, own: Option<&Json>, key: &Key) -> Option<String> {
         let mut all = self.keyed(pill, own?.as_object()?);
-        // (a key of the user's goes before one that comes with another action)
+        // If two actions have the same key, one that the user has set goes before one that has the keys it
+        // comes with.
         let yours = self.yours.get(pill).and_then(Json::as_object);
         all.sort_by_key(|(action, _)| !yours.is_some_and(|yours| yours.contains_key(action)));
         let is = |keys: &[String]| keys.iter().any(|k| Key::written(k).as_ref() == Some(key));
         all.into_iter().find(|(_, keys)| is(keys)).map(|(action, _)| action)
     }
 
-    /// All of a pill's own, for it to show.
+    /// Returns all of a pill's actions with their keys, so that the pill can show them.
     pub fn all_of_pill(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
         own.and_then(Json::as_object).map(|own| self.keyed(pill, own)).into_iter().flatten().collect()
     }
 
-    /// The keys of what a pill's card can do, by the action of its button: one of its card's own ("calendar.new" → "new"),
-    /// or one the desktop has that calls it ("capture shot area" → "shot:area"). Shown when the pointer rests on it.
+    /// Returns the keys to show when the pointer rests on a button in a pill's card. They are listed by the
+    /// action of the button. It can be an action in the card, where "calendar.new" becomes "new", or a
+    /// shortcut whose command calls the pill, where "capture shot area" becomes "shot:area".
     pub fn tips(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
         let ours = |name: &str, after: char| name.strip_prefix(pill)?.strip_prefix(after).map(str::to_owned);
         let card = self
@@ -431,12 +448,12 @@ impl Keys {
         tips
     }
 
-    /// Every action of a part, in its own order.
+    /// Returns every action in a part, in the part's own order.
     pub fn of_part(&self, part: &str) -> Vec<Keyed> {
         self.known.part(part).map(|own| self.keyed(part, &own)).unwrap_or_default()
     }
 
-    /// The pills that have keys in their cards.
+    /// Returns the names of the pills that have keys in their cards.
     pub fn cards(&self) -> impl Iterator<Item = &str> {
         self.known.cards.keys().map(String::as_str)
     }
@@ -450,7 +467,8 @@ impl Keys {
         own.iter().map(keys).collect()
     }
 
-    /// The desktop's, of the bar and these pills. Each key once: the user's first.
+    /// Returns the shortcuts of the bar and of the pills in `pills`. Each key is used only once, and a
+    /// shortcut that the user has set goes first.
     pub fn shortcuts(&self, pills: &BTreeSet<String>) -> Vec<Shortcut> {
         let yours = self.yours.get(DESKTOP).and_then(Json::as_object);
         let is_yours = |s: &Shortcut| yours.is_some_and(|yours| yours.contains_key(&s.action));
@@ -469,12 +487,13 @@ impl Keys {
                 _ => false,
             });
         }
-        // (as they're known, for who shows them)
+        // Return to the usual order, for the user interface.
         all.sort_by_key(|s| self.known.desktop.iter().position(|known| known.action == s.action));
         all
     }
 
-    /// What's wrong beside what the compositor has. `loaded`: it has the bar's own too.
+    /// Finds the keys that clash with those that the compositor uses. `loaded` is whether the compositor has
+    /// loaded the bar's own shortcuts. Only then are those checked.
     pub fn clashes(&self, pills: &BTreeSet<String>, elsewhere: &[Elsewhere], loaded: bool) -> Vec<Problem> {
         let mut out = Vec::new();
         let find = |key: &str, ours: bool| {
@@ -523,7 +542,8 @@ impl Keys {
         out
     }
 
-    /// For each action whose key clashes, one that's free: of its own, else the first there is. Another for each.
+    /// Suggests a free key for each action whose key clashes. A key that the action comes with is tried
+    /// first, and then the first one that is free. No key is suggested twice where it would clash again.
     pub fn free(&self, problems: &[Problem], elsewhere: &[Elsewhere]) -> Vec<Problem> {
         const CLASHES: [&str; 4] =
             ["problem.keys_twice", "problem.keys_hidden", "problem.keys_hyprland", "problem.keys_taken"];
@@ -542,7 +562,7 @@ impl Keys {
             if *part != BAR && *part != DESKTOP {
                 taken.extend(self.bar.iter().map(|(key, _)| key.clone()));
             }
-            // (the bar's keys hold in a card too)
+            // The bar's own keys also work in a card, so they must not be the same as a card's.
             let is_near = |p: &&Problem| p.value("part").is_some_and(|its| its == *part || its == BAR);
             taken.extend(out.iter().filter(is_near).filter_map(|p| Key::written(p.value("key")?)));
             let own = self.known.part(part).and_then(|all| all.get(action).cloned()).unwrap_or_default();
@@ -564,8 +584,9 @@ impl Keys {
         out
     }
 
-    /// `{ "part": "bar", "action": "bar.left", "keys": ["Left", "a"] }`, as a change to the file: only actions and keys the bar
-    /// knows.
+    /// Checks a request such as `{ "part": "bar", "action": "bar.left", "keys": ["Left", "a"] }`, and returns
+    /// it as a change to the file: the part, and the action with its keys. An action or a key that the bar
+    /// doesn't know is an error.
     pub fn change(&self, data: &Json) -> Result<(String, Object), String> {
         let text = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
         let (part, action) = (text("part"), text("action"));
@@ -576,7 +597,7 @@ impl Keys {
         if let Some(bad) = keys.iter().find(|key| key.as_str().and_then(Key::written).is_none()) {
             return Err(format!("{bad} isn't a key the bar knows"));
         }
-        // (the bar can't be used with the keyboard without)
+        // Without these keys, the bar couldn't be used from the keyboard.
         if part == BAR && keys.is_empty() {
             return Err(format!("\"{action}\" has to have a key"));
         }
@@ -584,8 +605,9 @@ impl Keys {
     }
 }
 
-/// vim's h, j, k and l as the arrows, or not any more, where the user's file has those of its own: elsewhere the preset has them.
-/// None: nothing to change.
+/// Adds vim's h, j, k and l to the arrow keys in the user's file, or removes them. Only the actions that the
+/// file has are changed, because the preset takes care of the others. Returns `None` if there is nothing to
+/// change.
 pub fn with_vim(src: &str, on: bool) -> Option<String> {
     let yours = config::object(src).ok()?;
     let bar = yours.get(BAR)?.as_object()?;
@@ -606,7 +628,8 @@ pub fn with_vim(src: &str, on: bool) -> Option<String> {
     if changes.is_empty() { None } else { edit::members(src, BAR, &changes) }
 }
 
-/// Where a free key is looked for: the bar's navigation has no letters, which are typed into a card's field.
+/// Returns the keys to try when looking for a free one. For the bar's own keys, letters are left out, because
+/// they are typed into text fields in a card.
 fn candidates(part: &str) -> impl Iterator<Item = String> {
     let functions = part == BAR;
     let before = if part == DESKTOP { "Super+" } else { "" };
@@ -622,7 +645,7 @@ fn candidates(part: &str) -> impl Iterator<Item = String> {
         .chain(keys().map(move |key| format!("{before}Shift+{key}")))
 }
 
-/// A key, or a list of them.
+/// Reads a single key or a list of keys.
 fn texts(keys: &Json) -> impl Iterator<Item = &str> {
     let list = keys.as_array().map(Vec::as_slice).unwrap_or(std::slice::from_ref(keys));
     list.iter().filter_map(Json::as_str)

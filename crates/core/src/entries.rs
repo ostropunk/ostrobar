@@ -1,4 +1,5 @@
-//! What's wrong in the pills' entries in the user's config, and how it can be put right: by the bar, once the user says so.
+//! Finds what is wrong in the pills' entries in the user's config, and how to correct it. The bar makes the
+//! correction when the user agrees to it.
 
 use crate::{
     Object, edit, folders, pills,
@@ -8,29 +9,30 @@ use crate::{
 };
 use serde_json::{Value as Json, json};
 
-/// A box's own, and the bar's, in any pill's entry.
+/// The settings that any pill's entry can have. They belong to the box or to the bar, not to the pill.
 const ANYONES: [&str; 8] =
     ["yields", "anchor", "grow", "optional", "opensAs", "sideText", "dateTime", "units"];
 
 /// What can be done about a problem.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fix {
-    /// One entry's setting by its right name.
+    /// Corrects the name of a setting in one entry.
     Rename { pill: String, own: Object, from: String, to: String },
-    /// One entry's setting that tells it apart.
+    /// Gives one entry a value for the setting that tells it apart from the others.
     Set { pill: String, own: Object, key: String, value: String },
-    /// A pill that's written beside the bar, into this row.
+    /// Moves a pill that is written beside the bar into this row.
     Place { pill: String, row: String },
-    /// The same when it's on the bar already: its entry there gets the settings.
+    /// Moves the settings of a pill that is written beside the bar into the entry that it already has on the
+    /// bar.
     Merge { pill: String },
-    /// Or away.
+    /// Removes a pill that is written beside the bar.
     Remove { pill: String },
-    /// The user does it, on the pill's page in the settings.
+    /// Opens the pill's page in the settings, where the user makes the correction.
     Settings { pill: String, instance: String },
 }
 
 impl Fix {
-    /// What its button says.
+    /// Returns the text of the button, as a key in the language files and its values.
     pub fn says(&self) -> (&'static str, Vec<(&'static str, Say)>) {
         match self {
             Self::Rename { to, .. } => ("fix.rename", vec![("setting", to.as_str().into())]),
@@ -44,7 +46,8 @@ impl Fix {
         }
     }
 
-    /// The config's text with it done. `now`: the whole config as it holds. None: it isn't there any more, or isn't for the bar to do.
+    /// Returns the config's text with the correction made. `now` is the whole config with the defaults.
+    /// Returns `None` if the entry no longer exists, or if the user has to make the correction.
     pub fn apply(&self, src: &str, defaults: &str, now: &Object) -> Option<String> {
         match self {
             Self::Rename { pill, own, from, to } => edit::rename(src, pill, own, from, to),
@@ -65,7 +68,7 @@ impl Fix {
     }
 }
 
-/// The setup's problems, with those of the entries.
+/// Returns the problems found while reading the setup, followed by those in the entries.
 pub fn problems(setup: &Setup) -> Vec<Problem> {
     let path = setup.config.path();
     let src = folders::read(path).ok().flatten().unwrap_or_default();
@@ -73,7 +76,7 @@ pub fn problems(setup: &Setup) -> Vec<Problem> {
     let entries = rows::entries(setup.config.own());
     let names: Names = entries.iter().map(|(pill, _)| pill.clone()).collect();
     for pill in names {
-        // (nothing's known of one that isn't there: that's said already)
+        // Nothing is known about a pill that doesn't exist, and that problem is already reported.
         let about = pills::about(&setup.folders, &pill);
         let known = about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
         let its: Vec<_> = entries.iter().filter(|(name, _)| *name == pill).map(|(_, own)| own).collect();
@@ -121,7 +124,8 @@ pub fn problems(setup: &Setup) -> Vec<Problem> {
     all
 }
 
-/// A pill's settings beside the bar's rows do nothing: that's said, not that the bar has no such setting.
+/// Changes the problem of an unknown setting if the setting is the name of a pill. Settings for a pill have
+/// no effect beside the bar's rows, and it is more helpful to say that than that the bar has no such setting.
 fn beside(setup: &Setup, src: &str, problem: &Problem) -> Problem {
     let name = problem.value("setting").filter(|_| problem.key == "problem.unknown_setting");
     let about = name.map(|name| pills::about(&setup.folders, name)).filter(|about| !about.is_empty());
@@ -138,7 +142,7 @@ fn beside(setup: &Setup, src: &str, problem: &Problem) -> Problem {
     } else if there == 1 && one.is_some() && !edit::has_comments(src, &pill) {
         fixes.push(Fix::Merge { pill: pill.clone() });
     }
-    // (what else it may be, such as a box with pills in it, is for the user to see to)
+    // It may be something else, such as a box with pills in it. The user has to deal with that.
     if one.is_some() || many.is_some() {
         fixes.push(Fix::Remove { pill: pill.clone() });
     }
@@ -146,7 +150,8 @@ fn beside(setup: &Setup, src: &str, problem: &Problem) -> Problem {
     Problem { key: "problem.pill_beside_the_bar", values, fixes, ..problem.clone() }
 }
 
-/// What tells a new entry of a pill there may be many of from those there are.
+/// Returns an unused value for the setting that tells a pill's entries apart. It is the first free number,
+/// from 1.
 pub fn free(config: &Object, pill: &str, key: &str) -> String {
     let entries = rows::entries(config);
     let its: Vec<_> =
@@ -154,7 +159,8 @@ pub fn free(config: &Object, pill: &str, key: &str) -> String {
     (1_usize..).map(|n| n.to_string()).find(|id| !its.iter().any(|one| *one == id)).unwrap_or_default()
 }
 
-/// Rows where one that's there by its name alone has something to tell it apart. `config`: where it can't be the same as another.
+/// Gives a value to the setting `key` in each entry of a pill that has only its name. The value must not be
+/// used already in `config`.
 pub fn told_apart(rows: &Json, config: &Object, pill: &str, key: &str) -> Json {
     match rows {
         Json::Array(all) => all
@@ -174,14 +180,15 @@ pub fn told_apart(rows: &Json, config: &Object, pill: &str, key: &str) -> Json {
     }
 }
 
-/// The name that was meant: at most two letters are others, one for a short one.
+/// Finds the name that was probably meant. At most two letters may differ, or one if the name is shorter than
+/// five.
 fn nearest<'a>(key: &str, all: impl Iterator<Item = &'a String>) -> Option<&'a String> {
     let most = if key.chars().count() < 5 { 1 } else { 2 };
     let near = all.map(|to| (letters_apart(&key.to_lowercase(), &to.to_lowercase()), to));
     near.filter(|(apart, _)| *apart <= most).min_by_key(|(apart, _)| *apart).map(|(_, to)| to)
 }
 
-/// How many letters have to be put in, taken out or changed.
+/// Counts how many letters have to be added, removed or changed to get from one text to the other.
 fn letters_apart(one: &str, other: &str) -> usize {
     let other: Vec<_> = other.chars().collect();
     let mut row: Vec<_> = (0..=other.len()).collect();

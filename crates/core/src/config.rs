@@ -1,7 +1,8 @@
-//! The config: the bar's defaults (`config.default.json`) with the user's `config.json` over them.
+//! The config. It is the bar's defaults, from `config.default.json`, with the user's `config.json` over them.
 //!
-//! A value of the user's replaces the default's; an object ("look", "units" …) is merged key by key,
-//! but the rows ("bar", "monitors") are always taken whole. A broken edit keeps what was read before.
+//! A value in the user's file replaces the default. An object, such as "look" or "units", is merged key by
+//! key, but the rows in "bar" and "monitors" are always replaced as a whole. If the user's file is broken by
+//! an edit, the bar keeps what it read before.
 
 use crate::{
     Object,
@@ -12,18 +13,18 @@ use crate::{
 use serde_json::Value as Json;
 use std::path::{Path, PathBuf};
 
-/// What the bar runs on.
+/// Where the config that the bar uses comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Source {
-    /// The defaults alone: the user has no config.
+    /// Only the defaults, because the user has no config.
     #[default]
     Defaults,
     Yours,
-    /// The user's was broken at start: as it was when it last worked.
+    /// The user's config as it was when it last worked, because the file was broken when the bar started.
     LastGood,
 }
 
-/// The files' text, "" for one that isn't there.
+/// The text of each file. It is empty if the file doesn't exist.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Texts<'a> {
     pub defaults: &'a str,
@@ -37,14 +38,14 @@ pub struct Config {
     yours: Object,
     data: Object,
     source: Source,
-    /// The user's file is broken now: what was read before it still holds.
+    /// Whether the user's file is broken now, so that what was read before is still used.
     stale: bool,
     problems: Vec<Problem>,
     default_path: PathBuf,
     path: PathBuf,
 }
 
-/// Settings the defaults only have as a comment: what kind they are.
+/// Settings that the default config only has in a comment, with the kind of value each one takes.
 const ALSO: [(&str, &str); 4] =
     [("automations", "list"), ("automationsOn", "boolean"), ("monitors", "object"), ("home", "object")];
 
@@ -53,7 +54,7 @@ impl Config {
         Self { default_path: default_path.into(), path: path.into(), ..Self::default() }
     }
 
-    /// Read again: at start and when a file changed.
+    /// Reads the config again, when the bar starts and when a file has changed.
     pub fn read(&mut self, texts: Texts) {
         self.problems.clear();
         match object(texts.defaults) {
@@ -82,7 +83,8 @@ impl Config {
         self.data = merged(&self.defaults, &self.yours);
     }
 
-    /// The user's file can't be read: what was read before it stays, or at start the last that worked.
+    /// Handles a user's file that can't be read. The config that was read before is kept. When the bar
+    /// starts, the last one that worked is used instead.
     fn keep(&mut self, mistake: Mistake, texts: Texts) {
         let why = if mistake.comma { "a_comma_missing_at_the_end" } else { "line" };
         let why = Say::Key(why.into(), vec![("line", mistake.line.into())]);
@@ -99,7 +101,8 @@ impl Config {
         }
     }
 
-    /// A setting the bar doesn't know is pointed out; one of the wrong kind is, and left out.
+    /// Checks the user's settings. A setting that the bar doesn't know is reported but kept. A setting with
+    /// the wrong kind of value is reported and left out.
     fn checked(&mut self, yours: Object, src: &str) -> Object {
         let mut out = Object::new();
         for (key, value) in yours {
@@ -110,7 +113,7 @@ impl Config {
                 .or_else(|| ALSO.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind));
             let line = text::line_of(src, &key);
             match want {
-                // (the places may say where they're kept instead)
+                // Instead of a place, "location" and "home" may say where the place is saved.
                 Some(want) if kind(&value) != want && !is_kept_elsewhere(&key, &value) => {
                     let word = |kind| Say::key(&format!("kind.{kind}"));
                     let values = vec![
@@ -153,17 +156,17 @@ impl Config {
         self.stale
     }
 
-    /// Where the user's file is.
+    /// The path of the user's file.
     pub fn path(&self) -> &Path {
         &self.path
     }
 
-    /// Everything, merged.
+    /// The whole config, with the user's settings over the defaults.
     pub fn data(&self) -> &Object {
         &self.data
     }
 
-    /// A setting that's text, "" when it isn't there.
+    /// Returns a text setting. It is empty if the setting doesn't exist.
     pub fn text(&self, key: &str) -> &str {
         self.data.get(key).and_then(Json::as_str).unwrap_or_default()
     }
@@ -172,49 +175,50 @@ impl Config {
         self.data.get(key).and_then(Json::as_bool).unwrap_or_default()
     }
 
-    /// An object's entry: `get("fonts", "bar")`.
+    /// Returns one value inside an object setting, such as `get("fonts", "bar")`.
     pub fn get(&self, object: &str, key: &str) -> Option<&Json> {
         self.data.get(object)?.get(key)
     }
 
-    /// The user's own settings, as they hold.
+    /// The user's own settings that are in use, without the defaults.
     pub fn own(&self) -> &Object {
         &self.yours
     }
 
-    /// The default for a setting.
+    /// Returns the default value of a setting.
     pub fn default_of(&self, key: &str) -> Option<&Json> {
         self.defaults.get(key)
     }
 
-    /// What kind a setting is, if the bar has it.
+    /// Returns the kind of value that a setting takes, or `None` if the bar doesn't have the setting.
     pub fn kind_of(&self, key: &str) -> Option<&'static str> {
         let also = || ALSO.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind);
         self.defaults.get(key).map(kind).or_else(also)
     }
 
-    /// The default for a setting, whatever the user's says.
+    /// Returns the default value of a text setting, whatever the user has set. It is empty if there is none.
     pub fn default_text(&self, key: &str) -> &str {
         self.defaults.get(key).and_then(Json::as_str).unwrap_or_default()
     }
 
-    /// The bars of a screen, by its name ("DP-1").
+    /// Returns the bars of a screen. `screen` is the screen's name, such as "DP-1".
     pub fn bars(&self, screen: &str) -> Vec<Bar> {
         layout::bars(&self.data, screen, None)
     }
 
-    /// Those while a mode is on that has a `"bar"` of its own.
+    /// Returns the bars of a screen while a mode is on. `over` is the mode's own `"bar"`, if it has one.
     pub fn bars_over(&self, screen: &str, over: Option<&Json>) -> Vec<Bar> {
         layout::bars(&self.data, screen, over)
     }
 
-    /// The pills that are to run without being on the bar.
+    /// Returns the pills that run without being on the bar.
     pub fn services(&self) -> Vec<Pill> {
         layout::services(&self.data)
     }
 }
 
-/// "keyring": the place is kept there; "home": the bar's place is the user's home.
+/// Whether the value says where a place is saved, instead of being one. "keyring" means that it is in the
+/// keyring. "home" means that the bar is at the user's home, and is only for "location".
 fn is_kept_elsewhere(key: &str, value: &Json) -> bool {
     match value.as_str() {
         Some("keyring") => key == "location" || key == "home",
@@ -223,7 +227,7 @@ fn is_kept_elsewhere(key: &str, value: &Json) -> bool {
     }
 }
 
-/// The text as an object; empty text isn't one.
+/// Reads a text as a JSON object. An empty text is a mistake.
 pub fn object(src: &str) -> Result<Object, Mistake> {
     match text::read(src)? {
         Json::Object(o) => Ok(o),
@@ -231,7 +235,7 @@ pub fn object(src: &str) -> Result<Object, Mistake> {
     }
 }
 
-/// A value's kind, as the languages name it ("kind.list").
+/// Returns the kind of a value. The language files have a name for each, such as "kind.list".
 pub(crate) fn kind(v: &Json) -> &'static str {
     match v {
         Json::Array(_) => "list",

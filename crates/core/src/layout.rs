@@ -1,4 +1,4 @@
-//! Which bars a screen has, and the boxes on them, from the config's "bar" and "monitors".
+//! Works out which bars a screen has and which boxes are on them, from "bar" and "monitors" in the config.
 
 use crate::{
     Object,
@@ -30,17 +30,17 @@ impl Edge {
         Self::ALL.into_iter().find(|e| e.name() == name)
     }
 
-    /// Whether its bar runs downwards.
+    /// Whether a bar at this edge is vertical.
     pub fn is_side(self) -> bool {
         matches!(self, Self::Left | Self::Right)
     }
 }
 
-/// One bar: the boxes from its start (left, or top on a side) to its end.
+/// One bar. Its boxes go from the start, which is on the left or at the top of a side bar, to the end.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bar {
     pub edge: Edge,
-    /// A side bar four characters wide instead of two.
+    /// Whether a side bar is four characters wide instead of two.
     pub wide: bool,
     pub start: Vec<PillBox>,
     pub center: Vec<PillBox>,
@@ -50,9 +50,9 @@ pub struct Bar {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PillBox {
     pub name: String,
-    /// Which way its cards grow, when the config says: "left", "right" or "center".
+    /// Which way the box's cards grow, if the config says so: "left", "right" or "center".
     pub grow: Option<String>,
-    /// This box is the one in the middle of the screen, or the pill in it that says so.
+    /// Whether this box, or a pill in it, is placed in the middle of the screen.
     pub anchor: bool,
     pub pills: Vec<Pill>,
 }
@@ -60,22 +60,23 @@ pub struct PillBox {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pill {
     pub name: String,
-    /// Steps aside while another box in the row is pinned open.
+    /// Whether the pill is hidden while another box in the row has a pinned card.
     pub yields: bool,
+    /// Whether the pill asks for its box to be placed in the middle of the screen.
     pub anchor: bool,
-    /// What the user set; its defaults are the pill's own.
+    /// The settings that the user has written. The defaults for the others are in the pill's own config file.
     pub settings: Object,
 }
 
-/// The bars of one screen. `data` is the whole config; none when the screen is to be without. `over`: what a mode has in
-/// the rows' place, on every screen (`false`: no bar).
+/// Returns the bars of one screen, or none if the screen shouldn't have a bar. `data` is the whole config.
+/// `over` is what a mode uses instead of the rows, on every screen, and `false` means no bar.
 pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
     let own = data.get("monitors").and_then(|m| m.get(screen));
     if [own, over].contains(&Some(&Json::Bool(false))) {
         return Vec::new();
     }
     let own = own.and_then(Json::as_object);
-    // a screen's entry with only "barEdge" keeps the bar's rows, on its own edge
+    // An entry for a screen that has only "barEdge" keeps the usual rows, but puts them at its own edge.
     let nothing = Object::new();
     let over = over.and_then(Json::as_object);
     let layout =
@@ -89,7 +90,7 @@ pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
             .as_object()
     };
     let mut edges: Vec<Edge> = Edge::ALL.into_iter().filter(|e| rows(*e).is_some()).collect();
-    // rows given straight go to "barEdge", unless that edge has rows of its own
+    // Rows that aren't under an edge go to "barEdge", unless that edge has rows of its own.
     let given = ROWS.iter().any(|r| layout.get(*r).is_some_and(Json::is_array));
     if (given && !edges.contains(&straight)) || edges.is_empty() {
         edges.push(straight);
@@ -108,12 +109,13 @@ pub fn bars(data: &Object, screen: &str, over: Option<&Json>) -> Vec<Bar> {
         .collect()
 }
 
-/// The pills kept only for what they give without being on the bar (`"services"`).
+/// Returns the pills in `"services"`, which run without being on the bar.
 pub fn services(data: &Object) -> Vec<Pill> {
     data.get("services").and_then(Json::as_array).into_iter().flatten().filter_map(pill).collect()
 }
 
-/// That list with a pill's entry, if it isn't in it, or without the pill. None: nobody's in it.
+/// Returns `"services"` with the pill's entry added, if the pill isn't there already. If `entry` is `None`,
+/// the pill is removed instead. Returns `None` if the list becomes empty.
 pub fn with_service(data: &Object, name: &str, entry: Option<Json>) -> Option<Json> {
     let mut all = data.get("services").and_then(Json::as_array).cloned().unwrap_or_default();
     let is_its = |entry: &Json| pill(entry).is_some_and(|pill| pill.name == name);
@@ -125,8 +127,8 @@ pub fn with_service(data: &Object, name: &str, entry: Option<Json>) -> Option<Js
     (!all.is_empty()).then_some(Json::Array(all))
 }
 
-/// A row: `"name"` is a pill in a box of its own, `{"name": […]}` a named box with pills in it, and
-/// `{"name": {…}}` a pill with settings, in a box of its own.
+/// Reads the boxes in a row. `"name"` is a pill in a box of its own, and `{"name": {…}}` is the same with
+/// settings. `{"name": […]}` is a named box with several pills in it.
 fn boxes(row: Option<&Json>) -> Vec<PillBox> {
     let entries = row.and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
     let boxed = |entry: &Json| {
@@ -148,7 +150,7 @@ fn boxes(row: Option<&Json>) -> Vec<PillBox> {
     entries.iter().filter_map(boxed).collect()
 }
 
-/// A pill's entry; none (and logged) when it isn't one.
+/// Reads a pill's entry. Returns `None` and logs a warning if the entry isn't valid.
 pub(crate) fn pill(entry: &Json) -> Option<Pill> {
     let (name, mut settings) = match entry {
         Json::String(name) => (name.clone(), Object::new()),
@@ -167,7 +169,7 @@ pub(crate) fn pill(entry: &Json) -> Option<Pill> {
     Some(Pill { name, yields, anchor, settings })
 }
 
-/// A pill's own settings in its entry: not those that are the box's.
+/// Returns the settings in an entry that belong to the pill, without those that belong to the box.
 pub fn own_settings(entry: &Object) -> Object {
     let boxes = ["yields", "anchor", "grow"];
     entry

@@ -1,4 +1,5 @@
-//! The keys as who manages the bar shows them: each part of `keys.json` in words, with what's wrong.
+//! Describes the keys for a pill that manages the bar. Each part of `keys.json` gets names in the user's
+//! language, and what is wrong with it.
 
 use crate::{
     about::Words,
@@ -12,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize)]
 pub struct Part {
     pub part: String,
-    /// The pill's name; "" for the bar's own.
+    /// The pill's name. It is empty for the bar's own parts.
     pub title: String,
     pub actions: Vec<Action>,
 }
@@ -22,11 +23,12 @@ pub struct Action {
     pub action: String,
     pub label: String,
     pub keys: Vec<String>,
-    /// What's wrong with it, in words.
+    /// Descriptions of what is wrong with the action's keys.
     pub wrong: Vec<String>,
 }
 
-/// `pills`: those that are there. `desktop`: there's a compositor that has the bar's shortcuts.
+/// Describes all parts. `pills` are the pills that are there. `desktop` is whether there is a compositor that
+/// takes the bar's shortcuts.
 pub fn parts(setup: &Setup, pills: &BTreeSet<String>, problems: &[Problem], desktop: bool) -> Vec<Part> {
     let names = Names::new(setup);
     let wrong = |part: &str, action: &str| {
@@ -58,7 +60,7 @@ pub fn parts(setup: &Setup, pills: &BTreeSet<String>, problems: &[Problem], desk
     out
 }
 
-/// What one of the bar's commands is called, if there's a key for it; else "".
+/// Returns the name of one of the bar's commands. It is empty if no shortcut runs that command.
 pub fn called(setup: &Setup, command: &str) -> String {
     let all: BTreeSet<_> = setup.folders.pills().into_iter().collect();
     let shortcuts = setup.keys.shortcuts(&all);
@@ -66,7 +68,8 @@ pub fn called(setup: &Setup, command: &str) -> String {
     its.map(|s| Names::new(setup).of(&s.action)).unwrap_or_default()
 }
 
-/// What the actions are called: `key_reply_all` in the words of the one whose it is ("mail.replyAll").
+/// Finds the names of the actions. The name of "mail.replyAll" is the text `key_reply_all` in the language
+/// files of the mail pill.
 struct Names<'a> {
     setup: &'a Setup,
     words: std::cell::RefCell<BTreeMap<String, Words>>,

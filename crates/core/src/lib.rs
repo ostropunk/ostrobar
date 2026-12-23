@@ -1,7 +1,7 @@
-//! What the bar works out before anything is drawn: the user's config, the theme and the language.
-//! Nothing here knows the toolkit, and nothing here writes a file.
+//! What the bar works out before anything is drawn: the user's config, the theme and the language. Nothing
+//! here depends on the GUI toolkit, and nothing here writes to a file.
 //!
-//! [`setup::Setup`] reads it all; the rest is its parts.
+//! [`setup::Setup`] reads everything, and uses the other modules to do it.
 
 pub mod about;
 pub mod automations;
@@ -43,5 +43,5 @@ pub mod theme;
 
 pub use keep::keep;
 
-/// A JSON object, as the config, the themes and the languages are.
+/// A JSON object, such as the config, a theme or a language file.
 pub type Object = serde_json::Map<String, serde_json::Value>;

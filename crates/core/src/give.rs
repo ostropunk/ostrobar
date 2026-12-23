@@ -1,36 +1,38 @@
-//! What gives way when the rows want more room than the bar has: first the pills that are optional, then the
-//! user's steps (config.json's `"giveWay"`), then more boxes by themselves. What moves goes to a second row,
-//! behind ⋯. It's all reckoned from how long each thing is, so it's settled at once.
+//! Decides what gives way when the rows need more room than the bar has. The optional pills go first, then
+//! the steps in the user's `"giveWay"` in config.json are taken, and then more boxes are moved. What is moved
+//! goes to a second row, which ⋯ opens. Everything is calculated from the lengths, so the result is ready at
+//! once.
 
 use crate::place::{Room, span};
 
 #[derive(Debug, Clone, Default)]
 pub struct Pill {
     pub name: String,
-    /// How long its tab is, and in its short form; 0: it shows nothing now.
+    /// The length of the pill's tab, in pixels. It is 0 if the pill shows nothing now.
     pub full: i32,
+    /// The length of the tab in its short form.
     pub short: i32,
-    /// It gives way first.
+    /// Whether the pill goes away before anything else does.
     pub optional: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct Boxed {
     pub name: String,
-    /// 0 the start, 1 the centre, 2 the end.
+    /// 0 is the start, 1 is the centre and 2 is the end.
     pub row: usize,
-    /// It never moves (the ⚠ box).
+    /// Whether the box always stays on the bar, as the ⚠ box does.
     pub stays: bool,
     pub pills: Vec<Pill>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    /// An optional pill goes away: its box, and its place in that.
+    /// Hides an optional pill. The numbers are the index of the box, and of the pill in that box.
     Yield(usize, usize),
     Shrink(Vec<(usize, usize)>),
     Move(Vec<usize>),
-    /// As the last resort, not one of the user's.
+    /// Moves a box as a last resort. This step isn't one of the user's.
     MoveToo(usize),
 }
 
@@ -43,25 +45,26 @@ pub enum Form {
     Away,
 }
 
-/// How it all fits.
+/// How everything fits on the bar.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Fit {
-    /// How many steps are taken.
+    /// How many of the steps are taken.
     pub taken: usize,
     pub forms: Vec<Vec<Form>>,
-    /// The boxes in the second row.
+    /// Whether each box is in the second row.
     pub moved: Vec<bool>,
-    /// The row that has ⋯, when something's moved: 0 or 2.
+    /// The row that has ⋯, if something is moved. It is 0 or 2.
     pub more: Option<usize>,
-    /// All is done, and it's still too long: how long.
+    /// The length of the rows, if they are still too long after every step. The bar then scrolls.
     pub scrolls: Option<i32>,
 }
 
-/// A step is taken back only with this much to spare: else a text that changes would have it come and go.
+/// How many pixels must be left over before a step is taken back. Without this, a text that changes length
+/// would make things come and go.
 const SPARE: i32 = 24;
 
-/// The steps there are, in order, and those of the user's that can't be read. `second_row`: false, and
-/// nothing moves (`"overflow": "scroll"`).
+/// Returns the steps in the order they are taken, and those of the user's steps that can't be read. If
+/// `second_row` is false, as with `"overflow": "scroll"`, nothing is moved.
 pub fn steps(boxes: &[Boxed], give: &[String], second_row: bool) -> (Vec<Step>, Vec<String>) {
     let all = || {
         boxes
@@ -92,8 +95,9 @@ pub fn steps(boxes: &[Boxed], give: &[String], second_row: bool) -> (Vec<Step>, 
         }
     }
     if second_row {
-        // The rest, one at a time: from the outer rows' inner ends outwards, in turn, then the centre's from its ends
-        // in. A row's outermost box stays: something to hold on to.
+        // The remaining boxes are moved one at a time. The end and the start take turns, each from the box
+        // closest to the centre and outwards. The centre comes after them, from its ends and inwards. The
+        // outermost box at the start and at the end always stays, so that the bar keeps something familiar.
         let row = |r: usize| boxes.iter().enumerate().filter(move |(_, one)| one.row == r).map(|(b, _)| b);
         let start: Vec<_> = row(0).skip(1).collect();
         let end: Vec<_> = row(2).collect();
@@ -116,8 +120,8 @@ pub fn steps(boxes: &[Boxed], give: &[String], second_row: bool) -> (Vec<Step>, 
     (out, wrong)
 }
 
-/// The fewest steps that make room. `gap`: between a box's tabs; `more`: how long ⋯ is; `before`: how many were
-/// taken until now.
+/// Takes as few steps as possible to make room. `gap` is the space between the tabs in a box, `more` is the
+/// length of ⋯, and `before` is how many steps were taken until now.
 pub fn fit(boxes: &[Boxed], steps: &[Step], room: Room, gap: i32, more: i32, before: usize) -> Fit {
     let need = |n: usize| {
         let fit = taken(boxes, steps, n);
@@ -134,7 +138,7 @@ pub fn fit(boxes: &[Boxed], steps: &[Step], room: Room, gap: i32, more: i32, bef
     fit
 }
 
-/// After so many steps.
+/// Returns how the pills and boxes are shown after the first `n` steps.
 fn taken(boxes: &[Boxed], steps: &[Step], n: usize) -> Fit {
     let mut fit = Fit {
         taken: n,
@@ -149,13 +153,14 @@ fn taken(boxes: &[Boxed], steps: &[Step], n: usize) -> Fit {
             Step::Move(all) => all.iter().for_each(|b| fit.moved[*b] = true),
             Step::MoveToo(b) => fit.moved[*b] = true,
         }
-        // (⋯ is where the first that shows anything went from)
+        // ⋯ is placed in the row that the first visible box was moved from. For a box from the centre, that
+        // is the end.
         let shows = |b: &usize| fit.moved[*b] && boxes[*b].pills.iter().any(|p| p.full > 0);
         let first = (0..boxes.len()).find(shows);
         fit.more = fit.more.or(first.map(|b| if boxes[b].row == 0 { 0 } else { 2 }));
     }
     for step in &steps[..n] {
-        // (one in a moved box isn't held back: there's room there)
+        // An optional pill stays visible if its box is moved, because there is room for it in the second row.
         if let Step::Yield(b, p) = step
             && !fit.moved[*b]
         {
@@ -165,7 +170,7 @@ fn taken(boxes: &[Boxed], steps: &[Step], n: usize) -> Fit {
     fit
 }
 
-/// How long a pill is in a form.
+/// Returns the length of a pill in a certain form.
 pub fn pill_length(pill: &Pill, form: Form) -> i32 {
     match form {
         Form::Full => pill.full,
@@ -174,7 +179,7 @@ pub fn pill_length(pill: &Pill, form: Form) -> i32 {
     }
 }
 
-/// How long the bar's own rows are then, with the room round them.
+/// Returns the length of the bar's own rows, including the space around them.
 fn length(boxes: &[Boxed], fit: &Fit, room: Room, gap: i32, more: i32) -> i32 {
     let mut all: Vec<i32> = boxes
         .iter()
@@ -189,7 +194,8 @@ fn length(boxes: &[Boxed], fit: &Fit, room: Room, gap: i32, more: i32) -> i32 {
     room.before + span(&all, room.gap) + room.after
 }
 
-/// The second row's boxes, when they don't fit in one line: each one's line, and where it starts in it.
+/// Places the boxes in the second row, which gets several lines if they don't fit in one. Returns the line of
+/// each box, and where in the line it starts.
 pub fn lines(lengths: &[i32], room: Room) -> Vec<(i32, i32)> {
     let (mut line, mut along) = (0, room.before);
     let mut out = Vec::new();

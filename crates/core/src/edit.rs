@@ -1,5 +1,6 @@
-//! The user's config changed as text: one value at a time, and everything else (the comments, the layout,
-//! the order) left as it's written. Text in, text out; the file is others' business.
+//! Changes the user's config as text. One value changes at a time, and everything else stays as it is
+//! written, such as the comments, the layout and the order. The functions take a text and return a text, and
+//! leave reading and writing the file to others.
 
 use crate::{
     Object, config, layout,
@@ -8,10 +9,10 @@ use crate::{
 };
 use serde_json::{Value as Json, json};
 
-/// What a config that isn't there yet starts as.
+/// The text that a new config file starts with.
 pub const NEW: &str = "// Your own settings for the bar, over its defaults (config.default.json).\n{\n}\n";
 
-/// A top-level setting; none (or null) takes it out.
+/// Changes a top-level setting. `None` or null removes it.
 pub fn value(src: &str, key: &str, value: Option<&Json>) -> Option<String> {
     let value = value.filter(|v| !v.is_null());
     let change = |src: &str| match value {
@@ -21,14 +22,14 @@ pub fn value(src: &str, key: &str, value: Option<&Json>) -> Option<String> {
     checked(src, change, |config| put(config, key, value))
 }
 
-/// The rows ("bar", "monitors") anew: a line for each entry.
+/// Replaces the rows in "bar" or "monitors". Each entry gets a line of its own.
 pub fn rows(src: &str, key: &str, value: &Object) -> Option<String> {
     let value = Json::Object(value.clone());
     checked(src, |src| with_key(src, key, &laid_out(&value, 4)), |config| put(config, key, Some(&value)))
 }
 
-/// Some entries of an object there ("look": { "radius": 8 }), each on its own; none takes one out, and the
-/// object too once it's empty.
+/// Changes some values inside an object, such as "look": { "radius": 8 }, one by one. Null removes a value,
+/// and the object is removed too if it becomes empty.
 pub fn members(src: &str, key: &str, changes: &Object) -> Option<String> {
     let change = |src: &str| {
         let src = changes.iter().try_fold(src.to_owned(), |src, (name, value)| {
@@ -44,13 +45,14 @@ pub fn members(src: &str, key: &str, changes: &Object) -> Option<String> {
         let mut own = config.get(key).and_then(Json::as_object).cloned().unwrap_or_default();
         changes.iter().for_each(|(name, value)| put(&mut own, name, Some(value).filter(|v| !v.is_null())));
         let left = (!own.is_empty()).then_some(Json::Object(own));
-        // (nothing there before, and nothing now)
+        // The object may not have existed before either. There is nothing to add then.
         put(config, key, left.as_ref());
     })
 }
 
-/// A pill's settings, wherever it's named in the rows: all of its entries, or `only` those with just these
-/// settings. With no rows of the user's own, the defaults' are written in first. None: it isn't there.
+/// Changes the settings of a pill, wherever it is named in the rows. If `only` is given, just the entries
+/// with exactly those settings change. If the user has no rows of their own, the default rows are written
+/// first. Returns `None` if there is no such entry.
 pub fn pill(
     src: &str,
     defaults: &str,
@@ -61,7 +63,7 @@ pub fn pill(
     let src = with_own_bar(src, defaults)?;
     let before = config::object(&src).ok()?;
     let found = all_mentions(&src, &before, name);
-    // (from the last, so the places before it stay right)
+    // Start from the last entry, so that the positions of those before it stay correct.
     let mut out = src.clone();
     let mut any = false;
     for at in found.into_iter().rev() {
@@ -80,7 +82,7 @@ pub fn pill(
                     entry(&whole, 0, key, Some(value).filter(|v| !v.is_null()))
                 })?;
                 if entries(&whole, 0).is_empty() {
-                    // (none left: its name again)
+                    // No settings are left, so the entry becomes just the name again.
                     Json::from(name).to_string()
                 } else {
                     format!("{}{whole}{}", &src[at.start..settings], &src[at.end_of_settings..at.end])
@@ -102,7 +104,7 @@ pub fn pill(
     if !any {
         return None;
     }
-    // everything but those rows is as it was
+    // Check that nothing but those rows has changed.
     let after = config::object(&out).ok()?;
     let others = |config: &Object| {
         let mut config = config.clone();
@@ -114,7 +116,8 @@ pub fn pill(
     (others(&before) == others(&after)).then_some(out)
 }
 
-/// A setting of a pill's entries by another name, in those with just these settings: nothing but the name is written anew.
+/// Renames a setting in a pill's entries that have exactly the settings in `own`. Only the name of the
+/// setting is rewritten.
 pub fn rename(src: &str, name: &str, own: &Object, from: &str, to: &str) -> Option<String> {
     let config = config::object(src).ok()?;
     let mut out = src.to_owned();
@@ -130,7 +133,7 @@ pub fn rename(src: &str, name: &str, own: &Object, from: &str, to: &str) -> Opti
     (out != src && config::object(&out).is_ok()).then_some(out)
 }
 
-/// Everywhere a pill is named, in the order it's written.
+/// Finds every place where a pill is named, in the order they are written.
 fn all_mentions(src: &str, config: &Object, name: &str) -> Vec<Mention> {
     let mut found = Vec::new();
     for key in ["bar", "monitors", "services"] {
@@ -147,12 +150,12 @@ fn all_mentions(src: &str, config: &Object, name: &str) -> Vec<Mention> {
     found
 }
 
-/// Whether there's a comment in what a top-level setting is.
+/// Whether there is a comment inside the value of a top-level setting.
 pub fn has_comments(src: &str, key: &str) -> bool {
     find(src, &[key]).is_some_and(|at| text::blanked(src, false)[at.value..at.end] != src[at.value..at.end])
 }
 
-/// The line of a pill's first entry with just these settings.
+/// Returns the line number of the pill's first entry with exactly these settings.
 pub fn line_of_entry(src: &str, name: &str, own: &Object) -> Option<usize> {
     let config = config::object(src).ok()?;
     let at = all_mentions(src, &config, name).into_iter().find(|at| {
@@ -162,7 +165,8 @@ pub fn line_of_entry(src: &str, name: &str, own: &Object) -> Option<usize> {
     Some(src[..at.start].matches('\n').count() + 1)
 }
 
-/// The default bar written in, when the config has none: a row is changed whole, so there has to be one.
+/// Writes the default bar into the config if it has none. A change to one row needs all the rows to be there,
+/// because the user's "bar" replaces the default one as a whole.
 fn with_own_bar(src: &str, defaults: &str) -> Option<String> {
     if find(src, &["bar"]).is_some() {
         return Some(src.to_owned());
@@ -171,18 +175,21 @@ fn with_own_bar(src: &str, defaults: &str) -> Option<String> {
     with_key(src, "bar", &defaults[at.value..at.end])
 }
 
-/// A pill last in a row ("bar", "right"; "modes", "game", "bar", "left"), its box and the rest of the row as they're written. The
-/// rows a config has only from the defaults are written in first: `now` is the whole config as it holds. None: no such row.
+/// Adds a pill last in a row. `row` is the path to it, such as "bar", "right" or "modes", "game", "bar",
+/// "left". The rest of the row stays as it is written. If the config has the rows only from the defaults,
+/// they are written first. `now` is the whole config with the defaults. Returns `None` if there is no such
+/// row.
 pub fn add(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) -> Option<String> {
     add_entry(src, defaults, now, row, &name.into())
 }
 
-/// The same with an entry as it's to be: a pill's name, or that with settings.
+/// Does the same as `add` with a complete entry, which is a pill's name or an object with its settings.
 pub fn add_entry(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json) -> Option<String> {
     add_as(src, defaults, now, row, new, &inline(new))
 }
 
-/// A pill that's written beside the bar, last in a row: its settings as they're written there, or each of a list of them.
+/// Moves a pill that is written beside the bar into a row, last in it. Its settings are copied as they are
+/// written. If it is a list, each item becomes an entry.
 pub fn into_row(src: &str, defaults: &str, now: &Object, row: &[&str], name: &str) -> Option<String> {
     let all = entries(src, opening(src)?);
     let n = all.iter().position(|one| one.key.as_deref() == Some(name))?;
@@ -198,7 +205,7 @@ pub fn into_row(src: &str, defaults: &str, now: &Object, row: &[&str], name: &st
     })
 }
 
-/// `text`: the entry as it's to be written.
+/// Adds an entry to a row. `text` is the entry as it is written into the file.
 fn add_as(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json, text: &str) -> Option<String> {
     let (last, outer) = row.split_last()?;
     let src = match *row {
@@ -214,7 +221,7 @@ fn add_as(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json, tex
         if there == row.len() {
             return at.holds(src, b'[').then(|| with_last(src, at.value, text));
         }
-        // (the row isn't there yet, or the bar it's on)
+        // The row doesn't exist yet, or not even the bar that it is on.
         let (next, rest) = row[there..].split_first()?;
         let new = rest.iter().rev().fold(json!([new]), |inner, key| json!({ *key: inner }));
         at.holds(src, b'{').then(|| entry(src, at.value, next, Some(&new)))?
@@ -228,8 +235,8 @@ fn add_as(src: &str, defaults: &str, now: &Object, row: &[&str], new: &Json, tex
     })
 }
 
-/// Without a pill: on the bar, on the screens' and the modes' own, and among those kept for what they give. `now`: the whole config as
-/// it holds.
+/// Removes a pill everywhere: from the bar, from the bars that screens and modes have of their own, and from
+/// the services. `now` is the whole config with the defaults.
 pub fn remove(src: &str, now: &Object, name: &str) -> Option<String> {
     let (its, none) = (Names::from([name.to_owned()]), Names::new());
     let fewer = |rows: &Json| rows.as_object().map(|rows| Json::from(rows::only(rows, &none, &its)));
@@ -248,8 +255,9 @@ pub fn remove(src: &str, now: &Object, name: &str) -> Option<String> {
     Some(src)
 }
 
-/// Without one of a pill's entries, the one with just these settings: in a row, or in every row it's in. Only its own text goes, and
-/// a box that it was alone in; the comments stay. Gives the entry too, as it was written. None: it isn't there.
+/// Removes the pill's entry that has exactly these settings, from one row or from every row that it is in.
+/// Only the entry's own text is removed, and its box if it was alone in it. Comments stay. Also returns the
+/// entry as it was. Returns `None` if there is no such entry.
 pub fn remove_entry(src: &str, name: &str, own: &Object, row: Option<&str>) -> Option<(String, Json)> {
     let before = config::object(src).ok()?;
     let places = row.map_or_else(|| rows::places(&before, name, own), |row| vec![row.into()]);
@@ -278,7 +286,7 @@ pub fn remove_entry(src: &str, name: &str, own: &Object, row: Option<&str>) -> O
     was.filter(|_| others(&before) == others(&after)).map(|was| (out, was))
 }
 
-/// The first such entry in the list at `open`, or in a box there.
+/// Removes the first such entry from the list at `open`, or from a box in it.
 fn cut(src: &str, open: usize, name: &str, own: &Object) -> Option<(String, Json)> {
     if src.as_bytes().get(open) != Some(&b'[') {
         return None;
@@ -318,7 +326,7 @@ fn cut(src: &str, open: usize, name: &str, own: &Object) -> Option<(String, Json
     None
 }
 
-/// Without one of them, but with every comment there is.
+/// Removes one entry, but keeps every comment.
 fn without_only(src: &str, all: &[Entry], n: usize) -> String {
     let at = &all[n];
     let (mut start, mut end) = (at.start, at.comma.map_or(at.end, |comma| comma + 1));
@@ -337,7 +345,8 @@ fn without_only(src: &str, all: &[Entry], n: usize) -> String {
     left
 }
 
-/// The modes with other bars, but nothing else of theirs: an app they're for may be called as a pill is.
+/// Changes the bars that modes have, and nothing else in the modes. Other parts may contain the same name,
+/// because the app that a mode is for can be called the same as a pill.
 fn in_their_bars(modes: &Json, other: impl Fn(&Json) -> Option<Json>) -> Option<Json> {
     let mut modes = modes.clone();
     for mode in modes.as_object_mut()?.values_mut() {
@@ -350,7 +359,8 @@ fn in_their_bars(modes: &Json, other: impl Fn(&Json) -> Option<Json>) -> Option<
     Some(modes)
 }
 
-/// The change, if it did to the config just what it was to do: a mistake here shan't reach the user's file.
+/// Makes a change, and returns the result only if it did exactly what was expected. A mistake in this code
+/// must not reach the user's file.
 fn checked(
     src: &str,
     change: impl FnOnce(&str) -> Option<String>,
@@ -359,7 +369,7 @@ fn checked(
     let mut config = config::object(src).ok()?;
     let out = change(src)?;
     expected(&mut config);
-    // (as numbers are: the file may have 90.0)
+    // Compare the numbers by value, because the file may have 90.0.
     let as_numbers = |config: Object| whole(&Json::Object(config));
     let same = config::object(&out).is_ok_and(|now| as_numbers(now) == as_numbers(config));
     if !same {
@@ -368,7 +378,8 @@ fn checked(
     same.then_some(out)
 }
 
-/// A number without decimals as one: 90 isn't 90.0 to who compares them.
+/// Writes numbers without decimals as whole numbers. Otherwise, 90 and 90.0 wouldn't be equal in a
+/// comparison.
 pub(crate) fn whole(value: &Json) -> Json {
     match value {
         Json::Number(n) => match n.as_f64().filter(|n| n.fract() == 0.0 && n.abs() < 1e15) {
@@ -388,7 +399,8 @@ fn put(object: &mut Object, key: &str, value: Option<&Json>) {
     }
 }
 
-/// The comment lines right over each entry of a top-level object, and the one after it on its line.
+/// Returns the comments of each entry in a top-level object: the lines directly above it, and the comment
+/// after it on the same line.
 pub fn comments(src: &str, key: &str) -> Vec<(String, Vec<String>)> {
     let Some(at) = find(src, &[key]) else { return Vec::new() };
     let said = |line: &str| line.trim().strip_prefix("//").map(|c| c.trim().to_owned());
@@ -405,7 +417,7 @@ pub fn comments(src: &str, key: &str) -> Vec<(String, Vec<String>)> {
 
 // ── writing ──
 
-/// On one line, as the config writes them: `{ "a": ["b", 1] }`.
+/// Writes a value on one line, in the style of the config: `{ "a": ["b", 1] }`.
 fn inline(value: &Json) -> String {
     match value {
         Json::Array(all) => format!("[{}]", all.iter().map(inline).collect::<Vec<_>>().join(", ")),
@@ -418,7 +430,7 @@ fn inline(value: &Json) -> String {
     }
 }
 
-/// A list of objects (rows) has a line for each.
+/// Writes a list of objects or lists with one line for each, and anything else on one line.
 fn spaced(value: &Json) -> String {
     match value.as_array().filter(|all| !all.is_empty() && all.iter().all(|v| v.is_object() || v.is_array()))
     {
@@ -430,7 +442,7 @@ fn spaced(value: &Json) -> String {
     }
 }
 
-/// What has rows in it, however deep, on lines of its own.
+/// Writes a value that has rows in it with a line for each entry, however deep the rows are.
 fn laid_out(value: &Json, indent: usize) -> String {
     let pad = " ".repeat(indent);
     let lines = |open: char, all: Vec<String>, close: char| match all.is_empty() {
@@ -484,7 +496,7 @@ fn member(src: &str, key: &str, name: &str, value: Option<&Json>) -> Option<Stri
     }
 }
 
-/// An entry of the object at `open`.
+/// Changes, adds or removes an entry in the object at `open`.
 fn entry(src: &str, open: usize, name: &str, value: Option<&Json>) -> Option<String> {
     let all = entries(src, open);
     let n = all.iter().position(|e| e.key.as_deref() == Some(name));
@@ -512,7 +524,7 @@ fn line_end(src: &str, at: usize) -> usize {
     src[at..].find('\n').map_or(src.len(), |i| at + i)
 }
 
-/// The list at `open` with one more, on a line of its own where the last one is.
+/// Adds an item to the list at `open`. It gets a line of its own if the last item has one.
 fn with_last(src: &str, open: usize, json: &str) -> String {
     let all = entries(src, open);
     let Some(last) = all.last() else {
@@ -528,14 +540,14 @@ fn with_last(src: &str, open: usize, json: &str) -> String {
     format!("{}, {json}{}", &src[..last.end], &src[after..])
 }
 
-/// Without one entry and a comma: its whole lines when it stands alone on them, with the comment right over
-/// it; else just itself.
+/// Removes one entry and a comma. If the entry has its lines for itself, they are removed as a whole,
+/// together with the comment directly above. Otherwise only the entry is removed.
 fn without(src: &str, all: &[Entry], n: usize) -> String {
     let at = &all[n];
     let Some(comma) = at.comma else {
         let rest = &src[at.end..line_end(src, at.end)];
         let end = if rest.trim().is_empty() { line_end(src, at.end) } else { at.end };
-        // (the last one goes with the comma before it)
+        // The last entry has no comma after it, so the comma before it is removed.
         let before = all[..n].last().and_then(|e| e.comma).unwrap_or(at.start);
         return format!("{}{}", &src[..before], &src[end..]);
     };
@@ -564,9 +576,11 @@ fn without(src: &str, all: &[Entry], n: usize) -> String {
 #[derive(Debug)]
 struct Entry {
     key: Option<String>,
+    /// Where the entry starts, which is at its key in an object.
     start: usize,
     value: usize,
     end: usize,
+    /// Where the comma after the entry is, if it has one.
     comma: Option<usize>,
 }
 
@@ -576,14 +590,14 @@ impl Entry {
     }
 }
 
-/// The outer "{".
+/// Finds the outermost "{".
 fn opening(src: &str) -> Option<usize> {
     let plain = text::blanked(src, false);
     let at = plain.find(|c: char| !c.is_whitespace())?;
     (plain.as_bytes()[at] == b'{').then_some(at)
 }
 
-/// A key inside others.
+/// Finds a key inside other keys.
 fn find(src: &str, path: &[&str]) -> Option<Entry> {
     let mut at = opening(src)?;
     let mut found = None;
@@ -595,7 +609,7 @@ fn find(src: &str, path: &[&str]) -> Option<Entry> {
     found
 }
 
-/// What's in the object or list at `open`.
+/// Lists what is in the object or list at `open`.
 fn entries(src: &str, open: usize) -> Vec<Entry> {
     let plain = text::blanked(src, false);
     let bytes = plain.as_bytes();
@@ -622,7 +636,7 @@ fn entries(src: &str, open: usize) -> Vec<Entry> {
         let next = gap(end);
         let comma = (bytes.get(next) == Some(&b',')).then_some(next);
         all.push(Entry { key, start, value, end, comma });
-        // (a text that makes no sense doesn't go on for ever)
+        // Stop if there is no progress, so that a text that makes no sense can't cause an endless loop.
         let on = comma.map_or(next, |c| gap(c + 1));
         if on <= start || comma.is_none() {
             break;
@@ -636,7 +650,7 @@ fn value_end(src: &str, at: usize) -> usize {
     end_of(text::blanked(src, false).as_bytes(), at)
 }
 
-/// The end of the value that starts here.
+/// Returns the end of the value that starts at `at`.
 fn end_of(bytes: &[u8], at: usize) -> usize {
     let mut i = at;
     let mut depth = 0_usize;
@@ -666,12 +680,12 @@ fn end_of(bytes: &[u8], at: usize) -> usize {
     i
 }
 
-/// Where a pill is named in some rows.
+/// A place where a pill is named in a row.
 #[derive(Debug)]
 struct Mention {
     start: usize,
     end: usize,
-    /// Its settings' object, when it has one.
+    /// Where the object with its settings starts, if it has one.
     settings: Option<usize>,
     end_of_settings: usize,
 }
@@ -684,7 +698,7 @@ fn mentions(src: &str, at: usize, name: &str, into: &mut Vec<Mention>) {
             let (start, end) = (entry.value, entry.end);
             into.push(Mention { start, end, settings: None, end_of_settings: end });
         } else if list && entry.holds(src, b'{') {
-            // { "weather": { … } } is the pill; { "box": [ … ] } has some in it
+            // { "weather": { … } } is the pill itself, but { "box": [ … ] } is a box that may contain it.
             let inner = entries(src, entry.value);
             match inner.iter().find(|e| e.key.as_deref() == Some(name) && e.holds(src, b'{')) {
                 Some(own) if inner.len() == 1 => into.push(Mention {

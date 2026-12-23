@@ -1,5 +1,5 @@
-//! When one of config.json's `"automations"` holds: its time, its days, the weather, the calendar and the windows. What it
-//! does then is the bar's.
+//! Works out when an automation in config.json's `"automations"` is active, from its times, its days, the
+//! weather, the calendar and the open windows. The bar decides what the automation then does.
 
 use crate::{Object, sun::Sun};
 use jiff::{
@@ -14,11 +14,12 @@ use std::collections::BTreeMap;
 const MINUTE: i64 = 60_000;
 const HOUR: i64 = 60 * MINUTE;
 const WEATHERS: [&str; 8] = ["clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "thunder"];
-/// How far a forecast is looked through, in hours, when the automation doesn't say, and at most.
+/// How many hours ahead the forecast is searched. `WITHIN` is used if the automation doesn't say, and
+/// `FARTHEST` is the most it can ask for.
 const WITHIN: f64 = 3.0;
 const FARTHEST: f64 = 12.0;
 
-/// The weather now, as a pill answers it.
+/// The current weather, as a pill answers it.
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(default)]
 pub struct Weather {
@@ -31,6 +32,7 @@ pub struct Weather {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Hour {
+    /// Milliseconds since 1970.
     pub at: i64,
     pub condition: String,
 }
@@ -41,54 +43,60 @@ pub struct Hour {
 pub struct Event {
     pub title: String,
     pub calendar: String,
+    /// Milliseconds since 1970, and so is `end`.
     pub start: i64,
     pub end: i64,
     pub all_day: bool,
 }
 
-/// What they're held against.
+/// The current state that the automations are compared with.
 #[derive(Debug, Clone)]
 pub struct Now {
-    /// In ms.
+    /// The current time, in milliseconds since 1970.
     pub at: i64,
     pub zone: TimeZone,
-    /// The bar's place, for the sun.
+    /// The latitude and longitude of the bar's location, for sunrise and sunset.
     pub place: Option<(f64, f64)>,
     pub weather: Weather,
     pub events: Vec<Event>,
-    /// Since when a window of an `"app"` has been open, by [`app_key`].
+    /// When a window of an `"app"` was first seen open, in milliseconds since 1970. The keys are from
+    /// [`app_key`]. An app without an open window isn't here.
     pub apps: BTreeMap<String, i64>,
 }
 
-/// One whose time it is.
+/// An automation that is active now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Holds {
+    /// The place of the automation in the list, from 0.
     pub index: usize,
     pub start: i64,
     pub end: i64,
-    /// What else than the time it holds for: another weather is a new start.
+    /// The conditions other than the time that make the automation active. If they change, such as to another
+    /// kind of weather, it counts as a new start.
     why: String,
 }
 
 impl Holds {
-    /// Which one, and which start of it: what's set by hand holds until that's another.
+    /// Identifies the automation and this start of it. What the user sets by hand stays until the stamp
+    /// changes.
     pub fn stamp(&self) -> String {
         format!("{}@{}:{}", self.index, self.start / MINUTE, self.why)
     }
 }
 
-/// The first that `sets` says yes to, and that holds now. One with a mistake in it never does: see [`mistakes`].
+/// Returns the first automation that is active now, among those that `sets` accepts. An automation with a
+/// mistake in it is never active: see [`mistakes`].
 pub fn first(all: &[Object], now: &Now, sets: impl Fn(&Object) -> bool) -> Option<Holds> {
     all.iter().enumerate().filter(|(_, one)| sets(one)).find_map(|(i, one)| holds(i, one, now).ok().flatten())
 }
 
-/// What's wrong in them, as they are now.
+/// Describes what is wrong in the automations. Each text starts with the automation's number, from 1.
 pub fn mistakes(all: &[Object], now: &Now) -> Vec<String> {
     let wrong = |(i, one)| holds(i, one, now).err().map(|why| format!("{}: {why}", i + 1));
     all.iter().enumerate().filter_map(wrong).collect()
 }
 
-/// An `"app"`'s patterns.
+/// Returns the patterns in an automation's `"app"`.
 pub fn apps(one: &Object) -> Vec<String> {
     one.get("app").map(words).unwrap_or_default()
 }
@@ -97,7 +105,7 @@ pub fn app_key(patterns: &[String]) -> String {
     patterns.join("\n")
 }
 
-/// A word, or a list of them.
+/// Reads a single word or a list of words.
 fn words(value: &Json) -> Vec<String> {
     let all = value.as_array().map_or(std::slice::from_ref(value), Vec::as_slice);
     all.iter().filter_map(Json::as_str).filter(|word| !word.is_empty()).map(Into::into).collect()
@@ -107,7 +115,8 @@ pub fn holds(index: usize, one: &Object, now: &Now) -> Result<Option<Holds>, Str
     let today = day_of(now.at, &now.zone);
     let repeat = one.get("repeat");
     let event = event(one, now);
-    // (its mistakes are told whether it holds or not)
+    // Checked first, so that mistakes in the conditions are reported even when the time is wrong for the
+    // automation.
     let why = conditions(one, now, event)?;
     let (from, to) = match (one.get("from"), one.get("to")) {
         (None, None) => {
@@ -119,14 +128,16 @@ pub fn holds(index: usize, one: &Object, now: &Now) -> Result<Option<Holds>, Str
         (Some(from), Some(to)) => (When::read(from)?, When::read(to)?),
         _ => return Err("\"from\" and \"to\" go together".into()),
     };
-    // today's, and yesterday's when that goes over midnight
+    // Try the period that starts today, and then yesterday's, which may continue past midnight.
     for day in [Some(today), today.yesterday().ok()].into_iter().flatten() {
         if !repeats_on(repeat, day)? {
             continue;
         }
         let start = from.on(day, now)?;
         let mut end = to.on(day, now)?;
-        // (a day so short that nothing's left of it isn't a night)
+        // If the end isn't after the start, the period continues into the next day. The exception is from
+        // sunrise to sunset: with offsets, a short day may have nothing left of it, and that must not become
+        // a night.
         let is_day = matches!((from, to), (When::Sunrise(_), When::Sunset(_)));
         if end <= start && !is_day {
             end = to.on(next(day), now)?;
@@ -151,24 +162,24 @@ fn midnight(day: Date, zone: &TimeZone) -> i64 {
     at(day, 0, zone)
 }
 
-/// So many minutes into a day, by the clock.
+/// Returns the time that is `minutes` after midnight by the clock, in milliseconds since 1970.
 fn at(day: Date, minutes: i64, zone: &TimeZone) -> i64 {
     let time = day.at((minutes / 60) as i8, (minutes % 60) as i8, 0, 0);
     time.to_zoned_datetime(zone.clone()).map_or(0, |at| at.timestamp().as_millisecond())
 }
 
-/// A `"from"` or a `"to"`.
+/// The value of a `"from"` or a `"to"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum When {
     /// Minutes after midnight.
     Clock(i64),
-    /// Minutes after it, or before.
+    /// Minutes after sunrise. A negative number is before it. `Sunset` works the same way.
     Sunrise(i64),
     Sunset(i64),
 }
 
 impl When {
-    /// "22:30", "sunset", "sunrise+01:00", "sunset-30m", "sunset-1h".
+    /// Reads a time such as "22:30", "sunset", "sunrise+01:00", "sunset-30m" or "sunset-1h".
     fn read(value: &Json) -> Result<Self, String> {
         let wrong = || {
             format!(
@@ -194,7 +205,7 @@ impl When {
         }
     }
 
-    /// On a day, in ms.
+    /// Returns the time on a certain day, in milliseconds since 1970.
     fn on(self, day: Date, now: &Now) -> Result<i64, String> {
         let (sunrise, offset) = match self {
             Self::Clock(minutes) => return Ok(at(day, minutes, &now.zone)),
@@ -202,7 +213,8 @@ impl When {
             Self::Sunset(offset) => (false, offset),
         };
         let (lat, lon) = now.place.ok_or("sunrise and sunset need the bar's place")?;
-        // (where it doesn't rise or set the day is as long, or as short, as a day can be)
+        // Where the sun doesn't set, the day lasts from midnight to midnight. Where it doesn't rise, the day
+        // is one minute at noon.
         let (rise, set) = match Sun::on(day, lat, lon) {
             Sun::Rises { rise, set } => (rise, set),
             Sun::Up => (at(day, 0, &now.zone), at(day, 24 * 60 - 1, &now.zone)),
@@ -212,7 +224,7 @@ impl When {
     }
 }
 
-/// "01:30" in minutes.
+/// Reads a time such as "01:30", and returns it in minutes.
 fn clock_time(text: &str) -> Option<i64> {
     let (hours, minutes) = text.split_once(':')?;
     let number = |text: &str, longest| {
@@ -223,7 +235,7 @@ fn clock_time(text: &str) -> Option<i64> {
     Some(number(hours, 2)? * 60 + minutes)
 }
 
-/// "01:30", "90", "90m" or "1h" in minutes.
+/// Reads a length of time such as "01:30", "90", "90m" or "1h", and returns it in minutes.
 fn minutes(text: &str) -> Option<i64> {
     if text.contains(':') {
         return clock_time(text);
@@ -235,7 +247,7 @@ fn minutes(text: &str) -> Option<i64> {
     number.parse::<u16>().ok().map(|n| i64::from(n) * each)
 }
 
-/// Whether a `"repeat"` takes a day. None: every day.
+/// Whether a `"repeat"` includes a certain day. Without a `"repeat"`, every day is included.
 fn repeats_on(repeat: Option<&Json>, day: Date) -> Result<bool, String> {
     let Some(repeat) = repeat.filter(|repeat| !repeat.is_null()) else { return Ok(true) };
     let Some(repeat) = repeat.as_object() else {
@@ -252,7 +264,7 @@ fn repeats_on(repeat: Option<&Json>, day: Date) -> Result<bool, String> {
     if start.is_some_and(|start| day < start) || until.is_some_and(|until| day > until) {
         return Ok(false);
     }
-    // (without a start it's counted from a Monday, the 1st)
+    // Without a start, the intervals are counted from January 1, 2024, which is a Monday.
     let from = start.unwrap_or(Date::constant(2024, 1, 1));
     let interval = repeat.get("interval").and_then(Json::as_f64).map_or(1, |n| (n.round() as i64).max(1));
     let nth = |count: i64| count.rem_euclid(interval) == 0;
@@ -291,7 +303,8 @@ fn repeats_on(repeat: Option<&Json>, day: Date) -> Result<bool, String> {
                 return Err("\"between\" is two days of the year: [\"12-01\", \"02-28\"]".into());
             };
             let on = (day.month(), day.day());
-            // over the new year: it began the year before
+            // The period continues past New Year, and this day is in its last part, so it began the year
+            // before.
             let began_before = first > last && on <= *last;
             let is = if first > last { on >= *first || on <= *last } else { (*first..=*last).contains(&on) };
             Ok(is && nth(years(day) - i64::from(began_before)))
@@ -308,15 +321,16 @@ fn weekday(text: &Json) -> Result<Weekday, String> {
         .ok_or_else(|| format!("{text} isn't a weekday: {}", names.join(", ")))
 }
 
-/// "12-01": a month and a day in it.
+/// Reads a day of the year such as "12-01", and returns the month and the day.
 fn day_of_year(text: &Json) -> Option<(i8, i8)> {
     let (month, day) = text.as_str()?.trim().split_once('-')?;
     let (month, day) = (month.parse().ok()?, day.parse().ok()?);
     ((1..=12).contains(&month) && (1..=31).contains(&day)).then_some((month, day))
 }
 
-/// The event one holds for: any with a time (`true`), or one whose title has one of the words or whose calendar is
-/// called so. Of several, the one that ends last.
+/// Finds the current event that the automation asks for. `true` accepts any event that doesn't last all day.
+/// A word accepts an event with the word in its title, or in a calendar with that name. If several events
+/// match, the one that ends last is returned.
 fn event<'a>(one: &Object, now: &'a Now) -> Option<&'a Event> {
     let asked = one.get("event").filter(|event| **event != Json::Bool(false))?;
     let words: Vec<_> = words(asked).iter().map(|word| word.to_lowercase()).collect();
@@ -328,7 +342,8 @@ fn event<'a>(one: &Object, now: &'a Now) -> Option<&'a Event> {
     now.events.iter().filter(is).max_by_key(|event| event.end)
 }
 
-/// What it holds for besides its time; none: it doesn't.
+/// Checks everything but the time. Returns a text that describes the conditions that are met, or `None` if
+/// any of them isn't.
 fn conditions(one: &Object, now: &Now, event: Option<&Event>) -> Result<Option<String>, String> {
     let mut why = Vec::new();
     let asked = |key: &str| {
@@ -356,7 +371,7 @@ fn conditions(one: &Object, now: &Now, event: Option<&Event>) -> Result<Option<S
             return Err("\"temperature\" is { \"below\": 0 }, { \"above\": 25 } or both, in °C".into());
         }
         let is = |temp: f64| below.is_none_or(|below| temp < below) && above.is_none_or(|above| temp > above);
-        // (not how warm: a degree more isn't a new start)
+        // The temperature itself isn't included, because one degree more isn't a new start.
         why.push(now.weather.temperature.filter(|temp| is(*temp)).map(|_| "temperature".into()));
     }
     if one.get("event").is_some_and(|event| *event != false) {
@@ -378,7 +393,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// In Stockholm in winter.
+    /// A made-up moment in Stockholm in winter.
     fn now(at: &str) -> Now {
         let zone = TimeZone::fixed(jiff::tz::offset(1));
         let at = at.parse::<jiff::civil::DateTime>().unwrap().to_zoned_datetime(zone.clone()).unwrap();
@@ -404,7 +419,7 @@ mod tests {
             ["21:59", "22:00", "23:59", "00:00", "06:29", "06:30"].map(at),
             [false, true, true, true, true, false]
         );
-        // the day it starts is what counts
+        // The weekday is that of the day when the period starts.
         let fridays =
             json!({ "from": "22:00", "to": "06:00", "repeat": { "every": "week", "days": ["fri"] } });
         assert!(is(&fridays, &now("2026-12-19T05:00")) && !is(&fridays, &now("2026-12-19T23:00")));
