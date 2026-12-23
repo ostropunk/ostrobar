@@ -1,4 +1,5 @@
-//! `ostrobar report`: what a report of a fault needs, ready to paste. In English, as it's for the bar's makers.
+//! `ostrobar report`: prints what is needed to report a bug, ready to paste. It is in English, because the
+//! bar's developers read it.
 
 use crate::{
     packages::{self, Needed},
@@ -7,7 +8,7 @@ use crate::{
 use ostrobar_core::{programs::asked, setup::Setup};
 use std::{fs, path::Path};
 
-/// The last of the log.
+/// The most lines of the log to show. They are the last ones.
 const LINES: usize = 40;
 
 pub fn print(run: &mut Run) -> Result<(), String> {
@@ -61,7 +62,8 @@ fn system() -> String {
     name.map_or_else(|| "?".into(), |name| name.trim_matches('"').into())
 }
 
-/// The last lines, one that comes again once, where it came last.
+/// Returns the last lines of the log. A line that occurs several times is shown once, where it occurred last,
+/// with the number of times.
 fn counted(log: &str) -> Vec<String> {
     let mut all: Vec<(&str, usize)> = Vec::new();
     for line in log.lines() {
@@ -72,14 +74,14 @@ fn counted(log: &str) -> Vec<String> {
     last.into_iter().map(|(line, n)| if n > 1 { format!("{line}  (×{n})") } else { line.into() }).collect()
 }
 
-/// The home folder is ~, and mail addresses aren't there.
+/// Replaces the home folder with ~, and removes email addresses.
 fn private(text: &str, home: &Path) -> String {
     let home = home.display().to_string();
     let text = if home.len() > 1 { text.replace(&home, "~") } else { text.to_owned() };
     let is_part = |c: char| c.is_alphanumeric() || "._%+-@".contains(c);
     let is_address =
         |word: &str| word.split_once('@').is_some_and(|(who, at)| !who.is_empty() && at.contains('.'));
-    // (a word each, and what ends it)
+    // Each piece is a word and the character that ends it.
     let pieces = text.split_inclusive(|c| !is_part(c)).map(|piece| {
         let word = piece.trim_end_matches(|c| !is_part(c));
         if is_address(word) { piece.replacen(word, "<address>", 1) } else { piece.to_owned() }

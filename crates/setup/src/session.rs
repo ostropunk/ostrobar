@@ -1,4 +1,5 @@
-//! What else runs in the session: the clipboard's history, an input method, and who shows the notifications.
+//! Other programs in the session: the clipboard history, an input method, and the program that shows the
+//! notifications.
 
 use crate::{
     hyprland, lua,
@@ -13,22 +14,22 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// What keeps the clipboard's history: the program and its package.
+/// The program that keeps the clipboard history. Its package has the same name.
 pub const CLIPBOARD: &str = "cliphist";
 const KEEPS: &str = "cliphist store";
 const WATCHERS: [&str; 2] =
     ["wl-paste --type text --watch cliphist store", "wl-paste --type image --watch cliphist store"];
-/// Where it keeps it, in its config.
+/// The setting in cliphist's config that says where the history is stored.
 const PLACE: &str = "db-path";
-/// The name on the session's bus that whoever shows the notifications has.
+/// The name on the session bus that belongs to the program that shows the notifications.
 pub const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
 
 pub struct InputMethod {
     program: &'static str,
     pub title: &'static str,
-    /// What's started at login.
+    /// The command that starts it at login.
     command: &'static str,
-    /// Its name for Qt's and X's apps.
+    /// Its name in the environment variables that Qt and X11 apps read.
     module: &'static str,
 }
 
@@ -37,7 +38,8 @@ const METHODS: [InputMethod; 2] = [
     InputMethod { program: "ibus-daemon", title: "IBus", command: "ibus-daemon -drx", module: "ibus" },
 ];
 
-/// Recorded from login on, and kept in memory: cliphist's own place is a file, unencrypted, for good.
+/// Offers to record the clipboard from login on, and to keep the history in memory. By default cliphist
+/// stores it for good in a file that isn't encrypted.
 pub fn clipboard(run: &mut Run) -> Result<(), String> {
     if !has_program(CLIPBOARD) {
         return Ok(());
@@ -82,7 +84,7 @@ pub fn clipboard(run: &mut Run) -> Result<(), String> {
         return Ok(());
     }
     println!("\n{}", run.t("there_s_a_history_on_disk", &[("home_path", run.short(&disk).into())]));
-    // (one that's begun in memory isn't written over)
+    // If a history has already been started in memory, it isn't overwritten.
     if !ram.exists() && run.ask(&run.t("move_it_into_ram_and_delete", &[]), false) {
         into_memory(&disk, &ram).map_err(|e| format!("{}: {e}", disk.display()))?;
         println!("  {}", run.t("moved_into_ram_the_copy_on", &[]));
@@ -90,7 +92,7 @@ pub fn clipboard(run: &mut Run) -> Result<(), String> {
     Ok(())
 }
 
-/// Where cliphist's config has the history, if it says.
+/// Returns where the history is stored, if cliphist's config says so.
 fn place(config: &str) -> Option<&str> {
     let mut lines = config.lines().map(str::split_whitespace);
     lines.find_map(|mut words| (words.next() == Some(PLACE)).then(|| words.next())?)
@@ -104,7 +106,8 @@ fn on_disk(run: &Run) -> PathBuf {
     folder("XDG_CACHE_HOME").unwrap_or_else(|| run.home().join(".cache")).join("cliphist/db")
 }
 
-/// For the user alone to read. The one on disk goes only once it's there.
+/// Moves the history from the disk into memory, where only the user can read it. The file on the disk is
+/// deleted only after the copy is complete.
 fn into_memory(disk: &Path, ram: &Path) -> io::Result<()> {
     if let Some(folder) = ram.parent() {
         fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
@@ -115,7 +118,7 @@ fn into_memory(disk: &Path, ram: &Path) -> io::Result<()> {
     if !shredded.is_ok_and(|done| done.success()) {
         fs::remove_file(disk)?;
     }
-    // (cliphist's own folder, if there's nothing more in it)
+    // This deletes cliphist's folder too, but only if it is empty.
     _ = disk.parent().map(fs::remove_dir);
     Ok(())
 }
@@ -124,7 +127,8 @@ pub fn installed_method() -> Option<InputMethod> {
     METHODS.into_iter().find(|method| has_program(method.program))
 }
 
-/// The one that's installed, for every app: Qt's only use it when they're told to.
+/// Sets up the installed input method for every app. Qt apps only use it if environment variables tell them
+/// to.
 pub fn input_method(run: &mut Run) -> Result<(), String> {
     let file = hyprland::file(run);
     let method = installed_method().filter(|_| file.exists());
@@ -149,12 +153,12 @@ pub fn input_method(run: &mut Run) -> Result<(), String> {
     Ok(())
 }
 
-/// Another program that shows the notifications now: only one can.
+/// Offers to stop another program that shows the notifications, because only one program can do that.
 pub fn other_notifier(run: &Run) {
     let Some(process) = who_has(NOTIFICATIONS) else { return };
     let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
     let name = name.trim();
-    // (a Quickshell shell is pointed out with the other bars)
+    // A Quickshell shell is left out, because the user is told about it together with the other bars.
     if name.is_empty() || name.starts_with("ostrobar-") || ["qs", "quickshell"].contains(&name) {
         return;
     }
@@ -171,7 +175,7 @@ pub fn other_notifier(run: &Run) {
     }
 }
 
-/// The process that has a name on the session's bus.
+/// Returns the id of the process that owns a name on the session bus.
 fn who_has(name: &str) -> Option<String> {
     const BUS: [&str; 3] = ["org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"];
     let mut ask = Command::new("busctl");

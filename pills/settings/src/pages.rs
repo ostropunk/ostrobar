@@ -1,4 +1,4 @@
-//! The pages, a section each.
+//! The pages of the settings, one for each section.
 
 use crate::{
     Fonts, Got, Size, Theme, desktop,
@@ -28,12 +28,12 @@ pub enum Page {
 }
 
 impl Page {
-    /// Its text's key.
+    /// Returns the key of the page's title.
     pub fn title(self) -> &'static str {
         Self::ALL.iter().find(|(page, ..)| *page == self).map_or("", |(_, _, title, _)| title)
     }
 
-    /// With its name in a command and an action, its text's key and its icon.
+    /// Every page with its name in commands and actions, the key of its title, and its icon.
     pub const ALL: [(Self, &'static str, &'static str, &'static str); 13] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Editor, "editor", "editor_your_own_theme", "palette"),
@@ -55,19 +55,19 @@ impl Page {
     }
 }
 
-/// Parts of a page, each with its heading if it has one.
+/// Builds a page from its parts, with space between them. Empty parts are left out.
 pub fn parts(all: Vec<Vec<Node>>) -> Node {
     column(3.0, all.into_iter().filter(|part| !part.is_empty()).map(|part| column(1.0, part)).collect())
 }
 
-/// The themes, and whether the automations are followed, if there are any.
+/// Builds the themes, and the switch for following the automations if there are any.
 pub fn theme(got: &Got, words: &Words) -> Vec<Node> {
     let mut all = themes(got);
     all.extend(follow(got, words));
     all
 }
 
-/// And what they do now.
+/// Builds the switch for following the automations, with what they do now below it.
 pub fn follow(got: &Got, words: &Words) -> Vec<Node> {
     let mut all = Vec::new();
     let automations = &got.automations;
@@ -83,7 +83,7 @@ pub fn follow(got: &Got, words: &Words) -> Vec<Node> {
     all
 }
 
-/// The whole page: what the theme does outside the bar too.
+/// Builds the whole theme page, including what the theme changes outside the bar.
 pub fn whole_theme(got: &Got, words: &Words, cursors: &[String]) -> Node {
     parts(vec![
         theme(got, words),
@@ -93,12 +93,12 @@ pub fn whole_theme(got: &Got, words: &Words, cursors: &[String]) -> Node {
     ])
 }
 
-/// A theme's variant, as its name has it.
+/// Returns a theme's variant, which is the part of its name after the slash.
 pub fn variant(theme: &Theme) -> &str {
     theme.name.split_once('/').map_or("", |(_, variant)| variant)
 }
 
-/// Every scheme with its variants, in order.
+/// Returns every colour scheme with its variants, in order.
 pub fn schemes(themes: &[Theme]) -> Vec<(&str, Vec<&Theme>)> {
     let mut schemes: Vec<(&str, Vec<&Theme>)> = Vec::new();
     for theme in themes {
@@ -112,11 +112,12 @@ pub fn schemes(themes: &[Theme]) -> Vec<(&str, Vec<&Theme>)> {
     schemes
 }
 
-/// A row for each scheme, with a chip for each variant.
+/// Builds a row for each scheme, with a chip for each variant.
 fn themes(got: &Got) -> Vec<Node> {
     let row = |(scheme, all): (&str, Vec<&Theme>)| {
         let on = all.iter().find(|t| t.name == got.theme.name);
-        // shown as it is, else as it would be: as light or dark as now
+        // The row shows the variant that is in use. For other schemes, it shows the one that is as light or
+        // dark as the current theme.
         let shown = on.or_else(|| all.iter().find(|t| t.light == got.theme.light)).or(all.first());
         let title = shown.map(|t| t.title.clone()).unwrap_or_default();
         let name = if on.is_some() {
@@ -140,7 +141,8 @@ fn themes(got: &Got) -> Vec<Node> {
     schemes(&got.themes).into_iter().map(row).collect()
 }
 
-/// The sizes ⚙ has, with their unit and step. (The others are for who edits the file.)
+/// The sizes that can be set here, with their unit and step. The other sizes can only be changed in the
+/// config file.
 const SIZES: [(&str, &str, f64); 6] = [
     ("scale", "%", 5.0),
     ("radius", "px", 1.0),

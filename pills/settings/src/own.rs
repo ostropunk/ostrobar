@@ -1,4 +1,5 @@
-//! The page with each pill's own settings, as its `<Name>Config.json` and its languages tell of them.
+//! The page with each pill's own settings, which are described in the pill's `<Name>Config.json` and its
+//! language files.
 
 use crate::{
     Got,
@@ -20,21 +21,22 @@ pub struct Pill {
     side_text: Option<bool>,
     settings: Vec<Setting>,
     extras: Vec<Extra>,
-    /// It's told where the bar is.
+    /// Whether the pill is told where the bar is, that is, the user's location.
     pub told: bool,
-    /// What it keeps about the user.
+    /// What the pill stores about the user, in words. Empty if it stores nothing.
     pub keeps: String,
-    /// What it gives without being on the bar, if anything, and whether it's kept for that.
+    /// The services that the pill gives without being on the bar, or empty if it has none. `kept` is whether
+    /// it is kept running for them.
     gives: String,
     kept: bool,
     on_the_bar: bool,
-    /// There may be many, told apart by this setting.
+    /// The setting that tells the instances apart, if the pill can be on the bar several times.
     pub several: Option<String>,
-    /// The rows it's in.
+    /// The rows that the pill is in, such as "bar/right".
     pub places: Vec<String>,
 }
 
-/// One that isn't there: on no bar, nor kept for what it gives.
+/// A pill that isn't in use: it is on no bar, and isn't kept for its services.
 #[derive(Debug, Deserialize)]
 pub struct Other {
     pill: String,
@@ -45,7 +47,7 @@ pub struct Other {
     installed: bool,
 }
 
-/// A bar one can be put on.
+/// A bar that a pill can be put on.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Bar {
     at: String,
@@ -55,11 +57,11 @@ pub struct Bar {
     rows: Vec<String>,
 }
 
-/// One that's being added, once that's begun.
+/// A pill that the user has begun to add.
 #[derive(Debug)]
 pub struct Adding {
     pub pill: String,
-    /// The bar it's to be on (its `at`), once it's chosen.
+    /// The `at` of the bar that the pill will be on, once the user has chosen it.
     pub bar: Option<String>,
 }
 
@@ -71,6 +73,7 @@ struct Setting {
     kind: String,
     value: Json,
     default: Json,
+    /// Whether the user has set it.
     own: bool,
     options: Vec<Choice>,
 }
@@ -89,7 +92,7 @@ struct Extra {
     on: bool,
 }
 
-/// What was typed and can't be: the action it came with.
+/// The action whose typed value wasn't valid, if any.
 pub type Wrong = Option<String>;
 
 impl Pill {
@@ -98,28 +101,31 @@ impl Pill {
         its.and_then(|setting| setting.value.as_str()).unwrap_or_default()
     }
 
-    /// What tells it apart, as it has to be in its entry.
+    /// Returns the setting that tells this instance apart, in the form it has in the pill's entry. It is an
+    /// empty object if the entry doesn't have one.
     pub fn id(&self) -> Json {
         let its =
             self.settings.iter().find(|setting| Some(&setting.key) == self.several.as_ref() && setting.own);
         its.map_or_else(|| json!({}), |its| json!({ &its.key: its.value }))
     }
 
-    /// One of several: what the user calls it, else what tells it apart.
+    /// Returns the name of one of several instances: the name the user has given it, or otherwise its id.
     fn name(&self) -> String {
         let id = self.several.as_deref().map(|key| self.text(key)).unwrap_or_default();
         let named = [self.text("name"), id].into_iter().find(|name| !name.is_empty());
         named.unwrap_or(&self.title).to_owned()
     }
 
-    /// Whether what tells it apart can be this.
+    /// Whether the setting `key` can have the value `id`. The setting that tells the instances apart can't be
+    /// empty or the same as another instance's.
     pub fn may_be(&self, key: &str, id: &str, pills: &[Self]) -> bool {
         let others = pills.iter().filter(|one| one.pill == self.pill && one.instance != self.instance);
         self.several.as_deref() != Some(key)
             || !id.is_empty() && others.into_iter().all(|one| one.text(key) != id)
     }
 
-    /// What `key` is to be, of what was chosen or typed. None: it can't be that.
+    /// Returns the value to write for `key`, from what the user chose or typed. Returns None if it isn't
+    /// valid.
     pub fn read(&self, key: &str, said: &Json) -> Option<Json> {
         let Some(text) = said.as_str() else { return Some(said.clone()) };
         let Some(setting) = self.settings.iter().find(|s| s.key == key) else {
@@ -128,7 +134,7 @@ impl Pill {
         let number = |text: &str| text.trim().replace(',', ".").parse::<f64>().ok().filter(|n| n.is_finite());
         match setting.kind.as_str() {
             "text" => Some(json!(text.trim())),
-            // (nothing typed: the default)
+            // If nothing is typed, the setting goes back to its default.
             _ if text.trim().is_empty() => Some(Json::Null),
             "number" => number(text).map(|n| json!(n)),
             "list" => {
@@ -149,7 +155,7 @@ impl Setting {
         self.default.as_array().is_some_and(|all| all.iter().any(Json::is_number))
     }
 
-    /// One that's more than a line of text: a place, a list of them.
+    /// Whether the setting is too complex for a line of text, such as a place or a list of places.
     fn is_records(&self) -> bool {
         let deep = |v: &Json| {
             v.as_array().is_some_and(|all| all.iter().any(|one| one.is_object() || one.is_array()))
@@ -158,7 +164,7 @@ impl Setting {
     }
 }
 
-/// A value in a field, or to look at.
+/// Returns a value as text, for a field or only to be shown.
 fn shown(value: &Json) -> String {
     match value {
         Json::Null => String::new(),
@@ -171,7 +177,7 @@ fn shown(value: &Json) -> String {
     }
 }
 
-/// Each pill is a row, and the one that's chosen has its settings under it.
+/// Builds the page. Each pill has a row, and the chosen one has its settings below it.
 pub fn page(got: &Got, words: &Words, now: &Doing) -> Node {
     let Doing { chosen, wrong, adding, .. } = *now;
     let mut all = Vec::new();
@@ -184,7 +190,7 @@ pub fn page(got: &Got, words: &Words, now: &Doing) -> Node {
             continue;
         }
         let open = chosen == Some(pill.instance.as_str());
-        // (which of several: by what's the user's own in it)
+        // If there are several of the same pill, the settings that the user has changed show which one it is.
         let several = got.pills.iter().filter(|p| p.pill == pill.pill).count() > 1;
         let own = pill.settings.iter().filter(|s| several && s.own).map(|s| shown(&s.value));
         let only = (!pill.on_the_bar).then(|| words.t("background_services_only_not_on_the", &[]));
@@ -207,19 +213,20 @@ pub fn page(got: &Got, words: &Words, now: &Doing) -> Node {
     column(1.0, all)
 }
 
-/// What's being done on the page.
+/// What the user is doing on the page.
 #[derive(Debug, Clone, Copy)]
 pub struct Doing<'a> {
     pub chosen: Option<&'a str>,
     pub wrong: &'a Wrong,
     pub adding: Option<&'a Adding>,
-    /// One that's about to be removed: the instance.
+    /// The instance that is about to be removed, while the user is asked about it.
     pub removing: Option<&'a str>,
-    /// The last change couldn't be made.
+    /// Whether the last change failed.
     pub failed: bool,
 }
 
-/// The rows there are to choose from, with where it is now, and nowhere.
+/// Returns the rows that a pill can be moved to, each with its path and name. `now` is the row it is in. The
+/// last choice, with an empty path, is nowhere.
 fn rows(got: &Got, words: &Words, now: &str) -> Vec<(String, String)> {
     let is_in = |bar: &Bar| now.strip_prefix(&bar.at).is_some_and(|row| row.starts_with('/'));
     let bars: Vec<_> = got.bars.iter().filter(|bar| bar.mode.is_none() || is_in(bar)).collect();
@@ -235,7 +242,8 @@ fn rows(got: &Got, words: &Words, now: &str) -> Vec<(String, String)> {
     all
 }
 
-/// A pill there may be many of: they're all under one row, each a section with its place, and a button for one more.
+/// Builds the row for a pill that can be on the bar several times. When it is open, each instance has a
+/// section with its place and its settings, and there is a button to add another.
 fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let its: Vec<_> = got.pills.iter().filter(|one| one.pill == first.pill).collect();
@@ -246,7 +254,7 @@ fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
     if !open {
         return all;
     }
-    // (a mode's bar isn't there but while it's on: what's put there would be out of sight here)
+    // A mode's bar is only there while the mode is on, so a pill that is added to it would be out of sight.
     let bars: Vec<_> = got.bars.iter().filter(|bar| bar.mode.is_none()).cloned().collect();
     match now.adding.filter(|adding| adding.pill == first.pill) {
         Some(adding) => all.extend(where_to(&first.pill, &first.title, "placeNew:", words, &bars, adding)),
@@ -270,7 +278,8 @@ fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
         }));
         if asks {
             let why = words.t("it_needs_a_place", &[("name", name.as_str().into())]);
-            // (where the keyboard was: a screen reader says why it's asked)
+            // This button has the id of the one that was pressed, so the keyboard focus stays there, and a
+            // screen reader says why the user is asked.
             let keep = button(t("keep_it"), "", "removing:").spoken(format!("{why} {}", t("keep_it")));
             let remove = button(t("remove_it_anyway"), "minus", &format!("unplace:{}", one.instance));
             section.push(crate::parts::small(why, "urgent"));
@@ -312,7 +321,7 @@ fn ways(one: &Other, words: &Words) -> Vec<Node> {
         button(words.t("add", &[]), "plus", &add).spoken(words.t("add_2", &[("name", name.into())])).id(add),
     ];
     if !one.gives.is_empty() {
-        // (one that's there needs no terminal)
+        // A pill that is installed can be added without a terminal.
         let how = if one.installed { "service:" } else { "setUp:add-services/" };
         let action = format!("{how}{}", one.pill);
         let spoken = words.t("add_only_the_background_services_of", &[("type", name.into())]);
@@ -321,8 +330,8 @@ fn ways(one: &Other, words: &Words) -> Vec<Node> {
     all
 }
 
-/// Which bar, when there are several, then which row: a terminal does the rest.
-/// `then`: the action's start, before the pill and the row.
+/// Asks where to add a pill: first on which bar, if there are several, and then in which row. `then` is the
+/// beginning of the action that the row's button sends, before the pill and the row.
 fn where_to(pill: &str, title: &str, then: &str, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let chosen = bars.iter().find(|bar| adding.bar.as_ref() == Some(&bar.at));
@@ -350,7 +359,7 @@ fn where_to(pill: &str, title: &str, then: &str, words: &Words, bars: &[Bar], ad
     vec![faint(question), line(1.0, places)]
 }
 
-/// A row's name's key.
+/// Returns the key of a row's name in the language files.
 fn row_name(row: &str) -> &'static str {
     match row {
         "left" => "left_2",
@@ -363,12 +372,13 @@ fn row_name(row: &str) -> &'static str {
 }
 
 impl Bar {
-    /// "the left side bar · DP-1".
+    /// Returns the bar's name, such as "the left side bar · DP-1".
     fn name(&self, words: &Words) -> String {
         let whose = self.mode.as_ref().map(|mode| words.t("mode", &[("mode", mode.as_str().into())]));
         let whose = whose.or_else(|| self.screen.clone());
         let its = match (self.edge.as_str(), &whose) {
-            // (a screen's or a mode's own rows: its name says it)
+            // For rows that belong to a screen or a mode as a whole, the name of the screen or mode is
+            // enough.
             ("", Some(whose)) => return whose.clone(),
             ("top", _) => "the_top_bar",
             ("bottom", _) => "the_bottom_bar",
@@ -381,7 +391,7 @@ impl Bar {
     }
 }
 
-/// `several`: there are more of the same pill.
+/// Builds a pill's settings. `several` is whether the same pill is there more than once.
 fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let mut all = Vec::new();
@@ -410,7 +420,7 @@ fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Nod
         all.push(column(0.5, vec![text, faint(t("on_a_side_bar_its_text_too"))]));
     }
     all.extend(pill.settings.iter().map(|s| setting(s, false, words, &action(&s.key), wrong)));
-    // (it takes them all)
+    // The button removes every instance of the pill.
     let take = t(if several { "take_all_of_these_off" } else { "take_it_off" });
     let off = format!("{}: {take}", pill.title);
     all.push(button(take, "minus", &format!("setUp:remove/{}", pill.pill)).spoken(off));
@@ -463,7 +473,8 @@ fn setting(it: &Setting, is_id: bool, words: &Words, action: &str, wrong: &Wrong
     column(0.5, all)
 }
 
-/// A new one of a pill there may be many of, last in a row, with an id that's free.
+/// Returns a new instance of a pill that can be on the bar several times, for the end of a row, with an id
+/// that isn't in use.
 pub fn new(pills: &[Pill], pill: &str, row: &str) -> Option<Json> {
     let its: Vec<_> = pills.iter().filter(|one| one.pill == pill).collect();
     let key = its.first()?.several.as_deref()?;
@@ -471,13 +482,13 @@ pub fn new(pills: &[Pill], pill: &str, row: &str) -> Option<Json> {
     Some(json!({ "pill": pill, "row": row, "own": { key: id } }))
 }
 
-/// What `own:INSTANCE:KEY` is about.
+/// Returns the pill and the key that an action `own:INSTANCE:KEY` is about. `name` is the part after "own:".
 pub fn find<'a>(pills: &'a [Pill], name: &'a str) -> Option<(&'a Pill, &'a str)> {
     let (instance, key) = name.split_once(':')?;
     Some((pills.iter().find(|p| p.instance == instance)?, key))
 }
 
-/// One setting of a pill's entry.
+/// Returns the change of one setting in a pill's entry.
 pub fn change(pill: &Pill, key: &str, value: Json) -> Json {
     let all = [
         ("pill", json!(pill.pill)),

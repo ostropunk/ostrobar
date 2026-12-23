@@ -1,5 +1,6 @@
-//! The set-up as it's used: its questions answered, in a home folder that's made up. pacman and sudo are stand-ins that write
-//! down what they're told, and nothing else is on the PATH.
+//! Tests that run the whole set-up as a user would, with answers to its questions, in a temporary home
+//! folder. pacman and sudo are replaced by scripts that record what they are asked to do, and only such
+//! scripts are on the PATH.
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
@@ -41,13 +42,13 @@ impl Home {
                  "gives": { "en": "The weather for the automations." }, "extras": { "weather.now": { "en": "The weather now." } } },
                 "mail": { "package": "ostrobar-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "about": { "en": "Mails." }, "extras": {} } }"#,
         );
-        // (those that aren't installed: the packages of the bar's)
+        // The packages that aren't installed are the bar's own.
         home.program(
             "pacman",
             "[ \"$1\" = -T ] || exit 0; shift; for p; do case $p in ostrobar-*) echo $p;; esac; done",
         );
         home.program("sudo", &format!("echo \"$@\" >>'{}'", home.0.join("sudo").display()));
-        // (with a login screen that isn't ours to change, and an editor)
+        // There is a login screen that isn't SDDM, which the set-up has to leave alone, and a text editor.
         home.program("systemctl", "[ \"$1\" = show ] && echo gdm.service");
         home.program("nano", "exit 0");
         home.program("timeout", "shift; exec \"$@\"");
@@ -73,7 +74,7 @@ impl Home {
         text::read(&self.text(".config/ostrobar/config.json")).unwrap()
     }
 
-    /// What it says, with these answers; after the last, the input ends.
+    /// Runs the set-up with these answers and returns what it printed. The input ends after the last answer.
     fn run(&self, given: &[&str], answers: &[&str]) -> String {
         self.run_with(&[], given, answers)
     }
@@ -88,7 +89,7 @@ impl Home {
             .env("XDG_RUNTIME_DIR", self.0.join("run"));
         let mut set_up =
             set_up.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-        // (one that stops early doesn't read them all)
+        // A run that stops early doesn't read all the answers, so a failure here doesn't matter.
         _ = set_up
             .stdin
             .take()
@@ -99,7 +100,7 @@ impl Home {
         String::from_utf8(said.stdout).unwrap()
     }
 
-    /// The number a thing has in the list after that heading.
+    /// Returns the number of an item in the list that comes after a heading.
     fn number(said: &str, after: &str, what: &str) -> String {
         let list = said.split_once(after).unwrap_or_else(|| panic!("no {after}: {said}")).1;
         let line =
@@ -114,7 +115,7 @@ impl Drop for Home {
     }
 }
 
-/// Every file below, with what's in it.
+/// Returns every file in a folder and its subfolders, with its text.
 fn files(folder: &Path) -> Vec<(PathBuf, String)> {
     let mut all = Vec::new();
     for one in fs::read_dir(folder).into_iter().flatten().flatten().map(|f| f.path()) {
@@ -150,11 +151,13 @@ fn a_bar_is_made_and_taken_back() {
     let seen = home.run(&["--dry-run"], &[]);
     let english = Home::number(&seen, "Språket", "English");
     let nord = Home::number(&seen, "2. ", "nord/dark");
-    // the language; no aids; no pill, then the clock and one that isn't there; the weather for what it gives; no extras but the
-    // first; the theme; cards on hover; vim's keys; the config; the packages; waybar out; the bar; its keys
+    // The answers are, in order: the language; no accessibility aids; no pills, then the clock and a number
+    // that isn't in the list; the weather for its services; no extras, then the first one; the apps as they
+    // are; the theme; no cards on hover; the vim keys; write the config; install the packages; comment out
+    // waybar; start the bar at login; load its keys.
     let answers =
         [&english, "", "n", "1 99", "", "1", "", "n", "1", "", "", &nord, "n", "y", "y", "y", "y", "", ""];
-    // ("?": the lines in the file, and then it's asked again)
+    // The answer "?" shows the lines in the file, and then the question comes again.
     let answers = [&answers[..14], &["?"], &answers[14..]].concat();
     let said = home.run(&[], &answers);
     assert!(said.contains("not a number in the list"), "in the language that was chosen: {said}");
@@ -191,7 +194,7 @@ fn a_bar_is_made_and_taken_back() {
     );
     assert_eq!(lua.matches("hl.on(\"hyprland.start\"").count(), 2, "{lua}");
 
-    // once more, Enter all the way: it's all there
+    // A second run, with Enter for every question, changes nothing, because everything is there.
     let (before, said) = (files(&home.0.join(".config")), home.run(&[], &[]));
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
     assert!(said.contains("Your settings: nothing to change."), "{said}");
@@ -209,7 +212,7 @@ fn the_users_config_keeps_what_isnt_asked_about() {
     let own = "// mine\n{\n    // big\n    \"look\": { \"radius\": 12 },\n    \"theme\": \"nord/dark\",\n    \"bar\": { \"left\": [{ \"clock\": { \"ringFor\": 30 } }, \"mine\"] },\n    \"extras\": { \"clock.alarm\": true, \"other.x\": true }\n}\n";
     home.write(".config/ostrobar/config.json", own);
     home.write(".config/ostrobar/pills/mine/pill", "");
-    // (Enter for the language: Swedish; ⚙ put on the bar; the rest as it is)
+    // Enter for the language, which gives Swedish. Then ⚙ is put on the bar, and the rest stays as it is.
     let seen = home.run(&["--dry-run"], &[]);
     let gear = Home::number(&seen, "1. ", "Inställningar");
     home.run(&[], &["", "", &gear, "", "", "", "", "", "", "", "j"]);
@@ -261,8 +264,9 @@ fn the_apps_get_their_line() {
     };
     assert!(is_on("kitty") && is_on("uspekaren") && !is_on("Firefox"), "{seen}");
 
-    // the language, no aids, the pills, extras; Firefox too, and not Hyprland's borders; the theme, hover, vim; the config and the
-    // packages; not waybar, the bar or its keys; all of the apps' lines
+    // The answers are, in order: the language, the aids, the pills and the extras as they are; Firefox added
+    // and Hyprland's borders removed; the theme, the hover and the vim keys as they are; yes to the config
+    // and the packages; no to waybar, the bar and its keys; the lines for all the apps.
     let switched = format!("{} {}", number("Firefox"), number("Hyprlands"));
     let answers = ["", "", "", "", &switched, "", "", "", "", "j", "j", "n", "n", "n", "a"];
     let said = home.run(&[], &answers);
@@ -293,7 +297,7 @@ fn the_apps_get_their_line() {
     assert_eq!(home.text(".config/cava/config"), "[color]\nforeground = red\n", "the user's own colours");
     assert!(!home.0.join(".config/swayimg").exists() && !home.0.join(".config/nvim").exists());
 
-    // again: nothing more is added
+    // A second run adds nothing more.
     let before = files(&home.0.join(".config"));
     let said = home.run(&[], &["", "", "", "", "", "", "", "", "n", "n", "n", "a"]);
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
@@ -313,7 +317,8 @@ fn keys_that_are_in_the_way_are_the_bars() {
         hl.bind(\"SUPER + Q\", hl.dsp.exec_cmd(\"kitty\"))\n\
         pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
     home.write(".config/hypr/hyprland.lua", binds);
-    // the language, no aids, the pills, extras, apps, theme, hover, vim, config, packages, the bar; then no line for its keys
+    // Enter for the language, the aids, the pills, the extras, the apps, the theme, the hover, the vim keys,
+    // the config, the packages and the bar. Then no to the line that loads its keys.
     let start = [""; 11];
     home.run(&[], &[&start[..], &["n"]].concat());
     let lua = home.text(".config/hypr/hyprland.lua");
@@ -332,7 +337,7 @@ fn keys_that_are_in_the_way_are_the_bars() {
     home.run(&["--undo"], &[]);
     assert_eq!(home.text(".config/hypr/hyprland.lua"), binds);
 
-    // one that does something else is the user's, unless they say so
+    // A key that does something else belongs to the user, and is only changed if they agree.
     let other = "hl.bind(\"SUPER + B\", hl.dsp.exec_cmd(\"firefox\"))\n";
     home.write(".config/hypr/hyprland.lua", other);
     let said = home.run(&[], &[]);
@@ -345,7 +350,7 @@ fn the_clipboard_the_input_method_and_the_notifications() {
     for program in ["cliphist", "fcitx5"] {
         home.program(program, "exit 0");
     }
-    // another program has the notifications: this test
+    // The program that shows the notifications is this test's own process.
     home.program("busctl", &format!("echo u {}", std::process::id()));
     home.program("kill", &format!("echo \"$@\" >>'{}'", home.0.join("killed").display()));
     home.write(".config/ostrobar/pills/bell/pill", "");
@@ -370,10 +375,11 @@ fn the_clipboard_the_input_method_and_the_notifications() {
         "{said}"
     );
 
-    // again: nothing's added; now the history is moved, and the other program stopped
+    // A second run adds nothing. In the run after it, the history is moved and the other program is stopped.
     let said = home.run(&[], &[]);
     assert_eq!(home.text(".config/hypr/hyprland.lua"), new, "{said}");
-    // (a "yes" to everything that's asked after the pills, the extras, the apps and the theme)
+    // The answer is "yes" to everything after the questions about the pills, the extras, the apps and the
+    // theme.
     let said = home.run(&[], &[&[""; 8][..], &["j"; 12]].concat());
     assert_eq!(home.text("run/cliphist/db"), "what was copied", "{said}");
     assert_eq!(fs::metadata(&ram).unwrap().permissions().mode() & 0o777, 0o600);
@@ -388,14 +394,14 @@ fn how_hyprland_starts() {
     home.program("localectl", "echo '    VC Keymap: sv-latin1'; echo '   X11 Layout: (unset)'");
     let question = "Använda den?";
 
-    // another login screen is left alone
+    // Another login screen is left alone.
     let said = home.run(&["--dry-run"], &[]);
     assert!(
         !said.contains(question) && !said.contains("install.sh") && !said.contains("/dev/tty1"),
         "{said}"
     );
 
-    // none: SDDM, with the keyboard of the console
+    // Without a login screen, SDDM is offered, and it gets the console's keyboard layout.
     home.program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
     let said = home.run(&[], &[]);
     assert!(said.contains(question) && said.contains("sudo reboot"), "{said}");
@@ -406,7 +412,7 @@ fn how_hyprland_starts() {
     assert!(at("localectl set-x11-keymap se pc105") > 0, "{told}");
     assert!(!home.0.join(".bash_profile").exists(), "{said}");
 
-    // the computer logs in by itself: that's kept, and Hyprland can start after it
+    // A computer that logs in by itself continues to do so, and Hyprland can start after the login.
     let by_itself = "[ \"$1\" = show ] || exit 1; case $3 in ExecStart) echo '{ argv[]=/usr/bin/agetty --autologin me tty1 ; }';; *) echo display-manager.service;; esac";
     home.program("systemctl", by_itself);
     let run_as = |user: &str| home.run_with(&[("USER", user)], &["--dry-run"], &[]);
@@ -420,7 +426,8 @@ fn how_hyprland_starts() {
     fs::remove_file(home.0.join(".bash_profile")).unwrap();
     home.program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
 
-    // not wanted in the theme: the first console, once
+    // If SDDM isn't to follow the theme, Hyprland starts from the first console, and the line for that is
+    // only added once.
     home.write(".config/ostrobar/config.json", "{ \"themeApps\": { \"sddm\": false } }\n");
     home.write(".bash_profile", "# mine\n");
     let said = home.run(&[], &[]);
@@ -463,7 +470,8 @@ fn what_a_pill_needs_of_the_system_is_asked_for() {
 #[test]
 fn accessibility_is_set_up_and_taken_back() {
     let home = Home::new("access");
-    // (a setting is a file by its name, with GNOME's default at first)
+    // In this stand-in for gsettings, each setting is a file with the setting's name. The files start with
+    // GNOME's default values.
     let its = home.0.join("gsettings");
     let does = format!(
         "file='{}'/$3; case $1 in get) [ -f \"$file\" ] && read -r value <\"$file\" && echo \"$value\";; set) echo \"$4\" >\"$file\";; esac",
@@ -518,13 +526,13 @@ fn accessibility_is_set_up_and_taken_back() {
     assert!(said.contains("SDDM can't be read") && !home.text("sudo").contains("sddm"), "{said}");
     assert!(said.contains("Super+Q: a terminal."), "{said}");
 
-    // once more, Enter all the way: all of it is there
+    // A second run, with Enter for every question, changes nothing, because everything is there.
     let before = files(&home.0.join(".config"));
     let said = home.run(&[], &[]);
     assert_eq!(files(&home.0.join(".config")), before, "{said}");
     assert!(said.contains("settings are set already") && said.contains("Orca already"), "{said}");
 
-    // (one that's been changed since stays)
+    // A setting that has been changed since the run stays as it is.
     home.write("gsettings/cursor-size", "96\n");
     let said = home.run(&["--undo"], &[]);
     assert_eq!(home.text(".config/hypr/hyprland.lua"), lua, "{said}");
@@ -558,7 +566,7 @@ fn accessibility_by_itself() {
 
     let said = home.run(&["--access"], &["y", "a"]);
     let config = home.config();
-    // (nothing but the aids: no pills, no look)
+    // Only the aids are set up, so the config gets no pills.
     assert_eq!((&config["theme"], &config["bar"]), (&json!("highcontrast/dark"), &Json::Null), "{said}");
     assert!(home.text(".config/ostrobar/config.json").contains("// mine"));
     let now: Vec<String> = on(&status());
@@ -567,7 +575,7 @@ fn accessibility_by_itself() {
     assert_eq!(home.text(".config/ostrobar/config.json"), own);
 }
 
-/// A home where pacman "installs" the weather: its folder is there afterwards.
+/// Returns a home where pacman "installs" the weather pill: afterwards the pill's folder is there.
 fn shop(name: &str) -> Home {
     let home = Home::new(name);
     let (there, log) = (home.0.join("shipped/pills/weather"), home.0.join("sudo"));
@@ -599,7 +607,7 @@ fn one_pill_is_added_and_taken_away() {
 
     home.run(&["--add", "weather", "bar/left", "--dry-run"], &[]);
     assert_eq!((config().as_str(), home.text("sudo").as_str()), (own, ""));
-    // (no to the package: nothing on the bar that isn't there)
+    // If the package is declined, the pill isn't put on the bar, because it isn't there.
     home.run(&["--add", "weather", "bar/left"], &["n"]);
     assert_eq!(config(), own);
 
@@ -625,7 +633,8 @@ fn a_pills_own_set_up() {
         "shipped/pills/mine/MineConfig.json",
         "{ \"setup\": true, \"settings\": { \"a\": 0, \"b\": 2 } }",
     );
-    // (it's done once it has been run; what's to change in its settings goes in a file of its own)
+    // This pill counts as set up once its set-up has been run. It writes the settings it wants to change to a
+    // separate file.
     let log = home.0.join("told").display().to_string();
     home.write(
         "shipped/pills/mine/pill",
@@ -637,7 +646,7 @@ fn a_pills_own_set_up() {
     let said = home.run(&["--pill", "mine"], &["y"]);
     assert_eq!(home.text("told"), "en {\"a\":1,\"b\":2}\n", "{said}");
     assert_eq!(home.config()["bar"]["left"][1], json!({ "mine": { "a": 1, "b": 5 } }), "{said}");
-    // (done already: not again by itself)
+    // The set-up has been done, so it doesn't run again unless the user asks for it.
     let said = home.run(&["--add", "mine", "bar/side/left/top"], &["y"]);
     assert!(said.contains("mine is set up: all of it."), "{said}");
     assert_eq!(home.text("told").lines().count(), 1, "{said}");
@@ -661,7 +670,7 @@ fn one_pill_for_its_services_alone() {
     assert_eq!(home.config()["bar"], json!({ "left": ["clock"] }), "{said}");
     assert_eq!(home.config().get("services"), None, "{said}");
 
-    // (its name is also an app's: that stays)
+    // "weather" is also the name of an app in this mode, and that one has to stay.
     let modes =
         json!({ "film": { "when": { "apps": ["weather"] }, "bar": { "left": ["weather", "clock"] } } });
     home.write("shipped/pills/weather/WeatherConfig.json", "{}");
@@ -703,7 +712,7 @@ fn the_screens_are_asked_about_whatever_the_config_is() {
     let line =
         "hl.monitor({ output = \"TEST-9\", mode = \"3840x2160@60\", position = \"auto\", scale = 1.5 })";
     assert!(home.text(".config/hypr/hyprland.lua").contains(line), "{said}");
-    // (now the config has it: Enter is no)
+    // The config has a line for the screen now, so Enter means "no".
     let said = run();
     assert!(said.contains("resolution and scale? [y/N]"), "{said}");
     assert_eq!(home.text(".config/hypr/hyprland.lua").matches("hl.monitor").count(), 1);
@@ -731,7 +740,8 @@ fn the_capture_plugin_is_built_and_loaded() {
         "{said}"
     );
 
-    // something's left out: yes by default. One that can't be built isn't loaded
+    // If something is left out of captures, the usual answer is "yes". A plugin that can't be built isn't
+    // loaded.
     home.write(
         ".config/ostrobar/config.json",
         "{ \"language\": \"en\", \"captures\": { \"noBar\": true } }\n",
@@ -752,7 +762,7 @@ fn the_capture_plugin_is_built_and_loaded() {
 fn nothing_that_changes_is_left_unsaid() {
     let home = shop("said");
     let config = |text: &str| home.write(".config/ostrobar/config.json", text);
-    // on a screen of its own and in a mode; its extra, that no other pill needs
+    // The weather is on the bar of a particular screen and in a mode.
     config(
         r#"{ "language": "en", "bar": { "left": ["clock"] }, "monitors": { "DP-1": { "left": ["weather"] } },
             "modes": { "game": { "bar": { "right": ["weather"] } } } }"#,
@@ -761,14 +771,14 @@ fn nothing_that_changes_is_left_unsaid() {
     assert!(said.contains("• No longer on the bar: Weather"), "{said}");
     assert!(!said.contains("The lines in the file:"), "{said}");
 
-    // only in a mode
+    // Here the pill is added only in a mode.
     config(
         r#"{ "language": "en", "bar": { "left": ["clock"] }, "modes": { "game": { "bar": { "left": ["clock"] } } } }"#,
     );
     let said = home.run(&["--add", "weather", "modes/game/bar/right"], &["y", "y"]);
     assert!(said.to_lowercase().contains("• new on the bar: weather"), "{said}");
 
-    // a mistake in it: what's there can't be told from the new, so the lines are shown
+    // With a mistake in the config, the changes can't be described in words, so the changed lines are shown.
     config("{ \"language\": \"en\"\n \"theme\": 1 }");
     let said = home.run(&[], &["1"]);
     let repair = said.split_once("Spara ändringarna?").unwrap().0;

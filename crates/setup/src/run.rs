@@ -1,4 +1,4 @@
-//! One run of the set-up, step by step: what's asked, and what's done about it.
+//! One run of the set-up, step by step: what the user is asked, and what is done with the answers.
 
 use crate::{
     access::{self, Access},
@@ -29,18 +29,19 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// What a pill is, in a list.
+/// The most columns that a pill's description may take in a list.
 const ABOUT: usize = 78;
-/// The settings, where everything here is changed later.
+/// The name of the settings pill, where everything that is chosen here can be changed later.
 const SETTINGS: &str = "settings";
 
 pub struct Run {
     pub folders: Folders,
-    /// Nothing's changed.
+    /// Whether this is a dry run, which only shows what would be done and changes nothing.
     pub dry: bool,
     asker: Asker,
     changes: Changes,
-    /// The user's config as it is, and as it's read.
+    /// The text of the user's config. `config` below is the same text after it has been read, together with
+    /// the defaults.
     text: String,
     config: Config,
 }
@@ -62,7 +63,8 @@ impl Run {
         run
     }
 
-    /// The config's, if it has one, else the system's.
+    /// Returns the language of the user's config if it has one, otherwise the system's. It is English if the
+    /// bar doesn't have that language.
     fn language(&self) -> String {
         let own = self.config.own().get("language").and_then(Json::as_str).map(ToOwned::to_owned);
         let system =
@@ -80,7 +82,7 @@ impl Run {
 
     // ── for the steps ──
 
-    /// The default config, as it's written.
+    /// Returns the text of the default config.
     pub fn defaults(&self) -> String {
         folders::read(&self.folders.default_config()).ok().flatten().unwrap_or_default()
     }
@@ -97,7 +99,8 @@ impl Run {
         self.asker.ask(question, otherwise)
     }
 
-    /// Asked too, unless nothing's to be changed: that's said then.
+    /// Asks a question before something is changed. In a dry run it isn't asked: the user is told that
+    /// nothing is written, and the answer is "no".
     pub fn may(&self, question: &str, otherwise: bool) -> bool {
         if self.dry {
             println!("{}", self.t("dry_run_not_written", &[]));
@@ -105,13 +108,14 @@ impl Run {
         !self.dry && self.ask(question, otherwise)
     }
 
-    /// Runs one that may ask the user something itself. Whether it went well.
+    /// Runs a program, which may ask the user something itself. Returns whether it succeeded. In a dry run
+    /// the command is only shown.
     pub fn command(&self, words: &[&str]) -> bool {
         println!("  $ {}", words.join(" "));
         self.dry || Command::new(words[0]).args(&words[1..]).status().is_ok_and(|done| done.success())
     }
 
-    /// Now, as it's started at login; nothing outside Hyprland.
+    /// Starts a program now, the same way as at login. Does nothing outside Hyprland.
     pub fn start_in_hyprland(&self, command: &str) {
         if is_in_hyprland() {
             let quoted = Json::from(command);
@@ -123,12 +127,12 @@ impl Run {
         std::env::home_dir().unwrap_or_default()
     }
 
-    /// Every program's configs.
+    /// Returns the folder where all programs keep their configs, usually `~/.config`.
     pub fn config_folder(&self) -> PathBuf {
         self.folders.configs().into()
     }
 
-    /// "~/.config/…"
+    /// Returns a path with ~ for the home folder, such as "~/.config/…".
     pub fn short(&self, path: &Path) -> String {
         match path.strip_prefix(self.home()) {
             Ok(under) => format!("~/{}", under.display()),
@@ -136,7 +140,8 @@ impl Run {
         }
     }
 
-    /// What starts the bar: its name, where it's installed.
+    /// Returns the command that starts the bar. It is only the name if the bar is installed, otherwise the
+    /// whole path.
     pub fn start_command(&self) -> String {
         let name = "ostrobar";
         if has_program(name) { name.into() } else { self.folders.programs.join(name).display().to_string() }
@@ -158,12 +163,13 @@ impl Run {
         self.asker.bold(text)
     }
 
-    /// A line that's to be written.
+    /// Shows a line that is going to be written.
     pub fn shown(&self, line: &str) {
         println!("  {}", self.asker.bold(&format!("+ {line}")));
     }
 
-    /// What the user's own config has there.
+    /// Returns an object from the user's own config, without the defaults. It is empty if the config doesn't
+    /// have it.
     pub fn own(&self, key: &str) -> Object {
         self.config.own().get(key).and_then(Json::as_object).cloned().unwrap_or_default()
     }
@@ -172,12 +178,12 @@ impl Run {
         self.config.default_of(key).and_then(Json::as_object).cloned().unwrap_or_default()
     }
 
-    /// Whether an app has the bar's theme: one that isn't named does.
+    /// Whether an app follows the bar's theme. An app that the config doesn't name does.
     pub fn follows(&self, app: &str) -> bool {
         apps::follows(&self.config, app)
     }
 
-    /// Lines for the end of a file, shown first. Whether they were added.
+    /// Shows lines and offers to add them at the end of a file. Returns whether they were added.
     pub fn offer(&mut self, what: &str, file: &Path, block: &str) -> Result<bool, String> {
         println!("\n{}", self.t("this_goes_at_the_end_of", &[("conf", self.short(file).into())]));
         for line in block.trim_matches('\n').lines() {
@@ -189,7 +195,8 @@ impl Run {
         self.add(&self.t(what, &[]), file, block).map(|()| true)
     }
 
-    /// Lines that become others, shown first. `question`: a text's key, and what Enter is.
+    /// Shows lines with their replacements and offers to replace them. `question` is the key of the
+    /// question's text, and the answer that Enter gives.
     pub fn offer_lines(
         &mut self,
         what: &str,
@@ -206,7 +213,7 @@ impl Run {
         self.replace(what, file, lines)
     }
 
-    /// One of the desktop's settings. One that can't be set is said, and the run goes on.
+    /// Changes one of the desktop's settings. If that fails, the user is told and the run continues.
     pub fn set(&mut self, what: &str, schema: &str, key: &str, value: &str) {
         let name = self.t(what, &[]);
         if self.changes.set(&name, schema, key, value).is_err() {
@@ -214,7 +221,7 @@ impl Run {
         }
     }
 
-    /// A setting of the bar's, as it holds now.
+    /// Returns the current value of one of the bar's settings.
     pub fn text_of(&self, key: &str) -> &str {
         self.config.text(key)
     }
@@ -230,7 +237,7 @@ impl Run {
         Ok(())
     }
 
-    /// A file that isn't there.
+    /// Makes a file that doesn't exist yet.
     pub fn make(&mut self, name: &str, file: &Path, text: &str) -> Result<(), String> {
         self.changes.write(name, file, text).map_err(|e| format!("{}: {e}", file.display()))?;
         println!("  {name}: {}", self.t("made", &[("path", self.short(file).into())]));
@@ -245,7 +252,8 @@ impl Run {
         Ok(())
     }
 
-    /// The compositor reads its config by itself when it changes, but not always when it's another file by the same name.
+    /// Makes Hyprland read its config again. It does this by itself when the file changes, but not always
+    /// when the file has been replaced by a new one with the same name.
     fn settle(&self, file: &Path) {
         if file == hyprland::file(self) && is_in_hyprland() {
             _ = Command::new("hyprctl").arg("reload").stdout(Stdio::null()).stderr(Stdio::null()).status();
@@ -323,7 +331,7 @@ impl Run {
         captures::plugin(self)?;
 
         self.heading(6, "apps_in_the_theme");
-        // (a config that was left as it was has the say)
+        // If the user didn't let the config be written, what the config says is used, not what was chosen.
         if !self.dry {
             follow.retain(|app| self.follows(app));
         }
@@ -343,7 +351,7 @@ impl Run {
         Ok(())
     }
 
-    /// The accessibility aids, and nothing else.
+    /// Sets up only the accessibility aids.
     pub fn access_alone(&mut self) -> Result<(), String> {
         if !self.config_is_right()? {
             return Ok(());
@@ -360,18 +368,19 @@ impl Run {
         Ok(())
     }
 
-    /// For ⚙: what's set up of what has a run of its own.
+    /// Prints which of the parts that have a run of their own are set up, as JSON for the settings (⚙).
     pub fn status(&mut self) -> Result<(), String> {
         println!("{}", json!({ "access": access::status(self), "capture": captures::is_loaded() }));
         Ok(())
     }
 
-    /// Every pill there is to choose from.
+    /// Returns every pill that can be chosen.
     pub fn kinds(&self) -> Vec<Kind> {
         catalogue::all(&self.folders, &self.asker.words.code)
     }
 
-    /// The packages of one: its own, which brings what it needs.
+    /// Adds the packages that a pill needs to `needed`. If the pill comes in a package that isn't installed,
+    /// that is the only one, because it brings the others.
     pub fn needed_by(&self, kind: &Kind, needed: &mut Needed) {
         let all = kind.package.as_ref().map_or(&kind.needs[..], std::slice::from_ref);
         for package in all {
@@ -380,7 +389,8 @@ impl Run {
         }
     }
 
-    /// What each has to set up itself. (Read again: one that was installed just now has its script.)
+    /// Offers what each pill has to set up itself. The list of pills is read again, because a pill that was
+    /// installed just now has only now got its set-up script.
     pub fn offer_their_own(&mut self, pills: &Names) -> Result<(), String> {
         for kind in self.kinds().iter().filter(|kind| pills.contains(&kind.name)) {
             kind.system.iter().for_each(|system| system::offer(self, system));
@@ -395,18 +405,19 @@ impl Run {
         self.asker.heading(number, &self.t(key, &[]));
     }
 
-    /// The pills on the bar, the screens' own too.
+    /// Returns the pills that are on the bar, including those on the bars of particular screens.
     pub fn on_the_bar(&self, known: &Names) -> Names {
         let all = ["bar", "monitors"].into_iter().filter_map(|key| self.config.data().get(key));
         all.flat_map(|rows| rows::names(rows, known)).collect()
     }
 
-    /// Whether it's kept for what it gives already.
+    /// Whether the pill is already kept for the services it gives.
     pub fn now_kept(&self, pill: &str) -> bool {
         self.config.services().iter().any(|kept| kept.name == pill)
     }
 
-    /// A pill's settings as they hold: the first one's, when it's there more than once.
+    /// Returns a pill's current settings. If the pill is there several times, they are the settings of the
+    /// first one.
     pub fn now_of(&self, pill: &str) -> Object {
         let file = pills::about(&self.folders, pill);
         let mut its = file.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
@@ -415,39 +426,40 @@ impl Run {
         its
     }
 
-    /// Another text read as the config, with the same defaults.
+    /// Reads another text as if it were the user's config, with the same defaults.
     pub fn config_of(&self, text: &str) -> Config {
         let mut config = Config::new(&self.folders.default_config(), &self.folders.user_config());
         config.read(Texts { defaults: &self.defaults(), yours: text, last_good: "" });
         config
     }
 
-    /// The config as it's read.
+    /// The config, after it has been read.
     pub fn config(&self) -> &Config {
         &self.config
     }
 
-    /// A language's own name.
+    /// Returns a language's name in that language.
     pub fn name_of(&self, code: &str) -> String {
         self.asker.name_of(code)
     }
 
-    /// The language it speaks.
+    /// Returns the code of the language that this run uses.
     pub fn spoken(&self) -> &str {
         &self.asker.words.code
     }
 
-    /// The config as it holds, the defaults too.
+    /// Returns the config in effect, including the defaults.
     pub fn now(&self) -> &Object {
         self.config.data()
     }
 
-    /// The config as it is, or a new one.
+    /// Returns the text of the user's config to make changes in, or the text of a new config if there is
+    /// none.
     pub fn begun(&self) -> String {
         if self.text.trim().is_empty() { edit::NEW.to_owned() } else { self.text.clone() }
     }
 
-    /// With those that aren't so already.
+    /// Returns the config `src` with these settings, leaving out those that already have that value.
     fn with_settings<'a>(
         &self,
         src: &str,
@@ -458,7 +470,9 @@ impl Run {
             .try_fold(src.to_owned(), |src, (key, value)| changed(edit::value(&src, key, Some(&value))))
     }
 
-    /// A config that can't be read: as it last worked, from the start again, or left to the user. False: that.
+    /// Checks that the user's config can be read. If it can't, the user can go back to the last version that
+    /// worked, start again from the defaults, or stop and correct it. Returns false if the config still can't
+    /// be read as it is, so that the run has to stop.
     pub fn config_is_right(&mut self) -> Result<bool, String> {
         let Err(mistake) = config::object(&self.text) else { return Ok(true) };
         if self.text.trim().is_empty() {
@@ -486,7 +500,7 @@ impl Run {
         };
         println!("{}", self.t("your_file_is_backed_up_before", &[]));
         self.write_config(&new)?;
-        // (tried without changing it: what comes is asked as if it had been)
+        // A dry run doesn't write the config, but the questions that follow are asked as if it had.
         if self.dry {
             self.read(new.clone());
         }
@@ -510,7 +524,8 @@ impl Run {
         self.asker.many(&format!("{}.", self.t("the_pills_on_the_bar", &[])), &all, self.on_the_bar(known))
     }
 
-    /// Those not on the bar that give something without it.
+    /// Asks which of the pills that aren't on the bar should run anyway, for the services they give without
+    /// it.
     fn choose_services(&self, kinds: &[Kind], chosen: &Names) -> Names {
         let offered = kinds.iter().filter(|kind| !chosen.contains(&kind.name));
         let offered: Vec<_> = offered
@@ -530,7 +545,8 @@ impl Run {
         self.asker.many(&self.t("which_pills_do_you_add_as", &[]), &offered, now)
     }
 
-    /// What the pills give each other. Chosen at first: those that are on; all, in a config that says nothing of them.
+    /// Asks what the pills should give each other. The items that are on are chosen at first, or all of them
+    /// if the config doesn't have "extras".
     fn with_extras(&self, src: &str, kinds: &[&Kind]) -> Result<String, String> {
         let all = kinds
             .iter()
@@ -551,7 +567,8 @@ impl Run {
         let value = |item: &Item| if chosen.contains(&item.key) { Json::Bool(true) } else { Json::Null };
         let changes: Object = all.iter().filter(change).map(|item| (item.key.clone(), value(item))).collect();
         let out = changed(edit::members(src, "extras", &changes))?;
-        // (the last one taken out takes "extras" with it, and then they'd all be offered again)
+        // If the last item is removed, "extras" disappears with it, and the next run would suggest all of
+        // them again. An empty object prevents that.
         let is_said = config::object(&out).is_ok_and(|config| config.contains_key("extras"));
         if is_said { Ok(out) } else { changed(edit::value(&out, "extras", Some(&json!({})))) }
     }
@@ -566,7 +583,8 @@ impl Run {
         let mut out = src.to_owned();
         let object = |value: Option<&Json>| value.and_then(Json::as_object).cloned().unwrap_or_default();
         let (now, default) = (object(self.config.data().get("bar")), object(self.config.default_of("bar")));
-        // (one that's on a screen of its own is there already: it isn't put on the others too)
+        // A pill that is only on the bar of a particular screen has its place already, so it isn't added to
+        // the bar of the other screens.
         let screens = object(self.config.data().get("monitors"));
         let there = rows::names(&Json::Object(now.clone()), known);
         let only_there = rows::names(&Json::Object(screens.clone()), known);
@@ -575,7 +593,8 @@ impl Run {
             .filter(|name| there.contains(*name) || !only_there.contains(*name))
             .cloned()
             .collect();
-        // (the default bar isn't the user's to keep things in: it's made of what's chosen)
+        // If the user's config has no bar, there is nothing of the user's to keep in it, so the bar is made
+        // of the chosen pills only.
         let own = if self.config.own().contains_key("bar") { now.clone() } else { Object::new() };
         let mut bar = Json::Object(rows::with(&own, &default, &on_the_bar, known));
         for kind in self.kinds().iter().filter(|kind| on_the_bar.contains(&kind.name)) {
@@ -591,7 +610,7 @@ impl Run {
         if fewer != screens {
             out = changed(edit::rows(&out, "monitors", &fewer))?;
         }
-        // (with the settings they have there)
+        // The entries that stay keep their settings.
         let name_of = |entry: &Json| match entry {
             Json::String(name) => name.clone(),
             _ => entry.as_object().and_then(|o| o.keys().next().cloned()).unwrap_or_default(),
@@ -624,14 +643,15 @@ impl Run {
         let vim = self.ask(&self.t("h_j_k_l_as_the", &[]), self.config.is_on("keyboardVim"));
         let chosen = [("theme", json!(theme)), ("hoverPeek", json!(hover)), ("keyboardVim", json!(vim))];
         let out = self.with_settings(src, chosen.into_iter().chain(access.settings(self)))?;
-        // (another language than the system's is said, also when it's the default: else the next run offers the system's)
+        // A language that differs from the system's is written even if it is the default. Otherwise the next
+        // run would suggest the system's language.
         if self.language() == language && self.config.text("language") == language {
             return Ok(out);
         }
         changed(edit::value(&out, "language", Some(&json!(language))))
     }
 
-    /// Shows what's other in it, and writes it when that's right.
+    /// Shows what changes in the config, and writes it if the user agrees.
     pub fn write_config(&mut self, new: &str) -> Result<(), String> {
         let path = self.folders.user_config();
         let is_there = path.exists();
@@ -647,7 +667,8 @@ impl Run {
         };
         let said = summary::of(self, &self.text, new);
         said.iter().for_each(|line| println!("  • {line}"));
-        // (it has no words: only a comment, say, or a config with a mistake in it)
+        // Some changes can't be described in words, such as a changed comment, or any change to a config with
+        // a mistake in it. Then the changed lines are shown.
         if said.is_empty() || self.dry {
             lines();
         }
@@ -662,7 +683,7 @@ impl Run {
             println!("{}", self.t("left_as_it_was", &[]));
             return Ok(());
         }
-        // (what's been written there meanwhile, by the bar or the user, isn't lost)
+        // If the bar or the user has written to the file in the meantime, that isn't overwritten.
         if folders::read(&path).ok().flatten().unwrap_or_default() != self.text {
             return Err(format!("{shown}: it has changed meanwhile"));
         }
@@ -685,7 +706,8 @@ impl Run {
         Ok(())
     }
 
-    /// The bar, now; `others`: another bar is where it goes.
+    /// Offers to start the bar now. `others` is whether another bar is running in its place, and then the
+    /// usual answer is "no".
     fn start(&self, others: bool) {
         let program = self.folders.programs.join("ostrobar");
         let asked =
@@ -695,7 +717,7 @@ impl Run {
             return;
         }
         let command = self.start_command();
-        // (outside Hyprland: how to come into it is said next)
+        // Outside Hyprland the bar can't be started. How to get into Hyprland is explained in the next step.
         if !is_in_hyprland() {
             return;
         }
@@ -747,7 +769,7 @@ impl Run {
         Ok(())
     }
 
-    /// Whether it's as it was.
+    /// Undoes one change and tells the user the result. Returns false if it was left as it is.
     fn take_back(&self, change: &Change) -> bool {
         let file = self.short(&change.file);
         let said = match changes::take_back(change) {
@@ -774,7 +796,7 @@ impl Run {
     }
 }
 
-/// Whether a pill has that name on the session's bus, which only one program can have.
+/// Whether a pill takes this name on the session bus, which only one program can have at a time.
 fn takes(folders: &Folders, pill: &str, name: &str) -> bool {
     let about = pills::about(folders, pill);
     about.get("takes").and_then(Json::as_array).into_iter().flatten().any(|one| one == name)

@@ -1,4 +1,5 @@
-//! One pill put on the bar, kept for what it gives, or taken away: a run of its own, for ⚙.
+//! Adds one pill to the bar, keeps it only for its services, or removes it. The settings (⚙) use this, each
+//! time as a run of its own.
 
 use crate::{
     packages::{self, Needed},
@@ -17,7 +18,8 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// Last in a row, with its package. `row`: the keys to it, "bar/right", "monitors/DP-1/left".
+/// Adds a pill at the end of a row, and installs its package. `row` is the path to the row in the config,
+/// such as "bar/right" or "monitors/DP-1/left".
 pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
     let Some(kind) = ready(run, name)? else { return Ok(()) };
     let row = row.map_or_else(|| rows::usual(run.now()), str::to_owned);
@@ -28,7 +30,7 @@ pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
         return Ok(());
     }
     let defaults = run.defaults();
-    // (one of many has something of its own from the start)
+    // A pill that can be on the bar several times gets an id of its own from the start.
     let entry = kind.several.as_ref();
     let entry = entry
         .map_or_else(|| json!(name), |key| json!({ name: { key: entries::free(run.now(), name, key) } }));
@@ -37,13 +39,14 @@ pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
     get(run, &kind, &new)
 }
 
-/// Only for what it gives without being on the bar.
+/// Adds a pill only for the services it gives without being on the bar.
 pub fn add_services(run: &mut Run, name: &str) -> Result<(), String> {
     let Some(kind) = ready(run, name)? else { return Ok(()) };
     if kind.gives.is_none() {
         return Err(run.t("has_no_background_services", &[("pills", kind.title.as_str().into())]));
     }
-    // (what it can give other pills is on from the start, as when ⚙ turns them on)
+    // What the pill can give to other pills is on from the start, just as when the settings (⚙) turn its
+    // services on.
     let is_new = !run.now_kept(name);
     let kept = layout::with_service(run.now(), name, Some(name.into()));
     let mut new = changed(edit::value(&run.begun(), "services", kept.as_ref()))?;
@@ -54,7 +57,8 @@ pub fn add_services(run: &mut Run, name: &str) -> Result<(), String> {
     get(run, &kind, &new)
 }
 
-/// Off the bar, nor kept; its package too, with what only that needed.
+/// Removes a pill from the bar and from the services. Its package is removed too, with what only that package
+/// needed.
 pub fn remove(run: &mut Run, name: &str) -> Result<(), String> {
     let Some(kind) = ready(run, name)? else { return Ok(()) };
     let new = changed(edit::remove(&run.begun(), run.now(), name))?;
@@ -68,7 +72,7 @@ pub fn remove(run: &mut Run, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The pill, if there's one and the config can be changed.
+/// Returns the pill, or None if the config can't be changed. It is an error if there is no such pill.
 fn ready(run: &mut Run, name: &str) -> Result<Option<Kind>, String> {
     let kind = run.kinds().into_iter().find(|kind| kind.name == name);
     let kind = kind.ok_or_else(|| run.t("there_s_no_pill", &[("pills", name.into())]))?;
@@ -76,7 +80,8 @@ fn ready(run: &mut Run, name: &str) -> Result<Option<Kind>, String> {
     Ok(run.config_is_right()?.then_some(kind))
 }
 
-/// Its package first: the bar looks for the pill as soon as the config names it.
+/// Installs the pill's package and then writes the config. The package comes first, because the bar looks for
+/// the pill as soon as the config names it.
 fn get(run: &mut Run, kind: &Kind, new: &str) -> Result<(), String> {
     run.heading(1, "packages");
     let mut needed = Needed::new();
@@ -91,7 +96,7 @@ fn get(run: &mut Run, kind: &Kind, new: &str) -> Result<(), String> {
     run.offer_their_own(&Names::from([kind.name.clone()]))
 }
 
-/// Only a pill's own set-up, or (`back`) what it did taken back.
+/// Runs only a pill's own set-up. With `back`, undoes what that set-up did.
 pub fn set_up_alone(run: &mut Run, name: &str, back: bool) -> Result<(), String> {
     let Some(kind) = ready(run, name)? else { return Ok(()) };
     if !kind.setup {
@@ -104,7 +109,7 @@ pub fn set_up_alone(run: &mut Run, name: &str, back: bool) -> Result<(), String>
     run_its(run, &kind)
 }
 
-/// A pill's own, when the user wants it: once it's done, only if they ask for it again.
+/// Offers a pill's own set-up. If it has been done already, the usual answer is "no".
 pub fn set_up(run: &mut Run, kind: &Kind) -> Result<(), String> {
     let said = its_program(run, &kind.name)?.arg("--status").stdin(Stdio::null()).output();
     let said = said.ok().filter(|said| said.status.success()).map(|said| said.stdout).unwrap_or_default();
@@ -132,7 +137,7 @@ pub fn set_up(run: &mut Run, kind: &Kind) -> Result<(), String> {
 fn run_its(run: &mut Run, kind: &Kind) -> Result<(), String> {
     let file = run.folders.state.join("setup-changes.json");
     fs::create_dir_all(&run.folders.state).map_err(|e| format!("{}: {e}", file.display()))?;
-    // (one left by a run that was stopped isn't this one's)
+    // A file that is left from an interrupted run has nothing to do with this one.
     _ = fs::remove_file(&file);
     let mut program = its_program(run, &kind.name)?;
     program.env(pills::CHANGES, &file);
@@ -143,18 +148,19 @@ fn run_its(run: &mut Run, kind: &Kind) -> Result<(), String> {
     let changes = folders::read(&file).ok().flatten();
     _ = fs::remove_file(&file);
     let done = done.map_err(|e| format!("{}: {e}", kind.name))?;
-    // (it has said why itself)
+    // If the program failed, it has already told the user why.
     let changes = changes.filter(|_| done.success()).and_then(|text| config::object(&text).ok());
     let Some(changes) = changes.filter(|changes| !changes.is_empty()) else { return Ok(()) };
     let defaults = run.defaults();
-    // (one that's nowhere has no settings to change)
+    // A pill that isn't anywhere in the config has no settings to change.
     match edit::pill(&run.begun(), &defaults, &kind.name, None, &changes) {
         Some(new) => run.write_config(&new),
         None => Ok(()),
     }
 }
 
-/// Its program, in its folder, as the bar starts it.
+/// Returns the command that runs the pill's own set-up. It runs in the pill's folder and is started the way
+/// the bar starts it.
 fn its_program(run: &Run, name: &str) -> Result<Command, String> {
     let there = || run.t("there_s_no_pill", &[("pills", name.into())]);
     let found = Found::new(&run.folders, name).map_err(|_| there())?;

@@ -1,27 +1,29 @@
-//! The text of a `hyprland.lua`: what its lines say, and those lines as others. Binds are read by `ostrobar_compositor::binds`.
+//! Reads the text of a `hyprland.lua`, and makes changed versions of its lines. The binds are read by
+//! `ostrobar_compositor::binds`.
 
 const START: &str = "hl.exec_cmd(";
 const NOTE: &str = "-- (ostrobar setup)";
 
-/// A line as it is, and as it would be.
+/// A line as it is now, and as it would be after the change.
 pub type Pair = (String, String);
 
-/// The lines that aren't comments.
+/// Returns the lines that aren't comments.
 pub fn code(text: &str) -> impl Iterator<Item = &str> {
     text.lines().filter(|line| !line.trim_start().starts_with("--"))
 }
 
-/// Those without spaces and line breaks.
+/// Returns the lines that aren't comments, without spaces and line breaks.
 pub fn bare(text: &str) -> String {
     code(text).flat_map(str::chars).filter(|c| !c.is_whitespace()).collect()
 }
 
-/// Whether one of them has that in it.
+/// Whether a line that isn't a comment contains `what`.
 pub fn says(text: &str, what: &str) -> bool {
     code(text).any(|line| line.contains(what))
 }
 
-/// The command that a line starts, when the config is read or at login; not one that a key runs.
+/// Returns the command that a line starts when the config is read or at login. A command that a key runs
+/// doesn't count.
 pub fn started(line: &str) -> Option<&str> {
     let line = line.trim_start();
     if line.starts_with("--") {
@@ -36,13 +38,13 @@ pub fn program(word: &str) -> &str {
     word.rsplit('/').next().unwrap_or(word)
 }
 
-/// Whether that program is started.
+/// Whether the config starts a program with this name.
 pub fn starts(text: &str, name: &str) -> bool {
     let is_it = |command: &str| command.split_whitespace().any(|word| program(word) == name);
     text.lines().any(|line| started(line).is_some_and(is_it))
 }
 
-/// The lines that start commands at login.
+/// Returns the lines that start commands at login.
 pub fn at_login(what: &str, commands: &[&str]) -> String {
     let all: String = commands.iter().map(|command| format!("    {START}\"{command}\")\n")).collect();
     format!(
@@ -55,7 +57,7 @@ pub fn commented(line: &str) -> String {
     format!("{}-- {text}", &line[..line.len() - text.len()])
 }
 
-/// An environment variable that's set: its line, and the value.
+/// Finds where an environment variable is set. Returns the line and the value.
 pub fn variable<'a>(text: &'a str, name: &str) -> Option<(&'a str, &'a str)> {
     code(text).find_map(|line| {
         let mut quoted = line.trim_start().strip_prefix("hl.env(")?.split('"').skip(1).step_by(2);
@@ -63,7 +65,8 @@ pub fn variable<'a>(text: &'a str, name: &str) -> Option<(&'a str, &'a str)> {
     })
 }
 
-/// A setting's line, what's in it before the value, and the value without its quotes.
+/// Finds a setting. Returns its line, the part of the line before the value, and the value without its
+/// quotes.
 pub fn setting<'a>(text: &'a str, name: &str) -> Option<(&'a str, &'a str, &'a str)> {
     text.lines().find_map(|line| {
         let rest = line.trim_start().strip_prefix(name)?.trim_start().strip_prefix('=')?.trim_start();
@@ -76,12 +79,13 @@ pub fn setting<'a>(text: &'a str, name: &str) -> Option<(&'a str, &'a str, &'a s
     })
 }
 
-/// The line with another value in its quotes.
+/// Returns the line with another value between the quotes.
 pub fn other_value(line: &str, value: &str, wanted: &str) -> Pair {
     (line.into(), line.replacen(&format!("\"{value}\""), &format!("\"{wanted}\""), 1))
 }
 
-/// Another value on its line. What was said there of the old one goes.
+/// Returns the line of a setting with another value. A comment after the old value is removed, because it was
+/// about that value.
 pub fn with(text: &str, name: &str, value: &str) -> Option<Pair> {
     let (line, before, _) = setting(text, name)?;
     let end = if name.starts_with("local ") { "" } else { "," };

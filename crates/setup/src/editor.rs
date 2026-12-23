@@ -1,10 +1,11 @@
-//! Without the bar's settings the config is changed by hand: where it is, and something to open it with.
+//! Helps a user who doesn't have the bar's settings pill, and so has to edit the config by hand: tells them
+//! where it is, and which text editor can open it.
 
 use crate::{ask::Item, packages::has_program, run::Run};
 
-/// Text editors, the simple ones first.
+/// The text editors to look for, the simplest ones first.
 const EDITORS: [&str; 8] = ["nano", "micro", "vim", "nvim", "vi", "hx", "emacs", "kak"];
-/// The two that are offered, each with what's to be known of it.
+/// The two editors that are offered if there is none, each with the key of the text that describes it.
 const OFFERED: [(&str, &str); 2] =
     [("nano", "simple_ctrl_o_saves_ctrl_x"), ("vim", "powerful_but_it_has_to_be")];
 const NONE: &str = "–";

@@ -1,9 +1,10 @@
-//! Other bars, where this one goes: those that run now, and the services that start them at login.
+//! Finds other bars that would be in this bar's place: those that are running, and the services that start
+//! them at login.
 
 use crate::{hyprland::OTHER_BARS, packages::has_program, run::Run};
 use std::{collections::BTreeMap, fs, process::Command};
 
-/// What runs, by its program, or the script that a program runs: its process, and its words.
+/// Returns every running process: its id and the words of its command line.
 fn running() -> Vec<(String, Vec<String>)> {
     let all = fs::read_dir("/proc").into_iter().flatten().flatten();
     let one = |process: fs::DirEntry| {
@@ -16,13 +17,14 @@ fn running() -> Vec<(String, Vec<String>)> {
     all.filter_map(one).collect()
 }
 
-/// The bar it is, if it's one of those.
+/// Returns which of the other bars a command line runs, if any. The bar can be the program itself, or the
+/// script that the program runs.
 fn which(words: &[String]) -> Option<&'static str> {
     let mut names = words.iter().take(2).map(|word| word.rsplit('/').next().unwrap_or(word));
     names.find_map(|name| OTHER_BARS.into_iter().find(|bar| bar.eq_ignore_ascii_case(name)))
 }
 
-/// The folder Quickshell runs, if it's that.
+/// Returns the folder that Quickshell runs its shell from, if the command line is Quickshell's.
 fn shell(words: &[String]) -> Option<&str> {
     let program = words.first()?.rsplit('/').next()?;
     let is_path = |word: &&String| ["-p", "--path", "-c", "--config"].contains(&word.as_str());
@@ -32,7 +34,7 @@ fn shell(words: &[String]) -> Option<&str> {
         .then(|| words.get(at + 1).map(String::as_str))?
 }
 
-/// Points them out, and offers to stop them. Whether one's left.
+/// Tells the user about other bars and offers to stop them. Returns whether one is still running.
 pub fn look_for_others(run: &Run) -> bool {
     let (mut found, mut shells) = (BTreeMap::new(), Vec::new());
     for (process, words) in running() {

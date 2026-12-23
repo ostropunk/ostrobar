@@ -1,6 +1,7 @@
-//! The packages that the chosen pills need: those that aren't installed, through the system's package manager (pacman, dnf, apt,
-//! zypper, xbps), and on Arch an AUR helper for what's only there. The names are Arch's: elsewhere most are the same, and those
-//! that aren't are named for the user to install.
+//! Installs the packages that the chosen pills need and that are missing. It uses the system's package
+//! manager: pacman, dnf, apt, zypper or xbps. On Arch, an AUR helper installs what is only in the AUR. The
+//! package names are Arch's. Most are the same on other systems, and the user is told the names of those that
+//! aren't, to install them by hand.
 
 use crate::run::Run;
 pub use ostrobar_core::programs::{is_installed as has_program, succeeds};
@@ -10,11 +11,12 @@ use std::{
 };
 
 const HELPERS: [&str; 2] = ["yay", "paru"];
-/// PipeWire's own JACK, asked for with it: else pacman asks which, and offers another first.
+/// PipeWire's own version of JACK is installed together with PipeWire. Otherwise pacman asks which JACK to
+/// use, and suggests another one first.
 const SOUND: &str = "pipewire";
 const JACK: (&str, &str) = ("jack", "pipewire-jack");
 
-/// A package, and who needs it, in words.
+/// The packages to install, each with the names of what needs it, as shown to the user.
 pub type Needed = BTreeMap<String, Vec<String>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,7 +29,7 @@ enum Manager {
 }
 
 impl Manager {
-    /// The system's, by the program it has.
+    /// Returns the system's package manager, found by its program.
     fn here() -> Option<Self> {
         use Manager::*;
         [("pacman", Pacman), ("dnf", Dnf), ("apt-get", Apt), ("zypper", Zypper), ("xbps-install", Xbps)]
@@ -46,13 +48,15 @@ impl Manager {
         }
     }
 
-    /// Those of `all` that aren't installed, asked in one go where the manager can.
+    /// Returns the packages in `all` that aren't installed. They are looked up with a single command if the
+    /// package manager can do that.
     fn missing(self, all: &[&str]) -> Vec<String> {
         let lines = |words: &[&str]| said(words, all).lines().map(str::to_owned).collect::<Vec<_>>();
         match self {
-            // (pacman -T: those it lacks; one that another provides counts)
+            // `pacman -T` prints the packages that are missing. A package that another one provides counts as
+            // installed.
             Self::Pacman => lines(&["pacman", "-T"]),
-            // (one "no package provides NAME" each)
+            // rpm prints "no package provides NAME" for each missing package.
             Self::Dnf | Self::Zypper => lines(&["rpm", "-q", "--whatprovides"])
                 .iter()
                 .filter_map(|line| line.strip_prefix("no package provides "))
@@ -74,7 +78,7 @@ impl Manager {
         }
     }
 
-    /// `all`, split: those its repositories have by that name, and the rest.
+    /// Splits `all` into the packages that the repositories have under that name, and the rest.
     fn available(self, all: Vec<String>) -> (Vec<String>, Vec<String>) {
         let asked: &[&str] = match self {
             Self::Dnf => {
@@ -110,12 +114,13 @@ impl Manager {
     }
 }
 
-/// Whether there's a package manager it knows.
+/// Whether the system has a package manager that is supported here.
 pub fn is_there() -> bool {
     Manager::here().is_some()
 }
 
-/// Those that aren't installed; one that another provides is. Without a package manager it knows: none.
+/// Returns the packages that aren't installed. A package that another one provides counts as installed. The
+/// list is empty if there is no supported package manager.
 pub fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     let all: Vec<_> = all.collect();
     match Manager::here() {
@@ -177,7 +182,8 @@ pub fn install(run: &Run, mut needed: Needed) {
     }
 }
 
-/// On Arch, what the repositories don't have: through an AUR helper, if there's one.
+/// Installs packages that Arch's repositories don't have through an AUR helper. Without a helper, the user is
+/// told their names.
 fn from_the_aur(run: &Run, others: &[String]) {
     let Some(helper) = HELPERS.into_iter().find(|helper| has_program(helper)) else {
         println!("\n{}", run.t("from_the_aur_with_an_aur", &[("packages", others.join(" ").into())]));
@@ -189,7 +195,7 @@ fn from_the_aur(run: &Run, others: &[String]) {
     }
 }
 
-/// One, and what was installed for it alone, when the user says so.
+/// Removes a package, and what was installed only because of it, if the user agrees.
 pub fn remove(run: &Run, package: &str) {
     let Some(manager) = Manager::here() else { return };
     if !missing([package].into_iter()).is_empty() {
@@ -203,7 +209,8 @@ pub fn remove(run: &Run, package: &str) {
     }
 }
 
-/// What a program prints with these words and `all` after them, in English, whatever it ends with.
+/// Runs a program with `words` and then `all` as its arguments, and returns what it prints, in English.
+/// Whether the program succeeded doesn't matter.
 fn said(words: &[&str], all: &[&str]) -> String {
     let done =
         Command::new(words[0]).args(&words[1..]).args(all).env("LC_ALL", "C").stderr(Stdio::null()).output();

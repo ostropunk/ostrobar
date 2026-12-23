@@ -1,9 +1,9 @@
-//! What a pill needs of the system, by a script of its own that's run with sudo.
+//! What a pill needs in the system itself. The pill has a script for it, which is run with sudo.
 
 use crate::run::Run;
 use ostrobar_core::catalogue::System;
 
-/// No by default: it changes the system's own folders.
+/// Offers to run the script. The usual answer is "no", because the script changes the system's own folders.
 pub fn offer(run: &Run, system: &System) {
     if system.makes.exists() {
         println!("\n  ✓ {}", system.there);

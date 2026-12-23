@@ -1,26 +1,30 @@
-//! A whole theme's colours from one, worked out in OKLCH (lightness, chroma and hue as the eye sees them) and held to two
-//! rules:
-//! - readable: text at least 7:1 against what it's on, softer texts and the accent 4.5:1, the faintest text and the hues 3:1
-//!   (WCAG's contrast);
-//! - told apart by brightness, not only by hue: error, success and warning, and the accent from the highlight.
+//! Works out all the colours of a theme from a single one. This is done in OKLCH, which describes lightness,
+//! chroma and hue as the eye sees them. The colours follow two rules:
+//! - They are readable, measured with WCAG's contrast. Text has at least 7:1 against its background, softer
+//!   texts and the accent 4.5:1, and the faintest text and the hues 3:1.
+//! - Colours with different meanings differ in brightness and not only in hue. This applies to error, success
+//!   and warning, and to the accent and the highlight.
 
 use std::collections::BTreeMap;
 
 pub type Colors = BTreeMap<String, String>;
 type Rgb = [f64; 3];
 
-/// The least lightness between colours told apart by meaning.
+/// The smallest difference in lightness between colours with different meanings.
 const APART: f64 = 0.1;
-/// Which hues go with the first.
-/// `chord`: H. G. Maratta's colour chord (Denman Ross, The Painter's Palette, 1919): on a circle of 12 hues, those a fourth and a
-/// fifth on. `chordMirror`: the other way round. `monochrome`: one hue, told apart by lightness alone (after Ostwald).
+/// The harmonies, which decide the hues that go with the first colour.
+///
+/// `chord` is H. G. Maratta's colour chord (Denman Ross, The Painter's Palette, 1919): on a circle of 12
+/// hues, it takes those that are a fourth and a fifth further on. `chordMirror` goes the other way round.
+/// `monochrome` has a single hue, and its colours differ in lightness alone (after Ostwald).
 pub const HARMONIES: [&str; 7] =
     ["complementary", "analogous", "triadic", "split", "monochrome", "chord", "chordMirror"];
-/// With a `set` palette (as Robert Henri's students laid theirs out) the named hues are pulled so far towards the harmony's; error,
-/// success and warning less, so that red is still red.
+/// How far the named hues are moved towards the harmony's hues when the palette is `set`, as a share of the
+/// way. Robert Henri's students laid out their palettes like that. `SET_KEEP` is for error, success and
+/// warning, which move less, so that red still looks red.
 const SET_PULL: f64 = 0.5;
 const SET_KEEP: f64 = 0.25;
-/// The named hues, in degrees.
+/// The hues that have a name in the theme, in degrees.
 const HUES: [(&str, f64); 7] = [
     ("red", 25.0),
     ("orange", 55.0),
@@ -30,10 +34,11 @@ const HUES: [(&str, f64); 7] = [
     ("blue", 250.0),
     ("purple", 310.0),
 ];
-/// Ross's circle of 12 hues from red to violet-red, in degrees: uneven, as a painter's is. The six without a name of ours are
-/// placed halfway.
+/// Ross's circle of 12 hues from red to violet-red, in degrees. The steps are uneven, as on a painter's
+/// colour circle. The hues that have no name in the theme are placed halfway between their neighbours.
 const PAINTER: [f64; 12] = [25.0, 40.0, 55.0, 75.0, 95.0, 120.0, 145.0, 197.5, 250.0, 280.0, 310.0, 347.5];
-/// A colour set by hand is these too, unless they're set as well.
+/// When the user sets the second colour of a pair by hand, the first one gets the same value, unless it is
+/// set by hand too.
 const FOLLOWS: [(&str, &str); 5] = [
     ("error", "red"),
     ("success", "green"),
@@ -48,12 +53,14 @@ pub struct Recipe {
     pub base: String,
     pub harmony: String,
     pub light: bool,
+    /// Whether the named hues are moved towards the harmony, see `SET_PULL`.
     pub set: bool,
-    /// Set by hand: taken as they are.
+    /// The colours that the user has set by hand, which are used unchanged.
     pub pins: Colors,
 }
 
-/// How it came out.
+/// The result of checking a theme. The numbers are the contrast against the raised background. `ok` is whether
+/// the texts and the accent are readable and error, success and warning differ enough in lightness.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Checks {
     pub text: f64,
@@ -69,7 +76,7 @@ pub struct Oklch {
     pub h: f64,
 }
 
-/// As a colour picker has them: the hue in degrees, the others 0 to 1.
+/// A colour as in a colour picker. The hue is in degrees, and the other two go from 0 to 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hsv {
     pub h: f64,
@@ -79,7 +86,7 @@ pub struct Hsv {
 
 // ── a colour as it's written, and as it's seen ──
 
-/// "#rrggbb", also without the #.
+/// Reads a colour such as "#rrggbb". The # can be left out.
 pub fn read(hex: &str) -> Option<Rgb> {
     let hex = hex.trim();
     let hex = hex.strip_prefix('#').unwrap_or(hex);
@@ -103,7 +110,7 @@ fn from_linear(c: f64) -> f64 {
     if c <= 0.003_130_8 { 12.92 * c } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
 }
 
-/// Björn Ottosson's OKLab, as lightness, chroma and hue.
+/// Converts a colour to Björn Ottosson's OKLab, as lightness, chroma and hue.
 pub fn oklch(rgb: Rgb) -> Oklch {
     let [r, g, b] = rgb.map(linear);
     let l = (0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b).cbrt();
@@ -129,7 +136,8 @@ fn rgb_of(l: f64, c: f64, h: f64) -> Rgb {
     .map(from_linear)
 }
 
-/// Of that lightness and hue, as colourful as the screen can show it.
+/// Returns the colour with this lightness, chroma and hue. If the screen can't show it, the chroma is lowered
+/// until it can.
 pub fn color(l: f64, c: f64, h: f64) -> String {
     let l = l.clamp(0.0, 1.0);
     let fits = |rgb: Rgb| rgb.iter().all(|part| (-0.0005..=1.0005).contains(part));
@@ -167,7 +175,7 @@ pub fn from_hsv(Hsv { h, s, v }: Hsv) -> Rgb {
     })
 }
 
-/// Of one of ours, which can be read.
+/// Reads one of the theme's own colours, which are always valid.
 fn seen(hex: &str) -> Oklch {
     oklch(read(hex).unwrap_or_default())
 }
@@ -183,7 +191,7 @@ fn contrast(a: &str, b: &str) -> f64 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
-/// Lighter (or darker) in small steps until it's right.
+/// Makes a colour lighter or darker in small steps until `right` accepts it.
 fn until(mut l: f64, c: f64, h: f64, darker: bool, right: impl Fn(&str, f64) -> bool) -> String {
     let mut now = color(l, c, h);
     for _ in 0..100 {
@@ -196,12 +204,12 @@ fn until(mut l: f64, c: f64, h: f64, darker: bool, right: impl Fn(&str, f64) -> 
     now
 }
 
-/// Away from what it's on, until it reads there.
+/// Moves a colour's lightness away from the background `on` until the contrast is at least `least`.
 fn readable(l: f64, c: f64, h: f64, on: &str, least: f64, darker: bool) -> String {
     until(l, c, h, darker, |hex, _| contrast(hex, on) >= least)
 }
 
-/// Further, until it's told apart from the others by its lightness.
+/// Moves a colour's lightness further until it differs enough from all the others.
 fn apart(hex: &str, others: &[&str], darker: bool) -> String {
     let Oklch { l, c, h } = seen(hex);
     until(l, c, h, darker, |_, l| others.iter().all(|other| (l - seen(other).l).abs() >= APART))
@@ -209,7 +217,7 @@ fn apart(hex: &str, others: &[&str], darker: bool) -> String {
 
 // ── the hues ──
 
-/// Where a hue is on the painter's circle: 0 is red, 12 red again.
+/// Returns the place of a hue on the painter's circle, from 0 to 12. Both 0 and 12 are red.
 fn to_painter(h: f64) -> f64 {
     let h = h.rem_euclid(360.0);
     let place = |i: usize| {
@@ -227,7 +235,7 @@ fn from_painter(at: f64) -> f64 {
     (from + (at - i as f64) * (to - from)) % 360.0
 }
 
-/// The first, and two that go with it.
+/// Returns the first hue and the two that go with it in this harmony.
 fn harmony(h: f64, name: &str) -> [f64; 3] {
     let turned = |by: f64| (h + by).rem_euclid(360.0);
     let on = |steps: f64| from_painter(to_painter(h) + steps);
@@ -242,7 +250,8 @@ fn harmony(h: f64, name: &str) -> [f64; 3] {
     }
 }
 
-/// So much of the way to the nearest of them, on the painter's circle.
+/// Moves a hue towards the nearest of the three, along the painter's circle. `share` is how much of the way
+/// it moves.
 fn pulled(h: f64, hues: [f64; 3], share: f64) -> f64 {
     let at = to_painter(h);
     let ways = hues.map(|hue| (to_painter(hue) - at + 18.0) % 12.0 - 6.0);
@@ -252,7 +261,7 @@ fn pulled(h: f64, hues: [f64; 3], share: f64) -> f64 {
 
 // ── the theme ──
 
-/// Every colour a theme has.
+/// Works out every colour of a theme.
 pub fn make(recipe: &Recipe) -> (Colors, Checks) {
     let light = recipe.light;
     let of = |on_light: f64, on_dark: f64| if light { on_light } else { on_dark };
@@ -260,7 +269,7 @@ pub fn make(recipe: &Recipe) -> (Colors, Checks) {
     let h = base.h;
     let hues = harmony(h, &recipe.harmony);
     let chroma = base.c.clamp(0.04, 0.16);
-    // (backgrounds and texts: a breath of it)
+    // Backgrounds and texts have only a trace of the colour.
     let tint = (0.01 + base.c * 0.12).clamp(0.01, 0.03);
     let hue = |name: &str, share: f64| {
         let own = HUES.iter().find(|(hue, _)| *hue == name).map_or(0.0, |(_, h)| *h);
@@ -271,7 +280,7 @@ pub fn make(recipe: &Recipe) -> (Colors, Checks) {
         all.insert(name.into(), color.clone());
         color
     };
-    // (dark ones lighter as they rise, light ones darker)
+    // In a dark theme, the backgrounds that are higher up are lighter. In a light theme, they are darker.
     let bg = put("bg", color(of(0.97, 0.28), tint, h));
     let on = put("bgRaised", color(of(0.935, 0.31), tint, h));
     for (name, l) in [("bgHigh", of(0.90, 0.35)), ("border", of(0.86, 0.39)), ("bgSelect", of(0.82, 0.43))] {
@@ -285,7 +294,8 @@ pub fn make(recipe: &Recipe) -> (Colors, Checks) {
     for name in ["orange", "aqua", "blue", "purple"] {
         put(name, readable(of(0.52, 0.74), plain, hue(name, SET_PULL), &on, 3.0, light));
     }
-    // (on a dark theme red darkest and yellow lightest; on a light one the other way round)
+    // In a dark theme red is the darkest of the three and yellow the lightest. In a light theme it is the
+    // other way round.
     let vivid = (chroma + 0.03).min(0.17);
     let red = readable(of(0.60, 0.64), vivid, hue("red", SET_KEEP), &on, 3.0, light);
     let green = readable(of(0.48, 0.76), plain, hue("green", SET_KEEP), &on, 3.0, light);
@@ -313,7 +323,7 @@ pub fn make(recipe: &Recipe) -> (Colors, Checks) {
         readable(of(0.50, 0.80), chroma, hues[2], &on, 3.0, light)
     };
     put("buttonHover", hover);
-    // (under the text: away from that)
+    // These are backgrounds with text on them, so their lightness moves away from the text's.
     put("focused", readable(of(0.85, 0.45), 0.05, h, &text, 4.5, !light));
     put("urgent", readable(of(0.85, 0.50), if mono { 0.14 } else { 0.10 }, hues[1], &text, 4.5, !light));
     put("muted", readable(of(0.86, 0.45), 0.06, hue("blue", SET_PULL), &text, 4.5, !light));
@@ -347,8 +357,9 @@ fn checks(all: &Colors) -> Checks {
 
 // ── what a colour is called ──
 
-/// Below the first it's "dark", above the second "light", less colourful than the third "greyish". Where one ends and the next
-/// begins is after the xkcd colour survey (xkcd.com/color/rgb.txt, CC0).
+/// The names of the colours, each with three limits. Below the first lightness the colour is called "dark",
+/// above the second "light", and below the third, a chroma, "greyish". The limits follow the xkcd colour
+/// survey (xkcd.com/color/rgb.txt, CC0).
 const NAMED: [(&str, f64, f64, f64); 9] = [
     ("red", 0.47, 0.66, 0.09),
     ("orange", 0.0, 0.78, 0.0),
@@ -361,7 +372,7 @@ const NAMED: [(&str, f64, f64, f64); 9] = [
     ("pink", 0.60, 0.82, 0.06),
 ];
 
-/// Its everyday name, as a word to translate: "light_green".
+/// Returns the everyday name of a colour, as a key for translation such as "light_green".
 pub fn name(rgb: Rgb) -> String {
     let Oklch { l, c, h } = oklch(rgb);
     if l < 0.17 || (l < 0.24 && c < 0.03) {
@@ -474,7 +485,7 @@ mod tests {
         assert_eq!((all["red"].as_str(), all["error"].as_str()), ("#ff0000", "#00ff00"));
     }
 
-    /// (as ColourNames.js has them)
+    /// Checks the names of some well-known colours.
     #[test]
     fn what_they_are_called() {
         let named = |one: &str| name(read(one).unwrap());
@@ -491,7 +502,8 @@ mod tests {
         }
     }
 
-    /// Whatever it's made from: every colour there, readable, and told apart by brightness.
+    /// Whatever a theme is made from, it has every colour, is readable, and has colours that differ in
+    /// brightness.
     #[test]
     fn every_theme_can_be_used() {
         let mut bases: Vec<_> = ["#000000", "#ffffff", "#808080"].map(String::from).into();

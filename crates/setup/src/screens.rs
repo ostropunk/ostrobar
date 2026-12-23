@@ -1,4 +1,5 @@
-//! Each screen's resolution and scale, as lines for `hyprland.lua`. Hyprland has to run: it knows the screens.
+//! Asks for each screen's resolution and scale, and writes them as lines for `hyprland.lua`. Hyprland has to
+//! be running, because it knows which screens there are.
 
 use crate::{
     hyprland, lua,
@@ -8,17 +9,20 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, fs, process::Command};
 
 const CONNECTORS: &str = "/sys/class/drm";
-/// A virtual machine's screen says a made-up size.
+/// The start of the name of a virtual machine's screen. The physical size that such a screen reports is made
+/// up.
 const VIRTUAL: &str = "Virtual";
 const SCALES: [f64; 6] = [2.0, 1.75, 1.6, 1.5, 1.25, 1.0];
-/// What may be typed.
+/// The scales that the user may type.
 const ALLOWED: std::ops::RangeInclusive<f64> = 0.5..=4.0;
-/// As a 27" screen of 2560 × 1440 shows things at scale 1.
+/// The number of dots per inch at which things have a comfortable size. A 27" screen of 2560 × 1440 has about
+/// this many at scale 1.
 const COMFORTABLE_DPI: f64 = 105.0;
-/// The room the bar is made for, where the screen's size isn't known.
+/// The screen width in pixels, after scaling, that the bar is designed for. It decides the scale if the
+/// screen's physical size isn't known.
 const ROOM: f64 = 2560.0;
 const CM_PER_INCH: f64 = 2.54;
-/// The resolutions shown; another can be typed.
+/// The most resolutions to list. The user can type any other.
 const MOST: usize = 14;
 const USUAL_RATE: f64 = 60.0;
 
@@ -38,7 +42,8 @@ struct Screen {
     available_modes: Vec<String>,
 }
 
-/// Asks about each, and offers the lines of those that are to be another than now. No by default where the config has a screen's already.
+/// Asks about each screen, and offers the lines for those that the user wants to change. The usual answer is
+/// "no" if the config already has a line for a particular screen.
 pub fn choose(run: &mut Run) -> Result<(), String> {
     let file = hyprland::file(run);
     if !is_in_hyprland() || !file.exists() {
@@ -60,12 +65,13 @@ pub fn choose(run: &mut Run) -> Result<(), String> {
     run.offer("the_screen", &file, &block).map(|_| ())
 }
 
-/// Whether the config has a line for a certain screen; Hyprland's example has one for any.
+/// Whether the config has a line for a particular screen. The line in Hyprland's example is for any screen,
+/// so it doesn't count.
 fn names_a_screen(lua: &str) -> bool {
     lua::bare(lua).split("output=\"").skip(1).any(|rest| !rest.starts_with('"'))
 }
 
-/// Its line, if it's to be another than now.
+/// Asks about one screen. Returns its line for the config, or None if nothing changes.
 fn one(run: &Run, screen: &Screen) -> Option<String> {
     let rates = rates(screen);
     let size = choose_size(run, screen, &rates);
@@ -77,7 +83,7 @@ fn one(run: &Run, screen: &Screen) -> Option<String> {
     Some(line(&screen.name, size, rate, scale))
 }
 
-/// From a list, or typed; Enter keeps the one it has.
+/// Lets the user pick a resolution from a list or type one. Enter keeps the current one.
 fn choose_size(run: &Run, screen: &Screen, rates: &BTreeMap<Size, f64>) -> Size {
     let now = (screen.width, screen.height);
     let mut sizes: Vec<Size> = rates.keys().copied().collect();
@@ -97,7 +103,7 @@ fn choose_size(run: &Run, screen: &Screen, rates: &BTreeMap<Size, f64>) -> Size 
     picked(&run.line(&format!("  {keep}")), &sizes).unwrap_or(now)
 }
 
-/// Enter takes the one that's suggested, and why it is is said.
+/// Suggests a scale and says why. Enter accepts it, and the user can type another.
 fn choose_scale(run: &Run, size: Size, measured: Option<(u8, u8)>) -> f64 {
     let suggested = suggested(size, measured);
     let shown = |length: u32| (f64::from(length) / suggested).round() as u32;
@@ -130,7 +136,7 @@ fn written((w, h): Size) -> String {
     format!("{w}x{h}")
 }
 
-/// Each resolution with its highest rate.
+/// Returns each resolution with its highest refresh rate.
 fn rates(screen: &Screen) -> BTreeMap<Size, f64> {
     let mut all = BTreeMap::new();
     for mode in &screen.available_modes {
@@ -150,7 +156,7 @@ fn size_of(text: &str) -> Option<Size> {
     Some((w.parse().ok().filter(|w| *w > 0)?, h.parse().ok().filter(|h| *h > 0)?))
 }
 
-/// By its number in the list, or written out.
+/// Reads the user's answer, which is a number in the list or a resolution such as 1280x720.
 fn picked(said: &str, sizes: &[Size]) -> Option<Size> {
     match said.parse::<usize>() {
         Ok(number) => sizes.get(number.checked_sub(1)?).copied(),
@@ -158,7 +164,7 @@ fn picked(said: &str, sizes: &[Size]) -> Option<Size> {
     }
 }
 
-/// The screen's width and height in cm, as it says itself (its EDID).
+/// Returns the screen's width and height in cm, which the screen itself reports in its EDID.
 fn measured(name: &str) -> Option<(u8, u8)> {
     if name.starts_with(VIRTUAL) {
         return None;
@@ -177,7 +183,8 @@ fn dpi(width: u32, cm: u8) -> f64 {
     f64::from(width) / (f64::from(cm) / CM_PER_INCH)
 }
 
-/// Only one that divides the screen evenly, as Hyprland wants whole pixels.
+/// Returns the largest scale that suits the screen. Only a scale that divides the resolution evenly is
+/// suggested, because Hyprland needs whole pixels.
 fn suggested((w, h): Size, measured: Option<(u8, u8)>) -> f64 {
     let is_whole = |length: u32, scale: f64| (f64::from(length) / scale).fract() == 0.0;
     let fits = |scale: f64| match measured {

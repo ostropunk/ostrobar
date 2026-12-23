@@ -1,5 +1,5 @@
-//! What changes in the config, in words: one thing a line. What has no words of its own is said by its setting's name, so
-//! that nothing's left out.
+//! Describes in words what changes in the config, one change per line. A change that has no description is
+//! shown by the name of its setting, so that nothing is left out.
 
 use crate::{apps, run::Run};
 use ostrobar_core::{
@@ -14,17 +14,18 @@ use ostrobar_core::{
 use serde_json::Value as Json;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A setting that's on or off, and what each is called.
+/// The settings that are on or off, each with the keys of the texts for on and for off.
 const SWITCHES: [(&str, &str, &str); 4] = [
     ("hoverPeek", "cards_on_hover", "cards_on_click"),
     ("keyboardVim", "arrows_hjkl", "arrows_only"),
     ("keyboardPeek", "cards_by_keyboard", "cards_wait"),
     ("reduceMotion", "less_motion", "more_motion"),
 ];
-/// Where the pills are.
+/// The settings that say where the pills are.
 const PILLS: [&str; 4] = ["bar", "monitors", "modes", "services"];
 
-/// From the config as it is to this text. Nothing: it can't be said in words, as when there's a mistake in the one there is.
+/// Describes the changes from the current config, `text`, to `new`. The result is empty if they can't be
+/// described, for example because the current config has a mistake in it.
 pub fn of(run: &Run, text: &str, new: &str) -> Vec<String> {
     if !text.trim().is_empty() && config::object(text).is_err() {
         return Vec::new();
@@ -48,7 +49,8 @@ impl Summary<'_> {
         let (old, new) = (self.old, self.new);
         let mut left = differing(old.data(), new.data());
         left.remove("language");
-        // (one that's the default too is written when the system has another)
+        // The user's own configs are compared here, because the language is written even if it is the
+        // default, when the system has another.
         if old.own().get("language") != new.own().get("language") {
             let name = self.run.name_of(new.text("language"));
             self.out.push(format!("{}: {name}", self.run.t("the_language", &[])));
@@ -85,8 +87,8 @@ impl Summary<'_> {
         self.say("other_setting", &[("name", name.into())]);
     }
 
-    /// Those that come and go, on a bar and in the background, that have other settings, and that are moved. False: nothing
-    /// of that.
+    /// Describes the pills that were added or removed, on a bar or in the background, those with changed
+    /// settings, and whether pills have moved. Returns false if there is nothing to say.
     fn pills(&mut self) -> bool {
         let said = self.out.len();
         let (was, is) = (every_bar(self.old.data()), every_bar(self.new.data()));
@@ -146,7 +148,8 @@ impl Summary<'_> {
             match (title, apps::follows(self.old, &app), apps::follows(self.new, &app)) {
                 (Some((_, title)), false, true) => came.push(title.as_str()),
                 (Some((_, title)), true, false) => went.push(title.as_str()),
-                // (written out, but as it was)
+                // The app is only written out in the config now, or no longer is, and follows the theme or
+                // not as before.
                 (_, old, new) if old == new => {}
                 _ => self.other(&format!("themeApps.{app}")),
             }
@@ -158,7 +161,7 @@ impl Summary<'_> {
         }
     }
 
-    /// Its size in words, the rest by name.
+    /// Describes the bar's size in words, and the other settings of its look by name.
     fn look(&mut self) {
         for key in members(self.old, self.new, "look") {
             match self.new.get("look", &key).filter(|_| key == "scale") {
@@ -168,7 +171,7 @@ impl Summary<'_> {
         }
     }
 
-    /// What came, and what went.
+    /// Describes what was added and what was removed.
     fn both_ways(&mut self, old: &Names, new: &Names, came: &str, went: &str) {
         for (key, names) in [(came, new - old), (went, old - new)] {
             if !names.is_empty() {
@@ -177,7 +180,7 @@ impl Summary<'_> {
         }
     }
 
-    /// What they're called; one that isn't there by its name.
+    /// Returns the titles of the pills. A pill that isn't found is given by its name.
     fn titles(&self, names: &Names) -> Say {
         let title = |name: &String| {
             let kind = self.kinds.iter().find(|kind| kind.name == *name);
@@ -187,18 +190,19 @@ impl Summary<'_> {
     }
 }
 
-/// The keys that aren't the same in both.
+/// Returns the keys whose values differ between the two objects.
 fn differing<'a>(old: &'a Object, new: &'a Object) -> BTreeSet<&'a str> {
     old.keys().chain(new.keys()).filter(|key| old.get(*key) != new.get(*key)).map(String::as_str).collect()
 }
 
-/// The same, in one of the config's objects.
+/// Returns the keys that differ inside one of the config's objects, such as "look".
 fn members(old: &Config, new: &Config, key: &str) -> Vec<String> {
     let its = |config: &Config| config.data().get(key).and_then(Json::as_object).cloned().unwrap_or_default();
     differing(&its(old), &its(new)).into_iter().map(str::to_owned).collect()
 }
 
-/// Every bar there is, the screens' own and the modes' too, each with where the config has it.
+/// Returns every bar in the config, including those of particular screens and of the modes. The text with
+/// each says where it is in the config, such as "monitors/DP-1", and is empty for the usual bar.
 fn every_bar(data: &Object) -> Vec<(String, Bar)> {
     let named = |key: &str| data.get(key).and_then(Json::as_object).into_iter().flatten();
     let itself = layout::bars(data, "", None).into_iter().map(|bar| (String::new(), bar));
@@ -212,7 +216,7 @@ fn every_bar(data: &Object) -> Vec<(String, Bar)> {
     itself.chain(screens).chain(modes).collect()
 }
 
-/// Where a pill is: which bar, row and box.
+/// Where a pill is: the bar and the row in `at`, and the name of its box.
 #[derive(PartialEq)]
 struct Place {
     at: String,
@@ -236,7 +240,8 @@ fn places(bars: &[(String, Bar)]) -> Vec<Place> {
     all
 }
 
-/// Every pill there is, wherever it is, with the settings of each: the bar's own first.
+/// Returns every pill in the config, wherever it is, with the settings of each instance. Those on the usual
+/// bar come first.
 pub fn settings(config: &Config) -> BTreeMap<String, Instances> {
     let bars: Vec<_> = every_bar(config.data()).into_iter().map(|(_, bar)| bar).collect();
     let mut all = pills::wanted(&bars);

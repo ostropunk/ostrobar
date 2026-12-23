@@ -1,4 +1,4 @@
-//! Questions in the terminal, with the words in the user's language.
+//! Asks questions in the terminal, in the user's language.
 
 use crate::wide::{columns, fit, padded};
 use ostrobar_core::{
@@ -14,7 +14,7 @@ use std::{
     io::{self, IsTerminal},
 };
 
-/// Its line in a list, before it's cut.
+/// The most columns that a line in a list may take before it is cut.
 const WIDTH: usize = 100;
 
 pub struct Asker {
@@ -24,7 +24,7 @@ pub struct Asker {
     bold: bool,
 }
 
-/// One to choose, by its key.
+/// Something to choose in a list. `key` identifies it, and `note` is shown after its name.
 pub struct Item {
     pub key: String,
     pub name: String,
@@ -37,7 +37,8 @@ impl Item {
     }
 }
 
-/// The chosen ones' names, each with its number in the list where another has the same.
+/// Returns the names of the chosen items. If several items have the same name, the item's number in the list
+/// is added.
 fn told_apart(items: &[Item], chosen: &BTreeSet<String>) -> Vec<String> {
     let is_alone = |name: &str| items.iter().filter(|item| item.name == name).count() == 1;
     let numbered = (1..).zip(items).filter(|(_, item)| chosen.contains(&item.key));
@@ -60,7 +61,8 @@ impl Asker {
         asker
     }
 
-    /// From now on in that language: English on a text console whose font hasn't its letters.
+    /// Switches to another language. On a text console whose font doesn't have the letters of that language,
+    /// it is English instead.
     pub fn speak(&mut self, code: &str) {
         let of_it = file(&self.folders, code);
         let console = std::env::var("TERM").is_ok_and(|term| term == "linux");
@@ -70,14 +72,14 @@ impl Asker {
         self.words = Language::new(code, of_it, &self.english);
     }
 
-    /// The packages a language needs (a font with its letters).
+    /// Returns the packages that a language needs, such as a font with its letters.
     pub fn packages_of(&self, code: &str) -> Vec<String> {
         let of_it = file(&self.folders, code);
         let all = of_it.get("packages").and_then(Json::as_array).into_iter().flatten();
         all.filter_map(|one| Some(one.as_str()?.into())).collect()
     }
 
-    /// A language's own name.
+    /// Returns a language's name in that language.
     pub fn name_of(&self, code: &str) -> String {
         file(&self.folders, code).get("name").and_then(Json::as_str).unwrap_or(code).into()
     }
@@ -102,13 +104,15 @@ impl Asker {
         terminal::yes(&self.words, question, otherwise)
     }
 
-    /// "?" shows more first.
+    /// Asks a yes or no question. The answer "?" calls `more`, which shows more, and then the question comes
+    /// again.
     pub fn ask_or_more(&self, question: &str, otherwise: bool, more: impl Fn()) -> bool {
         terminal::yes_or_more(&self.words, question, otherwise, more)
     }
 
-    /// Numbers switch them on and off. What's chosen is said in the question's own line, as that's what a screen reader
-    /// reads: "[x]" is easily missed by ear.
+    /// Lets the user choose any number of items, by typing the numbers to switch on or off. The chosen names
+    /// are repeated on the question's own line, because that is the line a screen reader reads, and "[x]" is
+    /// easy to miss by ear.
     pub fn many(&self, question: &str, items: &[Item], chosen: BTreeSet<String>) -> BTreeSet<String> {
         let mut chosen = chosen;
         let width = items.iter().map(|item| columns(&item.name)).max().unwrap_or(0);
@@ -145,7 +149,7 @@ impl Asker {
         }
     }
 
-    /// One of them; Enter keeps the one there.
+    /// Lets the user choose one item. Enter keeps the current one, `now`.
     pub fn one(&self, question: &str, items: &[Item], now: &str) -> String {
         for (n, item) in items.iter().enumerate() {
             let mark = if item.key == now { "→" } else { " " };

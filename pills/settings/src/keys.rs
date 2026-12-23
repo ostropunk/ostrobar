@@ -1,4 +1,5 @@
-//! The user's keys, changed by pressing them, and below them the compositor's others.
+//! The page for the keyboard shortcuts. The user changes the bar's keys by pressing new ones. The
+//! compositor's other keys are listed below them.
 
 use crate::pages::parts;
 use crate::parts::{button, column, faint, heading, line, named};
@@ -30,28 +31,28 @@ struct Action {
     wrong: Vec<String>,
 }
 
-/// One of the compositor's own.
+/// One of the compositor's own keys.
 #[derive(Debug, Deserialize)]
 struct Other {
     keys: String,
     does: String,
-    /// What it's called, when it's one of the bar's commands.
+    /// The title of the action if the key runs one of the bar's commands, otherwise empty.
     label: String,
     note: String,
     digits: Option<(u8, u8)>,
 }
 
-/// What the compositor's config lacks to have the bar's.
+/// The line that is missing in the compositor's config, without which the bar's keys don't work.
 #[derive(Debug, Deserialize)]
 struct Needs {
     file: String,
     line: String,
 }
 
-/// The parts that aren't a pill's, as the file has them.
+/// The names in keys.json of the parts that don't belong to a pill.
 const BAR: &str = "bar";
 const DESKTOP: &str = "hyprland";
-/// What's copied, as [`crate::Settings`] keeps it.
+/// What `copied` in [`crate::Settings`] is after the line for the compositor's config has been copied.
 pub const LINE: &str = "keys";
 
 impl Keys {
@@ -65,14 +66,16 @@ impl Keys {
         Some((part, part.actions.iter().find(|one| one.action == action)?))
     }
 
-    /// `name`: "bar/bar.left". With that key too, if it hasn't got it.
+    /// Returns the change that adds a key to an action, or None if the action already has the key. `name` is
+    /// the part and the action, such as "bar/bar.left".
     pub fn with(&self, name: &str, key: &str) -> Option<Json> {
         let (part, action) = self.find(name).filter(|(_, action)| !action.keys.iter().any(|k| k == key))?;
         let keys: Vec<_> = action.keys.iter().map(String::as_str).chain([key]).collect();
         Some(json!({ "part": part.part, "action": action.action, "keys": keys }))
     }
 
-    /// `name`: "bar/bar.left/Left". Without that key; none if it has to stay.
+    /// Returns the change that removes a key from an action, or None if the key has to stay. `name` is the
+    /// part, the action and the key, such as "bar/bar.left/Left".
     pub fn without(&self, name: &str) -> Option<Json> {
         let mut parts = name.splitn(3, '/');
         let (part, action, key) = (parts.next()?, parts.next()?, parts.next()?);
@@ -84,7 +87,7 @@ impl Keys {
         Some(json!({ "part": part.part, "action": action.action, "keys": keys }))
     }
 
-    /// `copied`: the line was, just now.
+    /// Builds the page. `copied` is whether the line has just been copied.
     pub fn page(&self, words: &Words, copied: bool) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let mut groups = vec![vec![faint(t("keys_intro"))]];
@@ -113,7 +116,8 @@ impl Keys {
     }
 }
 
-/// The bar can't be used with the keyboard without.
+/// Whether the action's only key has to stay. Without the keys for the bar itself, the bar can't be used with
+/// the keyboard.
 fn stays(part: &str, action: &Action) -> bool {
     part == BAR && action.keys.len() == 1
 }

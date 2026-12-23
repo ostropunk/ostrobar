@@ -1,4 +1,5 @@
-//! The installed apps that can have the bar's theme, each on or off, with what one still needs to read it.
+//! The page with the installed apps that can follow the bar's theme. Each can be turned on or off, and the
+//! page shows what an app still needs to read the theme.
 
 use crate::{
     Got,
@@ -11,19 +12,19 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct App {
     app: String,
-    /// A program's own name; "" for what has one in the user's language.
+    /// The program's own name. It is empty for the entries in `NAMED`, whose names are translated.
     title: String,
     needs: Option<Needs>,
 }
 
-/// A line for a file, or without one a command.
+/// What the user has to do for the app: add `line` to `file`, or run `line` as a command if `file` is empty.
 #[derive(Debug, Deserialize)]
 struct Needs {
     file: String,
     line: String,
 }
 
-/// What isn't a program of its own, with its name's key.
+/// The entries that aren't a single program, each with the key of its name in the language files.
 const NAMED: [(&str, &str); 8] = [
     ("gtk", "gtk_apps"),
     ("qt", "qt_and_kde_apps"),
@@ -45,12 +46,12 @@ impl App {
     }
 }
 
-/// What the app needs, to copy.
+/// Returns the line that the app needs, for the clipboard.
 pub fn line_of<'a>(all: &'a [App], app: &str) -> Option<&'a str> {
     all.iter().find(|one| one.app == app)?.needs.as_ref().map(|needs| needs.line.as_str())
 }
 
-/// `copied`: the app whose line was, just now.
+/// Builds the page. `copied` is the app whose line has just been copied.
 pub fn page(all: &[App], got: &Got, words: &Words, copied: Option<&str>) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let mut parts = vec![faint(t("they_take_the_bar_s_colours"))];

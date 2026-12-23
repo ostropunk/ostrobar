@@ -1,4 +1,5 @@
-//! Privacy: the user's places, who's told of them, and what's kept about the user.
+//! The privacy page: the user's places, the pills that are told about them, and what is stored about the
+//! user.
 
 use crate::{
     Got,
@@ -8,7 +9,8 @@ use ostrobar_pill::Words;
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
-/// Which of the user's places there are: each "keyring", "config" (written there as text) or "".
+/// Where the user's places are stored. Each is "keyring", "config" if it is written there as text, or empty
+/// if there is none.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Places {
@@ -17,14 +19,15 @@ pub struct Places {
     at_home: bool,
 }
 
-/// What became of something asked for here, as the key of its text.
+/// The results of a request from this page, as the keys of their texts.
 pub const LOCKED: &str = "the_keyring_wasn_t_unlocked";
 pub const NOT_PLACES: &str = "your_places_are_still_there";
 pub const FORGOTTEN: &str = "it_s_forgotten";
 
 #[derive(Debug, Default)]
 pub struct Privacy {
-    /// "Forget everything" was pressed once: it asks before it does it.
+    /// Whether "Forget everything" has been pressed once, so that the user is asked before anything is
+    /// deleted.
     pub asking: bool,
     pub said: Option<&'static str>,
 }
@@ -80,7 +83,8 @@ impl Privacy {
         kept.extend(keeps.into_iter().map(|what| small(format!("•  {what}"), "textSoft").spoken(what)));
         kept.push(faint(t("your_settings_alarms_accounts_and_passwords")));
         kept.push(if self.asking {
-            // (what was pressed is now what changes nothing, so pressing it twice deletes nothing)
+            // The button that changes nothing takes the place of the one that was pressed, so that pressing
+            // it twice deletes nothing.
             let yes = button(t("yes_forget_it"), "trash", "forget").id("yes");
             let no = button(t("keep_it"), "", "keepIt").id("forget");
             line(1.0, vec![no, yes.spoken(t("yes_forget_everything_it_can_t"))])
@@ -100,7 +104,8 @@ impl Privacy {
     }
 }
 
-/// One without likely stays where it is. (A mouse's or a headset's isn't the computer's.)
+/// Whether the computer has a battery. A computer without one probably stays in the same place. The battery
+/// of a mouse or a headset doesn't count.
 fn has_battery() -> bool {
     let all = std::fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten();
     all.map(|supply| supply.path()).any(|supply| {

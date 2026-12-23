@@ -1,4 +1,5 @@
-//! What the theme does outside the bar: the wallpaper and the pointer, each the user's own over the theme's.
+//! The settings for what the theme changes outside the bar: the wallpaper and the pointer. For both, the
+//! user's own choice is used instead of the theme's.
 
 use crate::{
     Got,
@@ -13,27 +14,28 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// The bar's own begin so.
+/// The names of the bar's own cursor themes begin with this.
 const OURS: &str = "ostrobar-cursor";
 const SCREEN: f32 = 16.0 / 9.0;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Wallpaper {
-    /// The picture that's shown.
+    /// The path of the picture that is shown.
     shown: String,
-    /// It's the theme's own.
+    /// Whether that picture is the theme's own.
     themes: bool,
     credit: String,
     licence: String,
-    /// The user's that the theme takes, by its key in "pictures".
+    /// The key in "pictures" of the user's picture that the current theme uses, such as "default" or "dark".
+    /// Empty if the user has none for it.
     key: String,
-    /// An automation's, while it holds.
+    /// The path of the picture that an automation has set. Empty if none has.
     now: String,
 }
 
 impl Got {
-    /// (one that isn't named does)
+    /// Whether an app follows the bar's theme. An app that the config doesn't name does.
     pub fn follows(&self, app: &str) -> bool {
         let apps = self.settings.get("themeApps");
         apps.and_then(|apps| apps.get(app)) != Some(&Json::Bool(false))
@@ -44,13 +46,14 @@ impl Got {
         pictures.and_then(Json::as_object).cloned().unwrap_or_default()
     }
 
-    /// The user's, for the theme that's worn.
+    /// Returns the user's own picture for the current theme.
     fn own_picture(&self) -> String {
         let pictures = self.pictures();
         pictures.get(&self.wallpaper.key).and_then(Json::as_str).unwrap_or_default().into()
     }
 
-    /// `"pictures"` with another for the theme; "" takes the user's away.
+    /// Returns `"pictures"` with another picture for the current theme. An empty path removes the user's
+    /// picture.
     pub fn pictures_with(&self, path: &str) -> Json {
         self.pictures_at(
             if self.wallpaper.key.is_empty() { &self.theme.name } else { &self.wallpaper.key },
@@ -58,7 +61,7 @@ impl Got {
         )
     }
 
-    /// The user's for a theme, if it has one of its own.
+    /// Returns the user's picture for a certain theme, if that theme has one of its own.
     pub fn picture_of(&self, theme: &str) -> Option<String> {
         self.pictures().get(theme).and_then(Json::as_str).filter(|path| !path.is_empty()).map(Into::into)
     }
@@ -90,13 +93,13 @@ pub fn wallpaper(got: &Got, words: &Words) -> Vec<Node> {
     if !own.is_empty() {
         about.push(restore(&name, "restore:picture", words));
     }
-    // (a third of the room)
+    // The picture takes a third of the width.
     let both = Kind::Grid { columns: 3, gap: 2.0, children: vec![shown, column(1.0, about).grow()] };
     all.push(both.into());
     all
 }
 
-/// Where the one that's shown comes from.
+/// Describes where the picture that is shown comes from.
 fn whose(got: &Got, words: &Words, own: &str) -> String {
     let at = &got.wallpaper;
     let scheme = got.theme.name.split('/').next().unwrap_or_default();
@@ -160,7 +163,7 @@ fn restore(name: &str, action: &str, words: &Words) -> Node {
     line(0.0, vec![button(label, "", action).spoken(spoken).id(action)])
 }
 
-/// The cursor themes that could be chosen, but for the bar's own.
+/// Returns the installed cursor themes that the user can choose, without the bar's own.
 pub fn cursor_themes() -> Vec<String> {
     let folder = |name: &str| env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
     let home = folder("HOME").unwrap_or_default();
@@ -198,7 +201,7 @@ mod tests {
             .unwrap()
         };
         assert_eq!(got(json!({}), "").pictures_with(" ~/a.png "), json!({ "nord/dark": "~/a.png" }));
-        // the one that's taken changes, not another beside it
+        // The picture that is in use is replaced, and no second one is added beside it.
         let both = got(json!({ "nord": "~/n.png", "default": "~/d.png" }), "nord");
         assert_eq!(both.pictures_with("~/a.png"), json!({ "nord": "~/a.png", "default": "~/d.png" }));
         assert_eq!(both.pictures_with(""), json!({ "default": "~/d.png" }));

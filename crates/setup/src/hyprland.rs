@@ -1,4 +1,4 @@
-//! The user's `hyprland.lua`: what it starts at login, and the lines the bar needs in it.
+//! The user's `hyprland.lua`: what it starts at login, and the lines that the bar needs in it.
 
 use crate::{
     example,
@@ -16,7 +16,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Programs that are a bar, or bring one, where this bar goes.
+/// Programs that are a bar or come with one, which would be in the same place as this bar.
 pub const OTHER_BARS: [&str; 12] = [
     "waybar",
     "polybar",
@@ -36,12 +36,13 @@ pub fn file(run: &Run) -> PathBuf {
     run.config_folder().join("hypr/hyprland.lua")
 }
 
-/// What's in it; nothing where there's none.
+/// Returns the text of the file, or an empty text if there is no file.
 pub fn text(run: &Run) -> String {
     folders::read(&file(run)).ok().flatten().unwrap_or_default()
 }
 
-/// This bar, and not a command given to it.
+/// Whether a line starts this bar. A command that is sent to the bar, such as `ostrobar theme dark`, doesn't
+/// count.
 fn starts_the_bar(line: &str) -> bool {
     started(line).is_some_and(|command| {
         let mut words = command.split_whitespace().skip_while(|word| word.contains('='));
@@ -56,14 +57,16 @@ fn starts_another_bar(line: &str) -> bool {
     })
 }
 
-/// The lines that start another bar, and the same as comments: only whole ones, as half of a call left behind would break the file.
+/// Returns the lines that start another bar, each with a commented-out version. A line that holds only part
+/// of a call is skipped, because the rest of the call would be left behind and break the file.
 fn others(lua: &str) -> Vec<(String, String)> {
     let is_whole = |line: &&str| line.matches('(').count() == line.matches(')').count();
     let all = lua.split('\n').filter(|line| starts_another_bar(line)).filter(is_whole);
     all.map(|line| (line.to_owned(), commented(line))).collect()
 }
 
-/// The lines it needs: the bar started at login, and the bar's keys. `pills`: those that are to run.
+/// Offers the lines that the bar needs: one that starts it at login, and one that loads its keys. `pills`
+/// holds the names of the pills that are going to run.
 pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     let shortcuts = Setup::read(run.folders.clone()).keys.shortcuts(pills);
     example::first(run)?;
@@ -81,7 +84,7 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     let others = others(&lua);
     if !others.is_empty() {
         println!("\n{}", run.t("starts_another_bar_at_login", &[name()]));
-        // (another bar may be wanted beside it)
+        // The usual answer is "no", because the user may want another bar beside this one.
         let question = ("comment_it_out_it_s_kept", false);
         run.offer_lines("another_bar_at_login_commented_out", &file, others, question)?;
     }
@@ -107,7 +110,7 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
             run.offer("the_bar_s_hyprland_binds", &file, &block)?;
         }
     }
-    // (without that line the keys would do nothing at all)
+    // If the line that loads the bar's keys isn't there, a key that is freed here would do nothing at all.
     let lua = std::fs::read_to_string(&file).unwrap_or_default();
     if run.dry || binds::line(&lua, &run.folders.shortcuts(), &run.home()).is_none() {
         free_keys(run, &file, &lua, &shortcuts)?;
@@ -115,7 +118,8 @@ pub fn lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
     Ok(())
 }
 
-/// The keys that `hyprland.lua` has and the bar wants: each asked about, and its line made a comment.
+/// Finds the keys that `hyprland.lua` uses and the bar wants. Asks about each of them, and comments out its
+/// line if the user agrees.
 fn free_keys(run: &mut Run, file: &Path, lua: &str, shortcuts: &[Shortcut]) -> Result<(), String> {
     let lines: Vec<_> = lua.split('\n').collect();
     let mut gone = Vec::new();
@@ -123,7 +127,8 @@ fn free_keys(run: &mut Run, file: &Path, lua: &str, shortcuts: &[Shortcut]) -> R
     for (one, key) in shortcuts.iter().flat_map(|one| one.keys.iter().map(move |key| (one, key))) {
         let wanted = Key::written(key);
         for bind in theirs.iter().filter(|bind| Key::written(&bind.key) == wanted) {
-            // (a function of the user's own that has the bar do something: that's as they want it)
+            // A function of the user's own that makes the bar do something is there on purpose, so it is left
+            // alone.
             if bind.command.is_none() && bind.does.contains("ostrobar") {
                 continue;
             }
@@ -153,7 +158,7 @@ fn free_keys(run: &mut Run, file: &Path, lua: &str, shortcuts: &[Shortcut]) -> R
     if gone.is_empty() { Ok(()) } else { run.replace("the_bar_s_hyprland_binds", file, gone) }
 }
 
-/// Nothing else is on the line, and all of it is.
+/// Whether a line holds one complete bind and nothing else.
 fn is_one_bind(line: &str) -> bool {
     line.trim_start().starts_with("hl.bind(")
         && line.matches("hl.bind(").count() == 1

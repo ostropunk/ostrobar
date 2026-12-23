@@ -1,9 +1,10 @@
-//! What's other in a text: its lines that go and those that come.
+//! Compares two texts: which lines were removed and which were added.
 
-/// Longer than this, without what's the same at both ends: all of it's shown as changed.
+/// The most lines to compare, not counting the lines that are the same at the start and at the end. In a
+/// longer text, all the lines between those are shown as changed.
 const MOST: usize = 4000;
 
-/// "- " and "+ " lines, in their order.
+/// Returns the changed lines in order. A removed line begins with "- ", an added line with "+ ".
 pub fn changed(old: &str, new: &str) -> Vec<String> {
     let (old, new): (Vec<_>, Vec<_>) = (old.lines().collect(), new.lines().collect());
     let start = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
@@ -14,7 +15,8 @@ pub fn changed(old: &str, new: &str) -> Vec<String> {
     if old.len().max(new.len()) > MOST {
         return old.iter().map(gone).chain(new.iter().map(come)).collect();
     }
-    // how many lines they have in common from here on
+    // How many lines the two texts have in common from line `i` of the old one and line `j` of the new one to
+    // the end.
     let width = new.len() + 1;
     let mut same = vec![0_u32; (old.len() + 1) * width];
     for i in (0..old.len()).rev() {

@@ -1,4 +1,5 @@
-//! A picture that another pill sends becomes the wallpaper of the theme that's worn. Taken back, the one before comes again.
+//! Receives a picture from another pill and makes it the wallpaper of the current theme. If it is taken back,
+//! the picture from before returns.
 
 use crate::Got;
 use ostrobar_pill::file;
@@ -8,7 +9,7 @@ use serde_json::Value as Json;
 use std::{collections::BTreeMap, path::Path, path::PathBuf};
 
 pub const RECEIVER: &str = "settings.wallpaper";
-/// What can be shown as one.
+/// The file types that can be a wallpaper.
 const KINDS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "jxl", "bmp", "avif"];
 
 pub fn receiver(label: String) -> Receiver {
@@ -22,7 +23,7 @@ pub fn receiver(label: String) -> Receiver {
     }
 }
 
-/// A path on each line; only one can be the wallpaper.
+/// What another pill has sent, with one path per line. Only a single picture can be the wallpaper.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Sent {
     One(String),
@@ -46,7 +47,7 @@ fn is_picture(path: &Path) -> bool {
     path.is_absolute() && KINDS.contains(&kind.as_str()) && path.is_file()
 }
 
-/// What one that was sent replaced.
+/// A picture that was sent, the theme it is for, and in `before` the user's own picture that it replaced.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Shared {
     theme: String,
@@ -54,7 +55,7 @@ pub struct Shared {
     before: Option<String>,
 }
 
-/// By the id it came with.
+/// The pictures that have been received, by the id they were sent with. They are saved in `file`.
 #[derive(Debug, Default)]
 pub struct Ledger {
     file: PathBuf,
@@ -66,7 +67,8 @@ impl Ledger {
         Self { sent: file::read(&file), file }
     }
 
-    /// The picture for the theme that's worn. Sent again, what was there the first time is still what comes back.
+    /// Returns the record of a new picture for the current theme. If the same id is sent again, `before` is
+    /// still the picture from before the first time.
     pub fn new_one(&self, id: &str, path: String, got: &Got) -> Shared {
         let theme = got.theme.name.clone();
         let before = match self.sent.get(id).filter(|sent| sent.theme == theme) {
@@ -76,7 +78,7 @@ impl Ledger {
         Shared { theme, path, before }
     }
 
-    /// Those that have been replaced meanwhile are forgotten.
+    /// Adds a picture, and forgets those that have been replaced since.
     pub fn put(&mut self, id: String, shared: Shared, got: &Got) {
         self.sent.retain(|_, sent| sent.is_shown(got));
         self.sent.insert(id, shared);
@@ -91,7 +93,7 @@ impl Ledger {
         }
     }
 
-    /// The pictures without it; none if it's not there any more.
+    /// Removes a picture. Returns the pictures without it, for the config, or None if it is no longer in use.
     pub fn take_back(&mut self, id: &str, got: &Got) -> Option<Json> {
         let sent = self.sent.remove(id)?;
         file::keep(&self.file, &self.sent);
@@ -139,7 +141,7 @@ mod tests {
         let mut kept = Ledger::read(folder.join("shared.json"));
         assert_eq!(kept.take_back("x:1", &now), Some(json!({ "nord/dark": "old", "default": "d" })));
         assert_eq!(kept.state("x:1", &now), ParcelState::Unknown);
-        // the user has chosen another since
+        // The user has chosen another picture since.
         let other = got(&json!({ "nord/dark": "mine" }));
         assert_eq!(ledger.state("x:1", &other), ParcelState::Gone);
         assert_eq!(ledger.take_back("x:1", &other), None);

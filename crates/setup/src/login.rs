@@ -1,4 +1,5 @@
-//! How the user comes into Hyprland: a login screen in the bar's look, or right after logging in on the first console.
+//! How the user gets into Hyprland: through a login screen that looks like the bar, or directly after logging
+//! in on the first console.
 
 use crate::{
     keyboard,
@@ -13,18 +14,18 @@ use std::{
 };
 
 pub const SDDM: &str = "sddm";
-/// What starts at boot: another name for the login screen's own service.
+/// The service that starts the login screen at boot. It is an alias of the login screen's own service.
 const SCREEN: &str = "display-manager.service";
-/// The first console: what asks for the login there.
+/// The service that asks for the login on the first console.
 const CONSOLE: &str = "getty@tty1.service";
-/// The look, as its install.sh puts it there.
+/// The folder where the login screen's install.sh puts the bar's look.
 const INSTALLED: &str = "/usr/share/sddm/themes/ostrobar";
 const LOOK: &str = "Main.qml";
 const STARTS: [&str; 2] = ["start-hyprland", "Hyprland"];
-/// What each shell reads at login.
+/// The file that each shell reads at login.
 const PROFILES: [(&str, &str); 2] = [("bash", ".bash_profile"), ("zsh", ".zprofile")];
 
-/// Where Hyprland starts from, the next time.
+/// Where Hyprland will be started from next time.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum From {
     Screen,
@@ -32,7 +33,8 @@ enum From {
     Nowhere,
 }
 
-/// Offers one of them, and says how to come into Hyprland from here.
+/// Offers a login screen, or otherwise a start from the console, and tells the user how to get into Hyprland
+/// from here.
 pub fn into_hyprland(run: &mut Run, has_screen_reader: bool) -> Result<(), String> {
     let from = if screen(run, has_screen_reader) { From::Screen } else { console(run)? };
     if !is_in_hyprland() {
@@ -46,10 +48,10 @@ pub fn into_hyprland(run: &mut Run, has_screen_reader: bool) -> Result<(), Strin
     Ok(())
 }
 
-/// The login screen there is: its service's name.
+/// Returns the name of the login screen's service, or None if there is no login screen.
 fn now() -> Option<String> {
     let said = shown("Id", SCREEN)?;
-    // (its own name is all there is: none)
+    // If systemd answers with the alias itself, no service is behind it, so there is no login screen.
     let name = said.strip_suffix(".service").filter(|_| said != SCREEN)?;
     Some(name.into())
 }
@@ -66,7 +68,7 @@ fn logs_in_by_itself() -> bool {
     shown("ExecStart", CONSOLE).is_some_and(|start| logged_in(&start).is_some_and(|name| name == user))
 }
 
-/// Who agetty logs in, by how it's started.
+/// Returns the user that agetty logs in by itself, according to its command line.
 fn logged_in(start: &str) -> Option<&str> {
     let mut words = start.split_whitespace();
     while let Some(word) = words.next() {
@@ -80,13 +82,14 @@ fn logged_in(start: &str) -> Option<&str> {
     None
 }
 
-/// Whether there's no login screen, and none is wanted: the console logs in by itself.
+/// Whether there is no login screen and none is needed, because the console logs the user in by itself.
 pub fn needs_no_screen() -> bool {
     now().is_none() && logs_in_by_itself()
 }
 
-/// SDDM in the bar's look, where that is the login screen or there's none. Whether it is, from the next start.
-/// Not with a screen reader: it can't read SDDM, only the login on the console.
+/// Offers SDDM with the bar's look, if SDDM is the login screen or there is none. Returns whether it will be
+/// the login screen from the next start. It isn't offered to a user with a screen reader, which can't read
+/// SDDM, only the login on the console.
 fn screen(run: &Run, has_screen_reader: bool) -> bool {
     let now = now();
     if !run.follows(SDDM) || now.as_ref().is_some_and(|name| name != SDDM) {
@@ -126,7 +129,8 @@ fn screen(run: &Run, has_screen_reader: bool) -> bool {
     is_there
 }
 
-/// Without a login screen: a line in what the shell reads at login.
+/// Offers a line in the file that the shell reads at login, which starts Hyprland. This is for a computer
+/// without a login screen.
 fn console(run: &mut Run) -> Result<From, String> {
     let Some(start) = STARTS.into_iter().find(|start| has_program(start)) else { return Ok(From::Nowhere) };
     if now().is_some() {

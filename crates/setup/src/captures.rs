@@ -1,4 +1,5 @@
-//! The capture plugin: what the bar leaves out of captures isn't there, where Hyprland alone paints it black.
+//! The capture plugin for Hyprland. With it, the parts of the bar that are left out of captures don't show at
+//! all. Without it, Hyprland paints them black.
 
 use crate::{
     hyprland, lua,
@@ -9,19 +10,20 @@ use ostrobar_compositor::binds;
 use std::process::Command;
 
 const BUILT: &str = "ostrobar-capture.so";
-/// What builds it, and their packages.
+/// The programs needed to build the plugin, and the packages they are in.
 const TOOLS: [(&str, &str); 4] =
     [("git", "git"), ("make", "make"), ("c++", "gcc"), ("pkg-config", "pkgconf")];
 const LEAVES_OUT: [&str; 2] = ["noBar", "noNotifications"];
 
-/// None where there's no Hyprland to ask.
+/// Whether Hyprland has loaded the plugin. None if there is no Hyprland to ask.
 pub fn is_loaded() -> Option<bool> {
     let said = Command::new("hyprctl").args(["plugin", "list"]).output().ok();
     let said = said.filter(|said| said.status.success())?;
     Some(String::from_utf8_lossy(&said.stdout).contains(BUILT.trim_end_matches(".so")))
 }
 
-/// No by default; yes when something's left out already.
+/// Offers to build the plugin and to load it from `hyprland.lua`. The usual answer is "no", or "yes" if the
+/// user's config already leaves something out of captures.
 pub fn plugin(run: &mut Run) -> Result<(), String> {
     let file = hyprland::file(run);
     if !file.exists() {
@@ -63,7 +65,7 @@ pub fn plugin(run: &mut Run) -> Result<(), String> {
     run.offer("captures_without_the_bar", &file, &block).map(|_| ())
 }
 
-/// Installs what's missing. Whether all of it is there.
+/// Installs the missing build tools. Returns whether all of them are there afterwards.
 fn has_tools(run: &Run) -> bool {
     let absent: Vec<_> =
         TOOLS.iter().filter(|(tool, _)| !has_program(tool)).map(|(_, package)| *package).collect();
@@ -75,7 +77,7 @@ fn has_tools(run: &Run) -> bool {
     missing(absent.into_iter()).is_empty()
 }
 
-/// Why it couldn't be built: the last that was said.
+/// Builds the plugin. The error is the last line that the build printed.
 fn build(run: &Run) -> Result<(), String> {
     let done = Command::new("sh").arg(run.folders.capture_plugin()).arg("build").output();
     let done = done.map_err(|e| e.to_string())?;

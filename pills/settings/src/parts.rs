@@ -1,4 +1,4 @@
-//! The parts the pages are made of.
+//! The building blocks of the pages.
 
 use ostrobar_pill::Words;
 use ostrobar_pill::parts::{bold, text};
@@ -13,35 +13,36 @@ pub fn heading(text: String) -> Node {
     Kind::Heading { text }.into()
 }
 
-/// The name of something with settings of its own.
+/// Builds the name of something that has settings of its own.
 pub fn bold_accent(name: String) -> Node {
     bold(name, TextSize::Body, "accent")
 }
 
-/// A row's name before its chips.
+/// Builds the name in front of a row of chips.
 pub fn named(name: String) -> Node {
     text(name, TextSize::Body, "textSoft")
 }
 
-/// On more rows when it's long.
+/// Builds a name that continues on more lines if it is long.
 pub fn named_in_full(name: String) -> Node {
     let color = Some(Color::theme("textSoft"));
     Kind::Text { text: name, size: TextSize::Body, color, bold: false, wrap: true }.into()
 }
 
-/// Help under a setting.
+/// Builds the help text below a setting.
 pub fn faint(said: String) -> Node {
     small(said, "textFaint")
 }
 
-/// A name and how it is with it: by a sign and a word, not by colour alone.
+/// Builds a name and its state. The state is shown with a sign and a word, so that it doesn't depend on
+/// colour alone.
 pub fn stated(name: Node, spoken: &str, sign: &str, said: &str, is_so: bool) -> Node {
     let color = if is_so { "accent" } else { "textFaint" };
     line(1.0, vec![name.grow(), text(format!("{sign} {said}"), TextSize::Small, color)])
         .spoken(format!("{spoken}, {said}"))
 }
 
-/// A line with something at its end; one to click when it has an action.
+/// Builds a row with a value and an icon at the end. It can be clicked if `action` isn't empty.
 pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
     let id = format!("row {label} {action}");
     let action = Some(action).filter(|a| !a.is_empty());
@@ -78,13 +79,14 @@ pub fn toggle(label: String, on: bool, action: &str) -> Node {
     Node::from(Kind::Toggle { label, icon: String::new(), on, action: action.into() }).id(action)
 }
 
-/// One of some, each by its value and what it's called.
+/// Builds a drop-down list. Each option is its value and its name.
 pub fn choice(label: String, options: Vec<(String, String)>, value: &str, action: &str) -> Node {
     let options = options.into_iter().map(|(value, label)| Choice { value, label }).collect();
     Node::from(Kind::DropDown { label, options, value: value.into(), action: action.into() }).id(action)
 }
 
-/// A number, in words on the right; back to the theme's when it's the user's own.
+/// Builds a slider for one of the sizes, with its value as text on the right. If the user has set the size,
+/// there is a button that goes back to the theme's value.
 pub fn slider(words: &Words, label: String, at: &crate::Size, unit: &str, step: f64) -> Node {
     let action = format!("size:{}", at.key);
     let slider = Kind::Slider {
@@ -106,7 +108,7 @@ pub fn slider(words: &Words, label: String, at: &crate::Size, unit: &str, step: 
     line(1.0, parts).id(format!("row:{}", at.key))
 }
 
-/// A theme at a glance: its background with its hues on it.
+/// Draws a small sample of a theme: its background with its main hues on it.
 pub fn swatch(colors: &std::collections::BTreeMap<String, String>) -> Node {
     let color = |name: &str| colors.get(name).map(|hex| Color::Data { data: hex.clone() });
     let fill = |name: &str| Paint { fill: color(name).map(Fill::Color), ..Paint::default() };

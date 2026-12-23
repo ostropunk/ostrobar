@@ -1,5 +1,5 @@
-//! Things by themselves: a form for each automation, with only what applies, one setting a row. What else is written in one
-//! by hand stays as it is.
+//! The page with the automations: a form for each, which shows only what applies, with one setting per row.
+//! Anything else that is written by hand in an automation stays as it is.
 
 use crate::{
     Got,
@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 type Object = Map<String, Json>;
 
 const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-/// With the key of what each is called.
+/// The kinds of weather as they are written in the config, each with the key of its name.
 const WEATHERS: [(&str, &str); 8] = [
     ("clear", "clear_sky"),
     ("partly", "partly_cloudy"),
@@ -29,33 +29,34 @@ const WEATHERS: [(&str, &str); 8] = [
     ("snow", "snow"),
     ("thunder", "thunder"),
 ];
-/// What's filled in when something's turned on.
+/// The values that are filled in when something is turned on.
 const EVENING: &str = "18:00";
 const NIGHT: (&str, &str) = ("22:00", "07:00");
 const WARM: u32 = 3500;
-/// `"nightLight": true`.
+/// The colour temperature that is shown for `"nightLight": true`, in kelvin.
 const WARM_AS_TRUE: &str = "4000";
-/// How long before or after the sun it can be, in minutes.
+/// The longest time before or after sunrise or sunset, in minutes.
 const FARTHEST: i32 = 12 * 60;
 const DAY: i32 = 24 * 60;
 
-/// What's been said in the form and isn't in the config, or can't be. Each by "INDEX:KEY".
+/// What the user has entered in the form that isn't in the config, either because it isn't complete or
+/// because it isn't valid. The keys are "INDEX:KEY", with the index of the automation.
 #[derive(Debug, Default)]
 pub struct Draft {
-    /// Turned on, and still empty.
+    /// The settings that are turned on but still have no value.
     on: BTreeSet<String>,
-    /// Before the sun, and no time yet.
+    /// Whether a time is before sunrise or sunset, chosen when no length of time has been entered yet.
     before: BTreeMap<String, bool>,
-    /// What was typed last and can't be.
+    /// The field whose last input wasn't valid.
     wrong: Option<String>,
 }
 
-/// What an action came to.
+/// The result of an action.
 #[derive(Debug, PartialEq)]
 pub enum Done {
-    /// The list is to be written.
+    /// The list of automations has changed and has to be written to the config.
     Changed,
-    /// Only the form is another.
+    /// Only the form has changed.
     Shown,
 }
 
@@ -68,7 +69,8 @@ enum At {
     Sunset,
 }
 
-/// "07:30", "sunset-00:30": minutes after midnight, or after the sun.
+/// A start or an end, written as "07:30" or "sunset-00:30". `minutes` counts from midnight, or from sunrise
+/// or sunset, and is negative before those.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Time {
     at: At,
@@ -112,7 +114,7 @@ fn hours(minutes: i32) -> String {
     format!("{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
-/// "1:30", "90", "90m" or "1h" in minutes.
+/// Reads a length of time such as "1:30", "90", "90m" or "1h", in minutes.
 fn length(text: &str) -> Option<i32> {
     let number = |text: &str| {
         let is = (1..=4).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit());
@@ -128,7 +130,7 @@ fn length(text: &str) -> Option<i32> {
     }
 }
 
-/// How its start and end go together, as ⚙ has them to choose from.
+/// Returns the choice in the form that matches the start and the end of an automation.
 fn when(one: &Object) -> &'static str {
     if !one.contains_key("from") && !one.contains_key("to") {
         return "all";
@@ -138,7 +140,7 @@ fn when(one: &Object) -> &'static str {
         (Some(At::Sunrise), Some(At::Sunset)) => "light",
         (Some(At::Sunset), Some(At::Sunrise)) => "dark",
         (Some(At::Clock), Some(At::Clock)) => "time",
-        // (one end by the sun and the other by the clock: written by hand)
+        // For example, one end follows the sun and the other the clock. This has been written by hand.
         _ => "mixed",
     }
 }
@@ -149,14 +151,15 @@ fn text<'a>(one: &'a Object, key: &str) -> &'a str {
     one.get(key).and_then(Json::as_str).unwrap_or_default()
 }
 
-/// A word, or a list of them.
+/// Reads a value that is either a word or a list of words.
 fn words_of(value: Option<&Json>) -> Vec<String> {
     let Some(value) = value else { return Vec::new() };
     let all = value.as_array().map_or(std::slice::from_ref(value), Vec::as_slice);
     all.iter().filter_map(Json::as_str).map(Into::into).collect()
 }
 
-/// One of them by itself is written as a word; none: not at all.
+/// Returns the value to write for a list of words: null for none, which removes the setting, and just the
+/// word if there is only one.
 fn word_or_list(mut all: Vec<String>) -> Json {
     match all.len() {
         0 => Json::Null,
@@ -198,7 +201,8 @@ fn weekday(date: Date) -> &'static str {
     WEEKDAYS[date.weekday().to_monday_zero_offset() as usize]
 }
 
-/// A week's days: those named ("Monday" too), else its start's.
+/// Returns the days of a weekly automation as in `WEEKDAYS`. They are the days in the config, which may be
+/// written out like "Monday", or otherwise the weekday of its start date.
 fn days(repeat: &Object) -> Vec<String> {
     match repeat.get("days") {
         Some(days) => {
@@ -209,19 +213,21 @@ fn days(repeat: &Object) -> Vec<String> {
     }
 }
 
-/// A year's first and last day, "MM-DD".
+/// Returns the first and the last day of a yearly automation, as "MM-DD".
 fn between(repeat: &Object) -> Option<[String; 2]> {
     repeat.get("between").map(|days| words_of(Some(days)))?.try_into().ok()
 }
 
-/// The first automation there is, or the next.
+/// Returns the automation that is added when the user asks for a new one.
 fn new() -> Json {
     json!({ "from": "sunset", "to": "sunrise", "variant": "dark" })
 }
 
 // ── changing ──
 
-/// What's chosen or typed: "INDEX:KEY" and its value. None: it can't be that, and the form says so.
+/// Carries out an action from the page: "add", or "INDEX:KEY" with the value that was chosen or typed. A
+/// value that isn't valid leaves the automation as it was, and the form says so. Returns None if there is no
+/// such automation.
 pub fn act(all: &mut Vec<Json>, action: &str, value: &Json, draft: &mut Draft, got: &Got) -> Option<Done> {
     draft.wrong = None;
     if action == "add" {
@@ -232,7 +238,7 @@ pub fn act(all: &mut Vec<Json>, action: &str, value: &Json, draft: &mut Draft, g
     let at: usize = at.parse().ok().filter(|at| *at < all.len())?;
     match key {
         "up" | "down" | "remove" => {
-            // (what's said of one by its number isn't about it any more)
+            // The draft refers to the automations by index, and the indexes no longer match.
             *draft = Draft::default();
             match key {
                 "up" if at > 0 => all.swap(at, at - 1),
@@ -332,7 +338,8 @@ fn change(
     Some(())
 }
 
-/// `Some(None)`: nothing to write yet.
+/// Returns the new time for a start or an end. Returns None if the input isn't valid, and `Some(None)` if
+/// there is nothing to write yet.
 fn change_time(
     now: Option<Time>,
     id: &str,
@@ -375,7 +382,7 @@ fn signed(by: i32, before: bool) -> i32 {
     if before { -by } else { by }
 }
 
-/// "-3", "−3,5": a number, or null for nothing.
+/// Reads a number such as "-3" or "−3,5". An empty text gives null. Returns None if it isn't a number.
 fn number(said: &str) -> Option<Json> {
     if said.is_empty() {
         return Some(Json::Null);
@@ -409,7 +416,7 @@ fn change_repeat_on(one: &mut Object, part: &str, said: &str, today: Date) -> Op
         }
         "first" | "last" => {
             let (month, day) = said.split_once('-')?;
-            // (a leap year: the 29th of February is a day of the year too)
+            // 2024 is a leap year, so that 29 February is accepted too.
             let day = Date::new(2024, month.trim().parse().ok()?, day.trim().parse().ok()?).ok()?;
             let day = day.strftime("%m-%d").to_string();
             let [first, last] = between(&repeat).unwrap_or_else(|| [day.clone(), day.clone()]);
@@ -426,7 +433,8 @@ fn change_repeat_on(one: &mut Object, part: &str, said: &str, today: Date) -> Op
         }
     }
     let has = |repeat: &Object, key: &str| repeat.contains_key(key);
-    // (it's counted from somewhere, and a week or a year without days would be all of it)
+    // The rest fills in what the repetition needs. An interval and a monthly automation are counted from a
+    // start date. A weekly or yearly automation without any days would apply all the time.
     let every = every(&repeat).to_owned();
     let starts = has(&repeat, "start");
     if every == "year" && !has(&repeat, "between") && !starts {
@@ -450,7 +458,8 @@ fn change_repeat_on(one: &mut Object, part: &str, said: &str, today: Date) -> Op
 
 // ── its theme ──
 
-/// The theme as it is and only lighter or darker (`scheme` ""), or another.
+/// Sets an automation's theme. If `scheme` is empty, the current theme is kept and only its light or dark
+/// variant is used.
 fn wear(one: &mut Object, scheme: &str, variant: &str) {
     let (theme, variant) =
         if scheme.is_empty() { (String::new(), variant) } else { (format!("{scheme}/{variant}"), "") };
@@ -465,7 +474,8 @@ fn is_light(one: &Object, got: &Got) -> bool {
     }
 }
 
-/// The scheme's variant that's as light or dark, else its first. Of no scheme: the word for it.
+/// Returns the variant of the scheme that is light or dark as asked, or its first variant if there is none.
+/// If the scheme is empty, it is just "light" or "dark".
 fn nearest(got: &Got, scheme: &str, light: bool) -> String {
     if scheme.is_empty() {
         return if light { "light" } else { "dark" }.into();
@@ -508,7 +518,7 @@ fn is_warm(night_light: Option<&Json>) -> bool {
     night_light.is_some_and(|warm| !warm.is_null() && *warm != false && *warm != 0)
 }
 
-/// What doesn't fit goes on the next line, after the row's name.
+/// Builds a row of chips after a name. Chips that don't fit continue on the next line.
 fn chips(name: String, chips: Vec<Node>) -> Node {
     let mut children = vec![crate::parts::named(name)];
     children.extend(chips);
@@ -631,7 +641,8 @@ impl Form<'_> {
         ]);
         let label = self.t("repeats");
         let mut all = vec![choice(label.clone(), options, every, &format!("auto:{at}:repeat.every"))];
-        // (which day of the month or the year: its start's)
+        // If no days are given, the start date decides which day of the month or the year it is, so that day
+        // is shown.
         let start = date(&repeat, "start").map(|start| match every {
             "month" if !repeat.contains_key("days") => {
                 self.words.t("day_n", &[("n", f64::from(start.day()).into())])
@@ -644,10 +655,10 @@ impl Form<'_> {
             let on = days(&repeat);
             let first = usize::from(self.clock.week_start);
             let days = (0..7).map(|i| {
-                // (0 is Sunday in one, Monday in the other)
+                // `day` is 0 for Sunday, but the first of `WEEKDAYS` is Monday.
                 let day = (first + i) % 7;
                 let name = WEEKDAYS[(day + 6) % 7];
-                // (a Sunday, and the days after it)
+                // 1 January 2023 was a Sunday, so adding `day` gives a date on the right weekday.
                 let short = self.clock.written(Date::constant(2023, 1, 1 + day as i8), "ddd");
                 let chip = self.chip(short, on.iter().any(|one| one == name), at, &format!("repeat.{name}"));
                 chip.spoken(self.clock.weekday(day as u8))
@@ -684,7 +695,7 @@ impl Form<'_> {
         all
     }
 
-    /// The theme it puts on: the same one, lighter or darker, or another.
+    /// Builds the settings for the theme: the current theme but lighter or darker, or another theme.
     fn look(&self, at: usize, one: &Object) -> Vec<Node> {
         let (theme, variant) = (text(one, "theme"), text(one, "variant"));
         let on = !theme.is_empty() || !variant.is_empty();
@@ -717,7 +728,8 @@ impl Form<'_> {
         all
     }
 
-    /// The other things it sets: each on or off, and what it's set to while it's on.
+    /// Builds the other settings of the automation. Each can be turned on or off, and its value is shown
+    /// while it is on.
     fn sets(&self, at: usize, one: &Object) -> Vec<Node> {
         let night = capital(&self.t("night_light"));
         let warm = one.get("nightLight");
@@ -755,7 +767,7 @@ impl Form<'_> {
         all
     }
 
-    /// One that's a text: on while that's still empty too.
+    /// Builds a setting whose value is a text. It is also shown as on while the text is still empty.
     fn filled(&self, at: usize, one: &Object, key: &str, hint: &str) -> Vec<Node> {
         let (name, now) = (self.t(key), text(one, key));
         let on = !now.is_empty() || self.draft.on.contains(&format!("{at}:{key}"));
@@ -775,7 +787,7 @@ impl Form<'_> {
         chip(label, "", on, action.clone()).id(action)
     }
 
-    /// A field, and under it what's wrong with what was typed.
+    /// Builds a text field. If what was typed isn't valid, a message is shown below it.
     fn typed(&self, at: usize, key: &str, label: String, hint: &str, now: String, wrong: &str) -> Vec<Node> {
         let action = format!("auto:{at}:{key}");
         let mut all = vec![field(label, hint.into(), now, &action)];
@@ -792,12 +804,12 @@ impl Form<'_> {
         self.words.t("choice_in", &[("label", label.into()), ("choice", part.into())])
     }
 
-    /// Each value with the key of its name.
+    /// Returns the options for a choice. `all` has each value with the key of its name.
     fn options(&self, all: &[(&str, &str)]) -> Vec<(String, String)> {
         all.iter().map(|(value, key)| ((*value).to_owned(), capital(&self.t(key)))).collect()
     }
 
-    /// When the night light is off all the same.
+    /// Builds the settings for when the night light is off even though an automation turns it on.
     fn exceptions(&self) -> Node {
         let now = self.got.settings.get("nightLightExceptions");
         let apps = words_of(now.and_then(|now| now.get("apps"))).join(", ");
@@ -811,7 +823,8 @@ impl Form<'_> {
     }
 }
 
-/// What's chosen is among them, though there's no such thing.
+/// Adds the current value to the options if it isn't among them, so that it is shown even if there is no such
+/// thing.
 fn or_as_it_is(mut options: Vec<(String, String)>, now: &str) -> Vec<(String, String)> {
     if !options.iter().any(|(value, _)| value == now) {
         options.push((now.into(), now.into()));
@@ -824,7 +837,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    /// One after the other, on the first automation; what's left of it.
+    /// Carries out the steps one after the other on a single automation, and returns the result.
     fn after(one: Json, steps: &[(&str, Json)]) -> Json {
         let got: Got = serde_json::from_value(json!({
             "settings": { "modes": { "game": {} } },
@@ -845,7 +858,7 @@ mod tests {
     fn times() {
         let dark = json!({ "from": "sunset", "to": "sunrise" });
         assert_eq!(when(dark.as_object().unwrap()), "dark");
-        // before was chosen first, and then how long
+        // "Before" is chosen first, and then the length of time.
         let half = after(dark.clone(), &[("from.before", json!("true")), ("from.by", json!("30"))]);
         assert_eq!(half, json!({ "from": "sunset-00:30", "to": "sunrise" }));
         assert_eq!(after(half.clone(), &[("from.before", json!("false"))])["from"], "sunset+00:30");
@@ -869,7 +882,7 @@ mod tests {
             }
             one.get("repeat").cloned().unwrap_or_default()
         };
-        // today's weekday, then more of them, Monday first
+        // It begins with today's weekday. Days that are added are sorted with Monday first.
         assert_eq!(on(json!({}), &[("every", "week")]), json!({ "every": "week", "days": ["fri"] }));
         assert_eq!(on(json!({}), &[("every", "week"), ("mon", "")])["days"], json!(["mon", "fri"]));
         assert_eq!(on(json!({}), &[("every", "week"), ("fri", "")])["days"], json!(["fri"]), "never none");

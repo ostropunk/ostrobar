@@ -1,13 +1,14 @@
-//! The keyboard layout, as the system has it.
+//! The keyboard layout that is set in the system.
 
 use crate::run::Run;
 use std::process::Command;
 
-/// The console's layouts as a desktop's: its name, the desktop's layout, model, variant and options.
+/// A table from the console's layouts to the desktop's. Its columns are the console's name for the layout,
+/// then the desktop's layout, model, variant and options.
 const LAYOUTS: &str = "/usr/share/systemd/kbd-model-map";
 const USUAL: &str = "us";
 
-/// A desktop's layout, with "" for what isn't there.
+/// A keyboard layout for the desktop. A part that isn't set is empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layout {
     pub layout: String,
@@ -16,14 +17,15 @@ pub struct Layout {
     pub options: String,
 }
 
-/// The desktop's, as it's set; on a new system only the console's is.
+/// Returns the desktop's layout if one is set. On a new system only the console's layout is set, so that one
+/// is translated.
 pub fn of_the_system() -> Option<Layout> {
     let said = status();
     desktop(&said).or_else(|| console(&said, &table()))
 }
 
-/// The login screen types with the desktop's, which a new system hasn't: a password with letters beside the usual ones couldn't
-/// be typed.
+/// Sets the desktop's layout to match the console's, if a new system has none. The login screen uses the
+/// desktop's layout, and without it a password with letters that aren't on a US keyboard couldn't be typed.
 pub fn for_the_login_screen(run: &Run) {
     let said = status();
     let Some(its) = console(&said, &table()).filter(|its| desktop(&said).is_none() && its.layout != USUAL)

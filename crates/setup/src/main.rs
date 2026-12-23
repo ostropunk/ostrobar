@@ -1,6 +1,6 @@
-//! `ostrobar setup`: asks what the bar is to be like, in the terminal, and sees to it. Nothing is changed before it's been shown
-//! and agreed to, and `--undo` takes a run back. No desktop needed, and it reads well on a console with a screen reader: each
-//! question says again what it's about.
+//! `ostrobar setup`: asks in the terminal what the bar should be like, and sets it up. Nothing is changed
+//! before it has been shown and the user has agreed, and `--undo` undoes a run. It doesn't need a desktop. It
+//! also works well with a screen reader on the console, because each question repeats what it is about.
 
 mod access;
 mod apps;
@@ -52,7 +52,8 @@ type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
 fn main() -> ExitCode {
     let given: Vec<_> = std::env::args().skip(1).collect();
     let given: Vec<_> = given.iter().map(String::as_str).collect();
-    // (those two ask nothing, or change nothing)
+    // `--undo` and `--status` don't accept `--dry-run`. Undoing has no dry run, and showing the status
+    // changes nothing anyway.
     let (dry, rest) = match &given[..] {
         [rest @ .., "--dry-run"] if !matches!(rest, ["--undo" | "--status"]) => (true, rest),
         all => (false, all),

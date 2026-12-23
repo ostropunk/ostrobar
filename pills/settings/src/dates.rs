@@ -1,5 +1,6 @@
-//! Date and time, and units: how all pills say them. Each choice is shown as it would look now. (Not kept up by the
-//! minute: a list that's open would close.)
+//! The pages for the date and time and for the units, which apply to all pills. Each choice is shown as it
+//! would look now. The examples don't change with the time, because an update would close a list that is
+//! open.
 
 use crate::{
     Got,
@@ -12,24 +13,24 @@ use ostrobar_protocol::{
 };
 use serde_json::json;
 
-/// "" is 2026-11-25.
+/// The date formats to choose from. The empty one gives 2026-11-25.
 const PRESETS: [&str; 6] = ["", "dmy", "mdy", "dots", "long", "language"];
-/// The choice that's none of them.
+/// The choice for a pattern of the user's own.
 pub const OWN: &str = "own";
-/// More of a pattern isn't taken.
+/// The most characters that are kept of a pattern.
 const LONGEST: usize = 40;
 
 #[derive(Debug, Default)]
 pub struct Dates {
-    /// How the language says them.
+    /// The surroundings without the user's settings, so that they show what the language uses.
     plain: Surroundings,
-    /// "Your own" was chosen, and maybe there's no pattern yet.
+    /// Whether "Your own" has been chosen, even if no pattern has been entered yet.
     pub own: bool,
-    /// The pattern as it's being typed.
+    /// The pattern while it is being typed.
     pub typed: Option<String>,
 }
 
-/// As it's kept: none when there's nothing in it.
+/// Returns the pattern as it is saved, or None if it is empty.
 pub fn pattern(typed: &str) -> Option<String> {
     let pattern: String = typed.trim().chars().take(LONGEST).collect();
     Some(pattern).filter(|p| !p.is_empty())
@@ -49,7 +50,7 @@ impl Dates {
         self.typed = None;
     }
 
-    /// As it would be with that setting.
+    /// Returns a clock as it would be with this one setting.
     fn with(&self, key: &str, value: &str) -> Clock {
         let own = json!({ "dateTime": { key: value } });
         Clock::new(&self.plain, &own.as_object().cloned().unwrap_or_default())
@@ -71,7 +72,7 @@ impl Dates {
         let language = if usual.twelve { "12h" } else { "24h" };
         let clock = follows(t("clock"), faces, language, got, ("dateTime", "clock"));
 
-        // (the language's own, unless it looks as one of the others)
+        // The language's own format is left out if one of the others looks the same.
         let like =
             PRESETS.iter().find(|p| **p != "language" && self.date(p, at) == self.date("language", at));
         let presets = PRESETS.iter().filter(|p| **p != "language" || like.is_none());
@@ -118,7 +119,7 @@ impl Dates {
         column(3.0, vec![column(1.0, all), column(1.0, week), about(words)])
     }
 
-    /// The units, which the language's country has its own of too.
+    /// Builds the page for the units. They too have a usual value that comes from the language's country.
     pub fn units(&self, got: &Got, words: &Words) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let usual = Units::new(&self.plain, &serde_json::Map::new());
@@ -134,7 +135,8 @@ fn about(words: &Words) -> Node {
     column(1.0, vec![faint(star), faint(words.t("a_pill_can_have_its_own", &[]))])
 }
 
-/// One of some, where the language has its own: that has a star, and choosing it leaves nothing in the config.
+/// Builds a choice where the language has a usual value. That option has a star, and choosing it removes the
+/// setting from the config.
 fn follows(label: String, all: Vec<(&str, String)>, language: &str, got: &Got, key: (&str, &str)) -> Node {
     let (group, key) = key;
     let set = got.text(group, key);

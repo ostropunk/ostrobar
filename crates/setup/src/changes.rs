@@ -1,5 +1,6 @@
-//! What the set-up changes in the user's files. Each run keeps a list of it, with a copy of every file as it was, so that just
-//! those changes can be taken back, whatever else has been written there since.
+//! The changes that the set-up makes in the user's files. Each run keeps a list of its changes and a copy of
+//! every file as it was before. That way exactly those changes can be undone, whatever else has been written
+//! to the files since.
 
 use ostrobar_core::{folders, programs::asked};
 use serde::{Deserialize, Serialize};
@@ -15,10 +16,10 @@ const UNDONE: &str = "undone";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Change {
-    /// What it is, in the language of then.
+    /// What was changed, in the language of that run.
     pub what: String,
     pub file: PathBuf,
-    /// The file before this run; none: there was none.
+    /// The copy of the file from before this run. None if the file didn't exist.
     pub copy: Option<PathBuf>,
     pub how: How,
 }
@@ -26,34 +27,35 @@ pub struct Change {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum How {
-    /// All of it is this.
+    /// The whole file was written, with this text.
     Written(String),
-    /// This was put at its end.
+    /// This text was added at the end of the file.
     Added(String),
-    /// Lines before and after.
+    /// Lines were replaced. Each pair is a line before and after.
     Lines(Vec<(String, String)>),
-    /// One of the desktop's settings (gsettings); `file` is its name then.
+    /// One of the desktop's settings was changed, through gsettings. In that case the `file` of the change is
+    /// the setting's name.
     Setting { schema: String, key: String, before: String, after: String },
 }
 
-/// What became of one that was to be taken back.
+/// The result of undoing a change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Taken {
-    /// The file's gone again.
+    /// The file was deleted, because the run had made it.
     Removed,
     Back,
-    /// What was added is out of it.
+    /// The added text was removed from the file.
     Out,
-    /// There's no such file any more.
+    /// The file or the setting no longer exists.
     Gone,
-    /// It's been changed since: left as it is.
+    /// The file or the setting has been changed since, so it was left as it is.
     Changed,
 }
 
 pub struct Changes {
-    /// Every run's folder is in here.
+    /// The folder that holds a folder for each run.
     all: PathBuf,
-    /// This run's, from its first change on.
+    /// The folder of this run. None until the first change.
     own: Option<PathBuf>,
     list: Vec<Change>,
 }
@@ -63,7 +65,8 @@ impl Changes {
         Self { all: state.join("setup"), own: None, list: Vec::new() }
     }
 
-    /// The whole file. Through a link, as a dotfiles folder has them: the link stays.
+    /// Writes a whole file, and returns the copy of the old one. If the file is a link, as in a dotfiles
+    /// folder, the link stays and the file it points to is written.
     pub fn write(&mut self, what: &str, file: &Path, text: &str) -> io::Result<Option<PathBuf>> {
         let file = file.canonicalize().unwrap_or_else(|_| file.into());
         let copy = self.copy_of(&file)?;
@@ -77,7 +80,7 @@ impl Changes {
         Ok(copy)
     }
 
-    /// At the end of the file, which is made if it isn't there.
+    /// Adds text at the end of a file, or makes the file if it doesn't exist.
     pub fn add(&mut self, what: &str, file: &Path, block: &str) -> io::Result<()> {
         let Some(old) = folders::read(file)? else {
             return self.write(what, file, block.trim_start_matches('\n')).map(|_| ());
@@ -85,11 +88,12 @@ impl Changes {
         let copy = self.copy_of(file)?;
         let block = if old.is_empty() || old.ends_with('\n') { block.into() } else { format!("\n{block}") };
         self.keep(Change { what: what.into(), file: file.into(), copy, how: How::Added(block.clone()) })?;
-        // (added, not written anew: who follows the file never sees it empty)
+        // The text is appended, and the file isn't rewritten, so that a program that watches the file never
+        // sees it empty.
         fs::OpenOptions::new().append(true).open(file)?.write_all(block.as_bytes())
     }
 
-    /// Some of its lines as others.
+    /// Replaces some of the lines in a file.
     pub fn replace(&mut self, what: &str, file: &Path, lines: Vec<(String, String)>) -> io::Result<()> {
         let old = folders::read(file)?.unwrap_or_default();
         let new = with_lines(&old, lines.iter().map(|(before, after)| (before, after)));
@@ -100,7 +104,7 @@ impl Changes {
         put(&file.canonicalize()?, &new)
     }
 
-    /// One of the desktop's settings.
+    /// Changes one of the desktop's settings.
     pub fn set(&mut self, what: &str, schema: &str, key: &str, value: &str) -> io::Result<()> {
         let before = setting(schema, key).unwrap_or_default();
         let how = How::Setting { schema: schema.into(), key: key.into(), before, after: value.into() };
@@ -122,7 +126,8 @@ impl Changes {
         Ok(Some(copy))
     }
 
-    /// Written down before it's done: a run that's stopped half-way can be taken back too.
+    /// Records a change. This happens before the change is made, so that a run that is interrupted can be
+    /// undone too.
     fn keep(&mut self, change: Change) -> io::Result<()> {
         self.list.push(change);
         let list = serde_json::to_string_pretty(&self.list)?;
@@ -134,7 +139,7 @@ impl Changes {
             return Ok(own.clone());
         }
         let now = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S").to_string();
-        // (two in a second: each its own, also when the first has been taken back)
+        // Two runs in the same second get a folder each, even if the first of them has already been undone.
         let own = (0..).map(|n| self.all.join(if n == 0 { now.clone() } else { format!("{now}-{n}") }));
         let own = own
             .into_iter()
@@ -144,7 +149,7 @@ impl Changes {
         Ok(self.own.insert(own).clone())
     }
 
-    /// The runs that can be taken back, the newest first, with when they were.
+    /// Returns the runs that can be undone, newest first: the folder, the time and the changes of each.
     pub fn runs(&self) -> Vec<(PathBuf, String, Vec<Change>)> {
         let folders = fs::read_dir(&self.all).into_iter().flatten().flatten().map(|f| f.path());
         let one = |folder: PathBuf| {
@@ -163,14 +168,14 @@ impl Changes {
     }
 }
 
-/// A run that's been taken back isn't offered again; its copies stay.
+/// Marks a run as undone, so that it isn't offered again. Its copies are kept.
 pub fn close(run: &Path) -> io::Result<PathBuf> {
     let closed = run.with_extension(UNDONE);
     fs::rename(run, &closed)?;
     Ok(closed)
 }
 
-/// Takes one back, if what it did is still there.
+/// Undoes a change, if what it did is still there.
 pub fn take_back(change: &Change) -> io::Result<Taken> {
     let Change { file, how, copy, .. } = change;
     if let How::Setting { schema, key, before, after } = how {
@@ -182,7 +187,8 @@ pub fn take_back(change: &Change) -> io::Result<Taken> {
         How::Written(_) => match copy {
             None => {
                 fs::remove_file(file)?;
-                // (its folder too, if it was made for it: one with something in it stays)
+                // Its folder is deleted too, in case it was made for the file. A folder that isn't empty
+                // stays, because it can't be deleted this way.
                 _ = file.parent().map(fs::remove_dir);
                 return Ok(Taken::Removed);
             }
@@ -191,7 +197,8 @@ pub fn take_back(change: &Change) -> io::Result<Taken> {
         How::Added(block) => match text.rfind(block) {
             Some(at) => {
                 let (before, after) = (&text[..at], &text[at + block.len()..]);
-                // (the file's last line had no end: what's come after the block isn't to go on from it)
+                // The file's last line may not have ended with a line break before the text was added.
+                // Without one here, what comes after the added text would continue on that line.
                 let end =
                     if before.is_empty() || before.ends_with('\n') || after.is_empty() { "" } else { "\n" };
                 format!("{before}{end}{after}")
@@ -216,7 +223,7 @@ fn take_back_setting(schema: &str, key: &str, before: &str, after: &str) -> io::
     }
 }
 
-/// One of the desktop's settings as it is; none where there's no such setting.
+/// Returns the value of one of the desktop's settings, or None if there is no such setting.
 pub fn setting(schema: &str, key: &str) -> Option<String> {
     asked(&["gsettings", "get", schema, key])
 }
@@ -226,7 +233,8 @@ fn put_setting(schema: &str, key: &str, value: &str) -> io::Result<()> {
     if done.success() { Ok(()) } else { Err(io::Error::other(format!("gsettings: {schema} {key}"))) }
 }
 
-/// Each line once, the first that's just so; none when one isn't there.
+/// Replaces lines in a text. Each pair replaces the first line that matches exactly. Returns None if one of
+/// the lines isn't there.
 fn with_lines<'a>(text: &str, lines: impl Iterator<Item = (&'a String, &'a String)>) -> Option<String> {
     let mut all: Vec<&str> = text.split('\n').collect();
     for (from, to) in lines {
@@ -236,7 +244,7 @@ fn with_lines<'a>(text: &str, lines: impl Iterator<Item = (&'a String, &'a Strin
     Some(all.join("\n"))
 }
 
-/// Whole or not at all; who may read it stays as it was.
+/// Writes a file completely or not at all, and keeps the permissions it had.
 fn put(file: &Path, text: &str) -> io::Result<()> {
     if let Some(folder) = file.parent() {
         fs::create_dir_all(folder)?;

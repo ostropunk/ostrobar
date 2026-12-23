@@ -1,5 +1,6 @@
-//! A theme of one's own, from one colour ([`crate::maker`]). It starts from the one that's on. The bar wears it while it's made;
-//! what's made is kept as the theme "Current" when the page is left, or by a name.
+//! The editor for a theme of the user's own, made from one colour with [`crate::maker`]. It starts from the
+//! current theme, and the bar shows the new one while it is being made. The result is saved as the theme
+//! "Current" when the user leaves the page, or under a name.
 
 use crate::{
     Got,
@@ -20,11 +21,12 @@ use ostrobar_protocol::{
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
-/// The theme it's kept as without a name.
+/// The name the theme is saved under if the user doesn't give it one.
 const CURRENT: &str = "Current";
-/// The first colour, among those that are changed.
+/// The name used here for the colour that the theme is made from, alongside the names of the theme's own
+/// colours.
 pub const BASE: &str = "base";
-/// Those that can be set by hand.
+/// The colours that the user can set by hand.
 const SHOWN: [&str; 14] = [
     "bg",
     "text",
@@ -41,13 +43,13 @@ const SHOWN: [&str; 14] = [
     "blue",
     "purple",
 ];
-/// The most colourful the slider goes.
+/// The highest chroma that the slider for colourfulness can set.
 const VIVID: f64 = 0.25;
-/// The square and the strip beside it.
+/// The size of the picker's square, and below it the width of the strip beside the square.
 const SQUARE: f32 = 170.0;
 const STRIP: f32 = 20.0;
 
-/// How a theme was made, as its file has it.
+/// How a theme was made, as it is saved in the theme's file.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct Made {
@@ -59,9 +61,9 @@ pub struct Made {
 
 #[derive(Debug)]
 pub struct Editor {
-    /// The theme it started from: back to that when it's cancelled.
+    /// The theme that the editor started from. Cancel goes back to it.
     before: String,
-    /// The one that's on, as far as it has seen to it, and how that was made.
+    /// The current theme as far as the editor knows, and in `made` how it was made.
     on: String,
     made: Option<Made>,
     hue: f64,
@@ -74,33 +76,35 @@ pub struct Editor {
     /// The colour whose row is shown.
     editing: String,
     draft: Option<Draft>,
-    /// Something's different from what is kept.
+    /// Whether something differs from what is saved.
     pub changed: bool,
     name: String,
-    /// Why it couldn't be kept.
+    /// Why the theme couldn't be saved.
     pub why: String,
 }
 
-/// The colour in the picker, until it's set.
+/// The colour in the picker, before the user sets it.
 #[derive(Debug)]
 struct Draft {
     at: Hsv,
-    /// As it was typed, when it was.
+    /// The same colour as "#rrggbb".
     color: String,
+    /// Whether the user has changed the colour since the picker was opened.
     moved: bool,
 }
 
-/// What's to be done about something that was used.
+/// What the caller has to do after an action.
 pub enum Done {
-    /// The page is another, and what's worn.
+    /// The page has changed, and maybe the theme that the bar shows.
     Shown,
-    /// And the keyboard goes there.
+    /// The same, and the keyboard focus goes to the node with this id.
     At(String),
-    /// From the screen, for that colour.
+    /// Pick a colour from the screen, for the colour with this name.
     Pick(String),
-    /// Kept by its name, or without one.
+    /// Save the theme, either under the name the user has typed or without one.
     Keep { named: bool },
-    /// As it was: the theme to go back to, if it's another.
+    /// Drop the changes. If the current theme isn't the one the editor started from, that is the theme to go
+    /// back to.
     Cancel(Option<String>),
 }
 
@@ -140,12 +144,14 @@ impl Editor {
         new
     }
 
-    /// Nothing's being made, and another theme is on than the one it started from.
+    /// Whether nothing is being edited and the current theme is no longer the one the editor knows, so that
+    /// the editor has to start again.
     pub fn is_old(&self, got: &Got) -> bool {
         !self.changed && self.draft.is_none() && (&self.on, &self.made) != (&got.theme.name, &got.theme.made)
     }
 
-    /// It's kept without a name, as that theme. (Cancel still goes back to the one before.)
+    /// Called when the theme has been saved without a name, as the theme `on`. Cancel still goes back to the
+    /// theme from before.
     pub fn is_kept(&mut self, on: &str) {
         let recipe = self.recipe();
         self.on = on.into();
@@ -157,7 +163,7 @@ impl Editor {
         let Some(rgb) = maker::read(hex) else { return false };
         let seen = maker::oklch(rgb);
         (self.lightness, self.chroma) = (seen.l, seen.c);
-        // (a grey has no hue: the one before stays)
+        // A grey has no hue, so the hue from before is kept.
         if seen.c > 0.005 {
             self.hue = seen.h;
         }
@@ -173,7 +179,7 @@ impl Editor {
         Recipe { base: self.base(), harmony, light: self.light, set: self.set, pins }
     }
 
-    /// With what's in the picker.
+    /// Returns the theme's colours, including the colour in the picker.
     fn shown(&self) -> (Colors, Checks) {
         let mut recipe = self.recipe();
         if let Some(draft) = self.draft.as_ref().filter(|draft| draft.moved) {
@@ -186,12 +192,12 @@ impl Editor {
         maker::make(&recipe)
     }
 
-    /// For the bar to wear; null: the theme that's on.
+    /// Returns the theme for the bar to show, or null if the bar should show the current theme.
     pub fn preview(&self) -> Json {
         if self.is_worn() { json!({ "light": self.light, "colors": self.shown().0 }) } else { Json::Null }
     }
 
-    /// To be kept, without what's still in the picker.
+    /// Returns the theme to save, without a colour that is still in the picker.
     pub fn theme(&self, named: bool) -> Json {
         let recipe = self.recipe();
         let mut made = json!({ "base": recipe.base, "harmony": recipe.harmony });
@@ -205,7 +211,7 @@ impl Editor {
         json!({ "name": name, "light": recipe.light, "made": made, "colors": maker::make(&recipe).0 })
     }
 
-    /// One of them as it's set now.
+    /// Returns the current value of one of the colours.
     fn now(&self, name: &str) -> String {
         if name == BASE {
             return self.base();
@@ -224,7 +230,7 @@ impl Editor {
         true
     }
 
-    /// True: the bar's wearing something that isn't kept.
+    /// Whether the bar is showing something that isn't saved.
     pub fn is_worn(&self) -> bool {
         self.changed || self.draft.as_ref().is_some_and(|draft| draft.moved)
     }
@@ -239,13 +245,14 @@ impl Editor {
         self.draft = Some(Draft { at, color: color.into(), moved: false });
     }
 
-    /// Typed, or from the screen: into the picker if it's open on that colour, else it's set at once.
+    /// Takes a colour that was typed or picked from the screen. If the picker is open for that colour, it
+    /// goes into the picker, otherwise it is set at once.
     pub fn got_color(&mut self, name: &str, color: &str) {
         let Some(rgb) = maker::read(color) else { return };
         match self.draft.as_mut().filter(|_| self.editing == name) {
             Some(draft) => {
                 let (before, at) = (draft.at, maker::hsv(rgb));
-                // (a grey has no hue, and black no strength: those before stay)
+                // A grey has no hue and black has no saturation, so the values from before are kept.
                 draft.at.v = at.v;
                 draft.at.s = if at.v > 0.0 { at.s } else { before.s };
                 draft.at.h = if at.s > 0.0 { at.h } else { before.h };
@@ -255,7 +262,7 @@ impl Editor {
         }
     }
 
-    /// `action`: "hue", "pin:error"…
+    /// Carries out an action such as "hue" or "unpin:error". Returns None if there is nothing to do.
     pub fn act(&mut self, action: &str, value: Option<&Value>) -> Option<Done> {
         let (what, name) = action.split_once(':').unwrap_or((action, ""));
         let number = match value {
@@ -297,7 +304,7 @@ impl Editor {
                 let (x, y) = (x.parse::<f64>().ok()?, y.parse::<f64>().ok()?);
                 let draft = self.draft.as_mut()?;
                 if what == "strip" {
-                    // (360 is 0 again)
+                    // 360 degrees is the same hue as 0, so the strip stops at 359.
                     draft.at.h = (y * 360.0).min(359.0);
                 } else {
                     (draft.at.s, draft.at.v) = (x, 1.0 - y);
@@ -334,7 +341,7 @@ impl Editor {
         Some(Done::Shown)
     }
 
-    /// `can_pick`: there's a program for it.
+    /// Builds the page. `can_pick` is whether the program that picks a colour from the screen is installed.
     pub fn page(&self, words: &Words, can_pick: bool) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let (colors, checks) = self.shown();
@@ -385,13 +392,14 @@ impl Editor {
             placeholder: t("editor_name_placeholder"),
             text: String::new(),
             action: "editor:name".into(),
-            // (the button that uses it is the next thing pressed)
+            // Every change is sent while the user types, because the next thing they press is the button that
+            // uses the name.
             edited: Some("editor:name".into()),
             icon: String::new(),
             picks: None,
             ready: false,
         };
-        // (another theme: an empty field)
+        // The id contains the theme, so that the field is empty again for another theme.
         let mut keep = vec![Node::from(typed).id(format!("editor:name {}", self.before))];
         if self.changed && !self.name.is_empty() {
             keep.push(button(t("editor_save"), "", "editor:save").id("editor:save"));
@@ -407,7 +415,7 @@ impl Editor {
         parts(vec![vec![ends], base, set, own, keep])
     }
 
-    /// A colour as it is: written, picked from the screen, or in the picker.
+    /// Builds the row for a colour, where it can be typed, picked from the screen or chosen in the picker.
     fn row(&self, name: &str, words: &Words, can_pick: bool) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let called = called(name, words);
@@ -437,7 +445,8 @@ impl Editor {
         column(1.0, vec![line(1.0, all), ways.into()]).id(format!("row {name}"))
     }
 
-    /// One of the theme's colours, with its name under it; ringed when it's set by hand.
+    /// Builds the dot for one of the theme's colours, with its name below. A colour that is set by hand has a
+    /// stronger ring.
     fn dot(&self, name: &str, color: Option<&String>, words: &Words) -> Node {
         let (called, is_set) = (called(name, words), self.pins.contains_key(name));
         let ring = if is_set { ("text", 3.0) } else { ("border", 1.0) };
@@ -458,7 +467,8 @@ impl Editor {
         Node::from(Kind::Press { action: action.clone(), aside: None, child }).spoken(said).id(action)
     }
 
-    /// As drawing programs have it: a square of one hue, and a strip with them all.
+    /// Builds the picker, which works as in drawing programs: a square with the shades of one hue, and a
+    /// strip with all the hues.
     fn picker(&self, words: &Words) -> Option<Node> {
         let draft = self.draft.as_ref()?;
         let t = |key: &str| words.t(key, &[]);
@@ -532,7 +542,7 @@ fn square_id(name: &str) -> String {
     format!("square {name}")
 }
 
-/// What the colour is called.
+/// Returns the name of a colour in the user's language.
 fn called(name: &str, words: &Words) -> String {
     if name == BASE { words.t("editor_colour", &[]) } else { words.t(&format!("editor_c_{name}"), &[]) }
 }

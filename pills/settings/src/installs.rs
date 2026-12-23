@@ -1,4 +1,5 @@
-//! What `ostrobar setup` sees to outside the bar: which of it is set up, and a terminal to choose the rest in.
+//! What `ostrobar setup` can set up outside the bar. These pages show which of it is set up, and open a
+//! terminal where the user can set up the rest.
 
 use crate::{
     Got,
@@ -10,20 +11,20 @@ use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize)]
 pub struct Installs {
-    /// Each aid, and whether it's set up.
+    /// Every accessibility aid, and whether it is set up.
     access: Vec<(String, bool)>,
-    /// The capture plugin; none: it isn't known here.
+    /// Whether the capture plugin is loaded. None if that isn't known.
     capture: Option<bool>,
     command: Vec<String>,
 }
 
 impl Installs {
-    /// The bar has said how it's started.
+    /// Whether the bar has told the pill which command starts the set-up.
     pub fn is_told(&self) -> bool {
         !self.command.is_empty()
     }
 
-    /// One step of it, in a terminal. False: the bar hasn't said how yet.
+    /// Runs one step of the set-up in a terminal. Returns false if the bar hasn't told the command yet.
     pub fn start(&self, step: &[&str], title: &str, words: &Words) -> bool {
         if !self.is_told() {
             return false;

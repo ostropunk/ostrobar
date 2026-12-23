@@ -1,4 +1,5 @@
-//! The apps that follow the theme: which do, what they need installed, and the line by which one reads the theme.
+//! The apps that follow the theme: which ones do, which packages they need, and the line that makes an app
+//! read the theme.
 
 use crate::{
     ask::Item,
@@ -18,15 +19,17 @@ use std::{
 };
 
 const SETTING: &str = "themeApps";
-/// Off in the defaults, but offered as chosen: the set-up shows what it changes.
+/// The cursor doesn't follow the theme in the default config, but it is suggested here, because the set-up
+/// shows what it changes.
 const CURSOR: &str = "cursor";
-/// The terminal that Hyprland's own example opens: chosen when there's none at all.
+/// The terminal that Hyprland's example config opens. It is suggested if no terminal is installed.
 const KITTY: &str = "kitty";
 const TERMINALS: [&str; 9] =
     [KITTY, "foot", "alacritty", "wezterm", "ghostty", "konsole", "gnome-terminal", "xterm", "st"];
-/// These depend on the user's shell and plugins: the line is said, not put in.
+/// Where the line goes for these apps depends on the user's shell and plugins, so the user is told the line
+/// and adds it.
 const BY_HAND: [&str; 2] = ["starship", "nvim"];
-/// What isn't a program of its own, with its name's key.
+/// The entries that aren't a single program, each with the key of its name in the language files.
 const NAMED: [(&str, &str); 8] = [
     ("gtk", "gtk_apps"),
     ("qt", "qt_apps_title"),
@@ -39,16 +42,17 @@ const NAMED: [(&str, &str); 8] = [
 ];
 const QT_READS: &str = "QT_QPA_PLATFORMTHEME";
 const WALLPAPER: &str = "hyprpaper";
-/// The lock screen: the app, its program and its package.
+/// The lock screen. The app, its program and its package all have this name.
 pub const LOCK: &str = "hyprlock";
-/// The browsers that the autoconfig goes into, and where they're installed. Not LibreWolf: it has one of its own, and takes one.
+/// The browsers that the autoconfig can be installed in, and their folders. LibreWolf is left out, because it
+/// has an autoconfig of its own and accepts only one.
 const BROWSERS: [(&str, &str); 4] = [
     ("firefox", "/usr/lib/firefox"),
     ("zen", "/opt/zen-browser-bin"),
     ("floorp", "/usr/lib/floorp"),
     ("waterfox", "/opt/waterfox"),
 ];
-/// Its files, and root's copies of them.
+/// The files of the autoconfig, and the copies of them that root has installed.
 const AUTOCONFIG: [(&str, &str); 4] = [
     ("ostrobar.cfg", "/usr/local/share/ostrobar-autoconfig/ostrobar.cfg"),
     ("autoconfig.js", "/usr/local/share/ostrobar-autoconfig/autoconfig.js"),
@@ -56,13 +60,14 @@ const AUTOCONFIG: [(&str, &str); 4] = [
     ("ostrobar-autoconfig.hook", "/etc/pacman.d/hooks/ostrobar-autoconfig.hook"),
 ];
 const IN_A_BROWSER: [&str; 2] = ["ostrobar.cfg", "defaults/pref/ostrobar-autoconfig.js"];
-/// So many lines of a new file are shown.
+/// The most lines of a text that are shown before it is written.
 const SHOWN: usize = 12;
 
-/// The apps chosen, by their names in `"themeApps"`.
+/// The names of the chosen apps, as in `"themeApps"`.
 pub type Chosen = BTreeSet<String>;
 
-/// Something to write: lines at the end of a file, or another text for a file that isn't there.
+/// Something to write: `block` is added at the end of the file. If the file doesn't exist, it is made with
+/// the text in `new`, or with `block` if that is None.
 struct Plan {
     what: String,
     file: PathBuf,
@@ -71,7 +76,7 @@ struct Plan {
 }
 
 impl Plan {
-    /// What's written, and whether that makes the file.
+    /// Returns the text to write, and whether writing it makes a new file.
     fn text(&self) -> (&str, bool) {
         let is_new = !self.file.exists();
         (self.new.as_deref().filter(|_| is_new).unwrap_or(&self.block).trim_matches('\n'), is_new)
@@ -87,24 +92,25 @@ fn title(run: &Run, app: &str, own: &str) -> String {
     named.map_or_else(|| own.to_owned(), |(_, key)| run.t(key, &[]))
 }
 
-/// Whether an app has the bar's theme: one that isn't named does.
+/// Whether an app follows the bar's theme. An app that the config doesn't name does.
 pub fn follows(config: &Config, app: &str) -> bool {
     config.get(SETTING, app).and_then(Json::as_bool).unwrap_or(true)
 }
 
-/// Every app and what it's called.
+/// Returns every app and its title.
 pub fn titles(run: &Run) -> Vec<(&'static str, String)> {
     reach::every().iter().map(|app| (app.app, title(run, app.app, app.title))).collect()
 }
 
-/// Every app, and which of their packages aren't installed.
+/// Returns every app, and those of their packages that aren't installed.
 fn all() -> (Vec<Known>, Vec<String>) {
     let all = reach::every();
     let absent = packages::missing(all.iter().flat_map(|app| app.packages.iter().copied()));
     (all, absent)
 }
 
-/// Whether it lacks something: a program of its own that's there needs none, whichever package it's from.
+/// Whether something an app needs isn't installed. If the app is a program of its own and it is installed,
+/// nothing is missing, whichever package it came from.
 fn lacks(app: &Known, absent: &[String]) -> bool {
     let is_whole = app.is_installed && !app.title.is_empty();
     !is_whole && (!app.is_installed || app.packages.iter().any(|one| absent.iter().any(|name| name == one)))
@@ -135,7 +141,9 @@ pub fn choose(run: &Run) -> Chosen {
     run.many(&format!("{}.", run.t("the_apps_that_follow_the_theme", &[])), &items, on)
 }
 
-/// What's other in `"themeApps"`. One that isn't installed and isn't chosen stays as it is: it follows if it comes later.
+/// Returns what changes in `"themeApps"`, where null removes a value that is the same as the default. An app
+/// that is neither installed nor chosen is left as it is, so that it follows the theme if it is installed
+/// later.
 pub fn changes(run: &Run, chosen: &Chosen) -> Object {
     let (all, absent) = all();
     let default = run.default_object(SETTING);
@@ -151,7 +159,7 @@ pub fn changes(run: &Run, chosen: &Chosen) -> Object {
     changes
 }
 
-/// The packages that the chosen ones need.
+/// Adds the packages that the chosen apps need to `needed`.
 pub fn packages(run: &Run, chosen: &Chosen, needed: &mut Needed) {
     for app in reach::every().iter().filter(|app| chosen.contains(app.app)) {
         if app.is_installed && !app.title.is_empty() || app.app == login::SDDM && login::needs_no_screen() {
@@ -164,7 +172,8 @@ pub fn packages(run: &Run, chosen: &Chosen, needed: &mut Needed) {
     }
 }
 
-/// Where each one reads the theme: asked once for all, or one by one. `locks`: a chosen pill locks the screen.
+/// Makes each chosen app read the theme. The user is asked once for all of them, or about each of them.
+/// `locks` is whether a chosen pill locks the screen.
 pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String> {
     let Some(desk) = desk(run) else { return Ok(()) };
     println!("{}", run.t("most_read_the_theme_s_file", &[]));
@@ -175,7 +184,7 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
         let name = title(run, app.app, app.title);
         match &app.needs {
             None => by_itself.push(name),
-            // (the login screen's comes last, with how Hyprland starts)
+            // The login screen is handled last, together with how Hyprland starts.
             Some(needs) if needs.path.as_os_str().is_empty() => {}
             Some(needs) if needs.path == lua && !lua.exists() => {}
             Some(needs) => match with_line(run, app.app, &name, needs) {
@@ -184,7 +193,7 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
             },
         }
     }
-    // (the lock is a bare screen without a config, whatever its colours)
+    // Without a config, the lock is a bare screen, so it gets one even if it isn't to follow the theme.
     let lock = run.config_folder().join("hypr/hyprlock.conf");
     if locks && has_program(LOCK) && !chosen.contains(LOCK) && !lock.exists() {
         plan.push(lock_screen(run, lock, None)?);
@@ -219,7 +228,8 @@ pub fn hook_up(run: &mut Run, chosen: &Chosen, locks: bool) -> Result<(), String
     Ok(())
 }
 
-/// The line in its file; as a note for the user where it can't just go at the end.
+/// Returns the line to add to the app's file. If it can't simply go at the end, returns an error with a note
+/// that tells the user what to do.
 fn with_line(run: &Run, app: &str, name: &str, needs: &Needs) -> Result<Plan, String> {
     let Needs { path, line, .. } = needs;
     let shown = || ("home_path", run.short(path).into());
@@ -236,7 +246,7 @@ fn with_line(run: &Run, app: &str, name: &str, needs: &Needs) -> Result<Plan, St
     if app == "cava" && (has("[color]") || has("theme=")) {
         return Err(run.t("cava_in_under_color_set_theme", &[shown()]));
     }
-    // (with a file of its own, swayimg's defaults would be gone)
+    // swayimg would lose its default settings if it got a file of its own.
     if app == "swayimg" && text.is_none() {
         return Err(run.t("swayimg_with_an_init_lua_of", &[shown(), ("line", line.as_str().into())]));
     }
@@ -261,7 +271,8 @@ fn with_line(run: &Run, app: &str, name: &str, needs: &Needs) -> Result<Plan, St
     Ok(Plan { what: name.into(), file: path.clone(), block, new })
 }
 
-/// The whole of hyprlock's config, made where there's none. Without `line` it keeps the colours it has there.
+/// Returns a complete config for hyprlock, for when there is none. If `line` is None, the config doesn't read
+/// the theme and has the colours of the example.
 fn lock_screen(run: &Run, file: PathBuf, line: Option<&str>) -> Result<Plan, String> {
     let example = run.folders.templates().join("apps/hyprlock/hyprlock.conf");
     let text = folders::read(&example).ok().flatten();
@@ -271,7 +282,7 @@ fn lock_screen(run: &Run, file: PathBuf, line: Option<&str>) -> Result<Plan, Str
     Ok(Plan { what: run.t("hyprlock_title", &[]), file, block: text, new: None })
 }
 
-/// What was done, by its name.
+/// Writes what the user agrees to, and returns the names of what was written.
 fn carry_out(run: &mut Run, plan: Vec<Plan>) -> Result<Vec<String>, String> {
     let mut done = Vec::new();
     if plan.is_empty() {
@@ -331,7 +342,9 @@ fn show(run: &Run, one: &Plan) {
     }
 }
 
-/// Firefox and its kin read the theme in a profile, made at their first start; at once only with the autoconfig, that root puts in.
+/// Tells the user what the Firefox family of browsers still needs. They read the theme from a profile, which
+/// is made when the browser is first started. They only show a new theme at once with the autoconfig, which
+/// root has to install.
 fn browsers(run: &Run, desk: &Desk, chosen: &Chosen) {
     let all = reach::every();
     let there: Vec<_> = all.iter().filter(|app| app.is_installed && chosen.contains(app.app)).collect();

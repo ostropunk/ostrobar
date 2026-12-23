@@ -1,5 +1,6 @@
-//! Accessibility aids: which the user wants, and what each takes in the bar, in Hyprland and in the desktop's own settings.
-//! Nothing is assumed, what's there already isn't asked about, and each change is shown first.
+//! The accessibility aids: which ones the user wants, and what each of them needs in the bar, in Hyprland and
+//! in the desktop's own settings. Nothing is assumed, the user isn't asked about what is already set up, and
+//! each change is shown before it is made.
 
 use crate::{
     ask::Item,
@@ -21,7 +22,8 @@ const CONTRAST: &str = "highContrast";
 const STILL: &str = "reduceMotion";
 const CURSOR: &str = "bigCursor";
 const KEYBOARD: &str = "osk";
-/// Each with its group, as GNOME's settings have them. Hyprland has no tool for the others.
+/// Every aid with the group it belongs to. The groups are those of GNOME's accessibility settings. Hyprland
+/// has no tools for the other aids that GNOME has.
 const NEEDS: [(&str, &str); 7] = [
     (READER, "seeing"),
     (ZOOM, "seeing"),
@@ -31,25 +33,27 @@ const NEEDS: [(&str, &str); 7] = [
     (CURSOR, "seeing"),
     (KEYBOARD, "typing"),
 ];
-/// The terminals a screen reader can read. (Those drawn by GTK 4 or by themselves tell it nothing.)
+/// The terminals that a screen reader can read. Terminals that use GTK 4 or draw their text themselves tell a
+/// screen reader nothing.
 const TERMINALS: [(&str, &str); 2] =
     [("gnome-terminal", "GNOME Terminal"), ("xfce4-terminal", "Xfce Terminal")];
 const BROWSER: &str = "firefox";
 const ORCA: &str = "orca";
 const ON_SCREEN: &str = "squeekboard";
-/// Speech on the text console.
+/// Reads the text console aloud.
 const CONSOLE: &str = "espeakup";
 const CONSOLE_READERS: [&str; 2] = [CONSOLE, "brltty"];
 const READER_PACKAGES: [&str; 5] = [ORCA, "speech-dispatcher", "espeak-ng", "at-spi2-core", CONSOLE];
-/// Large text, in %, as GNOME's; a large cursor, in pixels.
+/// The size of large text in percent, which is the same as GNOME's. The size of a large cursor below is in
+/// pixels.
 const SCALE: i64 = 125;
 const CURSOR_SIZE: u32 = 48;
 const CURSOR_SIZES: [&str; 2] = ["XCURSOR_SIZE", "HYPRCURSOR_SIZE"];
-/// Hyprland's setting for it.
+/// The name of Hyprland's setting for the zoom.
 const ZOOMS: &str = "zoom_factor";
 const ORCA_KEY: &str = "Super+Alt+S";
 const ZOOM_KEY: &str = "Super+Alt+8";
-/// The config's own name for the terminal its key opens.
+/// The variable in Hyprland's example config that holds the terminal its key opens.
 const TERMINAL_NAME: &str = "local terminal";
 const CONTRAST_THEME: &str = "highcontrast/";
 const CHROMIUM: (&str, &str, &str) = ("chromium", "chromium-flags.conf", "--force-renderer-accessibility");
@@ -59,9 +63,9 @@ const INTERFACE: &str = "org.gnome.desktop.interface";
 #[derive(Default)]
 pub struct Access {
     needs: Names,
-    /// Set up before this run.
+    /// The aids that were set up before this run.
     before: Names,
-    /// One for the bar to open.
+    /// The terminal that the bar is to open. None if the user didn't choose the screen reader.
     terminal: Option<String>,
     wants_browser: bool,
 }
@@ -71,7 +75,8 @@ impl Access {
         self.needs.contains(need)
     }
 
-    /// The bar's own settings for them, where they aren't so already.
+    /// Returns the bar's settings that the chosen aids need, without the large text if the bar is that large
+    /// already.
     pub fn settings(&self, run: &Run) -> Vec<(&'static str, Json)> {
         let mut all = Vec::new();
         if self.has(LARGE_TEXT) && scale(run) < SCALE {
@@ -83,13 +88,15 @@ impl Access {
             all.push(("reduceMotion", json!(true)));
         }
         if self.has(READER) {
-            // (the keyboard on the bar: what it's on is read out, without a card that pops up)
+            // With the keyboard on the bar, the screen reader reads out the pill that has the focus. A card
+            // that opens by itself would be in the way.
             all.push(("keyboardPeek", json!(false)));
         }
         all
     }
 
-    /// The theme that's offered, where this one is chosen now.
+    /// Returns the theme to suggest when `now` is the current theme. With high contrast chosen, that is a
+    /// high-contrast theme, light or dark like the current one.
     pub fn theme(&self, now: &str) -> String {
         if !self.has(CONTRAST) || now.starts_with(CONTRAST_THEME) {
             return now.into();
@@ -117,7 +124,8 @@ fn scale(run: &Run) -> i64 {
     run.own("look").get("scale").and_then(Json::as_i64).unwrap_or(100)
 }
 
-/// Asked once, no by default; yes where some are set up, or a screen reader reads the console.
+/// Asks which aids the user needs. A single question comes first, with "no" as the usual answer. It is "yes"
+/// if some aids are set up already, or if a screen reader is reading the console.
 pub fn ask(run: &Run) -> Access {
     let before = set_up_already(run, &hyprland::text(run));
     println!("\n{}: {}", run.bold("accessibility_3"), run.t("a_screen_reader_zoom_large_text", &[]));
@@ -154,7 +162,7 @@ fn name(run: &Run, need: &str) -> String {
     run.t(&format!("a11y.{need}"), &[])
 }
 
-/// Each of them, in order, and whether it's set up.
+/// Returns every aid, in order, and whether it is set up.
 pub fn status(run: &Run) -> Vec<(&'static str, bool)> {
     let on = set_up_already(run, &hyprland::text(run));
     NEEDS.iter().map(|(need, _)| (*need, on.contains(*need))).collect()
@@ -186,7 +194,8 @@ fn is_readable(command: &str) -> bool {
     TERMINALS.iter().any(|(name, _)| *name == program(command))
 }
 
-/// One a screen reader can read: the one that's set, else one that's installed, else chosen now.
+/// Returns a terminal that a screen reader can read: the one that is set as the user's terminal, otherwise
+/// one that is installed, otherwise one that the user chooses now.
 fn terminal(run: &Run) -> String {
     let set = lua::variable(&hyprland::text(run), "TERMINAL").map(|(_, value)| value.to_owned());
     let set = set.or_else(|| env::var("TERMINAL").ok()).unwrap_or_default();
@@ -204,7 +213,7 @@ fn terminal(run: &Run) -> String {
     run.one(&run.t("which_terminal", &[]), &all, TERMINALS[0].0)
 }
 
-/// What they take outside the bar.
+/// Sets up what the chosen aids need outside the bar.
 pub fn set_up(run: &mut Run, access: &Access) -> Result<(), String> {
     if !access.needs.is_empty() {
         println!("\n{}:", run.bold("accessibility_3"));
@@ -253,11 +262,12 @@ fn in_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
     run.offer_lines("accessibility_3", &file, changed, ("do_it", true))
 }
 
-/// What becomes of `hyprland.lua`, one aid after the other. What's there already is said.
+/// The changes to `hyprland.lua`, collected one aid at a time. If something is there already, the user is
+/// told so.
 struct Edits<'a> {
     run: &'a Run,
     lua: &'a str,
-    /// For its end.
+    /// The lines to add at the end of the file.
     added: Vec<String>,
     changed: Vec<Pair>,
 }
@@ -267,7 +277,7 @@ impl Edits<'_> {
         println!("  ✓ {}", self.run.t(key, &[("name", "hyprland.lua".into())]));
     }
 
-    /// That value, unless the one it has will do.
+    /// Sets an environment variable to `wanted`, unless `will_do` accepts the value it has.
     fn variable(&mut self, name: &str, wanted: &str, will_do: impl Fn(&str) -> bool) {
         match lua::variable(self.lua, name) {
             None => self.added.push(format!("hl.env(\"{name}\", \"{wanted}\")")),
@@ -276,7 +286,8 @@ impl Edits<'_> {
         }
     }
 
-    /// With the config's own name for Super, if it has one. A key that's taken is said, and left as it is.
+    /// Binds a key, using the config's own variable for the Super key if there is one. If the key is taken,
+    /// the user is told and the key is left as it is.
     fn bind(&mut self, key: &str, action: &str) {
         if what_runs(self.lua, key).is_some() {
             let values = [("key", key.into()), ("name", "hyprland.lua".into())];
@@ -292,7 +303,7 @@ impl Edits<'_> {
         self.added.push(format!("hl.bind({keys}, {action})"));
     }
 
-    /// The one that programs open, and the one its key opens.
+    /// Sets the terminal that programs open, and the terminal that the config's own key opens.
     fn terminal(&mut self, wanted: &str) {
         match lua::variable(self.lua, "TERMINAL") {
             Some((_, now)) if program(now) == wanted => {
@@ -321,7 +332,7 @@ impl Edits<'_> {
         self.added.push(format!(
             "local function zoom(f) hl.config({{ cursor = {{ {ZOOMS} = math.max(1, math.min(10, f)) }} }}) end"
         ));
-        // GNOME's keys for it. (On many layouts = takes Shift: + does too.)
+        // These are GNOME's keys for the zoom. On many keyboard layouts = needs Shift, so + is bound as well.
         let now = format!("hl.get_config(\"cursor.{ZOOMS}\")");
         self.bind(ZOOM_KEY, &format!("function () zoom({now} > 1 and 1 or 2) end"));
         for (key, sign) in [("Super+Alt+=", '+'), ("Super+Alt++", '+'), ("Super+Alt+-", '-')] {
@@ -356,14 +367,15 @@ impl Edits<'_> {
     }
 }
 
-/// Whether the animations are off, on one line or in a block of their own.
+/// Whether the config turns the animations off, either on one line or in a block over several lines.
 fn is_still(lua: &str) -> bool {
     let bare = lua::bare(lua);
     let mut blocks = bare.split("animations={").skip(1);
     blocks.any(|block| block.split('}').next().is_some_and(|block| block.contains("enabled=false")))
 }
 
-/// Where the user logs in, and this may run before there's a desktop.
+/// Offers speech on the text console. The user logs in there, and this program may run there before a desktop
+/// is installed.
 fn on_the_console(run: &Run) {
     if !has_program("systemctl") {
         return;
@@ -379,7 +391,7 @@ fn on_the_console(run: &Run) {
     }
 }
 
-/// GNOME's settings, which GTK, Qt, Orca and squeekboard read.
+/// Changes GNOME's settings, which GTK, Qt, Orca and squeekboard read.
 fn in_the_desktop(run: &mut Run, access: &Access) {
     if !has_program("gsettings") {
         return;
@@ -417,7 +429,7 @@ fn in_the_desktop(run: &mut Run, access: &Access) {
     }
 }
 
-/// It shows its pages to a screen reader only with a flag.
+/// Adds the flag that Chromium needs to show its pages to a screen reader.
 fn in_chromium(run: &mut Run) -> Result<(), String> {
     let (program, file, flag) = CHROMIUM;
     if !has_program(program) {
@@ -437,7 +449,8 @@ fn in_chromium(run: &mut Run) -> Result<(), String> {
     Ok(())
 }
 
-/// The keys to begin with, said last: a console reader reads them before the desktop comes.
+/// Tells the user which keys to begin with. This comes last because a screen reader on the console reads it
+/// just before the user enters the desktop.
 pub fn keys_to_begin_with(run: &Run, access: &Access) {
     if !access.has(READER) {
         return;
@@ -445,7 +458,7 @@ pub fn keys_to_begin_with(run: &Run, access: &Access) {
     println!("\n{}: {}", run.bold("with_the_screen_reader"), run.t("in_hyprland_orca_starts_by_itself", &[]));
     println!("  {}", run.t("super_b_the_bar_between_the", &[]));
     let lua = hyprland::text(run);
-    // (one that was taken does something else)
+    // A key that was taken does something else, so it isn't mentioned.
     let is_its =
         |key: &str, what: &str| run.dry || what_runs(&lua, key).is_some_and(|does| does.contains(what));
     if let Some(key) = terminal_key(&lua) {
@@ -459,14 +472,14 @@ pub fn keys_to_begin_with(run: &Run, access: &Access) {
     }
 }
 
-/// What that key does in the config, if it's taken.
+/// Returns what a key does in the config, or None if the key is free.
 fn what_runs(lua: &str, key: &str) -> Option<String> {
     let key = Key::written(key)?;
     let is_it = |bind: &binds::InFile| Key::written(&bind.key).as_ref() == Some(&key);
     binds::in_file(lua).into_iter().find(is_it).map(|bind| bind.does)
 }
 
-/// "Super+Q": the key that opens the config's terminal.
+/// Returns the key that opens the config's terminal, such as "Super+Q".
 fn terminal_key(lua: &str) -> Option<String> {
     let (_, _, terminal) = lua::setting(lua, TERMINAL_NAME)?;
     binds::in_file(lua).into_iter().find(|bind| bind.does == terminal).map(|bind| bind.shown)

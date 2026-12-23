@@ -1,5 +1,6 @@
-//! ⚙: the bar's settings. The quick ones (the themes) on hovering, all of them when it's pinned. It's a pill like
-//! any other: what it knows and changes of the bar goes through the protocol's `manage`.
+//! The settings pill (⚙), with the bar's settings. The peek has the quick ones, which are the themes, and the
+//! full card has all of them. It is a pill like any other: it reads and changes the bar's settings through
+//! `manage` in the protocol.
 
 mod apps;
 mod automations;
@@ -42,11 +43,11 @@ use std::{
     time::Duration,
 };
 
-/// A card has faded by then.
+/// The time after which a card that is closed has faded away.
 const FADES: Duration = Duration::from_millis(500);
 const PICKER: &str = "hyprpicker";
 
-/// What there is to know of the bar, as it was last told.
+/// What the bar has told the pill about itself, from the latest answer.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Got {
@@ -58,7 +59,7 @@ pub struct Got {
     sizes: Vec<Size>,
     pills: Vec<own::Pill>,
     others: Vec<own::Other>,
-    /// Where one can be put.
+    /// The bars that a pill can be added to.
     bars: Vec<own::Bar>,
     places: privacy::Places,
     automations: Automations,
@@ -119,7 +120,8 @@ const WHAT: [&str; 11] = [
     "wallpaper",
     "keys",
 ];
-/// Read from every pill's files: only while the page with them is shown.
+/// The bar has to read these from every pill's files, so they are only asked for while the page with the
+/// pills is shown.
 const FOR_PILLS: [&str; 2] = ["others", "bars"];
 
 impl Got {
@@ -127,7 +129,7 @@ impl Got {
         self.settings.get(key) == Some(&Json::Bool(true))
     }
 
-    /// True in an object there.
+    /// Whether `key` is true inside one of the config's objects.
     fn has(&self, object: &str, key: &str) -> bool {
         self.settings.get(object).and_then(|o| o.get(key)) == Some(&Json::Bool(true))
     }
@@ -144,17 +146,17 @@ impl Got {
         self.settings.get("automations").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default()
     }
 
-    /// The bar's modes, by name.
+    /// Returns the names of the bar's modes.
     fn modes(&self) -> Vec<String> {
         let modes = self.settings.get("modes").and_then(Json::as_object);
         modes.into_iter().flatten().map(|(name, _)| name.clone()).collect()
     }
 }
 
-/// The families that could be chosen.
+/// The font families that the user can choose.
 #[derive(Debug, Default)]
 pub struct Fonts {
-    /// Those that have the bar's icons too (a few of a Nerd Font's characters).
+    /// The fonts that also contain the bar's icons, which are some of the characters in a Nerd Font.
     bar: Vec<String>,
     all: Vec<String>,
     monospace: Vec<String>,
@@ -164,57 +166,62 @@ struct Settings {
     words: Words,
     got: Got,
     page: Page,
-    /// The pill whose settings are shown, by its instance.
+    /// The pill whose settings are shown: its instance, or the name of the pill if there can be several of
+    /// it.
     chosen: Option<String>,
     adding: Option<own::Adding>,
-    /// One of several that's to be removed, once that's been asked: the instance, and what tells it apart.
+    /// The instance that the user has been asked about removing, and the setting that tells it apart.
     removing: Option<(String, Json)>,
-    /// The last change couldn't be made.
+    /// Whether the last change failed.
     failed: bool,
     wrong: own::Wrong,
     dates: Dates,
     privacy: Privacy,
-    /// What was asked of the places, and is waited for; and what's said when it can't be done.
+    /// The request about the user's places that is waiting for an answer, and the key of the text to show if
+    /// it fails.
     waited: Option<(u64, &'static str)>,
     clock: Clock,
     automations: automations::Draft,
-    /// While its page is shown.
+    /// The theme editor, while its page is shown.
     editor: Option<Editor>,
-    /// The request to keep what it made, and whether that has a name.
+    /// The request to save the edited theme, and whether the theme has a name.
     keeping: Option<(u64, bool)>,
     picking: Option<Picking>,
     waker: Waker,
-    /// Where the keyboard goes if what it's on is gone.
+    /// The id of the node that gets the keyboard focus next time the card is shown, if the node that had it
+    /// is gone.
     back_to: Option<String>,
-    /// Once they've been looked for.
+    /// The installed fonts, once they have been looked for.
     fonts: Option<Fonts>,
     cursors: Option<Vec<String>>,
-    /// The apps that can have the theme, once they've been asked for; the request, and the one whose line was copied.
+    /// The apps that can follow the theme, once the bar has answered. `apps_asked` is the request, and
+    /// `copied` further down is the app whose line was copied.
     apps: Vec<apps::App>,
     apps_asked: u64,
-    /// What the set-up has seen to, in the same way.
+    /// What the set-up has set up, asked for in the same way as the apps.
     installs: Installs,
     installs_asked: u64,
     copied: Option<String>,
-    /// The name it's a receiver by now, while the wallpaper follows the theme.
+    /// The name under which the pill is a receiver of pictures. None while the wallpaper doesn't follow the
+    /// theme.
     offered: Option<String>,
     ledger: share::Ledger,
-    /// Pictures on their way into the config, by the request that puts them there.
+    /// The pictures that are being written to the config, by the request that writes them.
     receiving: BTreeMap<u64, Receiving>,
     request: u64,
-    /// The last time it asked how things are: an older answer doesn't count.
+    /// The latest request for the bar's state. The answer to an older one is ignored.
     asked: u64,
 }
 
-/// A colour on its way from the screen, with the card out of the way.
+/// A colour that the user is picking from the screen, while the card is closed.
 struct Picking {
     name: String,
-    /// Once the picker has ended; empty if none was picked.
+    /// The colour, once the picker program has ended. It is empty if the user didn't pick one.
     color: Arc<Mutex<Option<String>>>,
 }
 
 struct Receiving {
-    /// What the receipt is to.
+    /// The request from the sender, which the receipt answers.
     request: u64,
     id: String,
     shared: share::Shared,
@@ -272,19 +279,20 @@ impl Program for Settings {
                 self.surrounded(&surroundings);
                 self.show_tab(bar)?;
             }
-            // (which pills have a card isn't told as it changes)
+            // The bar doesn't say when a pill gets or loses its card, so everything is asked for again when
+            // the card opens.
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
                 self.ask(bar)?;
                 self.ask_installed(bar)?;
             }
-            // (the card is only out of the way)
+            // The card is only closed while the user picks a colour, so nothing is reset.
             ToPill::Closed { .. } if self.picking.is_some() => {}
             ToPill::Closed { .. } => {
                 self.leave_editor(bar)?;
                 self.dates.forget();
                 self.privacy = Privacy::default();
                 self.automations = automations::Draft::default();
-                // (others may be installed by the next time)
+                // More of them may be installed before the card is opened next time.
                 (self.fonts, self.cursors, self.copied) = (None, None, None);
             }
             ToPill::Managed { request, result } if self.waited.is_some_and(|(asked, _)| asked == request) => {
@@ -301,7 +309,7 @@ impl Program for Settings {
             ToPill::Managed { request, result } => match result {
                 Ok(got) if request == self.asked => {
                     self.got = serde_json::from_value(got).unwrap_or_default();
-                    // (another one may go by its name now)
+                    // Another pill may have got the same instance name since, so the id has to match too.
                     let pills = &self.got.pills;
                     self.removing.take_if(|(instance, id)| {
                         !pills.iter().any(|pill| pill.instance == *instance && pill.id() == *id)
@@ -377,7 +385,7 @@ impl Settings {
         })
     }
 
-    /// Pictures are only taken while the wallpaper follows the theme.
+    /// Offers to receive pictures, but only while the wallpaper follows the theme.
     fn offer(&mut self, bar: &Bar) -> io::Result<()> {
         let offers = self.got.follows("wallpaper").then(|| self.words.t("wallpaper", &[]));
         if offers == self.offered {
@@ -387,7 +395,8 @@ impl Settings {
         self.hello(bar)
     }
 
-    /// Written into the config; the sender hears when it is ([`Self::received`]).
+    /// Writes a picture that another pill has sent into the config. The sender gets its receipt when that is
+    /// done, in [`Self::received`].
     fn receive(&mut self, bar: &Bar, request: u64, id: String, parcel: &Parcel) -> io::Result<()> {
         let not = |why: &str| bar.send(&FromPill::Receipt { request, info: None, why: why.into() });
         let path = match share::Sent::read(&parcel.data) {
@@ -420,14 +429,14 @@ impl Settings {
             Err(why) => (None, why),
         };
         bar.send(&FromPill::Receipt { request, info, why })?;
-        // (what became of it, whatever was thought)
+        // Whether it worked or not, this gets the wallpaper as it is now.
         self.ask(bar)
     }
 
     fn set_pictures(&mut self, bar: &Bar, pictures: Json) -> io::Result<u64> {
         let change = json!({ "key": "wallpaper", "member": "pictures", "value": pictures });
         let asked = self.manage(bar, "set", change)?;
-        // (the next change is made to this, also before the bar has told of it)
+        // This is changed here at once, so that another change made before the bar answers starts from it.
         let wallpaper = self.got.settings.entry("wallpaper").or_insert_with(|| json!({}));
         if let Some(wallpaper) = wallpaper.as_object_mut() {
             wallpaper.insert("pictures".into(), pictures);
@@ -435,12 +444,13 @@ impl Settings {
         Ok(asked)
     }
 
-    /// While they're shown: one may have been installed, or its config changed.
+    /// Asks for the apps or for what is set up, while a page that shows them is open. An app may have been
+    /// installed or its config changed.
     fn ask_installed(&mut self, bar: &Bar) -> io::Result<()> {
         if self.page == Page::Apps {
             self.apps_asked = self.manage(bar, "apps", Json::Null)?;
         }
-        // (the pills' page only needs to know how the set-up is started)
+        // The page with the pills only needs the command that starts the set-up.
         let is_told = self.page == Page::Pills && self.installs.is_told();
         if matches!(self.page, Page::Access | Page::Captures | Page::Pills) && !is_told {
             self.installs_asked = self.manage(bar, "setUp", Json::Null)?;
@@ -448,7 +458,8 @@ impl Settings {
         Ok(())
     }
 
-    /// Something in an automation: the whole list is written, a line each.
+    /// Carries out an action in one of the automations. The whole list is written to the config, with one
+    /// automation per line.
     fn automate(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
         let mut all = self.got.automation_list().to_vec();
         match automations::act(&mut all, action, &as_json(value), &mut self.automations, &self.got) {
@@ -458,16 +469,16 @@ impl Settings {
         }
         let list = if all.is_empty() { Json::Null } else { Json::Array(all) };
         if list.is_null() {
-            // (none: nothing to follow or not)
+            // Without automations there is nothing to follow, so the setting for that is removed as well.
             self.manage(bar, "set", json!({ "key": "automationsOn", "value": null }))?;
         }
         self.manage(bar, "set", json!({ "key": "automations", "value": list }))?;
-        // (the next change is made to this, also before the bar has told of it)
+        // This is changed here at once, so that another change made before the bar answers starts from it.
         self.got.settings.insert("automations".into(), list);
         self.show(bar)
     }
 
-    /// To another page.
+    /// Switches to another page.
     fn turn(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
         if page != self.page {
             self.leave_editor(bar)?;
@@ -480,7 +491,7 @@ impl Settings {
         self.ask_installed(bar)
     }
 
-    /// Something in the theme editor: the bar wears it at once.
+    /// Carries out an action in the theme editor. The bar shows the result at once.
     fn edit(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<()> {
         let Some(editor) = &mut self.editor else { return Ok(()) };
         let before = editor.preview();
@@ -509,7 +520,7 @@ impl Settings {
     fn keep(&mut self, bar: &Bar, named: bool) -> io::Result<()> {
         let Some(editor) = self.editor.as_mut().filter(|editor| editor.changed) else { return Ok(()) };
         let theme = editor.theme(named);
-        // (a name may be refused: then it's still to be kept)
+        // A name may be refused, and then the theme still has to be saved.
         editor.changed = named;
         self.keeping = Some((self.manage(bar, "saveTheme", theme)?, named));
         Ok(())
@@ -522,16 +533,16 @@ impl Settings {
             return Ok(());
         };
         match result {
-            // (it starts again from that one, once the bar tells of it)
+            // The editor starts again from the saved theme, when the bar tells about it.
             Ok(_) if named => self.editor = None,
             Ok(theme) => editor.is_kept(theme.get("theme").and_then(Json::as_str).unwrap_or_default()),
             Err(why) => (editor.why, editor.changed) = (why, true),
         }
-        // (the first hears of it with [`ToPill::Changed`])
+        // If the theme was saved under a name, the page is shown again when [`ToPill::Changed`] comes.
         if self.editor.is_some() { self.show(bar) } else { Ok(()) }
     }
 
-    /// What's made is kept, but for what's still in the colour picker.
+    /// Saves the edited theme, but not a colour that is still in the picker.
     fn leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
         self.keep(bar, false)?;
         if self.editor.take().is_some_and(|editor| editor.is_worn()) {
@@ -540,7 +551,8 @@ impl Settings {
         Ok(())
     }
 
-    /// The card goes out of the way first, so what's under it can be picked too.
+    /// Picks a colour from the screen. The card is closed first, so that the user can also pick from what is
+    /// under it.
     fn pick(&mut self, bar: &Bar, name: String) -> io::Result<()> {
         if self.picking.is_some() {
             return Ok(());
@@ -591,7 +603,7 @@ impl Settings {
         Ok(())
     }
 
-    /// One of a pill's own settings, as it was chosen or typed.
+    /// Changes one of a pill's own settings to what the user chose or typed.
     fn set_own(&mut self, bar: &Bar, action: &str, name: &str, said: &Json) -> io::Result<()> {
         let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
         let value = pill.read(key, said);
@@ -609,7 +621,8 @@ impl Settings {
         }
     }
 
-    /// One of a pill's entries from a row to another; to none: out of the config.
+    /// Moves one of a pill's entries from one row to another. If `row` is None, the entry is removed from the
+    /// config.
     fn place_pill(
         &mut self,
         bar: &Bar,
@@ -623,14 +636,15 @@ impl Settings {
         self.manage(bar, "placePill", change).map(drop)
     }
 
-    /// Something about the places, which may wait for the user to unlock the keyring.
+    /// Sends a request about the user's places. The answer may take a while, because the user may have to
+    /// unlock the keyring. `otherwise` is the key of the text to show if it fails.
     fn place(&mut self, bar: &Bar, command: &str, data: Json, otherwise: &'static str) -> io::Result<()> {
         self.privacy = Privacy::default();
         self.waited = Some((self.manage(bar, command, data)?, otherwise));
         self.show(bar)
     }
 
-    /// And what became of it.
+    /// Shows the result of a request about the places.
     fn placed(&mut self, bar: &Bar, done: bool) -> io::Result<()> {
         let Some((_, otherwise)) = self.waited.take() else { return Ok(()) };
         let forgotten = otherwise == privacy::NOT_PLACES;
@@ -663,7 +677,8 @@ impl Settings {
         if self.act_by_its_whole_name(bar, action, value.as_ref())? {
             return Ok(());
         }
-        // (a key is one as it's written: "1", "true" never is)
+        // A key is used exactly as it is written, so this comes before texts such as "true" are converted
+        // below.
         if let Some((what @ ("key" | "unkey"), name)) = action.split_once(':') {
             let change = match &value {
                 Some(Value::Text(key)) if what == "key" => self.got.keys.with(name, key),
@@ -671,7 +686,7 @@ impl Settings {
             };
             return change.map_or(Ok(()), |change| self.manage(bar, "setKeys", change).map(drop));
         }
-        // (what's chosen comes as text)
+        // The value of a choice is always a text, also for on and off.
         let value = match as_json(value) {
             Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
             value => value,
@@ -680,7 +695,8 @@ impl Settings {
         self.act_by_sort(bar, what, name, value)
     }
 
-    /// Actions that are one thing each. True: it's done. False: it's for `act_by_sort`.
+    /// Carries out the actions that are identified by their whole name. Returns false if the action is one
+    /// for `act_by_sort`.
     fn act_by_its_whole_name(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<bool> {
         match (action, value) {
             ("typing", Some(Value::Text(text))) => {
@@ -696,7 +712,7 @@ impl Settings {
                 self.dates.forget();
                 self.dates.own = chosen == dates::OWN;
                 if !self.dates.own {
-                    // (a setting like the others)
+                    // The other formats are saved like any other setting.
                     return Ok(false);
                 }
                 self.show(bar)?;
@@ -714,7 +730,7 @@ impl Settings {
                 let change = json!({ "key": "automationsOn", "value": null });
                 self.manage(bar, "set", change)?;
             }
-            // (on is the default)
+            // On is the default for these, so the setting is removed from the config.
             ("set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen", Some(Value::Bool(true))) => {
                 let (key, member) = action.trim_start_matches("set:").split_once('.').unwrap_or_default();
                 let change = json!({ "key": key, "member": member, "value": null });
@@ -744,7 +760,8 @@ impl Settings {
         Ok(true)
     }
 
-    /// Actions with what they're about after a colon: `page:look`, `set:barEdge`.
+    /// Carries out the actions that say after a colon what they are about, such as `page:look` or
+    /// `set:barEdge`.
     fn act_by_sort(&mut self, bar: &Bar, what: &str, name: &str, value: Json) -> io::Result<()> {
         let change = match what {
             "page" => {
@@ -764,26 +781,26 @@ impl Settings {
                 return self.show(bar);
             }
             "setUp" => {
-                // (its step, and what that's given: a pill, and the row for it)
+                // The name is a step of the set-up, sometimes followed by a pill and the row for it.
                 let mut step = name.splitn(3, '/');
                 let first = format!("--{}", step.next().unwrap_or_default());
                 let step: Vec<_> = std::iter::once(first.as_str()).chain(step).collect();
                 let title = self.words.t(self.page.title(), &[]);
                 if self.installs.start(&step, &title, &self.words) {
                     self.adding = None;
-                    // (the terminal gets the keyboard)
+                    // The card is closed so that the terminal gets the keyboard focus.
                     return bar.close_for_window(&place());
                 }
                 return Ok(());
             }
-            // Esc in a page: back to its section
+            // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.
             "sections" => return bar.open(place(), Part::Full),
             "pill" => {
                 self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
                 self.wrong = None;
                 return self.show(bar);
             }
-            // (to nowhere from the only place it has: that's asked first)
+            // If the pill is moved to nowhere from its only place, the user is asked first.
             "place" => {
                 let Some((instance, from)) = name.split_once(':') else { return Ok(()) };
                 let row = value.as_str().filter(|row| !row.is_empty());
@@ -799,7 +816,7 @@ impl Settings {
                 self.show(bar)?;
                 return self.place_pill(bar, instance, Some(from), row);
             }
-            // ("": it stays)
+            // An empty name means that the pill stays.
             "removing" => {
                 let its = self.got.pills.iter().find(|pill| pill.instance == name);
                 self.removing = its.map(|pill| (name.to_owned(), pill.id()));
@@ -824,7 +841,7 @@ impl Settings {
                 self.adding.iter_mut().for_each(|adding| adding.bar = Some(name.into()));
                 return self.show(bar);
             }
-            // (the button to add one has no value)
+            // The button that adds a pill for its services sends no value, and that means on.
             "service" => {
                 let change = json!({ "pill": name, "on": value != false });
                 return self.manage(bar, "setService", change).map(drop);
@@ -841,7 +858,8 @@ impl Settings {
             "size" => json!({ "key": "look", "member": name, "value": value }),
             "reset" => json!({ "key": "look", "member": name, "value": null }),
             "set" => match name.split_once('.') {
-                // (as the theme has it: no setting of one's own)
+                // An empty value means that the user has no setting of their own, so that the theme's or the
+                // default is used.
                 Some((key, member)) if value == "" => json!({ "key": key, "member": member, "value": null }),
                 Some((key, member)) => json!({ "key": key, "member": member, "value": value }),
                 None if value == "" => json!({ "key": name, "value": null }),
@@ -853,7 +871,7 @@ impl Settings {
         Ok(())
     }
 
-    /// A command from outside: `settings open`, `settings section look`.
+    /// Carries out a command from outside, such as `settings open` or `settings section look`.
     fn told(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
         match command {
             "close" => bar.close(&place())?,
@@ -895,7 +913,7 @@ impl Settings {
             Page::Theme => {
                 pages::whole_theme(got, words, self.cursors.get_or_insert_with(desktop::cursor_themes))
             }
-            // (its theme isn't known yet)
+            // The current theme, which the editor starts from, isn't known yet.
             Page::Editor if got.theme.name.is_empty() => column(0.0, Vec::new()),
             Page::Editor => {
                 self.editor.get_or_insert_with(|| Editor::new(got)).page(words, is_installed(PICKER))
@@ -923,7 +941,8 @@ impl Settings {
             Page::Captures => self.installs.captures(got, words),
             Page::Automations => automations::page(got, words, &self.clock, &self.automations),
         };
-        // (a page is another, not the one before changed)
+        // Each page has an id of its own, so that it is built anew and isn't treated as a change of the page
+        // before.
         let page = scroll(22, page);
         let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
         let both = line_aligned(4.0, Align::Start, vec![sections, page]);
@@ -931,7 +950,7 @@ impl Settings {
         self.send(bar, Part::Full, both, CardWidth::L, Some(focus))
     }
 
-    /// The chip of the page that's shown, by id: the keyboard starts there.
+    /// Returns the id of the chip for the page that is shown. The keyboard focus starts there.
     fn section(&self) -> String {
         let name = Page::ALL.iter().find(|(page, ..)| *page == self.page).map_or("", |(_, name, ..)| name);
         format!("page:{name}")
@@ -964,7 +983,7 @@ fn as_json(value: Option<Value>) -> Json {
     }
 }
 
-/// By fontconfig.
+/// Returns the installed fonts, which fontconfig lists.
 fn fonts() -> Fonts {
     let families = |of: &str| {
         let out = Command::new("fc-list").args([of, "--format", "%{family[0]}\n"]).output();

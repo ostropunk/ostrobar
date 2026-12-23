@@ -1,6 +1,6 @@
-//! How wide a text is in a terminal.
+//! Measures and cuts text by the width it has in a terminal.
 
-/// Japanese, Chinese and Korean characters take two columns.
+/// Returns how many columns a text takes. Japanese, Chinese and Korean characters and emoji take two.
 pub fn columns(text: &str) -> usize {
     text.chars().map(|c| if is_wide(c) { 2 } else { 1 }).sum()
 }
@@ -9,7 +9,7 @@ fn is_wide(c: char) -> bool {
     matches!(u32::from(c), 0x1100..=0x115f | 0x2e80..=0xa4cf | 0xac00..=0xd7a3 | 0xf900..=0xfaff | 0xfe30..=0xfe6f | 0xff00..=0xff60 | 0xffe0..=0xffe6 | 0x1f300..=0x1faff)
 }
 
-/// Cut to a width, at a word where there are some.
+/// Cuts a text to a width, between two words if possible, and adds "…".
 pub fn fit(text: &str, width: usize) -> String {
     if columns(text) <= width {
         return text.into();
