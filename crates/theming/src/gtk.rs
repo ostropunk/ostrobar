@@ -1,5 +1,6 @@
-//! GTK 3: a theme of its own, "Ostrobar", over adw-gtk3. GTK 4: its gtk.css, which an app reads at its start; light
-//! and dark it follows at once, so the colours of the last theme of each kind are in it.
+//! GTK 3 gets a theme of its own, "Ostrobar", which is based on adw-gtk3. GTK 4 gets its colours from
+//! gtk.css, which an app only reads when it starts. An app does follow a change between light and dark at
+//! once, so the file has the colours of both the last light theme and the last dark one.
 
 use crate::{
     desk::{Desk, Done, read, remove, write},
@@ -18,7 +19,7 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
         let mut gone = desk.unlink(&gtk4, "gtk-4.css")?;
         if desk.unlink(&gtk3, "gtk-3.css")? {
             remove(&theme.join("index.theme"))?;
-            // (only if they're empty)
+            // These only succeed if the folders are empty.
             _ = std::fs::remove_dir(theme.join("gtk-3.0"));
             _ = std::fs::remove_dir(&theme);
             gone = true;
@@ -32,7 +33,8 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     let both = BOTH.iter().map(|name| read(&desk.out.join(name))).collect::<Result<Vec<_>, _>>()?;
     changed |= write(&desk.out.join("gtk-4.css"), &both.join("\n"))?;
     changed |= desk.link(&gtk4, "gtk-4.css")?;
-    // (set elsewhere, or a new font: the files don't show it)
+    // The settings may have been changed by another program, or the font may be new. The files don't show
+    // that.
     let is_another = |(key, value): &(&str, String)| {
         desk.ask(&["gsettings", "get", SETTINGS, key]).is_some_and(|now| now.trim_matches('\'') != value)
     };
@@ -58,7 +60,7 @@ pub fn tell(desk: &Desk, order: Option<&Order>) {
         Some(order) => settings(order).iter().for_each(|(key, value)| set(key, value)),
         None => set("color-scheme", "prefer-dark"),
     }
-    // (GTK 3 reads a theme again when its name changes)
+    // GTK 3 only reads a theme again when the name of the theme changes, so another name is set first.
     set("gtk-theme", adw);
     set("gtk-theme", name);
     let mut values = vec![
@@ -78,7 +80,8 @@ pub fn tell(desk: &Desk, order: Option<&Order>) {
     }
 }
 
-/// The settings that are there, with their new values; none when none is.
+/// Returns the file with new values for those of the settings that are already in it, or None if none of them
+/// is.
 fn write_known(text: &str, values: &[(&str, String)]) -> Option<String> {
     let mut any = false;
     let lines = text.split_inclusive('\n').map(|line| {

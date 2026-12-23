@@ -1,5 +1,6 @@
-//! Firefox and what's made from it, and Thunderbird: files in the profile's "chrome" folder, read at the start, or at
-//! once with the bar's autoconfig. Light and dark are followed at once, so the last theme of each kind is there.
+//! Firefox, the browsers that are based on it, and Thunderbird. Their files are in the "chrome" folder of the
+//! profile. An app reads them when it starts, or at once if it has the bar's autoconfig. The apps follow a
+//! change between light and dark at once, so the files have both the last light theme and the last dark one.
 
 use crate::{
     desk::{Desk, Done, read, write},
@@ -9,10 +10,11 @@ use std::path::{Path, PathBuf};
 
 pub struct App {
     pub name: &'static str,
-    /// Where its profiles are: under the config folder, or, as it was before, under the home folder.
+    /// Where the app keeps its profiles. `config` is a folder in the config folder, and `home` is the older
+    /// place in the home folder.
     config: &'static str,
     home: &'static str,
-    /// Its files in `theming/apps/`, and the template with its own rules.
+    /// The app's folder in `theming/apps/`, and the template with the rules for this app.
     files: &'static str,
     rules: &'static str,
 }
@@ -42,7 +44,7 @@ impl App {
         [desk.config.join(self.config), desk.home.join(self.home)]
     }
 
-    /// Its profile is made then.
+    /// Whether the app has been started. It makes its profile the first time.
     pub fn was_started(&self, desk: &Desk) -> bool {
         self.folders(desk).iter().any(|folder| folder.join("profiles.ini").exists())
     }
@@ -72,12 +74,13 @@ pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
         return Ok(gone);
     };
     let Some(profile) = profile else {
-        // (no folder: it isn't there, or was never started)
+        // If the folder doesn't exist, the app isn't installed or has never been started.
         return if folder.is_dir() { Err(format!("no profile in {}", folder.display())) } else { Ok(false) };
     };
     let scheme = order.scheme();
     let (colors, rules) = (desk.fill("mozilla.css", order)?, desk.fill(app.rules, order)?);
-    // (only with its colours: the other scheme has the app's own look until it has a theme)
+    // The rules only apply together with the colours for the same scheme. The other scheme keeps the app's
+    // own look until it has had a theme.
     let text = format!(
         "{colors}\n@-moz-document url-prefix(\"chrome:\"), url-prefix(\"about:\") {{\n\
          @media (prefers-color-scheme: {scheme}) {{\n\n{rules}\n}}\n}}\n"
@@ -86,7 +89,7 @@ pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
     let parts = both.iter().map(|name| read(&desk.out.join(name))).collect::<Result<Vec<_>, _>>()?;
     changed |= write(&desk.out.join(&all), &parts.join("\n"))?;
     changed |= desk.link(&profile.join("chrome/ostrobar.css"), &all)?;
-    // (one the user has of their own doesn't keep the others out)
+    // If the user has one of these files of their own, the others are still linked.
     let mut own = Vec::new();
     for (at, file) in OWN {
         match desk.link_to(&profile.join(at), &shipped.join(file)) {
@@ -97,7 +100,8 @@ pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
     if own.is_empty() { Ok(changed) } else { Err(own.join("; ")) }
 }
 
-/// The one it starts with: what installs.ini says, else profiles.ini's default.
+/// Returns the profile that the app starts with. It is the one in installs.ini, and otherwise the default one
+/// in profiles.ini.
 fn profile(folder: &Path) -> Result<Option<PathBuf>, String> {
     let (installs, profiles) = (read(&folder.join("installs.ini"))?, read(&folder.join("profiles.ini"))?);
     let mut found = installs.lines().find_map(|line| line.strip_prefix("Default="));

@@ -1,4 +1,4 @@
-//! Colours by role, readable text, and the sizes with the config's over them.
+//! Tests the theme: colours by name, text that is easy to read, and sizes that the user has changed.
 
 use ostrobar_core::{
     Object,

@@ -1,5 +1,5 @@
-//! The system's services over D-Bus (NetworkManager, BlueZ, UPower): what they say of themselves, and each change. And the
-//! session's: [`session`], [`players`], [`files`], [`notices`].
+//! The system's services on D-Bus, such as NetworkManager, BlueZ and UPower: their properties, and every
+//! change to them. The modules are for the session bus: [`session`], [`players`], [`files`] and [`notices`].
 
 pub mod files;
 pub mod notices;
@@ -20,29 +20,32 @@ use std::{
 
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 const MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
-/// How long a service may take to answer, in ms.
+/// How long a service may take to answer a question, in ms.
 const PATIENCE: i32 = 5_000;
-/// And to do something: a headset that's off is looked for a while.
+/// How long a service may take to do something, in ms. Connecting to a headset that is off takes a while, for
+/// example.
 const LONG: i32 = 60_000;
 
-/// What a service says: by object and interface, its properties. Empty: it isn't running.
+/// What a service tells about itself: the properties for each object and interface. It is empty if the
+/// service isn't running.
 pub type Objects = BTreeMap<(String, String), Map<String, Json>>;
 
-/// What of a service is followed.
+/// Which parts of a service to follow.
 #[derive(Debug, Clone, Copy)]
 pub enum Wanted {
-    /// These objects, and an interface of each.
+    /// These objects, each with one interface.
     These(&'static [(&'static str, &'static str)]),
-    /// These interfaces of every object it has, as they come and go: the object that manages them, then the interfaces.
+    /// These interfaces on all objects of the service, also when objects are added and removed. The first
+    /// value is the path of the object that manages the others.
     All(&'static str, &'static [&'static str]),
 }
 
-/// A service, followed beside the caller's thread: `wake` is called each time it says something else.
+/// A service that is followed on a thread of its own. `wake` is called each time something changes.
 #[derive(Debug)]
 pub struct Watch(Arc<Mutex<Option<Objects>>>);
 
 impl Watch {
-    /// The service is started if it can be and isn't running.
+    /// Starts following a service. If the service isn't running, it is started if possible.
     pub fn start(service: &'static str, wanted: Wanted, wake: impl Fn() + Send + Sync + 'static) -> Self {
         let latest = Arc::new(Mutex::new(None));
         let (its, wake) = (latest.clone(), Arc::new(wake));
@@ -57,13 +60,13 @@ impl Watch {
         Self(latest)
     }
 
-    /// The newest, if it's another since it was last taken.
+    /// Returns the latest state, or None if it hasn't changed since the last call.
     pub fn take(&self) -> Option<Objects> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
-/// Until the bus is gone.
+/// Follows the service until the connection to the bus is lost.
 fn follow(
     service: &'static str,
     wanted: Wanted,
@@ -149,7 +152,7 @@ fn follow(
         .unwrap_or_else(|e| Err(glib::Error::new(gio::IOErrorEnum::Failed, &e.to_string())))
 }
 
-/// All that's followed, asked for.
+/// Asks for the current state of everything that is followed.
 fn all(bus: &DBusConnection, service: &str, wanted: Wanted) -> Objects {
     let failed = |what: &str, e: glib::Error| eprintln!("{service}: {what}: {e}");
     match wanted {
@@ -175,7 +178,8 @@ fn all(bus: &DBusConnection, service: &str, wanted: Wanted) -> Objects {
     }
 }
 
-/// An object's path and its interfaces, as `GetManagedObjects` and `InterfacesAdded` say them. False: none is followed.
+/// Adds an object. `said` has its path and interfaces, in the form that `GetManagedObjects` and
+/// `InterfacesAdded` use. Returns false if none of the interfaces is followed.
 fn add(now: &mut Objects, said: &Variant, interfaces: &[&str]) -> bool {
     let mut any = false;
     let path = said.try_child_value(0).and_then(|path| Some(path.str()?.to_owned())).unwrap_or_default();
@@ -208,17 +212,18 @@ fn came_or_went(now: &mut Objects, signal: &str, said: &Variant, interfaces: &[&
     }
 }
 
-/// Has it do something, and waits for its answer, a list: not on the pill's own thread.
+/// Calls a method, and waits until it is done. Returns the answer as a JSON list. Don't call this on the
+/// pill's main thread.
 pub fn call(service: &str, path: &str, interface: &str, method: &str) -> Result<Json, String> {
     on_bus(|bus| ask(bus, service, path, interface, method, None)).map(|answer| json(&answer))
 }
 
-/// What an object says of itself now, for what needn't be followed.
+/// Returns the current properties of an object, for when it isn't necessary to follow them.
 pub fn get(service: &str, path: &str, interface: &str) -> Result<Map<String, Json>, String> {
     on_bus(|bus| properties(bus, service, path, interface))
 }
 
-/// Sets one of its properties, and waits for that.
+/// Sets a property of an object, and waits until it is done.
 pub fn set(
     service: &str,
     path: &str,
@@ -259,8 +264,9 @@ fn properties(
     Ok(answer.try_child_value(0).and_then(|all| object(&all)).unwrap_or_default())
 }
 
-/// What a `PropertiesChanged` says, among what's followed. False: nothing of it. `ask`: for what it says has changed,
-/// but not to what.
+/// Updates the state from a `PropertiesChanged` signal. Returns false if the object isn't followed. `ask`
+/// gets all properties again. It is called when the signal names properties that have changed without giving
+/// their new values.
 fn changed(
     now: &mut Objects,
     path: &str,
@@ -287,7 +293,7 @@ fn object(all: &Variant) -> Option<Map<String, Json>> {
     }
 }
 
-/// A value as JSON; its variants are what's in them.
+/// Returns a D-Bus value as JSON. A variant becomes the value that is in it.
 pub fn json(value: &Variant) -> Json {
     use glib::VariantClass as Is;
     match value.classify() {

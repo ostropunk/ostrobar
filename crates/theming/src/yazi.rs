@@ -1,4 +1,5 @@
-//! yazi: a flavor, which its theme.toml names while it follows. New windows take it.
+//! yazi gets the theme as a flavor. While yazi follows the theme, its theme.toml names that flavor. New
+//! windows use it.
 
 use crate::{
     desk::{Desk, Done, read, remove, table, write},
@@ -6,7 +7,7 @@ use crate::{
 };
 
 const OURS: &str = "[flavor]\ndark = \"ostrobar\"\nlight = \"ostrobar\"\n";
-/// The user's own "[flavor]", until it's put back.
+/// The file where the user's own "[flavor]" section is saved until it is restored.
 const KEPT: &str = "yazi-flavor.toml";
 
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {

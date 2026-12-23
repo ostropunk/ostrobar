@@ -1,4 +1,5 @@
-//! hyprlock: its colours, and its words, date and keyboard layouts in the bar's language. Read at each lock.
+//! hyprlock: its colours, and its texts, date and keyboard layouts in the bar's language. hyprlock reads its
+//! config each time the screen is locked.
 
 use crate::{
     desk::{Desk, Done, read, write},
@@ -8,10 +9,11 @@ use serde_json::Value as Json;
 use std::{collections::BTreeMap, fs, path::Path};
 
 const CONFIG: &str = "hyprlock.conf";
-/// What it says by itself: the layout's name in English.
+/// hyprlock's own variable for the keyboard layout, which gives its name in English.
 const ITS_OWN: &str = "$LAYOUT";
 
-/// Left out, the file stays, empty: hyprlock would complain about a source that isn't there.
+/// If hyprlock is left out of the theme, the file stays but is empty, because hyprlock would complain if a
+/// file that it includes didn't exist.
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     let path = desk.out.join(CONFIG);
     let Some(order) = order else {
@@ -29,12 +31,13 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     write(&path, &desk.fill_with(CONFIG, order, &more)?)
 }
 
-/// The command that says it: hyprlock runs it every minute.
+/// Returns the command that prints the date. hyprlock runs it every minute.
 fn date(pattern: &str, locale: &str) -> String {
     if pattern.is_empty() {
         return "date +\"%A, %d %B %Y\"".into();
     }
-    // (inside quotes, in a file where # begins a comment and $ a name)
+    // The format is put inside quotes, in a file where # starts a comment and $ starts a variable. Characters
+    // with a meaning there are removed.
     let format: String = for_date(pattern).chars().filter(|c| !"\"#$`\\".contains(*c)).collect();
     let is_locale = locale.split_once('_').is_some_and(|(language, country)| {
         (2..=3).contains(&language.len())
@@ -46,7 +49,7 @@ fn date(pattern: &str, locale: &str) -> String {
     format!("{locale}date +\"{format}\"")
 }
 
-/// "dddd d MMMM" as date(1) has it: "%A %-d %B".
+/// Turns a pattern such as "dddd d MMMM" into the format of date(1): "%A %-d %B".
 fn for_date(pattern: &str) -> String {
     const SIGNS: [(&str, &str); 10] = [
         ("dddd", "%A"),
@@ -80,7 +83,7 @@ fn for_date(pattern: &str) -> String {
     out
 }
 
-/// The main keyboard's, each with its variant.
+/// Returns the layouts of the main keyboard, each with its variant.
 fn layouts(devices: &str) -> Vec<(String, String)> {
     let devices: Json = serde_json::from_str(devices).unwrap_or_default();
     let all = devices["keyboards"].as_array();
@@ -93,11 +96,11 @@ fn layouts(devices: &str) -> Vec<(String, String)> {
     layouts.map(|layout| (layout, variants.next().unwrap_or_default())).collect()
 }
 
-/// What a layout is called, from xkb's own list, and the languages' names.
+/// The names of keyboard layouts, from xkb's own list, and the names of languages.
 #[derive(Default)]
 struct Names {
     layouts: BTreeMap<(String, String), Item>,
-    /// In English, by their three letters.
+    /// The English names of the languages, by their codes of three letters.
     languages: BTreeMap<String, String>,
     layout_words: Catalog,
     language_words: Catalog,
@@ -122,14 +125,15 @@ impl Names {
         }
     }
 
-    /// As hyprlock takes its own names, one a layout in their order.
+    /// Returns the text for hyprlock's config with the names to show, one for each layout in the same order.
     fn label(&self, layouts: &[(String, String)]) -> String {
         let names: Option<Vec<_>> =
             layouts.iter().map(|(layout, variant)| self.name(layout, variant)).collect();
         names.map_or(ITS_OWN.into(), |names| format!("{ITS_OWN}[{}]", names.join(",")))
     }
 
-    /// The language's own name ("Svenska", where xkb says "Svensk"), with what xkb has in brackets after it.
+    /// Returns the name of a layout. It is the name of the language, such as "Svenska" where xkb has
+    /// "Svensk", followed by what xkb has in brackets after it.
     fn name(&self, layout: &str, variant: &str) -> Option<String> {
         let found = |variant: &str| self.layouts.get(&(layout.to_owned(), variant.to_owned()));
         let item = found(variant).or_else(|| found(""))?;
@@ -141,12 +145,13 @@ impl Names {
             let more = said.find('(').map(|at| format!(" {}", &said[at..])).unwrap_or_default();
             said = format!("{first}{}{more}", letters.as_str());
         }
-        // (the list is parted by commas and ends with a bracket)
+        // In hyprlock's config, the names are separated by commas and the list ends with a bracket, so a name
+        // can't contain those.
         Some(said.replace(',', " ·").replace('[', "(").replace(']', ")").replace('#', ""))
     }
 }
 
-/// xkb's list, by layout and variant; "" is the layout itself.
+/// Reads xkb's list of layouts by name and variant. The layout itself has "" as its variant.
 fn listed(rules: &str) -> BTreeMap<(String, String), Item> {
     let mut all = BTreeMap::new();
     let (mut layout, mut variant): (Option<Item>, Option<Item>) = (None, None);
@@ -190,13 +195,13 @@ fn languages(codes: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// A program's words in a language, as gettext has them.
+/// The translated texts of a program, from its gettext file.
 #[derive(Default)]
 struct Catalog(BTreeMap<String, String>);
 
 impl Catalog {
     fn read(language: &str, program: &str) -> Self {
-        // (a folder's name, and nothing else)
+        // The language becomes the name of a folder in a path, so nothing else is allowed in it.
         if !language.chars().all(|c| c.is_ascii_alphabetic() || c == '_') {
             return Self::default();
         }
@@ -209,7 +214,8 @@ impl Catalog {
     }
 }
 
-/// Two tables of lengths and places, the English and the translated.
+/// Reads a gettext file. It has two tables with the length and position of each text: one for the English
+/// texts, and one for the translations.
 fn parsed(file: &[u8]) -> Option<BTreeMap<String, String>> {
     const LITTLE: [u8; 4] = [0xde, 0x12, 0x04, 0x95];
     let is_little = file.starts_with(&LITTLE);
@@ -283,7 +289,7 @@ mod tests {
     #[test]
     fn gettexts_file() {
         let mut file = Vec::new();
-        // the numbers, then each table, then the texts
+        // First the header with its numbers, then the two tables, and then the texts.
         for number in [0x9504_12de_u32, 0, 1, 20, 28, 1, 36, 3, 37] {
             file.extend(number.to_le_bytes());
         }

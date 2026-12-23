@@ -1,4 +1,4 @@
-//! A theme that's being made, and kept.
+//! Tests a theme that the user is making, and saving it.
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 

@@ -1,5 +1,5 @@
-//! Other programs on the session's bus: what they're asked, and what they tell of for a while. All of it waits: not on the pill's
-//! own thread.
+//! Calls to other programs on the session bus, and listening to their signals for a while. Everything here
+//! waits for an answer, so don't use it on the pill's main thread.
 
 use crate::{LONG, PROPERTIES};
 use gio::{BusType, Cancellable, DBusCallFlags, DBusConnection, DBusError, DBusSignalFlags, glib};
@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// An object of a program, and which of its interfaces.
+/// An object of a program, and one of its interfaces.
 #[derive(Debug, Clone, Copy)]
 pub struct Object<'a> {
     pub service: &'a str,
@@ -20,7 +20,8 @@ pub struct Object<'a> {
 }
 
 impl Object<'_> {
-    /// Its answer, a tuple. It's started if it isn't running and can be.
+    /// Calls a method, and returns the answer as a tuple. If the program isn't running, it is started if
+    /// possible.
     pub fn call(&self, method: &str, about: Option<&Variant>) -> Result<Variant, String> {
         self.call_on(&bus()?, method, about)
     }
@@ -45,7 +46,7 @@ impl Object<'_> {
             Cancellable::NONE,
         );
         done.map_err(|mut e| {
-            // (without "GDBus.Error:org.example.Failed: " before what it says)
+            // Removes the prefix "GDBus.Error:org.example.Failed: " from the message.
             DBusError::strip_remote_error(&mut e);
             e.message().to_owned()
         })
@@ -57,7 +58,7 @@ impl Object<'_> {
         answer.try_child_value(0).and_then(|one| one.as_variant()).ok_or_else(|| "no value".into())
     }
 
-    /// Calls it, and hears what it tells from then on, as [`Self::hear_while`] does.
+    /// Calls a method, and then listens to signals in the same way as [`Self::hear_while`].
     pub fn call_and_hear(
         &self,
         method: &str,
@@ -68,9 +69,12 @@ impl Object<'_> {
         self.hear_while(|bus| self.call_on(bus, method, about), longest, hear)
     }
 
-    /// Hears what it tells once something is begun: `hear` gets each signal's name and what's in it, and says how much longer
-    /// to wait at most; nothing: as long as before. Never longer than `longest`. (Whoever tells: a program's signals may come
-    /// from another name than the one it's asked by.)
+    /// Listens to the object's signals while and after `begin` runs. `hear` gets the name and the contents of
+    /// each signal. It returns how much longer to wait at most, or None to leave the time as it is. The total
+    /// time is never longer than `longest`.
+    ///
+    /// Signals from any sender are heard, because a program may send them from another name than the one it
+    /// is called by.
     pub fn hear_while(
         &self,
         begin: impl FnOnce(&DBusConnection) -> Result<Variant, String>,
@@ -107,7 +111,7 @@ impl Object<'_> {
                 if left.is_zero() {
                     break;
                 }
-                // (woken by the next signal, or when it's been long enough)
+                // This waits until the next signal comes or the time is up.
                 let time =
                     glib::timeout_source_new(left, None, glib::Priority::DEFAULT, || ControlFlow::Break);
                 time.attach(Some(&context));

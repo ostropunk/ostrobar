@@ -1,4 +1,4 @@
-//! Dates, said the user's way.
+//! Tests that dates are written the way the user wants.
 
 use ostrobar_core::{
     Object,

@@ -1,4 +1,4 @@
-//! Other programs, asked and not shown.
+//! Runs other programs in the background to get an answer from them.
 
 use std::{
     env,
@@ -6,10 +6,10 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// In seconds.
+/// How long a program may take to answer, in seconds.
 const PATIENCE: &str = "5";
 
-/// Whether there's such a program, by its name or its path.
+/// Whether the program exists. It can be given by name or by path.
 pub fn is_installed(program: &str) -> bool {
     if program.contains('/') {
         return Path::new(program).is_file();
@@ -17,20 +17,20 @@ pub fn is_installed(program: &str) -> bool {
     env::var_os("PATH").is_some_and(|all| env::split_paths(&all).any(|folder| folder.join(program).is_file()))
 }
 
-/// Runs one that only answers. Whether it went well.
+/// Runs a program without its output, and returns whether it succeeded.
 pub fn succeeds(words: &[&str]) -> bool {
     let mut ask = Command::new(words[0]);
     ask.args(&words[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     ask.status().is_ok_and(|done| done.success())
 }
 
-/// What one says, if it went well; it has a few seconds.
+/// Returns what a program prints, or None if it fails or takes longer than a few seconds.
 pub fn asked(words: &[&str]) -> Option<String> {
     let done = Command::new("timeout").arg(PATIENCE).args(words).stdin(Stdio::null()).output().ok()?;
     done.status.success().then(|| String::from_utf8_lossy(&done.stdout).trim().to_owned())
 }
 
-/// For a shell, where it needs it.
+/// Quotes a word for a shell, if it needs to be quoted.
 pub fn quoted(word: &str) -> String {
     if !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) {
         word.into()

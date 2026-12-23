@@ -1,8 +1,10 @@
-//! How pills hand things to each other, and ask each other, without knowing each other. One that can take
-//! something says so; one that has something asks who takes it, and sends it there. The bar only
-//! routes: it never reads what's sent, and it never leaves anyone waiting.
+//! Share: how pills send things to each other and ask each other questions, without knowing about each other.
+//! A pill that can receive something registers that. A pill that has something to send asks who can receive
+//! it, and sends it there. The bar only passes messages on. It never reads what is sent, and it makes sure
+//! that every request gets an answer.
 //!
-//! A receiver is off until the user turns it on (config.json's `"extras"`): off, it's as if it weren't there.
+//! A receiver is off until the user turns it on in `"extras"` in config.json. While it is off, it is treated
+//! as if it didn't exist.
 
 use ostrobar_protocol::message::{FromPill, Parcel, ParcelState, Receiver, ToPill};
 use serde_json::Value as Json;
@@ -11,28 +13,31 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// How long a receiver has to take something, and to answer a question (it may have to ask a service).
+/// How long a receiver may take to accept something, and to answer a question. A question gets more time
+/// because the receiver may have to ask a service on the internet.
 pub const TAKES: Duration = Duration::from_secs(10);
 pub const ANSWERS: Duration = Duration::from_secs(30);
-/// How long answers are kept, for who asks the same.
+/// How long answers are kept for a pill that asks the same question again.
 pub const KEPT: Duration = Duration::from_secs(15 * 60);
-/// What a pill may have going at once, and how many receivers it may be.
+/// How many requests a pill may have waiting at once, and how many receivers it may have.
 const AT_ONCE: usize = 64;
 const RECEIVERS: usize = 32;
-/// The most that comes from outside, and its label.
+/// The most bytes that something from outside the bar may have in its data, and in its label.
 const OUTSIDE: (usize, usize) = (65_536, 500);
-/// Who's said to have sent what comes from outside.
+/// The sender's name for things that come from outside the bar.
 pub const NOBODY: &str = "outside";
 
-/// Messages to pills, by name.
+/// Messages to send, each with the name of the pill that gets it.
 pub type Out = Vec<(String, ToPill)>;
 
 #[derive(Debug, Default)]
 pub struct Broker {
-    /// By id, "clock.alarm": whose it is, and itself.
+    /// The receivers by id, such as "clock.alarm". Each has the name of its pill, and the receiver itself.
     receivers: BTreeMap<String, (String, Receiver)>,
+    /// The ids of the receivers that the user has turned on.
     on: BTreeSet<String>,
-    /// Where each pill sent each type last ("calendar|text/calendar"): that comes first the next time.
+    /// The receiver that each pill last sent each type to, by keys such as "calendar|text/calendar". That
+    /// receiver is listed first the next time.
     pub last: BTreeMap<String, String>,
     waiting: BTreeMap<u64, Waiting>,
     asked: BTreeMap<u64, Asked>,
@@ -40,9 +45,10 @@ pub struct Broker {
     next: u64,
 }
 
-/// Something a receiver hasn't answered yet.
+/// A request that a receiver hasn't answered yet.
 #[derive(Debug)]
 struct Waiting {
+    /// The pill that has to answer.
     on: String,
     until: Instant,
     what: What,
@@ -59,6 +65,7 @@ enum What {
 struct Asked {
     from: String,
     request: u64,
+    /// How many receivers haven't answered yet.
     left: usize,
     key: String,
     answers: Vec<(String, Json)>,
@@ -72,26 +79,26 @@ struct Kept {
     answers: Vec<(String, Json)>,
 }
 
-/// What becomes of something from outside.
+/// What happens to something that comes from outside the bar.
 #[derive(Debug, PartialEq)]
 pub enum Outside {
-    /// The one that only shows such a thing has it.
+    /// It was sent to the only receiver that just shows such things.
     Shown(Out),
-    /// It's for the user to say which.
+    /// The user has to choose one of these receivers.
     Choose(Vec<Receiver>),
     Nobody,
     Refused(&'static str),
 }
 
 impl Broker {
-    /// The receivers the user has on.
+    /// Updates which receivers the user has turned on.
     pub fn set_on(&mut self, extras: Option<&Json>) {
         let all = extras.and_then(Json::as_object).into_iter().flatten();
         self.on = all.filter(|(_, v)| **v == Json::Bool(true)).map(|(id, _)| id.clone()).collect();
         self.kept.clear();
     }
 
-    /// What a pill takes and answers, from now on. What's wrong in it comes back.
+    /// Replaces the list of what a pill can receive and answer. Returns what is wrong in the new list.
     pub fn registered(&mut self, pill: &str, receivers: Vec<Receiver>) -> Vec<String> {
         self.receivers.retain(|_, (whose, _)| whose != pill);
         self.kept.clear();
@@ -110,17 +117,18 @@ impl Broker {
         wrong
     }
 
-    /// Every receiver, and whether it's on.
+    /// Returns every receiver, and whether it is on.
     pub fn receivers(&self) -> impl Iterator<Item = (&Receiver, bool)> {
         self.receivers.values().map(|(_, r)| (r, self.on.contains(&r.id)))
     }
 
-    /// One that's on, and whose it is.
+    /// Returns a receiver and the name of its pill, if the receiver is on.
     fn open(&self, id: &str) -> Option<&(String, Receiver)> {
         self.receivers.get(id).filter(|_| self.on.contains(id))
     }
 
-    /// Who takes a type from a pill (never itself): the one it sent that to last comes first.
+    /// Returns the receivers that accept a type from this pill. The pill's own receivers are never included.
+    /// The receiver that the pill last sent that type to comes first.
     pub fn targets(&self, from: &str, kind: &str) -> Vec<Receiver> {
         let takes = |(whose, r): &&(String, Receiver)| {
             whose != from && self.on.contains(&r.id) && r.types.iter().any(|t| t == kind)
@@ -131,7 +139,7 @@ impl Broker {
         all
     }
 
-    /// A message of these from a pill.
+    /// Handles a message about Share from a pill.
     pub fn heard(&mut self, pill: &str, message: FromPill, now: Instant) -> Out {
         match message {
             FromPill::Targets { request, kind } => {
@@ -139,7 +147,7 @@ impl Broker {
             }
             FromPill::Send { request, to, parcel } => self.send(pill, request, &to, parcel, now),
             FromPill::Withdraw { to, id } => {
-                // (only what it sent itself)
+                // A pill can only withdraw things that it sent itself.
                 let own = id.strip_prefix(pill).is_some_and(|rest| rest.starts_with(':'));
                 match self.receivers.get(&to).filter(|_| own) {
                     Some((whose, _)) => vec![(whose.clone(), ToPill::Withdraw { receiver: to, id })],
@@ -179,7 +187,8 @@ impl Broker {
         }
     }
 
-    /// A pill is gone, or started again: what it was to answer fails, and what it asked is nobody's.
+    /// Cleans up after a pill that has stopped or was restarted. The requests that it should have answered
+    /// fail, and the requests that it made are dropped.
     pub fn gone(&mut self, pill: &str, now: Instant) -> Out {
         self.receivers.retain(|_, (whose, _)| whose != pill);
         self.kept.clear();
@@ -190,12 +199,12 @@ impl Broker {
         self.fail(|w| w.on == pill, "it stopped", now)
     }
 
-    /// Those that took too long.
+    /// Lets the requests fail that have waited too long for an answer.
     pub fn expire(&mut self, now: Instant) -> Out {
         self.fail(|w| w.until <= now, "it didn't answer", now)
     }
 
-    /// When to look for such.
+    /// Returns when [`Self::expire`] has to be called next, or None if nothing is waiting.
     pub fn next_deadline(&self) -> Option<Instant> {
         self.waiting.values().map(|w| w.until).min()
     }
@@ -215,7 +224,8 @@ impl Broker {
         out
     }
 
-    /// Remembers that something's to be answered, by the number it's asked with.
+    /// Remembers a request that needs an answer. Returns the number that the receiver is asked with, or None
+    /// if the pill already has too many requests waiting.
     fn wait(&mut self, from: &str, on: &str, until: Instant, what: What) -> Option<u64> {
         let of = |w: &Waiting| match &w.what {
             What::Parcel { from, .. } | What::State { from, .. } => Some(from.clone()),
@@ -229,7 +239,8 @@ impl Broker {
         Some(self.next)
     }
 
-    /// What an answer is to: only from the one that was asked, and of that kind.
+    /// Returns the request that an answer belongs to, and removes it. The answer only counts if it is of the
+    /// right kind and comes from the pill that was asked.
     fn answered(&mut self, pill: &str, request: u64, is: impl Fn(&What) -> bool) -> Option<What> {
         self.waiting.get(&request).filter(|w| w.on == pill && is(&w.what))?;
         self.waiting.remove(&request).map(|w| w.what)
@@ -253,7 +264,7 @@ impl Broker {
         let Some(request) = self.wait(from, &whose, now + TAKES, what) else {
             return not("too much at once");
         };
-        // (the key may say what the thing is: the receiver gets only the id made of it)
+        // The key may reveal what the thing is, so the receiver only gets the id that is made from it.
         let parcel = Parcel { key: None, ..parcel };
         vec![(whose, ToPill::Parcel { request, receiver: to.into(), id, from: from.into(), parcel })]
     }
@@ -272,14 +283,15 @@ impl Broker {
         vec![(from, sent)]
     }
 
-    /// Another each time, and after a restart too.
+    /// Returns an id that is new each time, also after a restart.
     fn new_id(&self) -> String {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
         format!("{}{}", base36(now.as_millis() as u64), base36(self.next))
     }
 
-    /// Something from outside (a script, the phone): shown, never acted on by itself. The only one that just
-    /// shows such a thing gets it; else it's for the user to say where it goes ([`Self::pass_on`]).
+    /// Handles something from outside the bar, such as from a script or the phone. It is only shown and never
+    /// acted on by itself. If exactly one receiver just shows such things, it goes there. Otherwise the user
+    /// has to choose where it goes ([`Self::pass_on`]).
     pub fn outside(&mut self, parcel: &Parcel, now: Instant) -> Outside {
         let word =
             |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-.+_".contains(c));
@@ -299,7 +311,7 @@ impl Broker {
         }
     }
 
-    /// To the one the user chose.
+    /// Sends something from outside to the receiver that the user chose.
     pub fn pass_on(&mut self, parcel: Parcel, to: &str, now: Instant) -> Out {
         self.send(NOBODY, 0, to, Parcel { key: None, ..parcel }, now)
     }
@@ -340,7 +352,7 @@ impl Broker {
         out
     }
 
-    /// One has answered, or won't.
+    /// Handles an answer to a question, or None if one of those asked won't answer.
     fn answer(&mut self, asked: u64, answer: Option<(String, Json)>, now: Instant) -> Out {
         let Some(entry) = self.asked.get_mut(&asked) else { return Vec::new() };
         entry.left = entry.left.saturating_sub(1);
@@ -348,7 +360,7 @@ impl Broker {
         let given = answer.filter(|(_, a)| !a.is_null());
         entry.answers.extend(given.clone());
         if last && let Some(done) = self.asked.remove(&asked) {
-            // (all that came: from when it was asked)
+            // All answers are in. Their age is counted from when the question was asked.
             let at = done.at.min(now);
             if !done.answers.is_empty() {
                 self.kept.push(Kept { key: done.key, at, answers: done.answers });
@@ -378,7 +390,8 @@ fn nothing_more(request: u64) -> ToPill {
     ToPill::Answer { request, by: None, answer: Json::Null, last: true }
 }
 
-/// About 64 bits of a key, so the key can't be read back, not a secret.
+/// Returns about 64 bits made from a key, so that the key can't be read directly. This isn't strong enough to
+/// protect a secret.
 pub fn hash(key: &str) -> String {
     let (mut a, mut b) = (0x811c_9dc5_u32, 0x050c_5d1f_u32);
     for unit in key.encode_utf16().map(u32::from) {

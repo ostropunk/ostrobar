@@ -1,4 +1,4 @@
-//! python/ostrobar.py writes dates, times and temperatures as the bar does.
+//! Tests that python/ostrobar.py writes dates, times and temperatures in the same way as the bar.
 
 use ostrobar_core::{
     Object, clock,

@@ -1,5 +1,5 @@
-//! The bar's look: a theme's file over what it inherits, with the config's "look", "fonts" and
-//! "contrast" over that.
+//! The look of the bar. It is a theme's file on top of the theme that it inherits from, and the user's
+//! "look", "fonts" and "contrast" on top of that.
 
 use crate::{Object, config::Config};
 use ostrobar_protocol::look::{COLORS, CardWidth, Color, TextSize};
@@ -11,10 +11,10 @@ use std::collections::BTreeMap;
 pub struct Rgb(pub u8, pub u8, pub u8);
 
 impl Rgb {
-    /// What a colour that isn't there shows as: easy to spot.
+    /// The colour that is shown when a colour is missing. It is easy to notice.
     pub const MISSING: Self = Self(255, 0, 255);
 
-    /// "#rrggbb".
+    /// Reads a colour in the form "#rrggbb".
     pub fn parse(s: &str) -> Option<Self> {
         let hex = s.strip_prefix('#').filter(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))?;
         let part = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
@@ -25,7 +25,7 @@ impl Rgb {
         format!("#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
     }
 
-    /// WCAG's relative luminance, 0 to 1.
+    /// Returns the relative luminance as WCAG defines it, from 0 to 1.
     fn luminance(self) -> f64 {
         let linear = |v: u8| {
             let v = f64::from(v) / 255.0;
@@ -34,7 +34,7 @@ impl Rgb {
         0.2126 * linear(self.0) + 0.7152 * linear(self.1) + 0.0722 * linear(self.2)
     }
 
-    /// WCAG's contrast, 1 to 21.
+    /// Returns the contrast between two colours as WCAG defines it, from 1 to 21.
     pub fn contrast(self, other: Self) -> f64 {
         let (a, b) = (self.luminance(), other.luminance());
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
@@ -46,10 +46,11 @@ impl Rgb {
     }
 }
 
-/// Normal text's contrast at WCAG's level AA.
+/// The contrast that WCAG requires for normal text at level AA.
 pub const READABLE: f64 = 4.5;
 
-/// The colours drawn as text: moved with "contrast": "readable" until they read.
+/// The colours that text is drawn in. With "contrast" set to "readable", they are changed until they are easy
+/// to read.
 const TEXT: [&str; 16] = [
     "text",
     "textSoft",
@@ -69,11 +70,12 @@ const TEXT: [&str; 16] = [
     "purple",
 ];
 
-/// The sizes the config's "look" may set, with what each may be, in px (ms, %), and what it is when
-/// neither the config nor the theme says.
+/// The sizes that can be set in "look" in the config. Each has its lowest value, its highest value, and the
+/// value to use when neither the config nor the theme has one. The values are in px, except "animation",
+/// which is in ms, and "opacity" and "scale", which are in percent.
 const LOOK: [(&str, f64, f64, f64); 12] = [
     ("animation", 0.0, 1000.0, 280.0),
-    ("radius", 0.0, 12.0, 5.0), // (at most half the pill's height: Theme::new)
+    ("radius", 0.0, 12.0, 5.0), // At most half the height of a pill, see tallest_radius.
     ("cardRadius", 0.0, 30.0, 5.0),
     ("tabRadius", 0.0, 30.0, 5.0),
     ("boxGap", 0.0, 24.0, 4.0),
@@ -86,7 +88,7 @@ const LOOK: [(&str, f64, f64, f64); 12] = [
     ("scale", 75.0, 200.0, 100.0),
 ];
 
-/// Every size, in px as drawn ("scale" counted in).
+/// Every size in px as it is drawn, with "scale" already included.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sizes {
     pub bar_height: i32,
@@ -102,28 +104,29 @@ pub struct Sizes {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
-    /// "everforest/dark".
+    /// The name with its scheme and variant, such as "everforest/dark".
     pub name: String,
     pub light: bool,
     pub sizes: Sizes,
-    /// How solid a box's or card's background is, 0.3 to 1. Text and icons always are.
+    /// How solid the background of boxes and cards is, from 0.3 to 1. Text and icons are always solid.
     pub opacity: f64,
-    /// A card's opening, in ms; 0 with "reduceMotion".
+    /// How long it takes for a card to open, in ms. It is 0 with "reduceMotion".
     pub animation: u32,
     pub font: String,
     pub reduce_motion: bool,
     colors: BTreeMap<&'static str, Rgb>,
     icons: Object,
     text: Object,
-    /// The size of the bar's own text, before the scale.
+    /// The size of the text on the bar, before it is scaled.
     font_size: f64,
     scale: f64,
+    /// The theme's unit for spacing, and the width of a column in a card, both before they are scaled.
     unit: f64,
     column: f64,
 }
 
 impl Theme {
-    /// `file`: the theme's, merged over what it inherits ([`merged`]).
+    /// Makes the theme. `file` is the theme's file, already merged with what it inherits ([`merged`]).
     pub fn new(name: &str, file: &Object, config: &Config) -> Self {
         let at = |object: &str, key: &str| file.get(object).and_then(|o| o.get(key));
         let number = |v: Option<&Json>, otherwise: f64| v.and_then(Json::as_f64).unwrap_or(otherwise);
@@ -167,12 +170,12 @@ impl Theme {
         }
     }
 
-    /// A size of one's own, at the bar's scale.
+    /// Returns a size in px at the bar's scale.
     pub fn px(&self, n: f64) -> i32 {
         (n * self.scale).round() as i32
     }
 
-    /// A step of the unit: gaps, margins and padding.
+    /// Returns a number of the theme's spacing units in px. They are used for gaps, margins and padding.
     pub fn space(&self, step: f32) -> i32 {
         self.px(self.unit * f64::from(step))
     }
@@ -184,7 +187,7 @@ impl Theme {
             CardWidth::M => 3.0,
             CardWidth::L => 4.0,
             CardWidth::XL => 5.0,
-            // (more than any screen has: it's held within that)
+            // This is wider than any screen, and the card is then limited to the width of the screen.
             CardWidth::Full => 40.0,
         };
         self.px(self.column * columns)
@@ -202,17 +205,17 @@ impl Theme {
         self.px(self.text.get(name).and_then(Json::as_f64).unwrap_or(otherwise))
     }
 
-    /// The text of the tabs on the bar.
+    /// Returns the size of the text in the tabs on the bar.
     pub fn tab_text(&self) -> i32 {
         self.px(self.font_size)
     }
 
-    /// The room between a tab's end and what's in it.
+    /// Returns the space between the edge of a tab and what is in it.
     pub fn tab_inset(&self) -> i32 {
         self.px(9.0)
     }
 
-    /// Their icons: a little bigger than the text.
+    /// Returns the size of the icons in the tabs. They are a little bigger than the text.
     pub fn tab_icon(&self) -> i32 {
         self.text
             .get("icon")
@@ -220,7 +223,7 @@ impl Theme {
             .map_or_else(|| self.tab_text() + self.px(1.0), |n| self.px(n))
     }
 
-    /// A colour as it's drawn; none for "clear".
+    /// Returns a colour as it is drawn, or None for "clear".
     pub fn color(&self, color: &Color) -> Option<Rgb> {
         match color {
             Color::Theme(name) if name == "clear" => None,
@@ -229,13 +232,14 @@ impl Theme {
         }
     }
 
-    /// One of the theme's, by name.
+    /// Returns one of the theme's colours by name.
     pub fn role(&self, name: &str) -> Rgb {
         self.colors.get(name).copied().unwrap_or(Rgb::MISSING)
     }
 
-    /// For a tab in a colour of its own: its background, and what reads on that. On a light theme it's paler: their hues are too
-    /// dark for black and too light for white.
+    /// Returns the background for a tab with a colour of its own, and the text colour that can be read on it.
+    /// On a light theme the background is made paler, because the colours of light themes are too dark for
+    /// black text and too light for white text.
     pub fn tint(&self, color: &Color) -> (Rgb, Rgb) {
         let color = self.color(color).unwrap_or(self.role("bg"));
         if self.light {
@@ -245,13 +249,13 @@ impl Theme {
         }
     }
 
-    /// All of them as `#rrggbb`, for the pills that draw their own pixels.
+    /// Returns all colours as `#rrggbb`, for the pills that draw their own pixels.
     pub fn hexes(&self) -> BTreeMap<String, String> {
         self.colors.iter().map(|(name, rgb)| ((*name).into(), rgb.hex())).collect()
     }
 
-    /// An icon's character by name; none when the theme doesn't have it.
-    /// One of a family ("workspace.steam") the theme hasn't: the family's ("workspace").
+    /// Returns the character of an icon, or None if the theme doesn't have it. If the theme lacks an icon
+    /// that belongs to a family, such as "workspace.steam", the icon of the family is used, here "workspace".
     pub fn icon(&self, name: &str) -> Option<&str> {
         if let Some(icon) = self.icons.get(name).and_then(Json::as_str) {
             return Some(icon);
@@ -262,7 +266,8 @@ impl Theme {
         step.or_else(|| self.icon(family))
     }
 
-    /// Of an icon with steps ("battery": empty to full), the one for a share of 0 to 1.
+    /// Returns one step of an icon that has several, such as "battery" from empty to full. `share` is from 0
+    /// to 1.
     pub fn icon_at(&self, name: &str, share: f64) -> Option<&str> {
         let steps = self.icons.get(name)?.as_array()?;
         let last = steps.len().checked_sub(1)?;
@@ -270,18 +275,18 @@ impl Theme {
     }
 }
 
-/// One of the sizes in the config's "look", as it is now.
+/// One of the sizes in "look" in the config, as it is now.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Size {
     pub key: &'static str,
     pub least: f64,
     pub most: f64,
     pub value: f64,
-    /// The user's own, not the theme's.
+    /// The user has set the value, so it doesn't come from the theme.
     pub own: bool,
 }
 
-/// All of them, for who changes them.
+/// Returns all sizes in "look", for a pill that lets the user change them.
 pub fn sizes(file: &Object, config: &Config) -> Vec<Size> {
     let tallest = tallest_radius(file);
     let one = |(key, least, most, _): &(&'static str, f64, f64, f64)| {
@@ -292,7 +297,7 @@ pub fn sizes(file: &Object, config: &Config) -> Vec<Size> {
     LOOK.iter().map(one).collect()
 }
 
-/// A size as the theme has it, else as it is without.
+/// Returns a size from the theme, or the usual value if the theme doesn't have it.
 fn of_theme(file: &Object, key: &str) -> f64 {
     let said = match key {
         "animation" => file.get("animation").and_then(|a| a.get("duration")),
@@ -303,12 +308,13 @@ fn of_theme(file: &Object, key: &str) -> f64 {
     said.and_then(Json::as_f64).unwrap_or(otherwise)
 }
 
-/// A box is round at most to the middle of a pill.
+/// Returns the largest radius that a box can have, which is half the height of a pill.
 fn tallest_radius(file: &Object) -> f64 {
     (of_theme(file, "pillHeight") / 2.0).floor()
 }
 
-/// A theme's file over the one it inherits: objects key by key, anything else whole.
+/// Puts a theme's file on top of the one that it inherits from. Objects are merged key by key, and all other
+/// values are replaced as a whole.
 pub fn merged(mut base: Object, over: Object) -> Object {
     for (key, value) in over {
         let value = match (base.remove(&key), value) {
@@ -320,7 +326,8 @@ pub fn merged(mut base: Object, over: Object) -> Object {
     base
 }
 
-/// A theme's name: `<scheme>/<variant>`, or one to inherit ("base"). Nothing that points elsewhere.
+/// Whether a text can be the name of a theme: `<scheme>/<variant>`, or a single word such as "base" for a
+/// theme to inherit from. Nothing that could lead to another folder is allowed.
 pub fn is_name(name: &str) -> bool {
     let word = |w: &str| !w.is_empty() && w.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_');
     name.split('/').count() <= 2 && name.split('/').all(word)
@@ -332,7 +339,7 @@ fn colors(theme: &str, file: &Object, readable: bool) -> BTreeMap<&'static str, 
         .filter(|name| *name != "clear")
         .map(|name| {
             let found = pick(file, name, 0);
-            // (no theme yet: nothing's been read)
+            // A theme without a name means that no theme has been read yet.
             if found.is_none() && !theme.is_empty() {
                 log::warn!("theme \"{theme}\": no colour for \"{name}\"");
             }
@@ -343,7 +350,7 @@ fn colors(theme: &str, file: &Object, readable: bool) -> BTreeMap<&'static str, 
         let surface = |name| out.get(name).copied().unwrap_or(Rgb::MISSING);
         let surfaces = ["bg", "bgRaised", "bgHigh", "border"].map(surface);
         for name in TEXT {
-            // (the accent is drawn on the border's colour too: a chosen chip)
+            // The accent colour is also drawn on the colour of the border, in chips that are chosen.
             let on = if name == "accent" { &surfaces[..] } else { &surfaces[..3] };
             if let Some(color) = out.get_mut(name) {
                 *color = legible(*color, on);
@@ -353,7 +360,8 @@ fn colors(theme: &str, file: &Object, readable: bool) -> BTreeMap<&'static str, 
     out
 }
 
-/// A colour by its role: one of the palette's, another role, or a colour itself.
+/// Looks up a colour by its name in the theme. Its value can be a colour in the palette, the name of another
+/// colour in the theme, or a colour itself.
 fn pick(file: &Object, name: &str, depth: u8) -> Option<Rgb> {
     let colors = file.get("colors")?;
     let value = colors.get(name)?.as_str()?;
@@ -366,7 +374,8 @@ fn pick(file: &Object, name: &str, depth: u8) -> Option<Rgb> {
     Rgb::parse(value)
 }
 
-/// Moved in small steps towards black (on a light theme) or white, until it reads on all of them.
+/// Moves a colour in small steps towards black on a light theme, or white on a dark one, until it can be read
+/// on all of these backgrounds.
 fn legible(color: Rgb, on: &[Rgb]) -> Rgb {
     let light = on.first().is_some_and(|bg| bg.luminance() > 0.4);
     let end = if light { Rgb(0, 0, 0) } else { Rgb(255, 255, 255) };
@@ -383,7 +392,7 @@ fn clamped(key: &str, value: f64, tallest_radius: f64) -> f64 {
     })
 }
 
-/// What in the config's "look" isn't used as it's written.
+/// Logs the values in "look" in the config that can't be used as they are written.
 fn warn_about_look(config: &Config, tallest_radius: f64) {
     for (key, value) in config.data().get("look").and_then(Json::as_object).into_iter().flatten() {
         let Some(n) = value.as_f64() else {

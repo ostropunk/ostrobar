@@ -1,4 +1,4 @@
-//! Files for the user to choose, in the desktop's own dialog.
+//! Lets the user choose files in the desktop's own dialog.
 
 use crate::session::{Object, bus};
 use gio::{glib, prelude::*};
@@ -15,15 +15,16 @@ use std::{
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const DESKTOP: &str = "/org/freedesktop/portal/desktop";
-/// The user may be interrupted meanwhile.
+/// How long to wait for the user, who may be interrupted while choosing.
 const LONGEST: Duration = Duration::from_secs(3600);
-/// How many times it's been asked.
+/// How many times the dialog has been opened.
 static ASKED: AtomicU32 = AtomicU32::new(0);
-/// What the portal answers with.
+/// The portal's codes for how the dialog ended.
 const CHOSEN: u32 = 0;
 const CANCELLED: u32 = 1;
 
-/// Several may be chosen; none when it was cancelled. It waits for the user: not on the pill's own thread.
+/// Lets the user choose one or more files. Returns an empty list if the user cancels. This waits for the
+/// user, so don't call it on the pill's main thread.
 pub fn choose(title: &str) -> Vec<PathBuf> {
     let chosen = by_portal(title).or_else(|e| {
         eprintln!("the portal's file chooser: {e}");
@@ -36,16 +37,18 @@ pub fn choose(title: &str) -> Vec<PathBuf> {
     chosen.into_iter().filter(|path| path.is_file()).collect()
 }
 
-/// What a program is started with to choose files for another, which the portal doesn't let in.
+/// The argument that starts a program only to choose files for another process. It is needed when the portal
+/// refuses to serve that process itself.
 const APART: &str = "--choose-files";
 
-/// [`choose`], by this same program started once more: for one whose memory is private. Its `main` begins with
-/// [`chooses_apart`].
+/// Lets the user choose files like [`choose`], but in a second process of the same program. This is for a
+/// program whose memory is private, because the portal doesn't accept it. The program's `main` has to begin
+/// with [`chooses_apart`].
 pub fn choose_apart(title: &str) -> Vec<PathBuf> {
     let done = std::env::current_exe()
         .and_then(|this| Command::new(this).args([APART, title]).stderr(Stdio::inherit()).output());
     match done {
-        // (a path may have any character but this one)
+        // The paths are separated by a zero byte, which is the only character that a path can't contain.
         Ok(out) => {
             let paths = out.stdout.split(|byte| *byte == 0).filter(|path| !path.is_empty());
             paths.map(|path| OsStr::from_bytes(path).into()).collect()
@@ -57,7 +60,7 @@ pub fn choose_apart(title: &str) -> Vec<PathBuf> {
     }
 }
 
-/// True: it was started for that alone, it's done, and the program ends.
+/// If the program was started only to choose files, does that and returns true. The program should then end.
 pub fn chooses_apart() -> bool {
     let mut words = std::env::args().skip(1);
     if words.next().as_deref() != Some(APART) {
@@ -74,25 +77,27 @@ pub fn chooses_apart() -> bool {
     true
 }
 
-/// "file:///a%20b.png"
+/// Returns a path as a link, such as "file:///a%20b.png".
 pub fn link(path: &Path) -> String {
     gio::File::for_path(path).uri().into()
 }
 
 fn by_portal(title: &str) -> Result<Vec<PathBuf>, String> {
-    // (kept until it's answered: let go of, the next one would have another name, and the answer goes to this one's)
+    // The connection has to be kept until the answer comes. The answer is sent to the name of this
+    // connection, and a new connection would have another name.
     let bus = bus()?;
     let name = bus.unique_name().ok_or("no name on the bus")?;
-    // (each time another: the one before may still be open)
+    // The token is new each time, because an earlier dialog may still be open.
     let token = format!("ostrobar{}_{}", std::process::id(), ASKED.fetch_add(1, Ordering::Relaxed));
-    // (it answers with a signal from an object it makes: where that is is known, so it's heard from the start)
+    // The portal answers with a signal from an object that it creates for this request. The path of that
+    // object is known in advance, so the signal can be listened for from the start.
     let sender = name.trim_start_matches(':').replace('.', "_");
     let request = format!("{DESKTOP}/request/{sender}/{token}");
     let options = VariantDict::new(None);
     options.insert("handle_token", &token);
     options.insert("multiple", true);
     options.insert("modal", true);
-    // (no window is its parent: a layer of the screen can't be)
+    // The dialog gets no parent window, because a layer surface can't be one.
     let about = Variant::tuple_from_iter(["".to_variant(), title.to_variant(), options.end()]);
     let mut answer = None;
     hear_request(&request, &about, |what| answer = Some(what.clone()))?;

@@ -1,16 +1,18 @@
-//! Hyprland's shortcuts: what each key does, and the bar's own in a file that its config reads. Its own list has the keys and the
-//! kind of action; what's run is only in `hyprland.lua`.
+//! Hyprland's shortcuts. This reads what each key does, and writes the bar's own shortcuts to a file that
+//! Hyprland's config loads. Hyprland's list of shortcuts only has the keys and the kind of action. The
+//! command that a key runs can only be found in `hyprland.lua`.
 
 use crate::{Bind, Shortcut};
 use ostrobar_core::keys::{Held, Key};
 use serde_json::Value as Json;
 use std::{collections::HashMap, path::Path};
 
-/// Before the action in a bind's description: it's one of the bar's.
+/// The start of the description of the bar's own shortcuts. The name of the action comes after it.
 const OURS: &str = "ostrobar ";
-/// How its list has what's held.
+/// The bits for the modifier keys in Hyprland's list.
 const HELD: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
-/// xkb's names, where the bar has another: of the signs, those that have a key of their own on some keyboards.
+/// The bar's names for keys, and xkb's names where they are different. Of the signs, only those that have a
+/// key of their own on some keyboards are here.
 const XKB: [(&str, &str); 17] = [
     ("Space", "space"),
     ("Enter", "KP_Enter"),
@@ -30,10 +32,11 @@ const XKB: [(&str, &str); 17] = [
     ("`", "grave"),
     ("<", "less"),
 ];
-/// So many digits with the same action are one line.
+/// How many digits must have the same action for them to be shown on one line.
 const RUN: usize = 3;
 
-/// `list`: what `binds` says. `lua`: the user's `hyprland.lua`.
+/// Returns all shortcuts in Hyprland. `list` is the answer to `binds`, and `lua` is the text of the user's
+/// `hyprland.lua`.
 pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
     let written: HashMap<_, _> =
         written(lua).into_iter().map(|one| ((one.held, one.key.to_lowercase()), one)).collect();
@@ -68,19 +71,20 @@ pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
     all
 }
 
-/// What the file itself binds, for who changes it.
+/// A shortcut in `hyprland.lua` itself, for a program that changes that file.
 pub struct InFile {
-    /// As the bar writes it.
+    /// The key in the bar's spelling.
     pub key: String,
-    /// For a person to read.
+    /// The key in a form for people to read.
     pub shown: String,
-    /// From 0.
+    /// The line number, counted from 0.
     pub line: usize,
     pub does: String,
     pub command: Option<String>,
 }
 
-/// Those with a key the bar knows; not what another file has, or a loop makes.
+/// Returns the shortcuts in `hyprland.lua` with keys that the bar knows. Shortcuts from other files, or made
+/// in a loop, aren't included.
 pub fn in_file(lua: &str) -> Vec<InFile> {
     let one = |Written { held, key, line, does, .. }| {
         Some(InFile {
@@ -94,7 +98,7 @@ pub fn in_file(lua: &str) -> Vec<InFile> {
     written(lua).into_iter().filter_map(one).collect()
 }
 
-/// As the bar writes a key; none for one it doesn't know.
+/// Returns the key in the bar's spelling, or None if the bar doesn't know it.
 fn spelt(held: u64, name: &str) -> Option<String> {
     let name = &own_name(name);
     let is = |bit: u64| held & bit != 0;
@@ -116,18 +120,20 @@ fn shown(held: u64, name: &str) -> String {
     held.chain([name.as_str()]).collect::<Vec<_>>().join("+")
 }
 
-/// The bar's command that's run: "music toggle".
+/// Returns the bar's command that the shortcut runs, such as "music toggle", or None if it runs something
+/// else.
 fn command(does: &str) -> Option<String> {
     let after =
         |sign: &str| does.split_once(sign).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned());
     after("ostrobar ").filter(|command| !command.is_empty())
 }
 
-/// For a person to read: those that differ only in their digit (each to its workspace) are one, where the first of them was.
+/// Returns the shortcuts in a form for people to read. Shortcuts that only differ in their digit, such as one
+/// for each workspace, are combined into one where the first of them was.
 pub fn runs(binds: &[Bind]) -> Vec<Bind> {
     let digit = |one: &Bind| {
         let (before, last) = one.shown.rsplit_once('+').unwrap_or(("", &one.shown));
-        // (0 is after 9 on the keyboard, and means 10)
+        // On the keyboard, 0 comes after 9, and it means 10.
         let digit = last.parse::<u8>().ok().filter(|_| last.len() == 1).map(|n| if n == 0 { 10 } else { n });
         digit.map(|n| (before.to_owned(), one.does.clone(), n))
     };
@@ -154,7 +160,8 @@ pub fn runs(binds: &[Bind]) -> Vec<Bind> {
     out
 }
 
-/// A key as the bar writes it ("Super+Alt+="), as Hyprland's config has it: "SUPER + ALT + equal".
+/// Returns a key from the bar's spelling, such as "Super+Alt+=", in the spelling of Hyprland's config: "SUPER
+/// + ALT + equal".
 pub fn in_lua(key: &str) -> String {
     let (held, name) = match key.strip_suffix('+') {
         Some(before) => (before.trim_end_matches('+'), "+"),
@@ -164,7 +171,8 @@ pub fn in_lua(key: &str) -> String {
     held.chain([xkb_name(name)]).collect::<Vec<_>>().join(" + ")
 }
 
-/// Hyprland takes no signs, and no letters but a–z, as they are: those without a name here go by their number in Unicode.
+/// Returns xkb's name for a key. Hyprland doesn't accept signs, or letters other than a–z, as they are. Those
+/// that have no name in the list are given by their Unicode number.
 fn xkb_name(own: &str) -> String {
     if let Some((_, xkb)) = XKB.iter().find(|(name, _)| *name == own) {
         return (*xkb).into();
@@ -177,7 +185,7 @@ fn xkb_name(own: &str) -> String {
     }
 }
 
-/// The bar's name for one of xkb's.
+/// Returns the bar's name for a key from xkb's name.
 fn own_name(xkb: &str) -> String {
     if let Some((own, _)) = XKB.iter().find(|(_, name)| name.eq_ignore_ascii_case(xkb)) {
         return (*own).into();
@@ -187,7 +195,7 @@ fn own_name(xkb: &str) -> String {
     sign.map_or_else(|| xkb.into(), Into::into)
 }
 
-/// The bar's own, as a file its config reads.
+/// Returns the text of the file with the bar's own shortcuts, which Hyprland's config loads.
 pub fn file(program: &Path, all: &[Shortcut]) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
     let program = format!("'{}'", program.display().to_string().replace('\'', r"'\''"));
@@ -211,7 +219,8 @@ pub fn file(program: &Path, all: &[Shortcut]) -> String {
     out
 }
 
-/// A path as its config has it, whoever's home it is.
+/// Returns a path as it is written in Hyprland's config. A path in the home folder is written so that it
+/// works for any user.
 pub fn path_in_lua(file: &Path, home: &Path) -> String {
     match file.strip_prefix(home) {
         Ok(under) => format!("os.getenv(\"HOME\") .. \"/{}\"", under.display()),
@@ -219,7 +228,7 @@ pub fn path_in_lua(file: &Path, home: &Path) -> String {
     }
 }
 
-/// The line its config needs to read the file, unless it's there already.
+/// Returns the line that Hyprland's config needs to load the file, or None if it already has one.
 pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
     let written = path_in_lua(file, home);
     let end: std::path::PathBuf =
@@ -231,17 +240,18 @@ pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
 
 // ── hyprland.lua ──
 
-/// A bind as `hyprland.lua` has it.
+/// A shortcut as it is written in `hyprland.lua`.
 struct Written {
     held: u64,
     key: String,
-    /// From 0.
+    /// The line number, counted from 0.
     line: usize,
     does: String,
     note: String,
 }
 
-/// Each `hl.bind(keys, action)`, by what's held and the key. Those made in a loop have keys that aren't known here.
+/// Returns every `hl.bind(keys, action)` in the file. Shortcuts that are made in a loop are skipped, because
+/// their keys can't be known here.
 fn written(src: &str) -> Vec<Written> {
     let mut strings = HashMap::new();
     for line in src.lines() {
@@ -288,7 +298,7 @@ fn written(src: &str) -> Vec<Written> {
         let own = split_comment(lines[number]);
         let over = number.checked_sub(1).and_then(|n| lines[n].trim_start().strip_prefix("--"));
         let note = own.or(over).unwrap_or_default().trim().trim_start_matches('-').trim();
-        // (code that's commented out, or a heading with a link, says nothing of it)
+        // A comment with code that is commented out, or a heading with a link, doesn't describe the shortcut.
         let is_code = ["://", "=", "hl."].iter().any(|sign| note.contains(sign)) || note.ends_with(')');
         let note = if is_code { String::new() } else { note.into() };
         out.push(Written { held, key: key.into(), line: number, does, note });
@@ -296,7 +306,7 @@ fn written(src: &str) -> Vec<Written> {
     out
 }
 
-/// What's said after the code on a line.
+/// Returns the comment after the code on a line.
 fn split_comment(line: &str) -> Option<&str> {
     let mut quote = None;
     for (i, c) in line.char_indices() {
@@ -310,7 +320,7 @@ fn split_comment(line: &str) -> Option<&str> {
     None
 }
 
-/// What's in the bracket it starts with, to the one that closes it.
+/// Returns what is between the bracket at the start and the one that closes it.
 fn inside(src: &str) -> &str {
     let (mut depth, mut quote, mut escaped) = (0_usize, None, false);
     for (i, c) in src.char_indices() {
@@ -329,7 +339,7 @@ fn inside(src: &str) -> &str {
     src.get(1..).unwrap_or_default()
 }
 
-/// At each `sign` that isn't in brackets or a text.
+/// Splits a text at every `sign` that isn't inside brackets or a string.
 fn split(src: &str, sign: char) -> Vec<&str> {
     let (mut depth, mut quote, mut from, mut out) = (0_i32, None, 0, Vec::new());
     for (i, c) in src.char_indices() {
@@ -351,7 +361,8 @@ fn split(src: &str, sign: char) -> Vec<&str> {
     out
 }
 
-/// A text put together with `..` from texts and the file's own names for them; none when there's more to it.
+/// Returns the text that an expression results in. The expression can join strings and the file's own
+/// variables with `..`. Returns None if there is anything else in it.
 fn value(expression: &str, strings: &HashMap<&str, &str>) -> Option<String> {
     let parts = split(expression, '.');
     if parts.is_empty() {

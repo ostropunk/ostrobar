@@ -1,4 +1,5 @@
-//! The user's config over the defaults, what's pointed out, and the bars it gives a screen.
+//! Tests the user's config on top of the default one, the problems that are reported, and the bars that a
+//! screen gets.
 
 use ostrobar_core::{
     config::{Config, Source, Texts},
@@ -26,7 +27,7 @@ fn problems(config: &Config) -> Vec<(&str, Option<usize>)> {
     config.problems().iter().map(|p| (p.key, p.line)).collect()
 }
 
-/// "start | center | end", a box as its pills.
+/// Returns the rows as "start | center | end". A box is written as its pills with + between them.
 fn rows(bar: &Bar) -> String {
     let row = |r: &[PillBox]| {
         let boxed = |b: &PillBox| b.pills.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join("+");
@@ -151,7 +152,7 @@ fn which_bars_a_screen_has() {
         [(Edge::Top, "mail |  | ".into())]
     );
     assert_eq!(bars(&json!({ "bar": {} })), [(Edge::Top, " |  | ".into())], "an empty bar is still one");
-    // an edge's own rows, beside those given straight, and a side's
+    // Rows for one edge and for a side bar, together with rows that are given without an edge.
     let several = json!({ "bar": {
         "left": ["clock"], "bottom": { "right": ["mail"] },
         "side": { "right": { "top": ["music"], "middle": ["tray"], "width": "wide" } }
@@ -165,7 +166,7 @@ fn which_bars_a_screen_has() {
         ]
     );
     assert!(config(&several.to_string()).bars("DP-1")[2].wide);
-    // rows given straight yield to an edge's own
+    // Rows for an edge replace the rows that are given without an edge.
     let both = json!({ "bar": { "left": ["clock"], "top": { "left": ["mail"] } } });
     assert_eq!(bars(&both), [(Edge::Top, "mail |  | ".into())]);
 }

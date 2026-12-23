@@ -1,4 +1,5 @@
-//! Which pills are in the bar's rows, and the rows with others: pills taken out, and new ones where the default bar has them.
+//! Which pills are in the rows of the bar. It also makes rows with other pills: without some of them, or with
+//! new ones added where the default bar has them.
 
 use crate::{Object, layout::own_settings};
 use serde::Serialize;
@@ -9,10 +10,10 @@ pub type Names = BTreeSet<String>;
 
 pub(crate) const ROWS: [&str; 3] = ["left", "center", "right"];
 pub(crate) const SIDE_ROWS: [&str; 3] = ["top", "middle", "bottom"];
-/// Bars given by where they are, each with rows.
+/// The bars that are named after the edge they are at. Each has rows of its own.
 const EDGES: [&str; 3] = ["top", "bottom", "side"];
 
-/// The pills somewhere in there, of those that are `known`.
+/// Returns those of the `known` pills that are somewhere in the rows.
 pub fn names(rows: &Json, known: &Names) -> Names {
     let mut found = Names::new();
     look(rows, known, &mut found);
@@ -25,7 +26,8 @@ fn look(rows: &Json, known: &Names, found: &mut Names) {
         Json::Array(all) => all.iter().for_each(|one| look(one, known, found)),
         Json::Object(all) => {
             for (key, value) in all {
-                // (a list is a box or a row, whatever it's called; a pill's settings aren't looked through)
+                // A key with a list is a box or a row, even if it has the name of a pill. The settings of a
+                // pill aren't searched.
                 if !value.is_array() && known.contains(key) {
                     found.insert(key.clone());
                 } else {
@@ -37,12 +39,12 @@ fn look(rows: &Json, known: &Names, found: &mut Names) {
     }
 }
 
-/// Whether a screen has rows of its own, and not only another edge.
+/// Whether a screen has rows of its own, and not only another edge for the usual bar.
 pub(crate) fn has_rows(own: &Object) -> bool {
     ROWS.iter().chain(&EDGES).any(|key| own.contains_key(*key))
 }
 
-/// Whether a pill is on a bar, given by the keys to it.
+/// Whether a pill is on a bar. `bar` is the keys that lead to the bar in the config.
 pub fn is_on(config: &Object, bar: &[&str], name: &str) -> bool {
     let mut keys = bar.iter();
     let first = keys.next().and_then(|key| config.get(*key));
@@ -53,17 +55,18 @@ pub fn is_on(config: &Object, bar: &[&str], name: &str) -> bool {
 /// A bar that a pill can be put on.
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct Bar {
-    /// The keys to it: "bar", "monitors/DP-1/side/left".
+    /// The keys that lead to the bar in the config, such as "bar" or "monitors/DP-1/side/left".
     pub at: String,
-    /// Whose it is, when it's a screen's or a mode's own.
+    /// The screen or the mode that the bar belongs to, if it isn't the usual bar.
     pub screen: Option<String>,
     pub mode: Option<String>,
-    /// Empty: the bar's rows are given without an edge.
+    /// The edge that the rows are given for, or empty if the rows are given without an edge.
     pub edge: &'static str,
     pub rows: [&'static str; 3],
 }
 
-/// Every one there is: the bar itself, its edges and side bars, the screens' and the modes' with bars of their own.
+/// Returns every bar in the config: the usual bar with its edges and side bars, and the bars that screens and
+/// modes have of their own.
 pub fn bars(config: &Object) -> Vec<Bar> {
     let nothing = Json::Null;
     let mut all = bars_in(&Bar { at: "bar".into(), ..Bar::default() }, config.get("bar").unwrap_or(&nothing));
@@ -85,12 +88,13 @@ pub fn bars(config: &Object) -> Vec<Bar> {
     all
 }
 
-/// Whether an entry is a pill's with just these settings.
+/// Whether an entry is this pill's, with exactly these settings.
 fn is_entry(key: &str, its: &Json, name: &str, own: &Object) -> bool {
     key == name && its.as_object().is_some_and(|its| own_settings(its) == *own)
 }
 
-/// Rows without one of a pill's entries. A box that it was alone in goes too; a row stays.
+/// Returns the rows without one of a pill's entries. A box where the pill was alone is removed too, but a row
+/// stays even if it is empty.
 pub(crate) fn without(rows: &Json, name: &str, own: &Object) -> Json {
     match rows {
         Json::Object(all) => all.iter().map(|(key, its)| (key.clone(), without(its, name, own))).collect(),
@@ -115,7 +119,8 @@ fn entry_without(entry: &Json, name: &str, own: &Object) -> Option<Json> {
     (holds || left.len() == all.len()).then_some(Json::Object(left))
 }
 
-/// Every pill's entry on the bars, with what's the user's own in it: each once, in their order.
+/// Returns the entry of every pill on the bars, with the settings that the user gave it. Entries are in the
+/// order of the bars, and equal entries are only included once.
 pub fn entries(config: &Object) -> Vec<(String, Object)> {
     let whole = Json::Object(config.clone());
     let mut all = Vec::new();
@@ -145,7 +150,7 @@ fn entries_in(list: &Json, all: &mut Vec<(String, Object)>) {
     }
 }
 
-/// The rows a pill's entry is in, the keys to each: "bar/right".
+/// Returns the rows that a pill's entry is in, each as the keys that lead to it, such as "bar/right".
 pub fn places(config: &Object, name: &str, own: &Object) -> Vec<String> {
     let whole = Json::Object(config.clone());
     let mut all = Vec::new();
@@ -161,13 +166,15 @@ pub fn places(config: &Object, name: &str, own: &Object) -> Vec<String> {
     all
 }
 
-/// Where one goes that isn't given a row, the keys to it: the last row of the bar, or of the first of its edges.
+/// Returns the row for a pill when no row is chosen, as the keys that lead to it. It is the last row of the
+/// bar, or of the first of its edges if the bar only has rows for edges.
 pub fn usual(config: &Object) -> String {
     let bar = first(config.get("bar").unwrap_or(&Json::Null));
     format!("{}/{}", bar.at, bar.rows[2])
 }
 
-/// Where new pills go: the rows given straight; with only edges of their own, the first of them.
+/// Returns the bar where new pills go. It is the one with rows given without an edge, or the first edge if
+/// there are only edges.
 fn first(rows: &Json) -> Bar {
     let whole = Bar { at: "bar".into(), rows: ROWS, ..Bar::default() };
     bars_in(&whole, rows).into_iter().next().unwrap_or(whole)
@@ -189,7 +196,7 @@ fn bars_in(whole: &Bar, rows: &Json) -> Vec<Bar> {
     itself.into_iter().chain(edges).collect()
 }
 
-/// An entry without the known pills that aren't to be kept. None: nothing's left of it.
+/// Returns an entry without the known pills that aren't in `keep`, or None if nothing is left of it.
 fn kept(entry: &Json, keep: &Names, known: &Names) -> Option<Json> {
     match entry {
         Json::String(name) => (keep.contains(name) || !known.contains(name)).then(|| entry.clone()),
@@ -211,7 +218,7 @@ fn kept(entry: &Json, keep: &Names, known: &Names) -> Option<Json> {
                     any = true;
                     out.insert(key.clone(), value.clone());
                 } else {
-                    // the box's own ("grow")
+                    // A setting of the box itself, such as "grow".
                     out.insert(key.clone(), value.clone());
                 }
             }
@@ -221,7 +228,8 @@ fn kept(entry: &Json, keep: &Names, known: &Names) -> Option<Json> {
     }
 }
 
-/// The rows with fewer pills: straight, or under their edges.
+/// Returns the rows without the known pills that aren't in `keep`. The rows can be directly in `layout`, or
+/// under their edges.
 pub fn only(layout: &Object, keep: &Names, known: &Names) -> Object {
     let one = |(key, value): (&String, &Json)| {
         let value = match value {
@@ -234,7 +242,8 @@ pub fn only(layout: &Object, keep: &Names, known: &Names) -> Object {
     layout.iter().map(one).collect()
 }
 
-/// The bar's rows with just the `chosen` pills: those there stay where they are, the rest go where `default` has them.
+/// Returns the bar's rows with only the `chosen` pills. Pills that are already there stay where they are, and
+/// the others go where `default` has them.
 pub fn with(bar: &Object, default: &Object, chosen: &Names, known: &Names) -> Object {
     let mut bar = only(bar, chosen, known);
     let there = names(&Json::Object(bar.clone()), known);
@@ -255,12 +264,13 @@ pub fn with(bar: &Object, default: &Object, chosen: &Names, known: &Names) -> Ob
             if join(list, &new, entry, known) {
                 continue;
             }
-            // before the first that the default bar has after it
+            // The pill goes before the first pill that comes after it on the default bar.
             let later: Names = entries[at + 1..].iter().flat_map(|e| names(e, known)).collect();
             put_before(list, new, &later, known);
         }
     }
-    // one that isn't on the default bar: before those at the row's end that end the default bar too
+    // A pill that isn't on the default bar goes at the end of the right row, but before the pills that are
+    // last on the default bar as well.
     let end = default.get("right").and_then(Json::as_array).and_then(|row| row.last());
     let last = end.map(|entry| names(entry, known)).unwrap_or_default();
     for name in left {
@@ -271,7 +281,8 @@ pub fn with(bar: &Object, default: &Object, chosen: &Names, known: &Names) -> Ob
     bar
 }
 
-/// An entry of the default bar's with only these pills: everything named there is a pill, also one that isn't `known`.
+/// Returns an entry of the default bar with only the pills in `these`. Every name in the entry counts as a
+/// pill, even if it isn't in `known`.
 fn pills_of(entry: &Json, these: &Names, known: &Names) -> Option<Json> {
     let mut all = known.clone();
     named(entry, &mut all);
@@ -295,7 +306,8 @@ fn named(entry: &Json, found: &mut Names) {
     }
 }
 
-/// Its box is there already: the pills go into it, each before the first that comes after it in the default bar.
+/// If the box of these pills already exists, puts the pills in it and returns true. Each pill goes before the
+/// first pill that comes after it in the box on the default bar.
 fn join(list: &mut [Json], new: &Json, default: &Json, known: &Names) -> bool {
     let boxed = |entry: &Json| entry.as_object()?.iter().find(|(_, v)| v.is_array()).map(|(k, _)| k.clone());
     let Some(name) = boxed(new) else { return false };
@@ -319,7 +331,7 @@ fn put_before(list: &mut Vec<Json>, new: Json, these: &Names, known: &Names) {
     list.insert(at, new);
 }
 
-/// The bar that new pills go on, and what its rows are called.
+/// Returns the rows of the bar where new pills go, and the names of those rows.
 fn rows_for_more(bar: &mut Object) -> (&mut Object, [&'static str; 3]) {
     let its = first(&Json::Object(bar.clone()));
     (its.at.split('/').skip(1).fold(bar, |at, key| object_in(at, key)), its.rows)

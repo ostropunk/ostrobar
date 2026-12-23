@@ -1,6 +1,6 @@
-//! Hyprland: its sockets. One answers questions and takes commands (`.socket.sock`), the other tells each change
-//! (`.socket2.sock`). Commands are Lua (0.56 and on). A special workspace has no id (0.57): workspaces are known by
-//! name.
+//! Hyprland and its two sockets. One of them answers questions and takes commands (`.socket.sock`). The other
+//! tells about every change (`.socket2.sock`). Commands are written in Lua, which needs Hyprland 0.56 or
+//! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
 use crate::{Bind, Change, Command, Compositor, Keyboard, Screen, Shortcut, State, Window, Workspace, binds};
 use serde_json::Value as Json;
@@ -12,12 +12,14 @@ use std::{
     time::Duration,
 };
 
-/// It answers in well under a millisecond; a stuck one shan't hold anyone up.
+/// How long to wait for Hyprland. It normally answers in well under a millisecond, and the bar mustn't hang
+/// if it is stuck.
 const PATIENCE: Duration = Duration::from_millis(100);
-/// More of an answer isn't read.
+/// The most bytes that are read of an answer.
 const MOST: u64 = 4 << 20;
 const SPECIAL: &str = "special:";
-/// In a window's "fullscreen": 1 is maximised, 2 fullscreen, 3 both.
+/// The bit for fullscreen in a window's "fullscreen" value. The values are 1 for maximised, 2 for fullscreen
+/// and 3 for both.
 const FULLSCREEN: i64 = 2;
 
 pub struct Hyprland(PathBuf);
@@ -59,7 +61,7 @@ impl Compositor for Hyprland {
     }
 
     fn send(&self, command: Command) -> io::Result<()> {
-        // (a rule isn't something that's done, but a part of its config)
+        // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
         let how = if matches!(command, Command::Captured(..)) { "eval" } else { "dispatch" };
         let answer = self.ask(&format!("{how} {}", lua(command)))?;
         if answer.trim() == "ok" { Ok(()) } else { Err(io::Error::other(answer.trim().to_owned())) }
@@ -88,7 +90,8 @@ impl Compositor for Hyprland {
         binds::line(&config(), file, &home).map(|line| (config_path(), line))
     }
 
-    /// The capture plugin, if the user has it: built again for a new Hyprland, and loaded.
+    /// Prepares the capture plugin, if the user has it. It is built again when Hyprland has been updated, and
+    /// loaded.
     fn ready_captures(&self, script: &Path) -> io::Result<()> {
         let done = process::Command::new("sh").arg(script).arg("ensure").output()?;
         if done.status.success() {
@@ -115,7 +118,7 @@ fn config_path() -> PathBuf {
     folder.unwrap_or_else(home).join("hypr/hyprland.lua")
 }
 
-/// The user's config, or nothing.
+/// Returns the text of the user's Hyprland config, or an empty text if it can't be read.
 fn config() -> String {
     std::fs::read(config_path()).map(|text| String::from_utf8_lossy(&text).into_owned()).unwrap_or_default()
 }
@@ -176,12 +179,12 @@ fn keyboards(devices: &Json) -> Vec<Keyboard> {
         .collect()
 }
 
-/// A window's address as the events have it: without "0x".
+/// Returns a window's address without "0x", in the same form as in the events.
 fn address(said: &str) -> String {
     said.trim().trim_start_matches("0x").into()
 }
 
-/// `name>>data`, one a line.
+/// Reads an event, which is a line in the form `name>>data`.
 fn change(line: &str) -> Option<Change> {
     let (name, data) = line.split_once(">>")?;
     Some(match name {
@@ -202,7 +205,7 @@ fn change(line: &str) -> Option<Change> {
     })
 }
 
-/// A command as Hyprland's Lua has it; texts quoted as JSON, which Lua reads alike.
+/// Returns a command in Hyprland's Lua. Texts are quoted as in JSON, because Lua reads them in the same way.
 fn lua(command: Command) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
     match command {
@@ -224,7 +227,7 @@ fn lua(command: Command) -> String {
             let (held, key, window) = (quoted(held), quoted(key), quoted(&format!("address:0x{id}")));
             format!("hl.dsp.send_shortcut({{ mods = {held}, key = {key}, window = {window} }})")
         }
-        // (by its name: the same rule again is changed, not another)
+        // The rule has a name, so sending it again changes the existing rule and doesn't add another.
         Command::Captured(layer, shown) => {
             let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
             format!(

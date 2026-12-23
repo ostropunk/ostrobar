@@ -1,19 +1,20 @@
-//! What keeps a pill that misbehaves from being a burden: how often it's started again, and how much
-//! it may say.
+//! Limits for pills that misbehave: how often a pill is restarted after crashes, and how much it may send.
 
 use std::time::{Duration, Instant};
 
-/// Crashes in a row, after which a pill stays stopped.
+/// The number of crashes in a row after which a pill isn't restarted any more.
 pub const CRASHES: u32 = 5;
-/// One that ran this long before it crashed starts afresh: it isn't in a row.
+/// How long a pill has to run for its next crash not to count as one in a row with the earlier ones.
 pub const A_WHILE: Duration = Duration::from_secs(60);
 
-/// How long to wait before a pill is started again, after this many crashes in a row; none: it stays stopped.
+/// Returns how long to wait before a pill is restarted after this many crashes in a row, or None if it
+/// shouldn't be restarted.
 pub fn pause(crashes: u32) -> Option<Duration> {
     (crashes < CRASHES).then(|| Duration::from_secs(1 << crashes.clamp(1, 6)) / 2)
 }
 
-/// A measure that fills by itself: so much at once, and so much a second after that.
+/// A limit on how much may be used. A certain amount can be used at once, and it fills up again by a certain
+/// amount each second.
 #[derive(Debug, Clone)]
 pub struct Throttle {
     room: f64,
@@ -33,14 +34,15 @@ impl Throttle {
         self.at = now;
     }
 
-    /// Takes this much, there or not: how long to wait until it's made up for.
+    /// Takes this amount, even if there isn't enough left. Returns how long to wait until the missing part
+    /// has been filled up again, at most 60 seconds.
     pub fn take(&mut self, much: f64, now: Instant) -> Duration {
         self.fill(now);
         self.left -= much;
         Duration::from_secs_f64((-self.left / self.each_second).clamp(0.0, 60.0))
     }
 
-    /// Takes one, if it's there.
+    /// Takes 1 if there is enough left, and returns whether there was.
     pub fn allows(&mut self, now: Instant) -> bool {
         self.fill(now);
         let there = self.left >= 1.0;

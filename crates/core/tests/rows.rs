@@ -1,4 +1,4 @@
-//! The rows with other pills in them, as the QML bar's installer makes them.
+//! Tests the bar's rows when pills are added or removed.
 
 #![allow(clippy::unwrap_used)]
 
@@ -46,7 +46,7 @@ fn those_taken_off_go_and_the_rest_stays() {
 
 #[test]
 fn new_ones_go_where_the_default_bar_has_them() {
-    // into its box, in the default's order
+    // The pill goes into its box, in the same order as on the default bar.
     let bar = json!({ "center": [{ "clock": ["clock"] }], "right": ["network", { "session": ["power"] }] });
     assert_eq!(
         with(bar, &["clock", "calendar", "mail", "network", "power", "settings", "sound", "workspaces"]),
@@ -56,19 +56,21 @@ fn new_ones_go_where_the_default_bar_has_them() {
             "left": ["workspaces"],
         })
     );
-    // one of the user's own, before ⚙ and ⏻
+    // A pill of the user's own goes before ⚙ and ⏻.
     let known = names(&[&KNOWN[..], &["mine"]].concat());
     let bar = object(json!({ "right": ["sound", "settings"] }));
     let bar = rows::with(&bar, &default(), &names(&["sound", "settings", "mine"]), &known);
     assert_eq!(Json::Object(bar), json!({ "right": ["sound", "mine", "settings"] }));
-    // (one of those that end it, somewhere else in the row, changes nothing)
+    // If one of the pills that are last on the default bar is somewhere else in the row, that makes no
+    // difference.
     let bar = object(json!({ "right": ["power", "sound", "settings"] }));
     let bar = rows::with(&bar, &default(), &names(&["power", "sound", "settings", "mine"]), &known);
     assert_eq!(Json::Object(bar), json!({ "right": ["power", "sound", "mine", "settings"] }));
-    // what the default has beside it isn't put there if it isn't there to choose
+    // Pills that share a box with the pill on the default bar aren't added if they aren't known.
     let bar = rows::with(&Object::new(), &default(), &names(&["power"]), &names(&["power"]));
     assert_eq!(Json::Object(bar), json!({ "right": [{ "session": ["power"] }] }));
-    // nothing chosen, nothing there
+    // With no pills chosen and no rows, nothing is added. With all pills chosen, the result is the default
+    // bar.
     assert_eq!(with(json!({}), &[]), json!({}));
     assert_eq!(with(json!({}), &KNOWN), Json::Object(default()));
 }

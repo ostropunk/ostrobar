@@ -1,4 +1,4 @@
-//! The bar's own themes, in the bar's own templates.
+//! Tests that the bar's own themes work in all of the bar's own templates.
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{folders::Folders, setup::Setup};
@@ -13,7 +13,7 @@ fn every_theme_fills_every_template() {
     let (themes, templates) = (folders.themes(), folders.templates());
     let mut setup = Setup::read(folders);
     assert!(themes.len() > 5);
-    // (hyprlock's own, which aren't the theme's)
+    // Names that hyprlock's template uses, but which don't come from the theme.
     let lock = ["password", "layout", "date"].map(|name| (name, "x"));
     for theme in themes {
         setup.wear(&theme).unwrap();

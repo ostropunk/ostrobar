@@ -1,4 +1,5 @@
-//! Where the apps' files are, and how they're written: only what changes, whole, and never over the user's own.
+//! Where the apps' files are, and how they are written. A file is only written when it changes, it is always
+//! replaced as a whole, and the user's own files are never overwritten.
 
 use crate::order::Order;
 use ostrobar_core::programs::asked;
@@ -7,24 +8,25 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// The folder a link has to go to, to be ours. (The QML bar's were the same.)
+/// A link belongs to the bar if it goes to one of these folders. They can't change, because links that were
+/// made earlier point there.
 const OURS: [&str; 2] = ["ostrobar/theme", "ostrobar/theming/apps"];
 
 pub type Done = Result<bool, String>;
 
 pub struct Desk {
     pub home: PathBuf,
-    /// `~/.config`
+    /// The config folder, usually `~/.config`.
     pub config: PathBuf,
-    /// `~/.local/share`
+    /// The data folder, usually `~/.local/share`.
     pub data: PathBuf,
-    /// `$XDG_RUNTIME_DIR`
+    /// The runtime folder, `$XDG_RUNTIME_DIR`.
     pub runtime: Option<PathBuf>,
-    /// What's made from the templates.
+    /// The folder for the files that are made from the templates.
     pub out: PathBuf,
     pub templates: PathBuf,
-    /// It's the user's own desktop. Elsewhere (a test's folders) the files are written, and the programs that run are
-    /// left alone: they'd be the user's.
+    /// Whether this is the user's real desktop. Otherwise, such as in a test with folders of its own, the
+    /// files are written but running programs aren't told, because they would be the user's.
     pub live: bool,
 }
 
@@ -40,7 +42,7 @@ impl Desk {
         let live = env::var_os("OSTROBAR_LIVE").is_some() || is_live(&home, &config, account().as_deref());
         let data = absolute("XDG_DATA_HOME");
         let data = data.unwrap_or_else(|| if live { home.join(".local/share") } else { out.join("data") });
-        // (a test's folders, and the user's home folder: not there)
+        // For a test, the home folder is replaced too, so that the user's real one isn't used.
         let home = if live { home } else { out.join("home") };
         Some(Self { home, config, data, runtime: absolute("XDG_RUNTIME_DIR"), out, templates, live })
     }
@@ -55,17 +57,18 @@ impl Desk {
         order.fill_with(&text, more).map_err(|e| format!("{template}: {e}"))
     }
 
-    /// A template into the file of that name. True: it's another than it was.
+    /// Makes a file from a template. Returns true if the file changed.
     pub fn make(&self, name: &str, template: &str, order: &Order) -> Done {
         write(&self.out.join(name), &self.fill(template, order)?)
     }
 
-    /// True if any was there.
+    /// Removes files that were made here. Returns true if any of them existed.
     pub fn unmake(&self, names: &[&str]) -> Done {
         names.iter().try_fold(false, |gone, name| Ok(remove(&self.out.join(name))? | gone))
     }
 
-    /// The app finds its file by a link. True: it's new. The user's own file, or link, stays.
+    /// Makes the link that an app finds its file by. Returns true if the link is new. If the user has a file
+    /// or a link of their own there, it is kept and an error is returned.
     pub fn link(&self, at: &Path, name: &str) -> Done {
         self.link_to(at, &self.out.join(name))
     }
@@ -90,7 +93,7 @@ impl Desk {
         put_link(at, to).map(|()| true)
     }
 
-    /// Put in place of the one that's there, so there's always one.
+    /// Replaces a link. There is always a link in its place, also while it is being replaced.
     pub fn link_anew(&self, at: &Path, name: &str) -> Result<(), String> {
         self.link_anew_to(at, &self.out.join(name))
     }
@@ -107,12 +110,14 @@ impl Desk {
         if fs::read_link(at).is_ok_and(|there| there == to) { remove(at) } else { Ok(false) }
     }
 
-    /// A program is told, when it's the user's own desktop. One that isn't there needn't know.
+    /// Runs a command to tell a program about the change, if this is the user's real desktop. It doesn't
+    /// matter if the program doesn't exist.
     pub fn run(&self, command: &[&str]) {
         _ = self.ask(command);
     }
 
-    /// What it says; none when it can't or isn't there.
+    /// Returns what a command prints, or None if it fails, doesn't exist or this isn't the user's real
+    /// desktop.
     pub fn ask(&self, command: &[&str]) -> Option<String> {
         if self.live { asked(command) } else { None }
     }
@@ -130,12 +135,13 @@ fn is_ours(link: &Path) -> bool {
     OURS.iter().any(|ours| link.ancestors().any(|folder| folder.ends_with(ours)))
 }
 
-/// Only the user's own home, and the config folder every program there reads: a test's may be in the home folder too.
+/// Whether this is the user's real desktop. That requires both the user's own home folder and the usual
+/// config folder in it, because the folders of a test can be inside the home folder too.
 fn is_live(home: &Path, config: &Path, account: Option<&Path>) -> bool {
     config == home.join(".config") && account.is_none_or(|own| own == home)
 }
 
-/// The home folder of who this runs as, by the system's list.
+/// Returns the home folder of the user that runs this program, from the system's list of users.
 fn account() -> Option<PathBuf> {
     let (all, own) =
         (fs::read_to_string("/etc/passwd").ok()?, rustix::process::getuid().as_raw().to_string());
@@ -155,7 +161,7 @@ fn folder_of(path: &Path) -> Result<(), String> {
     path.parent().map_or(Ok(()), |folder| fs::create_dir_all(folder).map_err(wrong(folder)))
 }
 
-/// "" when it isn't there.
+/// Returns the text of a file, or an empty text if the file doesn't exist.
 pub fn read(path: &Path) -> Result<String, String> {
     match fs::read_to_string(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
@@ -163,7 +169,8 @@ pub fn read(path: &Path) -> Result<String, String> {
     }
 }
 
-/// Whole or not at all, and only when it's another: true then. Through a link, to the file it goes to.
+/// Writes a file if its text has changed, and returns whether it had. The file is replaced as a whole, so it
+/// is never half written. If the path is a link, the file that it leads to is written.
 pub fn write(path: &Path, text: &str) -> Done {
     if fs::read(path).is_ok_and(|there| there == text.as_bytes()) {
         return Ok(false);
@@ -171,20 +178,21 @@ pub fn write(path: &Path, text: &str) -> Done {
     write_anew(path, text).map(|()| true)
 }
 
-/// The same, whether it's another or not: whoever watches it sees a change.
+/// Writes a file like [`write()`], even if the text is the same. A program that watches the file then sees a
+/// change.
 pub fn write_anew(path: &Path, text: &str) -> Result<(), String> {
     folder_of(path)?;
     let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     let new = beside(&path);
     fs::write(&new, text).map_err(wrong(&new))?;
-    // (who may read it stays as it was)
+    // The file keeps its permissions.
     if let Ok(old) = fs::metadata(&path) {
         fs::set_permissions(&new, old.permissions()).map_err(wrong(&new))?;
     }
     fs::rename(&new, &path).map_err(wrong(&path))
 }
 
-/// True if it was there.
+/// Removes a file, and returns whether it existed.
 pub fn remove(path: &Path) -> Done {
     match fs::remove_file(path) {
         Ok(()) => Ok(true),
@@ -193,13 +201,14 @@ pub fn remove(path: &Path) -> Done {
     }
 }
 
-/// Whether there's a program of that name.
+/// Whether there is a program with this name.
 pub fn is_installed(program: &str) -> bool {
     let folders = env::var_os("PATH").unwrap_or_default();
     env::split_paths(&folders).any(|folder| folder.join(program).is_file())
 }
 
-/// A TOML or INI file's "[name]" with what's in it, and the file without that.
+/// Splits a TOML or INI file. Returns the section "[name]" with everything in it, and the file without that
+/// section.
 pub fn table(text: &str, name: &str) -> (String, String) {
     let (mut its, mut rest, mut inside) = (String::new(), String::new(), false);
     for line in text.split_inclusive('\n') {
@@ -216,7 +225,7 @@ pub mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    /// In a folder of its own, which goes with it.
+    /// A desktop in a temporary folder, which is removed when this is dropped.
     pub struct Home(pub Desk, pub PathBuf);
 
     impl Home {

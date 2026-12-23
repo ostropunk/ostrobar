@@ -1,4 +1,4 @@
-//! What gives way on a bar that's too short.
+//! Tests what is made shorter, moved or hidden on a bar that is too short.
 
 use ostrobar_core::{
     give::{Boxed, Fit, Form, Pill, Step, fit, lines, steps},
@@ -13,7 +13,8 @@ fn boxed(name: &str, row: usize, pills: Vec<Pill>) -> Boxed {
     Boxed { name: name.into(), row, stays: false, pills }
 }
 
-/// Six boxes of 100, 104, 100, 100, 100 and 100, with 4 between and 10 at each end: 644.
+/// Returns six boxes with the lengths 100, 104, 100, 100, 100 and 100. With gaps of 4 and 10 free at each
+/// end, they need 644.
 fn bar() -> Vec<Boxed> {
     let cava = Pill { optional: true, ..pill("cava", 50, 50) };
     vec![

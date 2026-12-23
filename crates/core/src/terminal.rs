@@ -1,11 +1,12 @@
-//! Questions in a terminal, for the set-up and the pills' own. Enter takes what's there; so does the end of the input.
+//! Questions in a terminal, for the bar's setup and the pills' own setups. Enter chooses the suggested
+//! answer, and so does the end of the input.
 
 use crate::language::Language;
 use std::io::{self, BufRead, Write};
 
 pub fn line(question: &str) -> String {
     print!("{question}");
-    // (a terminal that's gone: the question can't be answered either)
+    // If the terminal is gone, the question can't be answered either, so the error doesn't matter.
     _ = io::stdout().flush();
     let mut line = String::new();
     match io::stdin().lock().read_line(&mut line) {
@@ -15,12 +16,15 @@ pub fn line(question: &str) -> String {
     line.trim().into()
 }
 
-/// Yes or no, as the language's hint has them ("[J/n]"); "y" does for yes too. `words`: the bar's.
+/// Asks a yes or no question. The letters to answer with come from the hint in the user's language, such as
+/// "[J/n]", and "y" always works for yes. `words` is the bar's texts, and `otherwise` is the answer for
+/// Enter.
 pub fn yes(words: &Language, question: &str, otherwise: bool) -> bool {
     yes_or_more(words, question, otherwise, || {})
 }
 
-/// The same; "?" shows more, and then it's asked again.
+/// Asks like [`yes`]. If the user answers "?", `more` is called to show more, and the question is asked
+/// again.
 pub fn yes_or_more(words: &Language, question: &str, otherwise: bool, more: impl Fn()) -> bool {
     let hint = words.t(if otherwise { "hint_yes" } else { "hint_no" }, &[]);
     let mut letters = hint.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase);
@@ -37,7 +41,8 @@ pub fn yes_or_more(words: &Language, question: &str, otherwise: bool, more: impl
     }
 }
 
-/// Which of `count` things, from 0, by the number in front of it; none: Enter.
+/// Asks which of `count` things the user wants. The user answers with the number in front of it, counted from
+/// 1. Returns the index counted from 0, or None for Enter.
 pub fn number(question: &str, count: usize) -> Option<usize> {
     loop {
         let said = line(question);

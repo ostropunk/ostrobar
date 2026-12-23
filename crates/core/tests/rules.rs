@@ -1,4 +1,4 @@
-//! The rules in docs/developing.md that can be read out of the files.
+//! Tests the rules in docs/developing.md that can be checked by reading the files.
 
 #![allow(clippy::unwrap_used)]
 
@@ -10,15 +10,16 @@ use std::{
     process::Command,
 };
 
-/// What names no pill: the bar and what it's made of. (The set-up may.)
+/// The crates of the bar itself, which must not name any pill. The setup program may do that, so it isn't
+/// listed.
 const THE_BARS: [&str; 4] = ["bar", "compositor", "core", "protocol"];
-/// Where a pill's name is a word for something else.
+/// The places where the name of a pill is a word for something else. Each has the file and the text in it.
 const OTHER_MEANINGS: [(&str, &str); 16] = [
-    // a question that pills answer, and an automation's condition
+    // A question that pills answer, and a condition for automations.
     ("bar/src/app/automations.rs", r#"has(&["weather""#),
     ("bar/src/app/automations.rs", r#"(WEATHER, "weather""#),
     ("core/src/automations.rs", r#"asked("weather")"#),
-    // keys in the config and in a pill's
+    // Keys in the config and in the configs of pills.
     ("core/src/about.rs", r#"get("settings")"#),
     ("core/src/about.rs", r#"comments(&text, "settings")"#),
     ("core/src/pills.rs", r#"get("settings")"#),
@@ -26,11 +27,11 @@ const OTHER_MEANINGS: [(&str, &str); 16] = [
     ("core/src/catalogue.rs", r#"get("system")"#),
     ("core/src/clock.rs", r#"get("clock")"#),
     ("core/src/formats.rs", r#""clock": clock"#),
-    // what a managing pill may ask for
+    // Something that a pill that manages the bar can ask for.
     ("core/src/manage.rs", r#""settings" =>"#),
-    // the mouse's
+    // A mouse button.
     ("protocol/src/simple.rs", r#""button": button"#),
-    // Hyprland's
+    // Hyprland's own words.
     ("compositor/src/binds.rs", r#"text(one, "submap")"#),
     ("compositor/src/hyprland.rs", r#"json("workspaces")"#),
     ("compositor/src/hyprland.rs", r#"ask("submap")"#),
@@ -50,7 +51,8 @@ fn packages() -> Vec<PathBuf> {
     [folders("pills"), folders("crates")].concat()
 }
 
-/// Each Rust file under there, without its comments and its tests.
+/// Returns every Rust file in a folder and its subfolders, without lines that are comments and without the
+/// tests at the end.
 fn code(folder: &Path) -> Vec<(PathBuf, String)> {
     let mut all = Vec::new();
     for path in fs::read_dir(folder).into_iter().flatten().flatten().map(|one| one.path()) {
@@ -107,7 +109,9 @@ fn the_bar_names_no_pill() {
     assert_eq!(excused, OTHER_MEANINGS.len(), "a file is gone");
 }
 
-/// The keys in `t("…")` and the set-up's `.bold("…")` (the kit's `bold` takes a text), and every "problem.…".
+/// Returns the keys of all texts that the code uses: those in `t("…")`, those in `.bold("…")` in the setup
+/// program, and every "problem.…". In the kit for pills, `bold` takes a text and not a key, but it isn't
+/// called with a dot in front.
 fn keys(code: &str) -> Vec<&str> {
     let is_problem = |word: &&str| word.starts_with("problem.") && !word.contains(char::is_whitespace);
     let mut all: Vec<_> = code.split('"').filter(is_problem).collect();
@@ -186,7 +190,7 @@ fn what_a_pill_says_of_itself_is_translated() {
 fn every_crate_is_in_the_notices() {
     let mut tree = Command::new(env!("CARGO"));
     tree.args(["tree", "--workspace", "--locked", "--offline", "--prefix", "none", "--format", "{p}"]);
-    // (what ends up in the programs, not what helps to build them)
+    // Only the crates that end up in the programs count, not those that are only needed to build them.
     let said = tree.args(["--edges", "normal,no-proc-macro"]).current_dir(repo()).output().unwrap();
     assert!(said.status.success(), "{}", String::from_utf8_lossy(&said.stderr));
     let said = String::from_utf8(said.stdout).unwrap();
@@ -201,7 +205,7 @@ fn every_crate_is_in_the_notices() {
     let cells = table.lines().filter(|line| line.starts_with("| ") && !line.starts_with("| Crate "));
     let mut named = BTreeSet::new();
     for cell in cells.filter_map(|line| line.split('|').nth(1)) {
-        // ([names](address), names)
+        // A cell looks like `[names](address), names`.
         let names = cell.split("](").enumerate().map(|(at, part)| match at {
             0 => part,
             _ => part.split_once(')').unwrap().1,

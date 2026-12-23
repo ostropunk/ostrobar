@@ -1,11 +1,13 @@
-//! packaging/arch/PKGBUILD has a package for each pill, with what its config says it needs.
+//! Tests that packaging/arch/PKGBUILD has a package for each pill, with the dependencies that the pill's
+//! config names.
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use ostrobar_core::text;
 use std::{fs, path::Path};
 
-/// Templates for who makes a pill, and the settings, which are in the bar's own package.
+/// These pills have no package of their own. Two are templates for people who write pills, and the settings
+/// pill is in the bar's own package.
 const NONE_OF_THEIR_OWN: [&str; 3] = ["example", "pythonExample", "settings"];
 
 #[test]

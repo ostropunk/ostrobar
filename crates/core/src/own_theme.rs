@@ -1,17 +1,20 @@
-//! A theme that's being made: worn before there's a file, and then written as one of the user's.
+//! A theme that the user is making. It is previewed on the bar before it has a file, and is then saved as one
+//! of the user's themes.
 
 use crate::{Object, folders::Folders, theme::Rgb};
 use ostrobar_protocol::look::COLORS;
 use serde_json::{Value as Json, json};
 use std::path::PathBuf;
 
-/// Why it can't be kept, as who asked is told.
+/// The reasons why a theme can't be saved, as they are sent to the pill that asked: it has no usable name, or
+/// the name belongs to one of the bar's own themes.
 pub const NO_NAME: &str = "name";
 pub const THE_BARS: &str = "builtin";
-/// A name's, and its folder's.
+/// The most characters in a theme's name, and in the name of its folder.
 const LONGEST: (usize, usize) = (60, 40);
 
-/// `{ "light": false, "colors": { "bg": "#2d353b", … } }` over the theme that's on: only colours a theme has.
+/// Reads `{ "light": false, "colors": { "bg": "#2d353b", … } }`, which is shown on top of the current theme.
+/// Returns an error if a colour isn't one that themes have.
 pub fn preview(data: &Json) -> Result<Object, String> {
     let mut colors = Object::new();
     for (name, color) in data.get("colors").and_then(Json::as_object).ok_or("which \"colors\"?")? {
@@ -28,8 +31,9 @@ pub fn preview(data: &Json) -> Result<Object, String> {
     Ok(worn)
 }
 
-/// The same with a `name` and how it was `made`, as a theme of the user's: what it's called in the config, its file and the
-/// file's text. One of that name and lightness is replaced.
+/// Turns the same data, together with a `name` and how the theme was `made`, into one of the user's themes.
+/// Returns the theme's name in the config, the path of its file and the text of the file. The file replaces
+/// any earlier theme with the same name and lightness.
 pub fn file(folders: &Folders, data: &Json) -> Result<(String, PathBuf, String), String> {
     let name = data.get("name").and_then(Json::as_str).unwrap_or_default().trim();
     let name: String = name.chars().filter(|c| !c.is_control()).take(LONGEST.0).collect();
@@ -64,7 +68,7 @@ fn is_color(name: &str) -> bool {
     name != "clear" && COLORS.contains(&name)
 }
 
-/// Its folder's name: "Moss & Stone" is in "moss-stone".
+/// Returns the name of the theme's folder. "Moss & Stone" is in "moss-stone".
 fn scheme(name: &str) -> String {
     let lower: String = name
         .to_lowercase()

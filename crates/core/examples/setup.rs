@@ -1,4 +1,4 @@
-//! What the bar makes of your files, without a bar, and without writing anything:
+//! Prints what the bar makes of the user's files. It doesn't start a bar and doesn't write anything.
 //!
 //!     cargo run -p ostrobar-core --example setup -- DP-1 HDMI-A-1
 

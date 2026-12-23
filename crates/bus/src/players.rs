@@ -1,4 +1,4 @@
-//! The programs that play something, on the session's bus (MPRIS): what each plays, and what they're asked to do.
+//! The media players on the session bus, through MPRIS: what each one plays, and how to control it.
 
 use crate::object;
 use gio::{BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, glib};
@@ -22,34 +22,35 @@ const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 const BUS: &str = "org.freedesktop.DBus";
 /// How long a player may take to answer, in ms.
 const PATIENCE: i32 = 2_000;
-/// They count in millionths of a second.
+/// The number of microseconds in a second. Players give times in microseconds.
 const SECOND: f64 = 1e6;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Player {
-    /// On the bus, without what they all begin with: "mpd", "firefox.instance_1_23".
+    /// The player's name on the bus, without the beginning that all players share. Examples are "mpd" and
+    /// "firefox.instance_1_23".
     pub name: String,
-    /// What it calls itself.
+    /// The name that the player has for itself.
     pub identity: String,
     pub playing: bool,
     pub title: String,
     pub artist: String,
     pub album: String,
-    /// Its cover's address.
+    /// The address of the cover picture.
     pub art: String,
     pub year: String,
     pub number: String,
-    /// In seconds; 0: it doesn't say.
+    /// The length in seconds, or 0 if the player doesn't tell.
     pub length: f64,
     pub can_seek: bool,
     track: String,
-    /// Where it was, in seconds, and when that was.
+    /// The position in seconds when the player was last asked, and when that was.
     was_at: f64,
     asked: Instant,
 }
 
 impl Player {
-    /// Where it is now, in seconds.
+    /// Returns the current position in seconds.
     pub fn position(&self) -> f64 {
         let gone = if self.playing { self.asked.elapsed().as_secs_f64() } else { 0.0 };
         let at = self.was_at + gone;
@@ -85,7 +86,7 @@ impl Player {
     }
 }
 
-/// Followed beside the caller's thread: `wake` is called each time there's something else to take.
+/// The media players, followed on a thread of their own. `wake` is called each time something has changed.
 #[derive(Debug)]
 pub struct Players(Arc<Mutex<Option<Vec<Player>>>>);
 
@@ -104,7 +105,8 @@ impl Players {
         Self(latest)
     }
 
-    /// All there are, in the order they came, if something's new since this was last asked.
+    /// Returns all players in the order that they appeared, or None if nothing has changed since the last
+    /// call.
     pub fn take(&self) -> Option<Vec<Player>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
@@ -116,11 +118,11 @@ pub enum Ask {
     Pause,
     Next,
     Previous,
-    /// In seconds.
+    /// Goes to a position, in seconds.
     GoTo(f64),
 }
 
-/// Has a player do something, beside the caller's thread.
+/// Tells a player to do something. This happens on another thread, so the caller doesn't have to wait.
 pub fn ask(player: &Player, what: Ask) {
     let (method, about) = match what {
         Ask::Play => ("Play", None),
@@ -146,13 +148,13 @@ pub fn ask(player: &Player, what: Ask) {
 
 struct Held {
     name: String,
-    /// Its own address, which its signals come from.
+    /// The unique address of the player on the bus, which its signals come from.
     owner: String,
     identity: String,
-    /// None: it hasn't said yet.
+    /// None until the player has answered for the first time.
     player: Option<Player>,
     asking: bool,
-    /// It changed while it was asked.
+    /// The player changed while it was being asked, so it has to be asked again.
     again: bool,
 }
 
@@ -162,7 +164,7 @@ struct Follower {
     tell: Box<dyn Fn(Vec<Player>)>,
 }
 
-/// Until the bus is gone.
+/// Follows the players until the connection to the bus is lost.
 fn follow(tell: impl Fn(Vec<Player>) + 'static, began: &mut dyn FnMut()) -> Result<(), glib::Error> {
     let context = glib::MainContext::new();
     let run = || {
@@ -228,7 +230,8 @@ fn follow(tell: impl Fn(Vec<Player>) + 'static, began: &mut dyn FnMut()) -> Resu
         .unwrap_or_else(|e| Err(glib::Error::new(gio::IOErrorEnum::Failed, &e.to_string())))
 }
 
-/// (playerctld only speaks for another.)
+/// Returns the player's name without the beginning that all players share, or None if it isn't a player.
+/// playerctld is left out, because it only passes on what other players say.
 fn its_name(name: &str) -> Option<&str> {
     name.strip_prefix(NAME)?.strip_prefix('.').filter(|name| *name != "playerctld")
 }
@@ -248,7 +251,7 @@ impl Follower {
         call.await.inspect_err(|e| eprintln!("{to}: {method}: {}", e.message())).ok()
     }
 
-    /// Those that were there before.
+    /// Finds the players that were already running.
     async fn begin(self: Rc<Self>) {
         let names = self.call(BUS, "/org/freedesktop/DBus", BUS, "ListNames", None).await;
         let names = names.and_then(|names| names.get::<(Vec<String>,)>()).unwrap_or_default().0;
@@ -265,7 +268,7 @@ impl Follower {
         }
     }
 
-    /// It has come, or with no owner gone.
+    /// Updates the list when a player appears. If `owner` is empty, the player has gone.
     fn is_at(self: &Rc<Self>, name: &str, owner: &str) {
         if self.held.borrow().iter().any(|held| held.name == name && held.owner == owner) {
             return;
@@ -281,12 +284,13 @@ impl Follower {
         let (name, owner) = (name.to_owned(), owner.to_owned());
         let held = Held { name, owner, identity: String::new(), player: None, asking: false, again: false };
         self.held.borrow_mut().push(held);
-        // (apart: looking changes the list)
+        // The index is read first, so that the list isn't borrowed while `look` changes it.
         let last = self.held.borrow().len() - 1;
         self.look(last);
     }
 
-    /// Asks it how it is: not all players say where in a track they are when something changes.
+    /// Asks a player for its whole state. The signal about a change isn't enough, because not all players
+    /// include the position in the track.
     fn look(self: &Rc<Self>, at: usize) {
         let owner = {
             let mut all = self.held.borrow_mut();
@@ -309,7 +313,7 @@ impl Follower {
                 };
                 let read = |said: Option<Variant>| said.and_then(|said| object(&said.try_child_value(0)?));
                 let mut now = all.held.borrow_mut();
-                // (it may be gone by now)
+                // The player may have gone in the meantime.
                 let Some(held) = now.iter_mut().find(|held| held.owner == owner) else { return };
                 if let Some(itself) = read(itself) {
                     held.identity = itself.get("Identity").and_then(Json::as_str).unwrap_or_default().into();

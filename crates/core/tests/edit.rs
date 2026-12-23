@@ -1,4 +1,5 @@
-//! The user's config changed one value at a time, the rest left as written: the QML bar's cases, and more.
+//! Tests that one value at a time can be changed in the user's config, and that the rest stays as it was
+//! written.
 
 #![allow(clippy::unwrap_used)]
 
@@ -28,7 +29,7 @@ fn members(src: &str, key: &str, changes: Json) -> String {
     edit::members(src, key, &object(changes)).unwrap()
 }
 
-/// What's to be another, and what it's to be.
+/// Asserts that `got` is `CONFIG` with these replacements. Each is the old text and the new one.
 fn is(got: &str, change: &[(&str, &str)]) {
     let want = change.iter().fold(CONFIG.to_owned(), |text, (from, to)| {
         assert!(text.contains(from), "{from}");
@@ -162,7 +163,7 @@ fn only_the_entry_that_was_meant() {
     assert_eq!(set(json!({ "key": "other" }), json!({ "a": 1 })), None);
 }
 
-/// With a pill last in a row; the defaults have a bar and a mode.
+/// Returns `src` with a pill added last in a row. The default config has a bar and a mode.
 fn added(src: &str, row: &str) -> Option<String> {
     let defaults =
         r#"{ "bar": { "left": ["clock"], "right": ["power"] }, "modes": { "game": { "open": "steam" } } }"#;
@@ -183,7 +184,7 @@ fn a_pill_is_put_last_in_a_row() {
     is(r#"{ "bar": { "left": ["a", "b"] } }"#, "bar/left", r#"{ "bar": { "left": ["a", "b", "sky"] } }"#);
     is(r#"{ "bar": { "left": [] } }"#, "bar/left", r#"{ "bar": { "left": ["sky"] } }"#);
     is(r#"{ "bar": { "left": ["a"] } }"#, "bar/right", r#"{ "bar": { "left": ["a"], "right": ["sky"] } }"#);
-    // a line each, and what's said of the last one stays with it
+    // Each entry has its own line, and the comment after the last one stays with that entry.
     is(
         "{ \"bar\": { \"left\": [\n    \"a\",\n    { \"box\": [\"b\"] } // both\n] } }",
         "bar/left",
@@ -245,13 +246,13 @@ fn one_of_several_moves_and_goes() {
     assert_eq!(read(&less), left, "it stays elsewhere");
     let moved = edit::add_entry(&less, "{}", &own(read(src)), &["bar", "right"], &was).unwrap();
     assert_eq!(read(&moved)["bar"]["right"], json!(["clock", was]));
-    // (a box goes with the last in it, a row stays)
+    // A box is removed together with its last pill, but a row stays.
     let (none, _) = edit::remove_entry(&less, "button", &b, None).unwrap();
     assert_eq!(read(&none)["bar"], json!({ "left": [], "right": ["clock"] }));
     let (nowhere, _) = edit::remove_entry(src, "button", &a, None).unwrap();
     assert!(!nowhere.contains(r#""id": "a""#) && nowhere.contains(r#""apps": ["button"]"#));
     assert_eq!(edit::remove_entry(src, "button", &own(json!({ "id": "z" })), None), None, "not there");
-    // its settings, in every place it has
+    // The settings are changed everywhere the entry is.
     let changed = edit::pill(src, "{}", "button", Some(&a), &own(json!({ "on": "yy" }))).unwrap();
     assert_eq!(changed.matches(r#""on": "yy""#).count(), 3, "{changed}");
     assert_eq!(read(&changed)["modes"]["game"]["apps"], json!(["button"]));

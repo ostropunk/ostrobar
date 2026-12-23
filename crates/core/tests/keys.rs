@@ -1,4 +1,4 @@
-//! The user's keys.
+//! Tests the user's shortcuts.
 
 #![allow(clippy::unwrap_used)]
 
@@ -153,7 +153,7 @@ fn what_isnt_in_the_file_is_as_it_comes() {
     assert_eq!(keys.of_pill("mail", Some(&own), &Key::written("s").unwrap()).as_deref(), Some("mail.reply"));
     let said: Vec<_> = keys.problems.iter().map(|p| (p.key, p.value("action").unwrap_or_default())).collect();
     assert_eq!(said, [("problem.keys_unknown_part", ""), ("problem.keys_twice", "mail.star")]);
-    // the user's goes first, and a pill's own with the pill
+    // The user's own shortcut comes first. A pill's shortcuts only count while the pill is there.
     let of = |pills: &[&str]| {
         let pills: BTreeSet<_> = pills.iter().map(|p| (*p).to_owned()).collect();
         let all = keys.shortcuts(&pills).into_iter();

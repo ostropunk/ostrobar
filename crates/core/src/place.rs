@@ -1,6 +1,6 @@
-//! Where a bar's boxes go along it: from its start, in the middle, and to its end.
+//! Where the boxes go along a bar: from its start, in its middle and at its end.
 
-/// The lengths of the three rows' boxes; 0 for one that isn't shown, which takes no gap either.
+/// The lengths of the boxes in the three rows. A box with length 0 isn't shown, and gets no gap either.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Rows<'a> {
     pub start: &'a [i32],
@@ -10,24 +10,26 @@ pub struct Rows<'a> {
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Room {
-    /// The bar's length.
+    /// The length of the bar.
     pub length: i32,
-    /// Kept free at its start and its end.
+    /// The space to keep free at the start and at the end of the bar.
     pub before: i32,
     pub after: i32,
     pub gap: i32,
 }
 
-/// The box that's in the middle of the screen, and the point of it that is.
+/// The box in the centre row that is kept in the middle of the screen, and the point in it, counted from its
+/// start, that is exactly in the middle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Anchor {
     pub index: usize,
     pub middle: i32,
 }
 
-/// Where each box starts, row by row. The centre has its anchor in the middle of the bar (else its
-/// middle box; with an even number, the gap between the two in the middle). Where the start or the end
-/// reaches into it, all of it moves aside; with no room for that either, it's in the middle of what's left.
+/// Returns where each box starts, for each row. The centre row is placed so that its anchor is in the middle
+/// of the bar. Without an anchor, the row's middle box is there, or the gap between the two middle boxes if
+/// their number is even. If the start or end row reaches into the centre row, the whole centre row moves
+/// aside. If it doesn't fit then either, it is centred in the space that is left.
 pub fn places(rows: Rows, room: Room, anchor: Option<Anchor>) -> [Vec<i32>; 3] {
     let Room { length, before, after, gap } = room;
     let start = chain(rows.start, before, gap);
@@ -41,7 +43,7 @@ pub fn places(rows: Rows, room: Room, anchor: Option<Anchor>) -> [Vec<i32>; 3] {
         .or_else(|| (n % 2 == 1).then(|| Anchor { index: n / 2, middle: rows.center[n / 2] / 2 }));
     let middle = match anchor {
         Some(a) => center[a.index] + a.middle,
-        // (the gap before the second half)
+        // The middle of the gap before the second half of the boxes.
         None if n > 0 => {
             center[n / 2] - if rows.center[..n / 2].iter().any(|l| *l > 0) { gap / 2 } else { 0 }
         }
@@ -75,7 +77,7 @@ fn chain(lengths: &[i32], from: i32, gap: i32) -> Vec<i32> {
         .collect()
 }
 
-/// A row's length, from its first box to the end of its last.
+/// Returns the length of a row, from the start of its first box to the end of its last.
 pub fn span(lengths: &[i32], gap: i32) -> i32 {
     let shown = lengths.iter().filter(|l| **l > 0);
     (shown.clone().sum::<i32>() + gap * (shown.count() as i32 - 1)).max(0)

@@ -1,4 +1,4 @@
-//! Which pills run, as how many instances, and where their programs are.
+//! Tests which pills run, how many instances they have, and where their programs are.
 
 #![allow(clippy::unwrap_used)]
 
@@ -68,7 +68,7 @@ fn a_pill_is_found_in_the_users_folder_first() {
 
     assert_eq!((found.form(), found.limits()), (Form::Simple, Limits::default()));
 
-    // the user's own goes first; a program before a script
+    // The user's own pill comes before the bar's, and the program `pill` comes before the script `pill.py`.
     write("home/.config/ostrobar/pills/lockKey/pill.py", "");
     write(
         "home/.config/ostrobar/pills/lockKey/LockKeyConfig.json",

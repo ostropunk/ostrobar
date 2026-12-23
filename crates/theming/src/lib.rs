@@ -1,4 +1,4 @@
-//! The other apps in the bar's theme (docs/reference/theme-apps.md).
+//! Gives other apps the same theme as the bar, see docs/reference/theme-apps.md.
 
 pub mod apps;
 mod chromium;
@@ -20,23 +20,25 @@ mod yazi;
 use desk::{Desk, Done};
 use order::Order;
 
-/// An app that follows the theme. Both get the order, or none: the app is left out, and goes back to its own colours.
+/// An app that can follow the theme. Both functions get the order, or None if the app is left out. It then
+/// gets its own colours back.
 pub struct App {
     pub name: &'static str,
-    /// Its files. True: something's another than it was.
+    /// Writes the app's files, and returns true if anything changed.
     pub files: fn(&Desk, Option<&Order>) -> Done,
-    /// The app that runs is told.
+    /// Tells the app about the change, if it is running.
     pub tell: fn(&Desk, Option<&Order>),
 }
 
-/// Every app as the order says. What was done and what went wrong, a line each: one's trouble doesn't keep the
-/// others from theirs.
+/// Themes every app that the order includes, and restores the others. Returns one line for each app that
+/// changed or failed. An error in one app doesn't stop the others.
 pub fn apply(desk: &Desk, order: &Order) -> Vec<Result<String, String>> {
     let unknown = order.apps.keys().filter(|name| !apps::ALL.iter().any(|app| app.name == *name));
     let mut said: Vec<_> = unknown.map(|name| Err(format!("{name}: not an app the bar can theme"))).collect();
     for app in &apps::ALL {
         let follows = order.follows(app.name);
-        // (the wallpaper has one of the user's without the theme too)
+        // The wallpaper always gets the order, because the user can have a wallpaper of their own even when
+        // it doesn't follow the theme.
         let its = (follows || app.name == "wallpaper").then_some(order);
         match (app.files)(desk, its) {
             Ok(false) => {}

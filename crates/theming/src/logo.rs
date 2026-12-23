@@ -1,9 +1,11 @@
-//! The ostrobar pill in 3D for a terminal: a capsule, tilted and turned, as half blocks in 24-bit colour.
+//! Draws the bar's pill in 3D for a terminal: a capsule that is tilted and turned, made of half block
+//! characters in 24-bit colour.
 
 use crate::order::Order;
 use std::{f64::consts::PI, path::Path};
 
-/// The text on it: an 8-bit PGM as wide and high as the pill is long and thick, with where its two colours part.
+/// The text on the pill. It is an 8-bit PGM picture with the same proportions as the pill. `split` is how far
+/// along the pill its two colours meet, from 0 to 1.
 struct Words<'a> {
     width: usize,
     height: usize,
@@ -14,24 +16,25 @@ struct Words<'a> {
 type Point = [f64; 3];
 type Rgb = [f64; 3];
 
-/// So many samples a dot, each way.
+/// How many samples are taken for each dot, in each direction.
 const SAMPLES: usize = 3;
-/// So many columns.
+/// The usual width of the pill, in columns.
 pub const WIDTH: usize = 60;
-/// What's free above it and beside it.
+/// The free space above the pill, in lines, and to the left of it, in columns.
 pub const ABOVE: usize = 1;
 pub const BESIDE: usize = 2;
-/// Tilted and turned, in degrees.
+/// How much the pill is tilted and turned, in degrees.
 pub const POSE: (f64, f64) = (8.0, 22.0);
-/// How far it has rolled when it's still: the words a little above the middle, where they look centred.
+/// How far the pill has rolled when it stands still, in radians. The text is then a little above the middle,
+/// which is where it looks centred.
 pub const REST: f64 = 0.12;
-/// A dot it covers less of isn't drawn.
+/// A dot is only drawn if the pill covers at least this share of it.
 const COVERED: f64 = 0.25;
 
-/// Where a ray meets it, before it rolls.
+/// The point where a ray meets the pill, before the pill is rolled.
 struct Hit {
     left: bool,
-    /// Along it, in the words' dots, and the angle round it.
+    /// The position along the pill, as a column in the picture of the text, and the angle around the pill.
     column: usize,
     angle: f64,
     shade: f64,
@@ -46,7 +49,7 @@ struct Look {
     bg: Rgb,
 }
 
-/// The text's file.
+/// Reads the file with the text on the pill.
 pub fn words(templates: &Path) -> Result<Vec<u8>, String> {
     let file = templates.join("fastfetch/words.pgm");
     std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))
@@ -72,13 +75,15 @@ fn unit(v: Point) -> Point {
     v.map(|part| part / long)
 }
 
-/// Tilted in the screen's plane, then turned about the vertical.
+/// Returns the rotation of the pill. It is first tilted in the plane of the screen, and then turned around
+/// the vertical axis.
 fn posed((tilt, yaw): (f64, f64)) -> [Point; 3] {
     let ((sy, cy), (st, ct)) = (yaw.to_radians().sin_cos(), tilt.to_radians().sin_cos());
     [[cy * ct, -cy * st, sy], [st, ct, 0.0], [-sy * ct, sy * st, cy]]
 }
 
-/// Where a ray meets a capsule of radius 1 along x, its cylinder to `end` each way.
+/// Returns where a ray meets a capsule with radius 1 that lies along the x axis. The straight part of the
+/// capsule reaches `end` in each direction.
 fn meets(from: Point, along: Point, end: f64) -> Option<Point> {
     let at = |t: f64| [0, 1, 2].map(|i| from[i] + t * along[i]);
     let mut best: Option<f64> = None;
@@ -104,7 +109,7 @@ fn meets(from: Point, along: Point, end: f64) -> Option<Point> {
     best.map(at)
 }
 
-/// Its lines, each `width` wide, lying still.
+/// Returns the lines of the pill standing still. Each line is `width` columns wide.
 pub fn draw(file: &[u8], order: &Order, width: usize) -> Result<Vec<String>, String> {
     Ok(Pill::new(file, order, width, POSE)?.frame(REST))
 }
@@ -112,12 +117,13 @@ pub fn draw(file: &[u8], order: &Order, width: usize) -> Result<Vec<String>, Str
 pub struct Pill<'a> {
     words: Words<'a>,
     look: Look,
-    /// Two rows of dots to a line, one over the other. Each with the rays through it that meet the pill: rolling, only its words move.
+    /// The rays that meet the pill, for each dot. Every line of text has two rows of dots, one above the
+    /// other. When the pill rolls, only the text on it moves, so the rays can be kept.
     dots: Vec<Vec<Vec<Hit>>>,
 }
 
 impl<'a> Pill<'a> {
-    /// `pose`: tilted and turned, in degrees.
+    /// Prepares a pill. `pose` is how much it is tilted and turned, in degrees.
     pub fn new(file: &'a [u8], order: &Order, width: usize, pose: (f64, f64)) -> Result<Self, String> {
         let words = read(file).ok_or("the logo's words can't be read")?;
         let of = |name| order.rgb(name).map(|rgb| rgb.map(f64::from));
@@ -147,7 +153,7 @@ impl<'a> Pill<'a> {
         Ok(Self { words, look, dots })
     }
 
-    /// Its lines when it has rolled so far, in radians.
+    /// Returns the lines of the pill when it has rolled this far, in radians.
     pub fn frame(&self, rolled: f64) -> Vec<String> {
         let colors =
             |row: &Vec<Vec<Hit>>| row.iter().map(|hits| self.color(hits, rolled)).collect::<Vec<_>>();
@@ -177,7 +183,7 @@ impl<'a> Pill<'a> {
 }
 
 fn hit(words: &Words, pose: &[Point; 3], x: f64, y: f64) -> Option<Hit> {
-    // (from the screen into the pill's own axes)
+    // Converts a direction or a point from the screen's axes to the pill's own.
     let turned = |v: Point| [0, 1, 2].map(|i| (0..3).map(|row| pose[row][i] * v[row]).sum::<f64>());
     let long = words.width as f64 / words.height as f64;
     let end = long - 1.0;
@@ -195,7 +201,7 @@ fn hit(words: &Words, pose: &[Point; 3], x: f64, y: f64) -> Option<Hit> {
     })
 }
 
-/// Two rows of dots as a line of text.
+/// Returns two rows of dots as one line of text.
 fn line(above: &[Option<[u8; 3]>], below: &[Option<[u8; 3]>]) -> String {
     let rgb = |[r, g, b]: [u8; 3]| format!("{r};{g};{b}");
     let (mut out, mut last) = (String::new(), String::new());

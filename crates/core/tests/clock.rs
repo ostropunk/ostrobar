@@ -1,4 +1,4 @@
-//! Times of day, said and read.
+//! Tests how times of day are written and read.
 
 use ostrobar_core::{
     Object,

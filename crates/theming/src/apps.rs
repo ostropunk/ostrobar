@@ -1,4 +1,5 @@
-//! The apps, and those that need little: a file from a template, a link to it, a word to the one that runs.
+//! The list of apps that can follow the theme. This file also handles the apps that need little: a file made
+//! from a template, a link to it, and a signal to the app if it is running.
 
 use crate::{
     App, chromium, cursor,
@@ -68,15 +69,16 @@ pub const ALL: [App; 28] = [
     },
     App { name: "edge", files: |desk, order| chromium::files(&chromium::EDGE, desk, order), tell: by_itself },
     App { name: "cursor", files: cursor::files, tell: cursor::tell },
-    // (last: its picture may have to be fetched; and the login screen has it too)
+    // The wallpaper comes late because its picture may have to be downloaded. The login screen comes after it
+    // because it uses the same picture.
     App { name: "wallpaper", files: wallpaper::files, tell: wallpaper::tell },
     App { name: "sddm", files: sddm::files, tell: by_itself },
 ];
 
-/// It sees its file change, or reads it at its next start.
+/// Used for apps that notice when their file changes, or that read it the next time they start.
 fn by_itself(_: &Desk, _: Option<&Order>) {}
 
-/// One file, which the app's own config includes.
+/// Makes or removes a single file that the app's own config includes.
 fn one(desk: &Desk, order: Option<&Order>, name: &str) -> Done {
     match order {
         Some(order) => desk.make(name, name, order),
@@ -103,12 +105,13 @@ fn tell_hyprland(desk: &Desk, order: Option<&Order>) {
     }
 }
 
-/// The Lua that runs a file made here.
+/// Returns the Lua code that runs one of the files made here.
 fn runs(desk: &Desk, name: &str) -> String {
     format!("dofile({:?})", desk.out.join(name))
 }
 
-/// The user's starship.toml, with the theme's colours as its palette. Read at every prompt.
+/// Copies the user's starship.toml, with the theme's colours as its palette. Starship reads the file at every
+/// prompt.
 fn starship(desk: &Desk, order: Option<&Order>) -> Done {
     let Some(order) = order else { return desk.unmake(&["starship.toml"]) };
     let (_, own) = table(&read(&desk.config.join("starship.toml"))?, "palettes.ostrobar");
@@ -132,7 +135,8 @@ fn nvim(desk: &Desk, order: Option<&Order>) -> Done {
     one(desk, order, "nvim.lua")
 }
 
-/// Every nvim that's open, by its socket. An expression, not keys: whatever it's doing isn't touched.
+/// Tells every open nvim through its socket. The change is sent as an expression and not as key presses, so
+/// it doesn't disturb what the user is doing there.
 fn tell_nvim(desk: &Desk, order: Option<&Order>) {
     let lua = match order {
         Some(_) => runs(desk, "nvim.lua"),
@@ -149,8 +153,9 @@ fn tell_nvim(desk: &Desk, order: Option<&Order>) {
     }
 }
 
-/// mpv.conf includes the one, and finds the other two by their links. Left out, the first stays, empty: mpv would
-/// complain about an include that isn't there.
+/// The user's mpv.conf includes the first file, and mpv finds the other two through links. If mpv is left out
+/// of the theme, the first file stays but is empty, because mpv would complain if a file that it includes
+/// didn't exist.
 fn mpv(desk: &Desk, order: Option<&Order>) -> Done {
     const OPTIONS: [(&str, &str); 2] = [("osc.conf", "mpv-osc.conf"), ("console.conf", "mpv-console.conf")];
     let mut changed = match order {
@@ -174,7 +179,8 @@ fn qutebrowser(desk: &Desk, order: Option<&Order>) -> Done {
     one(desk, order, "qutebrowser.py")
 }
 
-/// Only one that runs: otherwise this would start it. `--clear`: the colours it had go too.
+/// Only tells qutebrowser if it is running, because the command would start it otherwise. `--clear` also
+/// removes the theme's colours.
 fn tell_qutebrowser(desk: &Desk, order: Option<&Order>) {
     if desk.ask(&["pgrep", "-x", "qutebrowser"]).is_some() {
         let does = if order.is_some() { ":config-source" } else { ":config-source --clear" };
@@ -186,7 +192,8 @@ fn swayimg(desk: &Desk, order: Option<&Order>) -> Done {
     one(desk, order, "swayimg.lua")
 }
 
-/// GTK 4's colours, for this theme alone: Snaps reads its file again whenever it changes.
+/// Snaps uses GTK 4's colours, but only those of the current theme. It reads its file again whenever the file
+/// changes.
 fn snaps(desk: &Desk, order: Option<&Order>) -> Done {
     let link = desk.config.join("snaps/style.css");
     match order {
@@ -196,7 +203,8 @@ fn snaps(desk: &Desk, order: Option<&Order>) -> Done {
     }
 }
 
-/// Hyprland's own windows. One that's open watches the link, not the file: a change puts a new link there.
+/// The colours of Hyprland's own windows. A window that is open watches the link and not the file, so the
+/// link is replaced when the file has changed.
 fn hyprtoolkit(desk: &Desk, order: Option<&Order>) -> Done {
     const NAME: &str = "hyprtoolkit.conf";
     let link = desk.config.join("hypr").join(NAME);
@@ -223,9 +231,10 @@ mod tests {
         let desk = &home.0;
         fs::create_dir_all(desk.config.join("yazi")).unwrap();
         let mut order = order("nord/dark", false, "#ff8000");
-        // (only where they're installed, or have been started)
+        // Some apps only get their files if they are installed or have been started. Snaps is left out
+        // because the result would depend on the machine.
         order.apps.insert("snaps".into(), json!(false));
-        // (its drawings aren't in the repo)
+        // The drawings for the mouse pointer aren't in the repository.
         order.apps.insert("cursor".into(), json!(false));
         let all = ALL.len() - 13;
         let said = apply(desk, &order);
@@ -233,7 +242,7 @@ mod tests {
         assert_eq!(said.len(), all);
         assert_eq!(apply(desk, &order), [], "the same again");
         for file in desk.out.read_dir().unwrap().flatten().filter(|f| f.path().is_file()) {
-            // (a picture is no text)
+            // A picture isn't text, so it is skipped.
             let text = String::from_utf8(fs::read(file.path()).unwrap()).unwrap_or_default();
             assert!(!text.contains("{{"), "{:?}", file.path());
         }

@@ -1,7 +1,9 @@
-//! The cursor: Bibata's SVGs in the theme's colours, as vectors for Hyprland (hyprcursor) and as pictures for what draws
-//! its own (XCursor). Or an installed one, as it is.
+//! The mouse pointer. It is Bibata's SVG drawings in the theme's colours, both as vectors for Hyprland
+//! (hyprcursor) and as pictures for apps that draw the pointer themselves (XCursor). It can also be an
+//! installed pointer theme, used as it is.
 //!
-//! Bibata (GPL-3.0) isn't shipped: it's fetched the first time. A copy in `theming/cursor/` goes first.
+//! Bibata (GPL-3.0) isn't included with the bar. It is downloaded the first time it is needed. If there is a
+//! copy in `theming/cursor/`, that one is used instead.
 
 use crate::{
     desk::{Desk, Done, read, remove, write},
@@ -22,28 +24,30 @@ use std::{
     thread,
 };
 
-/// A release would do as well: it has to be one that stays as it is.
+/// The version of Bibata to download. It could be a release instead, but it has to be something that never
+/// changes.
 const COMMIT: &str = "ddb09273cde49faeb6a32282660ff4293f52d6e0";
 const ARCHIVE: &str = "https://codeload.github.com/ful1e5/Bibata_Cursor/tar.gz/";
 const CONFIG: &str = "configs/normal/x.build.toml";
-/// The rounded one, for the right hand.
+/// The folders with the drawings. They are for the rounded pointer for right-handed users.
 const GROUPS: [&str; 4] =
     ["svg/groups/shared", "svg/groups/hand", "svg/groups/modern", "svg/groups/modern-arrow"];
 
-/// The theme that stays, whatever colours it has: what Hyprland is told at login.
+/// The name of a pointer theme that stays the same, whatever colours it has. Hyprland is told this name at
+/// login.
 const STABLE: &str = "ostrobar-cursor";
 const BEFORE: &str = "cursor-before";
-/// In the runtime folder: what this login has been told.
+/// The file in the runtime folder with the name of the theme that this login session has been told about.
 const TOLD: &str = "ostrobar-cursor";
 const USUAL: &str = "Adwaita";
 const USUAL_SIZE: &str = "24";
-/// The pictures' sizes: the usual ones, and those on screens at 1.25 to 4.
+/// The sizes of the pictures: the usual ones, and those for screens with a scale from 1.25 to 4.
 const SIZES: [u32; 8] = [20, 24, 28, 32, 40, 48, 64, 96];
-/// The width of a drawing, which its point is told in.
+/// The width of a drawing. The position of the pointer's tip is given on this scale.
 const DRAWN: f64 = 256.0;
-/// Goes up when they're made in another way.
+/// A version number to increase when the pointers are made in another way, so that they are made again.
 const MADE: u32 = 1;
-/// Where each hue is on the wheel, in degrees.
+/// The position of each hue on the colour wheel, in degrees.
 const HUES: [(&str, f64); 7] = [
     ("red", 0.0),
     ("orange", 30.0),
@@ -85,7 +89,7 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     if is_there { Ok(changed) } else { Err(format!("no cursor theme \"{named}\": the bar's own instead")) }
 }
 
-/// Hyprland, and GTK, which draws its own.
+/// Tells Hyprland, and GTK, whose apps draw the pointer themselves.
 pub fn tell(desk: &Desk, order: Option<&Order>) {
     let kept = desk.out.join(BEFORE);
     let name = match order {
@@ -99,7 +103,7 @@ pub fn tell(desk: &Desk, order: Option<&Order>) {
     desk.run(&["hyprctl", "setcursor", &name, size.as_deref().unwrap_or(USUAL_SIZE)]);
     desk.run(&["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", &name]);
     if let Some(told) = desk.runtime.as_ref().filter(|_| desk.live).map(|folder| folder.join(TOLD)) {
-        // (not written: it's told once more at the next start)
+        // If this can't be written, the pointer is just set once more at the next start.
         _ = if order.is_some() { write(&told, &name) } else { remove(&told) };
     }
     if order.is_none() {
@@ -107,7 +111,8 @@ pub fn tell(desk: &Desk, order: Option<&Order>) {
     }
 }
 
-/// Whether this login hasn't been told of it. The cursor there was before the bar's is kept, once.
+/// Whether this login session hasn't been told about this pointer theme. The first time, this also saves
+/// which pointer the user had before the bar's.
 fn is_news(desk: &Desk, name: &str) -> Done {
     let kept = desk.out.join(BEFORE);
     if !desk.live {
@@ -124,7 +129,8 @@ fn is_news(desk: &Desk, name: &str) -> Done {
     Ok(told.as_deref() != Some(name))
 }
 
-/// The theme that stays goes to this one. `vectors`: it has them too, which have no "Inherits" of their own.
+/// Makes the theme with the fixed name point to this one. `vectors` tells whether the theme has vectors too.
+/// They need a link of their own, because "Inherits" doesn't work for them.
 fn settle(stable: &Path, name: &str, vectors: bool) -> Done {
     let index =
         format!("[Icon Theme]\nName={STABLE}\nComment=The cursor ostrobar has chosen\nInherits={name}\n");
@@ -148,7 +154,7 @@ fn inherits(theme: &Path) -> Option<String> {
     index.lines().find_map(|line| line.strip_prefix("Inherits=")).map(Into::into)
 }
 
-/// Those made before go, the QML bar's too.
+/// Removes the pointer themes that were made earlier, except `keep`.
 fn tidy(icons: &Path, keep: Option<&str>) -> Result<(), String> {
     for one in icons.read_dir().into_iter().flatten().flatten() {
         let name = one.file_name().to_string_lossy().into_owned();
@@ -180,7 +186,7 @@ fn installed(desk: &Desk, name: &str) -> bool {
         && all.any(|icons| ["cursors", "manifest.hl"].iter().any(|has| icons.join(name).join(has).exists()))
 }
 
-/// The folder with the SVGs, fetched if there's none.
+/// Returns the folder with the SVG drawings, and downloads them if they aren't there.
 fn source(desk: &Desk) -> Result<PathBuf, String> {
     let (shipped, kept) = (desk.templates.join("cursor"), desk.data.join("ostrobar/cursor"));
     let is_there = |folder: &&PathBuf| folder.join(CONFIG).is_file();
@@ -205,7 +211,7 @@ fn source(desk: &Desk) -> Result<PathBuf, String> {
     Ok(kept)
 }
 
-/// Only what's used of it, and its licence.
+/// Downloads Bibata, and unpacks only its licence and the parts that are used.
 fn fetch(into: &Path) -> Result<(), String> {
     let archive = into.join("bibata.tar.gz");
     web::save(&format!("{ARCHIVE}{COMMIT}"), &web::agent("theme"), &archive).map_err(|e| e.to_string())?;
@@ -220,19 +226,20 @@ fn fetch(into: &Path) -> Result<(), String> {
     remove(&archive).map(|_| ())
 }
 
-/// One cursor: its drawings, one after the other, the point in them, and its other names.
+/// A pointer shape: its drawings in order, the position of its tip, and its other names.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Shape {
     name: String,
     drawings: Vec<PathBuf>,
-    /// Of the drawing's width and height.
+    /// The position of the tip, as a share of the drawing's width and height.
     point: (f64, f64),
-    /// A drawing's time, in ms.
+    /// How long each drawing is shown in an animation, in ms.
     delay: u32,
     names: Vec<String>,
 }
 
-/// Bibata's build file: a table a cursor, each with what it has over the first.
+/// Reads the shapes from Bibata's build file. It has a table for each pointer, with only the values that
+/// differ from the usual ones.
 fn shapes(folder: &Path) -> Result<Vec<Shape>, String> {
     let text = read(&folder.join(CONFIG))?;
     let usual = Shape { point: (0.5, 0.5), delay: 40, ..Shape::default() };
@@ -246,7 +253,7 @@ fn shapes(folder: &Path) -> Result<Vec<Shape>, String> {
             let parts: Vec<_> = text.split(['"', '\'']).collect();
             parts.chunks(2).filter_map(|two| two.get(1)).map(|part| (*part).to_owned()).collect()
         };
-        // (a list may be on more than one line)
+        // A list can continue on several lines.
         let value = |key: &str| {
             let after = text.split_once(&format!("\n{key} = "))?.1;
             Some(if after.starts_with('[') { after.split(']').next()? } else { after.lines().next()? })
@@ -291,7 +298,7 @@ fn drawings(folder: &Path, name: &str) -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// The colours it's made in.
+/// The colours that the pointers are made in.
 #[derive(Hash)]
 struct Paint {
     body: Rgb,
@@ -314,14 +321,15 @@ impl Paint {
         })
     }
 
-    /// The same colours, the same name.
+    /// Returns the name of the pointer theme. The same colours always give the same name.
     fn name(&self) -> String {
         let mut hasher = DefaultHasher::new();
         (MADE, COMMIT, SIZES, self).hash(&mut hasher);
         format!("{STABLE}-{:x}", hasher.finish())
     }
 
-    /// Green is the body in Bibata's drawings, blue its outline and red what's behind the spinner.
+    /// Returns a drawing in these colours. In Bibata's drawings, green is the body, blue is its outline and
+    /// red is the area behind the spinner.
     fn drawing(&self, svg: &str) -> String {
         let (mut out, mut rest) = (String::with_capacity(svg.len()), svg);
         while let Some((before, after)) = rest.split_once('#') {
@@ -347,7 +355,9 @@ impl Paint {
         out.replace("\"white\"", &said(self.outline)).replace("\"black\"", &said(self.body))
     }
 
-    /// A grey is between the body (black) and the outline (white); a colour goes to the theme's nearest hue.
+    /// Returns the colour to use for another colour in a drawing. A grey becomes a mix of the body, which
+    /// stands for black, and the outline, which stands for white. Any other colour becomes the nearest hue of
+    /// the theme.
     fn like(&self, color: Rgb) -> Rgb {
         let [r, g, b] = color.map(|part| f64::from(part) / 255.0);
         let (most, least) = (r.max(g).max(b), r.min(g).min(b));
@@ -373,7 +383,7 @@ impl Paint {
             way.min(360.0 - way)
         };
         let nearest = self.hues.iter().min_by(|a, b| far(a.0).total_cmp(&far(b.0)));
-        // (a faint one partly)
+        // A faint colour is only changed partly.
         nearest.map_or(grey, |(_, hue)| mixed(grey, *hue, ((strong - 0.15) / 0.25).clamp(0.0, 1.0)))
     }
 }
@@ -390,7 +400,7 @@ fn manifest(name: &str) -> String {
     )
 }
 
-/// The whole theme, in place once it's done.
+/// Makes the whole pointer theme. It is put in its place when it is complete.
 fn make(from: &Path, to: &Path, name: &str, paint: &Paint) -> Result<(), String> {
     let new = to.with_extension("new");
     remove_folder(&new)?;
@@ -436,7 +446,7 @@ fn one(shape: &Shape, paint: &Paint, vectors: &Path, pictures: &Path) -> Result<
     Ok(())
 }
 
-/// hyprcursor's: a ZIP of the drawings and a word on them.
+/// Returns a shape in hyprcursor's format, which is a ZIP file with the drawings and a description of them.
 fn packed(shape: &Shape, drawings: &[String]) -> Vec<u8> {
     let (x, y) = shape.point;
     let mut meta = format!("resize_algorithm = bilinear\nhotspot_x = {x:.4}\nhotspot_y = {y:.4}\n");
@@ -445,7 +455,7 @@ fn packed(shape: &Shape, drawings: &[String]) -> Vec<u8> {
     }
     let names: Vec<_> = (1..=drawings.len()).map(|i| format!("{i:02}.svg")).collect();
     for name in &names {
-        // (0: of any size)
+        // The size 0 means that the drawing fits every size.
         meta += &match drawings.len() {
             1 => format!("define_size = 0, {name}\n"),
             _ => format!("define_size = 0, {name}, {}\n", shape.delay),
@@ -456,10 +466,10 @@ fn packed(shape: &Shape, drawings: &[String]) -> Vec<u8> {
     zip(&all)
 }
 
-/// As they are, not made smaller.
+/// Returns a ZIP file with these files, without compression.
 fn zip(files: &[(&str, &str)]) -> Vec<u8> {
     const NEEDS: u16 = 20;
-    // (1980-01-01: there's no earlier one)
+    // The date 1980-01-01, which is the earliest that a ZIP file can have.
     const DAY: u32 = 0x0021_0000;
     let (mut out, mut list) = (Vec::new(), Vec::new());
     for (name, text) in files {
@@ -491,7 +501,7 @@ fn zip(files: &[(&str, &str)]) -> Vec<u8> {
     out
 }
 
-/// XCursor's: every drawing in every size.
+/// Returns a shape in XCursor's format, with every drawing in every size.
 fn drawn(shape: &Shape, drawings: &[String]) -> Result<Vec<u8>, String> {
     const PICTURE: u32 = 0xfffd_0002;
     const HEAD: u32 = 16;
@@ -521,7 +531,7 @@ fn drawn(shape: &Shape, drawings: &[String]) -> Result<Vec<u8>, String> {
             let scale = |long: f32| size as f32 / long;
             let scale = Transform::from_scale(scale(tree.size().width()), scale(tree.size().height()));
             resvg::render(tree, scale, &mut picture.as_mut());
-            // (both with the colours dimmed by how see-through they are)
+            // In both formats, the colours are already multiplied by the alpha value.
             for dot in picture.pixels() {
                 out.write_all(&[dot.blue(), dot.green(), dot.red(), dot.alpha()])
                     .map_err(|e| e.to_string())?;
@@ -540,7 +550,7 @@ mod tests {
     const ONE: &str = r##"<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
 <rect width="256" height="256" fill="#00FF00"/><g filter="url(#a)"/><path d="M0 0" stroke="#0000FF" fill="white"/></svg>"##;
 
-    /// Made up, laid out as Bibata is.
+    /// Returns a home folder with simple drawings, arranged in the same way as Bibata's.
     fn with_drawings(name: &str) -> Home {
         let mut home = Home::new(name);
         home.0.templates = home.1.join("templates");
@@ -602,7 +612,8 @@ mod tests {
         let file = fs::read(made.join("cursors/default")).unwrap();
         let number = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
         assert_eq!((&file[..4], number(12), number(20)), (&b"Xcur"[..], 8, 20));
-        // (the second, of 24: its point is cut to a whole dot, as Bibata's own; blue, green, red)
+        // The second picture has the size 24. The position of its tip is rounded down to a whole pixel, as in
+        // Bibata's own pointers. The colours are in the order blue, green, red.
         let second = number(16 + 12 + 8) as usize;
         assert_eq!((number(second + 16), number(second + 24), number(second + 28)), (24, 5, 1));
         assert_eq!(file[second + 36 + 4 * 300..][..4], [0, 0x80, 0xff, 0xff]);

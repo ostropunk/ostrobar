@@ -1,4 +1,5 @@
-//! Qt 5 and 6, by qt5ct and qt6ct: a colour scheme each, and the fonts and icons in their configs, which they watch.
+//! Qt 5 and 6, through qt5ct and qt6ct. Each of them gets a colour scheme, and the fonts and icons in its
+//! config, which it watches for changes.
 
 use crate::{
     desk::{Desk, Done, read, write, write_anew},
@@ -8,9 +9,10 @@ use crate::{
 struct Tool {
     config: &'static str,
     template: &'static str,
-    /// The colour scheme's file. A KDE app keeps the one it has read by its path: with two, each change is a new one.
+    /// The names of the colour scheme's file. A KDE app remembers a scheme by its path and doesn't read it
+    /// again. With two names that take turns, each change has a new path.
     names: &'static [&'static str],
-    /// How Qt writes a font, after its family and size.
+    /// The rest of a font in Qt's format, after its family and size.
     font: &'static str,
 }
 
@@ -70,11 +72,12 @@ fn of(tool: &Tool, desk: &Desk, order: Option<&Order>) -> Done {
     if !made && sections.iter().flat_map(|(_, values)| values).all(is_there) {
         return Ok(false);
     }
-    // (a tool sees its config's change, not the colour scheme's: the config is written even if it's the same)
+    // The tool only notices when its config changes, not when the colour scheme does. That is why the config
+    // is written even if its text is the same.
     write_anew(&config, &with(&text, &sections)).map(|()| true)
 }
 
-/// The file with these set, and all else as it is.
+/// Returns the file with these values set, and everything else as it was.
 fn with(text: &str, sections: &Sections) -> String {
     let text = if text.is_empty() { "[Appearance]\nstyle=Fusion" } else { text };
     let mut lines: Vec<String> = text.lines().map(Into::into).collect();

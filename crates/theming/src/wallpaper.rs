@@ -1,5 +1,6 @@
-//! The wallpaper, shown by hyprpaper: an automation's, the user's own, the theme's, or a gradient in its colours.
-//! `wallpaper` links to the one in use: hyprpaper.conf points there, so it's right from login.
+//! The wallpaper, which hyprpaper shows. It is the picture of an automation, the user's own, the theme's, or
+//! a gradient in the theme's colours. The link `wallpaper` leads to the picture that is in use.
+//! hyprpaper.conf uses that link, so the right picture is shown from login.
 
 use crate::{
     desk::{Desk, Done, is_installed, read, remove, write},
@@ -15,7 +16,8 @@ use std::{
 };
 
 const LINK: &str = "wallpaper";
-/// What a picture's file ends with, and begins with: a page that says it's gone is no picture.
+/// The file extensions of pictures, and the bytes that a picture starts with. The bytes are checked because a
+/// server may send a page with an error message instead of a picture.
 const KINDS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "jxl", "bmp", "avif"];
 const BEGINS: [(usize, &[u8]); 7] = [
     (0, b"\x89PNG"),
@@ -26,12 +28,13 @@ const BEGINS: [(usize, &[u8]); 7] = [
     (0, b"BM"),
     (4, b"ftypavif"),
 ];
-/// A gradient's size when no screen says its own.
+/// The size of a gradient when the size of the screens isn't known.
 const USUAL_SCREEN: (u32, u32) = (2560, 1600);
-/// The accent's share in the middle of a gradient.
+/// How much of the accent colour there is in the middle of a gradient, from 0 to 1.
 const GLOW: f64 = 0.27;
 
-/// Always with the order: left out, it's the user's "default".
+/// Sets the wallpaper. This always gets the order. If the wallpaper is left out of the theme, the user's
+/// "default" picture is used.
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     let Some(order) = order.filter(|_| is_installed("hyprpaper") || !desk.live) else { return Ok(false) };
     let mut wrong = Vec::new();
@@ -46,7 +49,7 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
         changed = true;
     }
     tidy(&desk.out, &picture)?;
-    // (hyprpaper may have begun with another, or with none)
+    // hyprpaper may have started with another picture, or with none.
     if let Some(shown) = desk.ask(&["hyprctl", "hyprpaper", "listactive"]) {
         let shown = shown.lines().filter_map(|line| line.split_once(": ")).map(|(_, path)| path.trim());
         let shown: Vec<_> = shown.filter(|path| path.starts_with('/')).collect();
@@ -67,7 +70,8 @@ pub fn tell(desk: &Desk, _: Option<&Order>) {
     }
 }
 
-/// What's named and isn't there is said, and the next one is taken.
+/// Chooses the picture. If one that is named doesn't exist, that is added to `wrong`, and the next one is
+/// tried.
 fn choose(desk: &Desk, order: &Order, wrong: &mut Vec<String>) -> Result<Option<PathBuf>, String> {
     let own = &order.wallpaper.pictures;
     let follows = order.follows("wallpaper");
@@ -93,7 +97,8 @@ fn choose(desk: &Desk, order: &Order, wrong: &mut Vec<String>) -> Result<Option<
     gradient(desk, order).map(Some)
 }
 
-/// The file, or one of the folder's: the same one for the same theme.
+/// Returns the picture at a path. If the path is a folder, it is one of the pictures in it, and always the
+/// same one for the same theme.
 fn pick(home: &Path, path: &str, theme: &str) -> Option<PathBuf> {
     let path = path.strip_prefix("~/").map_or_else(|| PathBuf::from(path), |rest| home.join(rest));
     if !path.is_dir() {
@@ -110,7 +115,8 @@ fn is_kind(end: &OsStr) -> bool {
     KINDS.iter().any(|kind| end.eq_ignore_ascii_case(kind))
 }
 
-/// The theme's own, fetched the first time, and once more if it names another.
+/// Returns the theme's own picture. It is downloaded the first time, and again if the theme gets another
+/// address.
 fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
     let url = match &order.wallpaper.theme {
         Json::String(url) => url.as_str(),
@@ -140,7 +146,7 @@ fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
         .and_then(|()| fs::rename(&new, &file).map_err(|e| e.to_string()));
     if let Err(e) = fetched {
         _ = remove(&new);
-        // (the one from before, if there is one)
+        // The picture that was downloaded before is used, if there is one.
         return if file.is_file() {
             Ok(Some(file))
         } else {
@@ -157,7 +163,8 @@ fn is_picture(file: &Path) -> bool {
     read.is_ok() && BEGINS.iter().any(|(at, is)| start[*at..].starts_with(is))
 }
 
-/// The raised background into the darkest from corner to corner, with a glow of the accent.
+/// Makes a gradient from one corner to the other, from the colour of raised surfaces to the background
+/// colour, with a glow of the accent colour in the middle.
 fn gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
     let (wide, high) = screen(desk);
     let [top, bottom, glow] = [order.rgb("bgHigh")?, order.rgb("bg")?, order.rgb("accent")?];
@@ -172,7 +179,7 @@ fn gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
             let (right, down) = (f64::from(x) / f64::from(wide), f64::from(y) / f64::from(high));
             let along = f64::midpoint(right, down);
             let far = ((right - 0.5).hypot(down - 0.5) / 0.5_f64.hypot(0.5)).min(1.0);
-            // (a little uneven, so there are no bands)
+            // The colours are made slightly uneven, so that there are no visible bands.
             let uneven = f64::from((x * 5 + y * 3) % 8 * 8 + (x * 3 + y * 7) % 8) / 64.0;
             for i in 0..3 {
                 let plain = f64::from(top[i]) * (1.0 - along) + f64::from(bottom[i]) * along;
@@ -196,7 +203,7 @@ fn gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
     Ok(file)
 }
 
-/// As wide as the widest, and as high as the highest.
+/// Returns the largest width and the largest height among the screens.
 fn screen(desk: &Desk) -> (u32, u32) {
     let said = desk.ask(&["hyprctl", "monitors", "-j"]).unwrap_or_default();
     let all: Vec<Json> = serde_json::from_str(&said).unwrap_or_default();
@@ -204,7 +211,7 @@ fn screen(desk: &Desk) -> (u32, u32) {
     most("width").zip(most("height")).filter(|(w, h)| *w > 0 && *h > 0).unwrap_or(USUAL_SCREEN)
 }
 
-/// Gradients that aren't shown any more.
+/// Removes the gradients that aren't shown any more.
 fn tidy(out: &Path, keep: &Path) -> Result<(), String> {
     for file in out.read_dir().into_iter().flatten().flatten() {
         let is_one = file.file_name().to_string_lossy().starts_with(&format!("{LINK}-"));
@@ -243,11 +250,12 @@ mod tests {
         assert_eq!(shown(&home), nord);
         order.wallpaper.now = Some("~/snow.png".into());
         assert_eq!((set(&order), shown(&home)), (Ok(true), snow));
-        // what isn't there is said, and the next is taken
+        // A picture that doesn't exist is reported, and the next one is used.
         order.wallpaper.now = Some("~/gone.png".into());
         assert!(set(&order).is_err_and(|e| e.contains("gone.png (automations)")));
         assert_eq!(shown(&home), nord);
-        // left out: the default, whatever else there is
+        // When the wallpaper is left out of the theme, the user's default picture is used, whatever else
+        // there is.
         order.apps.insert("wallpaper".into(), json!(false));
         assert_eq!((set(&order), shown(&home)), (Ok(true), light));
     }
@@ -265,7 +273,7 @@ mod tests {
         order.colors.insert("accent".into(), "#00ff00".into());
         assert_eq!(files(&home.0, Some(&order)), Ok(true));
         assert!(!first.exists() && shown(&home).exists());
-        // the one that was fetched before
+        // The picture that was downloaded earlier.
         let kept = home.0.data.join("ostrobar/wallpapers/nord-dark.jpg");
         write(&kept, "x").unwrap();
         write(&kept.with_extension("jpg.url"), "https://example.org/full/default.jpg\n").unwrap();

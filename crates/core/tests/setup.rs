@@ -1,4 +1,4 @@
-//! The files as they are on disk: what comes with the bar, and what a user's folder does to it.
+//! Tests the setup with real files: those that come with the bar, and those in a user's home folder.
 
 #![allow(clippy::unwrap_used)]
 
@@ -13,7 +13,7 @@ fn shipped() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// A home folder of its own, gone after the test.
+/// A temporary home folder, which is removed after the test.
 struct Home(PathBuf);
 
 impl Home {
@@ -155,7 +155,7 @@ fn what_is_not_there_is_said_and_the_bar_goes_on() {
         (setup.theme.name.as_str(), setup.language.code.as_str(), keys(&setup)),
         ("nord/dark", "sv", vec![])
     );
-    // now wrong again: the ones that are on stay
+    // When the config has invalid names again, the current theme and language stay.
     home.config(r#"{ "theme": "../../etc/x", "language": "../en" }"#);
     setup.again();
     assert_eq!((setup.theme.name.as_str(), setup.language.code.as_str()), ("nord/dark", "sv"));
@@ -212,7 +212,7 @@ fn every_file_a_theme_comes_from_is_watched() {
     home.config(r#"{ "theme": "a", "language": "sv" }"#);
     home.write(".config/ostrobar/themes/a.json", r#"{ "inherits": "b" }"#);
     home.write(".config/ostrobar/themes/b.json", r#"{ "inherits": "everforest/dark" }"#);
-    // (a circle ends)
+    // A theme that inherits from itself through others doesn't make this go on forever.
     home.write(".config/ostrobar/themes/base.json", r#"{ "inherits": "a" }"#);
     let watched = home.read().files();
     for own in
@@ -245,7 +245,7 @@ fn a_theme_for_now_holds_until_the_config_says_another() {
     assert!(setup.speak("xx").is_err() && setup.speak("../sv").is_err());
     assert_eq!(setup.language.code, "fi");
 
-    // kept over a restart
+    // The choices are kept after a restart.
     home.write(".local/state/ostrobar/now.json", &setup.now());
     let worn = setup.theme.name.clone();
     let mut setup = home.read();

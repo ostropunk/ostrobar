@@ -1,4 +1,4 @@
-//! How often a pill is started again, and how much it may say.
+//! Tests how soon a pill is restarted after crashes, and how much it may send.
 
 use ostrobar_core::steady::{Throttle, pause};
 use std::time::{Duration, Instant};

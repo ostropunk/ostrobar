@@ -1,4 +1,4 @@
-//! Notifications that can be answered: a click, and a text written in them.
+//! Notifications that the user can answer, by clicking on them or by writing a text in them.
 
 use crate::session::Object;
 use gio::glib;
@@ -10,25 +10,27 @@ const SERVER: Object = Object {
     path: "/org/freedesktop/Notifications",
     interface: "org.freedesktop.Notifications",
 };
-/// One may stay in a list: so long it's still listened for.
+/// How long to listen for an answer. A notification may stay in a list for a long time.
 const LONGEST: Duration = Duration::from_secs(12 * 3600);
-/// What the server calls a click on it, and an answer written in it.
+/// The notification server's names for a click on the notification, and for an answer that is written in it.
 const CLICK: &str = "default";
 const REPLY: &str = "inline-reply";
 
 #[derive(Debug, Clone, Default)]
 pub struct Notice<'a> {
-    /// The app's name, and its icon.
+    /// The name of the app, and its icon.
     pub app: &'a str,
     pub icon: &'a str,
-    /// What other pills know it by (`desktop-entry`), and what it's about (`email.arrived`).
+    /// The name that other pills know the app by (`desktop-entry`), and what the notification is about, such
+    /// as `email.arrived`.
     pub entry: &'a str,
     pub category: &'a str,
     pub title: &'a str,
     pub text: &'a str,
-    /// What a click does, in words. Nothing: it can't be clicked.
+    /// The text for what a click does. If it is empty, the notification can't be clicked.
     pub open: &'a str,
-    /// What the answering button says, and its field while it's empty. Nothing: it can't be answered.
+    /// The text on the button for answering, and the text in the field while it is empty. If `reply` is
+    /// empty, the notification can't be answered.
     pub reply: &'a str,
     pub field: &'a str,
 }
@@ -39,7 +41,8 @@ pub enum Used {
     Replied(String),
 }
 
-/// Shows it and waits until it's used; nothing: it was closed. Not on the pill's own thread.
+/// Shows a notification, and waits until the user has used it. Returns None if it was closed instead. Don't
+/// call this on the pill's main thread.
 pub fn show(notice: &Notice) -> Result<Option<Used>, String> {
     let hints = VariantDict::new(None);
     hints.insert("desktop-entry", notice.entry);
@@ -74,7 +77,8 @@ pub fn show(notice: &Notice) -> Result<Option<Used>, String> {
             let is_its = what.try_child_value(0).and_then(|one| one.get::<u32>()) == id.get();
             let text = || what.try_child_value(1).and_then(|text| text.get::<String>());
             let now = match signal {
-                // (one that's used is closed after that)
+                // This ignores signals about other notifications, and that this one is closed after it has
+                // been used.
                 _ if !is_its || used.is_some() => return None,
                 "NotificationReplied" => text().map(Used::Replied),
                 "ActionInvoked" if text().as_deref() == Some(CLICK) => Some(Used::Clicked),

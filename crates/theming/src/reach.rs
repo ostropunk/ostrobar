@@ -1,4 +1,5 @@
-//! Which of the apps are installed, and whether the theme reaches them: some read it by a line in their own config.
+//! Which of the apps are installed, and whether the theme reaches them. Some apps only read the theme if
+//! there is a line for it in their own config.
 
 use crate::{
     desk::{Desk, is_installed},
@@ -10,19 +11,22 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// A config can be in several files: so deep they're looked for, and so big and so many are read.
+/// Limits for searching a config, which can consist of several files: how many folders deep to look, the
+/// largest file to read in bytes, and how many files to read.
 const DEEP: usize = 4;
 const BIGGEST: u64 = 256 * 1024;
 const MOST: usize = 300;
 
-/// An installed app, for who shows them.
+/// An installed app, for a program that shows a list of them.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Reached {
-    /// As in `"themeApps"`.
+    /// The app's name in `"themeApps"`.
     pub app: &'static str,
-    /// What it's called, for a program: the others have a name in the user's language.
+    /// The name to show, if the app is a program. It is empty for the others, because their names are in the
+    /// language files.
     pub title: &'static str,
-    /// Something's missing: what to add, and to which file. Without a file it's a command, to be run once.
+    /// What is missing for the theme to reach the app: a line, and the file to add it to. If there is no
+    /// file, the line is a command to run once.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub needs: Option<Needs>,
 }
@@ -31,19 +35,20 @@ pub struct Reached {
 pub struct Needs {
     pub file: String,
     pub line: String,
-    /// The file itself; empty for a command.
+    /// The path of the file. It is empty for a command.
     #[serde(skip)]
     pub path: PathBuf,
 }
 
-/// How it comes to read the theme.
+/// How an app gets to read the theme.
 enum How {
-    /// The bar sees to it.
+    /// The bar takes care of it, so the user doesn't have to do anything.
     Itself,
-    /// The file to add the line to, under the config folder, what's in such a line, and the line: `{}` is the theme's
-    /// folder.
+    /// A line in the app's own config is needed. The values are the file in the config folder, a text that
+    /// such a line contains, and the line itself. `{}` in the line is the folder with the theme's files.
     Line(&'static str, &'static str, &'static str),
-    /// The same in a file that the shell reads.
+    /// A line is needed in a file that the shell reads. The values are a text that such a line contains, and
+    /// the line itself.
     Shell(&'static str, &'static str),
     LoginScreen,
 }
@@ -52,7 +57,9 @@ use How::{Itself, Line, LoginScreen, Shell};
 const SHELLS: [&str; 5] = [".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile"];
 const HYPRLAND: &str = "hypr/hyprland.lua";
 
-/// Its name, what it's called, the programs that show it's there (any of them; none: it always is), its packages, and how.
+/// An app: its name in the config, the name to show, the programs that show that it is installed, its
+/// packages, and how it gets to read the theme. One of the programs is enough. If there are none, the app
+/// always counts as installed.
 type Row = (&'static str, &'static str, &'static [&'static str], &'static [&'static str], How);
 
 const ALL: [Row; 28] = [
@@ -176,7 +183,7 @@ const ALL: [Row; 28] = [
     ("edge", "Edge", &["microsoft-edge-stable", "microsoft-edge"], &["microsoft-edge-stable-bin"], Itself),
 ];
 
-/// An app, there or not, for who chooses among them.
+/// An app, installed or not, for a program that lets the user choose among them.
 pub struct Known {
     pub app: &'static str,
     pub title: &'static str,
@@ -198,7 +205,8 @@ fn is_there(programs: &[&str], is_installed: impl Fn(&str) -> bool) -> bool {
     programs.is_empty() || programs.iter().any(|program| is_installed(program))
 }
 
-/// Whether it has a place for the theme yet: Firefox and its kin make theirs at their first start.
+/// Whether the app has a place for the theme yet. Firefox and the apps that are based on it make theirs the
+/// first time they are started.
 pub fn was_started(desk: &Desk, app: &str) -> bool {
     mozilla::ALL.iter().find(|one| one.name == app).is_none_or(|one| one.was_started(desk))
 }
@@ -213,7 +221,8 @@ fn installed_by(desk: &Desk, is_installed: impl Fn(&str) -> bool) -> Vec<Reached
 }
 
 fn needs(desk: &Desk, how: &How) -> Option<Needs> {
-    // (under the home folder, as the lines have it: else as it is)
+    // If the theme's folder is in the home folder, the line is written relative to that. Otherwise it gets
+    // the full path.
     let written = |line: &str| match desk.out.strip_prefix(&desk.home) {
         Ok(under) => line.replace("{}", &format!("/{}", under.display())),
         Err(_) => {
@@ -231,7 +240,7 @@ fn needs(desk: &Desk, how: &How) -> Option<Needs> {
         Itself => None,
         Line(file, has, line) => {
             let file = desk.config.join(file);
-            // (or in another beside it, which that one reads)
+            // The line can also be in another file in the same folder, which the main file reads.
             let folder = file.parent().unwrap_or(&file);
             (!mentions(folder, has)).then(|| Needs { file: short(&file), line: written(line), path: file })
         }
@@ -253,7 +262,7 @@ fn needs(desk: &Desk, how: &How) -> Option<Needs> {
     }
 }
 
-/// A line that isn't a comment has it: in the file, or in one of the folder's.
+/// Whether the text is on a line that isn't a comment, in this file or in any file in this folder.
 fn mentions(path: &Path, what: &str) -> bool {
     let mut left = MOST;
     let mut all: Vec<(PathBuf, usize)> = vec![(path.into(), 0)];
@@ -308,7 +317,7 @@ mod tests {
         assert!(one("gtk").is_none() && one("firefox").is_none());
         assert!(one("kitty").unwrap().file.ends_with("kitty/kitty.conf"));
         let write = |file: &str, text: &str| crate::desk::write(&desk.config.join(file), text).unwrap();
-        // as it's told to be written it's found
+        // A line that is added as the user is told to add it is found.
         for app in ["kitty", "nvim", "mpv", "cava", "qt", "cursor", "hyprland", "wallpaper", "qutebrowser"] {
             let file = match ALL.iter().find(|(name, ..)| *name == app).unwrap().4 {
                 Line(file, ..) => file,
@@ -317,7 +326,7 @@ mod tests {
             let line = one(app).unwrap().line;
             assert!(!line.contains("{}"), "{line}");
             let before = fs::read_to_string(desk.config.join(file)).unwrap_or_default();
-            // (a test's folders have no "ostrobar" in them)
+            // The path is replaced by a shorter one that ends in the same way.
             let line = line.replace(&*desk.out.to_string_lossy(), "/x/ostrobar/theme");
             write(file, &format!("{before}{line}\n"));
             assert_eq!(one(app), None, "{app}: {line}");

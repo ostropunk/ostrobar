@@ -1,4 +1,4 @@
-//! Config, theme and language together, read from their files.
+//! The config, the theme and the language together, read from their files.
 
 use crate::{
     Object,
@@ -20,21 +20,24 @@ pub struct Setup {
     pub theme: Theme,
     pub language: Language,
     pub keys: Keys,
-    /// What's wrong with the files, for the ⚠ box.
+    /// The problems with the files, to show in ⚠.
     pub problems: Vec<Problem>,
     pub folders: Folders,
     now: Now,
-    /// The last texts that could be read, for when one can't be for a moment.
+    /// The texts of the default config, the user's config and the last config that worked, as they were last
+    /// read. They are kept for when a file can't be read for a moment.
     texts: [String; 3],
-    /// The theme's and the languages' files as they last read well.
+    /// The contents of the theme's and the languages' files from the last time they could be read.
     theme_file: Object,
-    /// Colours worn over it for now, while a theme is made.
+    /// The colours of a theme that is being made, shown on top of the current theme for now.
     preview: Option<Object>,
     language_file: Object,
     english: Object,
 }
 
-/// What was chosen for now by a command, and what the config had then: once that changes, the config's holds.
+/// The theme and language that were chosen with a command for now. The value that the config had at the time
+/// is saved with each choice. When the config's value changes, the choice is dropped and the config applies
+/// again.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Now {
@@ -45,10 +48,11 @@ struct Now {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Choice {
     name: String,
+    /// The value that the config had when the choice was made.
     over: String,
 }
 
-/// The one that holds: what's chosen for now, or the config's.
+/// Returns the value that applies: the one that is chosen for now, or the one in the config.
 fn chosen(now: &mut Option<Choice>, config: &str) -> String {
     if now.as_ref().is_some_and(|c| c.over != config) {
         *now = None;
@@ -78,7 +82,7 @@ impl Setup {
         setup
     }
 
-    /// Read everything again. What can't be read now stays as it was.
+    /// Reads all files again. A file that can't be read now keeps the contents that it had.
     pub fn again(&mut self) {
         let folders = &self.folders;
         for (text, path) in self.texts.iter_mut().zip([
@@ -99,7 +103,8 @@ impl Setup {
         self.read_keys();
     }
 
-    /// Another theme for now: by its name, or a scheme alone (its variant that's light or dark as now).
+    /// Changes the theme for now. `name` is a theme, or only a scheme. With a scheme, the variant that is as
+    /// light or dark as the current theme is used if there is one, and otherwise the first one.
     pub fn wear(&mut self, name: &str) -> Result<(), String> {
         let all = self.folders.themes();
         let same = |v: &&String| self.lightness(v) == Some(self.theme.light);
@@ -112,7 +117,7 @@ impl Setup {
         Ok(())
     }
 
-    /// The same scheme, light or dark.
+    /// Changes to the light or the dark variant of the current scheme.
     pub fn wear_light(&mut self, light: bool) -> Result<(), String> {
         if self.theme.light == light {
             return Ok(());
@@ -132,7 +137,7 @@ impl Setup {
         }
     }
 
-    /// Another language for now.
+    /// Changes the language for now.
     pub fn speak(&mut self, code: &str) -> Result<(), String> {
         if !language::is_code(code) || !self.folders.language(code).is_file() {
             return Err(format!("no language \"{code}\""));
@@ -142,12 +147,13 @@ impl Setup {
         Ok(())
     }
 
-    /// The sizes of "look", as they hold.
+    /// Returns the sizes in "look", with the values that apply now.
     pub fn sizes(&self) -> Vec<theme::Size> {
         theme::sizes(&self.theme_file, &self.config)
     }
 
-    /// The theme for the other apps, as `ostrobar-theming` is told it. `wallpaper`: an automation's, while it holds.
+    /// Returns the theme for other apps, in the form that `ostrobar-theming` reads. `wallpaper` is the
+    /// wallpaper of an automation, while the automation is active.
     pub fn for_apps(&self, wallpaper: Option<&str>) -> Json {
         let object = |v: Option<&Json>| v.and_then(Json::as_object).cloned().unwrap_or_default();
         let mut desktop = object(self.theme_file.get("desktop"));
@@ -180,8 +186,9 @@ impl Setup {
         })
     }
 
-    /// The wallpaper that's shown (`ostrobar-theming` links to it), and whose it is: the theme's own (`themes`), or the user's,
-    /// by its `key` in "pictures" (the most exact one goes first).
+    /// Returns the wallpaper that is shown, which `ostrobar-theming` has a link to, and whose it is. `themes`
+    /// is true if it is the theme's own wallpaper. `key` is the entry in the user's "pictures" that applies
+    /// to this theme, where the most exact one comes first.
     pub fn wallpaper(&self) -> Json {
         let shown = std::fs::canonicalize(self.folders.theming().join("wallpaper")).unwrap_or_default();
         let pictures = self.config.get("wallpaper", "pictures");
@@ -204,7 +211,8 @@ impl Setup {
         })
     }
 
-    /// The user's over the theme's, each by itself.
+    /// Returns the mouse pointer's colour, outline and theme. For each of them, the user's setting comes
+    /// before the theme's.
     fn cursor(&self) -> Json {
         let one = |setting: &str, key: &str| {
             let own = self.config.text(setting).trim();
@@ -218,7 +226,8 @@ impl Setup {
         })
     }
 
-    /// The login screen's lines, as theming/apps/sddm/ostrobar/theme.conf has them.
+    /// Returns the lines for the login screen, with the names that they have in
+    /// theming/apps/sddm/ostrobar/theme.conf.
     fn login(&self) -> Json {
         const WORDS: [(&str, &str); 7] = [
             ("textPassword", "password"),
@@ -240,7 +249,8 @@ impl Setup {
         lines.into()
     }
 
-    /// What was chosen for now doesn't hold any more: the config has been told.
+    /// Drops the theme or language that was chosen for now, because the choice has been written to the
+    /// config.
     pub fn no_longer(&mut self, setting: &str) {
         match setting {
             "theme" => self.now.theme = None,
@@ -249,7 +259,7 @@ impl Setup {
         }
     }
 
-    /// What's chosen for now, to be kept.
+    /// Returns the choices that apply for now as JSON, to be saved in a file.
     pub fn now(&self) -> String {
         serde_json::to_string(&self.now).unwrap_or_default()
     }
@@ -265,15 +275,16 @@ impl Setup {
         self.problems.extend(self.keys.problems.iter().cloned());
     }
 
-    /// The user's config as it is, when it's worth keeping for a start with a broken one: it reads, and
-    /// isn't the one that's kept.
+    /// Returns the text of the user's config if it should be saved as the last one that worked, for a start
+    /// when the config is broken. It must be readable, and different from the one that is already saved.
     pub fn to_keep(&self) -> Option<&str> {
         let [_, yours, last_good] = &self.texts;
         let good = self.config.source() == Source::Yours && !self.config.is_stale();
         (good && yours != last_good).then_some(yours)
     }
 
-    /// The files it was read from, there or not: what to watch.
+    /// Returns the paths of the files that the setup is read from, whether they exist or not. They are the
+    /// files to watch for changes.
     pub fn files(&self) -> Vec<PathBuf> {
         let mut files = vec![
             self.folders.default_config(),
@@ -282,7 +293,7 @@ impl Setup {
             self.folders.user_keys(),
         ];
         files.push(self.folders.language(&self.language.code));
-        // a theme, and all it inherits
+        // The files of the theme, and of all themes that it inherits from.
         let mut names = vec![self.config.text("theme").to_owned(), self.theme.name.clone()];
         let mut next = 0;
         while let Some(name) = names.get(next).cloned() {
@@ -309,7 +320,8 @@ impl Setup {
         let want = chosen(&mut self.now.language, self.config.text("language"));
         let path = self.folders.language(&want);
         if language::is_code(&want) && path.is_file() {
-            // (there, but broken: as it was, or in English)
+            // If the file exists but is broken, the language stays as it was. If the language is new, the
+            // English texts are used.
             if let Some(file) = object(&path) {
                 self.language_file = file;
             } else if self.language.code != want {
@@ -331,13 +343,13 @@ impl Setup {
         let mut name = want.clone();
         match load(&self.folders, &want) {
             Loaded::Read(file) => self.theme_file = file,
-            // (there, but broken: as it was, if it's the one that's on)
+            // The file exists but is broken. The theme stays as it was, if it is the current one.
             Loaded::Broken if self.theme.name == want => {}
             found => {
                 if matches!(found, Loaded::Missing) {
                     self.missing("problem.no_theme", "theme", &want);
                 }
-                // the one that's on stays; at start, the one the bar comes with
+                // The current theme stays. When the bar starts there is none, so the default theme is used.
                 name.clone_from(&self.theme.name);
                 if name.is_empty() {
                     name = self.config.default_text("theme").into();
@@ -357,7 +369,8 @@ impl Setup {
         }
     }
 
-    /// Colours over the theme's ([`crate::own_theme::preview`]), or none any more.
+    /// Shows colours on top of the current theme ([`crate::own_theme::preview`]), or stops doing so with
+    /// None.
     pub fn try_on(&mut self, preview: Option<Object>) {
         self.preview = preview;
         self.theme = Theme::new(&self.theme.name, &self.worn(), &self.config);
@@ -367,12 +380,12 @@ impl Setup {
         self.preview.is_some()
     }
 
-    /// How the theme that's on was made in ⚙, if it was.
+    /// Returns how the current theme was made in ⚙, or None if it wasn't made there.
     pub fn made(&self) -> Option<&Json> {
         self.theme_file.get("made")
     }
 
-    /// Something the config names that there's no file for.
+    /// Reports that the config names something that has no file.
     fn missing(&mut self, key: &'static str, setting: &'static str, name: &str) {
         let line = text::line_of(&self.texts[1], setting);
         self.problems.push(Problem {
@@ -388,11 +401,11 @@ impl Setup {
 enum Loaded {
     Read(Object),
     Missing,
-    /// There, but it (or what it inherits) can't be read; it's logged.
+    /// The file exists, but it or a theme that it inherits from can't be read. The reason is in the log.
     Broken,
 }
 
-/// A theme's file, with what it inherits; none when it can't be read.
+/// Returns the contents of a theme's file together with what it inherits, or None if it can't be read.
 pub(crate) fn theme_file(folders: &Folders, name: &str) -> Option<Object> {
     match load(folders, name) {
         Loaded::Read(file) => Some(file),
@@ -400,7 +413,7 @@ pub(crate) fn theme_file(folders: &Folders, name: &str) -> Option<Object> {
     }
 }
 
-/// A theme with what it inherits.
+/// Loads a theme together with what it inherits.
 fn load(folders: &Folders, name: &str) -> Loaded {
     let mut files = Vec::new();
     let mut next = Some(name.to_owned());
@@ -426,7 +439,8 @@ fn load(folders: &Folders, name: &str) -> Loaded {
     Loaded::Read(files.into_iter().rev().reduce(theme::merged).unwrap_or_default())
 }
 
-/// A file that comes with the bar, or a theme; none (and logged) when it can't be read.
+/// Reads a file that comes with the bar, or a theme's file. If it can't be read, logs the reason and returns
+/// None.
 fn object(path: &Path) -> Option<Object> {
     let problem = match folders::read(path) {
         Ok(Some(text)) => match config::object(&text) {

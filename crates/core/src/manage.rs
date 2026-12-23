@@ -1,4 +1,5 @@
-//! What a pill that manages the bar may ask for and change: a settings card needs no more of the bar than this.
+//! What a pill that manages the bar can ask for and change. The settings card needs nothing more from the bar
+//! than this.
 
 use crate::{
     Object,
@@ -14,13 +15,24 @@ use crate::{
 };
 use serde_json::{Value as Json, json};
 
-/// The colours a theme is shown by.
+/// The colours that a theme is previewed with in the list of themes.
 const SHOWN: [&str; 10] =
     ["bg", "border", "text", "accent", "red", "yellow", "green", "aqua", "blue", "purple"];
 
-/// What's asked for by name, in one object: "settings" (what holds now), "own" (the user's), "theme", "themes",
-/// "language", "languages", "sizes", "pills" (those on the bar, with their settings), "others" (those that aren't, installed or not), "bars" (where one can be put), "wallpaper" (the one that's shown, and whose it is), "places" (which of the user's
-/// there are, and where they're kept). Where the places are isn't in any of it.
+/// Returns the things that are asked for by name, in one object:
+///
+/// - "settings": the settings that apply now.
+/// - "own": what the user has in config.json.
+/// - "theme" and "themes": the current theme, and all of them.
+/// - "language" and "languages": the current language, and all of them.
+/// - "sizes": the sizes in "look".
+/// - "pills": the pills that are on the bar, with their settings.
+/// - "others": the pills that aren't on the bar, whether they are installed or not.
+/// - "bars": the bars that a pill can be put on.
+/// - "wallpaper": the wallpaper that is shown, and whether it is the theme's or the user's.
+/// - "places": which of the user's places are saved, and where they are kept.
+///
+/// No answer says where the user's places are.
 pub fn get(setup: &Setup, on_bar: &[OnBar], what: &[String]) -> Result<Json, String> {
     let mut all = Object::new();
     for name in what {
@@ -55,7 +67,8 @@ fn without_places(config: &Object) -> Json {
     )
 }
 
-/// Each "keyring", "config" (written there as text), or "" when the user has none.
+/// Returns where each of the user's places is saved: "keyring", "config" if it is text in config.json, or ""
+/// if the user hasn't given it.
 fn places(own: &Object) -> Json {
     let places = Places::new(own);
     let kept = |which| match places.find(which) {
@@ -83,7 +96,7 @@ fn themes(folders: &Folders) -> Json {
     folders.themes().iter().filter_map(one).collect()
 }
 
-/// Each by its own name ("Svenska").
+/// Returns every language with its own name for itself, such as "Svenska".
 fn languages(folders: &Folders) -> Json {
     let one = |code: String| {
         let text = folders::read(&folders.language(&code)).ok().flatten()?;
@@ -94,18 +107,20 @@ fn languages(folders: &Folders) -> Json {
     folders.languages().into_iter().filter_map(one).collect()
 }
 
-/// A change to the user's config that's been found right.
+/// A change to the user's config that has been checked and is valid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Change {
     pub key: String,
-    /// An entry of that object ("look": "radius"), not all of it.
+    /// The key inside the object `key`, such as "radius" in "look". With None, the change is to the whole of
+    /// `key`.
     pub member: Option<String>,
-    /// None: back to the default.
+    /// With None, the setting goes back to its usual value.
     pub value: Option<Json>,
 }
 
-/// `{ "key": "look", "member": "radius", "value": 8 }`: only settings the bar has, each of its own kind.
-/// And of "extras", those that the pills on the bar have.
+/// Checks a change such as `{ "key": "look", "member": "radius", "value": 8 }`. The bar must have the
+/// setting, and the value must be of the right type. In "extras", the member must be an extra of a pill on
+/// the bar.
 pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, String> {
     let text = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
     let key = text("key").ok_or("which setting? (\"key\")")?;
@@ -144,8 +159,9 @@ pub fn change(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<Change, St
     Ok(Change { key, member, value })
 }
 
-/// `{ "pill": "battery", "on": true }`: kept for what it gives without being on the bar, or not any more. Gives what
-/// `"services"` is to be, and the extras to turn on: they're part of that.
+/// Handles `{ "pill": "battery", "on": true }`, which decides whether a pill runs for its services even when
+/// it isn't on the bar. Returns the new value of `"services"`, and the extras to turn on. The extras are
+/// turned on together with the pill because they are part of its services.
 pub fn service(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<(Option<Json>, Object), String> {
     let pill = data.get("pill").and_then(Json::as_str).unwrap_or_default();
     let on = data.get("on").and_then(Json::as_bool).ok_or("on or off? (\"on\")")?;
@@ -157,7 +173,7 @@ pub fn service(setup: &Setup, on_bar: &[OnBar], data: &Json) -> Result<(Option<J
             let its = found.about.get("extras").and_then(Json::as_object).into_iter().flatten();
             extras = its.map(|(id, _)| (id.clone(), Json::Bool(true))).collect();
         }
-        // (with the settings it has on the bar)
+        // The service gets the settings that the pill has on the bar.
         let own = on_bar.iter().find(|p| p.pill == pill).map(|p| &p.own).filter(|own| !own.is_empty());
         Some(own.map_or_else(|| json!(pill), |own| json!({ pill: own })))
     } else {

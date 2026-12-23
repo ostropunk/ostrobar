@@ -1,9 +1,11 @@
-//! What the bar and its pills ask of the compositor: its screens, workspaces and windows, the mode it's in, and
-//! commands. The same for each compositor; an adapter for each (Hyprland's now). With none that's known, there's
-//! none: a pill that needs one shows nothing.
+//! What the bar and its pills need from the compositor: its screens, workspaces and windows, its current
+//! mode, and commands. The interface is the same for every compositor, and each compositor has an adapter.
+//! Only Hyprland has one so far. If no known compositor is running, there is no adapter, and a pill that
+//! needs one shows nothing.
 //!
-//! Made from what Hyprland, niri and Sway have in common. What only some have is optional: a special workspace
-//! (Hyprland's; Sway's scratchpad), a mode (Hyprland's submap, Sway's mode; niri has none).
+//! The interface is based on what Hyprland, niri and Sway have in common. Things that only some of them have
+//! are optional, such as special workspaces (Hyprland's, or Sway's scratchpad) and modes (Hyprland's submaps
+//! and Sway's modes, while niri has none).
 
 pub mod binds;
 mod hyprland;
@@ -18,40 +20,43 @@ use std::{
     time::Instant,
 };
 
-/// How it all is now.
+/// The current state of the compositor.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct State {
     pub screens: Vec<Screen>,
-    /// In the compositor's order.
+    /// The workspaces in the compositor's order.
     pub workspaces: Vec<Workspace>,
     pub windows: Vec<Window>,
-    /// The window with the keyboard, by [`Window::id`].
+    /// The window with the keyboard focus, as a [`Window::id`].
     pub active: Option<String>,
-    /// The mode it's in ("resize"); "" for its usual one, and always for one that has none.
+    /// The current mode, such as "resize". It is empty in the normal mode, and always for a compositor
+    /// without modes.
     pub mode: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Screen {
-    /// Its connector's: "DP-2", as the bar knows it.
+    /// The name of the screen's connector, such as "DP-2". The bar uses the same name.
     pub name: String,
     pub focused: bool,
-    /// The workspace it shows, by [`Workspace::id`], and a special one shown over it.
+    /// The workspace that the screen shows, as a [`Workspace::id`], and the special workspace that is shown
+    /// on top of it, if any.
     pub shown: String,
     pub special: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Workspace {
-    /// What it's known by: commands and windows name it so.
+    /// The id that commands and windows use for the workspace.
     pub id: String,
-    /// What's shown: "3", "steam", "music" (a special one's without "special:").
+    /// The name to show, such as "3", "steam" or "music". For a special workspace, it doesn't include
+    /// "special:".
     pub name: String,
-    /// The screen it's on.
+    /// The screen that the workspace is on.
     pub screen: String,
-    /// Its number, if it has one.
+    /// The number of the workspace, if it has one.
     pub number: Option<i64>,
-    /// Shown over the others, and hidden again (Hyprland's special workspaces).
+    /// The workspace can be shown on top of the others and hidden again, like Hyprland's special workspaces.
     pub special: bool,
 }
 
@@ -59,109 +64,116 @@ pub struct Workspace {
 pub struct Window {
     pub id: String,
     pub title: String,
-    /// The app's id ("firefox"): what its desktop entry and icon are found by.
+    /// The id of the app, such as "firefox". It is used to find the app's desktop entry and icon.
     pub app: String,
     pub workspace: String,
-    /// What ext-foreign-toplevel-list calls it: how [`picture::take`] finds it.
+    /// The window's identifier in ext-foreign-toplevel-list. [`picture::take`] finds the window by it.
     pub identifier: String,
-    /// It covers its screen, the bar too. (Not one that's only maximised.)
+    /// The window covers its whole screen, including the bar. This is false for a window that is only
+    /// maximised.
     pub fullscreen: bool,
-    /// It asks for attention, until it's looked at.
+    /// The window asks for attention. This stays true until the user looks at it.
     pub urgent: bool,
-    /// Its program's number; 0: it isn't known.
+    /// The process id of the window's program, or 0 if it isn't known.
     pub process: u32,
 }
 
-/// A keyboard as the compositor has it: it keeps the lock keys' state for each.
+/// A keyboard. The compositor keeps the state of the lock keys for each keyboard.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Keyboard {
-    /// The compositor's name for it.
+    /// The compositor's name for the keyboard.
     pub name: String,
     pub caps: bool,
     pub num: bool,
-    /// The one whose state is the compositor's own.
+    /// The state of this keyboard is the one that the compositor itself goes by.
     pub main: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command<'a> {
-    /// Its own if it's special: shown, or hidden again.
+    /// Goes to a workspace. A special workspace is shown, or hidden if it was already shown.
     ShowWorkspace(&'a Workspace),
     FocusWindow(&'a str),
-    /// A program (a shell's command line) started on a special workspace, by its name, which is shown then.
+    /// Starts a program on a special workspace, and shows that workspace. The values are the name of the
+    /// workspace, and the program as a command line for a shell.
     StartOnSpecial(&'a str, &'a str),
-    /// A key pressed in a window, whichever has the keyboard: the window, what's held ("CTRL"), the key as xkb calls it.
+    /// Presses a key in a window, whether it has the keyboard focus or not. The values are the window, the
+    /// modifier keys, such as "CTRL", and xkb's name for the key.
     Press(&'a str, &'a str, &'a str),
-    /// Whether screenshots, recordings and screen sharing show a layer, by its namespace.
+    /// Sets whether a layer is visible in screenshots, recordings and screen sharing. The layer is given by
+    /// its namespace.
     Captured(&'a str, bool),
 }
 
-/// A key the compositor has.
+/// A shortcut in the compositor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bind {
-    /// As the bar writes it ("Super+q"); none for one it doesn't know, or that's only for one of its modes.
+    /// The key in the bar's spelling, such as "Super+q". It is None if the bar doesn't know the key, or if
+    /// the shortcut only works in one of the compositor's modes.
     pub key: Option<String>,
-    /// As it's shown ("Super+Q", "Super+←").
+    /// The key in a form for people to read, such as "Super+Q" or "Super+←".
     pub shown: String,
     pub does: String,
-    /// The bar's command it runs ("music toggle"), this one's or the QML one's, if it does.
+    /// The bar's command that the shortcut runs, such as "music toggle", if it runs one.
     pub command: Option<String>,
-    /// It's from the bar's own file.
+    /// The shortcut comes from the bar's own file.
     pub ours: bool,
-    /// What the user says of it there.
+    /// The description that the user has given the shortcut in the compositor's config.
     pub note: String,
-    /// It's several, from this digit to that ([`runs`]).
+    /// The entry stands for several shortcuts, from the first digit to the last one ([`runs`]).
     pub digits: Option<(u8, u8)>,
 }
 
 pub trait Compositor: Send + Sync {
-    /// The screen the user is on, by its name.
+    /// Returns the name of the screen that the user is on.
     fn focused_screen(&self) -> Option<String>;
     fn state(&self) -> io::Result<State>;
     fn send(&self, command: Command) -> io::Result<()>;
     fn keyboards(&self) -> io::Result<Vec<Keyboard>>;
-    /// The keyboard layout's options ("caps:escape"), as xkb writes them.
+    /// Returns the options of the keyboard layout, as xkb writes them, such as "caps:escape".
     fn key_options(&self) -> io::Result<Vec<String>>;
-    /// Every key it has itself, with what it does.
+    /// Returns all shortcuts of the compositor, with what they do.
     fn binds(&self) -> io::Result<Vec<Bind>>;
-    /// A file for it to read, with these.
+    /// Returns the text of a file with these shortcuts, for the compositor to load.
     fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String;
-    /// What its config needs to read that file: which of its files, and the line. None: it does.
+    /// Returns what must be added for the compositor to load that file: the path of the compositor's config
+    /// file and the line to add to it. Returns None if the line is already there.
     fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)>;
-    /// Readies what [`Command::Captured`] needs, by the bar's script for it. It may take a minute.
+    /// Prepares what [`Command::Captured`] needs, by running the bar's script for it. This can take a minute.
     fn ready_captures(&self, script: &Path) -> io::Result<()>;
-    /// Its config is read again.
+    /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
-    /// What changes, as it happens: [`Change`]s, until it's gone.
+    /// Returns the changes as they happen, until the connection to the compositor is lost.
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>>;
 }
 
-/// What happened, as far as it says.
+/// A change, with as much as the compositor tells about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
-    /// More than it says: the whole state is to be read again.
+    /// The compositor doesn't tell enough about the change, so the whole state has to be read again.
     Some,
     Title {
         window: String,
         title: String,
     },
     Active(Option<String>),
-    /// A window opened: the whole state is to be read again.
+    /// A window was opened. The whole state has to be read again.
     Opened(String),
     Mode(String),
     /// A window asks for attention.
     Urgent(String),
-    /// Its config was read again: what it was told with [`Command::Captured`] is gone.
+    /// The compositor has read its config again. Everything that was set with [`Command::Captured`] is lost.
     Reloaded,
 }
 
-/// The one that's running, if it's known.
+/// Returns the compositor that is running, or None if it isn't a known one.
 pub fn current() -> Option<Box<dyn Compositor>> {
     hyprland::Hyprland::new().map(|h| Box::new(h) as Box<dyn Compositor>)
 }
 
 impl State {
-    /// What changed, without asking it again; false: it has to be read again.
+    /// Updates the state with a change, without asking the compositor. Returns false if the state has to be
+    /// read again.
     pub fn take(&mut self, change: Change) -> bool {
         match change {
             Change::Some | Change::Reloaded | Change::Opened(_) => return false,
@@ -183,7 +195,8 @@ impl State {
         true
     }
 
-    /// Read again: what asked for attention still does, but where it's shown now.
+    /// Replaces the state with one that was just read. Windows that asked for attention still do, except
+    /// those that the user can see now on the focused screen.
     pub(crate) fn read_again(&mut self, now: State) {
         let urgent: Vec<String> =
             self.windows.iter().filter(|one| one.urgent).map(|one| one.id.clone()).collect();
@@ -212,7 +225,8 @@ impl State {
     }
 }
 
-/// The state, kept up to date beside the caller's thread: `wake` is called each time it's another.
+/// The state of the compositor, kept up to date on a thread of its own. `wake` is called each time it
+/// changes.
 pub struct Watch {
     latest: Arc<Mutex<Option<State>>>,
 }
@@ -236,13 +250,14 @@ impl Watch {
         Some(Self { latest })
     }
 
-    /// The newest, if it's another since it was last taken.
+    /// Returns the latest state, or None if it hasn't changed since the last call.
     pub fn take(&self) -> Option<State> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
-/// Calls `then` now, and each time the compositor has read its config again. Not on the caller's thread.
+/// Calls `then` at once, and then each time the compositor has read its config again. The calls are made on
+/// another thread.
 pub fn on_reload(then: impl Fn() + Send + 'static) {
     let Some(compositor) = current() else { return };
     keep("the compositor", move |began| {
@@ -254,13 +269,15 @@ pub fn on_reload(then: impl Fn() + Send + 'static) {
     });
 }
 
-/// When the compositor last gave the keyboard back, by itself, to the window that had it: Hyprland does as a window opens
-/// where the user isn't. Whoever had the keyboard meanwhile lost it, and the user did nothing.
+/// Tells when the compositor last gave the keyboard focus back to the window that had it, without the user
+/// doing anything. Hyprland does that when a window opens where the user isn't. Anything else that had the
+/// keyboard at the time has then lost it.
 #[derive(Debug, Clone, Default)]
 pub struct GivenBack(Arc<Mutex<Option<Instant>>>);
 
 impl GivenBack {
-    /// Follows it from now on. With no compositor that's known it never happens.
+    /// Starts to follow the compositor. If no known compositor is running, the focus is never reported as
+    /// given back.
     pub fn watch() -> Self {
         let new = Self::default();
         let (Some(compositor), last) = (current(), new.0.clone()) else { return new };
@@ -278,21 +295,22 @@ impl GivenBack {
         new
     }
 
-    /// It has happened since then.
+    /// Whether the focus has been given back since `then`.
     pub fn since(&self, then: Instant) -> bool {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|at| at >= then)
     }
 }
 
-/// What [`GivenBack`] knows it by.
+/// What [`GivenBack`] has seen, to recognise when the focus is given back.
 struct Seen {
     active: Option<String>,
-    /// The change before this one was that it opened.
+    /// The window that was opened, if that was the change just before this one.
     opened: Option<String>,
 }
 
 impl Seen {
-    /// A window opened, and the next that's told is that another one is active: the one that was so already.
+    /// Whether this change means that the focus was given back. That is so when a window opens and the very
+    /// next change says that a window is active, but it is the one that was active already.
     fn given_back(&mut self, change: Change) -> bool {
         let opened = self.opened.take();
         match change {
@@ -308,9 +326,9 @@ impl Seen {
     }
 }
 
-/// Reads it all, then follows each change, until the compositor's gone.
+/// Reads the whole state, and then follows each change until the connection to the compositor is lost.
 fn follow(compositor: &dyn Compositor, mut now: impl FnMut(State)) -> io::Result<()> {
-    // (listening first: nothing between the reading and the listening is missed)
+    // This starts to listen before it reads the state, so that no change in between is missed.
     let changes = compositor.changes()?;
     let mut state = compositor.state()?;
     now(state.clone());

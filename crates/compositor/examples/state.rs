@@ -1,4 +1,5 @@
-//! Prints the compositor's state, then each change for a few seconds: `cargo run -p ostrobar-compositor --example state`.
+//! Prints the state of the compositor, and then every change for a few seconds: `cargo run -p
+//! ostrobar-compositor --example state`.
 fn main() {
     let Some(c) = ostrobar_compositor::current() else { return println!("no compositor that's known") };
     println!("{:#?}", c.state());

@@ -1,4 +1,4 @@
-//! Where boxes go, what of a text fits on a side bar, and what's said for a tab.
+//! Tests where boxes are placed, how texts are shown on a side bar, and what a screen reader says for a tab.
 
 use ostrobar_core::{
     place::{Anchor, Room, Rows, places},
@@ -26,7 +26,7 @@ fn the_centre_is_in_the_middle_of_the_screen() {
     assert_eq!(center(&[], &[100, 60, 20], &[], None), [366, 470, 534], "the middle one");
     assert_eq!(center(&[], &[100, 60], &[], None), [398, 502], "the gap between two");
     assert_eq!(center(&[], &[100, 60], &[], Some(Anchor { index: 1, middle: 30 })), [366, 470]);
-    // a pill in the box
+    // The anchor is a pill in the box, and not the middle of the box.
     assert_eq!(center(&[], &[60], &[], Some(Anchor { index: 0, middle: 10 })), [490]);
     assert!(center(&[], &[], &[], None).is_empty());
     assert_eq!(center(&[], &[0, 60], &[], None), [500, 500]);

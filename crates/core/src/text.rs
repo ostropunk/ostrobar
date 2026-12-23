@@ -1,12 +1,12 @@
-//! JSON as people write it: with `//` comments and trailing commas, and mistakes told by their line.
+//! JSON as people write it, with `//` comments and trailing commas. Mistakes are reported with their line.
 
 use serde_json::Value as Json;
 
-/// Where the text stops making sense.
+/// The place where the text stops being valid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mistake {
     pub line: usize,
-    /// A comma is missing at the end of that line.
+    /// A comma is missing at the end of the line.
     pub comma: bool,
 }
 
@@ -17,7 +17,8 @@ pub fn read(src: &str) -> Result<Json, Mistake> {
             plain.split_inclusive('\n').take(e.line().saturating_sub(1)).map(str::len).sum::<usize>();
         let at = (line_start + e.column().saturating_sub(1)).min(plain.len());
         let (before, from) = plain.as_bytes().split_at(at);
-        // a value right after one that ended: the comma is missing where that one is, maybe lines above
+        // A value comes right after another value. The missing comma belongs after the first of them, which
+        // may be several lines up.
         let ended = before.iter().rposition(|c| !c.is_ascii_whitespace());
         let starts = from
             .first()
@@ -26,18 +27,19 @@ pub fn read(src: &str) -> Result<Json, Mistake> {
             Some(end) if starts && e.to_string().starts_with("expected `,`") => {
                 Mistake { line: line_at(&plain, end), comma: true }
             }
-            // (a string never closed is noticed at the start of the next line)
+            // A string that is never closed is only noticed at the start of the next line, so the line before
+            // is the right one.
             _ => Mistake { line: e.line().saturating_sub(usize::from(e.column() == 0)).max(1), comma: false },
         }
     })
 }
 
-/// The line a top-level key is on.
+/// Returns the line that a key at the top level is on.
 pub fn line_of(src: &str, key: &str) -> Option<usize> {
     line_within(src, &[key])
 }
 
-/// The line of a key inside others: `["bar", "left"]`.
+/// Returns the line of a key that is inside others, given as a path such as `["bar", "left"]`.
 pub fn line_within(src: &str, path: &[&str]) -> Option<usize> {
     let plain = plain(src);
     let (mut value, mut key_at) = (0, None);
@@ -50,7 +52,8 @@ pub fn line_within(src: &str, path: &[&str]) -> Option<usize> {
     Some(line_at(&plain, key_at?))
 }
 
-/// Where `key` is in the object that starts at `from` (spaces aside), not in one further in.
+/// Returns the position of `key` in the object that starts at `from`, after any spaces. Keys in objects
+/// further in don't count.
 fn find_key(plain: &str, from: usize, key: &str) -> Option<usize> {
     let bytes = plain.as_bytes();
     let mut i = from + plain[from..].find(|c: char| !c.is_whitespace())?;
@@ -83,7 +86,7 @@ fn line_at(src: &str, at: usize) -> usize {
     src.as_bytes()[..at.min(src.len())].iter().filter(|c| **c == b'\n').count() + 1
 }
 
-/// Just past the closing quote of the string that starts at `i`.
+/// Returns the position just after the closing quote of the string that starts at `i`.
 pub(crate) fn string_end(src: &[u8], i: usize) -> usize {
     let mut j = i + 1;
     while j < src.len() && src[j] != b'"' {
@@ -92,12 +95,12 @@ pub(crate) fn string_end(src: &[u8], i: usize) -> usize {
     (j + 1).min(src.len())
 }
 
-/// Comments and trailing commas become spaces, so every place is still where it was.
+/// Replaces comments and trailing commas with spaces, so that everything else keeps its position.
 fn plain(src: &str) -> String {
     blanked(src, true)
 }
 
-/// Without comments, or trailing commas either.
+/// Replaces comments with spaces, and trailing commas too if `commas` is true.
 pub(crate) fn blanked(src: &str, commas: bool) -> String {
     let bytes = src.as_bytes();
     let mut out = bytes.to_vec();
@@ -128,6 +131,6 @@ pub(crate) fn blanked(src: &str, commas: bool) -> String {
         }
         i += 1;
     }
-    // (whole characters are replaced, so it's still UTF-8)
+    // Only whole characters are replaced, so the text is still valid UTF-8.
     String::from_utf8(out).unwrap_or_default()
 }

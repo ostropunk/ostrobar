@@ -1,21 +1,23 @@
-//! Where an arrow goes in a card: by how it's built, as it's read. Down a list, along a row, between panes side by
-//! side, all four ways in a grid. Going by distance alone, a wide row would lead to whatever's over its middle.
+//! Where an arrow key moves the keyboard focus in a card. It follows how the card is built, the way a person
+//! reads it: down a list, along a row, between panes that are side by side, and in all four directions in a
+//! grid. If only the distance counted, an arrow from a wide row would lead to whatever is above or below the
+//! middle of that row.
 
 use crate::card::Rect;
 
-/// How a part lays out what's in it.
+/// How a part of a card arranges what is in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Layout {
-    /// One under the other.
+    /// The children are below each other.
     List,
-    /// Side by side.
+    /// The children are side by side.
     Row,
-    /// Side by side, over several lines.
+    /// The children are side by side, on several lines.
     Flow,
-    /// Side by side, each with more in it than one line.
+    /// The children are side by side, and each has more than one line in it.
     Panes,
     Grid(usize),
-    /// Nothing of its own: what's in it is in its place.
+    /// The part has no arrangement of its own. What is in it counts as being in its place.
     #[default]
     Plain,
 }
@@ -24,9 +26,10 @@ pub enum Layout {
 #[derive(Debug, Clone, Default)]
 pub struct Spot {
     pub layout: Layout,
-    /// The keyboard can be on it.
+    /// The part can have the keyboard focus.
     pub stop: bool,
-    /// One stop for all that's in it, come to at the one that's marked [`Self::here`].
+    /// The whole part counts as one stop. The focus enters it at the child that is marked with
+    /// [`Self::here`].
     pub group: bool,
     pub here: bool,
     pub at: Rect,
@@ -42,7 +45,7 @@ pub enum Way {
 }
 
 impl Way {
-    /// As a pill is told it.
+    /// Returns the name that pills are told.
     pub fn name(self) -> &'static str {
         match self {
             Self::Left => "left",
@@ -61,7 +64,8 @@ impl Way {
     }
 }
 
-/// The stop an arrow leads to from another, each by its way down from `root`. None: nothing more that way.
+/// Returns the stop that an arrow leads to from another stop, or None if there is nothing more in that
+/// direction. Both stops are given as paths from `root`, with the index of the child at each level.
 pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
     let origin = root.down(from)?.at;
     for depth in (0..from.len()).rev() {
@@ -73,7 +77,8 @@ pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
                 let mut path = from[..depth].to_vec();
                 path.push(next);
                 let old = &holder.children[from[depth]];
-                // (one list under another is read from its start)
+                // When the focus moves up or down to another list, it doesn't keep its position from the list
+                // before.
                 let table = way.is_across() || cell.layout != Layout::List;
                 let same_place =
                     (table && alike(old, cell)).then(|| cell.follow(&from[depth + 1..])).flatten();
@@ -90,13 +95,14 @@ pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
     None
 }
 
-/// The stop nearest to where one was that's gone: in what it was in, else in what that was in. `there`: how much of
-/// its way down is still the same. None: nothing of it is, and it's another card.
+/// Returns the stop nearest to where a stop was that no longer exists. It looks in the part that the stop was
+/// in, then in the part around that one, and so on. `there` is how much of the start of the path is still the
+/// same. Returns None if none of it is, which means that this is another card.
 pub fn left(root: &Spot, gone: &[usize], there: usize) -> Option<Vec<usize>> {
     for depth in (1..=there.min(gone.len().saturating_sub(1))).rev() {
         let Some(holder) = root.down(&gone[..depth]) else { continue };
         let cells = holder.children.iter().enumerate().filter(|(_, cell)| cell.has_stop());
-        // (as near: the one before it)
+        // If two are equally near, the one before is chosen.
         if let Some((i, cell)) = cells.min_by_key(|(i, _)| i.abs_diff(gone[depth])) {
             let way = if i < gone[depth] { Way::Up } else { Way::Down };
             let mut path = gone[..depth].to_vec();
@@ -108,7 +114,7 @@ pub fn left(root: &Spot, gone: &[usize], there: usize) -> Option<Vec<usize>> {
     None
 }
 
-/// The cell next to one that way, in its holder's own terms.
+/// Returns the child next to child `i` in that direction, according to the layout of `holder`.
 fn beside(holder: &Spot, i: usize, way: Way) -> Option<usize> {
     let cells = &holder.children;
     let by = |n: isize| i.checked_add_signed(n).filter(|j| *j < cells.len());
@@ -122,7 +128,7 @@ fn beside(holder: &Spot, i: usize, way: Way) -> Option<usize> {
     }
 }
 
-/// On the line over or under: the one nearest sideways.
+/// Returns the child on the line above or below that is nearest sideways.
 fn line_beside(cells: &[Spot], i: usize, way: Way) -> Option<usize> {
     let middle = |s: &Spot| (s.at.x + s.at.w / 2.0, s.at.y + s.at.h / 2.0);
     let (x, y) = middle(&cells[i]);
@@ -136,7 +142,7 @@ fn line_beside(cells: &[Spot], i: usize, way: Way) -> Option<usize> {
     on_it.min_by(|(_, a), (_, b)| (middle(a).0 - x).abs().total_cmp(&(middle(b).0 - x).abs())).map(|(j, _)| j)
 }
 
-/// Built the same way: a row of a table and the next.
+/// Whether two parts are built the same way, such as two rows of a table.
 fn alike(a: &Spot, b: &Spot) -> bool {
     !a.children.is_empty()
         && a.layout == b.layout
@@ -145,7 +151,8 @@ fn alike(a: &Spot, b: &Spot) -> bool {
         && !b.group
 }
 
-/// The pane's stop that's most nearly level with where it came from.
+/// Returns the path to the stop in the pane whose height on the screen is closest to where the focus came
+/// from.
 fn level_with(pane: &Spot, origin: Rect) -> Vec<usize> {
     let middle = |r: Rect| r.y + r.h / 2.0;
     let mut all = Vec::new();
@@ -164,12 +171,13 @@ impl Spot {
         self.stop || self.children.iter().any(Self::has_stop)
     }
 
-    /// The same way down as in one that's like it, if that's a stop.
+    /// Returns the same path if it leads to a stop in this part as well. The path comes from a part that is
+    /// built the same way.
     fn follow(&self, path: &[usize]) -> Option<Vec<usize>> {
         self.down(path).filter(|s| s.stop).map(|_| path.to_vec())
     }
 
-    /// Every stop in it as come to from outside, and where.
+    /// Collects every stop in the part, with its position. A group counts as one stop.
     fn stops(&self, path: &mut Vec<usize>, into: &mut Vec<(Vec<usize>, Rect)>) {
         if self.group {
             let mut found = path.clone();
@@ -186,7 +194,7 @@ impl Spot {
         }
     }
 
-    /// The way to the one a group stands at, else to its first.
+    /// Returns the path to the current stop of a group, or to its first stop if none is current.
     fn current(&self) -> Option<Vec<usize>> {
         self.way_to(&|s| s.stop && s.here).or_else(|| self.way_to(&|s| s.stop))
     }
@@ -202,7 +210,8 @@ impl Spot {
         })
     }
 
-    /// The way to the stop it's come to at: from below its last row, else its start.
+    /// Returns the path to the stop where the focus enters the part. From below, that is in the last row, and
+    /// otherwise at the start.
     fn enter(&self, way: Way, origin: Rect) -> Vec<usize> {
         if self.stop {
             return Vec::new();
@@ -220,7 +229,7 @@ impl Spot {
             }
             Layout::Flow if up => cells.iter().find(|(_, c)| c.at.bottom() > last.1.at.y).unwrap_or(last),
             Layout::Panes => {
-                // (the one it's over or under)
+                // The pane that is right above or below where the focus came from.
                 let off = |c: &Spot| (c.at.x - origin.x).max(origin.x - c.at.right()).max(0.0);
                 cells.iter().min_by(|(_, a), (_, b)| off(a).total_cmp(&off(b))).unwrap_or(first)
             }

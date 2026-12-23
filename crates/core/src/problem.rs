@@ -1,21 +1,21 @@
-//! What's wrong with the user's files, for the ⚠ box. The words are the languages' ("bar.problem.…").
+//! What is wrong with the user's files, to show in ⚠. The texts are in the language files, under "problem.…".
 
 use crate::entries::Fix;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
-    /// Its text's key.
+    /// The key of the text that describes the problem.
     pub key: &'static str,
     pub values: Vec<(&'static str, Say)>,
     pub file: PathBuf,
     pub line: Option<usize>,
-    /// What can be done about it, each by a button.
+    /// What the user can do about it. Each fix gets a button.
     pub fixes: Vec<Fix>,
 }
 
 impl Problem {
-    /// The same thing wrong, wherever it has moved to in the file.
+    /// Whether this is the same problem, even if it has moved to another line of the file.
     pub fn is_same(&self, other: &Self) -> bool {
         (self.key, &self.values, &self.file) == (other.key, &other.values, &other.file)
     }
@@ -28,12 +28,12 @@ impl Problem {
     }
 }
 
-/// A value put into a text.
+/// A value that is put into a text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Say {
     Text(String),
     Number(f64),
-    /// A text itself, by key, with its own values.
+    /// Another text, given by its key, with values of its own.
     Key(String, Vec<(&'static str, Say)>),
 }
 

@@ -1,4 +1,5 @@
-//! fastfetch: the bar's pill as its logo, and its keys in the accent. Read at each run.
+//! fastfetch, with the bar's pill as its logo, and its keys in the accent colour. fastfetch reads its config
+//! each time it runs.
 
 use crate::{
     desk::{Desk, Done, write},
@@ -9,7 +10,8 @@ use serde_json::json;
 
 const CONFIG: &str = "fastfetch.jsonc";
 const LOGO: &str = "fastfetch-logo.txt";
-/// Its own (`fastfetch --gen-config`): a config that names none shows the logo alone.
+/// fastfetch's usual modules, from `fastfetch --gen-config`. They have to be listed, because a config without
+/// modules only shows the logo.
 const MODULES: [&str; 29] = [
     "title",
     "separator",
@@ -55,7 +57,7 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
             "type": "file-raw", "source": desk.out.join(LOGO), "width": WIDTH, "height": lines.len(),
             "padding": { "top": logo::ABOVE, "left": logo::BESIDE, "right": 3 },
         },
-        // (a line that's too long is cut, not wrapped under the logo)
+        // A line that is too long is cut off. Otherwise it would continue below the logo.
         "display": {
             "color": { "keys": color("accent")?, "title": format!("1;{}", color("highlight")?) },
             "disableLinewrap": true,
@@ -65,7 +67,7 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     let mut changed = write(&desk.out.join(LOGO), &(lines.join("\n") + "\n"))?;
     changed |=
         write(&desk.out.join(CONFIG), &format!("// made by ostrobar, in the bar's theme\n{config:#}\n"))?;
-    // (a config of the user's own is how it should be: it may take the logo from ours)
+    // If the user has a config of their own, there is no error. It can still use the logo that is made here.
     let own = folder.join("config.json").exists() || link.exists() && !link.is_symlink();
     if !own {
         changed |= desk.link(&link, CONFIG)?;

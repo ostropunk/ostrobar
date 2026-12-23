@@ -1,5 +1,6 @@
-//! Chromium and what's made from it: told to take GTK's theme, which is the bar's, and light or dark from the system.
-//! It writes its settings as it closes, so they're changed only while it's closed.
+//! Chromium and the browsers that are based on it. They are set to use GTK's theme, which is the bar's, and
+//! to follow the system for light or dark. These browsers write their settings when they close, so the
+//! settings can only be changed while the browser is closed.
 
 use crate::{
     desk::{Desk, Done, read, remove, write},
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 pub struct App {
     pub name: &'static str,
-    /// Under the config folder.
+    /// The browser's folder, inside the config folder.
     pub folder: &'static str,
     pub process: &'static str,
 }
@@ -20,11 +21,12 @@ pub const CHROME: App = App { name: "chrome", folder: "google-chrome", process: 
 pub const BRAVE: App = App { name: "brave", folder: "BraveSoftware/Brave-Browser", process: "brave" };
 pub const EDGE: App = App { name: "edge", folder: "microsoft-edge", process: "msedge" };
 
-/// 1: GTK's. 0: the system's.
+/// The settings to change. The value 1 for the first one means GTK's theme, and 0 for the second one means
+/// that the system decides.
 const WANTED: [([&str; 3], u8); 2] =
     [(["extensions", "theme", "system_theme"], 1), (["browser", "theme", "color_scheme2"], 0)];
 
-/// What each profile had before: null when it had nothing.
+/// The settings that each profile had before. A setting that didn't exist is null.
 type Before = Map<String, Json>;
 
 pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
@@ -59,7 +61,7 @@ pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
                 .into(),
         );
     }
-    // (before anything is changed)
+    // The earlier settings are saved before anything is changed.
     if order.is_some() && !changed.is_empty() {
         write(&kept, &before.to_string())?;
     }
@@ -72,7 +74,7 @@ pub fn files(app: &App, desk: &Desk, order: Option<&Order>) -> Done {
     Ok(!changed.is_empty())
 }
 
-/// Each profile's name and settings.
+/// Returns the name of each profile and the path of its settings file.
 fn profiles(folder: &Path) -> Vec<(String, PathBuf)> {
     let all = folder.read_dir().into_iter().flatten().flatten();
     let mut all: Vec<_> = all
@@ -94,7 +96,7 @@ fn take(now: &mut Json, before: &mut Before) {
         }
         before.entry(path.join(".")).or_insert_with(|| had.unwrap_or(Json::Null));
         let [first, second, last] = path;
-        // (what isn't an object there isn't a setting it would read)
+        // A value that isn't an object couldn't be read by the browser here, so it is replaced.
         let mut at = &mut *now;
         for key in [first, second] {
             if !at[key].is_object() {
@@ -114,7 +116,7 @@ fn put_back(now: &mut Json, before: &Before) {
             now[first][second][last] = had.clone();
             continue;
         }
-        // (it wasn't there: nor are the objects it leaves empty)
+        // The setting didn't exist before, so it is removed, together with the objects that become empty.
         let Some(outer) = now.get_mut(first).and_then(Json::as_object_mut) else { continue };
         if let Some(inner) = outer.get_mut(second).and_then(Json::as_object_mut) {
             inner.shift_remove(last);

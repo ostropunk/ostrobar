@@ -1,4 +1,5 @@
-//! `ostrobar fetch`: fastfetch, with the bar's pill as its logo, rolling until it settles.
+//! `ostrobar fetch`: runs fastfetch with the bar's pill as its logo. The pill rolls for a moment and then
+//! stops.
 
 use crate::{
     desk::write,
@@ -45,13 +46,17 @@ struct Asked {
     seconds: f64,
     tilt: f64,
     yaw: f64,
+    /// `--loop`
     on_and_on: bool,
+    /// `--print`
     still: bool,
+    /// `--spin`
     alone: bool,
+    /// The options for fastfetch, which come after `--`.
     fastfetchs: Vec<String>,
 }
 
-/// Where the pill is: so many lines above the cursor, and so far in.
+/// Where the pill is on the screen: how many lines above the cursor it starts, and at which column.
 #[derive(Clone, Copy)]
 struct At {
     up: usize,
@@ -133,7 +138,7 @@ fn read(given: &[String]) -> Result<Asked, String> {
     Ok(asked)
 }
 
-/// The theme's colours: the bar's own now, or that one's.
+/// Returns the colours of a theme, or of the bar's current theme if none is given.
 fn order(folders: Folders, theme: Option<&str>) -> Result<Order, String> {
     let mut setup = Setup::read(folders);
     if let Some(theme) = theme {
@@ -157,7 +162,8 @@ fn fastfetch(logo: &str, asked: &Asked, lines: usize) -> Vec<String> {
     ["fastfetch".to_owned()].into_iter().chain(own).chain(asked.fastfetchs.iter().cloned()).collect()
 }
 
-/// It rolls, then fastfetch is written over it. (It takes this program's place, so the shell it tells of is yours.)
+/// Lets the pill roll first, and then writes fastfetch's output over it. fastfetch replaces this program, so
+/// that it finds the user's own shell when it looks for the program that started it.
 fn before_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) -> Result<(), String> {
     if asked.seconds > 0.0 && rows().is_some_and(|rows| still.len() + ABOVE < rows) {
         let beside = " ".repeat(BESIDE);
@@ -171,11 +177,13 @@ fn before_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String])
     Err(format!("fastfetch can't be started: {why}"))
 }
 
-/// fastfetch first, under a shell for the same reason, then it rolls on above what that wrote.
+/// Runs fastfetch first, and then lets the pill roll on top of what it wrote. fastfetch is started by a
+/// shell, so that it reports the user's shell here too.
 fn above_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) -> Result<(), String> {
     let shell = env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
     let words: Vec<_> = fastfetch.iter().map(|word| quoted(word)).collect();
-    // (a command alone would take the shell's place)
+    // The extra command at the end is needed, because a shell that only runs one command is replaced by that
+    // command.
     let line = format!("{} --pipe false; true", words.join(" "));
     let said = Command::new(shell).args(["-c", &line]).stderr(Stdio::inherit()).output();
     let said = said.map_err(|e| format!("fastfetch can't be started: {e}"))?;
@@ -189,13 +197,13 @@ fn above_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) 
     Ok(())
 }
 
-/// The terminal's height; none: it isn't one.
+/// Returns the height of the terminal in lines, or None if the output isn't a terminal.
 fn rows() -> Option<usize> {
     let out = io::stdout();
     out.is_terminal().then(|| tcgetwinsize(&out).ok()).flatten().map(|size| usize::from(size.ws_row))
 }
 
-/// Quick at first, slow to a stop.
+/// Rolls the pill, quickly at first and then slower until it stops.
 fn settle(pill: &Pill, asked: &Asked, at: At) {
     let frames = (asked.seconds * FRAMES_A_SECOND).max(2.0) as u32;
     for frame in 0..=frames {
@@ -204,7 +212,8 @@ fn settle(pill: &Pill, asked: &Asked, at: At) {
     }
 }
 
-/// Until a key is pressed, then on to the front. The words come round every half turn: each of its frames is made once.
+/// Rolls the pill until a key is pressed, and then on until its front is visible. The pill looks the same
+/// after every half turn, so each frame of a half turn is only made once.
 fn roll_on(pill: &Pill, asked: &Asked, at: At) {
     let keys = Keys::new();
     let count = (asked.seconds * FRAMES_A_SECOND).max(8.0) as usize;
@@ -229,7 +238,7 @@ fn timed(frame: impl FnOnce()) {
     thread::sleep(Duration::from_secs_f64(1.0 / FRAMES_A_SECOND).saturating_sub(started.elapsed()));
 }
 
-/// All of it at once, where it is; the cursor stays.
+/// Draws all lines at once in their place. The cursor stays where it was.
 fn draw(lines: &[String], at: At) {
     let side = if at.column > 0 { format!("\x1b[{}C", at.column) } else { String::new() };
     let lines: String = lines.iter().map(|line| format!("\r{side}{line}\x1b[1B")).collect();
@@ -237,7 +246,8 @@ fn draw(lines: &[String], at: At) {
     _ = io::stdout().flush();
 }
 
-/// Keys without Enter, and not shown; Ctrl+C is one too. The terminal is as it was when this goes.
+/// Reads key presses without waiting for Enter and without showing them. Ctrl+C also counts as a key press.
+/// The terminal gets its earlier settings back when this is dropped.
 struct Keys {
     input: Stdin,
     before: Option<Termios>,
@@ -249,7 +259,7 @@ impl Keys {
         let before = tcgetattr(&input).ok();
         if let Some(mut bare) = before.clone() {
             bare.local_modes.remove(LocalModes::ICANON | LocalModes::ECHO | LocalModes::ISIG);
-            // (a read doesn't wait)
+            // A read returns at once, even if no key has been pressed.
             bare.special_codes[SpecialCodeIndex::VMIN] = 0;
             bare.special_codes[SpecialCodeIndex::VTIME] = 0;
             _ = tcsetattr(&input, OptionalActions::Now, &bare);

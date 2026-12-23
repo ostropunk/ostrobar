@@ -1,4 +1,4 @@
-//! Things handed from pill to pill, and questions.
+//! Tests Share: things that pills send to each other, and questions.
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
@@ -40,7 +40,7 @@ fn broker() -> Broker {
     broker
 }
 
-/// The number a pill is asked with.
+/// Returns the number of the request that a pill gets.
 fn asked(out: &Out, i: usize) -> u64 {
     match &out[i].1 {
         ToPill::Parcel { request, .. }
@@ -80,7 +80,7 @@ fn a_parcel_goes_there_and_a_receipt_back() {
     assert_eq!(sent(&back), ("calendar", Some(id.as_str()), "Alarm 07:40"));
     assert!(broker.heard("clock", receipt, now).is_empty(), "nor twice");
 
-    // the same thing again has the same id; the one used last comes first
+    // If the same thing is sent again, it has the same id. The receiver that was used last comes first.
     let again = broker.heard("calendar", send, now);
     assert!(matches!(&again[0].1, ToPill::Parcel { id: i, .. } if i == id));
     broker.last.insert("calendar|text/calendar".into(), "phone.send".into());
@@ -97,18 +97,19 @@ fn nobody_is_left_waiting() {
     for (to, kind) in [("no.one", "geo"), ("off.one", "geo"), ("clock.alarm", "geo")] {
         assert_eq!(sent(&broker.heard("calendar", send(to, kind), now)).1, None, "{to}");
     }
-    // it doesn't answer
+    // The receiver doesn't answer.
     broker.heard("calendar", send("phone.send", "geo"), now);
     assert_eq!(broker.next_deadline(), Some(now + TAKES));
     assert!(broker.expire(now + TAKES / 2).is_empty());
     assert_eq!(sent(&broker.expire(now + TAKES)), ("calendar", None, "it didn't answer"));
-    // it dies with it; the sender dies meanwhile
+    // If the receiver stops, the sender is told. A sender that has stopped itself in the meantime gets
+    // nothing.
     broker.heard("calendar", send("phone.send", "geo"), now);
     broker.heard("bus", send("phone.send", "geo"), now);
     assert!(broker.gone("bus", now).is_empty());
     assert_eq!(sent(&broker.gone("phone", now)), ("calendar", None, "it stopped"));
     assert_eq!((broker.next_deadline(), broker.targets("calendar", "geo").len()), (None, 1));
-    // and not without end
+    // There is a limit to how many requests can be waiting.
     let failed = (0..100).filter(|_| {
         matches!(broker.heard("calendar", send("map.show", "geo"), now)[0].1, ToPill::Sent { .. })
     });
@@ -177,7 +178,7 @@ fn a_question_goes_to_all_who_answer_it() {
     let got = broker.heard("bus", FromPill::Answer { request: bus, answer: Json::Null }, now);
     assert_eq!(answers(&got), [(3, None, &Json::Null, true)], "no answer is one too");
 
-    // the same again: from what's kept, for a while
+    // The same question again is answered with the kept answers, for a while.
     assert_eq!(answers(&ask(&mut broker, 4, now + KEPT / 2)), [(4, Some("map.way"), &json!(["walk"]), true)]);
     assert_eq!(ask(&mut broker, 5, now + KEPT).len(), 2);
     let out = broker.expire(now + KEPT + ANSWERS);

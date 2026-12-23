@@ -1,6 +1,7 @@
-//! Still pictures of windows, also of those that aren't on a screen. By Wayland's own protocols
-//! (ext-foreign-toplevel-list, ext-image-copy-capture), the same for every compositor that has them; which window is
-//! which is the adapter's to say ([`Window::identifier`]).
+//! Takes still pictures of windows, also of windows that aren't visible on a screen. This uses Wayland's own
+//! protocols (ext-foreign-toplevel-list and ext-image-copy-capture), so it works the same for every
+//! compositor that supports them. The compositor's adapter tells which window is which
+//! ([`Window::identifier`]).
 
 use crate::{Compositor, Window};
 use rustix::{
@@ -41,29 +42,31 @@ use wayland_protocols::ext::{
     },
 };
 
-/// A window that isn't drawn by then (it's closing) is left out.
+/// How long to wait for a window to be drawn. A window that takes longer, for example because it is closing,
+/// is left out.
 const PATIENCE: Duration = Duration::from_secs(1);
-/// A window that changes its size meanwhile is asked again, this many times in all.
+/// How many times to try in all, when a window changes its size while its picture is taken.
 const TRIES: usize = 3;
-/// No window is wider or higher than this.
+/// The largest width and height of a window, in pixels.
 const MOST: u32 = 16_384;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
     pub width: u32,
     pub height: u32,
-    /// Red, green, blue and how solid, a byte each.
+    /// The pixels, with one byte each for red, green, blue and alpha.
     pixels: Vec<u8>,
 }
 
 impl Picture {
-    /// Red, green, blue and how solid, a byte each. None: that's not as many as there should be.
+    /// Makes a picture from pixels with one byte each for red, green, blue and alpha. Returns None if the
+    /// number of bytes doesn't match the size.
     pub fn new(width: u32, height: u32, pixels: Vec<u8>) -> Option<Self> {
         let bytes = u64::from(width) * u64::from(height) * 4;
         (bytes == pixels.len() as u64).then_some(Self { width, height, pixels })
     }
 
-    /// As a PNG.
+    /// Saves the picture as a PNG.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut file = BufWriter::new(File::create(path)?);
         let mut encoder = png::Encoder::new(&mut file, self.width, self.height);
@@ -76,8 +79,11 @@ impl Picture {
     }
 }
 
-/// A picture of each of these windows (by [`Window::id`]), made smaller to fit in `size`; `each` gets them as they're taken. One that
-/// can't be taken is left out. The connection is its own: whatever goes wrong here harms nothing else.
+/// Takes a picture of each of these windows, given as [`Window::id`]. The pictures are made smaller to fit in
+/// `size`, and `each` gets them one by one as they are taken. A window whose picture can't be taken is left
+/// out.
+///
+/// This uses a Wayland connection of its own, so an error here can't harm anything else.
 pub fn take(
     compositor: &dyn Compositor,
     windows: &[String],
@@ -95,7 +101,7 @@ pub fn take(
     let captures: ExtImageCopyCaptureManagerV1 = globals.bind(&queue, 1..=1, ()).map_err(missing)?;
     let _list: ExtForeignToplevelListV1 = globals.bind(&queue, 1..=1, ()).map_err(missing)?;
 
-    // (the windows there are come before the answer to this)
+    // The compositor lists the existing windows before it answers this request.
     let mut taking = Taking::default();
     connection.display().sync(&queue, ());
     wait(&connection, &mut events, &mut taking, |taking| taking.listed)?;
@@ -110,7 +116,7 @@ pub fn take(
         let taken = loop {
             tries += 1;
             taking.frame = Frame::default();
-            // (a new session says how big it is now)
+            // A new session tells the current size of the window.
             let session = captures.create_session(&source, Options::empty(), &queue, ());
             let taken = one(&connection, &mut events, &mut taking, &session, &shm);
             session.destroy();
@@ -121,7 +127,7 @@ pub fn take(
         source.destroy();
         match taken {
             Ok((width, height, format, raw)) => each(window, smaller(&raw, (width, height), size, format)),
-            // (the connection itself is gone)
+            // The connection itself is lost, so the other windows can't be captured either.
             Err(e) if connection.protocol_error().is_some() || e.kind() == io::ErrorKind::BrokenPipe => {
                 return Err(e);
             }
@@ -131,7 +137,7 @@ pub fn take(
     Ok(())
 }
 
-/// Its size, format and pixels.
+/// Takes one picture. Returns its width, height, format and pixels.
 fn one(
     connection: &Connection,
     events: &mut EventQueue<Taking>,
@@ -174,7 +180,8 @@ fn one(
     Ok((width, height, format, raw))
 }
 
-/// What has come goes to `taking`, until it's `done`.
+/// Handles the compositor's events, which update `taking`, until `done` returns true. Returns an error if
+/// that takes too long.
 fn wait(
     connection: &Connection,
     events: &mut EventQueue<Taking>,
@@ -202,12 +209,13 @@ fn wait(
     }
 }
 
-/// Made smaller to fit in `most`, never bigger: each pixel the mean of those it stands for.
+/// Makes a picture smaller so that it fits in `most`. It is never made bigger. Each new pixel is the average
+/// of the pixels that it replaces.
 fn smaller(raw: &[u8], (width, height): (u32, u32), most: (u32, u32), format: Format) -> Picture {
     let share = (f64::from(most.0) / f64::from(width)).min(f64::from(most.1) / f64::from(height)).min(1.0);
     let part = |n: u32| ((f64::from(n) * share).round() as u32).max(1);
     let (w, h) = (part(width), part(height));
-    // (the words are little-endian: "argb" is b, g, r, a in memory)
+    // The formats are named after little-endian words, so "argb" is stored as b, g, r, a in memory.
     let (red, blue) = if matches!(format, Format::Abgr8888 | Format::Xbgr8888) { (0, 2) } else { (2, 0) };
     let solid = matches!(format, Format::Xrgb8888 | Format::Xbgr8888);
     let range = |at: u32, of: u32, all: u32| {
@@ -227,7 +235,7 @@ fn smaller(raw: &[u8], (width, height): (u32, u32), most: (u32, u32), format: Fo
                 }
             }
             let alpha = if solid { 255 * count } else { sum[3] };
-            // (the colours come multiplied by how solid they are; a PNG's aren't)
+            // The compositor's colours are already multiplied by the alpha value, but those in a PNG aren't.
             let color = |sum: u32| (sum * 255).checked_div(alpha).unwrap_or(0).min(255) as u8;
             pixels.extend([color(sum[red]), color(sum[1]), color(sum[blue]), (alpha / count) as u8]);
         }
@@ -235,16 +243,16 @@ fn smaller(raw: &[u8], (width, height): (u32, u32), most: (u32, u32), format: Fo
     Picture { width: w, height: h, pixels }
 }
 
-/// What the compositor has said so far.
+/// What the compositor has told so far.
 #[derive(Default)]
 struct Taking {
-    /// Each window, with the compositor's identifier for it.
+    /// Every window, with the compositor's identifier for it.
     windows: Vec<(ExtForeignToplevelHandleV1, String)>,
     listed: bool,
     frame: Frame,
 }
 
-/// The picture being taken.
+/// The picture that is being taken.
 #[derive(Default, Clone, Copy)]
 struct Frame {
     size: (u32, u32),
@@ -253,11 +261,11 @@ struct Frame {
     over: Option<Over>,
 }
 
-/// How it went.
+/// How taking the picture ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Over {
     Taken,
-    /// The picture's size isn't the window's any more.
+    /// The window has another size than the picture.
     Resized,
     Gone,
     Failed,
@@ -390,7 +398,8 @@ mod tests {
 
     #[test]
     fn smaller_is_the_mean_of_what_it_stands_for() {
-        // two pixels beside each other, blue 100 and 200, the fourth byte without a meaning
+        // Two pixels next to each other, with blue 100 and 200. The fourth byte has no meaning in this
+        // format.
         let raw = [100, 0, 40, 7, 200, 0, 60, 9];
         let one = smaller(&raw, (2, 1), (1, 1), Format::Xrgb8888);
         assert_eq!((one.width, one.height, &one.pixels[..]), (1, 1, &[50, 0, 150, 255][..]));

@@ -1,4 +1,4 @@
-//! Words by key: what's missing, numbers, and the forms they take.
+//! Tests the texts of a language: texts that are missing, numbers, and singular and plural forms.
 
 use ostrobar_core::{
     Object,

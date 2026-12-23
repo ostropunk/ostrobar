@@ -1,4 +1,4 @@
-//! Where the arrows go in a card.
+//! Tests where the arrow keys move the focus in a card.
 
 #![allow(clippy::unwrap_used)]
 
@@ -32,7 +32,7 @@ fn go(root: &Spot, from: &[usize], ways: &[Way]) -> Vec<usize> {
 
 #[test]
 fn down_a_list_and_into_a_row_at_its_start() {
-    // buttons over a scrolled list
+    // A row of buttons above a list that scrolls.
     let card = of(Layout::List, vec![many(Layout::Row, 3), of(Layout::Plain, vec![many(Layout::List, 5)])]);
     assert_eq!(go(&card, &[0, 2], &[Down]), [1, 0, 0]);
     assert_eq!(go(&card, &[1, 0, 0], &[Down, Down]), [1, 0, 2]);
@@ -60,7 +60,7 @@ fn rows_that_are_alike_keep_the_column() {
 
 #[test]
 fn nothing_is_passed_by_between_lists_that_are_alike() {
-    // settings, each a field with a note under it
+    // A list of settings, where each has a field with a note below it.
     let card = of(Layout::List, vec![many(Layout::List, 2); 2]);
     assert_eq!(go(&card, &[0, 1], &[Down]), [1, 0]);
     assert_eq!(go(&card, &[1, 0], &[Up]), [0, 1]);

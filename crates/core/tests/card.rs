@@ -1,4 +1,4 @@
-//! Where cards and panels go.
+//! Tests where cards and panels are placed.
 
 use ostrobar_core::{
     card::{
@@ -112,7 +112,7 @@ fn the_bridge_goes_no_further_than_its_panel() {
         let panel = frame(Kind::Panel, first, (300.0, 200.0), M);
         (panel, Bridge::new(first, panel, 5.0, 7.0))
     };
-    // at a corner of the screen the panel's side goes straight on from the neck
+    // In a corner of the screen, the side of the panel continues straight from the bridge.
     let (panel, b) = open(10.0);
     assert_eq!((panel.x, b.left, b.flare_left, b.flare_right), (17.0, 17.0, 0.0, 14.0));
     assert_eq!(b.corners(panel, 5.0), (true, false), "and no round corner is under it");

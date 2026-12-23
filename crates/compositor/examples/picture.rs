@@ -1,4 +1,5 @@
-//! Takes a picture of every window into a folder: `cargo run -p ostrobar-compositor --example picture -- FOLDER`.
+//! Saves a picture of every window in a folder: `cargo run -p ostrobar-compositor --example picture --
+//! FOLDER`.
 fn main() -> std::io::Result<()> {
     let Some(compositor) = ostrobar_compositor::current() else {
         return Err(std::io::Error::other("no compositor that's known"));

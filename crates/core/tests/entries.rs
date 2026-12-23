@@ -1,4 +1,4 @@
-//! Mistakes in the pills' entries, and what puts them right.
+//! Tests the mistakes that are found in the pills' entries, and the fixes for them.
 
 #![allow(clippy::unwrap_used)]
 
@@ -12,7 +12,7 @@ use ostrobar_core::{
 use serde_json::{Value as Json, json};
 use std::{env, fs, path::Path, path::PathBuf};
 
-/// The setup with this config, and its folder.
+/// Returns the setup with this config, and its home folder.
 fn setup(name: &str, text: &str) -> (Setup, PathBuf) {
     let home = env::temp_dir().join(format!("ostrobar-entries-{name}-{}", std::process::id()));
     fs::create_dir_all(home.join(".config/ostrobar")).unwrap();
@@ -31,7 +31,7 @@ fn found(name: &str, text: &str) -> (Setup, Vec<Problem>) {
     (setup, all)
 }
 
-/// What each says, and where.
+/// Returns the key and the line of each problem, and how many fixes it has.
 fn said(all: &[Problem]) -> Vec<(&str, Option<usize>, usize)> {
     all.iter().map(|one| (one.key, one.line, one.fixes.len())).collect()
 }
@@ -81,7 +81,7 @@ fn ids() {
         ("problem.entry_without", Some(5), 1),
     ];
     assert_eq!(said(&all), keys);
-    // (all of them, one after the other)
+    // All problems are fixed, one after the other.
     let new = all.iter().fold(text.to_owned(), |text, one| put_right(&setup, &text, &one.fixes[0]).0);
     let ids = config::object(&new).unwrap()["bar"]["left"]
         .as_array()
@@ -118,7 +118,7 @@ fn one_that_is_on_the_bar_already() {
     assert!(matches!(all[0].fixes[..], [Fix::Merge { .. }, Fix::Remove { .. }]), "{all:?}");
     let one = json!({ "bar": { "right": ["power", { "clock": { "sideText": true } }] } });
     assert_eq!(put_right(&setup, text, &all[0].fixes[0]).1, one);
-    // what isn't settings is left to the user
+    // Values that aren't settings are left for the user to fix.
     for its in [r#"["cava", "clock"]"#, "false", r#""x""#, "{}"] {
         let text = format!(r#"{{ "clock": {its}, "bar": {{ "right": ["power"] }} }}"#);
         let all = found("shape", &text).1;

@@ -1,4 +1,4 @@
-//! JSON with comments, and where its mistakes are.
+//! Tests reading JSON with comments, and finding where its mistakes are.
 
 use ostrobar_core::text::{Mistake, line_of, line_within, read};
 use serde_json::json;
@@ -11,7 +11,7 @@ fn mistake(src: &str) -> Option<(usize, bool)> {
 fn comments_and_trailing_commas() {
     let src = "// a\n{ \"u\": \"http://x\", // å\n \"l\": [1, 2,], // b\n}";
     assert_eq!(read(src), Ok(json!({ "u": "http://x", "l": [1, 2] })));
-    // in a text they're letters
+    // Inside a string, these characters are ordinary text.
     assert_eq!(read(r#"{ "a": ", ] // \" ,}" }"#), Ok(json!({ "a": ", ] // \" ,}" })));
 }
 

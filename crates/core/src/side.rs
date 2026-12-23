@@ -1,8 +1,9 @@
-//! Text on a side bar, a few characters wide: upright in rows, or left out.
+//! Text on a side bar, which is only a few characters wide. The text is shown upright in several rows, or
+//! left out.
 
-/// A text as rows of at most `width` characters: split at spaces and separators, a time with its hours
-/// over its minutes, a date's parts with a dot between, a long number in pieces. None when it doesn't
-/// fit that way, or would be more than three rows of words.
+/// Splits a text into rows of at most `width` characters. It is split at spaces and separators. A time gets
+/// its hours above its minutes, the parts of a date get a dot between them, and a long number is cut into
+/// pieces. Returns None if the text doesn't fit that way, or if it would be more than three rows of words.
 pub fn rows(text: &str, width: usize) -> Option<Vec<String>> {
     let text = without_percent(text);
     let text = text.trim();
@@ -42,22 +43,22 @@ pub fn rows(text: &str, width: usize) -> Option<Vec<String>> {
     (words <= 3 && out.iter().all(|row| row.chars().count() <= width)).then_some(out)
 }
 
-/// The icons in a text, for when its words don't fit.
+/// Returns the icons in a text, for when its words don't fit.
 pub fn glyphs(text: &str) -> String {
     text.chars().filter(|c| is_glyph(*c)).collect()
 }
 
-/// What stands in for a pill whose text all went: its name's first letter.
+/// Returns the first letter of a pill's name. It is shown when nothing is left of the pill's text.
 pub fn letter(name: &str) -> String {
     name.chars().find(|c| c.is_alphanumeric()).map(|c| c.to_uppercase().collect()).unwrap_or_default()
 }
 
-/// The icon font's characters and Unicode's symbols.
+/// Whether a character is one of the icon font's or one of Unicode's symbols.
 pub fn is_glyph(c: char) -> bool {
     matches!(u32::from(c), 0xE000..=0xF8FF | 0xF_0000.. | 0x2190..=0x2BFF | 0x1_F000..=0x1_FAFF)
 }
 
-/// "45 %" → "45": the number says it, and there's no room.
+/// Turns "45 %" into "45". There is no room for the percent sign, and the number is clear without it.
 fn without_percent(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {

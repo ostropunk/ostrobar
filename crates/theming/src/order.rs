@@ -1,37 +1,38 @@
-//! What the bar asks for, and a template filled with it.
+//! The order, which is what the bar asks for, and filling in templates with it.
 
 use serde::Deserialize;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
 
-/// How much darker `{{bg:dim}}` is, in a dark theme and in a light one.
+/// How bright `{{bg:dim}}` is compared to `{{bg}}`, in a dark theme and in a light one.
 const DIM: (f64, f64) = (0.78, 0.94);
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Order {
-    /// "everforest/dark"
+    /// The name of the theme, such as "everforest/dark".
     pub theme: String,
     pub light: bool,
-    /// The theme's roles and hues, as #rrggbb.
+    /// The theme's colours by name, as #rrggbb.
     pub colors: BTreeMap<String, String>,
     pub desktop: Desktop,
     pub bar_font: String,
-    /// The lock screen's: its word for the password field, and dates in the bar's language.
+    /// Texts for the lock screen: the word in the password field, and what is needed to write dates in the
+    /// bar's language.
     pub password: String,
     pub language: String,
     pub locale: String,
-    /// "dddd d MMMM yyyy"
+    /// The pattern for a long date, such as "dddd d MMMM yyyy".
     pub long_date: String,
     pub cursor: Cursor,
     pub wallpaper: Wallpaper,
-    /// The login screen's own lines: its words, corners and how see-through it is.
+    /// The settings of the login screen: its texts, its corners and how transparent it is.
     pub login: BTreeMap<String, String>,
-    /// `"themeApps"`: an app that isn't there follows.
+    /// The user's `"themeApps"`. An app that isn't in it follows the theme.
     pub apps: BTreeMap<String, Json>,
 }
 
-/// The apps' own look: the theme's `"desktop"`, with the user's fonts.
+/// The look of the apps. It is the theme's `"desktop"`, with the fonts that the user has chosen.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Desktop {
@@ -40,7 +41,9 @@ pub struct Desktop {
     pub nvim: Option<String>,
 }
 
-/// A role or a hue, or #rrggbb; "": as the theme has it. `theme`: an installed one instead, as it is.
+/// The look of the mouse pointer. A colour is the name of one of the theme's colours, or #rrggbb. If it is
+/// empty, the usual colour of the pointer is used. `theme` is the name of an installed pointer theme to use
+/// as it is instead.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Cursor {
@@ -52,11 +55,13 @@ pub struct Cursor {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Wallpaper {
-    /// The user's: a file or a folder, by a theme, a scheme, "light", "dark" or "default".
+    /// The user's pictures. Each is a file or a folder, and the key is a theme, a scheme, "light", "dark" or
+    /// "default".
     pub pictures: BTreeMap<String, Json>,
-    /// The theme's: its address, or that as "url" with more on it.
+    /// The theme's wallpaper. It is a web address, or an object with the address as "url" and more about the
+    /// picture.
     pub theme: Json,
-    /// An automation's, while it holds.
+    /// The wallpaper of an automation, while the automation is active.
     pub now: Option<String>,
 }
 
@@ -101,12 +106,13 @@ impl Order {
         if self.light { "light" } else { "dark" }
     }
 
-    /// `{{accent}}` is #rrggbb, `{{accent:hex}}` without the #, `{{accent:rgb}}` r,g,b and `{{accent:dim}}` darker.
+    /// Fills in a template. `{{accent}}` becomes #rrggbb, `{{accent:hex}}` is the same without the #,
+    /// `{{accent:rgb}}` becomes r,g,b, and `{{accent:dim}}` is a darker colour.
     pub fn fill(&self, template: &str) -> Result<String, String> {
         self.fill_with(template, &[])
     }
 
-    /// With names of the app's own too.
+    /// Fills in a template that also uses names of the app's own, which are given in `more`.
     pub fn fill_with(&self, template: &str, more: &[(&str, &str)]) -> Result<String, String> {
         let (mut filled, mut rest) = (String::with_capacity(template.len()), template);
         while let Some((before, after)) = rest.split_once("{{") {
@@ -139,7 +145,7 @@ impl Order {
         })
     }
 
-    /// A colour of the theme.
+    /// Returns one of the theme's colours.
     pub fn rgb(&self, name: &str) -> Result<[u8; 3], String> {
         let hex = self.colors.get(name).ok_or_else(|| format!("no colour \"{name}\""))?;
         let part = |i: usize| hex.get(i..i + 2).and_then(|part| u8::from_str_radix(part, 16).ok());
@@ -173,7 +179,8 @@ pub mod tests {
     use super::*;
     use serde_json::json;
 
-    /// Every role the templates may use, all as that colour but for the background.
+    /// Returns an order with every colour that the templates can use. All of them are `color`, except the
+    /// background.
     pub fn order(theme: &str, light: bool, color: &str) -> Order {
         let names = "text textDim textSoft textFaint accent highlight success warning error border bgRaised bgHigh bgSelect \
                      textOnAccent red orange yellow green aqua blue purple";

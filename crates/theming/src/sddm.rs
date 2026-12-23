@@ -1,5 +1,6 @@
-//! The login screen (`theming/apps/sddm`, installed with sudo by its install.sh): the theme's colours, the bar's font and
-//! corners, its words, and a copy of the wallpaper, as it can't read the user's home. Read at its next start.
+//! The login screen (`theming/apps/sddm`, which its install.sh installs with sudo). It gets the theme's
+//! colours, the bar's font, corners and texts, and a copy of the wallpaper, because it can't read the user's
+//! home folder. It reads them the next time it starts.
 
 use crate::{
     desk::{Desk, Done, remove, write},
@@ -11,19 +12,20 @@ use std::{
     path::Path,
 };
 
-/// The user's, made by install.sh; the login screen's own folder links to the file in it.
+/// The folder that install.sh makes for the user to write in. The login screen's own folder has a link to the
+/// config file in it.
 const FOLDER: &str = "/var/lib/ostrobar-sddm";
 const CONF: &str = "theme.conf.user";
 const PICTURE: &str = "background";
 const COLORS: [&str; 10] =
     ["bg", "bgRaised", "bgHigh", "border", "text", "textDim", "accent", "textOnAccent", "error", "warning"];
 
-/// The login screen has the bar's theme, and lets it write there.
+/// Whether the login screen with the bar's theme is installed, so that its files can be written.
 pub fn is_set_up() -> bool {
     Path::new(FOLDER).is_dir()
 }
 
-/// (It's the machine's: a test leaves it alone.)
+/// The login screen belongs to the whole machine, so a test doesn't change it.
 pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
     if desk.live { within(desk, order, Path::new(FOLDER)) } else { Ok(false) }
 }
@@ -34,7 +36,7 @@ fn within(desk: &Desk, order: Option<&Order>, folder: &Path) -> Done {
         return Ok(false);
     }
     let Some(order) = order else {
-        // (empty: the colours it comes with)
+        // With an empty file, the login screen uses the colours that it comes with.
         let changed = write(&conf, "")?;
         keep(folder, "")?;
         return Ok(changed);
@@ -60,7 +62,7 @@ fn within(desk: &Desk, order: Option<&Order>, folder: &Path) -> Done {
     Ok(changed)
 }
 
-/// The wallpaper's copy there: another name for another picture.
+/// Copies the wallpaper to the folder, and returns the name of the copy. Another picture gets another name.
 fn picture(desk: &Desk, folder: &Path) -> Result<String, String> {
     let Ok(from) = fs::canonicalize(desk.out.join("wallpaper")) else { return Ok(String::new()) };
     let wrong = |e: std::io::Error| format!("{}: {e}", from.display());

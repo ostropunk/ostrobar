@@ -1,4 +1,4 @@
-//! What a pill that manages the bar gets, and what it may change.
+//! Tests what a pill that manages the bar is told, and what it may change.
 
 #![allow(clippy::unwrap_used)]
 
@@ -104,7 +104,7 @@ fn whose_wallpaper_it_is() {
     assert_eq!(own["key"], "nord", "the most exact one that says something");
 }
 
-/// A home with a pill of the user's own in it.
+/// Returns a home folder with a pill of the user's own in it, and the folders for it.
 fn with_pill() -> (PathBuf, Folders) {
     let home = std::env::temp_dir().join(format!("ostrobar-core-about-{}", std::process::id()));
     let folder = home.join(".config/ostrobar/pills/sky");
@@ -166,7 +166,7 @@ fn where_the_user_is_isnt_given_or_changed() {
     assert_eq!(got["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
     let all = got.to_string();
     assert!(!all.contains("Here") && !all.contains("12.25"), "{all}");
-    // (the one the bar comes with isn't the user's)
+    // The place in the default config isn't the user's.
     let got = get(&setup(), &[], &["places".into()]).unwrap();
     assert_eq!(got["places"], json!({ "bar": "", "home": "", "atHome": false }));
     for key in ["location", "home"] {
@@ -211,7 +211,7 @@ fn a_pills_settings_with_their_help() {
         ("contact", "who to ask when it fails")
     );
 
-    // changing one
+    // Changing a setting.
     let of = |own, key: &str, value: Option<serde_json::Value>| {
         let changes = pill_change(&folders, &on_bar(own), key, value.as_ref());
         changes.map(serde_json::Value::Object)
