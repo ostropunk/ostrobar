@@ -82,7 +82,7 @@ The bar itself. The only part that uses GTK.
 | `app` | Puts everything together |
 | `hub`, `scope` | The pills' programs, and their limits |
 | `window` | A window for each screen and edge |
-| `rail` | The boxes on a bar, what is open, and the pointer |
+| `screen_bar` | One bar on a screen: its boxes, what is open, and the pointer |
 | `tab`, `nodes` | What a pill shows on the bar |
 | `sheet` | An open card or panel |
 | `elements` | The elements in a card. `make` creates each of them |

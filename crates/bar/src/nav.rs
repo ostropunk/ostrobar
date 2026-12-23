@@ -1,12 +1,12 @@
-//! Using the bar with the keyboard. The keyboard focus is on a tab ([`Rail::start_nav`]) or in the open card,
-//! where it moves from element to element. It is GTK's own focus, so a screen reader follows it without any
-//! help.
+//! Using the bar with the keyboard. The keyboard focus is on a tab ([`ScreenBar::start_nav`]) or in the open
+//! card, where it moves from element to element. It is GTK's own focus, so a screen reader follows it without
+//! any help.
 
 use crate::{
     canvas::Canvas,
     choices::{Choices, Move},
     elements,
-    rail::{MORE, Rail, TabAt},
+    screen_bar::{MORE, ScreenBar, TabAt},
     sheet::Sheet,
     surface::Surface,
     tab::Use,
@@ -24,7 +24,7 @@ use ostrobar_protocol::{
     view::Part,
 };
 
-impl Rail {
+impl ScreenBar {
     /// Moves the keyboard focus to the bar, or back from it.
     pub fn toggle_nav(&self) {
         if self.imp().nav.get().is_some() { self.leave() } else { self.start_nav() }

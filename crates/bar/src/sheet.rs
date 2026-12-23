@@ -5,7 +5,7 @@ use crate::{
     cover::Cover,
     elements::{self, Kit, Live, Says},
     nodes,
-    rail::{TabAt, Times},
+    screen_bar::{TabAt, Times},
 };
 use gtk::{accessible::Property, prelude::*};
 use gtk4 as gtk;

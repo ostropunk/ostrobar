@@ -105,7 +105,7 @@ fn anchor(row: &[TabBox], lengths: &[Vec<i32>], gap: i32) -> Option<Anchor> {
 
 /// Used while the tabs are being placed.
 struct Placing<'a> {
-    rail: &'a Rail,
+    bar: &'a ScreenBar,
     rows: &'a [Vec<TabBox>; 3],
     /// The thickness of a pill, in pixels.
     thick: i32,
@@ -125,7 +125,7 @@ impl Placing<'_> {
         for (t, length) in lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
             let tab = &self.rows[r][b].tabs[t];
             tab.button.set_child_visible(true);
-            allocate(&tab.button, self.rail.turned(rect(along, *length)));
+            allocate(&tab.button, self.bar.turned(rect(along, *length)));
             let is_first = lengths[..t].iter().all(|l| *l <= 0);
             let is_last = lengths[t + 1..].iter().all(|l| *l <= 0);
             tab.set_ends((is_first, is_last));
@@ -166,8 +166,8 @@ pub type TabAt = (usize, usize, usize);
 /// doesn't take the keyboard from it.
 #[derive(Default)]
 pub struct Shared {
-    all: RefCell<Vec<glib::WeakRef<Rail>>>,
-    pinned: RefCell<Option<glib::WeakRef<Rail>>>,
+    all: RefCell<Vec<glib::WeakRef<ScreenBar>>>,
+    pinned: RefCell<Option<glib::WeakRef<ScreenBar>>>,
     /// Called when a card has opened or closed.
     on_open: RefCell<Option<Rc<dyn Fn()>>>,
     given_back: GivenBack,
@@ -190,7 +190,7 @@ impl Shared {
         }
     }
 
-    fn pinned(&self) -> Option<Rail> {
+    fn pinned(&self) -> Option<ScreenBar> {
         self.pinned.borrow().as_ref().and_then(glib::WeakRef::upgrade)
     }
 }
@@ -234,7 +234,7 @@ pub(crate) mod imp {
     use super::*;
 
     #[derive(Default)]
-    pub struct Rail {
+    pub struct ScreenBar {
         /// The boxes at the start, in the centre and at the end of the bar.
         pub rows: RefCell<[Vec<TabBox>; 3]>,
         pub manner: RefCell<Option<Manner>>,
@@ -263,7 +263,7 @@ pub(crate) mod imp {
         /// peek opens, because the card would otherwise open again at once under a pointer that hasn't moved.
         /// It is cleared when the pointer moves to another tab or off the tab.
         pub held: Cell<bool>,
-        /// The value of [`super::Rail::away`].
+        /// The value of [`super::ScreenBar::away`].
         pub away: Cell<bool>,
         /// The tab that the keyboard focus is on, or whose card it is in. None if the user isn't controlling
         /// the bar with the keyboard.
@@ -316,13 +316,13 @@ pub(crate) mod imp {
     }
 
     #[glib::object_subclass]
-    impl ObjectSubclass for Rail {
-        const NAME: &'static str = "OstrobarRail";
-        type Type = super::Rail;
+    impl ObjectSubclass for ScreenBar {
+        const NAME: &'static str = "OstrobarScreenBar";
+        type Type = super::ScreenBar;
         type ParentType = gtk::Widget;
     }
 
-    impl ObjectImpl for Rail {
+    impl ObjectImpl for ScreenBar {
         fn constructed(&self) {
             self.parent_constructed();
             self.obj().listen();
@@ -333,7 +333,7 @@ pub(crate) mod imp {
         }
     }
 
-    impl WidgetImpl for Rail {
+    impl WidgetImpl for ScreenBar {
         // The window decides how big the bar is.
         fn measure(&self, _: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
             (1, 1, -1, -1)
@@ -371,18 +371,18 @@ pub(crate) mod imp {
 }
 
 glib::wrapper! {
-    pub struct Rail(ObjectSubclass<imp::Rail>) @extends gtk::Widget,
+    pub struct ScreenBar(ObjectSubclass<imp::ScreenBar>) @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-impl Rail {
+impl ScreenBar {
     pub fn new(edge: Edge, shared: Rc<Shared>) -> Self {
-        let rail: Self = glib::Object::new();
-        rail.imp().edge.set(Some(edge));
+        let bar: Self = glib::Object::new();
+        bar.imp().edge.set(Some(edge));
         shared.all.borrow_mut().retain(|r| r.upgrade().is_some());
-        shared.all.borrow_mut().push(rail.downgrade());
-        rail.imp().shared.replace(shared);
-        rail
+        shared.all.borrow_mut().push(bar.downgrade());
+        bar.imp().shared.replace(shared);
+        bar
     }
 
     pub fn connect_pinned(&self, f: impl Fn(bool) + 'static) {
@@ -421,10 +421,10 @@ impl Rail {
             for (b, one) in row.iter().enumerate() {
                 for (t, tab) in one.tabs.iter().enumerate() {
                     tab.button.set_parent(self);
-                    let rail = self.downgrade();
+                    let bar = self.downgrade();
                     tab.button.connect_clicked(move |_| {
-                        if let Some(rail) = rail.upgrade() {
-                            rail.clicked((r, b, t));
+                        if let Some(bar) = bar.upgrade() {
+                            bar.clicked((r, b, t));
                         }
                     });
                 }
@@ -477,17 +477,17 @@ impl Rail {
         if self.imp().waits.replace(true) {
             return;
         }
-        let rail = self.downgrade();
+        let bar = self.downgrade();
         glib::timeout_add_local(RESTED, move || {
-            let Some(rail) = rail.upgrade() else { return glib::ControlFlow::Break };
-            if rail.imp().open.borrow().as_ref().is_some_and(Sheet::is_held) {
+            let Some(bar) = bar.upgrade() else { return glib::ControlFlow::Break };
+            if bar.imp().open.borrow().as_ref().is_some_and(Sheet::is_held) {
                 return glib::ControlFlow::Continue;
             }
-            rail.imp().waits.set(false);
-            let open = rail.imp().open.take();
+            bar.imp().waits.set(false);
+            let open = bar.imp().open.take();
             if let Some(sheet) = open {
-                rail.open_again(sheet.at, sheet);
-                rail.queue_resize();
+                bar.open_again(sheet.at, sheet);
+                bar.queue_resize();
             }
             glib::ControlFlow::Break
         });
@@ -631,11 +631,11 @@ impl Rail {
 
     /// Returns the bars on this screen, in the order that the key for the next bar goes through them.
     pub fn beside(&self) -> Vec<Self> {
-        let name = |rail: &Self| rail.imp().manner.borrow().as_ref().map(|m| m.screen_name.clone());
+        let name = |bar: &Self| bar.imp().manner.borrow().as_ref().map(|m| m.screen_name.clone());
         let shared = self.imp().shared.borrow();
         let mut all: Vec<_> = shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
-        all.retain(|rail| name(rail) == name(self) && rail.root().is_some());
-        all.sort_by_key(|rail| match rail.edge() {
+        all.retain(|bar| name(bar) == name(self) && bar.root().is_some());
+        all.sort_by_key(|bar| match bar.edge() {
             Edge::Top => 0,
             Edge::Left => 1,
             Edge::Right => 2,
@@ -655,8 +655,8 @@ impl Rail {
         } else if other.is_none() {
             shared.pinned.take();
         }
-        for rail in shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade) {
-            rail.set_input();
+        for bar in shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade) {
+            bar.set_input();
         }
         if let Some(f) = self.imp().on_pinned.borrow().as_ref() {
             f(pinned);
@@ -700,17 +700,17 @@ impl Rail {
             kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
         let says = tab.says.clone();
         let tips = manner.keys.tips(&tab.pill, tab.keys.as_ref());
-        let (rail, laid) = (self.downgrade(), tab.clone());
+        let (bar, laid) = (self.downgrade(), tab.clone());
         let used = move |action: &str, value: Option<Value>| {
             // Enter in an empty field doesn't count as typing.
             let typed = matches!(&value, Some(Value::Text(text)) if !text.is_empty());
             tab.tell(Use::Action(action.into(), value));
             // The user has typed in a peek, so the card is in use now and is pinned. This is done after the
             // pill has been told, which also happens a moment later.
-            if typed && let Some(rail) = rail.upgrade().filter(Rail::is_typing) {
+            if typed && let Some(bar) = bar.upgrade().filter(ScreenBar::is_typing) {
                 glib::idle_add_local_once(move || {
-                    if rail.is_typing() {
-                        rail.open(at, Part::Full);
+                    if bar.is_typing() {
+                        bar.open(at, Part::Full);
                     }
                 });
             }
@@ -965,19 +965,19 @@ impl Rail {
         let motion = gtk::EventControllerMotion::new();
         motion.set_propagation_phase(gtk::PropagationPhase::Capture);
         motion.connect_enter(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
-            move |_, x, y| rail.pointer(Some((x, y)))
+            move |_, x, y| bar.pointer(Some((x, y)))
         ));
         motion.connect_motion(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
-            move |_, x, y| rail.pointer(Some((x, y)))
+            move |_, x, y| bar.pointer(Some((x, y)))
         ));
         motion.connect_leave(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
-            move |_| rail.pointer(None)
+            move |_| bar.pointer(None)
         ));
         self.add_controller(motion);
 
@@ -985,25 +985,25 @@ impl Rail {
         let press = gtk::GestureClick::new();
         press.set_propagation_phase(gtk::PropagationPhase::Capture);
         press.connect_pressed(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
             move |press, _, x, y| {
-                let part = rail.part_under();
+                let part = bar.part_under();
                 if part.is_some() {
                     // Takes the click before the tab gets it.
                     press.set_state(gtk::EventSequenceState::Claimed);
                 }
-                rail.imp().pressed.replace(part);
-                rail.pressed(x, y);
+                bar.imp().pressed.replace(part);
+                bar.pressed(x, y);
             }
         ));
         press.connect_released(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
             move |_, _, _, _| {
-                let part = rail.imp().pressed.take();
-                if let Some((at, action)) = part.filter(|part| rail.part_under().as_ref() == Some(part))
-                    && let Some(tab) = rail.tab(at)
+                let part = bar.imp().pressed.take();
+                if let Some((at, action)) = part.filter(|part| bar.part_under().as_ref() == Some(part))
+                    && let Some(tab) = bar.tab(at)
                 {
                     tab.tell(Use::Action(action, None));
                 }
@@ -1014,17 +1014,17 @@ impl Rail {
         // When the bar is longer than its screen, the mouse wheel scrolls it.
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::BOTH_AXES);
         wheel.connect_scroll(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_, x, y| {
-                let imp = rail.imp();
+                let imp = bar.imp();
                 let on_bar = imp.pointer.get().is_some_and(|(_, y)| y < imp.thickness.get() as f32);
                 if !on_bar || imp.scroll.get().1 < 0.5 {
                     return glib::Propagation::Proceed;
                 }
-                rail.scroll_by((x + y) as f32 * 60.0);
+                bar.scroll_by((x + y) as f32 * 60.0);
                 glib::Propagation::Stop
             }
         ));
@@ -1033,19 +1033,19 @@ impl Rail {
         // A click on the empty space of a card counts as a click on its tab.
         let click = gtk::GestureClick::new();
         click.connect_released(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
             move |_, _, x, y| {
-                let at = rail.imp().open.borrow().as_ref().map(|s| (s.at, rail.frame(s, s.now)));
-                let (x, y) = rail.straight((x, y));
-                if let Some((on, _)) = rail.fold_at().filter(|(_, rect)| rect.has(x, y)) {
-                    return rail.clicked(on);
+                let at = bar.imp().open.borrow().as_ref().map(|s| (s.at, bar.frame(s, s.now)));
+                let (x, y) = bar.straight((x, y));
+                if let Some((on, _)) = bar.fold_at().filter(|(_, rect)| rect.has(x, y)) {
+                    return bar.clicked(on);
                 }
                 if let Some((at, frame)) = at
                     && frame.has(x, y)
-                    && rail.tab_under(x, y).is_none_or(|tab| tab == at)
+                    && bar.tab_under(x, y).is_none_or(|tab| tab == at)
                 {
-                    rail.clicked(at);
+                    bar.clicked(at);
                 }
             }
         ));
@@ -1055,13 +1055,13 @@ impl Rail {
         // as on the tab.
         let middle = gtk::GestureClick::builder().button(gdk::BUTTON_MIDDLE).build();
         middle.connect_released(glib::clone!(
-            #[weak(rename_to = rail)]
+            #[weak(rename_to = bar)]
             self,
             move |_, _, x, y| {
-                let (x, y) = rail.straight((x, y));
+                let (x, y) = bar.straight((x, y));
                 let on =
-                    rail.imp().open.borrow().as_ref().filter(|s| s.grown && s.now.has(x, y)).map(|s| s.at);
-                if let Some(tab) = on.and_then(|at| rail.tab(at)) {
+                    bar.imp().open.borrow().as_ref().filter(|s| s.grown && s.now.has(x, y)).map(|s| s.at);
+                if let Some(tab) = on.and_then(|at| bar.tab(at)) {
                     tab.tell(Use::Click(PointerButton::Middle));
                 }
             }
@@ -1124,9 +1124,9 @@ impl Rail {
         if within || open.is_none() {
             stop(&imp.closing);
         } else if imp.closing.borrow().is_none() {
-            self.later(&imp.closing, self.times().closes, |rail| {
-                rail.imp().closing.take();
-                rail.close();
+            self.later(&imp.closing, self.times().closes, |bar| {
+                bar.imp().closing.take();
+                bar.close();
             });
         }
         // When a side bar's tab is folded out, the card only opens from the part that is over the screen.
@@ -1136,10 +1136,10 @@ impl Rail {
         match on.filter(|on| opens && self.may_peek(*on)) {
             Some(on) if came || imp.opening.borrow().is_none() => {
                 stop(&imp.opening);
-                self.later(&imp.opening, self.times().opens, move |rail| {
-                    rail.imp().opening.take();
-                    if rail.may_peek(on) {
-                        rail.open(on, Part::Peek);
+                self.later(&imp.opening, self.times().opens, move |bar| {
+                    bar.imp().opening.take();
+                    if bar.may_peek(on) {
+                        bar.open(on, Part::Peek);
                     }
                 });
             }
@@ -1149,10 +1149,10 @@ impl Rail {
     }
 
     fn later(&self, slot: &RefCell<Option<glib::SourceId>>, wait: Duration, f: impl FnOnce(&Self) + 'static) {
-        let rail = self.downgrade();
+        let bar = self.downgrade();
         slot.replace(Some(glib::timeout_add_local_once(wait, move || {
-            if let Some(rail) = rail.upgrade() {
-                f(&rail);
+            if let Some(bar) = bar.upgrade() {
+                f(&bar);
             }
         })));
     }
@@ -1247,7 +1247,7 @@ impl Rail {
         imp.scroll.set((scroll, most));
         let at = places(in_rows(&boxes), Room { length: long, ..room }, anchor);
 
-        let mut placing = Placing { rail: self, rows: &rows, thick, gap, placed: Placed::default() };
+        let mut placing = Placing { bar: self, rows: &rows, thick, gap, placed: Placed::default() };
         for (r, b) in each_box(&in_bar) {
             placing.put((r, b), &in_bar[r][b], at[r][b] - scroll as i32, edge);
         }
@@ -1357,10 +1357,10 @@ impl Rail {
                 self.queue_allocate();
             }
         } else if imp.more_held.get() && imp.more_closing.borrow().is_none() {
-            self.later(&imp.more_closing, self.times().closes, |rail| {
-                rail.imp().more_closing.take();
-                rail.imp().more_held.set(false);
-                rail.queue_allocate();
+            self.later(&imp.more_closing, self.times().closes, |bar| {
+                bar.imp().more_closing.take();
+                bar.imp().more_held.set(false);
+                bar.queue_allocate();
             });
         }
     }
@@ -1658,11 +1658,11 @@ impl Rail {
         if self.imp().stepping.replace(true) {
             return;
         }
-        self.add_tick_callback(|rail, clock| {
-            let imp = rail.imp();
+        self.add_tick_callback(|bar, clock| {
+            let imp = bar.imp();
             let time = clock.frame_time();
             let takes = imp.manner.borrow().as_ref().map_or(0.0, |m| m.theme.animation as f32);
-            let times = rail.times();
+            let times = bar.times();
             let mut on = false;
             if let Some(sheet) = imp.open.borrow_mut().as_mut() {
                 on |= sheet.step(time, takes, times);
@@ -1683,10 +1683,10 @@ impl Rail {
                     body.unparent();
                     heading.unparent();
                 });
-                rail.queue_allocate();
+                bar.queue_allocate();
             }
-            rail.make_room();
-            rail.queue_draw();
+            bar.make_room();
+            bar.queue_draw();
             if on {
                 return glib::ControlFlow::Continue;
             }

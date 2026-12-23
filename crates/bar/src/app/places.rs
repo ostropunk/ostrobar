@@ -152,7 +152,11 @@ impl App {
     fn keyring_is_done(&self) {
         self.waiting.set(self.waiting.get().saturating_sub(1));
         if self.waiting.get() == 0 {
-            self.windows.borrow().values().filter(|bar| bar.rail.away()).for_each(|bar| bar.let_go(false));
+            self.windows
+                .borrow()
+                .values()
+                .filter(|window| window.bar.away())
+                .for_each(|window| window.let_go(false));
         }
     }
 

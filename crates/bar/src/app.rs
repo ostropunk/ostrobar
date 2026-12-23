@@ -14,8 +14,9 @@ use crate::{
     nodes::{Look, Side},
     own,
     popups::{At, Popups},
-    rail::{MORE, Manner, Rail, Shared, TabBox, Times},
-    reader, style,
+    reader,
+    screen_bar::{MORE, Manner, ScreenBar, Shared, TabBox, Times},
+    style,
     tab::{Cards, Tab, Use},
     watch::Watch,
     window::{self, BarWindow},
@@ -571,7 +572,7 @@ impl App {
                 Ok(String::new())
             }
             ["bar", "navTo", pill] => {
-                let there = self.rails().iter().any(|rail| rail.nav_onto(pill));
+                let there = self.screen_bars().iter().any(|bar| bar.nav_onto(pill));
                 if there { Ok(String::new()) } else { Err(format!("no pill \"{pill}\" on the bar")) }
             }
             ["bar", "pills"] => Ok(self.pills()),
@@ -685,8 +686,8 @@ impl App {
     /// Returns every tab on every screen as JSON.
     fn pills(&self) -> String {
         let mut all = Vec::new();
-        for ((screen, edge), bar) in self.windows.borrow().iter() {
-            for (tab, at, open) in bar.rail.all() {
+        for ((screen, edge), window) in self.windows.borrow().iter() {
+            for (tab, at, open) in window.bar.all() {
                 let cards = tab.cards.borrow();
                 all.push(json!({
                     "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance, "tab": tab.id,
@@ -738,8 +739,8 @@ impl App {
                 }
             }
             FromPill::Open { place, part: part @ (Part::Peek | Part::Full) } => {
-                let rails = self.rails_of(place.screen.as_deref());
-                if !rails.iter().any(|rail| rail.open_for(pill, &place, part)) {
+                let bars = self.screen_bars_of(place.screen.as_deref());
+                if !bars.iter().any(|bar| bar.open_for(pill, &place, part)) {
                     log::info!("{pill}: has no card to open there");
                 }
             }
@@ -766,16 +767,16 @@ impl App {
                 self.show_popups();
             }
             FromPill::Announce { place, text } => {
-                let rails = self.rails_of(place.screen.as_deref());
-                rails.iter().for_each(|rail| rail.announce_for(pill, &place, &text));
+                let bars = self.screen_bars_of(place.screen.as_deref());
+                bars.iter().for_each(|bar| bar.announce_for(pill, &place, &text));
             }
             FromPill::Close { place, away } => {
-                let rails = if place.screen.is_some() {
-                    self.rails_of(place.screen.as_deref())
+                let bars = if place.screen.is_some() {
+                    self.screen_bars_of(place.screen.as_deref())
                 } else {
-                    self.rails()
+                    self.screen_bars()
                 };
-                rails.iter().for_each(|rail| rail.close_for(pill, &place, away));
+                bars.iter().for_each(|bar| bar.close_for(pill, &place, away));
             }
             FromPill::Tabs { place, tabs } => self.tabs_said(pill, place, tabs),
             FromPill::Wrong { instance, says } => {
@@ -960,8 +961,8 @@ impl App {
             let views = hub.unit(pill, instance).and_then(|(unit, _)| tabs.get(unit));
             let opens = |(place, part): &(Place, Part)| place.instance == *instance && *part != Part::Tab;
             let mut on_side = false;
-            for (_, bar) in windows.iter().filter(|((_, edge), _)| edge.is_side()) {
-                bar.rail.for_tabs(|tab| on_side |= tab.pill == *pill && tab.instance == *instance);
+            for (_, window) in windows.iter().filter(|((_, edge), _)| edge.is_side()) {
+                window.bar.for_tabs(|tab| on_side |= tab.pill == *pill && tab.instance == *instance);
             }
             OnBar {
                 pill: pill.clone(),
@@ -1251,10 +1252,10 @@ impl App {
             let named = |name: &str| monitors.iter().find(|m| m.connector().is_some_and(|c| c == name));
             let own = held.spot.as_ref().and_then(|spot| named(spot.screen.as_deref()?));
             let Some(monitor) = own.or_else(|| named(&held.screen)).or(monitors.first()) else { continue };
-            let rails = self.rails_of(Some(&held.screen));
-            let rail =
-                rails.iter().find(|r| held.spot.is_none() && r.under(unit, &held.place, (1, 1)).is_some());
-            if rail.is_some() && rails.iter().any(Rail::is_open) {
+            let bars = self.screen_bars_of(Some(&held.screen));
+            let bar =
+                bars.iter().find(|r| held.spot.is_none() && r.under(unit, &held.place, (1, 1)).is_some());
+            if bar.is_some() && bars.iter().any(ScreenBar::is_open) {
                 held.window = None;
                 continue;
             }
@@ -1280,7 +1281,7 @@ impl App {
             });
             window.set(&held.popups, held.more.as_ref(), &mut held.told);
             let under =
-                rail.and_then(|r| Some(At::Under(r.edge(), r.under(unit, &held.place, window.size())?)));
+                bar.and_then(|r| Some(At::Under(r.edge(), r.under(unit, &held.place, window.size())?)));
             window.put(&under.unwrap_or_else(|| At::Corner(held.spot.clone().unwrap_or_default())));
         }
     }
@@ -1293,34 +1294,34 @@ impl App {
     }
 
     /// Returns all the bars. A bar that has the keyboard comes first, then the bars on the user's screen.
-    fn rails(&self) -> Vec<Rail> {
+    fn screen_bars(&self) -> Vec<ScreenBar> {
         let here = self.compositor.as_ref().and_then(|c| c.focused_screen());
         let windows = self.windows.borrow();
         let mut all: Vec<_> =
-            windows.iter().map(|((screen, edge), bar)| (screen, *edge, &bar.rail)).collect();
+            windows.iter().map(|((screen, edge), window)| (screen, *edge, &window.bar)).collect();
         let place = |edge| Edge::ALL.iter().position(|e| *e == edge);
-        all.sort_by_key(|(screen, edge, rail)| {
-            (!rail.holds(), Some(*screen) != here.as_ref(), *screen, place(*edge))
+        all.sort_by_key(|(screen, edge, bar)| {
+            (!bar.holds(), Some(*screen) != here.as_ref(), *screen, place(*edge))
         });
-        all.into_iter().map(|(_, _, rail)| rail.clone()).collect()
+        all.into_iter().map(|(_, _, bar)| bar.clone()).collect()
     }
 
     /// Returns the bars of a screen. If no screen is given, it returns all bars, with those on the user's
     /// screen first.
-    fn rails_of(&self, screen: Option<&str>) -> Vec<Rail> {
-        let Some(screen) = screen else { return self.rails() };
+    fn screen_bars_of(&self, screen: Option<&str>) -> Vec<ScreenBar> {
+        let Some(screen) = screen else { return self.screen_bars() };
         self.windows
             .borrow()
             .iter()
             .filter(|((s, _), _)| s == screen)
-            .map(|(_, bar)| bar.rail.clone())
+            .map(|(_, window)| window.bar.clone())
             .collect()
     }
 
     /// Gives the keyboard to the first bar on the user's screen, or gives it back if that bar has it already.
     fn nav(&self) {
-        if let Some(rail) = self.rails().first() {
-            rail.toggle_nav();
+        if let Some(bar) = self.screen_bars().first() {
+            bar.toggle_nav();
         }
     }
 
@@ -1503,7 +1504,7 @@ impl App {
                 let window = windows.entry((name.clone(), bar.edge)).or_insert_with(|| {
                     let window = BarWindow::new(&self.app, monitor, bar.edge, self.shared.clone());
                     let this = Rc::downgrade(self);
-                    window.rail.connect_hidden(move || {
+                    window.bar.connect_hidden(move || {
                         if let Some(this) = this.upgrade() {
                             this.tell_who_is_seen();
                         }
@@ -1534,7 +1535,7 @@ impl App {
                     give: give.clone(),
                     second_row: setup.config.text("overflow") != "scroll",
                 };
-                window.rail.set(rows, manner, thickness);
+                window.bar.set(rows, manner, thickness);
                 window.window.present();
             }
         }
@@ -1553,7 +1554,8 @@ impl App {
     /// Tells each pill whether it can be seen. A pill that nobody sees doesn't have to fetch anything.
     fn tell_who_is_seen(&self) {
         let (windows, here) = (self.windows.borrow(), !self.away.get());
-        let shows = |pill: &str, instance: &str| windows.values().any(|bar| bar.rail.shows(pill, instance));
+        let shows =
+            |pill: &str, instance: &str| windows.values().any(|window| window.bar.shows(pill, instance));
         self.hub.borrow_mut().see(|pill, instance| here && shows(pill, instance));
     }
 
@@ -1636,13 +1638,13 @@ impl App {
     /// changed.
     fn rows_again(self: &Rc<Self>) {
         let windows: Vec<_> =
-            self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.rail.clone())).collect();
-        for (screen, edge, rail) in windows {
+            self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.bar.clone())).collect();
+        for (screen, edge, shown) in windows {
             let bars = self.bars(&self.setup.borrow(), &screen);
             let Some((i, bar)) = bars.iter().enumerate().find(|(_, b)| b.edge == edge) else { continue };
-            let Some((manner, thickness)) = rail.manner() else { continue };
+            let Some((manner, thickness)) = shown.manner() else { continue };
             let rows = self.all_rows(&screen, i == 0, bar, &manner.theme);
-            rail.set(rows, manner, thickness);
+            shown.set(rows, manner, thickness);
         }
         self.tell_who_is_seen();
     }
@@ -1743,12 +1745,12 @@ impl App {
 
     /// Updates a pill's tabs on every bar.
     fn redraw(&self, unit: &str) {
-        for ((screen, _), bar) in self.windows.borrow().iter() {
-            bar.rail.for_tabs(|tab| {
+        for ((screen, _), window) in self.windows.borrow().iter() {
+            window.bar.for_tabs(|tab| {
                 let its = self.hub.borrow().unit(&tab.pill, &tab.instance).is_some_and(|(u, _)| u == unit);
                 if its {
                     self.draw(tab, screen);
-                    bar.rail.refresh(tab);
+                    window.bar.refresh(tab);
                 }
             });
         }
