@@ -7,7 +7,15 @@ use gtk4 as gtk;
 use ostrobar_compositor::{State, Window};
 use ostrobar_core::Object;
 use serde_json::Value as Json;
-use std::{collections::HashMap, fs};
+use std::{
+    collections::HashMap,
+    fs,
+    time::{Duration, Instant},
+};
+
+/// How long to wait for the window of a program that a mode's key started. If the window comes in that time,
+/// it gets the focus.
+const STARTS: Duration = Duration::from_secs(30);
 
 /// A game that Steam started has this in its environment, whatever app its window belongs to.
 const STEAMS: &[u8] = b"SteamGameId=";
@@ -24,8 +32,9 @@ pub struct Modes {
     by_windows: Option<String>,
     /// The mode of an automation, for as long as that holds.
     automated: Option<String>,
-    /// The mode whose program was started with its key. Its window gets the focus once it is there.
-    awaited: Option<String>,
+    /// The mode whose program was started with its key. Its window gets the focus if it is there before
+    /// this time.
+    awaited: Option<(String, Instant)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -127,8 +136,9 @@ impl Modes {
     pub fn take(&mut self, state: State) -> Option<String> {
         self.state = Some(state);
         self.look();
-        let awaited = self.awaited.take_if(|awaited| Some(&*awaited) == self.by_windows.as_ref())?;
-        self.window_of(self.named(&awaited)?)
+        let (awaited, until) =
+            self.awaited.take_if(|(awaited, _)| Some(&*awaited) == self.by_windows.as_ref())?;
+        if until < Instant::now() { None } else { self.window_of(self.named(&awaited)?) }
     }
 
     fn look(&mut self) {
@@ -275,16 +285,11 @@ impl Modes {
         Ok(match (window, open) {
             (Some(window), _) => Go::To(window),
             (None, Some(open)) => {
-                self.awaited = by_windows.then_some(name);
+                self.awaited = by_windows.then(|| (name, Instant::now() + STARTS));
                 Go::Start(open)
             }
             (None, None) => Go::Nowhere,
         })
-    }
-
-    /// Stops waiting for the window of the program that a mode's key started, because it took too long.
-    pub fn give_up(&mut self) {
-        self.awaited = None;
     }
 }
 
@@ -355,6 +360,11 @@ mod tests {
         let both = windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]);
         assert_eq!(modes.take(both.clone()), Some("steam_app_1x".into()), "the game before Big Picture");
         assert_eq!(modes.take(both), None, "once");
+        modes.take(windows(&[]));
+        assert_eq!(modes.toggle(Some("game")), Ok(Go::Start("steam".into())));
+        modes.awaited.as_mut().unwrap().1 = Instant::now().checked_sub(STARTS).unwrap();
+        assert_eq!(modes.take(windows(&[("steam_app_1", "x", "2")])), None, "too late");
+        modes.take(windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]));
         assert_eq!(modes.toggle(Some("game")), Ok(Go::Nowhere));
         assert_eq!(modes.said(), "none (by hand)");
         assert_eq!(modes.toggle(Some("game")), Ok(Go::To("steam_app_1x".into())));

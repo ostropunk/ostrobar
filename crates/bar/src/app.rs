@@ -82,9 +82,6 @@ const MORE_PATIENCE: Duration = Duration::from_secs(10);
 const FRAME: Duration = Duration::from_millis(16);
 /// How long a pill has to answer a command. After that, the command fails.
 const ANSWERS: Duration = Duration::from_secs(10);
-/// How long the bar waits for the window of a program that a mode's key started. If the window comes in that
-/// time, it gets the focus.
-const STARTS: Duration = Duration::from_secs(30);
 /// The name of the ⚠ box and its tab. It stays the same for compatibility: commands such as `ostrobar bar
 /// navTo configCheck` use it.
 const CHECK: &str = "configCheck";
@@ -544,11 +541,7 @@ impl App {
             "toggle" => match self.in_mode(|modes| modes.toggle(name))? {
                 Go::Nowhere => {}
                 Go::To(window) => self.go_to(&window),
-                Go::Start(line) => {
-                    start(&line);
-                    let this = self.clone();
-                    glib::timeout_add_local_once(STARTS, move || this.modes.borrow_mut().give_up());
-                }
+                Go::Start(line) => start(&line),
             },
             _ => {}
         }
