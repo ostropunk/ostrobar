@@ -1,4 +1,5 @@
-//! What's used of IMAP (RFC 9051, and what came before it): a command at a time, and what the server answers.
+//! The parts of IMAP that the pill uses (RFC 9051 and older versions). It sends one command at a time and
+//! reads the server's answers.
 
 use crate::{
     account::Server,
@@ -9,9 +10,9 @@ use std::time::{Duration, Instant};
 /// A part of an answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
-    /// A word, a number, a flag, "NIL", "BODY[]".
+    /// A word, a number or a flag, such as "NIL" or "BODY[]".
     Word(String),
-    /// What was quoted, or sent by its length.
+    /// A text in quotes, or one that was sent with its length first.
     Text(Vec<u8>),
     List(Vec<Self>),
 }
@@ -34,16 +35,17 @@ impl Part {
     }
 }
 
-/// The one after that word: "FLAGS (…)".
+/// Returns the part that comes after a certain word, such as the list in "FLAGS (…)".
 pub fn after<'a>(parts: &'a [Part], word: &str) -> Option<&'a Part> {
     parts.iter().position(|part| part.is(word)).and_then(|at| parts.get(at + 1))
 }
 
-/// What a command is made of.
+/// A piece of a command.
 #[derive(Debug, Clone, Copy)]
 pub enum Say<'a> {
     Plain(&'a str),
-    /// The user's, or with signs of its own: sent as it is, by its length.
+    /// Something that the user has written, or that may contain special characters. Its length is sent first,
+    /// and then the bytes as they are.
     Own(&'a [u8]),
 }
 
@@ -51,19 +53,20 @@ pub struct Imap {
     wire: Wire,
     count: u32,
     can: Vec<String>,
-    /// The folder that's open, and whether it may be changed.
+    /// The folder that is open, and whether it is open for changes.
     open: Option<(String, bool)>,
-    /// Mail has come since this was last put out: it may be told of in the answer to anything.
+    /// New mail has come since this was last set to false. The server can say so in its answer to any
+    /// command.
     pub has_more: bool,
 }
 
-/// A folder's name in a command.
+/// Puts a folder's name in quotes, for a command.
 pub fn quoted(name: &str) -> String {
     format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 impl Imap {
-    /// `quiet`: how long the server may say nothing, in seconds.
+    /// Connects and logs in. `quiet` is how long the server may be silent, in seconds.
     pub fn connect(server: &Server, password: &str, quiet: u32) -> Result<Self, Trouble> {
         let mut wire = Wire::connect(server, quiet)?;
         let greeting = String::from_utf8_lossy(&wire.line()?).into_owned();
@@ -72,7 +75,7 @@ impl Imap {
         }
         let mut new = Self { wire, count: 0, can: Vec::new(), open: None, has_more: false };
         if !server.tls {
-            // (never the password before it's secret)
+            // The password must never be sent before the connection is encrypted.
             new.run("STARTTLS")?;
             new.wire = new.wire.secured(server)?;
         }
@@ -95,7 +98,8 @@ impl Imap {
         self.command(&[Say::Plain(command)])
     }
 
-    /// What came before its end: a list for each answer, without its star.
+    /// Runs a command. Returns the server's answers up to the end of the command, each as a list of parts
+    /// without the star in front.
     pub fn command(&mut self, command: &[Say]) -> Result<Vec<Vec<Part>>, Trouble> {
         self.count += 1;
         let tag = format!("a{}", self.count);
@@ -107,7 +111,7 @@ impl Imap {
                 Say::Own(own) => {
                     line.extend(format!("{{{}}}\r\n", own.len()).bytes());
                     self.wire.write(&std::mem::take(&mut line))?;
-                    // (it says when it's ready for it, or no already)
+                    // The server says when it is ready for the rest, or refuses the command already here.
                     if !self.hear(&tag, &mut all, true)? {
                         return Err(Trouble::Lost("the server didn't wait".into()));
                     }
@@ -121,7 +125,8 @@ impl Imap {
         Ok(all)
     }
 
-    /// Until the command's end, or (`ready`) until the server waits for more: true.
+    /// Reads answers until the command has ended, and then returns false. With `ready`, it also stops when
+    /// the server waits for the rest of the command, and then returns true.
     fn hear(&mut self, tag: &str, all: &mut Vec<Vec<Part>>, ready: bool) -> Result<bool, Trouble> {
         loop {
             let (first, rest, said) = self.answer()?;
@@ -147,14 +152,14 @@ impl Imap {
         }
     }
 
-    /// One, whole: its first word, its parts, and the line as it was.
+    /// Reads a whole answer. Returns its first word, its parts, and the first line without that word.
     fn answer(&mut self) -> Result<(String, Vec<Part>, String), Trouble> {
         let mut reader = Reader::default();
         let mut line = self.wire.line()?;
         let whole = String::from_utf8_lossy(&line).into_owned();
         let (first, said) = whole.split_once(' ').unwrap_or((whole.as_str(), ""));
         let mut start = first.len();
-        // (a status is words for people: it isn't taken apart further than its first)
+        // A status is a text for people, so only its first word is read.
         let status = ["OK", "NO", "BAD", "BYE"].iter().any(|one| {
             said.get(..one.len()).is_some_and(|s| s.eq_ignore_ascii_case(one))
                 && said.as_bytes().get(one.len()).is_none_or(|b| *b == b' ')
@@ -175,7 +180,8 @@ impl Imap {
         Ok((first.into(), reader.done(), said.into()))
     }
 
-    /// Opens a folder; nothing is marked as read by what's only looked at. One that's open for changes does for both.
+    /// Opens a folder. Without `change` it is only opened for reading, so that nothing is marked as read. A
+    /// folder that is already open for changes can be used for both.
     pub fn select(&mut self, folder: &str, change: bool) -> Result<(), Trouble> {
         if self.open.as_ref().is_some_and(|(open, changes)| open == folder && (*changes || !change)) {
             return Ok(());
@@ -186,7 +192,8 @@ impl Imap {
         Ok(())
     }
 
-    /// Opens a folder to see what's in it now. (In one that's open already a server may search what it knew before.)
+    /// Opens a folder to see what is in it now. If the folder is already open, the server might otherwise
+    /// search only the mail it knew about before, so it is first asked for news.
     pub fn look_in(&mut self, folder: &str) -> Result<(), Trouble> {
         if self.open.as_ref().is_some_and(|(open, _)| open == folder) {
             return self.run("NOOP").map(drop);
@@ -194,7 +201,7 @@ impl Imap {
         self.select(folder, false)
     }
 
-    /// The messages' own numbers, the newest first.
+    /// Searches the open folder. Returns the numbers (UID) of the mails, with the newest first.
     pub fn search(&mut self, what: &[Say]) -> Result<Vec<u32>, Trouble> {
         let mut command = vec![Say::Plain("UID SEARCH ")];
         command.extend(what);
@@ -206,8 +213,9 @@ impl Imap {
         Ok(all)
     }
 
-    /// Until something in the open folder changes (or did, with `has_more`), or so long has gone by. The server is asked for a sign of life every
-    /// `sign`: a connection that's gone, as after the computer slept, says nothing of it.
+    /// Waits until something changes in the open folder, or until the time `longest` has passed. If
+    /// `has_more` is already true, it doesn't wait. After each `sign`, the server has to answer, because a
+    /// lost connection isn't noticed otherwise, for example after the computer has been asleep.
     pub fn wait(&mut self, longest: Duration, sign: Duration) -> Result<(), Trouble> {
         let until = Instant::now() + longest;
         while !self.has_more && Instant::now() < until {
@@ -218,7 +226,7 @@ impl Imap {
         Ok(())
     }
 
-    /// Whether something changed within that time.
+    /// Waits for a change, but no longer than `longest`. Returns whether something changed.
     fn idle(&mut self, longest: Duration) -> Result<bool, Trouble> {
         self.count += 1;
         let (tag, until) = (format!("a{}", self.count), Instant::now() + longest);
@@ -241,12 +249,13 @@ impl Imap {
     }
 }
 
-/// "3 EXISTS": the folder isn't as it was.
+/// Whether the answer says that the folder has changed, such as "3 EXISTS".
 fn is_change(answer: &[Part]) -> bool {
     answer.get(1).is_some_and(|what| ["EXISTS", "EXPUNGE", "FETCH", "RECENT"].iter().any(|one| what.is(one)))
 }
 
-/// "… {123}" at a line's end: where it starts, and how long what comes is.
+/// Checks whether a line ends with the length of what comes next, such as "… {123}". Returns where that
+/// starts in the line, and the length.
 fn literal(line: &[u8]) -> Option<(usize, usize)> {
     let inside = line.strip_suffix(b"}")?;
     let at = inside.iter().rposition(|b| *b == b'{')?;
@@ -254,10 +263,10 @@ fn literal(line: &[u8]) -> Option<(usize, usize)> {
     Some((at, number.trim_end_matches('+').parse().ok()?))
 }
 
-/// Takes an answer apart, as it comes.
+/// Splits an answer into parts, one piece at a time.
 #[derive(Default)]
 struct Reader {
-    /// The lists that are open, the innermost last.
+    /// The lists that haven't ended yet, with the innermost last.
     open: Vec<Vec<Part>>,
     all: Vec<Part>,
 }
@@ -290,7 +299,7 @@ impl Reader {
                     self.push(Part::Text(text));
                 }
                 _ => {
-                    // ("BODY[HEADER.FIELDS (FROM TO)]" is one word)
+                    // "BODY[HEADER.FIELDS (FROM TO)]" is a single word.
                     let (mut word, mut inside) = (vec![one], i32::from(one == b'['));
                     while let Some(next) = rest.next_if(|b| inside > 0 || !matches!(b, b' ' | b'(' | b')')) {
                         inside += i32::from(next == b'[') - i32::from(next == b']');
@@ -310,7 +319,8 @@ impl Reader {
     }
 }
 
-/// Folders' names come in a form of their own: "Skr&AOQ-p" → "Skräp".
+/// Decodes the name of a folder. IMAP has its own way to write other letters than those in English, such as
+/// "Skr&AOQ-p" for "Skräp".
 pub fn decoded(name: &str) -> String {
     let mut all = String::new();
     let mut rest = name;
@@ -380,7 +390,7 @@ mod tests {
         assert!(literal(b"{a}").is_none() && literal(b"x}").is_none());
     }
 
-    /// A server that's quiet, but for what it says after each line it hears.
+    /// Starts a server that is silent, except that it answers each line it gets with the next text in `says`.
     fn waiting(says: &'static [&'static str]) -> (Imap, thread::JoinHandle<Vec<String>>) {
         let listens = TcpListener::bind("127.0.0.1:0").expect("a port");
         let port = listens.local_addr().expect("its number").port();

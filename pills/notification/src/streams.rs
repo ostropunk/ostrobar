@@ -1,4 +1,4 @@
-//! Groups of popups, each with a place of its own (the setting `"streams"`).
+//! Groups of popups that each have a place of their own. They come from the setting `"streams"`.
 
 use crate::note::Note;
 use gio::glib::{Regex, RegexCompileFlags, RegexMatchFlags};
@@ -9,18 +9,19 @@ use serde_json::Value as Json;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Stream {
     pub name: String,
-    /// Patterns for the app; none: any.
+    /// Patterns for the apps. With `None`, it is any app.
     apps: Option<Vec<String>>,
     urgency: Option<Vec<String>>,
-    /// None: under the bell.
+    /// Where the popups are shown. With `None`, it is under the bell.
     pub spot: Option<Spot>,
-    /// Over a fullscreen window too.
+    /// The popups are also shown on top of a fullscreen window.
     pub over: bool,
-    /// Whether screenshots show it; none: as the user has it for all.
+    /// Whether screenshots show the popups. With `None`, the user's setting for all popups decides.
     pub captured: Option<bool>,
 }
 
-/// The last takes what no other does.
+/// Reads the streams from the settings. If none of them takes every notification, one called "rest" is added
+/// last for what the others don't take.
 pub fn read(settings: &Settings) -> Vec<Stream> {
     let words = |one: &Json, key: &str| {
         let all = one.get(key)?.as_array()?;
@@ -36,7 +37,7 @@ pub fn read(settings: &Settings) -> Vec<Stream> {
         }
         let place = one.get("where").filter(|place| place.is_object());
         let spot = place.map(|place| {
-            // ("focused" is none: where the user is)
+            // "focused" means the screen that the user is on, which is `None` here.
             let mut spot: Spot = serde_json::from_value(place.clone()).unwrap_or_else(|e| {
                 eprintln!("\"streams\": the place of \"{name}\": {e}");
                 Spot::default()
@@ -73,7 +74,7 @@ impl Stream {
     }
 }
 
-/// Whether its app is one of these patterns.
+/// Whether the notification's app matches one of the patterns.
 pub fn is_from(apps: &[String], note: &Note) -> bool {
     apps.iter().any(|pattern| {
         let of = |text: &String| {
@@ -84,7 +85,7 @@ pub fn is_from(apps: &[String], note: &Note) -> bool {
     })
 }
 
-/// Whose it is, by name: the first that takes it.
+/// Returns the name of the first stream that takes the notification.
 pub fn of(all: &[Stream], note: &Note) -> String {
     all.iter().find(|stream| stream.takes(note)).or(all.last()).map(|s| s.name.clone()).unwrap_or_default()
 }

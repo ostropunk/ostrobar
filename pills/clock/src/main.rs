@@ -1,5 +1,5 @@
-//! The clock: the time, a timer and alarms. They're there once, however many bars the pill is on, and ring with the bar
-//! down too (`backup`).
+//! The clock pill: the time, a timer and alarms. There is only one timer and one list of alarms, no matter
+//! how many bars the pill is on. They ring even when the bar isn't running, thanks to `backup`.
 
 mod alarms;
 mod backup;
@@ -29,42 +29,44 @@ use std::{
 use timer::{MOST, State, Timer, said};
 use view::{New, Page};
 
-/// Ringing, its sign changes this often.
+/// How often the icon blinks while something rings, in milliseconds.
 const BLINK: i64 = 450;
-/// And one whose time passed this long before the pill started was missed. Until then its systemd timer may be on
-/// its way here.
+/// How late an alarm can be when the pill starts and still ring, in milliseconds. An alarm that is later than
+/// this was missed. One that isn't may still have its systemd timer on the way to ask about it.
 const JUST_NOW: i64 = 30_000;
-/// What other pills send to: "clock.alarm".
+/// The id that other pills send events to.
 const RECEIVER: &str = "clock.alarm";
 
 struct Pill {
     words: Words,
     surroundings: Surroundings,
-    /// Each entry in config.json.
+    /// The pill's entries in config.json, with their settings.
     instances: BTreeMap<String, Settings>,
     folder: PathBuf,
     timer: Timer,
     kept: Timer,
     alarms: Alarms,
     kept_alarms: Alarms,
-    /// The sound and the notification; `ringing` and the timer say what it's for.
+    /// The sound and the notification while something rings. `ringing` and the state of `timer` say what it
+    /// is that rings.
     ring: Option<Ring>,
     ringing: Vec<Alarm>,
-    /// What has rung, and when that was to be, in seconds since 1970: its systemd timer asks about it.
+    /// What has rung, with the time it was due in seconds since 1970. A systemd timer asks about this, to
+    /// know whether it has to ring by itself.
     rang: HashSet<(String, i64)>,
-    /// Answers from the notifications.
+    /// The channel for the answers that the user gives in the notifications.
     answers: (Sender<Answer>, Come<Answer>),
     waker: Waker,
     backup: Backup,
     backed: Option<Vec<Wanted>>,
     page: Page,
     new: New,
-    /// Where its panel is open.
+    /// The places where the panel is open.
     open: HashSet<Place>,
-    /// It asked for its panel itself, and that hasn't come yet.
+    /// The pill has asked the bar to open the panel, and it isn't open yet.
     asked: bool,
     sent: Sent,
-    /// What's to be sent to who takes a notification, by the question who that is.
+    /// Notifications that wait for the bar to say which pills can take them, by the number of the request.
     elsewhere: HashMap<u64, Parcel>,
     request: u64,
 }
@@ -125,11 +127,11 @@ impl Program for Pill {
                 }
                 self.surroundings = surroundings;
             }
-            // (shown as it is now: while it's closed it isn't kept up with each second)
+            // The view is sent again, because a closed panel isn't updated every second.
             ToPill::Prepare { .. } => self.sent.forget(Part::Full),
             ToPill::Opened { place, .. } => {
                 self.open.insert(place);
-                // it rings, and its tab was clicked: that silences it
+                // The user clicked the tab while something rings, and that silences it.
                 if !std::mem::take(&mut self.asked) && self.ring.is_some() {
                     self.answer(bar, Answer::Stop)?;
                 }
@@ -185,7 +187,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    /// Whatever has happened: rings what's due, keeps it all, and shows it.
+    /// Rings what is due, saves what has changed, and shows it.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         if let Ok(answer) = self.answers.1.try_recv()
             && self.ring.is_some()
@@ -194,7 +196,7 @@ impl Program for Pill {
         }
         self.ring_due(bar)?;
         if self.ring.as_ref().is_some_and(|ring| ring.until <= now()) {
-            // nobody's here: what played stays silent
+            // Nobody answered, so the user isn't here. The music that was paused stays paused.
             self.ring = None;
             self.rung();
             self.close(bar)?;
@@ -215,7 +217,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    /// When there's something to do or to show next.
+    /// Returns when there is something to do or to show next.
     fn wakes(&self) -> Option<i64> {
         let now = now();
         let minute = (now.div_euclid(60_000) + 1) * 60_000;
@@ -229,7 +231,8 @@ impl Program for Pill {
 }
 
 impl Pill {
-    /// Alarms whose time passed while the pill wasn't there: those that didn't ring by themselves are told of, once.
+    /// Handles the alarms whose time passed while the pill wasn't running. The user is told once about those
+    /// that didn't ring by themselves.
     fn catch_up(&mut self, rang: &[(String, i64)]) {
         let now = now();
         let rung = |a: &Alarm| rang.contains(&(which(a), due_of(a)));
@@ -241,7 +244,8 @@ impl Pill {
         }
     }
 
-    /// Its hello, with what it takes from others by the name it has in this language.
+    /// Says hello to the bar. The name of what the pill can receive is in the user's language, so this is
+    /// done again when the language changes.
     fn greet(&self, bar: &Bar) -> io::Result<()> {
         let alarm = Receiver {
             id: RECEIVER.into(),
@@ -258,12 +262,13 @@ impl Pill {
         self.words.t(key, &[])
     }
 
-    /// As its first entry says times: for what isn't on the bar.
+    /// Returns how the first entry writes times. It is used for texts that aren't shown on the bar.
     fn clock(&self) -> Clock {
         Clock::new(&self.surroundings, first_of(&self.instances))
     }
 
-    /// An event from another pill: an alarm at its reminder, or its start.
+    /// Makes an alarm of an event from another pill. It rings at the event's reminder, or at its start if it
+    /// has none.
     fn receive(&mut self, id: &str, parcel: &Parcel) -> Result<String, String> {
         let event = Event::read(&parcel.data).ok_or_else(|| self.t("this_isn_t_an_event"))?;
         let titled = |key: &str| self.words.t(key, &[("title", event.title.as_str().into())]);
@@ -279,7 +284,7 @@ impl Pill {
         Ok(self.words.t("alarm_2", &[("time", self.clock().time(at).into())]))
     }
 
-    /// One that rings is silent then.
+    /// Removes an alarm. If it is ringing, it is silenced first.
     fn remove(&mut self, bar: &Bar, id: &str) -> io::Result<()> {
         if self.ringing.iter().any(|a| a.id == id) {
             self.answer(bar, Answer::Stop)?;
@@ -300,14 +305,16 @@ impl Pill {
                 return Ok(());
             }
             ("delete", _) => return self.remove(bar, of),
-            // (said when the field is left too, as it is when something rings: no answer)
+            // The field also sends its value when it loses the keyboard focus, which happens when something
+            // rings. So this doesn't count as an answer.
             ("newTime", Some(Value::Number(minutes))) => {
                 self.new.minutes = *minutes as u16 % (24 * 60);
                 return Ok(());
             }
             _ => {}
         }
-        // (something's changed while it rings: that's an answer too, and the panel stays)
+        // If the user changes something while it rings, that counts as an answer too, but the panel stays
+        // open.
         self.silence();
         let now = now();
         match (what, value) {
@@ -330,12 +337,12 @@ impl Pill {
         Ok(())
     }
 
-    /// The new alarm's time, round the clock.
+    /// Changes the time of the new alarm. It continues on the other side of midnight.
     fn shift(&mut self, minutes: i64) {
         self.new.minutes = (i64::from(self.new.minutes) + minutes).rem_euclid(24 * 60) as u16;
     }
 
-    /// A command from outside, and its answer: `timer start 10`.
+    /// Runs a command from outside, such as `timer start 10`, and returns its answer.
     fn told(&mut self, bar: &Bar, command: &str, args: &[&str]) -> io::Result<Result<String, String>> {
         match (command, args) {
             ("timer", []) => return self.toggle(bar, Page::Timer).map(Ok),
@@ -386,7 +393,7 @@ impl Pill {
                 self.timer.reset();
             }
             ("timer", ["state"]) => {}
-            // from a systemd timer: whether it rings here
+            // A systemd timer asks whether this pill rings.
             ("fire", [which, due]) => {
                 self.ring_due(bar)?;
                 let here = self.rang.contains(&((*which).to_owned(), due.parse().unwrap_or(0)));
@@ -402,14 +409,14 @@ impl Pill {
         Ok(Ok(self.timer.name().into()))
     }
 
-    /// The panel on a page, or away when it's there.
+    /// Opens the panel on a page. If that page is already open, the panel is closed.
     fn toggle(&mut self, bar: &Bar, page: Page) -> io::Result<String> {
         let there = !self.open.is_empty() && self.page == page;
         self.page = page;
         if there {
             self.close(bar)?;
         } else if self.open.is_empty() {
-            // (as it is now: while it's closed it isn't kept up)
+            // The view is sent again, because a closed panel isn't updated.
             self.sent.forget(Part::Full);
             self.show(bar)?;
             self.asked = true;
@@ -418,12 +425,13 @@ impl Pill {
         Ok(String::new())
     }
 
-    /// For commands: its first entry, on the screen the user is on.
+    /// Returns the place that commands use: the first entry, on the screen that the user is on.
     fn place(&self) -> Place {
         Place::of(self.instances.keys().next().cloned().unwrap_or_default())
     }
 
-    /// Rings all whose time has come.
+    /// Rings for everything whose time has come. An alarm that is too late, because the computer was asleep,
+    /// only gives a notification.
     fn ring_due(&mut self, bar: &Bar) -> io::Result<()> {
         let at = now();
         if self.timer.is_over(at) {
@@ -455,7 +463,7 @@ impl Pill {
         match &mut self.ring {
             Some(ring) => ring.also(until, says, to),
             None => {
-                // (one that came too late for the last)
+                // Throws away an answer that came too late for the last time it rang.
                 while self.answers.1.try_recv().is_ok() {}
                 self.ring = Some(Ring::start(until, says, to));
             }
@@ -464,13 +472,14 @@ impl Pill {
             return Ok(());
         }
         self.asked = true;
-        // (it opens as it is now, with the keyboard on Stop)
+        // The view is sent first, so that the panel opens as it is now, with the keyboard focus on Stop.
         self.sent.forget(Part::Full);
         self.show(bar)?;
         bar.open(self.place(), Part::Full)
     }
 
-    /// To whoever takes a notification (a phone), unless the user doesn't want that.
+    /// Sends the alarm to the pills that can take a notification, such as one for a phone, unless the user
+    /// has turned that off.
     fn ring_elsewhere(&mut self, bar: &Bar, alarm: &Alarm, says: &Says) -> io::Result<()> {
         if !self.instances.values().all(|settings| is_on(settings, "ringElsewhere")) {
             return Ok(());
@@ -506,7 +515,7 @@ impl Pill {
         }
     }
 
-    /// The first entry's setting: there's one timer and one list of alarms.
+    /// Reads a setting from the first entry, since there is only one timer and one list of alarms.
     fn number(&self, key: &str, within: RangeInclusive<i64>) -> i64 {
         number(first_of(&self.instances), key, within)
     }
@@ -515,18 +524,18 @@ impl Pill {
         self.number("snooze", 1..=60)
     }
 
-    /// For how many seconds, when nobody answers.
+    /// Returns for how many seconds it rings if nobody answers.
     fn rings(&self) -> i64 {
         self.number("ringFor", 1..=600)
     }
 
-    /// "07:40 · Dentist".
+    /// Describes an alarm, such as "07:40 · Dentist".
     fn calls(&self, alarm: &Alarm) -> String {
         let time = self.clock().time_of_day(alarm.minutes);
         if alarm.label.is_empty() { time } else { format!("{time} · {}", alarm.label) }
     }
 
-    /// For all that rings now: what played goes on, and the panel closes.
+    /// Answers everything that rings now. The music that was paused goes on, and the panel closes.
     fn answer(&mut self, bar: &Bar, how: Answer) -> io::Result<()> {
         let timer = self.timer.state == State::Rang;
         let alarms = std::mem::take(&mut self.ringing);
@@ -548,7 +557,7 @@ impl Pill {
         }
     }
 
-    /// It rings no more.
+    /// Resets what was ringing, now that it no longer rings.
     fn rung(&mut self) {
         self.ringing.clear();
         if self.timer.state == State::Rang {
@@ -565,7 +574,7 @@ impl Pill {
         Ok(())
     }
 
-    /// The systemd timers there should be.
+    /// Returns the systemd timers that there should be.
     fn wanted(&self) -> Vec<Wanted> {
         let one =
             |which, due, Says { title, text, .. }| Wanted { which, due, rings: self.rings(), title, text };
@@ -605,12 +614,13 @@ impl Pill {
     }
 }
 
-/// What its systemd timer calls it.
+/// Returns the name of an alarm in the systemd units.
 fn which(alarm: &Alarm) -> String {
     format!("alarm-{}", alarm.id)
 }
 
-/// When a systemd timer is to ring for that: never before the pill itself.
+/// Turns milliseconds into seconds for a systemd timer. It is rounded up, so that the systemd timer never
+/// rings before the pill does.
 fn seconds(ms: i64) -> i64 {
     (ms + 999).div_euclid(1000)
 }

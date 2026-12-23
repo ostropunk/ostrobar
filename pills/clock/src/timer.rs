@@ -1,14 +1,14 @@
-//! The timer: what it's set to, and how it's going. Times are milliseconds since 1970, and given to it, so it can be
-//! tried without waiting.
+//! The timer: how long it is set to, and its state. Times are in milliseconds since 1970. The functions are
+//! given the current time, so that the tests don't have to wait.
 
 use serde::{Deserialize, Serialize};
 
-/// 99:59.
+/// The longest time the timer can have, 99:59, in seconds.
 pub const MOST: i64 = 99 * 60 + 59;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Timer {
-    /// Seconds.
+    /// How long the timer is set to, in seconds.
     pub set: i64,
     pub state: State,
 }
@@ -23,7 +23,7 @@ pub enum State {
     Paused {
         left: i64,
     },
-    /// Waits to be answered.
+    /// The time is up, and the user hasn't answered yet.
     Rang,
 }
 
@@ -34,7 +34,8 @@ impl Default for Timer {
 }
 
 impl Timer {
-    /// As it was kept, when the pill starts. One that ended meanwhile was rung by its systemd timer.
+    /// Prepares a saved timer when the pill starts. If it ended while the pill wasn't running, its systemd
+    /// timer has already rung, so it goes back to ready.
     pub fn restored(mut self, now: i64) -> Self {
         self.set = self.set.clamp(0, MOST);
         match &mut self.state {
@@ -45,7 +46,7 @@ impl Timer {
         self
     }
 
-    /// Seconds left.
+    /// Returns how many seconds are left.
     pub fn left(&self, now: i64) -> i64 {
         match self.state {
             State::Ready => self.set,
@@ -55,7 +56,7 @@ impl Timer {
         }
     }
 
-    /// When it ends, while it runs.
+    /// Returns when the timer ends, if it is running.
     pub fn ends(&self) -> Option<i64> {
         if let State::Running { ends } = self.state { Some(ends) } else { None }
     }
@@ -64,12 +65,12 @@ impl Timer {
         self.ends().is_some_and(|ends| ends <= now)
     }
 
-    /// When [`Timer::left`] is another.
+    /// Returns when the number of seconds from [`Timer::left`] changes next, if the timer is running.
     pub fn changes(&self, now: i64) -> Option<i64> {
         self.ends().map(|ends| ends - (self.left(now) - 1).max(0) * 1000)
     }
 
-    /// Another time, and at rest.
+    /// Sets another time, and stops the timer.
     pub fn set(&mut self, seconds: i64) {
         *self = Self { set: seconds.clamp(0, MOST), state: State::Ready };
     }
@@ -84,7 +85,7 @@ impl Timer {
         }
     }
 
-    /// Running, or paused. One without time left doesn't start.
+    /// Starts or pauses the timer. It doesn't start if there is no time left.
     pub fn run(&mut self, on: bool, now: i64) {
         match (on, self.ends()) {
             (true, None) => {
@@ -111,7 +112,7 @@ impl Timer {
     }
 }
 
-/// "03:05", "1:02:05".
+/// Writes a length of time, such as "03:05" or "1:02:05".
 pub fn said(seconds: i64) -> String {
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {
@@ -141,7 +142,7 @@ mod tests {
             [90, 90, 90, 89, 1, 0, 0]
         );
         assert!(!timer.is_over(NOW + 89_999) && timer.is_over(NOW + 90_000));
-        // (woken when it says it changes, each second is shown once)
+        // If the timer is read each time it says that it changes, each second is shown once.
         let (mut now, mut seen) = (NOW + 300, vec![]);
         while !timer.is_over(now) {
             seen.push(timer.left(now));

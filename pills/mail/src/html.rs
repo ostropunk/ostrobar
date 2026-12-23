@@ -1,7 +1,9 @@
-//! A mail's HTML as text: paragraphs, lists, where its links go and where its pictures are.
+//! Turns the HTML of a mail into text with paragraphs and lists, and finds where its links go and where its
+//! pictures are.
 //!
-//! Links and pictures are marked in the text with signs nothing else uses: `[picture]` a number between two, and a
-//! link's number and text between three.
+//! Links and pictures are marked in the text with characters that nothing else uses. A picture is its number
+//! between `PICTURE` and `PICTURES_END`, as [`picture`] writes it. A link is `LINK`, its number,
+//! `LINKS_TEXT`, its text and `LINKS_END`.
 
 use mail_parser::decoders::html::add_html_token;
 
@@ -11,7 +13,7 @@ const LINK: char = '\u{e002}';
 const LINKS_TEXT: char = '\u{e003}';
 const LINKS_END: char = '\u{e004}';
 
-/// A new line before and after.
+/// The elements that have a line break before and after them.
 const BLOCKS: [&str; 18] = [
     "p",
     "div",
@@ -32,11 +34,11 @@ const BLOCKS: [&str; 18] = [
     "footer",
     "hr",
 ];
-/// An empty one before.
+/// The elements that have an empty line before them.
 const APART: [&str; 5] = ["p", "h1", "h2", "h3", "blockquote"];
-/// What's in them isn't for reading.
+/// The elements whose content isn't meant to be read.
 const HIDDEN: [&str; 4] = ["script", "style", "head", "title"];
-/// What a picture that only tells that the mail is read has in its address.
+/// Words in the address of a picture that is only there to tell the sender that the mail has been read.
 const TRACKS: [&str; 5] = ["track", "pixel", "beacon", "/open", "spacer"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,24 +54,24 @@ pub struct Read {
     pub pictures: Vec<Shown>,
 }
 
-/// The mark of a picture.
+/// Returns the mark for a picture.
 pub fn picture(number: usize) -> String {
     format!("{PICTURE}{number}{PICTURES_END}")
 }
 
-/// A text without the signs that are ours.
+/// Removes our own marks from a text that comes from outside.
 pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !(PICTURE..=LINKS_END).contains(c)).collect()
 }
 
-/// Links and pictures are marked.
+/// Reads a mail, with marks for its links and pictures.
 pub fn read(html: &str) -> Read {
     let mut read = Read::default();
     walk(html, Some(&mut read));
     read
 }
 
-/// As it's quoted in an answer: a link is "text (address)".
+/// Reads a mail as plain text, to quote it in an answer. A link becomes "text (address)".
 pub fn plain(html: &str) -> String {
     walk(html, None)
 }
@@ -130,7 +132,8 @@ fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
     }
 }
 
-/// What's before the next tag, the tag, and what's after it. A comment is passed by.
+/// Returns what comes before the next tag, the tag itself, and what comes after it. A comment is skipped, and
+/// returned as the tag "!".
 fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
     let mut from = 0;
     loop {
@@ -140,7 +143,7 @@ fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
             let end = comment.find("-->").map_or(comment.len(), |end| end + 3);
             return Some((&html[..at], "!", &comment[end..]));
         }
-        // ("2 < 3" isn't a tag)
+        // In "2 < 3", the < doesn't start a tag.
         if inside.starts_with(|c: char| c.is_ascii_alphabetic() || "/!?".contains(c)) {
             let mut quote = None;
             let end = inside.char_indices().find(|(_, c)| match (quote, c) {
@@ -155,7 +158,7 @@ fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
                 (None, '>') => true,
                 _ => false,
             });
-            // (a quote that never ends: up to the first that would end it)
+            // If a quote is never closed, the tag ends at the first >.
             let end = end.map(|(end, _)| end).or_else(|| inside.find('>'))?;
             return Some((&html[..at], &inside[..end], &inside[end + 1..]));
         }
@@ -163,7 +166,7 @@ fn next_tag(html: &str) -> Option<(&str, &str, &str)> {
     }
 }
 
-/// One of a tag's, by its name.
+/// Returns the value of one of the tag's attributes.
 fn attribute(tag: &str, wanted: &str) -> Option<String> {
     let mut rest = tag.split_once(char::is_whitespace)?.1;
     loop {
@@ -175,7 +178,7 @@ fn attribute(tag: &str, wanted: &str) -> Option<String> {
         let name = &rest[..end];
         rest = rest[end..].trim_start();
         let Some(value) = rest.strip_prefix('=') else {
-            // (one without a value)
+            // This attribute has no value.
             if end == 0 {
                 return None;
             }
@@ -194,7 +197,7 @@ fn attribute(tag: &str, wanted: &str) -> Option<String> {
     }
 }
 
-/// With its "&amp;" and the like as what they stand for.
+/// Replaces codes such as "&amp;" with the characters they stand for.
 fn decoded(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -208,14 +211,14 @@ fn decoded(text: &str) -> String {
         }
         let mut one = String::new();
         add_html_token(&mut one, format!("&{};", &after[..end]).as_bytes(), false);
-        // (it may stand for one of our own signs)
+        // The code may stand for one of the characters that we use as marks.
         out.push_str(&clean(&one));
         rest = &after[end + 1..];
     }
     out + rest
 }
 
-/// Its white space is only between words.
+/// Adds a text. All white space in a row becomes a single space, as in HTML.
 fn add_text(out: &mut String, text: &str) {
     let mut space = false;
     for c in decoded(text).chars() {
@@ -226,7 +229,7 @@ fn add_text(out: &mut String, text: &str) {
         if std::mem::take(&mut space) {
             out.push(' ');
         }
-        // (marks that only hide something in the text)
+        // These characters can't be seen, and are only used to hide something in the text.
         if !matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}' | '\u{ad}' | '\u{34f}') {
             out.push(if c == '\u{a0}' { ' ' } else { c });
         }
@@ -243,7 +246,8 @@ fn end_link(out: &mut String, to: &str, from: usize, marked: Option<&mut Read>) 
         return;
     }
     match marked {
-        // (a text that's itself an address shows where it really goes: it's made a link of its own)
+        // If the text of the link looks like an address, the real address is written after it, so that the
+        // user sees where it goes. That address then becomes a link of its own.
         Some(read) if !text.is_empty() && !text.contains("://") && !is_address(&text) => {
             out.truncate(from);
             out.push_str(&format!("{LINK}{}{LINKS_TEXT}{text}{LINKS_END}", read.links.len()));
@@ -275,7 +279,7 @@ fn add_picture(out: &mut String, tag: &str, marked: Option<&mut Read>) {
     }
 }
 
-/// No space at a line's ends, and at most one empty line.
+/// Removes spaces at the start and end of each line, and leaves at most one empty line in a row.
 fn tidy(text: &str) -> String {
     let (mut out, mut empty) = (String::with_capacity(text.len()), 0);
     for line in text.lines().map(str::trim) {
@@ -299,17 +303,18 @@ fn is_address(text: &str) -> bool {
     })
 }
 
-/// A piece of a text to show.
+/// A piece of a text that is shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Piece {
     Text(String),
-    /// What it says, and where it goes.
+    /// The text of the link, and where it goes.
     Link(String, String),
-    /// Its number.
+    /// The number of the picture.
     Picture(usize),
 }
 
-/// A part of the text in pieces: the marked links and pictures, and the addresses that are written out in it.
+/// Splits a part of the text into pieces. Links are both those that are marked and the addresses that are
+/// written out in the text.
 pub fn pieces(text: &str, links: &[String]) -> Vec<Piece> {
     let mut all = Vec::new();
     let mut rest = text;

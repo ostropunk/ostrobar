@@ -1,27 +1,28 @@
-//! What the bar's mode lets through while it's on: its `"notifications"` in config.json.
+//! What the bar's mode lets through while it is on. It is `"notifications"` of the mode in config.json.
 
 use crate::{note::Note, streams};
 use ostrobar_protocol::message::BarMode;
 use serde_json::Value as Json;
 
-/// Patterns for the apps, and the streams' names; none: all of them.
+/// The rules of a mode. `popups` and `bell` are patterns for the apps that are let through, and `streams` are
+/// names of streams. With `None`, all of them are.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Rules {
     popups: Option<Vec<String>>,
     bell: Option<Vec<String>>,
     streams: Option<Vec<String>>,
-    /// Critical ones don't come through whatever the others say.
+    /// Critical notifications follow the rules too. Otherwise they always come through.
     no_critical: bool,
 }
 
-/// What becomes of one that comes.
+/// What a mode keeps back of a notification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Back {
     #[default]
     No,
-    /// It's in the list, but doesn't pop up until the mode ends.
+    /// The notification is in the list, but doesn't become a popup until the mode ends.
     Popup,
-    /// Nor is it in the list.
+    /// The notification isn't in the list either.
     All,
 }
 

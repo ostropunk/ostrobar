@@ -1,4 +1,4 @@
-//! What's shown: the tab, and the panel with the timer and the alarms.
+//! What the pill shows: the tab, and the panel with the timer and the alarms.
 
 use crate::{
     alarms::{Alarm, Alarms},
@@ -20,32 +20,33 @@ pub enum Page {
     Alarms,
 }
 
-/// The alarm that's being made.
+/// The settings for the next alarm that the user adds.
 #[derive(Debug, Clone, Copy)]
 pub struct New {
     pub minutes: u16,
     pub daily: bool,
 }
 
-/// All that what's shown depends on.
+/// Everything that decides what is shown.
 pub struct Now<'a> {
     pub words: &'a Words,
     pub page: Page,
-    /// An alarm's, in minutes.
+    /// How long an alarm is snoozed, in minutes.
     pub snooze: i64,
     pub timer: &'a Timer,
     pub alarms: &'a Alarms,
-    /// Those that ring now.
+    /// The alarms that are ringing now.
     pub ringing: &'a [Alarm],
     pub new: New,
     pub now: i64,
-    /// Until when it rings, if it does.
+    /// When the ringing ends if nobody answers. It is `None` when nothing rings.
     pub rings: Option<i64>,
-    /// Ringing, its sign comes and goes.
+    /// The icon is faint at the moment, because it blinks while something rings.
     pub dimmed: bool,
 }
 
-/// What the timer is at: a colour and an icon, so never by colour alone.
+/// Returns the colour and the icon for the timer's state. There is an icon too, so that nobody has to tell
+/// the states apart by colour alone.
 fn looks(state: State) -> (&'static str, &'static str) {
     match state {
         State::Ready => ("text", "timer"),
@@ -88,12 +89,12 @@ impl Now<'_> {
         self.view(line(2.0, parts), None)
     }
 
-    /// "Alarm 07:00".
+    /// Returns a text such as "Alarm 07:00".
     fn alarm(&self, time: &str) -> String {
         self.words.t("alarm_2", &[("time", time.into())])
     }
 
-    /// How it's going, in words.
+    /// Describes the timer's state in words.
     fn how(&self, clock: &Clock) -> String {
         match self.timer.state {
             State::Ready => self.t("scroll_on_the_minutes_or_seconds"),
@@ -131,7 +132,7 @@ impl Now<'_> {
         self.view(column(2.0, all), Some("main"))
     }
 
-    /// Until it closes by itself, while it rings.
+    /// While something rings, adds how many seconds are left until the panel closes by itself.
     fn closes(&self, text: String) -> String {
         let Some(until) = self.rings else { return text };
         let seconds = (until - self.now + 999).div_euclid(1000).max(0);
@@ -142,7 +143,7 @@ impl Now<'_> {
     fn timer_page(&self, clock: &Clock) -> Vec<Node> {
         let left = self.timer.left(self.now);
         let (color, _) = looks(self.timer.state);
-        // (read as one)
+        // A screen reader reads the time as a whole, so only the first part has a spoken text.
         let time = vec![
             digits(format!("{:02}", left / 60), color).id("minutes").wheel("wheel:60").spoken(format!(
                 "{} {}",
@@ -174,7 +175,8 @@ impl Now<'_> {
         };
         let presets = [1, 3, 5, 10, 15, 25, 45, 60].iter().map(preset).collect();
 
-        // ("main": the keyboard stays on it, whatever it does now)
+        // The most important button always has the id "main", so the keyboard focus stays on it when it
+        // changes.
         let last = if self.timer.state == State::Rang {
             vec![button(self.t("restart"), "restart", "again"), main(self.t("stop"), "check", "stop")]
         } else if self.timer.ends().is_some() {
@@ -185,7 +187,7 @@ impl Now<'_> {
         vec![line(0.0, time), faint(how), line(1.0, change), line(1.0, presets), line(2.0, last)]
     }
 
-    /// "+5m", in whole words for who hears it.
+    /// Creates a button such as "+5m". A screen reader says it in whole words.
     fn more(&self, minutes: i64, action: &str) -> Node {
         let (sign, word) = if minutes > 0 { ("+", "shift.more") } else { ("−", "shift.less") };
         let count = minutes.abs();
@@ -231,7 +233,8 @@ impl Now<'_> {
         let preset = |minutes: u16| {
             let on = rings.is_none() && self.new.minutes == minutes;
             let (spoken, action) = (clock.time_of_day(minutes), format!("newTime:{minutes}"));
-            // (they're all in the morning, and five with AM are too wide)
+            // The AM is left out, because all of these times are in the morning and five buttons with AM are
+            // too wide.
             let label = spoken.split(' ').next().unwrap_or_default().to_owned();
             Node::from(Kind::Chip { plain: false, label, icon: String::new(), on, action }).spoken(spoken)
         };
@@ -293,7 +296,7 @@ impl Now<'_> {
                     .spoken(format!("{time}, {}", self.t("delete"))),
             ];
             let color = if rings { "error" } else { "textFaint" };
-            // (said with the time already)
+            // A screen reader has already read this together with the time.
             let how = text(how, TextSize::Small, color).spoken("");
             column(0.0, vec![line(2.0, parts), how]).id(format!("alarm:{id}"))
         };
@@ -303,7 +306,7 @@ impl Now<'_> {
         vec![Kind::Separator.into(), faint(count), list]
     }
 
-    /// "tomorrow · in 8 h 5 min", "snoozed until 07:35", "off".
+    /// Describes when an alarm rings, such as "tomorrow · in 8 h 5 min", "snoozed until 07:35" or "off".
     fn describe(&self, alarm: &Alarm, clock: &Clock) -> String {
         if let Some(until) = alarm.snoozed {
             return self.words.t("snoozed_until", &[("time", clock.time(until).into())]);
@@ -317,7 +320,7 @@ impl Now<'_> {
             1 => self.t("tomorrow"),
             _ => clock.short_date(alarm.at),
         };
-        // (as the clock shows it: from this minute, not from within it)
+        // Counts from the start of this minute, because that is what the clock shows.
         let minutes = (alarm.at - self.now + 59_999).div_euclid(60_000).max(0) as usize;
         let until = if minutes < 60 {
             self.words.t("duration_min", &[("minutes", minutes.into())])

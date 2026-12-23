@@ -1,4 +1,5 @@
-//! The mail server's side, beside the pill's own thread: one connection for what the user does, one that waits for new mail.
+//! Talks to the mail server on threads of its own, so that the pill doesn't have to wait. One connection does
+//! what the user asks for, and another waits for new mail.
 
 use crate::{
     account::{Account, Locked},
@@ -24,19 +25,20 @@ use std::{
 
 /// How long the server may take to answer, in seconds.
 const PATIENCE: u32 = 60;
-/// So long new mail is waited for before it's looked after anyway: some changes are never told.
+/// The longest time to wait for news before the mail is checked anyway. Servers don't tell about every
+/// change.
 const WAIT: Duration = Duration::from_secs(20 * 60);
-/// Meanwhile the server is asked so often whether it's still there.
+/// How often the server has to show that it is still there during that time.
 const SIGN: Duration = Duration::from_secs(5 * 60);
-/// One that can't tell of new mail is asked so often.
+/// How often to check for new mail on a server that can't tell about it by itself.
 const ASKED: Duration = Duration::from_secs(120);
-/// So long after the connection is lost it's tried again.
+/// How long to wait before connecting again after the connection was lost.
 const AGAIN: Duration = Duration::from_secs(30);
-/// More than these aren't told of, when many come at once.
+/// The most new mails that the user is told about when many come at once.
 const TOLD: usize = 5;
-/// The last mails that were opened are kept, whole.
+/// The number of mails that are kept whole in memory, so that they don't have to be fetched again.
 const KEPT: usize = 12;
-/// A list is read so many at a time.
+/// The number of mails in each part of a list that is read.
 pub const PAGE: usize = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -49,12 +51,12 @@ pub enum Role {
     All,
     Junk,
     Trash,
-    /// The user's own.
+    /// One of the user's own folders.
     #[default]
     Own,
 }
 
-/// What the server calls them.
+/// The server's names for the special folders.
 const ROLES: [(&str, Role); 8] = [
     ("\\Inbox", Role::Inbox),
     ("\\Flagged", Role::Starred),
@@ -93,7 +95,7 @@ impl Filter {
         (Self::Attachments, "with_attachments"),
     ];
 
-    /// For any server, and in Gmail's own words.
+    /// Returns what to search for: first in standard IMAP, and then in Gmail's own search language.
     fn search(self) -> (&'static str, &'static str) {
         match self {
             Self::All => ("ALL", ""),
@@ -104,7 +106,7 @@ impl Filter {
     }
 }
 
-/// What a list is of.
+/// What a list should contain.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Wanted {
     pub folder: String,
@@ -114,10 +116,11 @@ pub struct Wanted {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Page {
-    /// Where they are: what's searched for in all mail is in another folder than the one that's open.
+    /// The folder that the mails are in. When Gmail searches all mail, this isn't the folder that the user
+    /// has open.
     pub folder: String,
     pub total: usize,
-    /// The first of these is so far down.
+    /// The position of the first of these mails in the whole list.
     pub from: usize,
     pub mails: Vec<Envelope>,
 }
@@ -134,17 +137,18 @@ pub enum To {
     Trash,
 }
 
-/// What the user wants.
+/// Something that the user wants done.
 #[derive(Debug)]
 pub enum Job {
-    /// The password, and the first connection. `prompt`: they've asked for it themselves.
+    /// Gets the password and connects for the first time. With `prompt`, the user has asked for it.
     Unlock {
         prompt: bool,
     },
     Folders,
-    /// The newest unread in the inbox.
+    /// Counts the unread mails in the inbox and reads the newest of them.
     Unread,
-    /// `ask`: a number that comes back with it. `from`: how many there are already.
+    /// Reads a part of a list. `ask` is a number that comes back with the answer, and `from` is how many
+    /// mails to skip.
     List {
         ask: u64,
         wanted: Wanted,
@@ -156,7 +160,7 @@ pub enum Job {
         folder: String,
         uid: u32,
     },
-    /// To answer it, or send it on.
+    /// Reads a mail to answer or forward it.
     Original {
         ask: u64,
         folder: String,
@@ -186,7 +190,7 @@ pub enum Job {
     },
 }
 
-/// What came of it.
+/// The result of a job, or news from the server.
 #[derive(Debug)]
 pub enum Done {
     Unlocking,
@@ -199,14 +203,14 @@ pub enum Done {
     },
     List(u64, Result<Page, String>),
     Opened(u64, Result<Box<Letter>, String>),
-    /// And where it is.
+    /// The folder and the number of the mail, and what is needed from it.
     Original(u64, Result<(String, u32, Box<Original>), String>),
     Sent(u64, Result<(), Unsent>),
     Moved(To, Result<(), String>),
     Saved(Result<PathBuf, String>),
-    /// New mail came.
+    /// New mail has come.
     Came(Vec<Envelope>),
-    /// Something's another in the inbox.
+    /// Something has changed in the inbox.
     Changed,
     Trouble(String),
 }
@@ -216,7 +220,7 @@ struct Tell(Sender<Done>, Waker);
 
 impl Tell {
     fn tell(&self, what: Done) {
-        // (the pill is ending)
+        // This only fails when the pill is about to end.
         let _ = self.0.send(what);
         self.1.wake();
     }
@@ -228,7 +232,7 @@ pub fn locked(known: &Known) -> MutexGuard<'_, Contacts> {
     known.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The pill's end of it.
+/// The pill's connection to the thread that does the jobs.
 #[derive(Debug)]
 pub struct Office {
     jobs: Sender<Job>,
@@ -239,7 +243,7 @@ impl Office {
     pub fn start(account: Account, known: Known, shelf: Shelf, waker: Waker) -> Self {
         let ((jobs, come), (to, done)) = (channel(), channel());
         let tell = Tell(to, waker);
-        // (made there: a connection stays in its thread)
+        // The clerk is created in the new thread, because a connection can't be moved between threads.
         thread::spawn(move || {
             let clerk = Clerk {
                 account,
@@ -273,10 +277,10 @@ struct Clerk {
     password: Option<String>,
     imap: Option<Imap>,
     folders: Vec<Folder>,
-    /// The last ones opened, as they are.
+    /// The mails that were opened last, by folder and number, as the server sent them.
     raw: VecDeque<((String, u32), Vec<u8>)>,
     known: Known,
-    /// The open mail's pictures.
+    /// The files with the open mail's pictures.
     shelf: Shelf,
     opened: u64,
     tell: Tell,
@@ -302,7 +306,7 @@ impl Clerk {
         }
     }
 
-    /// None: there's nothing to say.
+    /// Does a job. Returns `None` if there is nothing to report.
     fn job(&mut self, job: Job) -> Result<Option<Done>, Trouble> {
         Ok(Some(match job {
             Job::Unlock { prompt } => return Ok(self.unlock(prompt)),
@@ -358,7 +362,7 @@ impl Clerk {
         Some(Done::Ready)
     }
 
-    /// Once more over a new connection, when the one there was is gone.
+    /// Does something with the connection. If the connection has been lost, it connects and tries once more.
     fn with<T>(&mut self, what: impl Fn(&mut Imap) -> Result<T, Trouble>) -> Result<T, Trouble> {
         for last in [false, true] {
             let imap = match &mut self.imap {
@@ -385,7 +389,8 @@ impl Clerk {
         self.folders = self.with(|imap| {
             let all = imap.run("LIST \"\" \"*\"")?;
             let mut all: Vec<_> = all.iter().filter_map(|one| folder(one)).collect();
-            // (not for all mail, the trash and so on: nobody counts those)
+            // The unread mails aren't counted in the other folders, such as all mail or the trash, because
+            // nobody needs that number.
             for one in &mut all {
                 if matches!(one.role, Role::Inbox | Role::Own | Role::Drafts) {
                     let status = imap.run(&format!("STATUS {} (UNSEEN)", quoted(&one.name)));
@@ -424,7 +429,7 @@ impl Clerk {
     fn list(&mut self, wanted: &Wanted, from: usize, count: usize) -> Result<Page, Trouble> {
         let query = wanted.query.trim();
         let gmail = !query.is_empty() && self.imap.as_ref().is_some_and(|imap| imap.can("X-GM-EXT-1"));
-        // (Gmail searches all mail)
+        // Gmail searches all mail, not only the open folder.
         let folder = if gmail { self.folder_for(Role::All)? } else { wanted.folder.clone() };
         let (any, own) = wanted.filter.search();
         let (page, people) = self.with(|imap| {
@@ -450,7 +455,7 @@ impl Clerk {
         Ok(page)
     }
 
-    /// As it is on the server. `seen`: it's marked as read.
+    /// Returns a mail as it is on the server. With `seen`, it is also marked as read.
     fn fetch(&mut self, folder: &str, uid: u32, seen: bool) -> Result<Vec<u8>, Trouble> {
         let kept = self.raw.iter().find(|((its, n), _)| (its.as_str(), *n) == (folder, uid));
         if let Some((_, raw)) = kept.filter(|_| !seen) {
@@ -499,19 +504,21 @@ impl Clerk {
 
     fn move_to(&mut self, folder: &str, uid: u32, to: To) -> Result<(), Trouble> {
         let trash = self.folder_for(Role::Trash)?;
-        // (in the trash already: it's gone for good)
+        // The mail is already in the trash, so it is deleted for good.
         if to == To::Trash && folder == trash {
             return self.with(|imap| {
                 imap.select(folder, true)?;
                 imap.run(&format!("UID STORE {uid} +FLAGS (\\Deleted)"))?;
-                // (only that one, where the server can)
+                // If the server can, only this mail is deleted. Otherwise, so is everything in the folder
+                // that is marked for it.
                 let gone = if imap.can("UIDPLUS") { format!("UID EXPUNGE {uid}") } else { "EXPUNGE".into() };
                 imap.run(&gone).map(|_| ())
             });
         }
         let there = match to {
             To::Trash => trash,
-            // (out of the inbox: in Gmail it's in all mail, with its other labels)
+            // To archive a mail is to move it out of the inbox. In Gmail it is then in the folder for all
+            // mail, and keeps its other labels.
             To::Archive => self.folder_for(Role::All).or_else(|_| self.archive())?,
         };
         self.with(|imap| {
@@ -520,7 +527,7 @@ impl Clerk {
         })
     }
 
-    /// A folder for what's kept, on a server without one for all mail.
+    /// Returns the folder for archived mail, on a server that has no folder for all mail.
     fn archive(&self) -> Result<String, Trouble> {
         let found = self.folders.iter().find(|one| one.name.to_lowercase().ends_with("archive"));
         found
@@ -531,7 +538,7 @@ impl Clerk {
     fn send(&mut self, draft: &Draft) -> Result<(), Unsent> {
         let password = self.password.clone().unwrap_or_default();
         let mail = draft.send(&self.account, &password)?;
-        // (it's sent: what goes wrong after that is only said in the log)
+        // The mail has been sent. If something goes wrong after this, it is only written to the log.
         let gmail = self.imap.as_ref().is_some_and(|imap| imap.can("X-GM-EXT-1"));
         if !gmail {
             let kept = self.folder_for(Role::Sent).and_then(|sent| {
@@ -570,7 +577,8 @@ impl Clerk {
     }
 }
 
-/// A file of that name, or "name (1)" when there is one. (The name is the sender's: it's only a name.)
+/// Saves a file under a certain name. If the name is taken, it becomes "name (1)". The name comes from the
+/// sender, so it is changed if it could lead to another folder or be a hidden file.
 fn put(folder: &Path, name: &str, what: &[u8]) -> io::Result<PathBuf> {
     fs::create_dir_all(folder)?;
     let name: String = name.chars().map(|c| if c == '/' || c.is_control() { '_' } else { c }).collect();
@@ -590,7 +598,8 @@ fn put(folder: &Path, name: &str, what: &[u8]) -> io::Result<PathBuf> {
     Err(io::Error::other("no name is free"))
 }
 
-/// `LIST (\HasNoChildren \Sent) "/" "Sent"`
+/// Reads a folder from an answer such as `LIST (\HasNoChildren \Sent) "/" "Sent"`. Returns `None` if it can't
+/// be opened.
 fn folder(answer: &[Part]) -> Option<Folder> {
     let [what, flags, between, name] = answer else { return None };
     if !what.is("LIST") || flags.list().iter().any(|f| f.is("\\Noselect") || f.is("\\NonExistent")) {
@@ -608,7 +617,7 @@ fn folder(answer: &[Part]) -> Option<Folder> {
     Some(Folder { name, label, role, unread: 0 })
 }
 
-/// Them in that order, and everybody that's named in them.
+/// Reads the mails with these numbers, in the same order. Also returns everybody who is named in them.
 fn envelopes(imap: &mut Imap, uids: &[u32]) -> Result<(Vec<Envelope>, Vec<Person>), Trouble> {
     if uids.is_empty() {
         return Ok((Vec::new(), Vec::new()));
@@ -633,7 +642,7 @@ fn envelopes(imap: &mut Imap, uids: &[u32]) -> Result<(Vec<Envelope>, Vec<Person
     Ok((mails, people))
 }
 
-/// New mail, for as long as the pill is there.
+/// Waits for new mail as long as the pill runs.
 fn watch(account: &Account, password: &str, known: &Known, tell: &Tell) {
     let mut last = None;
     loop {
@@ -655,7 +664,8 @@ fn follow(
     imap.select(INBOX, false)?;
     loop {
         imap.has_more = false;
-        // (in this order: one that comes in between is among the unseen, and counted with them)
+        // The order matters. A mail that comes between the two searches is then among the unread, and `top`
+        // includes it.
         let all = imap.search(&[Say::Plain("ALL")])?;
         let unseen = imap.search(&[Say::Plain("UNSEEN")])?;
         let top = all.first().max(unseen.first()).copied().unwrap_or(0);
@@ -667,7 +677,7 @@ fn follow(
                 tell.tell(Done::Came(mails));
             }
         }
-        // (never back: one that's moved out doesn't make an older one new)
+        // The number never goes down. Otherwise an older mail would seem new when the last one is moved away.
         *last = Some(last.unwrap_or(0).max(top));
         tell.tell(Done::Changed);
         if imap.can("IDLE") {

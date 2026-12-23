@@ -1,4 +1,4 @@
-//! What's on, as khal lists it: it reads the calendars and works out what repeats.
+//! The events, as khal lists them. khal reads the calendars and works out when repeating events take place.
 
 use jiff::{ToSpan, civil::Date};
 use serde::Deserialize;
@@ -7,7 +7,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// The fields asked for: [`Listed`] has them.
+/// The fields that khal is asked for. They are the ones in [`Listed`].
 const FIELDS: [&str; 13] = [
     "uid",
     "title",
@@ -23,7 +23,8 @@ const FIELDS: [&str; 13] = [
     "description",
     "repeat-symbol",
 ];
-/// How an official holiday's description starts in Google's calendars. (Father's Day, say, is none.)
+/// How the description of an official holiday starts in Google's calendars. Other special days, such as
+/// Father's Day, don't have this.
 const HOLIDAYS: [&str; 2] = ["allmän helgdag", "public holiday"];
 const TIMEOUT: &str = "30";
 
@@ -31,16 +32,17 @@ const TIMEOUT: &str = "30";
 pub struct Event {
     pub uid: String,
     pub calendar: String,
-    /// As its calendar has it: "#rrggbb", or nothing.
+    /// The calendar's own colour as "#rrggbb". It is empty if the calendar has none.
     pub color: String,
-    /// Empty: it has none.
+    /// The title. It is empty if the event has none.
     pub title: String,
     pub location: String,
     pub description: String,
     pub first: Date,
-    /// The last day it's on.
+    /// The last day of the event.
     pub last: Date,
-    /// Minutes after midnight, on its first day and its last; None: all day.
+    /// When the event starts on its first day and ends on its last, in minutes after midnight. It is `None`
+    /// for an event that lasts all day.
     pub times: Option<(u16, u16)>,
     pub holiday: bool,
     pub repeats: bool,
@@ -56,7 +58,7 @@ pub struct Agenda {
 pub enum Trouble {
     /// khal isn't installed.
     Missing,
-    /// It couldn't read the calendars.
+    /// khal couldn't read the calendars.
     Failed,
 }
 
@@ -81,27 +83,27 @@ struct Listed {
     repeat_symbol: String,
 }
 
-/// Both days are read.
+/// Reads the events from the first day to the last, including both.
 pub fn read(from: Date, to: Date) -> Result<Agenda, Trouble> {
     let mut command = Command::new("timeout");
     command.args([TIMEOUT, "khal", "list", "--day-format", ""]);
     FIELDS.iter().for_each(|field| _ = command.args(["--json", field]));
-    // (khal leaves the last day out)
+    // khal leaves out the last day that it is given, so it gets the day after.
     let end = to.saturating_add(1.day());
     command.args([from.to_string(), end.to_string()]).stdin(Stdio::null()).stderr(Stdio::inherit());
     let output = command.output().map_err(|_| Trouble::Failed)?;
     match output.status.code() {
         Some(0) => Ok(Agenda::new(&String::from_utf8_lossy(&output.stdout), from, to)),
-        // (what timeout says when there's no such program)
+        // `timeout` ends with this code when the program doesn't exist.
         Some(127) => Err(Trouble::Missing),
         _ => Err(Trouble::Failed),
     }
 }
 
 impl Agenda {
-    /// `listed`: khal's answer, a list in JSON for each day.
+    /// Reads khal's answer in `listed`, which has a JSON list on each line.
     pub fn new(listed: &str, from: Date, to: Date) -> Self {
-        // (what's over several days is listed on each)
+        // khal lists an event that lasts several days once for each day, so the copies are skipped.
         let mut seen = HashSet::new();
         let lists = listed.lines().filter_map(|line| serde_json::from_str::<Vec<Listed>>(line.trim()).ok());
         let mut events: Vec<_> = lists
@@ -122,12 +124,12 @@ impl Agenda {
         Self { events, days }
     }
 
-    /// All day first, then by time.
+    /// Returns the events on a day. Those that last all day come first, and the others are sorted by time.
     pub fn on(&self, day: Date) -> impl Iterator<Item = &Event> {
         self.days.get(&day).into_iter().flatten().map(|i| &self.events[*i])
     }
 
-    /// The first that starts after then, holidays aside.
+    /// Returns the first event that starts after this time, but not a holiday.
     pub fn next(&self, day: Date, minutes: u16) -> Option<&Event> {
         let start = |event: &Event| (event.first, event.times.map_or(0, |(start, _)| start));
         let later = self.events.iter().filter(|event| !event.holiday && start(event) > (day, minutes));
@@ -160,20 +162,22 @@ impl Event {
         })
     }
 
-    /// When it starts on a day it's on: None all day, and at midnight when it began before.
+    /// Returns when the event starts on one of its days, in minutes after midnight. It is `None` if the event
+    /// lasts all day, and 0 if it began on an earlier day.
     pub fn starts_on(&self, day: Date) -> Option<u16> {
         self.times.map(|(start, _)| if self.first == day { start } else { 0 })
     }
 }
 
-/// "14:05".
+/// Reads a time such as "14:05" as minutes after midnight.
 fn minutes(time: &str) -> Option<u16> {
     let (hours, minutes) = time.split_once(':')?;
     let (hours, minutes): (u16, u16) = (hours.parse().ok()?, minutes.parse().ok()?);
     (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
 }
 
-/// khal and Google write "#rrggbbaa".
+/// Reads a colour as "#rrggbb". khal and Google also write "#rrggbbaa", and the last part is then dropped.
+/// Anything else gives an empty text.
 pub fn rgb(color: &str) -> String {
     let color = color.trim();
     let fine = color.starts_with('#') && [7, 9].contains(&color.len()) && color.is_ascii();
@@ -219,7 +223,7 @@ mod tests {
         );
     }
 
-    /// What khal itself says of made-up calendars, and the days the QML bar's script made of it.
+    /// Compares khal's real answer for some made-up calendars with the events that each day should have.
     #[test]
     fn khals_own_answer_is_read_as_before() {
         let listed = include_str!("../samples/khal.txt");

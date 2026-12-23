@@ -1,4 +1,4 @@
-//! What the calendar shows: the date on the bar, the month, and beside it a day, a week or one event.
+//! What the calendar shows: the date on the bar, the month, and next to it a day, a week or an event.
 
 use crate::{
     agenda::{Agenda, Event, Trouble},
@@ -21,14 +21,15 @@ use ostrobar_protocol::{
 use serde_json::Value as Json;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// The marks under a day's number: a line for a holiday, a dot for each calendar with something on.
+/// The width and height of the marks under a day's number: a line for a holiday, and a dot for each calendar
+/// with an event that day.
 const MARKS: (f32, f32) = (24.0, 9.0);
 const MOST_DOTS: usize = 4;
-/// The page with today's number.
+/// The width and height of the calendar page with today's number on it.
 const PAGE: f32 = 22.0;
-/// Of the next event's title, beside a side bar.
+/// The most characters that are shown of the next event's title when a side bar is folded out.
 const LONGEST: usize = 40;
-/// A calendar's colour before an event.
+/// The width and height of the bar in the calendar's colour before an event.
 const BAR: (f32, f32) = (3.0, 28.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -38,33 +39,34 @@ pub enum Page {
     Week,
 }
 
-/// What the form says so far.
+/// What the user has filled in so far in the form.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Editing {
-    /// The event it changes; None: a new one.
+    /// The UID of the event that is changed. It is `None` for a new event.
     pub uid: Option<String>,
-    /// The calendar a new one goes in, by name.
+    /// The name of the calendar that a new event is added to.
     pub calendar: String,
     pub title: String,
     pub location: String,
     pub all_day: bool,
-    /// Minutes after midnight.
+    /// The start and the end, in minutes after midnight.
     pub start: u16,
     pub end: u16,
-    /// What its fields started with (the bar keeps what's typed): the title and the place.
+    /// The title and the location that the fields started with. The bar itself keeps what the user types
+    /// after that.
     pub opened: (String, String),
-    /// Which form it is: another one's fields are new.
+    /// The number of the form. It is part of the ids of the fields, so that another form gets new fields.
     pub round: u64,
 }
 
 impl Editing {
-    /// An hour from `start`, nothing written yet.
+    /// Creates an empty form for an event that lasts an hour from `start`.
     pub fn new(uid: Option<String>, calendar: String, start: u16) -> Self {
         let (title, location, opened, round) = (String::new(), String::new(), Default::default(), 0);
         Self { uid, calendar, title, location, all_day: false, start, end: (start + 60) % DAY, opened, round }
     }
 
-    /// Another start: the end moves along, so it lasts as long.
+    /// Changes the start. The end moves as much, so that the event lasts as long as before.
     pub fn start_at(&mut self, start: u16) {
         let lasts = (self.end + DAY - self.start) % DAY;
         self.start = start % DAY;
@@ -78,10 +80,10 @@ pub enum Doing {
     Deleting,
 }
 
-/// Why it can't be changed here, as a word's key: None, it can.
+/// Returns the key of a text that says why the event can't be changed here, or `None` if it can.
 pub fn why_not(event: &Event, calendars: &[Calendar]) -> Option<&'static str> {
     let writable = calendars.iter().any(|one| one.name == event.calendar && !one.read_only);
-    // (one into the night is still one day's)
+    // An event that goes on past midnight still counts as being on one day.
     let overnight =
         event.times.is_some_and(|(start, end)| end <= start) && event.last == event.first.tomorrow().ok()?;
     if event.repeats {
@@ -95,24 +97,25 @@ pub fn why_not(event: &Event, calendars: &[Calendar]) -> Option<&'static str> {
     }
 }
 
-/// Minutes in a day.
+/// The number of minutes in a day.
 const DAY: u16 = 24 * 60;
 
-/// A way to get to the open event in time, as one answer to "leave-by" gives it.
+/// A way to get to the open event in time, from an answer to "leave-by".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Way {
-    /// "transit", "walk", "bike", "car".
+    /// The means of transport: "transit", "walk", "bike" or "car".
     pub mode: String,
-    /// When to go, in milliseconds since 1970.
+    /// When to leave, in milliseconds since 1970.
     pub leave: i64,
-    /// And when it's there.
+    /// When the user arrives, in milliseconds since 1970.
     pub arrive: i64,
-    /// The answer's own words for it ("bus 4"), and who answered.
+    /// A name from the answer, such as "bus 4". `by` is the pill that answered.
     pub label: String,
     pub by: String,
 }
 
-/// The ways in an answer (one, or a list) that are still ahead.
+/// Reads the ways from an answer, which is either one or a list. Those that the user is too late for are left
+/// out.
 pub fn ways(answer: &Json, by: &str, now: i64) -> Vec<Way> {
     let all = answer.as_array().cloned().unwrap_or_else(|| vec![answer.clone()]);
     let way = |one: &Json| {
@@ -124,9 +127,11 @@ pub fn ways(answer: &Json, by: &str, now: i64) -> Vec<Way> {
     all.iter().filter_map(way).collect()
 }
 
-/// The event as a parcel for another pill: one with a time only (an all-day one has nothing to ring at); a reminder
-/// `alarm` minutes before. `part`: what it's for ("leave"), so sending it again moves what's there. A repeating one's
-/// day is an event of its own.
+/// Prepares an event to be sent to another pill, with a reminder `alarm` minutes before it. Returns `None`
+/// for an event that lasts all day, because it has no time to give a reminder at.
+///
+/// `part` says what is sent if it isn't the event itself, such as "leave". If the same part is sent again,
+/// the receiver moves what it already has. Each day of a repeating event is sent as an event of its own.
 pub fn parcel(event: &Event, alarm: i64, part: Option<&str>) -> Option<Parcel> {
     let (start, end) = event.times?;
     let mut uid = if event.repeats { format!("{}-{}", event.uid, event.first) } else { event.uid.clone() };
@@ -149,17 +154,17 @@ pub fn parcel(event: &Event, alarm: i64, part: Option<&str>) -> Option<Parcel> {
     Some(Parcel { kind: "text/calendar".into(), data, label: event.title.clone(), key: Some(key) })
 }
 
-/// What's around the open event: [`crate::Around`], to be shown.
+/// What is shown together with the open event. It comes from [`crate::Around`].
 pub struct Around<'a> {
     pub ways: &'a [Way],
-    /// Asked when to leave, and not every answer's in.
+    /// The question about when to leave has been asked, but not all answers have come.
     pub finding: bool,
     pub asked: bool,
     pub takers: &'a HashMap<&'static str, Vec<Receiver>>,
     pub sent_to: &'a [String],
 }
 
-/// Everything that's shown, for one entry.
+/// Everything that is shown for one entry.
 pub struct Now<'a> {
     pub words: &'a Words,
     pub clock: Clock,
@@ -169,31 +174,31 @@ pub struct Now<'a> {
     pub trouble: Option<Trouble>,
     pub colors: &'a Colors,
     pub today: Date,
-    /// What time it is, after midnight.
+    /// The time now, in minutes after midnight.
     pub minutes: u16,
     pub selected: Date,
-    /// A day in the month that's shown.
+    /// Any day in the month that is shown.
     pub month: Date,
     pub page: Page,
-    /// The one that's open, over the agenda.
+    /// The event that is open. It is shown instead of the list of events.
     pub event: Option<&'a Event>,
-    /// The form, over the agenda and the event.
+    /// The form. It is shown instead of the list and the event.
     pub form: Option<&'a Editing>,
-    /// The open event is to be deleted, if that's said again.
+    /// The card asks the user to confirm that the open event should be deleted.
     pub asks_delete: bool,
     pub doing: Option<Doing>,
-    /// How the last change went, as a word's key.
+    /// The key of a text that says how the last change went.
     pub said: Option<&'a str>,
     pub calendars: &'a [Calendar],
-    /// The keys are listed there instead.
+    /// The shortcuts are shown instead of everything else next to the month.
     pub lists_keys: bool,
-    /// What gets the keyboard, when that isn't the month.
+    /// The id of the element that gets the keyboard focus. With `None`, it is the month.
     pub focus: Option<&'a str>,
     pub keys: &'a BTreeMap<String, Vec<String>>,
-    /// Each day's weather, from who has it.
+    /// The weather for each day, from another pill.
     pub weather: &'a [Json],
     pub location: Option<&'a Location>,
-    /// The open event's place, as far as it's found.
+    /// The open event's place, or how the search for it is going.
     pub place: Option<&'a Spot>,
     pub around: Option<Around<'a>>,
 }
@@ -234,7 +239,7 @@ impl Now<'_> {
         line(0.0, ways).spoken(capital(&self.clock.written(self.today, "dddd d MMMM yyyy")))
     }
 
-    /// A page of a calendar with today's number on it, for a side bar.
+    /// Draws a page of a calendar with today's number on it, for a bar at the side of the screen.
     fn page(&self) -> Node {
         let ink = || Color::theme("text");
         let edge = Paint { stroke: Some(ink()), stroke_width: Some(1.5), ..Paint::default() };
@@ -255,7 +260,8 @@ impl Now<'_> {
         Node::from(Kind::Drawing { width: size, height: size, shapes, areas: Vec::new() }).spoken("")
     }
 
-    /// What's on next, holidays aside: "Fri 14:00 Dentist". Today's without the day.
+    /// Describes the next event, such as "Fri 14:00 Dentist". Holidays are skipped, and the weekday is left
+    /// out if the event is today.
     fn next(&self) -> Option<String> {
         let event = self.agenda.next(self.today, self.minutes)?;
         let day = match (event.first - self.today).get_days() {
@@ -382,11 +388,11 @@ impl Now<'_> {
             shapes.push(Shape::Circle { x, y: 5.5, radius: 2.0, paint: paint(dots.unwrap_or(calendar)) });
         }
         let (width, height) = MARKS;
-        // (in a line it keeps its size)
+        // The drawing is put in a line so that it keeps its size.
         line(0.0, vec![Node::from(Kind::Drawing { width, height, shapes, areas: Vec::new() }).spoken("")])
     }
 
-    /// The date in full, and what's on.
+    /// Returns what a screen reader says about a day: the whole date and the events.
     fn day_spoken(&self, day: Date) -> String {
         let mut said = vec![capital(&self.clock.written(day, "dddd d MMMM yyyy"))];
         if day == self.today {
@@ -413,10 +419,10 @@ impl Now<'_> {
             (None, Some(event), None) => self.open_event(event),
             (None, None, None) => self.agenda(),
         };
-        // (in halves: the days stay where they are whatever's beside them)
+        // Both halves have the same width, so the days stay in the same place whatever is next to them.
         let full = Node::from(Kind::Grid { columns: 2, gap: 4.0, children: vec![self.month(true), beside] });
-        // Esc: a step back. From the form to where it was opened, from the question to the event, from an
-        // event or the keys to the day
+        // Esc goes one step back: from the form to where it was opened, from the question about deleting to
+        // the event, and from an event or the shortcuts to the list.
         match () {
             () if self.form.is_some() && !self.lists_keys => full.back("cancel"),
             () if self.asks_delete => full.back("unconfirm"),
@@ -449,7 +455,7 @@ impl Now<'_> {
         if let Some(said) = self.said {
             list.insert(0, small(self.t(said), "textSoft"));
         }
-        // (another day's list starts at its top)
+        // Another day or week gets another id, so that its list starts at the top.
         let rows = number(self.settings, "rows", 6..=40) as u16;
         let list = scroll(rows, column(1.0, list));
         column(2.0, vec![line(1.0, heading), list.id(format!("agenda:{:?}:{}", self.page, self.selected))])
@@ -487,7 +493,7 @@ impl Now<'_> {
         (name, list)
     }
 
-    /// The day's weather and sun.
+    /// Shows the day's weather, and when the sun rises and sets.
     fn sky(&self, day: Date) -> Option<Node> {
         let date = day.to_string();
         let (mut parts, mut said) = (Vec::new(), Vec::new());
@@ -550,7 +556,8 @@ impl Now<'_> {
         }
     }
 
-    /// On one of its days: "22:30–…" on the first of two.
+    /// Returns the event's times on one of its days. If the event continues on another day, that end is left
+    /// open, such as "22:30–…".
     fn times(&self, event: &Event, day: Date) -> String {
         let Some((_, end)) = event.times else { return self.t("all_day") };
         let end = if event.last == day { self.clock.time_of_day(end) } else { "…".into() };
@@ -607,7 +614,8 @@ impl Now<'_> {
         column(2.0, vec![title, about, self.event_buttons(event)])
     }
 
-    /// When to leave home for it, and where it can be sent: a reminder then, its place, the event itself.
+    /// Shows when to leave home for the event, and what can be sent to other pills: a reminder to leave, the
+    /// place, and the event itself.
     fn sharing(&self, event: &Event, around: &Around) -> Vec<Node> {
         let by = self.settings.get("travelBy").and_then(Json::as_str).unwrap_or("transit");
         let mut rows: Vec<Node> = around.ways.iter().map(|way| self.way(way)).collect();
@@ -637,7 +645,7 @@ impl Now<'_> {
         rows
     }
 
-    /// "Leave home at 13:20 (25 minutes by public transport), bus 4".
+    /// Describes a way to get there, such as "Leave home at 13:20 (25 minutes by public transport), bus 4".
     fn way(&self, way: &Way) -> Node {
         let minutes = ((way.arrive - way.leave) as f64 / 60_000.0).round().max(1.0);
         let (words, icon) = travel(&way.mode);
@@ -653,7 +661,8 @@ impl Now<'_> {
         line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small(said, "text").grow()])
     }
 
-    /// Back · Edit · Delete; Delete asks first. Why not, for one that can't be changed here.
+    /// Shows the buttons Back, Edit and Delete. Delete first asks the user to confirm. If the event can't be
+    /// changed here, it says why instead.
     fn event_buttons(&self, event: &Event) -> Node {
         let doing =
             self.doing.map(|doing| self.t(if doing == Doing::Saving { "saving" } else { "deleting" }));
@@ -685,8 +694,8 @@ impl Now<'_> {
         column(1.0, said.into_iter().chain([line(1.0, buttons)]).collect())
     }
 
-    /// A new event on the chosen day, or the open one changed: title, all day or its times, the calendar (a new
-    /// one's), the place.
+    /// Shows the form for a new event on the chosen day, or for changing the open one. It has the title,
+    /// whether the event lasts all day, its times, the calendar if the event is new, and the location.
     fn form(&self, form: &Editing) -> Node {
         let day = self.clock.written(self.selected, "ddd d MMM");
         let heading = if form.uid.is_some() { "edit_event" } else { "new_event" };
@@ -709,7 +718,7 @@ impl Now<'_> {
         let mut times = vec![chip(capital(&self.t("all_day")), form.all_day, "allDay")];
         if !form.all_day {
             let time = |label: &str, minutes: u16, action: &str| {
-                // (the times alone: their names are only read out)
+                // Only the times are shown. A screen reader also says what they are.
                 let said = self.words.t(label, &[("time", self.clock.time_of_day(minutes).into())]);
                 Node::from(Kind::TimeField { label: String::new(), minutes, action: action.into() })
                     .id(action)
@@ -722,7 +731,7 @@ impl Now<'_> {
             ]);
         }
         rows.push(line(1.0, times));
-        // (one that's changed stays in its calendar)
+        // An event that is changed stays in its calendar.
         if form.uid.is_none() {
             let choice =
                 |one: &Calendar| chip(&one.name, one.name == form.calendar, format!("calendar:{}", one.name));
@@ -780,7 +789,7 @@ impl Now<'_> {
         column(1.5, list)
     }
 
-    /// As the user has them, for these of the pill's actions.
+    /// Returns the user's own keys for some of the pill's actions.
     fn keys_of(&self, actions: &str) -> String {
         let of = |action: &str| {
             self.keys.get(&format!("calendar.{action}")).map_or(String::new(), |k| k.join(" "))
@@ -797,7 +806,7 @@ impl Now<'_> {
     }
 }
 
-/// How one travels, in words, and its icon.
+/// Returns the key of the text for a means of transport, and its icon.
 fn travel(mode: &str) -> (&'static str, &'static str) {
     match mode {
         "walk" => ("on_foot", "walk"),
@@ -807,12 +816,13 @@ fn travel(mode: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// An event among those that are read: a repeating one is there many times.
+/// Returns a text that identifies an event. It includes the day, because a repeating event is in the list
+/// many times.
 pub fn key(event: &Event) -> String {
     format!("{}:{}", event.first, event.uid)
 }
 
-/// Its row on one of its days.
+/// Returns the id of an event's row on one of its days.
 pub fn row_id(event: &Event, day: Date) -> String {
     format!("event:{day}:{}", key(event))
 }
@@ -833,7 +843,8 @@ fn centred(children: Vec<Node>) -> Node {
     aligned(0.0, Align::Center, children)
 }
 
-/// Its action is its id. `room` around it: the month's cells have some above and below, as they're wide and were flat.
+/// Makes an element into a button, with its action as its id. `room` is the space around it. The days in the
+/// month have some, because they would be wide but too low without it.
 fn press(action: String, said: String, behind: Option<&str>, room: f32, child: Node) -> Node {
     let child = if behind.is_some() || room > 0.0 {
         let color = Some(Color::theme(behind.unwrap_or("clear")));
@@ -846,7 +857,7 @@ fn press(action: String, said: String, behind: Option<&str>, room: f32, child: N
         .spoken(said)
 }
 
-/// The weather pill's word for it: an icon, and a word of this pill's.
+/// Turns the weather pill's word into an icon and the key of a text.
 fn condition(word: &str) -> (&'static str, &'static str) {
     match word {
         "clear" => ("weatherClear", "clear"),
@@ -868,7 +879,7 @@ mod tests {
     use ostrobar_protocol::{check, message::Surroundings};
     use serde_json::json;
 
-    /// Who takes what, by type.
+    /// The pills that can receive something, by its format.
     type Takers = HashMap<&'static str, Vec<Receiver>>;
 
     struct Show {
@@ -897,7 +908,7 @@ mod tests {
         around: None,
     };
 
-    /// What's read out, in order, of the whole card and of its parts.
+    /// Returns everything that a screen reader reads in a part, in order.
     fn said(show: &Show, part: Part) -> Vec<String> {
         fn all(node: &Node, out: &mut Vec<String>) {
             match (&node.spoken, &node.kind) {
@@ -1017,11 +1028,11 @@ mod tests {
         let of = |event, part: usize| {
             said(&Show { event: Some(event), ..THURSDAY }, Part::Full).into_iter().rev().nth(part)
         };
-        // (the last: Back, Edit, Delete)
+        // The last three are the buttons Back, Edit and Delete.
         assert_eq!(of("dentist", 3).as_deref(), Some("Bring the card.\nSecond floor"));
         assert_eq!(of("dentist", 6).as_deref(), Some("Thursday 3 December, 14:00–14:45"));
         assert_eq!(of("dentist", 0).as_deref(), Some("Delete"));
-        // (one into the night can be changed; one over days, or that repeats, can't)
+        // An event that goes on past midnight can be changed. One that lasts several days or repeats can't.
         assert_eq!(of("night", 4).as_deref(), Some("Thursday 10 December 22:30 – Friday 11 December 07:10"));
         assert_eq!(of("trip", 3).as_deref(), Some("Friday 11 December – Sunday 13 December"));
         assert_eq!(of("trip", 1).as_deref(), Some("Over several days: change it in your calendar app"));
@@ -1081,7 +1092,8 @@ mod tests {
         assert_eq!(new.end, 30, "an hour on, past midnight");
         let shown = said(&Show { form: Some(new.clone()), ..THURSDAY }, Part::Full);
         let at = shown.iter().position(|one| one == "New event · Thu 3 Dec").expect("its heading");
-        // (the fields are named by their labels, which the bar reads; the chips: all day, then the calendars)
+        // The two text fields aren't in the list, because the bar reads their labels. The chips are "All day"
+        // and then the calendars.
         assert_eq!(
             shown[at + 1..],
             ["All day", "Starts 23:30", "Ends 00:30", "Home", "Work", "Cancel", "Save"]

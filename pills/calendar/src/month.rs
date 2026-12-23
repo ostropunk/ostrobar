@@ -1,10 +1,12 @@
-//! Which days a month shows: six weeks, from the week its first day is in.
+//! The days that are shown for a month: six weeks, starting with the week that has the first day of the
+//! month.
 
 use jiff::{ToSpan, civil::Date};
 
 pub const WEEKS: usize = 6;
 
-/// `start`: the day weeks start on, 0 is Sunday.
+/// Returns the first day of the week that a day is in. `start` is the day that weeks start on, where 0 is
+/// Sunday.
 pub fn week_of(day: Date, start: u8) -> Date {
     let since = (day.weekday().to_sunday_zero_offset() - start as i8).rem_euclid(7);
     day.saturating_sub(i64::from(since).days())
@@ -14,8 +16,9 @@ pub fn days(month: Date, start: u8) -> Vec<Date> {
     week_of(month.first_of_month(), start).series(1.day()).take(WEEKS * 7).collect()
 }
 
-/// The number of the week that starts then. Weeks from Monday: ISO 8601 (the first has the year's first Thursday);
-/// others: the first has 1 January.
+/// Returns the number of the week that starts on `first`. If weeks start on Monday, it follows ISO 8601,
+/// where the first week of the year is the one with the first Thursday. Otherwise, the first week is the one
+/// with 1 January.
 pub fn number(first: Date, start: u8) -> i32 {
     if start == 1 {
         return i32::from(first.iso_week_date().week());

@@ -1,4 +1,4 @@
-//! What a mail is made of, and how it's read.
+//! The parts of a mail, and how they are read.
 
 use crate::html;
 use mail_parser::{Address, HeaderValue, Message, MessageParser, MimeHeaders, PartType};
@@ -6,9 +6,9 @@ use ostrobar_pill::Shelf;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 
-/// A longer text isn't shown whole, in characters.
+/// The most characters that are shown of a mail's text. The rest is cut off.
 const LONGEST: usize = 200_000;
-/// A bigger picture isn't shown, in bytes.
+/// The largest picture that is shown, in bytes.
 const BIGGEST: usize = 25_000_000;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,12 +18,13 @@ pub struct Person {
 }
 
 impl Person {
-    /// Their name, or their address.
+    /// Returns the person's name, or the address if there is no name.
     pub fn who(&self) -> &str {
         if self.name.is_empty() { &self.addr } else { &self.name }
     }
 
-    /// As it's written to: "Ada Made-up <ada@example.org>".
+    /// Returns the name and the address as they are written in a mail, such as "Ada Made-up
+    /// <ada@example.org>".
     pub fn whole(&self) -> String {
         let special = |c: char| "()<>[]:;@\\,.\"".contains(c);
         match self.name.as_str() {
@@ -36,12 +37,12 @@ impl Person {
     }
 }
 
-/// "Ada <ada@…>, bo@…"
+/// Writes several people on one line, such as "Ada <ada@…>, bo@…".
 pub fn written(people: &[Person]) -> String {
     people.iter().map(Person::whole).collect::<Vec<_>>().join(", ")
 }
 
-/// Those in a line of them, as they're typed. What isn't an address isn't there.
+/// Reads the people on a line that the user has typed. Anything that isn't an address is skipped.
 pub fn people(typed: &str) -> Vec<Person> {
     let line: String = typed.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     let header = format!("To: {line}\r\n\r\n");
@@ -56,14 +57,14 @@ fn list(address: Option<&Address>) -> Vec<Person> {
     all.filter(|one| one.addr.contains('@') && !one.addr.contains(char::is_whitespace)).collect()
 }
 
-/// A mail as it is in a list.
+/// A mail as it is shown in a list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Envelope {
     pub uid: u32,
     pub from: Person,
     pub to: Vec<Person>,
     pub subject: String,
-    /// When, in ms.
+    /// When the mail was sent, in milliseconds since 1970. It is 0 if the mail doesn't say.
     pub date: i64,
     pub seen: bool,
     pub starred: bool,
@@ -71,11 +72,11 @@ pub struct Envelope {
     pub attachment: bool,
 }
 
-/// Those of its headers that are asked for.
+/// The headers that are fetched for a list.
 pub const HEADERS: &str = "FROM TO CC SUBJECT DATE CONTENT-TYPE";
 
 impl Envelope {
-    /// And the others it names, for the address book.
+    /// Reads a mail for a list. Also returns the people in Cc, for the suggestions.
     pub fn read(uid: u32, flags: &[String], headers: &[u8]) -> (Self, Vec<Person>) {
         let has = |flag: &str| flags.iter().any(|one| one.eq_ignore_ascii_case(flag));
         let mut new = Self {
@@ -113,18 +114,19 @@ pub struct Attachment {
     pub size: u64,
 }
 
-/// A picture in it.
+/// A picture in a mail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Picture {
-    /// Its file.
+    /// The picture's file.
     Here(PathBuf),
-    /// On the web: its address, and what it's said to be. It isn't fetched before the user says so: it tells the sender that it's read.
+    /// A picture on the web: its address and its description. It isn't fetched until the user asks for it,
+    /// because that tells the sender that the mail has been read.
     Away(String, String),
-    /// It can't be shown; what it's said to be.
+    /// The description of a picture that can't be shown.
     Gone(String),
 }
 
-/// A mail that's open.
+/// A mail that is open.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Letter {
     pub folder: String,
@@ -134,7 +136,7 @@ pub struct Letter {
     pub to: Vec<Person>,
     pub cc: Vec<Person>,
     pub date: i64,
-    /// With marks in it where links and pictures are ([`html`]).
+    /// The text, with marks where the links and pictures are. See [`html`].
     pub body: String,
     pub links: Vec<String>,
     pub pictures: Vec<Picture>,
@@ -144,7 +146,7 @@ pub struct Letter {
 }
 
 impl Letter {
-    /// `name`: of its pictures' files.
+    /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
     pub fn read(raw: &[u8], shelf: &Shelf, name: &str) -> Option<Self> {
         let message = MessageParser::default().parse(raw)?;
         let mut new = Self {
@@ -168,7 +170,7 @@ impl Letter {
         });
         let own: Vec<_> = own.collect();
         let (plain, rich) = bodies(&message);
-        // (the HTML when there's nothing else, or when it has pictures the text can't show)
+        // The HTML is used if there is no plain text, or if it has pictures that the plain text can't show.
         let rich = rich.filter(|rich| plain.is_none() || rich.to_ascii_lowercase().contains("<img"));
         let mut used = Vec::new();
         match rich {
@@ -193,7 +195,7 @@ impl Letter {
             }
             None => new.body = html::clean(&plain.unwrap_or_default()),
         }
-        // (those the text doesn't show itself come after it)
+        // Pictures that the text doesn't show itself are put after it.
         for (_, path) in own.into_iter().filter(|(_, path)| !used.contains(path)) {
             new.body += &format!("\n\n{}", html::picture(new.pictures.len()));
             new.pictures.push(Picture::Here(path));
@@ -206,9 +208,9 @@ impl Letter {
     }
 }
 
-/// Its text, and its HTML.
+/// Returns the mail's plain text and its HTML.
 fn bodies(message: &Message) -> (Option<String>, Option<String>) {
-    // (a part that's only there in one form is in both lists)
+    // If the mail only has one of the two, that part is in both lists, so its type is checked.
     let plain = message.text_bodies().find_map(|part| match &part.body {
         PartType::Text(text) => Some(text.replace("\r\n", "\n")),
         _ => None,
@@ -241,17 +243,17 @@ fn contents<'a>(part: &'a mail_parser::MessagePart) -> &'a [u8] {
     }
 }
 
-/// One of its parts, to be saved.
+/// Returns one of the mail's parts, to be saved as a file.
 pub fn attached(raw: &[u8], part: usize) -> Option<Vec<u8>> {
     MessageParser::default().parse(raw)?.parts.get(part).map(|part| contents(part).to_vec())
 }
 
-/// What an answer needs of it.
+/// What is needed from a mail to answer or forward it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Original {
     pub subject: String,
     pub from: Vec<Person>,
-    /// Who wants the answer.
+    /// The people who want the answer, if the mail names others than the sender.
     pub reply_to: Vec<Person>,
     pub to: Vec<Person>,
     pub cc: Vec<Person>,

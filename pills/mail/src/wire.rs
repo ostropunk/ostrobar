@@ -1,5 +1,6 @@
-//! A connection to a mail server, over TLS (GLib's, with the system's certificates). A server whose certificate isn't
-//! right gets nothing: the password would go to whoever is on the way.
+//! A connection to a mail server. The encryption (TLS) is done by GLib with the system's certificates. If the
+//! server's certificate isn't valid, nothing is sent, because the password could end up with somebody who
+//! listens in between.
 
 use crate::account::Server;
 use gio::{
@@ -12,14 +13,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A line or a literal longer than this isn't read, in bytes.
+/// The longest line or literal that is read, in bytes.
 const MOST: usize = 100 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub enum Trouble {
-    /// The connection is gone, or never came: another may work.
+    /// The connection was lost, or couldn't be made. A new one may work.
     Lost(String),
-    /// The server says no, in its words.
+    /// The server refused. The text is the server's own.
     Refused(String),
 }
 
@@ -43,7 +44,7 @@ impl From<gio::glib::Error> for Trouble {
 }
 
 pub struct Wire {
-    /// None: it goes on as another.
+    /// `None` when another `Wire` has taken over the connection.
     connection: Option<gio::IOStream>,
     socket: Socket,
     from: BufReader<InputStreamRead<gio::InputStream>>,
@@ -51,7 +52,7 @@ pub struct Wire {
 }
 
 impl Wire {
-    /// `patience`: how long the server may be quiet, in seconds.
+    /// Connects to a server. `patience` is how long the server may be silent, in seconds.
     pub fn connect(server: &Server, patience: u32) -> Result<Self, Trouble> {
         let client = SocketClient::new();
         client.set_timeout(patience);
@@ -67,7 +68,8 @@ impl Wire {
         Self { connection: Some(connection), socket, from, to }
     }
 
-    /// The same connection, with TLS from here on. (What came before it isn't believed: it's thrown away.)
+    /// Switches the same connection to TLS. Anything the server sent before that can't be trusted, so it is
+    /// thrown away.
     pub fn secured(mut self, server: &Server) -> Result<Self, Trouble> {
         let plain = self.connection.take().ok_or_else(|| Trouble::Lost("no connection".into()))?;
         let who = NetworkAddress::new(&server.host, server.port);
@@ -76,13 +78,14 @@ impl Wire {
         Ok(Self::over(secure.upcast(), self.socket.clone()))
     }
 
-    /// Whether the server says something within that time.
+    /// Returns whether the server says something within a certain time.
     pub fn hears(&self, within: Duration) -> Result<bool, Trouble> {
         let until = Instant::now() + within;
         let stream = self.connection.as_ref().map(IOStreamExt::input_stream);
         let stream = stream.and_then(|stream| stream.dynamic_cast::<PollableInputStream>().ok());
         loop {
-            // (what's read already, here or by TLS, isn't in the socket any more)
+            // Data that has already been read, by the buffer here or by TLS, is no longer in the socket. So
+            // those are checked first.
             if !self.from.buffer().is_empty()
                 || stream.as_ref().is_some_and(PollableInputStreamExt::is_readable)
             {
@@ -95,14 +98,14 @@ impl Wire {
             let left = i64::try_from(left.as_micros()).unwrap_or(i64::MAX);
             match self.socket.condition_timed_wait(IOCondition::IN, left, gio::Cancellable::NONE) {
                 Ok(()) => return Ok(true),
-                // (the socket's own patience may be shorter)
+                // The socket's own time limit may be shorter than `within`, so it tries again.
                 Err(e) if e.matches(IOErrorEnum::TimedOut) => {}
                 Err(e) => return Err(e.into()),
             }
         }
     }
 
-    /// Without its end.
+    /// Reads a line. Returns it without the line break.
     pub fn line(&mut self) -> Result<Vec<u8>, Trouble> {
         let mut line = Vec::new();
         let read = (&mut self.from).take(MOST as u64).read_until(b'\n', &mut line)?;
@@ -133,7 +136,7 @@ impl Wire {
 impl Drop for Wire {
     fn drop(&mut self) {
         if let Some(connection) = &self.connection {
-            // (it's over either way)
+            // The connection is over even if closing it fails.
             let _ = connection.close(gio::Cancellable::NONE);
         }
     }

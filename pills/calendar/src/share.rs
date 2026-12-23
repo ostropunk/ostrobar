@@ -1,4 +1,5 @@
-//! For other pills: events sent into the calendar ("calendar.add"), and the "events" question.
+//! What the calendar does for other pills: it takes events that they send ("calendar.add"), and answers the
+//! question "events".
 
 use crate::{agenda::Agenda, change::Form};
 use jiff::{ToSpan, civil::Date};
@@ -9,11 +10,12 @@ use std::{collections::BTreeMap, path::PathBuf};
 
 pub const RECEIVER: &str = "calendar.add";
 pub const EVENTS: &str = "events";
-/// The longest a question may ask about, in days.
+/// The most days that a question can be about.
 const MOST_DAYS: i64 = 31;
 const DAY: i64 = 86_400_000;
 
-/// What's been sent in, by the id it came with: sent again it replaces what it put there, withdrawn it's deleted.
+/// The events that other pills have sent, by the id that came with each one. If an event is sent again, it
+/// replaces the first one. If it is withdrawn, it is deleted from the calendar.
 #[derive(Debug, Default)]
 pub struct Ledger {
     file: PathBuf,
@@ -23,7 +25,7 @@ pub struct Ledger {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Shared {
     pub uid: String,
-    /// When it's over, in milliseconds since 1970.
+    /// When the event ends, in milliseconds since 1970.
     pub end: i64,
 }
 
@@ -45,7 +47,8 @@ impl Ledger {
     }
 }
 
-/// What the form would say of an event that's sent: on the day it starts, until its end that day or the next.
+/// Turns an event from another pill into a filled-in form. The event is on the day it starts, and ends on
+/// that day or the next.
 pub fn form(event: &Event, no_title: String) -> Form {
     let title = if event.title.trim().is_empty() { no_title } else { event.title.clone() };
     let times = (!event.all_day).then(|| (minutes(event.start), minutes(event.end.max(event.start))));
@@ -53,13 +56,14 @@ pub fn form(event: &Event, no_title: String) -> Form {
     Form { title, day: today(event.start), times, location, alarm }
 }
 
-/// The days to read for a question `{ "from": ms, "to": ms }`: none if it asks about too many, or none.
+/// Reads a question `{ "from": ms, "to": ms }`. Returns the two times and their days, or `None` if the times
+/// are wrong or too far apart.
 pub fn days(data: &Json) -> Option<(i64, i64, Date, Date)> {
     let (from, to) = (data["from"].as_i64()?, data["to"].as_i64()?);
     (from > 0 && to > from && to - from <= MOST_DAYS * DAY).then(|| (from, to, today(from), today(to)))
 }
 
-/// The events that are on between the two moments, as the automations read them.
+/// Returns the events that take place between two times, in the format that automations read.
 pub fn events(agenda: &Agenda, from: i64, to: i64, no_title: &str) -> Json {
     let all = agenda.events().iter().filter_map(|event| {
         let start = moment(event.first, event.times.map_or(0, |(start, _)| start));

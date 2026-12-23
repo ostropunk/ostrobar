@@ -1,4 +1,5 @@
-//! The alarms: each once or every day. Times are milliseconds since 1970, and given, so it can be tried without waiting.
+//! The alarms. Each one rings once or every day. Times are in milliseconds since 1970. The functions are
+//! given the current time, so that the tests don't have to wait.
 
 use ostrobar_pill::{minutes, next_at};
 use serde::{Deserialize, Serialize};
@@ -11,11 +12,12 @@ pub struct Alarm {
     pub minutes: u16,
     pub daily: bool,
     pub on: bool,
-    /// When it rings next, while it's on.
+    /// When the alarm rings next, if it is on. A snooze doesn't change it.
     pub at: i64,
     pub snoozed: Option<i64>,
     pub label: String,
-    /// What other pills call what made it: sent again it's moved, not doubled.
+    /// The ids that other pills have given the events this alarm was made for. If an event is sent again, its
+    /// alarm is moved instead of added twice.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub from: Vec<String>,
 }
@@ -26,13 +28,13 @@ impl Alarm {
     }
 }
 
-/// In the day's order.
+/// The alarms, sorted by the time of day.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Alarms(pub Vec<Alarm>);
 
 impl Alarms {
-    /// The one that rings next.
+    /// Returns the alarm that rings next.
     pub fn next(&self) -> Option<&Alarm> {
         self.0.iter().filter(|a| a.due().is_some()).min_by_key(|a| a.due())
     }
@@ -41,7 +43,8 @@ impl Alarms {
         self.0.iter_mut().find(|a| a.id == id)
     }
 
-    /// One at that time of day; the one that's there already, turned on, if that's without a label.
+    /// Adds an alarm at a time of day. If there already is one at that time without a label, it is turned on
+    /// instead.
     pub fn add(&mut self, minutes: u16, daily: bool, now: i64) {
         let at = next_at(minutes, now);
         match self.0.iter_mut().find(|a| a.minutes == minutes && a.label.is_empty()) {
@@ -55,8 +58,9 @@ impl Alarms {
         }
     }
 
-    /// Once, at a moment, for what another pill calls `from`. The one made for that moves; and the same thing at the
-    /// same moment under another name is the same alarm.
+    /// Adds an alarm that rings once, for something that another pill calls `from`. If there already is an
+    /// alarm for it, that alarm is moved. If another alarm has the same label and the same time, the two are
+    /// the same thing under different names, and share that alarm.
     pub fn add_for(&mut self, from: &str, label: &str, at: i64, now: i64) {
         let same = |a: &Alarm| !a.daily && a.label == label && a.at == at;
         let there = match self.0.iter().position(|a| a.from.iter().any(|f| f == from)) {
@@ -86,7 +90,7 @@ impl Alarms {
         self.0.sort_by_key(|a| a.minutes);
     }
 
-    /// The one another pill made.
+    /// Returns the alarm that was made for something from another pill.
     pub fn made_by(&self, from: &str) -> Option<&Alarm> {
         self.0.iter().find(|a| a.from.iter().any(|f| f == from))
     }
@@ -117,13 +121,13 @@ impl Alarms {
         }
     }
 
-    /// Those whose time has come, as they were. Each goes on to its next: a daily one to tomorrow, another is
-    /// turned off and stays.
+    /// Returns the alarms whose time has come, as they were before this call. A daily alarm is moved to the
+    /// next day. Any other alarm is turned off, but stays in the list.
     pub fn take_due(&mut self, now: i64) -> Vec<Alarm> {
         self.take(now, |_| true)
     }
 
-    /// Only some of them.
+    /// Does the same as `take_due`, but only for the alarms that `some` accepts.
     pub fn take(&mut self, now: i64, some: impl Fn(&Alarm) -> bool) -> Vec<Alarm> {
         let mut due = Vec::new();
         for alarm in self.0.iter_mut().filter(|a| a.due().is_some_and(|due| due <= now) && some(a)) {
@@ -176,14 +180,15 @@ mod tests {
             (made.label.as_str(), made.at, made.minutes),
             ("Dentist, again", at + 60_000, minutes(at + 60_000))
         );
-        // the same event by another way: that alarm; another title, or another day: its own
+        // The same event from another pill shares the alarm. Another title or another day gets an alarm of
+        // its own.
         alarms.add_for("mail:9", "Dentist, again", at + 60_000, NOW);
         assert_eq!(alarms.0.len(), 2);
         assert_eq!(alarms.made_by("mail:9"), alarms.made_by("calendar:1"));
         alarms.add_for("mail:10", "Lunch", at + 60_000, NOW);
         alarms.add_for("mail:11", "Lunch", at + DAY, NOW);
         assert_eq!(alarms.0.len(), 4);
-        // and one of one's own at that time doesn't take it
+        // An alarm that the user adds at the same time doesn't replace the event's alarm.
         alarms.add(minutes(at + 60_000), true, NOW);
         assert_eq!(alarms.0.len(), 5);
     }

@@ -1,4 +1,5 @@
-//! The date. Its card is a calendar with an agenda: khal reads the calendars, vdirsyncer keeps them in step.
+//! The calendar pill. It shows the date, and its card is a calendar with the events. khal reads the
+//! calendars, and vdirsyncer syncs them.
 
 mod agenda;
 mod calendars;
@@ -34,17 +35,17 @@ use std::{
 use view::{Doing, Editing, Page, Way};
 
 const MINUTE: i64 = 60_000;
-/// What it takes from other pills.
+/// The format of the events that are sent between pills.
 const EVENT: &str = "text/calendar";
 const GEO: &str = "geo";
-/// When to go, to be somewhere in time: what departures and the map answer.
+/// The question about when to leave to be somewhere in time. The departures pill and the map pill answer it.
 const LEAVE_BY: &str = "leave-by";
-/// A notification's, of the desktop's icon theme.
+/// The icon for notifications, from the desktop's icon theme.
 const ICON: &str = "x-office-calendar";
-/// What the weather pill answers.
+/// The question that the weather pill answers.
 const WEATHER: &str = "weather";
 
-/// The calendars, read for a month.
+/// The result of reading the calendars for a month.
 struct Came {
     days: (Date, Date),
     agenda: Result<Agenda, Trouble>,
@@ -56,34 +57,37 @@ struct Came {
 enum Asked {
     Weather,
     Leave,
-    /// Who takes what's sent, by its type.
+    /// Which pills can take something of this format.
     Takers(&'static str),
-    /// What a receiver is called, if its receipt doesn't say.
+    /// Something was sent. The text is the receiver's name, which is shown if the receiver doesn't describe
+    /// what it did.
     Sent(String),
 }
 
-/// What's around the open event: its place, when to leave for it, where it can be sent.
+/// What the open event's card also shows: when to leave for the event, and the pills it can be sent to.
 #[derive(Default)]
 struct Around {
-    /// The event, by [`view::key`].
+    /// The event that this is about, as [`view::key`] writes it.
     key: String,
     ways: Vec<Way>,
-    /// Asked when to leave; and every answer's in.
+    /// The number of the question about when to leave, if it has been asked. `answered` is true when all
+    /// answers have come.
     leave: Option<u64>,
     answered: bool,
     takers: HashMap<&'static str, Vec<Receiver>>,
-    /// Where it was sent while it's open: each once.
+    /// The receivers that the event has been sent to while it is open. Each is listed once.
     sent_to: Vec<String>,
 }
 
-/// What's done beside the pill's own thread.
+/// The result of work on another thread.
 enum Done {
-    /// An event's place, searched.
+    /// The search for a place is done. The text is the event's location.
     Place(String, Result<Spot, ()>),
     Changed(Changed),
-    /// Sent from another pill (its title, to say it failed), or taken back (none).
+    /// An event from another pill was added, or one was withdrawn. The text is the title of an added event,
+    /// for the message if it failed.
     Received(Result<(), Failed>, Option<String>),
-    /// Read for a question.
+    /// The events were read to answer a question from another pill.
     Read {
         request: u64,
         from: i64,
@@ -92,7 +96,8 @@ enum Done {
     },
 }
 
-/// An event added, changed or deleted, and where the keyboard is to go after.
+/// The result when the user adds, changes or deletes an event. `place` is the card that then gets the
+/// keyboard focus.
 struct Changed {
     done: Result<(), Failed>,
     doing: Doing,
@@ -102,37 +107,41 @@ struct Changed {
 struct Pill {
     words: Words,
     surroundings: Surroundings,
-    /// Each entry in config.json. The first one's calendars are the pill's.
+    /// The pill's entries in config.json, with their settings. The calendars are read with the first one's.
     instances: BTreeMap<String, Settings>,
     agenda: Agenda,
     trouble: Option<Trouble>,
     colors: Colors,
     calendars: Vec<Calendar>,
-    /// The days the agenda is for, and when it was read.
+    /// The first and last day that `agenda` covers, and when it was read. With `None`, it has to be read
+    /// again.
     read: Option<((Date, Date), i64)>,
     reading: bool,
     work: Work<Came>,
     today: Date,
-    /// A day in the month that's shown, the day that's chosen, and how it's shown.
+    /// `month` is any day in the month that is shown, `selected` is the day that is chosen, and `page` is
+    /// whether that day or its week is shown.
     month: Date,
     selected: Date,
     page: Page,
-    /// The event that's open, by [`view::key`].
+    /// The event that is open, as [`view::key`] writes it.
     event: Option<String>,
     lists_keys: bool,
-    /// What's to have the keyboard, when that isn't the month: an event's row.
+    /// The id of the element that gets the keyboard focus, such as an event's row. With `None`, it is the
+    /// month.
     focus: Option<String>,
-    /// The form, for a new event or the open one.
+    /// The form for a new event, or for changing the open one.
     form: Option<Editing>,
-    /// How many forms there have been: a new one's fields start empty.
+    /// How many forms have been opened. The number is part of the ids of the fields, so that a new form
+    /// doesn't show what was typed in the last one.
     forms: u64,
-    /// The open event is to be deleted, when that's said again.
+    /// The card asks the user to confirm that the open event should be deleted.
     asks_delete: bool,
     jobs: Work<Done>,
-    /// What other pills have sent in.
+    /// The events that other pills have sent.
     ledger: Ledger,
     doing: Option<Doing>,
-    /// How the last change went, as a word's key.
+    /// The key of a text that says how the last change went.
     said: Option<&'static str>,
     weather: Vec<Json>,
     location: Option<Location>,
@@ -201,14 +210,14 @@ impl Program for Pill {
                     self.words = words(&surroundings);
                     self.greet(bar)?;
                 }
-                // (the calendars' colours are the theme's)
+                // The calendars' colours come from the theme, so they have to be chosen again.
                 if surroundings.colors != self.surroundings.colors {
                     self.read = None;
                 }
                 self.surroundings = surroundings;
             }
             ToPill::Location { location } => self.location = location,
-            // (what it keeps about the user: the places found)
+            // The places that were searched for are the only thing about the user that is forgotten here.
             ToPill::Forget => self.places = Places::default(),
             ToPill::Opened { place, part, .. } => {
                 if self.open.is_empty() {
@@ -259,7 +268,7 @@ impl Program for Pill {
             },
             ToPill::Key { place, action, at } => {
                 let action = action.strip_prefix("calendar.").unwrap_or_default();
-                // (the event the keyboard is on, in the agenda)
+                // The event in the list that the keyboard focus is on.
                 let on = at
                     .as_deref()
                     .and_then(|at| at.strip_prefix("event:")?.split_once(':'))
@@ -290,7 +299,7 @@ impl Program for Pill {
             match done {
                 Done::Changed(changed) => self.changed(bar, changed)?,
                 Done::Place(text, Ok(spot)) => self.places.put(&text, spot),
-                // (asked again the next time)
+                // The search couldn't be made, so it is tried again the next time.
                 Done::Place(text, Err(())) => self.places.forget(&text),
                 Done::Received(done, title) => {
                     self.read = None;
@@ -321,7 +330,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    /// For what's due, when the next event starts, and at midnight.
+    /// The pill wakes when the calendars should be read again, when the next event starts, and at midnight.
     fn wakes(&self) -> Option<i64> {
         let midnight = moment(self.today.saturating_add(1.day()), 0);
         let next = self.agenda.next(self.today, minutes(now()));
@@ -331,7 +340,8 @@ impl Program for Pill {
 }
 
 impl Pill {
-    /// Its hello, with what others can send it by the name it has in this language.
+    /// Says hello to the bar. The name of what other pills can send to is in the user's language, so this is
+    /// done again when the language changes.
     fn greet(&self, bar: &Bar) -> io::Result<()> {
         let add = Receiver {
             id: share::RECEIVER.into(),
@@ -354,13 +364,14 @@ impl Pill {
         Clock::new(&self.surroundings, self.settings())
     }
 
-    /// The first day the month shows, and the last.
+    /// Returns the first and the last day that are shown for the month.
     fn days(&self) -> (Date, Date) {
         let days = month::days(self.month, self.clock().week_start);
         (days[0], days[days.len() - 1])
     }
 
-    /// When the calendars are to be read again: at once for another month, and while it's open after a while.
+    /// Returns when the calendars should be read again. For another month it is at once. Otherwise it is
+    /// after a while, but only when a card is open.
     fn due(&self) -> Option<i64> {
         match self.read {
             _ if self.reading => None,
@@ -384,7 +395,8 @@ impl Pill {
         });
     }
 
-    /// Each time it opens: today, and what's new.
+    /// Called when a card opens and none was open before. Goes to today and asks for the weather. If the
+    /// calendars couldn't be read the last time, they are read again.
     fn start_over(&mut self, bar: &Bar) -> io::Result<()> {
         self.go_to(self.today);
         self.page = Page::Day;
@@ -404,7 +416,8 @@ impl Pill {
         bar.send(&message(self.request))
     }
 
-    /// For the open event: its place searched, who takes it asked, and when to leave asked once the place is known.
+    /// Finds out more about the open event. It searches for its place, and asks which pills the event can be
+    /// sent to. When the place is known, it also asks when to leave.
     fn look_around(&mut self, bar: &Bar) -> io::Result<()> {
         let Some(event) = self.open_event().filter(|_| self.form.is_none()).cloned() else { return Ok(()) };
         let key = view::key(&event);
@@ -442,7 +455,8 @@ impl Pill {
         Ok(())
     }
 
-    /// The open event, its place, or a reminder when it's time to leave, to another pill.
+    /// Sends something to another pill: the open event, its place, or a reminder for when it is time to
+    /// leave.
     fn send(&mut self, bar: &Bar, what: &str, to: &str) -> io::Result<()> {
         let Some(event) = self.open_event().cloned() else { return Ok(()) };
         let alarm = number(self.settings(), "alarmBefore", 0..=1440);
@@ -485,7 +499,7 @@ impl Pill {
         self.said = None;
     }
 
-    /// Months on: this one from today, another from its first day.
+    /// Goes some months forward or back. In the current month, today is chosen, and in others the first day.
     fn step(&mut self, months: i64) {
         let first = self.month.first_of_month().saturating_add(months.months());
         let here = first == self.today.first_of_month();
@@ -515,7 +529,8 @@ impl Pill {
             ("event", _) => {
                 (self.form, self.asks_delete, self.said) = (None, false, None);
                 self.focus = Some(action.into());
-                // ("2026-12-17:…": the row's day, for its id alone)
+                // The action also has the day of the row that was clicked, such as "2026-12-17:…". It is only
+                // there to make the id of each row unique.
                 self.event = which.split_once(':').map(|(_, key)| key.into());
                 self.focus(bar, place)?;
             }
@@ -571,14 +586,15 @@ impl Pill {
         self.words.t(key, &[])
     }
 
-    /// Where new events go: `"defaultCalendar"`, else the first that can be written to.
+    /// Returns the calendar for new events. It is `"defaultCalendar"`, or else the first one that can be
+    /// changed.
     fn home_calendar<'a>(&self, calendars: &'a [Calendar]) -> Option<&'a Calendar> {
         let wanted = text_of(self.settings(), "defaultCalendar");
         let mut writable = calendars.iter().filter(|one| !one.read_only);
         writable.clone().find(|one| one.name == wanted).or_else(|| writable.next())
     }
 
-    /// What another pill answered: the weather, or when to leave.
+    /// Handles an answer from another pill, about the weather or when to leave.
     fn answered(&mut self, request: u64, by: Option<Receiver>, answer: &Json, last: bool) {
         match self.asked.get(&request) {
             Some(Asked::Weather) => {
@@ -600,7 +616,7 @@ impl Pill {
         }
     }
 
-    /// The event another pill put in the calendar is to go.
+    /// Deletes an event that another pill has sent and now withdraws.
     fn take_back(&mut self, id: &str) {
         let Some(shared) = self.ledger.get(id).cloned() else { return };
         self.ledger.put(id, None);
@@ -610,8 +626,9 @@ impl Pill {
         });
     }
 
-    /// An event from another pill, into the calendar, quietly: the same id again replaces what it put there.
-    /// False: it's no event, or there's no calendar to put it in.
+    /// Adds an event from another pill to the calendar, without asking the user. If the same id comes again,
+    /// the event replaces the one before. Returns false if it isn't an event or if there is no calendar for
+    /// it.
     fn receive(&mut self, id: &str, parcel: &Parcel) -> bool {
         let event = (parcel.kind == EVENT).then(|| ostrobar_pill::Event::read(&parcel.data)).flatten();
         let root = folder(self.settings());
@@ -630,19 +647,19 @@ impl Pill {
         true
     }
 
-    /// The form for a new event on the chosen day, in the calendar new ones go in.
+    /// Opens the form for a new event on the chosen day, in the calendar for new events.
     fn new_event(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         let Some(calendar) = self.home_calendar(&self.calendars).map(|one| one.name.clone()) else {
             return Ok(());
         };
-        // (today: from the next hour on)
+        // Today, a new event starts at the next full hour. On other days, it starts at 9.
         let hour = if self.selected == self.today { (minutes(now()) / 60 + 1).min(23) } else { 9 };
         self.event = None;
         self.lists_keys = false;
         self.open_form(Editing::new(None, calendar, hour * 60), bar, place)
     }
 
-    /// The form for this event, filled in from it; or why it can't be changed.
+    /// Opens the form with this event filled in. If the event can't be changed, the card says why.
     fn edit(&mut self, bar: &Bar, place: Place, key: Option<String>) -> io::Result<()> {
         self.event = key;
         let Some(event) = self.open_event().cloned() else { return Ok(()) };
@@ -670,7 +687,7 @@ impl Pill {
         self.focus(bar, place)
     }
 
-    /// Asked first, in the event's view.
+    /// Opens the event and asks the user to confirm that it should be deleted.
     fn ask_delete(&mut self, bar: &Bar, place: Place, key: Option<String>) -> io::Result<()> {
         self.event = key;
         let Some(event) = self.open_event() else { return Ok(()) };
@@ -712,8 +729,8 @@ impl Pill {
         });
     }
 
-    /// A change is done: the calendars are read again, and the keyboard goes back to the day. One that failed
-    /// leaves the form or the event as it was, with why.
+    /// Called when a change is done. The calendars are read again, and the keyboard focus goes back to the
+    /// month. If the change failed, the form or the event stays as it was, and the card says why.
     fn changed(&mut self, bar: &Bar, changed: Changed) -> io::Result<()> {
         self.doing = None;
         let deleting = changed.doing == Doing::Deleting;
@@ -733,7 +750,8 @@ impl Pill {
         self.focus(bar, changed.place)
     }
 
-    /// `on`: the event at hand, the open one or the one the keyboard is on.
+    /// Does what a shortcut stands for. `on` is the open event, or else the one that the keyboard focus is
+    /// on.
     fn key(&mut self, bar: &Bar, place: Place, action: &str, on: Option<String>) -> io::Result<()> {
         match action {
             "new" => return self.new_event(bar, place),
@@ -767,7 +785,7 @@ impl Pill {
         self.focus(bar, place)
     }
 
-    /// The arrows choose the day, or with a week shown, the week.
+    /// Moves with the arrow keys: between days when a day is shown, and up and down between weeks.
     fn arrow(&mut self, way: &str) {
         let days = match (way, self.page) {
             ("up", _) => -7,
@@ -779,7 +797,8 @@ impl Pill {
         self.go_to(self.selected.saturating_add(days.days()));
     }
 
-    /// Chosen in the peek: the whole calendar. Chosen there: on to the first event of those days.
+    /// Opens the full card on the days that were chosen in the peek. If they were chosen in the full card,
+    /// the keyboard focus moves to their first event.
     fn enter(&mut self, bar: &Bar, place: Place, first: Date, last: Date) -> io::Result<()> {
         if self.open.get(&place) == Some(&Part::Full) {
             let mut days = first.series(1.day()).take_while(|day| *day <= last);
@@ -788,7 +807,8 @@ impl Pill {
         self.focus(bar, place)
     }
 
-    /// What's on the card is another now: the keyboard goes where it's needed.
+    /// Shows the card again after something in it has changed, so that the keyboard focus goes to the right
+    /// place.
     fn focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar)?;
         bar.open(place, Part::Full)
@@ -839,7 +859,7 @@ impl Pill {
     }
 }
 
-/// Where the calendars are. "~/" is the user's home.
+/// Returns the folder with the calendars. "~/" stands for the user's home folder.
 pub fn folder(settings: &Settings) -> PathBuf {
     let said = text_of(settings, "folder");
     match (said.strip_prefix("~/"), std::env::home_dir()) {

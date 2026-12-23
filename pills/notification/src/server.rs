@@ -1,5 +1,6 @@
-//! The apps' notifications (`org.freedesktop.Notifications`), taken on a thread of its own. One program on the desktop gets
-//! them: another that has the name is told of, and this one has it when that ends.
+//! Receives the apps' notifications (`org.freedesktop.Notifications`) on a thread of its own. Only one
+//! program on the desktop can have that name. If another program has it, the pill is told which one, and
+//! takes over the name when that program ends.
 
 use crate::note::{Live, Note, Urgency, pieces, plain};
 use gio::prelude::FileExt;
@@ -20,9 +21,9 @@ const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
 const BUS: (&str, &str) = ("org.freedesktop.DBus", "/org/freedesktop/DBus");
 const PATIENCE: i32 = 1_000;
-/// No picture is wider or higher.
+/// The largest width and height of a picture, in pixels.
 const MOST: i32 = 2_048;
-/// So many parents of a process are looked at.
+/// The most parents of a process that are looked up.
 const PARENTS: usize = 32;
 
 const ABOUT: &str = r#"<node><interface name="org.freedesktop.Notifications">
@@ -46,20 +47,22 @@ const CAN: [&str; 7] =
 
 #[derive(Debug)]
 pub enum Event {
-    /// One has come, or one with the same number is another now.
+    /// A notification has come, or one with the same number has changed.
     Came(Box<Note>),
-    /// Its app takes it back.
+    /// The app has taken back its notification.
     Closed(i64),
-    /// Another program gets them; none: this one does.
+    /// The name of another program that gets the notifications, or `None` if this pill gets them.
     Other(Option<String>),
 }
 
 #[derive(Debug)]
 pub enum Say {
-    /// Its time passed (1), the user did it (2), or its app (3).
+    /// The notification was closed. The second number is why: its time passed (1), the user closed it (2) or
+    /// its app did (3).
     Closed(i64, u32),
     Action(i64, String),
-    /// To the app alone.
+    /// The number of the notification, the sender's name on the bus, and the answer. It is only sent to that
+    /// app.
     Reply(i64, String, String),
 }
 
@@ -94,7 +97,7 @@ impl Server {
     }
 }
 
-/// Until the bus is gone.
+/// Runs until the bus is gone.
 fn serve(
     tell: Rc<dyn Fn(Event)>,
     shelf: Shelf,
@@ -162,7 +165,7 @@ fn answer(bus: &DBusConnection, tell: Rc<dyn Fn(Event)>, shelf: Shelf) -> Result
             };
             note.live.sender = sender.unwrap_or_default().into();
             let tell = tell.clone();
-            // (its sender waits for the answer, so its process is still there to look at)
+            // The sender waits for the answer, so its process still exists and can be looked up.
             glib::MainContext::ref_thread_default().spawn_local(async move {
                 let process = match process {
                     Some(process) => Some(process),
@@ -189,7 +192,7 @@ fn answer(bus: &DBusConnection, tell: Rc<dyn Fn(Event)>, shelf: Shelf) -> Result
     calls.build().map(drop)
 }
 
-/// What `Notify` says, and the sender's process if it says that itself.
+/// Reads what an app sent with `Notify`. Also returns the number of the sender's process, if the app gave it.
 fn read(said: &Variant, shelf: &Shelf, count: &Cell<u32>) -> Option<(Note, Option<u32>)> {
     let text = |i| said.try_child_value(i)?.get::<String>();
     let replaces: u32 = said.try_child_value(1)?.get()?;
@@ -243,14 +246,15 @@ fn read(said: &Variant, shelf: &Shelf, count: &Cell<u32>) -> Option<(Note, Optio
     Some((note, process.and_then(|id| u32::try_from(id).ok()).filter(|id| *id > 1)))
 }
 
-/// A file's, when it's said as an address.
+/// Turns a file:// address into a path. Anything else is returned as it is.
 fn path(said: &str) -> String {
     let path = said.starts_with("file://").then(|| gio::File::for_uri(said).path()).flatten();
     path.and_then(|path| path.to_str().map(Into::into)).unwrap_or_else(|| said.into())
 }
 
-/// A picture as it's sent: its size, how long a row is, whether it has how solid each pixel is, bits for each colour, how
-/// many there are, and the bytes.
+/// Saves a picture that was sent as pixels, and returns its path. The values are the width, the height, the
+/// length of a row in bytes, whether there is transparency, the bits for each colour, the number of colours,
+/// and the bytes.
 fn drawn(said: &Variant, id: u32, shelf: &Shelf) -> Option<String> {
     let number = |i| said.try_child_value(i)?.get::<i32>();
     let (width, height, row, bits, colors) = (number(0)?, number(1)?, number(2)?, number(4)?, number(5)?);
@@ -268,7 +272,7 @@ fn drawn(said: &Variant, id: u32, shelf: &Shelf) -> Option<String> {
         }
     }
     let picture = Picture::new(width as u32, height as u32, pixels)?;
-    // (its own name each time: the bar keeps what it has read)
+    // Each picture gets a new name, because the bar doesn't read the same path twice.
     let kept = shelf.put(&format!("{id}-{}.png", now()), |path| picture.save(path));
     let path = kept.map_err(|e| eprintln!("a picture: {e}")).ok()?;
     path.to_str().map(Into::into)
@@ -281,9 +285,10 @@ async fn process_of(bus: &DBusConnection, name: &str) -> Option<u32> {
     asked.await.ok()?.try_child_value(0)?.get()
 }
 
-/// A process and its parents: the window a command was run in is one of those'.
+/// Returns a process and its parents. If a command was run in a terminal, the terminal's window belongs to
+/// one of them.
 fn parents(process: u32) -> Vec<u32> {
-    // (the name before it, in parentheses, may have any characters)
+    // The name of the process comes before this, in parentheses, and can contain any characters.
     let parent = |id: &u32| {
         let stat = fs::read_to_string(format!("/proc/{id}/stat")).ok()?;
         stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok().filter(|id| *id > 1)

@@ -1,4 +1,5 @@
-//! The calendar's set-up as it's used, in a home folder that's made up: nothing but the stand-ins here is on the PATH.
+//! Tests the calendar's set-up the way a user runs it, in a temporary home folder. Only the fake programs
+//! that are made here are on the PATH.
 
 #![allow(clippy::unwrap_used)]
 
@@ -37,7 +38,7 @@ impl Home {
         fs::read_to_string(self.0.join(file)).unwrap_or_default()
     }
 
-    /// Whether it went well, and what it said.
+    /// Runs the set-up with the user's answers. Returns whether it succeeded, and what it printed.
     fn run(&self, given: &[&str], answers: &str) -> (bool, String) {
         let pill = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut program = Command::new(env!("CARGO_BIN_EXE_ostrobar-calendar"));
@@ -47,7 +48,7 @@ impl Home {
         program.env("OSTROBAR_SETTINGS", r#"{ "folder": "~/.local/share/calendars" }"#);
         let mut program =
             program.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-        // (one that stops early doesn't read them all)
+        // A set-up that stops early doesn't read all the answers, so an error is fine.
         _ = program.stdin.take().unwrap().write_all(answers.as_bytes());
         let said = program.wait_with_output().unwrap();
         (
@@ -84,7 +85,7 @@ fn a_calendar_on_this_computer_alone() {
 #[test]
 fn one_on_a_server() {
     let home = Home::new("server");
-    // (a keyring that has nothing yet and takes what it's given; the server lets in who has the right password)
+    // The keyring is empty and accepts what it is given. The server only accepts the right password.
     home.program("busctl", "echo 'aoao 0 0'");
     let asked = home.0.join("curl").display().to_string();
     home.program(
@@ -116,7 +117,7 @@ fn one_on_a_server() {
             format!("{timer} enable --now vdirsyncer.timer")
         ]
     );
-    // (and it's left as it is from then on)
+    // Running the set-up again changes nothing.
     let (_, said) = home.run(&[], "");
     assert!(said.contains("set up already") && said.contains(": calendar)"), "{said}");
     assert_eq!(home.run(&["--status"], "").1, "khal and vdirsyncer (calendar)\n");

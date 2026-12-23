@@ -1,4 +1,5 @@
-//! What's shown: the envelope on the bar; the newest unread; the whole client, with its folders, a list and a mail or a draft.
+//! What the pill shows: the envelope on the bar, the peek with the newest unread mails, and the full card.
+//! The full card has the folders, a list, and a mail or a draft.
 
 use crate::{
     html::{self, Piece},
@@ -16,65 +17,71 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// Rows of text the client's body has, when there's room: more is only for the whole screen.
+/// The most rows of text in the full card, unless it fills the screen.
 const ROWS: u16 = 28;
-/// And at least.
+/// The fewest rows of text for the full card, and for a text in it.
 const FEWEST: u16 = 8;
-/// What's above the body, in rows; above the mail's text, and around a draft's.
+/// The rows above the list and the mail.
 const TOP: u16 = 2;
+/// The rows above the mail's text.
 const HEAD: u16 = 9;
+/// The rows around a draft's text.
 const AROUND: u16 = 12;
-/// More paragraphs than this are put together: a view has only so many parts.
+/// The most paragraphs that are shown separately, because a view can only have a limited number of elements.
+/// If there are more, several are shown as one.
 const PARAGRAPHS: usize = 300;
 
-/// Where the account is.
+/// How far the pill has come with the account.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Door {
-    /// There's none.
+    /// There is no account.
     NoAccount,
-    /// The keyring is, or the password is missing.
+    /// The keyring is locked, or the password isn't in it.
     Locked,
     Opening,
     Failed(String),
     Open,
 }
 
-/// A mail that's being written.
+/// A mail that the user is writing.
 #[derive(Debug, Clone, Default)]
 pub struct Writing {
     pub draft: Draft,
-    /// As its fields were opened, or last set by us: the bar keeps what's typed since.
+    /// The draft as it was when its fields were created, or when the pill last changed them. The bar itself
+    /// keeps what the user types after that.
     pub opened: Draft,
-    /// Another draft's fields are others.
+    /// The number of the draft. It is part of the ids of the fields, so that a new draft gets new fields.
     pub round: u32,
     pub with_cc: bool,
     pub sending: bool,
-    /// Who the one being typed may be: in To, or in Cc.
+    /// Suggestions for the name that the user is typing. They belong to Cc if `in_cc` is true, and otherwise
+    /// to To.
     pub people: Vec<Person>,
     pub in_cc: bool,
 }
 
-/// What the client is at.
+/// The state of the full card.
 #[derive(Debug, Default)]
 pub struct Client {
     pub folders: Vec<Folder>,
     pub wanted: Wanted,
     pub page: Page,
     pub loading: bool,
-    /// Another search's field is another.
+    /// A number that goes up for each draft, and when the user chooses a folder. It is part of the search
+    /// field's id, and a new id gives a new field.
     pub round: u32,
-    /// The one the keys were last on in the list.
+    /// The number of the mail that is chosen in the list, or 0.
     pub at: u32,
     pub letter: Option<Letter>,
     pub opening: bool,
     pub writing: Option<Writing>,
-    /// As big as the screen.
+    /// The card fills the whole screen.
     pub whole: bool,
-    /// What went wrong, or was done.
+    /// A message to the user about what went wrong or what was done.
     pub said: String,
-    /// New mail that isn't in the list yet: that keeps still.
+    /// The number of new mails that aren't in the list yet. The list doesn't change by itself.
     pub news: usize,
-    /// The first part to have the keyboard.
+    /// The id of the element that gets the keyboard focus first.
     pub focus: Option<String>,
 }
 
@@ -86,7 +93,7 @@ pub struct Shown<'a> {
     pub unread: usize,
     pub newest: &'a [Envelope],
     pub client: &'a Client,
-    /// There's room for so many on the screen.
+    /// How many rows of text there is space for on the screen.
     pub rows: u16,
 }
 
@@ -123,7 +130,7 @@ impl Shown<'_> {
         View { root, name: said, width: CardWidth::M, style: Style::Card, focus: None }
     }
 
-    /// Why there's no mail to see.
+    /// Explains why no mail can be shown.
     fn why(&self) -> String {
         match self.door {
             Door::NoAccount => self.t("no_account"),
@@ -224,7 +231,7 @@ impl Shown<'_> {
             ready: false,
         };
         let search = Node::from(search).id(format!("search:{}", client.round)).spoken(placeholder).grow();
-        // (what came since: the list keeps still until it's asked for)
+        // The number of new mails. They aren't put in the list until the user asks for it.
         let news = if client.news > 0 { format!("+{}", client.news) } else { String::new() };
         let refresh = button(&news, "refresh", "refresh").id("refresh");
         let refresh = refresh.spoken(format!("{} {news}", self.t("refresh")).trim().to_owned());
@@ -314,7 +321,7 @@ impl Shown<'_> {
         let (when, subject) = (self.clock.when(mail.date), self.subject(&mail.subject));
         let open =
             self.client.letter.as_ref().is_some_and(|one| one.uid == mail.uid && one.folder == page.folder);
-        // (its signs in words: a screen reader says them first)
+        // A screen reader first says in words what the icons show.
         let mut said = Vec::new();
         said.extend((!mail.seen).then(|| self.t("unread_2")));
         said.extend(mail.starred.then(|| self.t("starred")));
@@ -422,7 +429,8 @@ impl Shown<'_> {
         column(1.5, all)
     }
 
-    /// Each paragraph a stop for the keyboard, and its pictures between them.
+    /// Returns the mail's paragraphs, with the pictures between them. The keyboard focus can be moved from
+    /// one paragraph to the next.
     fn body(&self, letter: &Letter) -> Vec<Node> {
         let mut all = Vec::new();
         let mut links = 0;
@@ -547,7 +555,7 @@ impl Shown<'_> {
     }
 }
 
-/// A mail's text as it's shown: each a part of its own.
+/// Splits a mail's text into the paragraphs that are shown.
 pub fn paragraphs(body: &str) -> Vec<String> {
     let all: Vec<_> = body.split("\n\n").collect();
     all.chunks(all.len().div_ceil(PARAGRAPHS).max(1)).map(|some| some.join("\n\n")).collect()
@@ -567,7 +575,7 @@ fn icon(role: Role) -> &'static str {
     }
 }
 
-/// "340 kB"
+/// Writes a file size, such as "340 kB".
 fn size(bytes: u64) -> String {
     match bytes {
         0..1_000 => format!("{bytes} B"),

@@ -1,4 +1,4 @@
-//! The calendars there are: folders that vdirsyncer keeps in step with a server and khal reads.
+//! The calendars. Each one is a folder that vdirsyncer syncs with a server and khal reads.
 
 use crate::agenda::rgb;
 use std::{
@@ -7,9 +7,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// The theme's colours for calendars.
+/// The theme's colours that calendars can have.
 const ACCENTS: [&str; 7] = ["red", "orange", "yellow", "green", "aqua", "blue", "purple"];
-/// One without a colour of its own.
+/// The colour of a calendar that has none of its own.
 const PLAIN: &str = "green";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,11 +17,12 @@ pub struct Calendar {
     pub folder: PathBuf,
     pub name: String,
     pub color: String,
-    /// Google's own (holidays, birthdays) can't be written to.
+    /// The calendar can't be changed. That goes for Google's own calendars, such as holidays and birthdays.
     pub read_only: bool,
 }
 
-/// In the order of their folders' names, also those with nothing on just now: so each keeps its colour.
+/// Returns the calendars, sorted by the names of their folders. Calendars without any events now are
+/// included, so that each one keeps its colour.
 pub fn all(root: &Path) -> Vec<Calendar> {
     let entries = fs::read_dir(root).into_iter().flatten().flatten().map(|entry| entry.path());
     let mut folders: Vec<_> = entries.filter(|path| path.is_dir()).collect();
@@ -38,12 +39,13 @@ impl Calendar {
     }
 }
 
-/// Each calendar's colour in the theme: one each while there are enough, changed as little as they can be.
+/// Which of the theme's colours each calendar gets. They all get different ones as long as there are enough,
+/// and each is as close as possible to the calendar's own colour.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Colors(HashMap<String, &'static str>);
 
 impl Colors {
-    /// `theme`: its colours by name, "#rrggbb".
+    /// Chooses the colours. `theme` returns the hue of one of the theme's colours, by its name.
     pub fn new(calendars: &[Calendar], theme: impl Fn(&str) -> Option<f32>) -> Self {
         let accents = ACCENTS.map(|name| theme(name).unwrap_or_default());
         let mut own: Vec<_> =
@@ -67,7 +69,8 @@ fn nearest(costs: &Costs) -> usize {
     (0..costs.len()).min_by(|a, b| costs[*a].total_cmp(&costs[*b])).unwrap_or_default()
 }
 
-/// The choice with the least change in all. (Seven calendars: 5040 ways.)
+/// Finds the choice where the colours change the least in total, with a different one for each calendar. With
+/// seven calendars, there are 5040 ways to try.
 fn one_each(costs: &[Costs]) -> Vec<usize> {
     fn go(costs: &[Costs], taken: &mut Vec<usize>, sum: f32, best: &mut (f32, Vec<usize>)) {
         if sum >= best.0 {
@@ -90,13 +93,13 @@ fn one_each(costs: &[Costs]) -> Vec<usize> {
     best.1
 }
 
-/// Two hues, round the circle.
+/// Returns how far apart two hues are. They are on a circle, so 0.95 and 0.05 are close.
 fn apart(a: f32, b: f32) -> f32 {
     let apart = (a - b).abs();
     apart.min(1.0 - apart)
 }
 
-/// From 0 to 1; a grey has none, and is 0.
+/// Returns the hue of a colour, from 0 to 1. A grey has no hue, and gives 0.
 pub fn hue(color: &str) -> f32 {
     let part =
         |at: usize| color.get(at..at + 2).and_then(|two| u8::from_str_radix(two, 16).ok()).unwrap_or(0);

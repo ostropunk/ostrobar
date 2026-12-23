@@ -1,4 +1,5 @@
-//! Beyond the pill: what other pills send to be mailed, and the mail client used while there's no envelope on the bar.
+//! What has to do with things outside the pill: what other pills send to be mailed, and the mail program that
+//! is used when the pill isn't on the bar.
 
 use crate::letters::Draft;
 use ostrobar_pill::{
@@ -10,12 +11,12 @@ use ostrobar_pill::{
 use ostrobar_protocol::message::Parcel;
 
 pub const TAKES: [&str; 4] = ["geo", "text/plain", "text/uri-list", "text/calendar"];
-/// aerc's window, for the user's window rules too.
+/// The class of aerc's window. The pill finds the window by it, and the user's window rules can match it.
 const CLASS: &str = "ostrobar-mail";
-/// More of a text isn't taken, in characters.
+/// The most characters that are used of a text from another pill.
 const MOST: usize = 100_000;
 
-/// A new mail with it as its text.
+/// Creates a new mail from what another pill sent. Returns `None` if there is nothing in it to use.
 pub fn draft(parcel: &Parcel, clock: &Clock) -> Option<Draft> {
     let label = parcel.label.clone();
     let (title, body) = match parcel.kind.as_str() {
@@ -49,7 +50,7 @@ pub fn draft(parcel: &Parcel, clock: &Clock) -> Option<Draft> {
     (!body.trim().is_empty()).then(|| Draft { subject, body, ..Draft::default() })
 }
 
-/// "mailto:ada@example.org?subject=Lunch"
+/// Writes the draft as a link, such as "mailto:ada@example.org?subject=Lunch".
 pub fn mailto(draft: &Draft) -> String {
     let asks = [("subject", &draft.subject), ("body", &draft.body)];
     let asks = asks
@@ -61,7 +62,8 @@ pub fn mailto(draft: &Draft) -> String {
     format!("mailto:{to}{}{asks}", if asks.is_empty() { "" } else { "?" })
 }
 
-/// The user's mail client, with a link or only its window: the one that's open comes forward.
+/// Opens the user's mail program with a link. If the link is empty and the program already has a window, that
+/// window gets the focus instead.
 pub fn open(client: &str, link: &str) {
     if link.is_empty() && comes_forward(client) {
         return;

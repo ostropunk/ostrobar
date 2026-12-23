@@ -1,4 +1,4 @@
-//! The unread mails' number, and a whole mail client for one account.
+//! The mail pill: the number of unread mails on the bar, and a whole mail program for one account.
 
 mod account;
 mod contacts;
@@ -37,30 +37,32 @@ use view::{Client, Door, Shown, Writing};
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const NOTICES: &str = "mail.notices";
 const COMPOSE: &str = "mail.compose";
-/// The question other pills' notices come with.
+/// The question that other pills ask about a notification.
 const NOTICE: &str = "notice";
-/// What our notifications are known by.
+/// The name that our own notifications have as their desktop entry.
 const ENTRY: &str = "ostrobar-mail";
-/// So many of the newest unread are in the peek.
+/// The most unread mails that are shown in the peek, with the newest first.
 const PEEKED: usize = 8;
-/// While the keyring is locked it's looked at this often, in ms: nobody's asked anything.
+/// How often the pill checks whether the keyring has been unlocked, in milliseconds. The user isn't asked
+/// anything.
 const LOOKS: i64 = 20_000;
-/// More of a mail's pictures aren't fetched from the web.
+/// Only this many of a mail's first pictures are checked for ones to fetch from the web.
 const PICTURES: usize = 40;
 
-/// What came of something else than the mail server.
+/// A result from something other than the mail server.
 enum Came {
     Files(Vec<PathBuf>),
-    /// From the web, for the open mail with this number: which, and its file.
+    /// A picture from the web. It has the number of the request for the mail it belongs to, its place among
+    /// the mail's pictures, and its file, or `None` if it couldn't be fetched.
     Picture(u64, usize, Option<PathBuf>),
-    /// One of our notifications.
+    /// The user did something with one of our notifications. The number is the mail's.
     Used(u32, Used),
 }
 
-/// What a mail is asked for.
+/// Why the original of a mail was asked for.
 enum For {
     Answer(Kind),
-    /// Written in a notification.
+    /// To send a reply that the user has written in a notification.
     Reply(String),
 }
 
@@ -76,7 +78,7 @@ struct Pill {
     account: Option<Account>,
     office: Option<Office>,
     known: Known,
-    /// Whose pictures are shown without asking.
+    /// The senders whose pictures from the web are shown without asking.
     trusted: BTreeSet<String>,
     door: Door,
     looks: i64,
@@ -85,14 +87,16 @@ struct Pill {
     client: Client,
     open: HashMap<Place, Part>,
     rows: u16,
-    /// Counts what's asked for: an answer to something older isn't wanted any more.
+    /// The number of the last request. `list` and `letter` are the numbers of the last request for a list and
+    /// for a mail, so that answers to older ones can be ignored.
     asked: u64,
     list: u64,
     letter: u64,
-    /// The list isn't as the server has it any more.
+    /// The list may not be the same as on the server any more.
     stale: bool,
     wants: HashMap<u64, For>,
-    /// The quick answers being sent.
+    /// The replies from notifications that are being sent. The key is the request, and the value is the
+    /// number of the mail that is answered.
     quick: HashMap<u64, u32>,
     sent: HashMap<(String, Part), View>,
 }
@@ -101,7 +105,7 @@ fn main() -> io::Result<()> {
     if files::chooses_apart() {
         return Ok(());
     }
-    // (before there's a password in it)
+    // This must be done before the pill has a password in its memory.
     ostrobar_pill::private();
     let mut bar = Bar::connect();
     let surroundings = Surroundings::default();
@@ -164,7 +168,7 @@ impl Pill {
         self.asked
     }
 
-    /// It's on a bar, not only a service.
+    /// Whether the pill is on a bar, and doesn't only run as a service.
     fn has_card(&self) -> bool {
         !self.surroundings.service && !self.instances.is_empty()
     }
@@ -189,7 +193,7 @@ impl Pill {
         bar.hello(&COMMANDS, receivers)
     }
 
-    /// The account, when there's one by now.
+    /// Reads the account if that hasn't been done, since the user may have added one by now.
     fn look_for_account(&mut self) {
         if self.office.is_some() {
             return;
@@ -230,7 +234,8 @@ impl Pill {
                 let before = self.open.insert(place, part);
                 if part == Part::Full {
                     self.enter();
-                    // (the mail it was opened for came before the card was there)
+                    // The mail came before the card had opened. The card is opened again to move the keyboard
+                    // focus to the mail.
                     let is_new = before != Some(Part::Full);
                     if is_new && self.client.letter.is_some() && self.is_about_the_letter() {
                         self.open_card(bar)?;
@@ -257,7 +262,7 @@ impl Pill {
                 bar.reply(request, true, "")?;
             }
             ToPill::Question { request, question, data, .. } => {
-                // (only while the envelope shows them)
+                // Only while the pill is on the bar, because its tab then shows the new mail.
                 let ours = question == NOTICE && self.has_card() && data["entry"] == ENTRY;
                 let answer = if ours { true.into() } else { Json::Null };
                 bar.send(&FromPill::Answer { request, answer })?;
@@ -287,12 +292,12 @@ impl Pill {
         self.open.values().any(|part| *part == Part::Full)
     }
 
-    /// The keyboard is to be on the open mail.
+    /// Whether the keyboard focus should be on the open mail.
     fn is_about_the_letter(&self) -> bool {
         self.client.writing.is_none() && self.client.focus.as_deref() == Some("head")
     }
 
-    /// The client is opened.
+    /// Called when the full card opens. Reads the list and the folders again if something is new.
     fn enter(&mut self) {
         if self.door == Door::Open && (self.stale || self.client.news > 0) {
             self.read_list();
@@ -300,7 +305,7 @@ impl Pill {
         }
     }
 
-    /// The card, with the keyboard where the view says.
+    /// Opens the full card, with the keyboard focus where the view says.
     fn open_card(&mut self, bar: &Bar) -> io::Result<()> {
         self.show(bar)?;
         let place = self.open.iter().find(|(_, part)| **part == Part::Full).map(|(place, _)| place.clone());
@@ -342,7 +347,8 @@ impl Pill {
         self.open_card(bar)
     }
 
-    /// Another draft in the client. One that has something in it already isn't lost: it's gone on with.
+    /// Starts writing a draft. If the new draft is empty and the user has already started another, that one
+    /// is shown again instead, so that nothing is lost.
     fn write(&mut self, draft: Draft) {
         let before = self.client.writing.take();
         let goes_on = before.filter(|one| draft.is_empty() && !one.draft.is_empty());
@@ -357,7 +363,7 @@ impl Pill {
     }
 
     fn read_list(&mut self) {
-        // (as many as there were: it isn't cut short under the user)
+        // Reads as many as there were, so that the list doesn't get shorter while the user reads it.
         let count = self.client.page.mails.len().max(PAGE);
         self.ask_for_list(0, count);
     }
@@ -369,7 +375,7 @@ impl Pill {
         self.ask(Job::List { ask: self.list, wanted: self.client.wanted.clone(), from, count });
     }
 
-    /// Another folder, filter or search.
+    /// Shows another folder, filter or search.
     fn want(&mut self, wanted: Wanted) {
         self.client.wanted = wanted;
         self.client.page = office::Page::default();
@@ -385,7 +391,8 @@ impl Pill {
         self.ask(Job::Open { ask: self.letter, folder: folder.into(), uid });
     }
 
-    /// The one the keys mean: the open one, else the one they're on in the list.
+    /// Returns the mail that a shortcut is about. If the keyboard focus is on the list, it is the chosen mail
+    /// there, and otherwise the open one. If that one doesn't exist, it is the other.
     fn meant(&self, at: Option<&str>) -> Option<(String, u32)> {
         let folder = &self.client.page.folder;
         let listed = self.client.page.mails.iter().find(|mail| mail.uid == self.client.at);
@@ -487,7 +494,7 @@ impl Pill {
         Ok(())
     }
 
-    /// What has a key, and often a button too.
+    /// Does what a shortcut stands for. Many of the buttons use this too.
     fn press(&mut self, bar: &Bar, place: &Place, action: &str, at: Option<&str>) -> io::Result<()> {
         let meant = self.meant(at);
         match action {
@@ -562,7 +569,7 @@ impl Pill {
         Ok(())
     }
 
-    /// Where the open mail's links go, in their order.
+    /// Returns where the links in the open mail go, in order.
     fn links(&self) -> impl Iterator<Item = String> {
         let letter = self.client.letter.as_ref();
         let pieces = letter.map(|one| html::pieces(&one.body, &one.links)).unwrap_or_default();
@@ -572,7 +579,7 @@ impl Pill {
         })
     }
 
-    /// The first in one of its paragraphs, by the view's number.
+    /// Returns the first link in one of the mail's paragraphs. `paragraph` is its number in the view.
     fn first_link(&self, paragraph: &str) -> Option<String> {
         let letter = self.client.letter.as_ref()?;
         let all = view::paragraphs(&letter.body);
@@ -609,7 +616,8 @@ impl Pill {
         }
     }
 
-    /// Those on the web. Their senders learn that the mail is read: only when the user wants them.
+    /// Fetches the open mail's pictures from the web. The senders can then see that the mail has been read,
+    /// so this is only done when the user wants it.
     fn fetch_pictures(&mut self) {
         let Some(letter) = &self.client.letter else { return };
         for (i, picture) in letter.pictures.iter().enumerate().take(PICTURES) {
@@ -632,7 +640,7 @@ impl Pill {
             "subject" => draft.subject = text,
             "body" => draft.body = text,
             _ => {
-                // (what comes after the last comma is being typed)
+                // The user is typing what comes after the last comma.
                 let last = text.rsplit(',').next().unwrap_or_default().to_owned();
                 writing.people = locked(&self.known).like(&last);
                 writing.in_cc = field == "cc";
@@ -644,7 +652,7 @@ impl Pill {
         }
     }
 
-    /// A suggestion instead of what was typed of it.
+    /// Replaces what the user has typed of a name with the suggestion.
     fn add_person(&mut self, which: &str) {
         let Some(writing) = &mut self.client.writing else { return };
         let Some(one) = which.parse::<usize>().ok().and_then(|i| writing.people.get(i)) else { return };
@@ -679,7 +687,8 @@ impl Pill {
         self.ask(Job::Send { ask, draft });
     }
 
-    /// Gone from the list, as it will be on the server; the keys go to the next.
+    /// Removes a mail from the list at once, before the server has done it. The next mail in the list is
+    /// chosen.
     fn take_out(&mut self, folder: &str, uid: u32) {
         let client = &mut self.client;
         if client.letter.as_ref().is_some_and(|one| one.folder == folder && one.uid == uid) {
@@ -723,7 +732,7 @@ impl Pill {
                 Came::Files(files) => {
                     if let Some(writing) = &mut self.client.writing {
                         writing.draft.files.extend(files);
-                        // (its fields are made anew, with what's typed in them)
+                        // The fields are created again, so they need what the user has typed in them.
                         writing.opened = writing.draft.clone();
                         self.client.focus = Some("attach".into());
                         self.open_card(bar)?;
@@ -819,7 +828,7 @@ impl Pill {
                 self.client.said = match result {
                     Ok(()) => self.t(done),
                     Err(e) => {
-                        // (it's still there)
+                        // The mail is still there, so the list is read again.
                         self.read_list();
                         e
                     }
@@ -837,7 +846,8 @@ impl Pill {
             Done::Came(mails) => {
                 if self.client.wanted.folder == INBOX {
                     self.client.news += mails.len();
-                    // (a list that's being read aloud keeps still until it's asked for)
+                    // A screen reader may be reading the list aloud, so it doesn't change until the user asks
+                    // for it.
                     if self.is_open() && !self.surroundings.screen_reader {
                         self.read_list();
                     }
@@ -865,7 +875,7 @@ impl Pill {
         if page.from == 0 {
             client.page = page;
         } else {
-            // (new mail may have moved them all on by some)
+            // New mail may have pushed the others down, so that some of them are already in the list.
             let there: BTreeSet<_> = client.page.mails.iter().map(|mail| mail.uid).collect();
             client.page.total = page.total;
             client.page.mails.extend(page.mails.into_iter().filter(|mail| !there.contains(&mail.uid)));
@@ -886,7 +896,7 @@ impl Pill {
         if trusted {
             self.fetch_pictures();
         }
-        // (the keyboard goes to it, when it's it the user asked for)
+        // The keyboard focus moves to the mail if that is what the user asked for.
         if self.is_open() && self.is_about_the_letter() {
             self.open_card(bar)?;
         }
@@ -926,7 +936,7 @@ impl Pill {
         }
     }
 
-    /// New mail as a notification, that can be answered in it.
+    /// Shows a notification about a new mail. The user can write a reply in it.
     fn tell(&self, mail: Envelope) {
         let (title, uid) = (mail.from.who().to_owned(), mail.uid);
         let text = if mail.subject.is_empty() { self.t("no_subject") } else { mail.subject };

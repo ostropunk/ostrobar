@@ -1,4 +1,5 @@
-//! The calendar's set-up: khal's config, where the calendars come from, and keeping them in step (vdirsyncer).
+//! The calendar's set-up. It makes khal's config, asks where the calendars come from, and makes vdirsyncer
+//! sync them.
 
 use crate::change;
 use ostrobar_pill::{
@@ -16,12 +17,13 @@ use std::{
 
 pub const SET_UP: SetUp = SetUp { status, choose, undo: None };
 
-/// What its password is kept under in the keyring (the QML bar's too).
+/// The name of the service that the password is saved under in the keyring. The name can't change: users have
+/// passwords saved under it.
 const SERVICE: &str = "ostrobar-calendar";
 const GOOGLE: &str = "google-client";
 const GOOGLES_LOGIN: &str = "python-aiohttp-oauthlib";
 const TIMER: &str = "vdirsyncer.timer";
-/// As the pill hands khal its dates.
+/// The date formats that khal must use, because the pill gives khal its dates that way.
 const DATES: [(&str, &str); 5] = [
     ("dateformat", "%Y-%m-%d"),
     ("longdateformat", "%Y-%m-%d"),
@@ -29,7 +31,8 @@ const DATES: [(&str, &str); 5] = [
     ("longdatetimeformat", "%Y-%m-%d %H:%M"),
     ("timeformat", "%H:%M"),
 ];
-/// The servers that are known: the name, the address, and the key of what to know of it. `<`: the user's own.
+/// The servers that the set-up knows: the name, the address, and the key of a text with something the user
+/// should know. An address with `<` in it has a part that the user must fill in.
 const SERVERS: [(&str, &str, &str); 5] = [
     ("Nextcloud", "https://<your server>/remote.php/dav/", "your_nextcloud_s_address"),
     ("Fastmail", "https://caldav.fastmail.com/", "an_app_password_settings_privacy_security"),
@@ -39,9 +42,9 @@ const SERVERS: [(&str, &str, &str); 5] = [
 ];
 const PROPFIND: &str = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:current-user-principal/></d:prop></d:propfind>";
 
-/// Where the calendars come from, once that's chosen.
+/// Where the calendars come from.
 enum Source {
-    /// The vdirsyncer config that was there.
+    /// A vdirsyncer config that already existed.
     There,
     New,
     Here,
@@ -51,7 +54,7 @@ fn khals(terminal: &Terminal) -> PathBuf {
     terminal.folders.configs().join("khal/config")
 }
 
-/// The calendars' folder, as the setting has it ("~/…").
+/// The folder for the calendars, as it is written in the setting. It can start with "~/".
 fn folder(terminal: &Terminal) -> &str {
     text_of(&terminal.settings, "folder").trim_end_matches('/')
 }
@@ -69,7 +72,7 @@ fn status(terminal: &Terminal) -> Option<String> {
     (count > 0).then(|| terminal.t("khal_calendars_on_this_computer", &[("count", count.into())]))
 }
 
-/// The names of a vdirsyncer config's pairs.
+/// Returns the names of the pairs in a vdirsyncer config, or the text `none` if there aren't any.
 fn pairs(text: &str, terminal: &Terminal, none: &str) -> String {
     let name = |line: &str| Some(line.trim().strip_prefix("[pair ")?.split(']').next()?.trim().to_owned());
     let all: Vec<_> = text.lines().filter_map(name).collect();
@@ -99,7 +102,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
 
 // ── khal ──
 
-/// False: it's not as the pill needs it.
+/// Makes sure that khal's config works with the pill. Returns false if the user said no to that.
 fn khals_config(terminal: &Terminal) -> Result<bool, String> {
     let path = khals(terminal);
     let Ok(text) = fs::read_to_string(&path) else {
@@ -129,13 +132,13 @@ fn khal_anew(folder: &str) -> String {
     )
 }
 
-/// The value, when the line is that setting.
+/// Returns the value if the line is this setting.
 fn setting<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let (name, value) = line.split_once('=')?;
     (name.trim() == key).then(|| value.trim())
 }
 
-/// The dates' settings where they are, else first in `[locale]`.
+/// Changes the date settings where they are. Those that are missing are added first in `[locale]`.
 fn with_dates(text: &str) -> String {
     let mut lines: Vec<String> = text.lines().map(Into::into).collect();
     for (key, value) in DATES {
@@ -226,7 +229,7 @@ fn noted(terminal: &Terminal, name: &str, note: &str) -> String {
     if note.is_empty() { name.into() } else { format!("{name}  ({})", terminal.t(note, &[])) }
 }
 
-/// Asked for, tried, and kept. False: it isn't.
+/// Asks for the password, tries it and saves it in the keyring. Returns false if it wasn't saved.
 fn password(terminal: &Terminal, address: &str, user: &str) -> bool {
     for _ in 0..3 {
         let password = terminal.secret(&terminal.t("the_password_not_shown_enter_to", &[]));
@@ -244,7 +247,8 @@ fn password(terminal: &Terminal, address: &str, user: &str) -> bool {
     false
 }
 
-/// Whether the server lets that user in: what every `CalDAV` program asks first.
+/// Checks whether the server accepts the user and the password. It asks what every `CalDAV` program asks
+/// first.
 fn takes(address: &str, user: &str, password: &str) -> Result<(), String> {
     let request = Request {
         address: address.into(),
@@ -254,7 +258,8 @@ fn takes(address: &str, user: &str, password: &str) -> Result<(), String> {
         login: Some((user.into(), password.into())),
     };
     match web::ask(&request, &web::agent("calendar")) {
-        // (moved on: it was let in, and vdirsyncer follows)
+        // The server has moved the calendar to another address. It accepted the user, and vdirsyncer follows
+        // the new address.
         Ok(_) | Err(Trouble::Refused { status: 301 | 302 | 307 | 308, .. }) => Ok(()),
         Err(trouble) => Err(trouble.to_string()),
     }
@@ -317,12 +322,13 @@ fn google(terminal: &Terminal) -> Result<bool, String> {
     vdirsyncers_config(terminal, &remote)
 }
 
-/// As vdirsyncer has a text: in JSON.
+/// Writes a text as JSON, which is what vdirsyncer's config uses.
 fn quoted(text: &str) -> String {
     serde_json::Value::from(text).to_string()
 }
 
-/// The command that looks a secret up: it's never in the file.
+/// Returns the setting that makes vdirsyncer read a secret from the keyring, so that the secret itself is
+/// never in the file.
 fn fetched(account: &str) -> String {
     serde_json::json!(["command", "secret-tool", "lookup", "service", SERVICE, "account", account])
         .to_string()
@@ -360,7 +366,7 @@ fn here(terminal: &Terminal) -> Result<bool, String> {
 
 // ── in step ──
 
-/// Whether they're here now.
+/// Runs the first sync. Returns whether the calendars are on this computer now.
 fn first_sync(terminal: &Terminal) -> bool {
     println!();
     terminal.say("the_first_sync_vdirsyncer_finds_your");
@@ -385,7 +391,7 @@ fn keep_in_step(terminal: &Terminal) {
     }
 }
 
-/// What khal makes of it.
+/// Shows which calendars khal finds.
 fn look(terminal: &Terminal) {
     let Ok(said) = Command::new("khal").arg("printcalendars").stdin(Stdio::null()).output() else { return };
     let text = String::from_utf8_lossy(&said.stdout);
@@ -404,7 +410,8 @@ fn look(terminal: &Terminal) {
 
 // ── the rest ──
 
-/// Shows the file and writes it when the user says yes; one that's there is kept beside it. False: no.
+/// Shows the text of a file, and writes it if the user agrees. A file that already exists is first copied to
+/// one beside it. Returns false if the user said no.
 fn write(terminal: &Terminal, path: &Path, text: &str, mode: u32) -> Result<bool, String> {
     println!("\n{}:", path.display());
     text.lines().for_each(|line| println!("  {line}"));
@@ -447,7 +454,7 @@ mod tests {
         assert_eq!(new.matches("[locale]").count(), 1);
         assert_eq!(with_dates(&new), new);
         assert!(with_dates("[calendars]\n").ends_with("dateformat = %Y-%m-%d\n"));
-        // (one that's made anew needs nothing)
+        // A new config already has everything it needs.
         assert_eq!(with_dates(&khal_anew("~/c")), khal_anew("~/c"));
     }
 }

@@ -1,4 +1,5 @@
-//! The notifications: the bell with its list, and popups for new ones. This is the desktop's notification server.
+//! The notification pill: the bell with its list, and popups for new notifications. It is the desktop's
+//! notification server.
 
 mod list;
 mod mode;
@@ -32,9 +33,10 @@ use view::{Bell, Look, Shown};
 
 const RECEIVER: &str = "notification.dnd";
 const QUIET: &str = "do-not-disturb";
-/// What other pills are asked: whether they show one themselves.
+/// The question to other pills about whether they show a notification themselves.
 const NOTICE: &str = "notice";
-/// Why one was closed, as its app is told: its time passed, the user did it, the app did.
+/// The reasons for closing a notification, with the numbers that the desktop's notification standard gives
+/// them.
 const PASSED: u32 = 1;
 const BY_USER: u32 = 2;
 const BY_APP: u32 = 3;
@@ -48,22 +50,22 @@ struct Pill {
     announce: bool,
     streams: Vec<Stream>,
     server: Server,
-    /// The program that gets them instead.
+    /// The name of another program that gets the notifications instead of this pill.
     other: Option<String>,
     list: List,
     popping: Popping,
     /// What the bar's mode lets through.
     rules: Rules,
-    /// Do not disturb.
+    /// Do not disturb is on, so only critical notifications become popups.
     quiet: bool,
     file: PathBuf,
-    /// The one being answered, and where.
+    /// The notification that the user is answering, and where the field for it is.
     replying: Option<(i64, Shown)>,
-    /// Where its card is open.
+    /// The places where the card is open.
     open: Vec<Place>,
-    /// The groups of popups the bar has.
+    /// The groups of popups that the bar shows now.
     groups: BTreeSet<String>,
-    /// Those that others are asked about, by the question's number.
+    /// The notifications that other pills have been asked about, by the number of the question.
     asked: BTreeMap<u64, i64>,
     questions: u64,
     sent: Sent,
@@ -73,7 +75,7 @@ fn main() -> ExitCode {
     run::<Pill>()
 }
 
-/// The notification a part is of, by the part's id.
+/// Returns the number of the notification that an element belongs to. It is a part of the element's id.
 fn note_at(id: &str) -> Option<i64> {
     id.split(':').nth(1)?.parse().ok()
 }
@@ -141,7 +143,7 @@ impl Program for Pill {
                 }
             }
             ToPill::Action { place, action, value } => {
-                // (the click has turned the chip)
+                // The bar has already changed the chip that was clicked, so the card is sent again.
                 self.sent.forget(Part::Peek);
                 self.act(bar, place, &action, value)?;
             }
@@ -191,7 +193,8 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    /// When the times shown are others.
+    /// The card and the popups say how old a notification is, so they are updated every minute while they are
+    /// shown.
     fn wakes(&self) -> Option<i64> {
         let shown = !self.open.is_empty() || !self.groups.is_empty();
         shown.then(|| now() / 60_000 * 60_000 + 60_000)
@@ -214,7 +217,7 @@ impl Pill {
     fn set(&mut self, instances: &BTreeMap<String, Settings>) {
         self.instances = instances.keys().cloned().collect();
         self.sent.retain_entries(instances);
-        // (there's one server: the first entry says how)
+        // There is only one notification server, so the first entry's settings are used.
         if let Some(settings) = instances.values().next() {
             self.seconds = number(settings, "popupSeconds", 1..=3_600) as f64;
             self.announce = is_on(settings, "announce");
@@ -254,7 +257,7 @@ impl Pill {
         Ok((true, if state { if self.quiet { "on" } else { "off" }.into() } else { String::new() }))
     }
 
-    /// What a command is about, the newest first.
+    /// Returns the notifications that a command can be about, with the newest first.
     fn at_hand(&self) -> impl Iterator<Item = &note::Note> {
         self.list.at_hand(|id| self.popping.is_shown(id))
     }
@@ -268,7 +271,8 @@ impl Pill {
                 let said = self.look().said(&note);
                 let (transient, stream) = (note.live.transient, streams::of(&self.streams, &note));
                 let new = self.list.get(id).is_none();
-                // (who it's from, and its app's name: not what it says)
+                // Other pills are told who the notification is from and the name of its app, but not what it
+                // says.
                 let data = json!({ "entry": note.entry, "app": note.app, "title": note.title });
                 if self.list.add(*note).is_some() {
                     return Ok(());
@@ -296,7 +300,8 @@ impl Pill {
         Ok(())
     }
 
-    /// The mode has ended, or another has begun: what it kept back comes, the newest as popups.
+    /// Shows what the last mode kept back, because it has ended or another has begun. The newest
+    /// notifications become popups.
     fn release(&mut self, bar: &Bar, mode: &str) -> io::Result<()> {
         let back = self.list.release();
         if back.is_empty() {
@@ -360,7 +365,8 @@ impl Pill {
         Ok(())
     }
 
-    /// Opens what it's about: its app does that, and its window is gone to.
+    /// Opens what the notification is about. Its app is told that it was clicked, and the app's window gets
+    /// the focus.
     fn activate(&mut self, id: i64) {
         let Some(note) = self.list.get(id) else { return };
         if note.default_action() {
@@ -370,7 +376,8 @@ impl Pill {
         self.done(id);
     }
 
-    /// A field to write an answer in. In the list, the card stays open then.
+    /// Shows a field where the user can write an answer. If it is in the list, the full card opens and stays
+    /// open.
     fn answer(&mut self, bar: &Bar, id: i64, at: Shown, place: Place) -> io::Result<()> {
         self.replying = Some((id, at));
         self.show(bar)?;
@@ -389,7 +396,8 @@ impl Pill {
         self.done(id);
     }
 
-    /// The user has used it.
+    /// Called when the user has used a notification. It is removed, unless its app wants it to stay. In that
+    /// case only the popup is removed.
     fn done(&mut self, id: i64) {
         if self.list.get(id).is_some_and(|note| note.live.resident) {
             self.popping.remove(id);
@@ -402,14 +410,15 @@ impl Pill {
         self.popping.remove(id);
         self.replying.take_if(|(replying, _)| *replying == id);
         for note in self.list.remove(id) {
-            // (one from before a restart has no app to tell)
+            // A notification from before a restart has no app that can be told.
             if note.id > 0 {
                 self.server.say(Say::Closed(note.id, why));
             }
         }
     }
 
-    /// Its popup goes. One that isn't to be kept goes with it.
+    /// Removes the popup of a notification. If the notification shouldn't be kept after that, it is removed
+    /// too.
     fn unpop(&mut self, id: i64) {
         if self.popping.remove(id) && self.list.get(id).is_some_and(|note| note.live.transient) {
             self.dismiss(id, PASSED);
@@ -422,7 +431,7 @@ impl Pill {
         gone.into_iter().for_each(|id| self.dismiss(id, PASSED));
     }
 
-    /// One whose app wants it to stay does.
+    /// Removes all notifications, except those that their apps want to stay.
     fn clear(&mut self) {
         self.popping.clear();
         let all: Vec<_> = self.list.all().filter(|n| !n.live.resident).map(|n| n.id).collect();
@@ -472,7 +481,7 @@ impl Pill {
                 })
             };
             let popups: Vec<_> = self.popping.shown(&stream.name).filter_map(popup).collect();
-            // (nothing, when there was nothing)
+            // If the group was already empty, there is nothing to tell the bar.
             if popups.is_empty() && !self.groups.contains(&stream.name) {
                 continue;
             }

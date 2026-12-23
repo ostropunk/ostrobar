@@ -1,4 +1,4 @@
-//! The window a notification came from: gone to, or answered in.
+//! The window that a notification came from. It can get the focus, or have an answer pasted into it.
 
 use crate::note::Note;
 use ostrobar_pill::compositor::{self, Command, Compositor, Window};
@@ -9,16 +9,20 @@ use std::{
     time::Duration,
 };
 
-/// Its app opens the conversation in this time, and takes the keyboard, the paste and Enter (ms).
+/// How long the app gets to open the conversation, in milliseconds.
 const OPENS: u64 = 600;
+/// How long the window gets to take the focus, in milliseconds.
 const COMES: u64 = 250;
+/// How long to wait after the text was copied, in milliseconds.
 const COPIED: u64 = 100;
+/// How long the app gets to paste the text, in milliseconds.
 const PASTED: u64 = 150;
+/// How long the app gets to send it before everything is put back, in milliseconds.
 const SENT: u64 = 300;
-/// What a password manager marks what it copies with.
+/// A password manager adds this type to what it copies, to mark it as secret.
 const SECRET: &str = "x-kde-passwordManagerHint";
 
-/// Goes to it, if there is one.
+/// Moves the focus to the notification's window, if there is one.
 pub fn focus(note: &Note) {
     let (app, processes) = (note.app_id(), note.live.processes.clone());
     thread::spawn(move || {
@@ -31,8 +35,8 @@ pub fn focus(note: &Note) {
     });
 }
 
-/// Pastes a text into its conversation and sends it, then puts the keyboard, the special workspace and the clipboard back
-/// as they were.
+/// Pastes a text into the app's conversation and sends it. Afterwards, the focus, the special workspace and
+/// the clipboard are put back as they were.
 pub fn paste(note: &Note, text: String) {
     let (app, processes) = (note.app_id(), note.live.processes.clone());
     thread::spawn(move || {
@@ -43,7 +47,8 @@ pub fn paste(note: &Note, text: String) {
     });
 }
 
-/// By its process or one of that one's parents, else by its app.
+/// Finds the window by the process or one of its parents. If there is none, it is found by the name of the
+/// app.
 fn find<'a>(windows: &'a [Window], app: &str, processes: &[u32]) -> Option<&'a Window> {
     let by_process = processes.iter().find_map(|id| windows.iter().find(|w| w.process == *id));
     by_process.or_else(|| {
@@ -68,7 +73,8 @@ fn answer(compositor: &dyn Compositor, app: &str, processes: &[u32], text: &str)
     wait(OPENS);
     compositor.send(Command::FocusWindow(&window.id))?;
     wait(COMES);
-    // (not on a command line, which anyone on the computer can read; and no clipboard history keeps it)
+    // The text isn't put on a command line, because everyone on the computer can read that. `--sensitive`
+    // keeps it out of the clipboard's history.
     copy(&["--sensitive"], text.as_bytes())?;
     wait(COPIED);
     let mut done = compositor.send(Command::Press(&window.id, "CTRL", "V"));
@@ -94,11 +100,11 @@ fn answer(compositor: &dyn Compositor, app: &str, processes: &[u32], text: &str)
     done
 }
 
-/// What's on it: its type, its bytes and whether it's a secret. One type is kept, the one that says most: a picture, else
-/// files, else text.
+/// Returns what is on the clipboard: its type, its bytes and whether it is a secret. Only one type can be put
+/// back, so the most useful one is chosen: a picture, then files, then text.
 fn clipboard() -> Option<(String, Vec<u8>, bool)> {
     let paste = |args: &[&str]| {
-        // (the program it was copied in may not answer)
+        // The program that the text was copied in may not answer.
         let out = process::Command::new("timeout")
             .args(["2", "wl-paste"])
             .args(args)
@@ -119,7 +125,8 @@ fn clipboard() -> Option<(String, Vec<u8>, bool)> {
 
 fn copy(args: &[&str], data: &[u8]) -> io::Result<()> {
     let mut command = process::Command::new("wl-copy");
-    // (it stays, to give what was copied, and would hold on to the pill's own output)
+    // `wl-copy` keeps running to hand out what was copied. If it had the pill's own output, it would keep
+    // that open.
     command.args(args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = command.spawn()?;
     if let Some(mut to) = child.stdin.take() {

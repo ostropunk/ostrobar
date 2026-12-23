@@ -1,17 +1,19 @@
-//! Every notification there is, the newest first: those whose apps know them, and those from before a restart.
+//! All the notifications, with the newest first. Some are still known by their apps, and others are from
+//! before the pill was restarted.
 
 use crate::{mode::Back, note::Note};
 use ostrobar_pill::{file, steady};
 use std::path::{Path, PathBuf};
 
-/// So many are kept.
+/// The most notifications that are saved.
 const KEPT: usize = 100;
 
 #[derive(Debug, Default)]
 pub struct List {
     all: Vec<Note>,
     file: PathBuf,
-    /// What an open card shows: it doesn't change places by itself. None: no card is open.
+    /// What an open card shows, so that nothing in it changes places by itself. It is `None` when no card is
+    /// open.
     still: Option<Vec<Note>>,
 }
 
@@ -19,7 +21,7 @@ impl List {
     pub fn read(folder: &Path) -> Self {
         let file = folder.join("notifications.json");
         let mut all: Vec<Note> = file::read(&file);
-        // (no app knows them by their numbers now)
+        // No app knows these any more, so they get negative numbers of their own.
         for (i, note) in all.iter_mut().enumerate() {
             note.id = -1 - i as i64;
             if note.picture.starts_with('/') && !Path::new(&note.picture).exists() {
@@ -29,7 +31,8 @@ impl List {
         Self { all, file, still: None }
     }
 
-    /// The number of the one that's there with the same news, if any: this one isn't shown then.
+    /// Adds a notification. If another one already has the same news, its number is returned, and the new one
+    /// shouldn't be shown.
     pub fn add(&mut self, mut note: Note) -> Option<i64> {
         let before = self.all.iter().position(|one| one.id == note.id).map(|at| self.all.remove(at));
         if let Some(before) = before {
@@ -47,7 +50,7 @@ impl List {
         twin
     }
 
-    /// It, and those with the same news, that go with it.
+    /// Removes a notification and those with the same news. Returns all of them.
     pub fn remove(&mut self, id: i64) -> Vec<Note> {
         let (gone, left) = std::mem::take(&mut self.all)
             .into_iter()
@@ -57,7 +60,8 @@ impl List {
         gone
     }
 
-    /// Nothing is kept of what's there now. Those whose app still shows them stay, out of what's written.
+    /// Makes sure that nothing here now is saved to the file. Notifications that their apps still show stay
+    /// in the list, but are left out of the file.
     pub fn forget(&mut self) {
         self.all.iter_mut().for_each(|note| note.live.unkept = true);
         self.changed();
@@ -67,7 +71,8 @@ impl List {
         self.all.iter().find(|note| note.id == id)
     }
 
-    /// Those that count: not the same news twice, nor what another pill shows, nor what a mode keeps back.
+    /// Returns the notifications that count. Left out are those with the same news as another, those that
+    /// another pill shows, and those that the bar's mode keeps out of the list.
     pub fn all(&self) -> impl Iterator<Item = &Note> {
         self.one_each().filter(|note| !note.elsewhere && note.live.back != Back::All)
     }
@@ -76,7 +81,7 @@ impl List {
         self.all.iter().filter(|note| note.live.twin_of.is_none())
     }
 
-    /// How many a mode keeps out of the list.
+    /// Returns how many notifications the bar's mode keeps out of the list.
     pub fn held(&self) -> usize {
         self.one_each().filter(|note| note.live.back == Back::All).count()
     }
@@ -86,7 +91,8 @@ impl List {
         self.changed();
     }
 
-    /// The mode has ended: what it kept back is here again. Their numbers, the newest first.
+    /// Brings back what the bar's mode kept back, because the mode has ended. Returns the numbers of those
+    /// notifications, with the newest first.
     pub fn release(&mut self) -> Vec<i64> {
         let was_back = |note: &mut Note| (std::mem::take(&mut note.live.back) != Back::No).then_some(note.id);
         let back = self.all.iter_mut().filter_map(was_back).collect();
@@ -94,19 +100,20 @@ impl List {
         back
     }
 
-    /// Those, and what another pill shows while it's popping up.
+    /// Returns the notifications in the list, and also others that are popups right now. `pops` tells whether
+    /// a notification is a popup.
     pub fn at_hand(&self, pops: impl Fn(i64) -> bool) -> impl Iterator<Item = &Note> {
         let is_here = move |note: &&Note| !note.elsewhere && note.live.back != Back::All || pops(note.id);
         self.one_each().filter(is_here)
     }
 
-    /// Another pill shows it.
+    /// Marks a notification as shown by another pill, so that it isn't in the list here.
     pub fn leave_out(&mut self, id: i64) {
         self.all.iter_mut().filter(|note| note.id == id).for_each(|note| note.elsewhere = true);
         self.changed();
     }
 
-    /// As the card has them.
+    /// Returns the notifications as the card shows them.
     pub fn shown(&self) -> Vec<&Note> {
         match &self.still {
             Some(still) => still.iter().collect(),
@@ -114,7 +121,8 @@ impl List {
         }
     }
 
-    /// From now on nothing changes places, or everything is where it belongs again.
+    /// With `still`, nothing in the card changes places from now on. Without it, everything is put back in
+    /// its right order.
     pub fn hold(&mut self, still: bool) {
         self.still = still.then(|| self.still.take().unwrap_or_else(|| self.all().cloned().collect()));
     }

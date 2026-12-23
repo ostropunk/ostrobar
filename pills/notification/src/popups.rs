@@ -1,11 +1,12 @@
-//! Which notifications pop up now, and which wait: at most four of a stream.
+//! Decides which notifications are popups now and which have to wait. Each stream shows at most four at a
+//! time.
 
 use crate::note::Note;
 
-/// So many of a stream show.
+/// The most popups that a stream shows at a time.
 const SHOWN: usize = 4;
 
-/// One that pops up: its number, its stream and whether it's critical.
+/// A notification that is a popup, or waits to be one.
 #[derive(Debug, Clone, PartialEq)]
 struct One {
     id: i64,
@@ -21,18 +22,19 @@ impl One {
 
 #[derive(Debug, Default)]
 pub struct Popping {
-    /// The newest first.
+    /// The popups that are shown, with the last one to appear first.
     shown: Vec<One>,
-    /// The oldest first.
+    /// Those that wait for space, with the first in line first.
     waiting: Vec<One>,
-    /// Came back when a mode ended, with no room for them: they don't pop up, but count as more while the others show.
+    /// Notifications that came back when a mode ended, but that there was no space for. They don't become
+    /// popups, but count as "more" as long as the stream shows others.
     in_bell: Vec<One>,
 }
 
 impl Popping {
     pub fn add(&mut self, note: &Note, stream: String) {
         let one = One::of(note, stream);
-        // (changed: on top again)
+        // If the app has changed a notification that is already shown, it is moved to the top.
         let had = self.shown.iter().any(|o| o.id == one.id);
         self.shown.retain(|o| o.id != one.id);
         self.waiting.retain(|o| o.id != one.id);
@@ -41,7 +43,7 @@ impl Popping {
             if !one.critical {
                 return self.waiting.push(one);
             }
-            // one that's critical doesn't wait: the oldest that isn't does
+            // A critical notification doesn't wait. The oldest one that isn't critical has to wait instead.
             let out = self.shown.iter().rposition(|o| o.stream == one.stream && !o.critical);
             if let Some(out) = out {
                 self.waiting.insert(0, self.shown.remove(out));
@@ -50,12 +52,12 @@ impl Popping {
         self.shown.insert(0, one);
     }
 
-    /// It's only in the bell's list.
+    /// Leaves a notification only in the bell's list.
     pub fn leave(&mut self, note: &Note, stream: String) {
         self.in_bell.push(One::of(note, stream));
     }
 
-    /// True if it was shown.
+    /// Removes a notification. Returns whether it was shown.
     pub fn remove(&mut self, id: i64) -> bool {
         self.waiting.retain(|o| o.id != id);
         self.in_bell.retain(|o| o.id != id);
@@ -88,12 +90,12 @@ impl Popping {
         self.shown.iter().any(|o| o.id == id)
     }
 
-    /// How many more of a stream there's room for.
+    /// Returns how many more popups the stream has space for.
     pub fn room(&self, stream: &str) -> usize {
         SHOWN.saturating_sub(self.of(stream).count())
     }
 
-    /// How many more of a stream there are than it shows.
+    /// Returns how many notifications the stream has besides those it shows.
     pub fn more(&self, stream: &str) -> usize {
         self.waiting.iter().chain(&self.in_bell).filter(|o| o.stream == stream).count()
     }

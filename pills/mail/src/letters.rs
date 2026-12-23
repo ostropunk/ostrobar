@@ -1,4 +1,4 @@
-//! Mail that's written: what an answer starts as, and how it's sent.
+//! Mail that the user writes: what an answer contains from the start, and how the mail is sent.
 
 use crate::{
     account::Account,
@@ -10,7 +10,7 @@ use mail_builder::{MessageBuilder, headers::address::Address};
 use ostrobar_pill::{Clock, Words};
 use std::{fs, path::PathBuf};
 
-/// Most servers take no more, in bytes.
+/// The largest total size of the attached files, in bytes. Most servers don't accept more.
 const MOST: u64 = 25 * 1024 * 1024;
 /// How long the server may take to answer, in seconds.
 const PATIENCE: u32 = 60;
@@ -29,14 +29,14 @@ pub struct Draft {
     pub subject: String,
     pub body: String,
     pub files: Vec<PathBuf>,
-    /// What it answers: its id, and those before it.
+    /// The id of the mail that this one answers. `references` has the ids of the mails before it too.
     pub answers: String,
     pub references: Vec<String>,
-    /// And where that is, to mark it as answered.
+    /// The folder and the number of the mail that this one answers, so that it can be marked as answered.
     pub of: Option<(String, u32)>,
 }
 
-/// Why it isn't sent.
+/// Why a mail couldn't be sent.
 #[derive(Debug, Clone)]
 pub enum Unsent {
     Nobody,
@@ -46,7 +46,7 @@ pub enum Unsent {
 }
 
 impl Draft {
-    /// An answer to one, or it sent on.
+    /// Creates an answer to a mail, or a copy of it to forward.
     pub fn of(kind: Kind, original: &Original, own: &str, words: &Words, clock: &Clock) -> Self {
         let t = |key: &str| words.t(key, &[]);
         let when = format!("{} {}", clock.date(original.date), clock.time(original.date));
@@ -97,7 +97,7 @@ impl Draft {
         }
     }
 
-    /// Nothing that's lost if it goes.
+    /// Whether there is nothing in the draft that would be lost if it were thrown away.
     pub fn is_empty(&self) -> bool {
         self.files.is_empty()
             && [&self.to, &self.cc, &self.subject, &self.body].iter().all(|s| s.trim().is_empty())
@@ -107,7 +107,7 @@ impl Draft {
         people(&format!("{}, {}", self.to, self.cc))
     }
 
-    /// As it's sent.
+    /// Builds the mail as it is sent.
     fn build(&self, account: &Account) -> Result<Vec<u8>, Unsent> {
         let address = |all: Vec<Person>| {
             let one =
@@ -146,7 +146,7 @@ impl Draft {
         mail.write_to_vec().map_err(|e| Unsent::Server(e.to_string()))
     }
 
-    /// What was sent, to keep among the sent ones. It takes a while.
+    /// Sends the mail, and returns it so that it can be saved among the sent mail. It can take a while.
     pub fn send(&self, account: &Account, password: &str) -> Result<Vec<u8>, Unsent> {
         let to = self.recipients();
         if to.is_empty() {
@@ -158,15 +158,16 @@ impl Draft {
     }
 }
 
-/// "Re: " before it, unless it has one like it.
+/// Puts "Re: " or "Fwd: " before the subject, unless it already starts with something like it.
 fn headed(head: &str, like: &[&str], subject: &str) -> String {
     let low = subject.to_lowercase();
     if like.iter().any(|one| low.starts_with(one)) { subject.into() } else { format!("{head}{subject}") }
 }
 
-/// SMTP (RFC 5321).
+/// Sends the mail with SMTP (RFC 5321).
 fn deliver(account: &Account, password: &str, to: &[Person], mail: &[u8]) -> Result<(), Trouble> {
-    // (a name for this computer is asked for: nobody needs to know it)
+    // The server asks for the name of this computer. It doesn't need to know it, so it gets this address
+    // instead.
     const HELLO: &str = "EHLO [127.0.0.1]";
     let server = &account.smtp;
     let mut wire = Wire::connect(server, PATIENCE)?;
@@ -194,12 +195,13 @@ fn deliver(account: &Account, password: &str, to: &[Person], mail: &[u8]) -> Res
     say(&mut wire, "DATA", 354)?;
     wire.write(&stuffed(mail))?;
     hear(&mut wire, 250)?;
-    // (it's sent, whatever comes of this)
+    // The mail has been sent, whatever the server answers here.
     let _ = say(&mut wire, "QUIT", 221);
     Ok(())
 }
 
-/// Lines end as they should, a dot that starts one is doubled, and one alone is the end.
+/// Prepares the mail for SMTP. Each line ends with CR and LF, and a dot at the start of a line is doubled. A
+/// line with only a dot is the end of the mail.
 fn stuffed(mail: &[u8]) -> Vec<u8> {
     let mut all = Vec::with_capacity(mail.len() + mail.len() / 40);
     let mail = mail.strip_suffix(b"\n").unwrap_or(mail);
@@ -220,7 +222,8 @@ fn say(wire: &mut Wire, what: &str, wanted: u16) -> Result<Vec<String>, Trouble>
     hear(wire, wanted)
 }
 
-/// The answer's lines, without its number.
+/// Reads the server's answer. Returns its lines without the code in front. It is an error if the code isn't
+/// the one that is `wanted`.
 fn hear(wire: &mut Wire, wanted: u16) -> Result<Vec<String>, Trouble> {
     let mut all = Vec::new();
     loop {

@@ -1,13 +1,15 @@
-//! The account: the first one in aerc's accounts.conf, and its password, which is in the keyring only.
+//! The mail account. It is the first one in aerc's accounts.conf. Its password is only kept in the keyring.
 
 use ostrobar_pill::keyring;
 use std::{fs, path::PathBuf, process::Command};
 
-/// In the keyring, with the IMAP user's name as the account.
+/// The name of the service that the password is saved under in the keyring. The account there is the IMAP
+/// user name.
 const SERVICE: &str = "ostrobar-mail";
-/// So long the user has to unlock it, in seconds.
+/// How long the user has to unlock the keyring, in seconds.
 const PATIENCE: u32 = 60;
-/// The account's own command may ask for a passphrase.
+/// The time limit for the account's own password command, in seconds. It is long because the command may ask
+/// the user for a passphrase.
 const COMMANDS_PATIENCE: &str = "120";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,7 +17,7 @@ pub struct Server {
     pub host: String,
     pub port: u16,
     pub user: String,
-    /// TLS from the start, or the connection is turned into that (STARTTLS).
+    /// Whether TLS is used from the start. If not, the connection is switched to TLS with STARTTLS.
     pub tls: bool,
 }
 
@@ -24,7 +26,7 @@ pub struct Account {
     pub name: String,
     pub imap: Server,
     pub smtp: Server,
-    /// "Ada Made-up <ada@example.org>"
+    /// The sender, such as "Ada Made-up <ada@example.org>".
     pub from: String,
     command: String,
 }
@@ -33,7 +35,7 @@ pub fn file() -> PathBuf {
     gio::glib::user_config_dir().join("aerc/accounts.conf")
 }
 
-/// None: there's no account.
+/// Reads the account. Returns `None` if there isn't one.
 pub fn read() -> Option<Account> {
     parse(&fs::read_to_string(file()).ok()?)
 }
@@ -55,7 +57,9 @@ fn parse(text: &str) -> Option<Account> {
     Some(Account { name: name.into(), from, command: get("source-cred-cmd").unwrap_or_default(), imap, smtp })
 }
 
-/// "imaps://ada%40example.org@imap.example.org:993", as aerc has them: with an s it's TLS from the start.
+/// Reads a server address the way aerc writes it, such as "imaps://ada%40example.org@imap.example.org:993".
+/// If the scheme ends with an s, TLS is used from the start. `secure` and `plain` are the ports to use, with
+/// and without that, if the address has none.
 fn server(address: &str, secure: u16, plain: u16) -> Option<Server> {
     let (scheme, rest) = address.split_once("://")?;
     let scheme = scheme.split('+').next().unwrap_or_default();
@@ -70,7 +74,7 @@ fn server(address: &str, secure: u16, plain: u16) -> Option<Server> {
     (!host.is_empty()).then(|| Server { host: host.into(), port, user: decoded(user), tls })
 }
 
-/// "ada%40example.org" → "ada@example.org"
+/// Decodes an address, so that "ada%40example.org" becomes "ada@example.org".
 fn decoded(text: &str) -> String {
     let (mut all, mut rest) = (Vec::new(), text.as_bytes());
     while let Some((one, after)) = rest.split_first() {
@@ -84,15 +88,16 @@ fn decoded(text: &str) -> String {
 
 #[derive(Debug)]
 pub enum Locked {
-    /// It's in a keyring that's locked, or there's none of it.
+    /// The keyring is locked, or the password isn't in it.
     Waiting,
-    /// The account's own command, in its words.
+    /// The account's own command failed. The text is the last line of its error message.
     Failed(String),
 }
 
 impl Account {
-    /// `prompt`: the user wants it: they may be asked to unlock the keyring, and then the account's own command is run.
-    /// Without, nobody is asked anything. It takes a while.
+    /// Returns the password. With `prompt`, the user has asked for it: they may be asked to unlock the
+    /// keyring, and if the password isn't there, the account's own command is run. Without it, the user isn't
+    /// asked anything. It can take a while.
     pub fn password(&self, prompt: bool) -> Result<String, Locked> {
         let user = &self.imap.user;
         let kept = (prompt || keyring::is_open()).then(|| keyring::read(SERVICE, user, PATIENCE)).flatten();
@@ -117,7 +122,7 @@ impl Account {
         Self { name: String::new(), from: from.into(), command: String::new(), imap, smtp }
     }
 
-    /// Its address alone, in small letters.
+    /// Returns only the address from the sender, in lower case.
     pub fn address(&self) -> String {
         let people = crate::model::people(&self.from);
         people.first().map_or_else(|| self.imap.user.to_lowercase(), |one| one.addr.to_lowercase())

@@ -1,9 +1,9 @@
-//! Events added, changed and deleted: their files in the calendars' folders, which khal reads at once and
-//! vdirsyncer takes to the server.
+//! Adds, changes and deletes events. Each event is a file in its calendar's folder. khal sees a change in it
+//! at once, and vdirsyncer sends it to the server.
 //!
-//! The server (Google) changes an event a little right after it's uploaded, and vdirsyncer lets that win over
-//! a change or a delete made here before it came back. So the event's calendar is synced first, then changed,
-//! then synced again.
+//! A server such as Google's changes an event a little right after it is uploaded. If the event is changed or
+//! deleted here before that has come back, vdirsyncer lets the server's version win. So the calendar is
+//! synced first, then changed, and then synced again.
 
 use jiff::{Timestamp, ToSpan, civil::Date};
 use ostrobar_pill::{
@@ -16,36 +16,39 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// How long one sync may take, in seconds.
+/// The time limit for one sync, in seconds.
 const SYNC_TIMEOUT: &str = "120";
 
-/// What the form says.
+/// What the user has filled in about an event.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Form {
     pub title: String,
     pub day: Date,
-    /// Minutes after midnight; None: all day. An end before the start is the next day.
+    /// The start and the end, in minutes after midnight. It is `None` for an event that lasts all day. If the
+    /// end isn't after the start, it is on the next day.
     pub times: Option<(u16, u16)>,
     pub location: String,
-    /// A reminder so many minutes before the start (one from another pill's).
+    /// How many minutes before the start a reminder comes. Only events from other pills have one.
     pub alarm: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
-    /// Into this calendar's folder; under its own UID (one sent from another pill), else a new one.
+    /// Adds an event to the calendar in this folder. An event from another pill keeps its own UID. With
+    /// `None`, it gets a new one.
     Add(PathBuf, Option<String>),
-    /// The event with this UID.
+    /// Changes the event with this UID.
     Edit(String),
     Delete(String),
 }
 
-/// Why it wasn't done. The details are in the log.
+/// Why a change wasn't made. The details are in the log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Failed {
-    /// Repeating: one change would be all of them.
+    /// The event repeats, so a change would apply to all of them.
     Repeats,
-    /// It isn't there (deleted elsewhere), or it couldn't be written.
+    /// The event no longer exists, because it was deleted somewhere else, or the file couldn't be read or
+    /// written.
     Not,
 }
 
@@ -73,7 +76,8 @@ pub fn make(root: &Path, change: &Change, form: &Form) -> Result<(), Failed> {
     Ok(())
 }
 
-/// Its file, after its calendar is synced: found again, as the sync may have renamed it.
+/// Syncs the event's calendar and returns the event's file. The file is looked up again after the sync, which
+/// may have renamed it.
 fn synced(root: &Path, uid: &str) -> Result<PathBuf, Failed> {
     let path = file_of(root, uid).ok_or(Failed::Not)?;
     sync(&[folder(&path)]);
@@ -89,15 +93,15 @@ fn log(done: &str, path: &Path, e: &io::Error) -> Failed {
     Failed::Not
 }
 
-/// Whole or not at all.
+/// Writes a file. If something goes wrong on the way, the old file is left whole.
 fn write(path: &Path, text: &str) -> io::Result<()> {
     let new = path.with_extension("new");
     fs::write(&new, text)?;
     fs::rename(new, path)
 }
 
-/// `<uid>.ics` (as one is written here), else the one whose UID line says it: a server's files aren't named
-/// after their events.
+/// Finds an event's file. It is `<uid>.ics` if it was written here. Files from a server have other names, so
+/// otherwise it is the file with this UID in it.
 pub fn file_of(root: &Path, uid: &str) -> Option<PathBuf> {
     if uid.is_empty() || uid.contains('/') || uid.starts_with('.') {
         return None;
@@ -115,11 +119,12 @@ pub fn file_of(root: &Path, uid: &str) -> Option<PathBuf> {
 }
 
 fn unfolded(text: &str) -> impl Iterator<Item = &str> {
-    // (folded lines are only ever looked at for their first part: UID lines are short)
+    // A long line is continued on lines that start with a space. Those are skipped, because a line with a UID
+    // is short.
     text.lines().map(|line| line.trim_end_matches('\r')).filter(|line| !line.starts_with([' ', '\t']))
 }
 
-/// A new event, alone in its calendar text.
+/// Writes a calendar text with one new event.
 fn new(uid: &str, form: &Form, now: Timestamp) -> String {
     let mut lines = vec![
         "BEGIN:VCALENDAR".to_owned(),
@@ -144,12 +149,13 @@ fn new(uid: &str, form: &Form, now: Timestamp) -> String {
     lines.iter().map(|line| folded(line) + "\r\n").collect()
 }
 
-/// What the form says, as an event's lines; the times in UTC, so no time zone has to be written along.
+/// Writes what the user has filled in as lines of an event. The times are in UTC, so that no time zone has to
+/// be described.
 fn said(form: &Form, now: Timestamp, sequence: u32) -> Vec<String> {
     let utc = |at: Timestamp| at.strftime("%Y%m%dT%H%M%SZ").to_string();
     let (start, end) = match form.times {
         None => {
-            // (the day after: the end isn't part of it)
+            // The end is the day after, because the end isn't part of the event.
             let date = |day: Date| day.strftime("%Y%m%d").to_string();
             (
                 format!("DTSTART;VALUE=DATE:{}", date(form.day)),
@@ -160,7 +166,7 @@ fn said(form: &Form, now: Timestamp, sequence: u32) -> Vec<String> {
             let at = |minutes| Timestamp::from_millisecond(moment(form.day, minutes)).unwrap_or(now);
             let (from, mut to) = (at(start), at(end));
             if to <= from {
-                // (23:00–01:00 ends the next day)
+                // An event at 23:00–01:00 ends on the next day.
                 to = to.checked_add(24.hours()).unwrap_or(to);
             }
             (format!("DTSTART:{}", utc(from)), format!("DTEND:{}", utc(to)))
@@ -177,9 +183,10 @@ fn said(form: &Form, now: Timestamp, sequence: u32) -> Vec<String> {
     lines
 }
 
-/// The event changed in place: what the form doesn't have (its alarms, its guests) stays as it was.
+/// Changes the event in its text. Everything that the user can't fill in here, such as reminders and guests,
+/// stays as it was.
 fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, Failed> {
-    // (a line and those folded under it, as one)
+    // Joins each line with those that continue it.
     let mut lines: Vec<String> = Vec::new();
     for line in text.lines().map(|line| line.trim_end_matches('\r')) {
         match (line.strip_prefix([' ', '\t']), lines.last_mut()) {
@@ -189,7 +196,7 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
     }
     let name = |line: &str| line.split([':', ';']).next().unwrap_or_default().to_uppercase();
     let value = |line: &str| line.split_once(':').map_or("", |(_, v)| v).trim().to_owned();
-    // the events with its UID, and where they start and end
+    // Finds the events in the text, with the lines where they start and end, and picks those with this UID.
     let (mut depth, mut at) = (0, None);
     let mut found = Vec::new();
     for (i, line) in lines.iter().enumerate() {
@@ -211,7 +218,7 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
     let [(start, end)] = mine[..] else {
         return Err(if mine.is_empty() { Failed::Not } else { Failed::Repeats });
     };
-    // its own lines, not its alarms'
+    // Only the event's own lines are changed, and not those of its reminders.
     let (mut depth, mut sequence, mut keep) = (0, 0, Vec::new());
     for line in &lines[start + 1..end] {
         let here = depth == 0;
@@ -239,21 +246,21 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
     Ok(out.iter().map(|line| folded(line) + "\r\n").collect())
 }
 
-/// Random, in a UUID's shape.
+/// Creates a random UUID.
 fn new_uid() -> String {
     let mut bytes = [0u8; 16];
     if let Ok(mut random) = fs::File::open("/dev/urandom") {
         _ = io::Read::read_exact(&mut random, &mut bytes);
     }
-    // (version 4, its variant)
+    // These bits say that it is a random UUID (version 4).
     bytes[6] = bytes[6] & 0x0f | 0x40;
     bytes[8] = bytes[8] & 0x3f | 0x80;
     let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..])
 }
 
-/// These calendars with their server now, through each vdirsyncer pair that keeps them. One that fails is
-/// logged; the change stays, and goes with the next sync.
+/// Syncs these calendars with their servers now, using each vdirsyncer pair that they belong to. If it fails,
+/// that is written to the log. The change is still saved, and is sent with the next sync.
 fn sync(folders: &[&Path]) {
     for folder in folders {
         let (Some(root), Some(name)) = (folder.parent(), folder.file_name()) else { continue };
@@ -275,14 +282,15 @@ fn sync(folders: &[&Path]) {
     }
 }
 
-/// The pairs in vdirsyncer's config that keep the calendars in `root`: those with a storage there; all
-/// of them if none says where.
+/// Returns the pairs in vdirsyncer's config that sync the calendars in `root`. These are the pairs with a
+/// storage there. If there are none, all pairs are returned.
 fn pairs(root: &Path) -> Vec<String> {
     let text = fs::read_to_string(vdirsyncers_config()).unwrap_or_default();
     pairs_in(&text, root, &std::env::home_dir().unwrap_or_default())
 }
 
-/// Where vdirsyncer looks for it: the first that's there, else where a new one goes.
+/// Returns the path of vdirsyncer's config. It is the first one that exists of those that vdirsyncer looks
+/// for. If there is none, it is where a new one should be.
 pub fn vdirsyncers_config() -> PathBuf {
     let home = std::env::home_dir().unwrap_or_default();
     let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
@@ -291,7 +299,8 @@ pub fn vdirsyncers_config() -> PathBuf {
     own.into_iter().chain([home.join(".vdirsyncer/config")]).find(|file| file.exists()).unwrap_or(usual)
 }
 
-/// Sections and their values, as vdirsyncer writes them: `[pair calendar]`, `a = "google"` (JSON).
+/// Reads the pairs from the text of a config. It has sections such as `[pair calendar]`, with values in JSON
+/// such as `a = "google"`.
 fn pairs_in(text: &str, root: &Path, home: &Path) -> Vec<String> {
     let mut sections: Vec<(String, Vec<(String, String)>)> = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(['#', ';'])) {

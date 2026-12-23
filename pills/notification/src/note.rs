@@ -1,61 +1,63 @@
-//! A notification, and what its text says.
+//! A notification, and how its text is read.
 
 use crate::mode::Back;
 use ostrobar_pill::now;
 use serde::{Deserialize, Serialize};
 
-/// The same news from two apps within this is one notification, in ms.
+/// If two apps tell the same news within this time, it is shown as one notification. In milliseconds.
 const SAME: i64 = 600_000;
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Note {
-    /// The number its app knows it by; below 0 for one from before a restart, whose app doesn't know it any more.
+    /// The number that the app knows the notification by. It is below 0 for one from before a restart, which
+    /// its app no longer knows.
     pub id: i64,
-    /// When it came, in ms.
+    /// When the notification came, in milliseconds since 1970.
     pub time: i64,
     pub app: String,
-    /// The app's desktop entry.
+    /// The name of the app's desktop entry.
     pub entry: String,
-    /// The app's icon: its name, or a path.
+    /// The app's icon, as a name or a path.
     pub icon: String,
-    /// The notification's own picture (a face, a cover): a path, or an icon's name.
+    /// The notification's own picture, such as a face or a cover. It is a path or the name of an icon.
     pub picture: String,
     pub title: String,
-    /// Without its markup.
+    /// The text without its markup.
     pub body: String,
-    /// The same in pieces, with how each looks.
+    /// The same text in pieces that also say how each one looks.
     pub pieces: Vec<Piece>,
     pub urgency: Urgency,
-    /// Another pill shows it: it isn't in the list here.
+    /// Another pill shows the notification, so it isn't in the list here.
     pub elsewhere: bool,
     #[serde(skip)]
     pub live: Live,
 }
 
-/// What there is only as long as the app knows it.
+/// What is only of use as long as the app knows the notification. It isn't saved.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Live {
-    /// Its buttons: the action's name, and what it says.
+    /// The buttons. Each has the name of its action and the text on it.
     pub actions: Vec<(String, String)>,
-    /// It can be answered; what the empty field says.
+    /// The text in the empty answer field. It is `None` if the app can't take an answer.
     pub reply: Option<String>,
-    /// It stays when one of its buttons is used.
+    /// The notification stays when one of its buttons is used.
     pub resident: bool,
-    /// It isn't kept once its popup has gone.
+    /// The notification isn't kept when its popup has gone.
     pub transient: bool,
-    /// Who sent it: its name on the bus, its process and that one's parents.
+    /// The name on the bus of the program that sent the notification. `processes` are its process and the
+    /// parents of that.
     pub sender: String,
     pub processes: Vec<u32>,
-    /// The apps that had the same news.
+    /// Other apps that had the same news.
     pub also: Vec<String>,
-    /// The same news as another one, which it isn't shown beside.
+    /// The number of another notification with the same news. This one isn't shown then.
     pub twin_of: Option<i64>,
-    /// It's still on an open card, but isn't there any more.
+    /// The notification has been removed, but an open card still shows it.
     pub gone: bool,
-    /// The user wants nothing kept, but its app still shows it.
+    /// The user wants nothing to be saved, but the app still shows this notification.
     pub unkept: bool,
-    /// What the bar's mode keeps back of it until it ends.
+    /// What the bar's mode keeps back of this notification until the mode ends.
     pub back: Back,
 }
 
@@ -66,7 +68,7 @@ pub struct Piece {
     pub bold: bool,
     pub italic: bool,
     pub underlined: bool,
-    /// Where a link goes.
+    /// The address, if the text is a link.
     pub link: Option<String>,
 }
 
@@ -94,24 +96,25 @@ impl Note {
         self.urgency == Urgency::Critical
     }
 
-    /// What its app does when the notification itself is clicked.
+    /// Whether the app does something when the notification itself is clicked.
     pub fn default_action(&self) -> bool {
         self.live.actions.iter().any(|(name, _)| name == "default")
     }
 
-    /// What its windows are called.
+    /// Returns what the app's windows are probably called.
     pub fn app_id(&self) -> String {
         if self.entry.is_empty() { &self.app } else { &self.entry }.to_lowercase()
     }
 
-    /// Signal has no answering of its own here: the text is pasted into its conversation, which the default action opens.
+    /// Whether an answer has to be pasted into the app's window. Signal can't take an answer directly here,
+    /// so the text is pasted into the conversation, which the default action opens.
     pub fn pastes(&self) -> bool {
         self.live.reply.is_none()
             && self.default_action()
             && [self.app_id(), self.app.to_lowercase()].iter().any(|a| a == "signal" || a == "signal-desktop")
     }
 
-    /// The one among these that says the same, from a while ago at most.
+    /// Finds a recent notification with the same news as this one.
     pub fn twin<'a>(&self, all: impl IntoIterator<Item = &'a Self>) -> Option<&'a Self> {
         let mine = self.news();
         let same = |other: &&Self| {
@@ -123,9 +126,13 @@ impl Note {
         all.into_iter().find(same)
     }
 
-    /// What makes it the same news as another: the title (who it's from) and the text's first line. A phone's
-    /// notification may have its app in front ("Gmail: Anna"), or as its title with who it's from in the text ("Signal",
-    /// "Anna: Hi"), a conversation's earlier messages first.
+    /// Returns the title, which is who it is from, together with the first line of the text. Another
+    /// notification with the same pair has the same news.
+    ///
+    /// There can be several pairs, because a phone writes its notifications in other ways. The name of the
+    /// app can come first in the title, such as "Gmail: Anna". The app can also be the title, with the sender
+    /// in the text, such as "Signal" and "Anna: Hi". A conversation's earlier messages can then come before
+    /// the new one.
     fn news(&self) -> Vec<(String, String)> {
         let heard = |text: &str| {
             let text: String = text.chars().filter(|c| !is_direction(*c)).collect();
@@ -154,12 +161,12 @@ impl Note {
     }
 }
 
-/// Marks that only turn the text's direction: a phone puts them round names.
+/// Whether the character only sets the direction of the text. Phones put such characters around names.
 fn is_direction(c: char) -> bool {
     matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
-/// A text with markup, in pieces.
+/// Splits a text with markup into pieces.
 pub fn pieces(said: &str) -> Vec<Piece> {
     let mut all = vec![Piece::default()];
     let mut rest = said;
@@ -201,7 +208,7 @@ fn add(all: &mut [Piece], text: &str) {
     }
 }
 
-/// Without empty ones and those that look like the one before, and no space round the whole.
+/// Removes empty pieces and white space around the whole text, and joins pieces that look the same.
 fn tidy(all: Vec<Piece>) -> Vec<Piece> {
     let mut tidy: Vec<Piece> = Vec::new();
     for piece in all.into_iter().filter(|piece| !piece.text.is_empty()) {
@@ -224,7 +231,7 @@ pub fn plain(pieces: &[Piece]) -> String {
     pieces.iter().map(|piece| piece.text.as_str()).collect()
 }
 
-/// The same, no longer than this many characters.
+/// Returns the first pieces, with no more than `longest` characters in total.
 pub fn first(pieces: &[Piece], longest: usize) -> Vec<Piece> {
     let mut left = longest;
     let mut all = Vec::new();
@@ -239,14 +246,15 @@ pub fn first(pieces: &[Piece], longest: usize) -> Vec<Piece> {
     all
 }
 
-/// What's between < and >, and how long that is with them. None: it's only a <.
+/// Returns what is between < and >, and the length of the tag including them. Returns `None` if it is only a
+/// < in the text.
 fn tag(text: &str) -> Option<(&str, usize)> {
     let begins = text[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/');
     let end = text.find('>').filter(|_| begins)?;
     Some((&text[1..end], end + 1))
 }
 
-/// `href` with or without quotes.
+/// Returns the address in `href`, with or without quotes around it. Only web and mail addresses are accepted.
 fn href(tag: &str) -> Option<String> {
     let at = tag.to_ascii_lowercase().find("href")?;
     let said = tag[at + 4..].trim_start().strip_prefix('=')?.trim_start();
@@ -279,7 +287,7 @@ fn entity(text: &str) -> (char, usize) {
     known.unwrap_or(('&', 1))
 }
 
-/// Cut where it's longer than this many characters, or lines.
+/// Shortens a text that has more than `longest` characters or more lines than `lines`.
 pub fn cut(text: &str, longest: usize, lines: usize) -> String {
     let kept = text.lines().take(lines).collect::<Vec<_>>().join("\n");
     let kept: String = kept.chars().take(longest).collect();

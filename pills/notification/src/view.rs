@@ -1,4 +1,4 @@
-//! What's shown: the bell, the card with every notification, and one that pops up.
+//! What the pill shows: the bell, the card with all notifications, and the popups.
 
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
@@ -12,13 +12,16 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// So much of a text is shown, in characters and lines: in a popup, and in the list.
+/// The most that is shown of a text in a popup, in characters and lines.
 const POPUP: (usize, usize) = (300, 3);
+/// The same for the list.
 const LIST: (usize, usize) = (500, 5);
+/// The most characters that are shown of a title.
 const TITLE: usize = 100;
-/// Rows before the list scrolls.
+/// How many rows of text the list can have before it scrolls.
 const ROWS: u16 = 20;
-/// A view may have 2000 parts: the oldest are left out before that.
+/// The most elements that the list can have. The oldest notifications are left out if there are more, because
+/// a view can have at most 2000.
 const PARTS: usize = 1_900;
 const REPLY: &str = "reply field";
 
@@ -27,17 +30,17 @@ pub struct Look<'a> {
     pub clock: &'a Clock,
 }
 
-/// What the bell says.
+/// What the tab shows.
 pub struct Bell<'a> {
     pub count: usize,
-    /// How many the bar's mode keeps back.
+    /// How many notifications the bar's mode keeps out of the list.
     pub held: usize,
     pub quiet: bool,
-    /// The program that gets the notifications instead.
+    /// The name of another program that gets the notifications instead.
     pub other: Option<&'a str>,
 }
 
-/// Where one is shown, and whether it's being answered there.
+/// Where a notification is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
     List,
@@ -69,7 +72,7 @@ impl Look<'_> {
             parts.push(text(bell.count.to_string(), TextSize::Body, "text"));
         }
         if bell.held > 0 {
-            // (said already)
+            // A screen reader has already said this with the tab's name.
             parts.push(text("•", TextSize::Body, "warning").spoken(""));
         }
         let mut root = line(1.5, parts);
@@ -125,13 +128,13 @@ impl Look<'_> {
         view
     }
 
-    /// More that wait.
+    /// Creates a button that says how many more notifications there are. Returns `None` if there are none.
     pub fn more(&self, count: usize) -> Option<Node> {
         let says = self.words.t("more_notifications", &[("count", (count as f64).into())]);
         (count > 0).then(|| button(format!("+{count}"), "", "more").id("more").spoken(says))
     }
 
-    /// As a screen reader says it when it comes.
+    /// Returns what a screen reader says when the notification comes.
     pub fn said(&self, note: &Note) -> String {
         let app = if note.app.is_empty() { "?" } else { &note.app };
         let about = [("clean", app.into()), ("clean2", cut(&note.title, TITLE, 1).as_str().into())];
@@ -208,7 +211,7 @@ impl Look<'_> {
         column(1.5, std::iter::once(top).chain(under).collect())
     }
 
-    /// Enter sends, Esc cancels.
+    /// Creates the field for an answer. Enter sends it, and Esc cancels.
     fn field(&self, note: &Note) -> Node {
         let says = note.live.reply.clone().filter(|says| !says.is_empty());
         let says = says.unwrap_or_else(|| {

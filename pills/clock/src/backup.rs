@@ -1,7 +1,8 @@
-//! A systemd timer for each thing that's to ring, so it does with the bar down too. It runs this very program, as
-//! `ostrobar-clock fire <which> <due> <seconds> <title> <text> <rang>`: the bar is asked to ring, and only if it can't, this
-//! rings by itself, and notes in the file `<rang>` that it did. The units are gone after a logout; the pill makes them
-//! again when it starts.
+//! Makes a systemd timer for the timer and for each alarm, so that they ring even when the bar isn't running.
+//! The systemd timer runs this same program, as `ostrobar-clock fire <which> <due> <seconds> <title> <text>
+//! <rang>`. It asks the bar to ring. Only if the bar can't, this program rings by itself, and writes in the
+//! file `<rang>` that it did. The units are gone after a logout, and the pill makes them again when it
+//! starts.
 //!
 //! `systemctl --user list-timers 'ostrobar-*'` shows them.
 
@@ -17,10 +18,12 @@ use std::{
 };
 
 const UNITS: &str = "ostrobar-";
-/// Changes in a row (the wheel) are made as one.
+/// How long to wait for more changes before the units are changed. Turning the mouse wheel makes many changes
+/// in a row, and only the last one matters.
 const SETTLED: Duration = Duration::from_millis(300);
 
-/// What's to ring (`timer`, or `alarm-<id>`) and when, in seconds since 1970, for how many seconds, and what's said then.
+/// Something that will ring. `which` is `timer` or `alarm-<id>`, `due` is when, in seconds since 1970, and
+/// `rings` is for how many seconds. The title and the text are for the notification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Wanted {
     pub which: String,
@@ -31,22 +34,23 @@ pub struct Wanted {
 }
 
 impl Wanted {
-    /// Another time is another unit.
+    /// The name of the unit. It includes the time, so a new time gives a new unit.
     fn unit(&self) -> String {
         format!("{UNITS}{}-{}", self.which, self.due)
     }
 }
 
-/// Keeps the units as they're wanted, on a thread of its own: systemd may be slow.
+/// Keeps the systemd units up to date. It uses a thread of its own, because systemd can be slow.
 pub struct Backup {
     wanted: Option<mpsc::Sender<Vec<Wanted>>>,
     works: Option<JoinHandle<()>>,
 }
 
 impl Backup {
-    /// `rang`: where what rang without the bar is noted.
+    /// `rang` is the file that lists what rang without the bar.
     pub fn start(rang: PathBuf) -> Self {
-        // (shown as a guest on a desktop, beside the bar whose alarms these are)
+        // The pill is being shown as a guest on a desktop, beside the bar that the alarms belong to. That bar
+        // takes care of the units.
         if std::env::var_os("OSTROBAR_GUEST").is_some() {
             return Self { wanted: None, works: None };
         }
@@ -69,7 +73,7 @@ impl Backup {
     }
 }
 
-/// The last change is made before the pill ends.
+/// Waits until the last change has been made, so that it isn't lost when the pill ends.
 impl Drop for Backup {
     fn drop(&mut self) {
         self.wanted = None;
@@ -90,7 +94,8 @@ fn set(wanted: &[Wanted], rang: &Path) {
     let there = systemctl(&["list-units", "--all", "--plain", "--no-legend", &all]).unwrap_or_default();
     let there: Vec<_> = there.lines().filter_map(|l| l.split_whitespace().next()).collect();
     for unit in &there {
-        // (only the timer: what rings now is its service, and rings on)
+        // Only the timer unit is stopped. If the alarm is ringing now, that is done by the service unit,
+        // which goes on.
         if !wanted.iter().any(|w| format!("{}.timer", w.unit()) == *unit) {
             systemctl(&["stop", unit]);
         }
@@ -103,7 +108,7 @@ fn set(wanted: &[Wanted], rang: &Path) {
         command.args(["--user", "--quiet", "--collect", "--timer-property=AccuracySec=1s"]);
         command.arg(format!("--unit={unit}")).arg(format!("--description=ostrobar: {}", one.title));
         command.arg(format!("--on-calendar=@{}", one.due)).arg("--").arg(&program);
-        // (systemd reads % and $ in what it runs)
+        // systemd gives % and $ a meaning in a command, so they are doubled.
         let plain = |text: &str| text.replace('%', "%%").replace('$', "$$");
         command.args([
             "fire",
@@ -126,7 +131,8 @@ fn own() -> Option<PathBuf> {
     std::env::current_exe().map_err(|e| eprintln!("where this program is isn't known: {e}")).ok()
 }
 
-/// What rang without the bar, "alarm-12 1797000000" a line: read once.
+/// Reads what rang without the bar, and deletes the file, so that each is only read once. A line looks like
+/// "alarm-12 1797000000".
 pub fn rang(file: &Path) -> Vec<(String, i64)> {
     let text = fs::read_to_string(file).unwrap_or_default();
     let _ = fs::remove_file(file);
@@ -137,7 +143,7 @@ pub fn rang(file: &Path) -> Vec<(String, i64)> {
     text.lines().filter_map(line).collect()
 }
 
-/// What a systemd timer runs.
+/// Rings for a systemd timer. This is what the unit runs.
 pub fn fire(args: &[String]) -> ExitCode {
     let [which, due, rings, title, text, rang] = args else {
         eprintln!("fire <which> <due> <seconds> <title> <text> <rang>");
@@ -156,7 +162,8 @@ pub fn fire(args: &[String]) -> ExitCode {
     let says = Says { title: title.clone(), text: text.clone(), again: String::new(), stop: String::new() };
     let ring = Ring::start(0, &says, None);
     thread::sleep(Duration::from_secs(rings.parse().unwrap_or(60)));
-    // (nobody answered: what played stays silent. The notification stays too: it's all there is to tell of it)
+    // Nobody answered, so the music that was paused stays paused. The notification stays too, because nothing
+    // else tells the user that it rang.
     ring.leave();
     ExitCode::SUCCESS
 }

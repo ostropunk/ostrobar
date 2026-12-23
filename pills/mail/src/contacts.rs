@@ -1,4 +1,5 @@
-//! The people in the user's mail, for To and Cc: learned from the lists they've opened, those they write to first.
+//! The people in the user's mail, who are suggested in To and Cc. They are collected from the lists of mail
+//! that the user has opened. People that the user writes to count for more.
 
 use crate::model::Person;
 use ostrobar_pill::file;
@@ -9,13 +10,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// With more than this the least used go.
+/// The most people that are saved. If there are more, the least used are removed.
 const KEPT: usize = 2_000;
-/// Somebody the user writes to counts for so many they've got mail from.
+/// How much writing to somebody counts, compared to 1 for being named in a mail.
 pub const WRITTEN_TO: u32 = 3;
-/// So many are suggested.
+/// The most people that are suggested.
 const SUGGESTED: usize = 6;
-/// Nobody reads what's sent there.
+/// Addresses that contain these are skipped, because nobody reads what is sent to them.
 const NOBODY: [&str; 2] = ["noreply", "no-reply"];
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -33,7 +34,7 @@ pub struct Contacts {
 }
 
 impl Contacts {
-    /// `own`: the user's address, which isn't one of them.
+    /// Reads the saved people. `own` is the user's address, which is never added.
     pub fn read(folder: &Path, own: &str) -> Self {
         let file = folder.join("contacts.json");
         Self { all: file::read(&file), file, own: own.into(), changed: false }
@@ -76,7 +77,7 @@ impl Contacts {
         }
     }
 
-    /// Those that what's typed may be the start of, the most used first.
+    /// Returns the people whose name or address matches what the user has typed, with the most used first.
     pub fn like(&self, typed: &str) -> Vec<Person> {
         let typed = typed.trim().to_lowercase();
         if typed.chars().count() < 2 {
