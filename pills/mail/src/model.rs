@@ -103,7 +103,7 @@ fn date(message: &Message) -> i64 {
     message.date().map_or(0, |date| date.to_timestamp() * 1000)
 }
 
-fn one_line(text: &str) -> String {
+pub(crate) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 

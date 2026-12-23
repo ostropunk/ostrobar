@@ -5,6 +5,7 @@
 //! between `PICTURE` and `PICTURES_END`, as [`picture`] writes it. A link is `LINK`, its number,
 //! `LINKS_TEXT`, its text and `LINKS_END`.
 
+use crate::model::one_line;
 use mail_parser::decoders::html::add_html_token;
 
 const PICTURE: char = '\u{e000}';
@@ -76,9 +77,18 @@ pub fn plain(html: &str) -> String {
     walk(html, None)
 }
 
+/// A link that has started but not ended yet.
+struct Link {
+    to: String,
+    /// Where the link starts in the text.
+    from: usize,
+    /// How many pictures the mail had before the link.
+    pictures: usize,
+}
+
 fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
     let html = clean(html);
-    let (mut out, mut hidden, mut link) = (String::new(), 0_u32, None::<(String, usize)>);
+    let (mut out, mut hidden, mut link) = (String::new(), 0_u32, None::<Link>);
     let mut rest = html.as_str();
     while !rest.is_empty() {
         let Some((text, tag, after)) = next_tag(rest) else {
@@ -101,8 +111,8 @@ fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
         } else if closes {
             match name {
                 "a" => {
-                    if let Some((to, from)) = link.take() {
-                        end_link(&mut out, &to, from, marked.as_deref_mut());
+                    if let Some(link) = link.take() {
+                        end_link(&mut out, &link, marked.as_deref_mut());
                     }
                 }
                 "li" => out.push('\n'),
@@ -114,7 +124,10 @@ fn walk(html: &str, mut marked: Option<&mut Read>) -> String {
                 "br" => out.push('\n'),
                 "li" => out.push_str("\n• "),
                 "td" | "th" => out.push_str("  "),
-                "a" => link = attribute(tag, "href").map(|to| (to, out.len())),
+                "a" => {
+                    let pictures = marked.as_ref().map_or(0, |read| read.pictures.len());
+                    link = attribute(tag, "href").map(|to| Link { to, from: out.len(), pictures });
+                }
                 "img" => add_picture(&mut out, tag, marked.as_deref_mut()),
                 _ if APART.contains(&name) => out.push_str("\n\n"),
                 _ if BLOCKS.contains(&name) => out.push('\n'),
@@ -239,26 +252,60 @@ fn add_text(out: &mut String, text: &str) {
     }
 }
 
-fn end_link(out: &mut String, to: &str, from: usize, marked: Option<&mut Read>) {
+/// Ends a link. Pictures in the link are put after it, so that they are shown as pictures. If the link has no
+/// text of its own, it says what the pictures show, or which website it goes to.
+fn end_link(out: &mut String, link: &Link, marked: Option<&mut Read>) {
+    let to = link.to.as_str();
     let usable = ["http://", "https://", "mailto:"].iter().any(|start| to.starts_with(start));
-    let text = out.get(from..).unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");
     if !usable {
         return;
     }
-    match marked {
-        // If the text of the link looks like an address, the real address is written after it, so that the
-        // user sees where it goes. That address then becomes a link of its own.
-        Some(read) if !text.is_empty() && !text.contains("://") && !is_address(&text) => {
-            out.truncate(from);
-            out.push_str(&format!("{LINK}{}{LINKS_TEXT}{text}{LINKS_END}", read.links.len()));
-            read.links.push(to.to_owned());
-        }
-        _ => {
-            if !text.contains(to.trim_end_matches('/').trim_start_matches("mailto:")) {
-                out.push_str(&format!(" ({to})"));
-            }
-        }
+    let text = without_pictures(out.get(link.from..).unwrap_or_default());
+    let Some(read) = marked else { return add_address(out, &text, to) };
+    let shown = read.pictures.get(link.pictures..).unwrap_or_default();
+    let said = pictures_say(shown, to);
+    let says = if text.is_empty() { &said } else { &text };
+    // If the text of the link looks like an address, the real address is written after it, so that the user sees
+    // where it goes. That address then becomes a link of its own.
+    if says.is_empty() || says.contains("://") || is_address(says) {
+        return add_address(out, &text, to);
     }
+    out.truncate(link.from);
+    out.push_str(&format!("{LINK}{}{LINKS_TEXT}{says}{LINKS_END}", read.links.len()));
+    (link.pictures..read.pictures.len()).for_each(|number| out.push_str(&picture(number)));
+    read.links.push(to.to_owned());
+}
+
+/// Writes the address of a link after its text, unless the text already has it.
+fn add_address(out: &mut String, text: &str, to: &str) {
+    if !text.contains(to.trim_end_matches('/').trim_start_matches("mailto:")) {
+        out.push_str(&format!(" ({to})"));
+    }
+}
+
+/// Returns a text on a single line, without the marks for pictures.
+fn without_pictures(text: &str) -> String {
+    let parts = text.split(PICTURE);
+    let plain: String =
+        parts.map(|part| part.split_once(PICTURES_END).map_or(part, |(_, after)| after)).collect();
+    one_line(&plain)
+}
+
+/// Returns what a link with only pictures in it says: their descriptions, or else the website that it goes to.
+/// It is empty if there are no pictures.
+fn pictures_say(pictures: &[Shown], to: &str) -> String {
+    if pictures.is_empty() {
+        return String::new();
+    }
+    let says: Vec<_> = pictures.iter().map(|one| one.says.as_str()).collect();
+    let says = one_line(&says.join(" "));
+    if !says.is_empty() {
+        return says;
+    }
+    // Something before an @ isn't part of the website's name, and could be there to deceive.
+    let site =
+        to.split_once("://").map_or("", |(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or_default());
+    site.rsplit('@').next().unwrap_or_default().to_owned()
 }
 
 fn add_picture(out: &mut String, tag: &str, marked: Option<&mut Read>) {
@@ -392,6 +439,28 @@ mod tests {
         assert_eq!(read.pictures.iter().map(|p| p.says.as_str()).collect::<Vec<_>>(), ["One > two", "See"]);
         assert_eq!(read.text, format!("a{}{}", picture(0), picture(1)));
         assert_eq!(plain(html), "a[One > two][See]");
+    }
+
+    #[test]
+    fn a_picture_in_a_link_is_a_picture_and_a_link() {
+        let shown = |html: &str| {
+            let read = read(html);
+            pieces(&read.text, &read.links)
+        };
+        let link = |says: &str, to: &str| Piece::Link(says.into(), to.into());
+        let shop = "https://shop.example/a?b";
+        let says = shown(&format!("<a href='{shop}'>\n <img src=cid:1 alt='New\nshoes'></a>"));
+        assert_eq!(says, [link("New shoes", shop), Piece::Picture(0)]);
+        let text = shown(&format!("<a href='{shop}'><img src=cid:1 alt=Shoe> Buy <b>now</b></a>"));
+        assert_eq!(text, [link("Buy now", shop), Piece::Picture(0)]);
+        let nothing = shown(&format!("<a href='{shop}'><img src=cid:1><img src=cid:2></a>"));
+        assert_eq!(nothing, [link("shop.example", shop), Piece::Picture(0), Piece::Picture(1)]);
+        let bank = shown("<a href='https://bank.example@bad.example/x'><img src=cid:1></a>");
+        assert_eq!(bank[0], link("bad.example", "https://bank.example@bad.example/x"));
+        // A picture's description can't make the link look as if it went somewhere else.
+        let lies = shown("<a href='https://bad.example/'><img src=cid:1 alt='https://bank.example/'></a>");
+        assert!(lies.contains(&link("https://bad.example/", "https://bad.example/")), "{lies:?}");
+        assert!(lies.contains(&Piece::Picture(0)));
     }
 
     #[test]
