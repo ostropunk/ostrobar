@@ -1377,6 +1377,10 @@ impl CardContext {
         let label = gtk::Label::builder().attributes(&attributes).xalign(0.0).wrap(true);
         let label = label.wrap_mode(pango::WrapMode::WordChar).build();
         label.set_markup(&runs.iter().map(run_markup).collect::<String>());
+        // GTK 4.24 crashes if a screen reader is running and the parts for the links are created while the label is
+        // being registered, because the label is then registered twice. Asking for the first one creates them all now.
+        // See docs/explanation/decisions.md.
+        let _ = label.first_accessible_child();
         if let Some(lines) = lines {
             label.set_lines(lines.into());
             label.set_ellipsize(pango::EllipsizeMode::End);

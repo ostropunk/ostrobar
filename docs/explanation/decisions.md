@@ -44,6 +44,9 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **A new version of a view changes what is already there** (2026-12-16). What the user has typed, a slider being moved, the keyboard's place and the scrolling belong to the user and
   aren't lost.
 - **The bar's own cards are made like a pill's** (2026-12-16), with the same code, so that they always work the same way.
+- **The links in a text are created for screen readers before the text is shown** (2026-12-24). GTK 4.24.2 has a fault that ends the program if a screen reader asks for all parts after a text with a link, which had the
+  keyboard, was hidden. While GTK registers the text it creates the parts for its links, and each of them registers the text once more. Only one of the two is removed. `tests/vm/mail.sh` checks for it. This can be
+  removed when GTK has fixed it.
 
 ## Too little room
 
