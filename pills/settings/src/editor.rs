@@ -10,8 +10,8 @@ use crate::{
 };
 use ostrobar_pill::parts::{TextField, main_button};
 use ostrobar_pill::{
-    Words,
-    parts::{aligned, small},
+    Texts,
+    parts::{column_aligned, small_text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -343,7 +343,7 @@ impl Editor {
     }
 
     /// Builds the page. `can_pick` is whether the program that picks a colour from the screen is installed.
-    pub fn page(&self, words: &Words, can_pick: bool) -> Node {
+    pub fn page(&self, words: &Texts, can_pick: bool) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let (colors, checks) = self.shown();
         let ends = line(
@@ -380,7 +380,7 @@ impl Editor {
         let mut own = vec![
             crate::parts::heading(t("editor_colours")),
             Node::from(dots).id("dots"),
-            small(said, if checks.ok { "textDim" } else { "warning" }),
+            small_text(said, if checks.ok { "textDim" } else { "warning" }),
             faint(t("editor_colours_note")),
         ];
         if !self.editing.is_empty() && self.editing != BASE {
@@ -408,13 +408,13 @@ impl Editor {
                 "builtin" => t("editor_why_builtin"),
                 other => other.into(),
             };
-            keep.push(small(why, "error").announce());
+            keep.push(small_text(why, "error").announce());
         }
         parts(vec![vec![ends], base, set, own, keep])
     }
 
     /// Builds the row for a colour, where it can be typed, picked from the screen or chosen in the picker.
-    fn row(&self, name: &str, words: &Words, can_pick: bool) -> Node {
+    fn row(&self, name: &str, words: &Texts, can_pick: bool) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let called = called(name, words);
         let draft = self.draft.as_ref().filter(|_| self.editing == name);
@@ -445,7 +445,7 @@ impl Editor {
 
     /// Builds the dot for one of the theme's colours, with its name below. A colour that is set by hand has a
     /// stronger ring.
-    fn dot(&self, name: &str, color: Option<&String>, words: &Words) -> Node {
+    fn dot(&self, name: &str, color: Option<&String>, words: &Texts) -> Node {
         let (called, is_set) = (called(name, words), self.pins.contains_key(name));
         let ring = if is_set { ("text", 3.0) } else { ("border", 1.0) };
         let fill = Fill::Color(Color::Data { data: color.cloned().unwrap_or_default() });
@@ -458,16 +458,16 @@ impl Editor {
         let dot = Shape::Circle { x: 11.0, y: 11.0, radius: 9.0, paint };
         let dot = Kind::Drawing { width: 22.0, height: 22.0, shapes: vec![dot], areas: Vec::new() };
         let dot = line(0.0, vec![Node::from(dot).spoken("")]);
-        let under = small(called.clone(), if self.editing == name { "accent" } else { "textDim" });
+        let under = small_text(called.clone(), if self.editing == name { "accent" } else { "textDim" });
         let action = format!("editor:row:{name}");
         let said = if is_set { format!("{called}, {}", words.t("editor_by_hand", &[])) } else { called };
-        let child = Box::new(aligned(0.5, Align::Center, vec![dot, under]));
+        let child = Box::new(column_aligned(0.5, Align::Center, vec![dot, under]));
         Node::from(Kind::Press { action: action.clone(), aside: None, child }).spoken(said).id(action)
     }
 
     /// Builds the picker, which works as in drawing programs: a square with the shades of one hue, and a
     /// strip with all the hues.
-    fn picker(&self, words: &Words) -> Option<Node> {
+    fn picker(&self, words: &Texts) -> Option<Node> {
         let draft = self.draft.as_ref()?;
         let t = |key: &str| words.t(key, &[]);
         let (called, Hsv { h, s, v }) = (called(&self.editing, words), draft.at);
@@ -521,7 +521,7 @@ impl Editor {
                     0.5,
                     vec![patch(&before, (48.0, 24.0), false), patch(&draft.color, (48.0, 24.0), false)],
                 ),
-                small(word, "text"),
+                small_text(word, "text"),
                 line(1.0, vec![set, one("cancel", "editor:drop")]),
             ],
         );
@@ -535,7 +535,7 @@ fn square_id(name: &str) -> String {
 }
 
 /// Returns the name of a colour in the user's language.
-fn called(name: &str, words: &Words) -> String {
+fn called(name: &str, words: &Texts) -> String {
     if name == BASE { words.t("editor_colour", &[]) } else { words.t(&format!("editor_c_{name}"), &[]) }
 }
 
@@ -556,7 +556,7 @@ fn slider(label: String, what: &str, value: f64, max: f64, said: String) -> Node
     between(label, what, value, (0.0, max), said)
 }
 
-fn percent(words: &Words, label: String, what: &str, share: f64, min: f64, max: f64) -> Node {
+fn percent(words: &Texts, label: String, what: &str, share: f64, min: f64, max: f64) -> Node {
     let value = (share * 100.0).round();
     between(label, what, value, (min, max), words.t("percent", &[("n", words.number(value, 0).into())]))
 }

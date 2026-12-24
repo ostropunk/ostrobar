@@ -2,8 +2,8 @@
 
 use ostrobar_bus::{Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Start, Words, load_texts,
-    parts::{capital, glyph, line, text, view},
+    Bar, Program, SentViews, Start, Texts, load_texts,
+    parts::{capitalize, glyph, line, text, view},
     run,
 };
 use ostrobar_protocol::{
@@ -28,7 +28,7 @@ enum State {
 }
 
 struct Network {
-    words: Words,
+    words: Texts,
     instances: Vec<String>,
     watch: Watch,
     /// None if NetworkManager isn't running.
@@ -90,7 +90,7 @@ fn online(said: &Objects) -> Option<State> {
     })
 }
 
-fn views(online: State, words: &Words) -> [(Part, View); 2] {
+fn views(online: State, words: &Texts) -> [(Part, View); 2] {
     let (key, color) = match online {
         State::Checking => ("state.checking", "textDim"),
         State::Offline => ("state.offline", "error"),
@@ -105,6 +105,6 @@ fn views(online: State, words: &Words) -> [(Part, View); 2] {
     } else {
         (line(1.5, vec![globe, text(&*state, TextSize::Body, color)]), name.clone())
     };
-    let card = text(capital(&state), TextSize::Body, color);
+    let card = text(capitalize(&state), TextSize::Body, color);
     [(Part::Tab, view(tab, spoken, CardWidth::XS)), (Part::Peek, view(card, name, CardWidth::XS))]
 }

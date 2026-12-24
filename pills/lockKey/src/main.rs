@@ -10,7 +10,7 @@
 mod keys;
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{self, Compositor},
     load_texts, now,
     parts::{line, view},
@@ -37,7 +37,7 @@ enum Key {
 }
 
 struct LockKey {
-    words: Words,
+    words: Texts,
     /// The key that each entry in config.json shows.
     keys: BTreeMap<String, Key>,
     compositor: Option<Box<dyn Compositor>>,

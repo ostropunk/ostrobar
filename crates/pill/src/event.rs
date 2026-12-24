@@ -18,11 +18,11 @@ pub struct Event {
 }
 
 /// The most bytes that are read of a calendar text.
-const MOST: usize = 65_536;
+const MAX_READ_BYTES: usize = 65_536;
 /// The most characters that are read of a line, such as a title.
-const LINE: usize = 500;
+const MAX_TEXT_CHARACTERS: usize = 500;
 /// A day, in seconds.
-const DAY: i64 = 24 * 60 * 60;
+const DAY_SECONDS: i64 = 24 * 60 * 60;
 
 struct Line<'a> {
     name: String,
@@ -32,37 +32,38 @@ struct Line<'a> {
 
 impl Event {
     pub fn read(text: &str) -> Option<Self> {
-        let end = (0..=MOST.min(text.len())).rev().find(|i| text.is_char_boundary(*i))?;
-        let whole = text[..end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
+        let end = (0..=MAX_READ_BYTES.min(text.len())).rev().find(|i| text.is_char_boundary(*i))?;
+        let unfolded = text[..end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
         let mut event = Self::default();
-        let (mut start, mut end, mut lasts) = (None, None, None);
+        let (mut start, mut end, mut duration) = (None, None, None);
         // Skip the properties of the alarm inside an event, which have the same names as the event's own.
-        let (mut within, mut inner) = (false, Vec::new());
-        for line in whole.lines().filter_map(line) {
+        let (mut in_event, mut inner_components) = (false, Vec::new());
+        for line in unfolded.lines().filter_map(read_line) {
             let value = line.value.trim();
-            match (line.name.as_str(), within) {
-                ("BEGIN", false) => within = value.eq_ignore_ascii_case("VEVENT"),
+            match (line.name.as_str(), in_event) {
+                ("BEGIN", false) => in_event = value.eq_ignore_ascii_case("VEVENT"),
                 (_, false) => {}
-                ("BEGIN", _) => inner.push(value.to_uppercase()),
-                ("END", _) if inner.pop().is_none() => {
+                ("BEGIN", _) => inner_components.push(value.to_uppercase()),
+                ("END", _) if inner_components.pop().is_none() => {
                     let (start, all_day) = start?;
                     event.start = start;
                     event.all_day = all_day;
                     let end = end.map(|(end, _): (i64, bool)| end);
-                    event.end = end.or_else(|| after(start, lasts?, all_day)).unwrap_or(start).max(start);
+                    event.end =
+                        end.or_else(|| end_after(start, duration?, all_day)).unwrap_or(start).max(start);
                     return is_uid(&event.uid).then_some(event);
                 }
-                ("TRIGGER", _) if inner == ["VALARM"] && event.alarm.is_none() => {
+                ("TRIGGER", _) if inner_components == ["VALARM"] && event.alarm.is_none() => {
                     let of_end = line.params.to_uppercase().contains("RELATED=END");
-                    event.alarm = before(value).filter(|_| !of_end);
+                    event.alarm = minutes_before(value).filter(|_| !of_end);
                 }
-                _ if !inner.is_empty() => {}
+                _ if !inner_components.is_empty() => {}
                 ("UID", _) => event.uid = value.into(),
-                ("SUMMARY", _) => event.title = plain(line.value),
-                ("LOCATION", _) => event.location = plain(line.value),
-                ("DTSTART", _) => start = time(&line),
-                ("DTEND", _) => end = time(&line),
-                ("DURATION", _) => lasts = seconds(value),
+                ("SUMMARY", _) => event.title = unescape_ical(line.value),
+                ("LOCATION", _) => event.location = unescape_ical(line.value),
+                ("DTSTART", _) => start = read_date_time(&line),
+                ("DTEND", _) => end = read_date_time(&line),
+                ("DURATION", _) => duration = read_duration(value),
                 _ => {}
             }
         }
@@ -80,7 +81,7 @@ impl Event {
             true => format!("{name};VALUE=DATE:{}", date_of(ms).strftime("%Y%m%d")),
             false => format!("{name}:{}", utc(ms)),
         };
-        let title = escaped(&self.title);
+        let title = escape_ical(&self.title);
         let mut lines = vec![
             "BEGIN:VCALENDAR".to_owned(),
             "VERSION:2.0".into(),
@@ -96,7 +97,7 @@ impl Event {
             lines.push(time("DTEND", self.end));
         }
         if !self.location.is_empty() {
-            lines.push(format!("LOCATION:{}", escaped(&self.location)));
+            lines.push(format!("LOCATION:{}", escape_ical(&self.location)));
         }
         if let Some(minutes) = self.alarm {
             let sign = if minutes > 0 { "-" } else { "" };
@@ -110,32 +111,32 @@ impl Event {
             ]);
         }
         lines.extend(["END:VEVENT".into(), "END:VCALENDAR".into()]);
-        lines.iter().map(|line| folded(line) + "\r\n").collect()
+        lines.iter().map(|line| fold_line(line) + "\r\n").collect()
     }
 }
 
 /// Escapes the characters that have a meaning in iCalendar.
-pub fn escaped(text: &str) -> String {
+pub fn escape_ical(text: &str) -> String {
     text.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n")
 }
 
 /// Breaks up a long line, because iCalendar allows at most 75 bytes on one.
-pub fn folded(line: &str) -> String {
-    const MOST: usize = 72;
-    let (mut all, mut length) = (String::new(), 0);
-    for sign in line.chars() {
-        if length + sign.len_utf8() > MOST {
-            all += "\r\n ";
+pub fn fold_line(line: &str) -> String {
+    const MAX_LINE_BYTES: usize = 72;
+    let (mut folded, mut length) = (String::new(), 0);
+    for character in line.chars() {
+        if length + character.len_utf8() > MAX_LINE_BYTES {
+            folded += "\r\n ";
             length = 0;
         }
-        all.push(sign);
-        length += sign.len_utf8();
+        folded.push(character);
+        length += character.len_utf8();
     }
-    all
+    folded
 }
 
 /// Splits a line written as `NAME;PARAM=…:value`. A colon inside quotes belongs to the parameter.
-fn line(line: &str) -> Option<Line<'_>> {
+fn read_line(line: &str) -> Option<Line<'_>> {
     let mut quoted = false;
     let colon = line.char_indices().find_map(|(i, c)| {
         quoted ^= c == '"';
@@ -147,49 +148,54 @@ fn line(line: &str) -> Option<Line<'_>> {
 }
 
 fn is_uid(uid: &str) -> bool {
-    let fine = |c: char| c.is_ascii_alphanumeric() || "_.@+=-".contains(c);
-    (1..=200).contains(&uid.len()) && !uid.starts_with('.') && uid.chars().all(fine)
+    let is_allowed = |c: char| c.is_ascii_alphanumeric() || "_.@+=-".contains(c);
+    (1..=200).contains(&uid.len()) && !uid.starts_with('.') && uid.chars().all(is_allowed)
 }
 
-fn plain(value: &str) -> String {
-    let mut out = String::new();
-    let mut signs = value.chars();
-    while let Some(sign) = signs.next() {
-        match sign {
-            '\\' => match signs.next() {
-                Some('n' | 'N') => out.push('\n'),
-                Some(other) => out.push(other),
+fn unescape_ical(value: &str) -> String {
+    let mut plain = String::new();
+    let mut characters = value.chars();
+    while let Some(character) = characters.next() {
+        match character {
+            '\\' => match characters.next() {
+                Some('n' | 'N') => plain.push('\n'),
+                Some(other) => plain.push(other),
                 None => {}
             },
-            _ => out.push(sign),
+            _ => plain.push(character),
         }
     }
-    out.replace('\t', " ").chars().filter(|c| *c == '\n' || !c.is_control()).take(LINE).collect()
+    plain
+        .replace('\t', " ")
+        .chars()
+        .filter(|c| *c == '\n' || !c.is_control())
+        .take(MAX_TEXT_CHARACTERS)
+        .collect()
 }
 
 /// Reads a time, and whether it is a whole day. The time is in the time zone that the line names, or in the
 /// computer's if it names none or an unknown one.
-fn time(line: &Line<'_>) -> Option<(i64, bool)> {
+fn read_date_time(line: &Line<'_>) -> Option<(i64, bool)> {
     let value = line.value.trim();
     let (text, utc) = value.strip_suffix('Z').map_or((value, false), |text| (text, true));
     let (date, clock) = text.split_once('T').map_or((text, None), |(date, clock)| (date, Some(clock)));
     let number = |text: &str| -> Option<i16> {
         text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok()).flatten()
     };
-    let two = |text: &str, at: usize| Some(number(text.get(at..at + 2)?)? as i8);
+    let two_digits = |text: &str, at: usize| Some(number(text.get(at..at + 2)?)? as i8);
     if date.len() != 8 || clock.is_some_and(|c| c.len() != 6) || (utc && clock.is_none()) {
         return None;
     }
-    let date = Date::new(number(date.get(..4)?)?, two(date, 4)?, two(date, 6)?).ok()?;
+    let date = Date::new(number(date.get(..4)?)?, two_digits(date, 4)?, two_digits(date, 6)?).ok()?;
     let [hour, minute, second] = match clock {
-        Some(clock) => [two(clock, 0)?, two(clock, 2)?, two(clock, 4)?],
+        Some(clock) => [two_digits(clock, 0)?, two_digits(clock, 2)?, two_digits(clock, 4)?],
         None => [0; 3],
     };
     if !(0..24).contains(&hour) || !(0..60).contains(&minute) || !(0..=60).contains(&second) {
         return None;
     }
-    let named = line.params.split(';').find_map(|p| p.strip_prefix("TZID="));
-    let zone = match named {
+    let zone_name = line.params.split(';').find_map(|p| p.strip_prefix("TZID="));
+    let zone = match zone_name {
         _ if utc => TimeZone::UTC,
         Some(name) => TimeZone::get(name.trim_matches('"')).unwrap_or_else(|_| TimeZone::system()),
         None => TimeZone::system(),
@@ -200,44 +206,44 @@ fn time(line: &Line<'_>) -> Option<(i64, bool)> {
 
 /// Returns when something that starts at `start` and lasts this many seconds ends. Whole days are counted in
 /// the calendar, because a day isn't always 24 hours.
-fn after(start: i64, seconds: i64, all_day: bool) -> Option<i64> {
+fn end_after(start: i64, seconds: i64, all_day: bool) -> Option<i64> {
     if !all_day {
         return start.checked_add(seconds.checked_mul(1000)?);
     }
-    let days = Span::new().try_days(seconds / DAY).ok()?;
+    let days = Span::new().try_days(seconds / DAY_SECONDS).ok()?;
     let date = date_of(start).checked_add(days).ok()?;
     Some(date.at(0, 0, 0, 0).to_zoned_datetime(TimeZone::system()).ok()?.timestamp().as_millisecond())
 }
 
 /// Reads how many minutes before the start a reminder comes. "-PT15M" gives 15. "PT5M" is after the start,
 /// and gives -5.
-fn before(trigger: &str) -> Option<i64> {
-    seconds(trigger).map(|seconds| -(seconds / 60))
+fn minutes_before(trigger: &str) -> Option<i64> {
+    read_duration(trigger).map(|seconds| -(seconds / 60))
 }
 
 /// Reads a length of time, such as "PT1H30M" or "-P1D", in seconds.
-fn seconds(text: &str) -> Option<i64> {
+fn read_duration(text: &str) -> Option<i64> {
     let (sign, rest) = match text.strip_prefix('-') {
         Some(rest) => (-1, rest),
         None => (1, text.strip_prefix('+').unwrap_or(text)),
     };
     let (mut seconds, mut number) = (0_i64, String::new());
-    for sign in rest.strip_prefix('P')?.chars() {
-        let of = match sign {
+    for character in rest.strip_prefix('P')?.chars() {
+        let unit_seconds = match character {
             '0'..='9' => {
-                number.push(sign);
+                number.push(character);
                 continue;
             }
             'T' => continue,
-            'W' => 7 * DAY,
-            'D' => DAY,
+            'W' => 7 * DAY_SECONDS,
+            'D' => DAY_SECONDS,
             'H' => 60 * 60,
             'M' => 60,
             'S' => 1,
             _ => return None,
         };
         let count: i64 = number.parse().ok()?;
-        seconds = seconds.checked_add(count.checked_mul(of)?)?;
+        seconds = seconds.checked_add(count.checked_mul(unit_seconds)?)?;
         number.clear();
     }
     number.is_empty().then_some(sign * seconds)

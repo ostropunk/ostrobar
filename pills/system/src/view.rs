@@ -6,8 +6,8 @@ use crate::{
     processes::{Processes, Used},
 };
 use ostrobar_pill::{
-    Units, Words,
-    parts::{aligned, bold, column, glyph, line, text},
+    Texts, Units,
+    parts::{bold_text, column, column_aligned, glyph, line, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -55,7 +55,7 @@ impl Part {
 
 /// Everything that the views are made from.
 pub struct Load<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub units: Units,
     pub computer: &'a Computer,
     pub processes: &'a Processes,
@@ -244,7 +244,11 @@ impl Load<'_> {
             let parts = vec![
                 text(&used.name, TextSize::Small, "text").grow(),
                 text(self.percent(used.cpu, 1), TextSize::Small, color),
-                aligned(0.0, Align::End, vec![text(self.size(used.memory), TextSize::Small, "textSoft")]),
+                column_aligned(
+                    0.0,
+                    Align::End,
+                    vec![text(self.size(used.memory), TextSize::Small, "textSoft")],
+                ),
             ];
             let cpu = self.percent(used.cpu, 1);
             let load = format!("CPU {cpu}, {}", self.size_in_words(used.memory));
@@ -290,7 +294,8 @@ fn heat_or(degrees: Option<f64>, cool: &'static str) -> &'static str {
 /// Builds a heading: what it is and how busy it is, with more details at the end. A screen reader reads it
 /// all as one text, `said`.
 fn head((icon, title, color): (&str, String, &str), more: Vec<Node>, said: String) -> Node {
-    let mut parts = vec![glyph(icon, TextSize::Medium, color), bold(title, TextSize::Medium, color).grow()];
+    let mut parts =
+        vec![glyph(icon, TextSize::Medium, color), bold_text(title, TextSize::Medium, color).grow()];
     parts.extend(more);
     line(1.5, parts).spoken(said)
 }

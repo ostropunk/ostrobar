@@ -15,7 +15,7 @@ use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Program, SentViews, Settings, Start, Units, Words, Work, date_of, first_settings,
+    Bar, Clock, Geo, Hello, Program, SentViews, Settings, Start, Texts, Units, Work, date_of, first_settings,
     home::expand, load_texts, minutes_of_day, notice, now, number_setting, places, run, setup::set_up,
     text_setting, time_on_date,
 };
@@ -105,7 +105,7 @@ struct Changed {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     surroundings: Surroundings,
     /// The pill's entries in config.json, with their settings. The calendars are read with the first one's.
     instances: BTreeMap<String, Settings>,

@@ -2,8 +2,8 @@
 
 use crate::pipewire::{Graph, Node as Sound, What};
 use ostrobar_pill::{
-    Words,
-    parts::{aligned, button, column, glyph, line, scroll, small, text},
+    Texts,
+    parts::{button, column, column_aligned, glyph, line, scroll, small_text, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -44,12 +44,12 @@ fn device_icon(sound: &Sound) -> &'static str {
     }
 }
 
-fn percent(words: &Words, volume: f64) -> String {
+fn percent(words: &Texts, volume: f64) -> String {
     words.t("percent", &[("n", (volume * 100.0).round().into())])
 }
 
 /// Builds the tab. `level` is whether the percentage is shown beside the icon.
-pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
+pub fn tab(graph: &Graph, words: &Texts, level: bool) -> View {
     let output = graph.output();
     let muted = output.is_some_and(|out| out.muted);
     let recorded = graph.all(What::Recorder).next().is_some();
@@ -79,7 +79,7 @@ pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
 }
 
 /// Builds the card. `heard` is how loud the microphone is.
-pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
+pub fn card(graph: &Graph, words: &Texts, heard: f64) -> View {
     let mut all = Vec::new();
     if let Some(out) = graph.output() {
         all.push(volume(words, out, volume_icon(out), &out.label));
@@ -92,7 +92,7 @@ pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     recorders.dedup();
     if !recorders.is_empty() {
         let said = words.t("microphone_in_use_2", &[("recorder_names", recorders.join(", ").into())]);
-        all.push(line(1.5, vec![glyph("mic", TextSize::Small, "error"), small(said, "error").grow()]));
+        all.push(line(1.5, vec![glyph("mic", TextSize::Small, "error"), small_text(said, "error").grow()]));
     }
     if let Some(input) = graph.input() {
         all.push(volume(words, input, if input.muted { "micOff" } else { "mic" }, &input.label));
@@ -105,7 +105,7 @@ pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     let apps: Vec<_> = graph.all(What::Player).collect();
     let apps: Vec<_> = apps.iter().zip(names(&apps)).map(|(app, name)| player(words, app, &name)).collect();
     if apps.is_empty() {
-        all.push(small(words.t("no_apps_are_playing_sound", &[]), "textFaint"));
+        all.push(small_text(words.t("no_apps_are_playing_sound", &[]), "textFaint"));
     } else if apps.len() > APPS {
         let child = column(1.5, apps);
         all.push(scroll(ROWS, child).id("apps"));
@@ -129,7 +129,7 @@ pub fn level(heard: f64) -> Node {
 
 /// Builds a mute button and a volume slider. The slider goes from 0 to 100 %, but the wheel and the arrow
 /// keys can go above that. `name` is what a screen reader calls the sound.
-fn volume(words: &Words, sound: &Sound, icon: &str, name: &str) -> Node {
+fn volume(words: &Texts, sound: &Sound, icon: &str, name: &str) -> Node {
     let (id, volume) = (sound.id, sound.volume());
     let press = format!("{}: {name}", words.t(if sound.muted { "unmute" } else { "mute" }, &[]));
     let slider = Kind::Slider {
@@ -173,16 +173,16 @@ fn names(apps: &[&Sound]) -> Vec<String> {
 }
 
 /// Builds the volume of an app, and what the app is playing.
-fn player(words: &Words, app: &Sound, name: &str) -> Node {
+fn player(words: &Texts, app: &Sound, name: &str) -> Node {
     let mut both = vec![volume(words, app, volume_icon(app), name)];
     if !app.media.is_empty() {
         both.push(text(app.media.clone(), TextSize::Tiny, "textFaint"));
     }
-    aligned(0.0, Align::Fill, both)
+    column_aligned(0.0, Align::Fill, both)
 }
 
 /// Builds the list of devices to choose from. It is empty if there is only one device.
-fn devices(graph: &Graph, words: &Words, what: What, current: Option<&Sound>) -> Vec<Node> {
+fn devices(graph: &Graph, words: &Texts, what: What, current: Option<&Sound>) -> Vec<Node> {
     let all: Vec<_> = graph.all(what).collect();
     if all.len() < 2 {
         return Vec::new();
@@ -205,7 +205,7 @@ fn devices(graph: &Graph, words: &Words, what: What, current: Option<&Sound>) ->
 }
 
 /// Shows a volume on the screen, for when the bar can't be seen.
-pub fn indicator(words: &Words, sound: &Sound) -> FromPill {
+pub fn indicator(words: &Texts, sound: &Sound) -> FromPill {
     let icon = match sound.what {
         What::Input if sound.muted => "micOff",
         What::Input => "mic",

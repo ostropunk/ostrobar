@@ -5,7 +5,7 @@ use crate::{
     Got,
     parts::{button, choice, faint, heading, toggle},
 };
-use ostrobar_pill::Words;
+use ostrobar_pill::Texts;
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
 
@@ -24,7 +24,7 @@ pub struct Lens {
 /// The colour that the border has if nothing else is chosen.
 const AMBER: &str = "#ffb000";
 
-pub fn section(got: &Got, words: &Words) -> Vec<Node> {
+pub fn section(got: &Got, words: &Texts) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let mut parts = vec![heading(t("lens"))];
     let Some(lens) = &got.lens else {

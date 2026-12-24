@@ -10,10 +10,10 @@ use crate::{
     trip::{self, Outcome, Trip},
 };
 use ostrobar_pill::{
-    Clock, Settings, Words, number_setting,
+    Clock, Settings, Texts, number_setting,
     parts::{
-        TextField, aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row,
-        scroll, small, text, word, wrapped,
+        TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, line_aligned,
+        plain_chip, pressable, row, scroll, small_text, text, wrapped_line,
     },
     texts::join_filled,
 };
@@ -62,7 +62,7 @@ impl Choice {
 
 /// Everything that the views depend on.
 pub struct Now<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: Clock,
     pub settings: &'a Settings,
     pub source: Service,
@@ -199,7 +199,7 @@ impl Now<'_> {
             warns |= !next.notes.is_empty();
             parts.extend([
                 self.badge(&next.line),
-                bold(next.destination.clone(), TextSize::Body, "text").extra(),
+                bold_text(next.destination.clone(), TextSize::Body, "text").extra(),
                 text(self.countdown(next.expected), TextSize::Body, "yellow"),
             ]);
             // The walk is only shown when it is nearly time to leave, because the departure is what the user
@@ -324,7 +324,7 @@ impl Now<'_> {
         let mut parts = Vec::new();
         if let Some(stop) = self.stop {
             let spoken = self.words.t("stop", &[("stop_name", stop.name.as_str().into())]);
-            parts.push(bold(stop.name.clone(), TextSize::Title, "text").id("stop").spoken(spoken));
+            parts.push(bold_text(stop.name.clone(), TextSize::Title, "text").id("stop").spoken(spoken));
             let home = self.home.is_some_and(|home| home.is(stop));
             parts.push(if home {
                 glyph("home", TextSize::Body, "yellow").id("home").spoken(self.t("your_home_stop")).announce()
@@ -332,7 +332,7 @@ impl Now<'_> {
                 action("home", "home", "make_this_your_home_stop")
             });
         } else {
-            parts.push(bold(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
+            parts.push(bold_text(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
         }
         parts.push(action("find", "find", "find_a_stop"));
         line(1.0, parts).id("heading")
@@ -396,8 +396,10 @@ impl Now<'_> {
         let notes = self.table.board.as_ref().map_or(&[][..], |board| &board.notes);
         if !notes.is_empty() {
             let said = notes.join("  ·  ");
-            let note =
-                vec![glyph("warning", TextSize::Small, "warning"), small(said.clone(), "textSoft").grow()];
+            let note = vec![
+                glyph("warning", TextSize::Small, "warning"),
+                small_text(said.clone(), "textSoft").grow(),
+            ];
             rows.push(line(1.0, note).id("notes").spoken(said));
         }
         rows
@@ -414,7 +416,7 @@ impl Now<'_> {
     fn chosen(&self, departures: &[Departure]) -> Node {
         let kept = self.kept;
         let lines = match kept.kind.and_then(|kind| self.mode(kind)) {
-            Some(kind) => (None, capital(&kind)),
+            Some(kind) => (None, capitalize(&kind)),
             None if kept.lines.is_empty() => (None, self.t("all_lines")),
             None => (Some(self.t("line")), kept.lines.join(", ")),
         };
@@ -436,11 +438,12 @@ impl Now<'_> {
         rows.extend(match self.unfolded {
             Some(Choice::Lines) => Some(self.line_choices(departures)),
             Some(Choice::Direction) if directions.len() > 1 => {
-                let one =
-                    |code: u32, name: String| word(name, kept.direction == code, format!("direction:{code}"));
+                let one = |code: u32, name: String| {
+                    plain_chip(name, kept.direction == code, format!("direction:{code}"))
+                };
                 let mut words = vec![one(0, self.t("both_ways"))];
                 words.extend(directions.iter().map(|(code, name)| one(*code, (*name).into())));
-                Some(grouped(format!("direction:{}", kept.direction), wrapped(0.5, words)))
+                Some(grouped(format!("direction:{}", kept.direction), wrapped_line(0.5, words)))
             }
             Some(Choice::Walk) => Some(self.walk_choice()),
             _ => None,
@@ -464,16 +467,17 @@ impl Now<'_> {
     fn heading_of(&self, choice: Choice, mut parts: Vec<Node>, spoken: String) -> Node {
         let icon = if self.unfolded == Some(choice) { "chevronUp" } else { "chevronDown" };
         parts.push(glyph(icon, TextSize::Tiny, "textDim"));
-        press(line(1.0, parts), choice.action(), spoken)
+        pressable(line(1.0, parts), choice.action(), spoken)
     }
 
     /// Returns the choices for the lines: all of them, all of one kind, or single lines.
     fn line_choices(&self, departures: &[Departure]) -> Node {
         let kept = self.kept;
-        let one =
-            |name: &str| word(name, kept.lines.iter().any(|chosen| chosen == name), format!("line:{name}"));
+        let one = |name: &str| {
+            plain_chip(name, kept.lines.iter().any(|chosen| chosen == name), format!("line:{name}"))
+        };
         let here = lines(departures);
-        let all = word(self.t("all"), kept.kind.is_none() && kept.lines.is_empty(), "lines");
+        let all = plain_chip(self.t("all"), kept.kind.is_none() && kept.lines.is_empty(), "lines");
         // These lines are chosen, but no departures have them right now. They are listed so that the user can
         // remove them.
         let gone = kept.lines.iter().filter(|name| !here.iter().any(|line| line.name == **name));
@@ -482,19 +486,21 @@ impl Now<'_> {
         let kinds: Vec<_> = here.chunk_by(|a, b| a.mode == b.mode).collect();
         if let [only] = kinds.as_slice() {
             first.extend(only.iter().map(|line| one(&line.name)));
-            return grouped("lines".into(), wrapped(0.5, first));
+            return grouped("lines".into(), wrapped_line(0.5, first));
         }
         let kind = |kind: &&[&Line]| {
             let mode = kind[0].mode;
             let name = match mode.name() {
-                Some(name) => word(capital(&self.t(name)), kept.kind == Some(mode), format!("kind:{name}")),
+                Some(name) => {
+                    plain_chip(capitalize(&self.t(name)), kept.kind == Some(mode), format!("kind:{name}"))
+                }
                 None => text("", TextSize::Small, "textSoft"),
             };
-            let words = wrapped(0.5, kind.iter().map(|line| one(&line.name)).collect());
+            let words = wrapped_line(0.5, kind.iter().map(|line| one(&line.name)).collect());
             line_aligned(1.0, Align::Start, vec![name, words.grow()])
         };
         let table = Kind::Table { gap: 0.5, children: kinds.iter().map(kind).collect() };
-        grouped("lines".into(), column(0.5, vec![wrapped(0.5, first), table.into()]))
+        grouped("lines".into(), column(0.5, vec![wrapped_line(0.5, first), table.into()]))
     }
 
     fn walk_choice(&self) -> Node {
@@ -536,7 +542,7 @@ impl Now<'_> {
         };
         let subject = self.departure_subject(d);
         let mut middle =
-            vec![bold(d.destination.clone(), TextSize::Medium, ink), text(how, TextSize::Small, color)];
+            vec![bold_text(d.destination.clone(), TextSize::Medium, ink), text(how, TextSize::Small, color)];
         if !d.notes.is_empty() && !left {
             middle.push(text(d.notes.join(" · "), TextSize::Tiny, "error"));
         }
@@ -550,13 +556,13 @@ impl Now<'_> {
         } else {
             self.badge(&d.line)
         };
-        let whole = aligned(0.0, Align::Start, middle)
+        let whole = column_aligned(0.0, Align::Start, middle)
             .id(format!("departure:{key}"))
             .spoken(self.spoken(d))
             .details(self.details(d));
         let mut middle = vec![whole];
         middle.extend(self.choices(&subject));
-        let mut parts = vec![badge, column(1.0, middle).grow(), bold(said, size, color).spoken("")];
+        let mut parts = vec![badge, column(1.0, middle).grow(), bold_text(said, size, color).spoken("")];
         if makes || self.kept.reminders.get(&subject.key).is_some() {
             parts.push(self.bell(&subject, key));
         }
@@ -612,7 +618,7 @@ impl Now<'_> {
             };
             Node::from(chip).id(action)
         }));
-        Some(wrapped(1.0, all).back("unchoose"))
+        Some(wrapped_line(1.0, all).back("unchoose"))
     }
 
     // ── finding a stop ──
@@ -643,7 +649,7 @@ impl Now<'_> {
     }
 
     fn found(&self, fits: impl Fn(&Stop) -> bool) -> Vec<Node> {
-        let said = |text: String| small(text, "textSoft").id("found");
+        let said = |text: String| small_text(text, "textSoft").id("found");
         match &self.search.found {
             Found::Nothing => vec![said(self.t("type_at_least_two_letters"))],
             Found::Coming => vec![said(self.t("searching"))],
@@ -689,7 +695,7 @@ impl Now<'_> {
             let one = |(i, to): (usize, &Destination)| {
                 chip(to.name.clone(), self.trip.to.as_ref() == Some(to), format!("recent:{i}"))
             };
-            rows.push(wrapped(1.0, self.kept.recent.iter().enumerate().map(one).collect()));
+            rows.push(wrapped_line(1.0, self.kept.recent.iter().enumerate().map(one).collect()));
         }
         rows.push(self.when());
         let Some(to) = &self.trip.to else {
@@ -734,7 +740,7 @@ impl Now<'_> {
             chip(self.t("arrive"), mode == Arrive, "mode:arrive"),
         ];
         if mode != Now {
-            let day = capital(&self.t(if self.trip.tomorrow { "tomorrow" } else { "today" }));
+            let day = capitalize(&self.t(if self.trip.tomorrow { "tomorrow" } else { "today" }));
             let label = self.t(if mode == Leave { "leave_2" } else { "arrive" });
             let time = Kind::TimeField { label, minutes: self.trip.minutes, action: "time".into() };
             parts.extend([button(day, "", "day").id("day"), Node::from(time).id("time")]);
@@ -774,7 +780,7 @@ impl Now<'_> {
             line(
                 2.0,
                 vec![
-                    bold(times, TextSize::Title, if left { "textFaint" } else { "yellow" }).grow(),
+                    bold_text(times, TextSize::Title, if left { "textFaint" } else { "yellow" }).grow(),
                     text(
                         how,
                         TextSize::Body,
@@ -856,7 +862,7 @@ impl Now<'_> {
     fn credits(&self) -> Vec<Node> {
         let one = |(i, (said, link)): (usize, (&str, &str))| {
             let shown = text(said, TextSize::Tiny, "textFaint");
-            if link.is_empty() { shown } else { press(shown, format!("credit:{i}"), said) }
+            if link.is_empty() { shown } else { pressable(shown, format!("credit:{i}"), said) }
         };
         self.source.credits().into_iter().enumerate().map(one).collect()
     }
@@ -891,7 +897,7 @@ fn grouped(current: String, words: Node) -> Node {
 }
 
 fn chosen_text(said: String) -> Node {
-    bold(said, TextSize::Small, "text")
+    bold_text(said, TextSize::Small, "text")
 }
 
 /// Whether a colour is so light that it needs dark text on it.

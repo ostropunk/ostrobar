@@ -12,8 +12,8 @@ use fetch::{Ask, Fetches, Got, Wanted};
 use forecast::{Forecast, Shown};
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, SentViews, Settings, Start, Units, Waker, Words, load_texts, now,
-    number_setting, provider::Missing, run, text_setting, web,
+    Bar, Clock, Hello, Program, SentViews, Settings, Start, Texts, Units, Waker, load_texts, now,
+    number_setting, provider::MissingProviders, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
@@ -31,7 +31,7 @@ const RECEIVER: &str = "weather.now";
 const QUESTION: &str = "weather";
 
 struct Pill {
-    words: Words,
+    words: Texts,
     surroundings: Surroundings,
     /// Each entry in config.json.
     instances: BTreeMap<String, Settings>,
@@ -47,7 +47,7 @@ struct Pill {
     setup: Option<Setup>,
     waker: Waker,
     request: u64,
-    missing: Missing,
+    missing: MissingProviders,
 }
 
 fn main() -> ExitCode {
@@ -91,7 +91,7 @@ impl Program for Pill {
             setup: None,
             waker,
             request: 0,
-            missing: Missing::default(),
+            missing: MissingProviders::default(),
         };
         pill.greet(bar)?;
         Ok(pill)
@@ -194,7 +194,7 @@ impl Program for Pill {
         let missing = missing.filter(|(_, service)| service.is_missing());
         let said = |id: &str| self.words.t("no_such_provider", &[("provider_name", id.into())]);
         let missing = missing.map(|(entry, service)| (entry.clone(), said(service.id()))).collect();
-        self.missing.tell(bar, missing)?;
+        self.missing.report(bar, missing)?;
         self.show(bar, now)
     }
 

@@ -3,8 +3,8 @@
 
 use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
-    Clock, Words,
-    parts::{TextField, aligned, bold, button, column, glyph, line, scroll, small, text},
+    Clock, Texts,
+    parts::{TextField, bold_text, button, column, column_aligned, glyph, line, scroll, small_text, text},
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -54,7 +54,7 @@ pub struct Draft {
 }
 
 pub struct Shown<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: &'a Clock,
     pub phone: &'a Phone,
     pub searching: bool,
@@ -111,7 +111,7 @@ impl Shown<'_> {
                 () if self.searching => "looking_for_the_phone",
                 () => "the_phone_isn_t_reachable_from",
             };
-            all.push(small(self.t(why), "textSoft").id("why").announce());
+            all.push(small_text(self.t(why), "textSoft").id("why").announce());
             let mut ways = Vec::new();
             if !phone.id.is_empty() && !self.searching {
                 ways.push(button(self.t("search_again"), "refresh", "search").id("search"));
@@ -134,12 +134,12 @@ impl Shown<'_> {
     fn messages(&self) -> Vec<Node> {
         let heading = |heading: String| {
             let back = button("", "chevronLeft", "back").id("back").spoken(self.t("back"));
-            line(1.5, vec![back, bold(heading, TextSize::Body, "text").grow()])
+            line(1.5, vec![back, bold_text(heading, TextSize::Body, "text").grow()])
         };
         match &self.at {
             At::Threads { all, loading, error, .. } => {
                 let new = button(self.t("new"), "compose", "new").id("new");
-                let top = line(1.5, vec![bold("SMS", TextSize::Body, "text").grow(), new]);
+                let top = line(1.5, vec![bold_text("SMS", TextSize::Body, "text").grow(), new]);
                 let says = match error {
                     _ if *loading => self.t("loading"),
                     Some(error) => (*error).to_owned(),
@@ -182,8 +182,11 @@ impl Shown<'_> {
         let start: String =
             one.body.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(BEGINNING).collect();
         let start = if one.sent { format!("{}{start}", self.t("you")) } else { start };
-        let name =
-            if unread { bold(&names, TextSize::Body, "text") } else { text(&names, TextSize::Body, "text") };
+        let name = if unread {
+            bold_text(&names, TextSize::Body, "text")
+        } else {
+            text(&names, TextSize::Body, "text")
+        };
         let mut top = vec![name.grow(), text(&time, TextSize::Small, "textFaint")];
         if unread {
             top.insert(0, text("●", TextSize::Tiny, "accent"));
@@ -237,7 +240,7 @@ impl Shown<'_> {
         let from = if one.sent { self.t("you") } else { format!("{}: ", one.names.join(", ")) };
         let parts = vec![bubble.into(), text(&time, TextSize::Tiny, "textFaint")];
         let said = listed(&[&one.body, &self.attachments(one), &time]);
-        aligned(0.5, align, parts).id(format!("message:{i}")).spoken(format!("{from}{said}"))
+        column_aligned(0.5, align, parts).id(format!("message:{i}")).spoken(format!("{from}{said}"))
     }
 }
 

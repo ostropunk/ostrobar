@@ -8,8 +8,8 @@ use crate::{
 };
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Units, Waker, Words, Work,
-    parts::{TextField, aligned, button, column, line, row, small, text},
+    Texts, Units, Waker, Work,
+    parts::{TextField, button, column, column_aligned, line, row, small_text, text},
     texts::join_filled,
     web,
 };
@@ -328,7 +328,7 @@ impl Setup {
         self.saving == Saving::Done
     }
 
-    pub fn view(&self, words: &Words, units: Units, now: i64) -> View {
+    pub fn view(&self, words: &Texts, units: Units, now: i64) -> View {
         let t = |key: &str| words.t(key, &[]);
         let back = button(t("back"), "", "back").id("back");
         let mut rows = Vec::new();
@@ -337,9 +337,9 @@ impl Setup {
             rows.extend(self.found(words));
             if let Some(town) = &self.town {
                 let name = text(town.location.name.clone(), TextSize::Title, "text");
-                let place = vec![name, small(town.region.clone(), "textDim")];
+                let place = vec![name, small_text(town.region.clone(), "textDim")];
                 let spoken = join_filled([town.location.name.clone(), town.region.clone()], ", ");
-                rows.push(aligned(0.5, Align::Start, place).id("town").spoken(spoken));
+                rows.push(column_aligned(0.5, Align::Start, place).id("town").spoken(spoken));
             }
             if self.town.is_some() || self.current.location.is_some() {
                 rows.push(self.services(words));
@@ -349,10 +349,10 @@ impl Setup {
             }
             rows.extend(self.tried(words, units, now));
         } else if self.saves() {
-            rows.push(small(t("saving"), "text").id("saving"));
+            rows.push(small_text(t("saving"), "text").id("saving"));
         }
         if let Some(said) = self.said {
-            rows.push(small(t(said), "text").id("said").announce());
+            rows.push(small_text(t(said), "text").id("said").announce());
         }
         let save = button(t("save"), "check", "save").id("save");
         let can = self.saving == Saving::Not && self.can_save();
@@ -367,7 +367,7 @@ impl Setup {
         }
     }
 
-    fn field(&self, words: &Words) -> Node {
+    fn field(&self, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let field = TextField {
             label: t("place"),
@@ -380,7 +380,7 @@ impl Setup {
         line(1.0, vec![Node::from(field).id("search").grow(), look]).id("searching")
     }
 
-    fn contact_field(&self, words: &Words) -> Node {
+    fn contact_field(&self, words: &Texts) -> Node {
         let field = TextField {
             label: words.t("setting.contact", &[]),
             placeholder: words.t("optional", &[]),
@@ -389,12 +389,12 @@ impl Setup {
             edited: Some("contact".into()),
             ..TextField::default()
         };
-        let note = small(words.t("setting.contact.note", &[]), "textFaint");
+        let note = small_text(words.t("setting.contact.note", &[]), "textFaint");
         column(0.5, vec![Node::from(field).id("contact"), note])
     }
 
-    fn found(&self, words: &Words) -> Vec<Node> {
-        let said = |key: &str| small(words.t(key, &[]), "textSoft").id("found");
+    fn found(&self, words: &Texts) -> Vec<Node> {
+        let said = |key: &str| small_text(words.t(key, &[]), "textSoft").id("found");
         match &self.search {
             Search::Not if self.town.is_some() => Vec::new(),
             Search::Not => vec![said("what_you_type_is_sent")],
@@ -412,12 +412,12 @@ impl Setup {
                 };
                 let towns = towns.iter().enumerate().map(one).collect();
                 // Both sources require that they are named.
-                vec![column(0.5, towns), small("Open-Meteo  ·  GeoNames", "textFaint")]
+                vec![column(0.5, towns), small_text("Open-Meteo  ·  GeoNames", "textFaint")]
             }
         }
     }
 
-    fn services(&self, words: &Words) -> Node {
+    fn services(&self, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let suggested = self.town.as_ref().map(|town| Service::of(&town.country));
         let option = |service: &Service| {
@@ -449,12 +449,12 @@ impl Setup {
             Service::BuiltIn(_) => t(&format!("setting.provider.option.{name}.note")),
             Service::Own(_) => t("setting.provider.own.note"),
         };
-        let note = small(note, "textFaint");
+        let note = small_text(note, "textFaint");
         column(0.5, vec![list, note])
     }
 
     /// Returns a line about the forecast that was tried.
-    fn tried(&self, words: &Words, units: Units, now: i64) -> Option<Node> {
+    fn tried(&self, words: &Texts, units: Units, now: i64) -> Option<Node> {
         let (ask, came) = self.trial.as_ref()?;
         let place = self.town.as_ref().map(|town| &town.location).or(self.current.location.as_ref());
         let place = place.map(|place| place.name.as_str()).unwrap_or_default();
@@ -479,7 +479,7 @@ impl Setup {
                 (words.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
             }
         };
-        let said = small(said, color).id("tried");
+        let said = small_text(said, color).id("tried");
         Some(if came.is_some() { said.announce() } else { said })
     }
 }

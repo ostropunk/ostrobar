@@ -173,7 +173,7 @@ fn source(terminal: &Terminal) -> Result<Option<Source>, String> {
         "Google Calendar".into(),
         terminal.t("only_this_computer_no_syncing", &[]),
     ];
-    Ok(match terminal.one(&terminal.t("a_number_enter_stop_here", &[]), &ways) {
+    Ok(match terminal.ask_choice(&terminal.t("a_number_enter_stop_here", &[]), &ways) {
         Some(0) => caldav(terminal)?.then_some(Source::New),
         Some(1) => google(terminal)?.then_some(Source::New),
         Some(_) => here(terminal)?.then_some(Source::Here),
@@ -197,21 +197,21 @@ fn caldav(terminal: &Terminal) -> Result<bool, String> {
     terminal.say("which_server");
     let mut all: Vec<_> = SERVERS.iter().map(|(name, _, note)| noted(terminal, name, note)).collect();
     all.push(noted(terminal, &terminal.t("another", &[]), "the_caldav_address_your_provider_gives"));
-    let Some(chosen) = terminal.one(&terminal.t("a_number", &[]), &all) else { return Ok(false) };
+    let Some(chosen) = terminal.ask_choice(&terminal.t("a_number", &[]), &all) else { return Ok(false) };
     let known = SERVERS.get(chosen).map_or("", |(_, address, _)| address);
     let address = match known {
-        "" => terminal.answer(&terminal.t("the_address", &[]), ""),
+        "" => terminal.ask_text(&terminal.t("the_address", &[]), ""),
         like if like.contains('<') => {
-            terminal.answer(&terminal.t("the_address_like", &[("url", like.into())]), "")
+            terminal.ask_text(&terminal.t("the_address_like", &[("url", like.into())]), "")
         }
-        known => terminal.answer(&terminal.t("the_address", &[]), known),
+        known => terminal.ask_text(&terminal.t("the_address", &[]), known),
     };
-    let user = terminal.answer(&terminal.t("your_user_name_often_your_email", &[]), "");
+    let user = terminal.ask_text(&terminal.t("your_user_name_often_your_email", &[]), "");
     if !address.starts_with("https://") || user.is_empty() {
         println!("  {}", terminal.t("an_https_address_and_a_user", &[]));
         return Ok(false);
     }
-    if terminal.dry {
+    if terminal.is_dry_run {
         terminal.say("dry_run_no_password_asked_for");
     } else if !password(terminal, &address, &user) {
         return Ok(false);
@@ -232,7 +232,7 @@ fn noted(terminal: &Terminal, name: &str, note: &str) -> String {
 /// Asks for the password, tries it and saves it in the keyring. Returns false if it wasn't saved.
 fn password(terminal: &Terminal, address: &str, user: &str) -> bool {
     for _ in 0..3 {
-        let password = terminal.secret(&terminal.t("the_password_not_shown_enter_to", &[]));
+        let password = terminal.ask_secret(&terminal.t("the_password_not_shown_enter_to", &[]));
         if password.is_empty() {
             return false;
         }
@@ -301,14 +301,14 @@ fn google(terminal: &Terminal) -> Result<bool, String> {
         return Ok(false);
     }
     println!();
-    let id = terminal.answer(&terminal.t("the_client_id", &[]), "");
+    let id = terminal.ask_text(&terminal.t("the_client_id", &[]), "");
     if id.is_empty() {
         return Ok(false);
     }
-    if terminal.dry {
+    if terminal.is_dry_run {
         terminal.say("dry_run_no_secret_asked_for");
     } else {
-        let secret = terminal.secret(&terminal.t("the_client_secret_not_shown", &[]));
+        let secret = terminal.ask_secret(&terminal.t("the_client_secret_not_shown", &[]));
         if secret.is_empty() || !kept(terminal, GOOGLE, "Google calendar client (ostrobar)", &secret, None) {
             return Ok(false);
         }
@@ -349,13 +349,13 @@ fn vdirsyncers_config(terminal: &Terminal, remote: &str) -> Result<bool, String>
 
 fn here(terminal: &Terminal) -> Result<bool, String> {
     println!();
-    let name = terminal.answer(&terminal.t("a_name_for_your_calendar", &[]), &terminal.t("personal", &[]));
+    let name = terminal.ask_text(&terminal.t("a_name_for_your_calendar", &[]), &terminal.t("personal", &[]));
     let plain = |c: char| if c.is_alphanumeric() || c == '_' { c } else { '-' };
     let folder: String = name.to_lowercase().chars().map(plain).collect();
     let folder = crate::folder(&terminal.settings).join(folder.trim_matches('-'));
     let shown = folder.display().to_string();
     println!("\n{}", terminal.t("a_calendar_folder_khal_and_the", &[("folder", shown.into())]));
-    if terminal.dry {
+    if terminal.is_dry_run {
         terminal.say("dry_run_not_made");
         return Ok(true);
     }
@@ -370,7 +370,7 @@ fn here(terminal: &Terminal) -> Result<bool, String> {
 fn first_sync(terminal: &Terminal) -> bool {
     println!();
     terminal.say("the_first_sync_vdirsyncer_finds_your");
-    if !terminal.dry && !terminal.ask(&terminal.t("sync_now", &[])) {
+    if !terminal.is_dry_run && !terminal.ask_yes_no(&terminal.t("sync_now", &[])) {
         let later = "vdirsyncer discover && vdirsyncer metasync && vdirsyncer sync";
         println!("  {}", terminal.t("later", &[("discover", later.into())]));
         return false;
@@ -386,7 +386,7 @@ fn keep_in_step(terminal: &Terminal) {
     println!();
     if succeeds(&["systemctl", "--user", "is-enabled", "--quiet", TIMER]) {
         terminal.say("vdirsyncer_timer_syncs_every_15_minutes");
-    } else if terminal.dry || terminal.ask(&terminal.t("sync_every_15_minutes_from_now", &[])) {
+    } else if terminal.is_dry_run || terminal.ask_yes_no(&terminal.t("sync_every_15_minutes_from_now", &[])) {
         terminal.run(&["systemctl", "--user", "enable", "--now", TIMER]);
     }
 }
@@ -415,14 +415,14 @@ fn look(terminal: &Terminal) {
 fn write(terminal: &Terminal, path: &Path, text: &str, mode: u32) -> Result<bool, String> {
     println!("\n{}:", path.display());
     text.lines().for_each(|line| println!("  {line}"));
-    if terminal.dry {
+    if terminal.is_dry_run {
         terminal.say("dry_run_not_written");
         return Ok(true);
     }
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let is_there = path.exists();
     let question = if is_there { "update_a_copy_of_it_is" } else { "make" };
-    if !terminal.ask(&terminal.t(question, &[("name", name.as_ref().into())])) {
+    if !terminal.ask_yes_no(&terminal.t(question, &[("name", name.as_ref().into())])) {
         return Ok(false);
     }
     let copy = path.with_extension("before-ostrobar");

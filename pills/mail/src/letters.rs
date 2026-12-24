@@ -7,7 +7,7 @@ use crate::{
 };
 use gio::glib;
 use mail_builder::{MessageBuilder, headers::address::Address};
-use ostrobar_pill::{Clock, Words};
+use ostrobar_pill::{Clock, Texts};
 use std::{fs, path::PathBuf};
 
 /// The largest total size of the attached files, in bytes. Most servers don't accept more.
@@ -79,7 +79,7 @@ impl Draft {
     }
 
     /// Creates an answer to a mail, or a copy of it to forward.
-    pub fn of(kind: Kind, original: &Original, own: &str, words: &Words, clock: &Clock) -> Self {
+    pub fn of(kind: Kind, original: &Original, own: &str, words: &Texts, clock: &Clock) -> Self {
         let t = |key: &str| words.t(key, &[]);
         let when = format!("{} {}", clock.date(original.date), clock.time(original.date));
         if kind == Kind::Forward {
@@ -291,7 +291,7 @@ mod tests {
     fn draft(kind: Kind) -> Draft {
         let english = serde_json::json!({"text": {"on_wrote": "On {when}, {who} wrote:", "forwarded_message": "Forwarded"}});
         let english = english.as_object().cloned().unwrap_or_default();
-        let words = Words::new("en", &english, &english);
+        let words = Texts::new("en", &english, &english);
         let clock = Clock::new(&Default::default(), &Default::default());
         Draft::of(kind, &original(), "me@example.org", &words, &clock)
     }

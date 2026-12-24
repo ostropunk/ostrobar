@@ -13,10 +13,10 @@ pub fn view(root: Node, name: String, width: CardWidth) -> View {
     View { root, name, width, style: Style::Card, focus: None }
 }
 
-/// Creates a tab that works as a button, with the action "press". It has a background while what it opens is
-/// `shown`.
-pub fn press_tab(mut content: Node, shown: bool, name: String) -> View {
-    if shown {
+/// Creates a tab that works as a button, with the action "press". It has a background when `is_open` is
+/// true, which means that what it opens is open.
+pub fn button_tab(mut content: Node, is_open: bool, name: String) -> View {
+    if is_open {
         let color = Some(Color::theme("focused"));
         content = Kind::Frame { color, padding: 0.0, child: Box::new(content) }.into();
     }
@@ -26,11 +26,11 @@ pub fn press_tab(mut content: Node, shown: bool, name: String) -> View {
 
 /// Puts elements below each other, as wide as the card.
 pub fn column(gap: f32, children: Vec<Node>) -> Node {
-    aligned(gap, Align::Fill, children)
+    column_aligned(gap, Align::Fill, children)
 }
 
 /// Puts elements below each other, each with its own width.
-pub fn aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
+pub fn column_aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
     Kind::Column { gap, align, children }.into()
 }
 
@@ -51,31 +51,41 @@ pub fn chip(label: impl Into<String>, on: bool, action: impl Into<String>) -> No
     Node::from(chip).id(action)
 }
 
-/// Creates a choice that is only an icon. `says` is what a screen reader says about it.
-pub fn icon_chip(icon: &str, says: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
+/// Creates a choice that is only an icon. `spoken` is what a screen reader says about it.
+pub fn icon_chip(icon: &str, spoken: impl Into<String>, is_on: bool, action: impl Into<String>) -> Node {
     let action = action.into();
-    let chip =
-        Kind::Chip { plain: false, label: String::new(), icon: icon.into(), on, action: action.clone() };
-    Node::from(chip).id(action).spoken(says.into())
+    let chip = Kind::Chip {
+        plain: false,
+        label: String::new(),
+        icon: icon.into(),
+        on: is_on,
+        action: action.clone(),
+    };
+    Node::from(chip).id(action).spoken(spoken.into())
 }
 
 /// Creates one of many choices, as text without a box.
-pub fn word(label: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
+pub fn plain_chip(label: impl Into<String>, is_on: bool, action: impl Into<String>) -> Node {
     let action = action.into();
-    let chip =
-        Kind::Chip { label: label.into(), icon: String::new(), on, plain: true, action: action.clone() };
+    let chip = Kind::Chip {
+        label: label.into(),
+        icon: String::new(),
+        on: is_on,
+        plain: true,
+        action: action.clone(),
+    };
     Node::from(chip).id(action)
 }
 
-/// Makes an element into something to press. `says` is what a screen reader says about it.
-pub fn press(child: Node, action: impl Into<String>, says: impl Into<String>) -> Node {
+/// Makes an element into something to press. `spoken` is what a screen reader says about it.
+pub fn pressable(child: Node, action: impl Into<String>, spoken: impl Into<String>) -> Node {
     let action = action.into();
     let press = Kind::Press { action: action.clone(), aside: None, child: Box::new(child) };
-    Node::from(press).id(action).spoken(says.into())
+    Node::from(press).id(action).spoken(spoken.into())
 }
 
 /// Puts elements side by side, on as many lines as they need.
-pub fn wrapped(gap: f32, children: Vec<Node>) -> Node {
+pub fn wrapped_line(gap: f32, children: Vec<Node>) -> Node {
     Kind::Line { gap, align: Align::Start, wrap: true, children }.into()
 }
 
@@ -87,9 +97,9 @@ pub fn row(label: &str, value: String, icon: &str, action: &str) -> Node {
 
 /// Shows "Send to" and a button for each pill that can receive the thing. The button's action is `action` and
 /// the receiver's id, such as "send:phone.send".
-pub fn send_to(label: String, action: &str, takers: &[Receiver]) -> Node {
-    let mut children = vec![small(label.as_str(), "textSoft")];
-    children.extend(takers.iter().map(|one| {
+pub fn send_to_line(label: String, action: &str, receivers: &[Receiver]) -> Node {
+    let mut children = vec![small_text(label.as_str(), "textSoft")];
+    children.extend(receivers.iter().map(|one| {
         let action = format!("{action}:{}", one.id);
         let (to, icon) = (one.label.clone(), one.icon.clone());
         // A card can have several of these, with the same receivers.
@@ -110,12 +120,12 @@ pub fn text(text: impl Into<String>, size: TextSize, color: &str) -> Node {
     Kind::Text { text: text.into(), size, color: Some(Color::theme(color)), bold: false, wrap: false }.into()
 }
 
-pub fn bold(text: impl Into<String>, size: TextSize, color: &str) -> Node {
+pub fn bold_text(text: impl Into<String>, size: TextSize, color: &str) -> Node {
     Kind::Text { text: text.into(), size, color: Some(Color::theme(color)), bold: true, wrap: false }.into()
 }
 
 /// Creates small text that can take several lines.
-pub fn small(text: impl Into<String>, color: &str) -> Node {
+pub fn small_text(text: impl Into<String>, color: &str) -> Node {
     let color = Some(Color::theme(color));
     Kind::Text { text: text.into(), size: TextSize::Small, color, bold: false, wrap: true }.into()
 }
@@ -180,7 +190,7 @@ impl From<TextField> for Node {
 }
 
 /// Makes the first letter a capital.
-pub fn capital(text: &str) -> String {
+pub fn capitalize(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }

@@ -2,8 +2,8 @@
 
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
-    Clock, Words, date_of, now,
-    parts::{TextField, button, column, glyph, line, line_aligned, scroll, small, text},
+    Clock, Texts, date_of, now,
+    parts::{TextField, button, column, glyph, line, line_aligned, scroll, small_text, text},
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -26,7 +26,7 @@ const PARTS: usize = 1_900;
 const REPLY: &str = "reply field";
 
 pub struct Look<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: &'a Clock,
 }
 
@@ -98,9 +98,9 @@ impl Look<'_> {
         }
         let mut all = vec![line(1.5, top)];
         if let Some(name) = bell.other {
-            all.push(small(self.words.t("other_daemon", &[("name", name.into())]), "text").id("other"));
+            all.push(small_text(self.words.t("other_daemon", &[("name", name.into())]), "text").id("other"));
         } else if notes.is_empty() {
-            all.push(small(self.t("no_notifications"), "textFaint"));
+            all.push(small_text(self.t("no_notifications"), "textFaint"));
         }
         let mut parts = 0;
         let mut rows = Vec::new();

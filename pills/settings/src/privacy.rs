@@ -3,9 +3,9 @@
 
 use crate::{
     Got,
-    parts::{button, choice, column, faint, heading, line, row, small},
+    parts::{button, choice, column, faint, heading, line, row, small_text},
 };
-use ostrobar_pill::Words;
+use ostrobar_pill::Texts;
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -33,7 +33,7 @@ pub struct Privacy {
 }
 
 impl Privacy {
-    pub fn page(&self, got: &Got, words: &Words) -> Node {
+    pub fn page(&self, got: &Got, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let Places { bar, home, at_home } = &got.places;
         let two = |label: &str, on: String, off: String, now: bool, action: &str| {
@@ -73,14 +73,14 @@ impl Privacy {
         }
 
         if let Some(said) = self.said.filter(|said| *said == LOCKED) {
-            places.push(small(t(said), "text").id("said").announce());
+            places.push(small_text(t(said), "text").id("said").announce());
         }
 
         let mut keeps = vec![t("your_places_and_where_things_were_sent")];
         keeps.extend(got.pills.iter().map(|p| p.keeps.clone()).filter(|keeps| !keeps.is_empty()));
         keeps.dedup();
         let mut kept = vec![heading(t("what_the_bar_keeps_about_you"))];
-        kept.extend(keeps.into_iter().map(|what| small(format!("•  {what}"), "textSoft").spoken(what)));
+        kept.extend(keeps.into_iter().map(|what| small_text(format!("•  {what}"), "textSoft").spoken(what)));
         kept.push(faint(t("your_settings_alarms_accounts_and_passwords")));
         kept.push(if self.asking {
             // The button that changes nothing takes the place of the one that was pressed, so that pressing
@@ -97,7 +97,7 @@ impl Privacy {
         if self.asking {
             kept.push(faint(t("it_can_t_be_undone")));
         } else if let Some(said) = self.said.filter(|said| *said != LOCKED) {
-            kept.push(small(t(said), "text").id("said").announce());
+            kept.push(small_text(t(said), "text").id("said").announce());
         }
 
         let read = button(t("read_the_privacy_page"), "", "privacy").id("privacy");

@@ -3,9 +3,9 @@
 
 use crate::{
     Got,
-    parts::{button, capital, choice, column, faint, field, line, toggle},
+    parts::{button, capitalize, choice, column, faint, field, line, toggle},
 };
-use ostrobar_pill::Words;
+use ostrobar_pill::Texts;
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -76,7 +76,7 @@ impl Got {
     }
 }
 
-pub fn wallpaper(got: &Got, words: &Words) -> Vec<Node> {
+pub fn wallpaper(got: &Got, words: &Texts) -> Vec<Node> {
     let name = words.t("wallpaper", &[]);
     let mut all = vec![toggle(name.clone(), got.follows("wallpaper"), "set:themeApps.wallpaper")];
     if !got.follows("wallpaper") {
@@ -100,7 +100,7 @@ pub fn wallpaper(got: &Got, words: &Words) -> Vec<Node> {
 }
 
 /// Describes where the picture that is shown comes from.
-fn whose(got: &Got, words: &Words, own: &str) -> String {
+fn whose(got: &Got, words: &Texts, own: &str) -> String {
     let at = &got.wallpaper;
     let scheme = got.theme.name.split('/').next().unwrap_or_default();
     if !at.now.is_empty() {
@@ -124,7 +124,7 @@ fn whose(got: &Got, words: &Words, own: &str) -> String {
     words.t("wall_gradient", &[])
 }
 
-pub fn pointer(got: &Got, words: &Words, installed: &[String]) -> Vec<Node> {
+pub fn pointer(got: &Got, words: &Texts, installed: &[String]) -> Vec<Node> {
     let name = words.t("pointer", &[]);
     let mut all = vec![toggle(name.clone(), got.follows("cursor"), "set:themeApps.cursor")];
     if !got.follows("cursor") {
@@ -150,14 +150,14 @@ pub fn pointer(got: &Got, words: &Words, installed: &[String]) -> Vec<Node> {
     all
 }
 
-pub fn contrast(got: &Got, words: &Words) -> Node {
+pub fn contrast(got: &Got, words: &Texts) -> Node {
     let options = [("", "the_theme_s"), ("readable", "readable_wcag_aa")];
-    let options = options.map(|(value, key)| (value.to_owned(), capital(&words.t(key, &[])))).to_vec();
+    let options = options.map(|(value, key)| (value.to_owned(), capitalize(&words.t(key, &[])))).to_vec();
     let now = got.setting("contrast");
     choice(words.t("contrast", &[]), options, if now == "readable" { &now } else { "" }, "set:contrast")
 }
 
-fn restore(name: &str, action: &str, words: &Words) -> Node {
+fn restore(name: &str, action: &str, words: &Texts) -> Node {
     let label = words.t("restore_default", &[]);
     let spoken = format!("{name}: {label}");
     line(0.0, vec![button(label, "", action).spoken(spoken).id(action)])

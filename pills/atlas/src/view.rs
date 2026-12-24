@@ -2,12 +2,14 @@
 //! place and the route.
 
 use crate::{
-    services::{Mode, Route, Spot, Step},
+    services::{FoundPlace, Mode, Route, Step},
     tiles::{Credit, Layer, THEMED},
 };
 use ostrobar_pill::{
-    Clock, Words,
-    parts::{TextField, bold, button, chip, column, glyph, icon_chip, line, scroll, send_to, small},
+    Clock, Texts,
+    parts::{
+        TextField, bold_text, button, chip, column, glyph, icon_chip, line, scroll, send_to_line, small_text,
+    },
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -70,7 +72,7 @@ impl Scheme {
 pub struct Search {
     pub text: String,
     /// None until the search has been answered.
-    pub found: Option<Result<Vec<Spot>, String>>,
+    pub found: Option<Result<Vec<FoundPlace>, String>>,
     /// Part of the search field's id. A new number gives the card a new, empty field.
     pub round: u64,
 }
@@ -83,14 +85,14 @@ impl Search {
 
 /// Everything that the views depend on.
 pub struct Shown<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: &'a Clock,
     pub search: &'a Search,
-    pub place: Option<&'a Spot>,
+    pub place: Option<&'a FoundPlace>,
     /// Where routes start, if the user has chosen another place than where they are.
-    pub from: Option<&'a Spot>,
+    pub from: Option<&'a FoundPlace>,
     /// Where the user is, as far as that is known.
-    pub you: &'a Spot,
+    pub you: &'a FoundPlace,
     /// The place is the bar's place.
     pub is_yours: bool,
     /// The place is the user's home. Its coordinates are then not shown.
@@ -261,10 +263,10 @@ impl Shown<'_> {
         };
         let search = self.field(true);
         let children = vec![
-            bold(name, TextSize::Small, "textSoft"),
+            bold_text(name, TextSize::Small, "textSoft"),
             search,
             self.surface(frame, true),
-            small(says, color),
+            small_text(says, color),
             self.credits(),
         ];
         self.view(column(1.5, children), CardWidth::S, Some(self.search_id()))
@@ -346,16 +348,16 @@ impl Shown<'_> {
         let field = self.field(false);
         let mut all = vec![field];
         if !self.note.is_empty() {
-            all.push(small(self.note, "textFaint").id("note").announce());
+            all.push(small_text(self.note, "textFaint").id("note").announce());
         }
         if self.search.is_on() {
             match &self.search.found {
                 Some(Ok(found)) if !found.is_empty() => all.push(self.found(found)),
                 Some(Ok(_)) => {
-                    all.push(small(self.t("nothing_found"), "textFaint").id("none").announce());
+                    all.push(small_text(self.t("nothing_found"), "textFaint").id("none").announce());
                 }
-                Some(Err(e)) => all.push(small(e, "error").id("none").announce()),
-                None => all.push(small(self.t("searching"), "textFaint").id("none")),
+                Some(Err(e)) => all.push(small_text(e, "error").id("none").announce()),
+                None => all.push(small_text(self.t("searching"), "textFaint").id("none")),
             }
             if matches!(&self.search.found, Some(Ok(found)) if !found.is_empty()) {
                 return all;
@@ -366,14 +368,14 @@ impl Shown<'_> {
         }
         match self.route {
             _ if self.routing => {
-                all.push(small(self.t("finding_a_route"), "textFaint").id("route").announce());
+                all.push(small_text(self.t("finding_a_route"), "textFaint").id("route").announce());
             }
-            Some(Err(e)) => all.push(small(e, "error").id("route").announce()),
+            Some(Err(e)) => all.push(small_text(e, "error").id("route").announce()),
             Some(Ok(route)) => {
                 let length = self.length(route);
                 let said = length.replace("  ·  ", ", ");
-                all.push(bold(length, TextSize::Medium, "accent").id("route").spoken(said).announce());
-                let step = |step| small(self.step(step), "textSoft").spoken(self.step_in_words(step));
+                all.push(bold_text(length, TextSize::Medium, "accent").id("route").spoken(said).announce());
+                let step = |step| small_text(self.step(step), "textSoft").spoken(self.step_in_words(step));
                 let steps = route.steps.iter().map(step).collect();
                 let rows = self.rows().saturating_sub(BESIDE_STEPS).max(FEWEST);
                 all.push(scroll(rows, column(1.0, steps)).id("steps"));
@@ -383,8 +385,8 @@ impl Shown<'_> {
         all
     }
 
-    fn found(&self, found: &[Spot]) -> Node {
-        let item = |(i, spot): (usize, &Spot)| Item {
+    fn found(&self, found: &[FoundPlace]) -> Node {
+        let item = |(i, spot): (usize, &FoundPlace)| Item {
             id: i.to_string(),
             label: spot.name.clone(),
             detail: spot.detail.clone(),
@@ -409,7 +411,7 @@ impl Shown<'_> {
         .announce()
     }
 
-    fn about(&self, place: &Spot) -> Vec<Node> {
+    fn about(&self, place: &FoundPlace) -> Vec<Node> {
         let said = [place.name.as_str(), &place.detail].into_iter().filter(|text| !text.is_empty());
         let name = Kind::Text {
             text: place.name.clone(),
@@ -426,18 +428,18 @@ impl Shown<'_> {
         }
         let mut all = vec![line(1.0, top)];
         if !place.detail.is_empty() {
-            all.push(small(&place.detail, "textSoft"));
+            all.push(small_text(&place.detail, "textSoft"));
         }
         if !self.is_home {
-            let (lat, lon) = place.at;
-            all.push(small(format!("{lat:.5}, {lon:.5}"), "textFaint"));
+            let (lat, lon) = place.point;
+            all.push(small_text(format!("{lat:.5}, {lon:.5}"), "textFaint"));
         }
 
         let start = match self.from.unwrap_or(self.you).name.as_str() {
             "" => self.t("your_place"),
             name => name.into(),
         };
-        let mut from = vec![small(self.with("route_here_from", "place", &start), "textDim").grow()];
+        let mut from = vec![small_text(self.with("route_here_from", "place", &start), "textDim").grow()];
         if self.from.is_some() {
             let says = self.t("start_from_your_place_again");
             from.push(chip("✕", false, "unstart").spoken(says));
@@ -454,17 +456,17 @@ impl Shown<'_> {
             icon_chip(icon, self.t(says), on, format!("way:{}", mode.id()))
         });
         all.push(line(1.0, ways.collect()));
-        if self.from.is_none_or(|from| from.at != place.at) {
+        if self.from.is_none_or(|from| from.point != place.point) {
             let (label, action) = (self.t("start_here"), "start".to_owned());
             let chip = Kind::Chip { plain: false, label, icon: "route".into(), on: false, action };
             let chip = Node::from(chip).id("start").spoken(self.t("start_the_route_here"));
             all.push(line(1.0, vec![chip]));
         }
         if !self.takers.is_empty() {
-            all.push(send_to(self.t("send_to"), "send", self.takers));
+            all.push(send_to_line(self.t("send_to"), "send", self.takers));
         }
         if matches!(self.route, Some(Ok(_))) && !self.route_takers.is_empty() {
-            all.push(send_to(self.t("send_the_route_to"), "send_route", self.route_takers));
+            all.push(send_to_line(self.t("send_the_route_to"), "send_route", self.route_takers));
         }
         all
     }

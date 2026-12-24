@@ -3,8 +3,8 @@
 use crate::mpd::{Now, Track};
 use ostrobar_bus::players::Player;
 use ostrobar_pill::{
-    Words,
-    parts::{aligned, column, icon_chip, line},
+    Texts,
+    parts::{column, column_aligned, icon_chip, line},
     texts::{join_filled, minutes_and_seconds},
 };
 use ostrobar_protocol::{
@@ -32,7 +32,7 @@ pub enum Tab {
 
 /// Everything that the views are made from.
 pub struct Music<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub player: Option<&'a Player>,
     /// MPD's state, if MPD is the player that is shown.
     pub mpd: Option<&'a Now>,
@@ -169,7 +169,7 @@ impl Music<'_> {
             buttons.push(self.chip("queue", "queue", self.beside));
         }
         // The buttons are above the time, as on the small card.
-        rows.push(aligned(0.0, Align::Center, vec![line(1.5, buttons)]));
+        rows.push(column_aligned(0.0, Align::Center, vec![line(1.5, buttons)]));
         rows.push(self.playhead());
         column(1.0, rows)
     }

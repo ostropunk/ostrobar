@@ -6,7 +6,7 @@ use crate::{
     tiles::{Credit, OSM},
 };
 use jiff::Timestamp;
-pub use ostrobar_pill::places::Spot;
+pub use ostrobar_pill::places::FoundPlace;
 use ostrobar_pill::{
     places, polyline,
     texts::{first_filled, join_filled},
@@ -94,12 +94,12 @@ fn text(json: &Json) -> &str {
 }
 
 /// Searches for places by the typed text, with nearby places first.
-pub fn search(what: &str, near: Point, language: &str) -> Answer<Vec<Spot>> {
+pub fn search(what: &str, near: Point, language: &str) -> Answer<Vec<FoundPlace>> {
     places::search(what, Some(near), language, FOUND, &web::user_agent("atlas"))
 }
 
 /// Returns what is at a point. Returns None if nothing there has a name.
-pub fn whats_at(at: Point, language: &str) -> Answer<Option<Spot>> {
+pub fn whats_at(at: Point, language: &str) -> Answer<Option<FoundPlace>> {
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
     {
         let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
@@ -115,7 +115,7 @@ pub fn whats_at(at: Point, language: &str) -> Answer<Option<Spot>> {
     Ok(named(&get(&format!("{NOMINATIM}?{asks}"))?, at))
 }
 
-fn named(answer: &Json, at: Point) -> Option<Spot> {
+fn named(answer: &Json, at: Point) -> Option<FoundPlace> {
     let address = &answer["address"];
     let its = |key: &str| text(&address[key]);
     let street = join_filled([its("road"), its("house_number")], " ");
@@ -124,7 +124,7 @@ fn named(answer: &Json, at: Point) -> Option<Spot> {
     let street = if text(&answer["name"]).is_empty() { "" } else { &street };
     let town = first_filled([its("city"), its("town"), its("village")]);
     let detail = join_filled([street, town, its("country")], ", ");
-    (!name.is_empty()).then_some(Spot { at, name, detail })
+    (!name.is_empty()).then_some(FoundPlace { point: at, name, detail })
 }
 
 /// Finds a route. `arrive` is when to be there at the latest, in milliseconds. If the route has no shape,

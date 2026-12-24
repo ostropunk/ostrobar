@@ -6,7 +6,7 @@ mod pipewire;
 mod view;
 
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Waker, Words, is_on, load_texts, now,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_on, load_texts, now,
     number_setting, run,
 };
 use ostrobar_protocol::{
@@ -30,7 +30,7 @@ struct Entry {
 type Told = Option<(u32, i64, bool)>;
 
 struct Pill {
-    words: Words,
+    words: Texts,
     entries: BTreeMap<String, Entry>,
     follower: Follower,
     graph: Graph,

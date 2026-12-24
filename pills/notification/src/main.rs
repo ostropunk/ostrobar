@@ -13,7 +13,7 @@ mod window;
 use list::List;
 use mode::{Back, Rules};
 use ostrobar_pill::{
-    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Words, file, is_on, load_texts, now,
+    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, file, is_on, load_texts, now,
     number_setting, run, web,
 };
 use ostrobar_protocol::{
@@ -44,7 +44,7 @@ const BY_APP: u32 = 3;
 
 struct Pill {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     clock: Clock,
     instances: BTreeSet<String>,
     seconds: f64,

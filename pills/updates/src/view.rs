@@ -2,8 +2,8 @@
 
 use crate::check::{Found, Package};
 use ostrobar_pill::{
-    Clock, Words,
-    parts::{button, column, glyph, line, main_button, scroll, small, text},
+    Clock, Texts,
+    parts::{button, column, glyph, line, main_button, scroll, small_text, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -17,7 +17,7 @@ const ROWS: u16 = 15;
 const MOST: usize = 500;
 
 pub struct Shown<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: &'a Clock,
     pub found: &'a Found,
     pub checking: bool,
@@ -82,16 +82,16 @@ impl Shown<'_> {
 
     fn says_state(&self) -> Node {
         if self.checking {
-            return small(self.t("card.checking"), "textFaint");
+            return small_text(self.t("card.checking"), "textFaint");
         }
         if let Some(failed) = self.failed() {
-            return small(failed.clone(), "warning").spoken(failed.replace(" · ", ", "));
+            return small_text(failed.clone(), "warning").spoken(failed.replace(" · ", ", "));
         }
         let time = self.clock.time(self.found.checked);
         let mut said = vec![self.words.t("card.checked", &[("time", time.as_str().into())])];
         said.extend(self.found.helper.clone());
         let count = self.words.t("notification.count", &[("count", (self.found.count() as f64).into())]);
-        small(said.join(" · "), "textFaint").spoken(format!("{count}, {}", said.join(", ")))
+        small_text(said.join(" · "), "textFaint").spoken(format!("{count}, {}", said.join(", ")))
     }
 
     fn package(&self, one: &Package) -> Node {

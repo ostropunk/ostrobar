@@ -3,7 +3,7 @@
 
 use crate::pages::parts;
 use crate::parts::{button, column, copy_button, faint, heading, line, named};
-use ostrobar_pill::{Words, parts::small};
+use ostrobar_pill::{Texts, parts::small_text};
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -89,7 +89,7 @@ impl Keys {
 
     /// Builds the page. `copied` is whether the line has just been copied. `new` is the action that was last
     /// given a key, and a screen reader says what is wrong with it.
-    pub fn page(&self, words: &Words, copied: bool, new: Option<&str>) -> Node {
+    pub fn page(&self, words: &Texts, copied: bool, new: Option<&str>) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let mut groups = vec![vec![faint(t("keys_intro"))]];
         for part in &self.parts {
@@ -102,7 +102,7 @@ impl Keys {
             if let Some(needs) = self.needs.as_ref().filter(|_| part.part == DESKTOP) {
                 let copy = copy_button(words, None, copied, "copyLine");
                 all.push(faint(words.t("add_to_file", &[("file", needs.file.as_str().into())])));
-                all.push(line(1.0, vec![small(needs.line.clone(), "textSoft").grow(), copy]));
+                all.push(line(1.0, vec![small_text(needs.line.clone(), "textSoft").grow(), copy]));
             }
             all.extend(part.actions.iter().map(|action| row(&part.part, action, words, new)));
             groups.push(all);
@@ -122,11 +122,11 @@ fn stays(part: &str, action: &Action) -> bool {
     part == BAR && action.keys.len() == 1
 }
 
-fn row(part: &str, action: &Action, words: &Words, new: Option<&str>) -> Node {
+fn row(part: &str, action: &Action, words: &Texts, new: Option<&str>) -> Node {
     let name = format!("{part}/{}", action.action);
     let mut its = vec![named(action.label.clone()).grow()];
     if action.keys.is_empty() {
-        its.push(small(words.t("no_key", &[]), "textFaint"));
+        its.push(small_text(words.t("no_key", &[]), "textFaint"));
     }
     its.extend(action.keys.iter().map(|key| {
         let said = if stays(part, action) { "the_only_key" } else { "remove_the_key" };
@@ -146,14 +146,14 @@ fn row(part: &str, action: &Action, words: &Words, new: Option<&str>) -> Node {
     its.push(Node::from(listens).spoken(said).id(add));
     let mut all = vec![line(1.0, its).id(format!("keys {name}"))];
     all.extend(action.wrong.iter().map(|wrong| {
-        let mut why = small(format!("⚠ {wrong}"), "warning").spoken(wrong.as_str());
+        let mut why = small_text(format!("⚠ {wrong}"), "warning").spoken(wrong.as_str());
         why.announce = new == Some(name.as_str());
         why
     }));
     column(0.5, all).id(format!("action {name}"))
 }
 
-fn other(one: &Other, words: &Words) -> Node {
+fn other(one: &Other, words: &Texts) -> Node {
     let does = match (one.does.as_str(), one.digits) {
         _ if !one.label.is_empty() => one.label.clone(),
         (does @ ("focus" | "move"), Some((first, last))) => {
@@ -164,8 +164,8 @@ fn other(one: &Other, words: &Words) -> Node {
         (does, None) => does.into(),
     };
     let said = if one.note.is_empty() { does } else { format!("{does}  ·  {}", one.note) };
-    let keys = small(one.keys.clone(), "accent");
-    line(2.0, vec![small(said.clone(), "textSoft").grow(), keys])
+    let keys = small_text(one.keys.clone(), "accent");
+    line(2.0, vec![small_text(said.clone(), "textSoft").grow(), keys])
         .spoken(format!("{}: {said}", one.keys))
         .id(format!("other {}", one.keys))
 }

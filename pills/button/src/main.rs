@@ -7,8 +7,8 @@
 mod guard;
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words, Work, load_texts, notice, now, number_setting,
-    parts::{glyph, press_tab},
+    Bar, Program, SentViews, Settings, Start, Texts, Work, load_texts, notice, now, number_setting,
+    parts::{button_tab, glyph},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -153,7 +153,7 @@ enum Done {
 }
 
 struct Buttons {
-    words: Words,
+    words: Texts,
     all: BTreeMap<String, Button>,
     /// The number that was given to the latest command or check.
     number: u64,
@@ -212,7 +212,7 @@ impl Program for Buttons {
                 self.told.insert(instance.clone(), wrong);
             }
             let icon = glyph(&button.entry.icon, TextSize::Body, "buttonText");
-            let tab = press_tab(icon, button.is_on, self.spoken(button));
+            let tab = button_tab(icon, button.is_on, self.spoken(button));
             self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
         }
         Ok(())

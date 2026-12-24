@@ -8,10 +8,10 @@ use crate::{
     office::{Filter, Folder, Page, Role, Wanted},
 };
 use ostrobar_pill::{
-    Clock, Words,
+    Clock, Texts,
     parts::{
-        TextField, aligned, bold, button, chip, column, glyph, line, line_aligned, main_button, scroll,
-        small, text,
+        TextField, bold_text, button, chip, column, column_aligned, glyph, line, line_aligned, main_button,
+        scroll, small_text, text,
     },
 };
 use ostrobar_protocol::{
@@ -107,7 +107,7 @@ pub struct Client {
 }
 
 pub struct Shown<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: &'a Clock,
     pub door: &'a Door,
     pub address: &'a str,
@@ -165,15 +165,17 @@ impl Shown<'_> {
     pub fn peek(&self) -> View {
         let mut all = Vec::new();
         if *self.door != Door::Open {
-            all.push(small(self.why(), "textSoft"));
+            all.push(small_text(self.why(), "textSoft"));
         } else if self.newest.is_empty() {
             all.push(text(self.t("no_unread_mail"), TextSize::Small, "textFaint"));
         }
         all.extend(self.newest.iter().map(|mail| {
             let (from, when, subject) =
                 (mail.from.who(), self.clock.arrival_time(mail.date), self.subject(&mail.subject));
-            let top =
-                vec![bold(from, TextSize::Body, "text").grow(), text(&when, TextSize::Small, "textFaint")];
+            let top = vec![
+                bold_text(from, TextSize::Body, "text").grow(),
+                text(&when, TextSize::Small, "textFaint"),
+            ];
             let child = column(0.0, vec![line(1.0, top), text(&subject, TextSize::Small, "textDim")]);
             let child =
                 Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child: Box::new(child) };
@@ -228,7 +230,7 @@ impl Shown<'_> {
             let focus = client.focus.clone().unwrap_or_else(|| "list".into());
             (column(2.0, vec![self.top(), body.into()]), Some(focus))
         } else {
-            let mut all = vec![small(self.why(), "textSoft").id("why").announce()];
+            let mut all = vec![small_text(self.why(), "textSoft").id("why").announce()];
             if matches!(self.door, Door::Locked | Door::Failed(_)) {
                 let label = self.t("unlock");
                 all.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
@@ -441,7 +443,7 @@ impl Shown<'_> {
         if hidden > 0 {
             let says = self.words.t("pictures_from_the_web_are_hidden", &[("count", (hidden as f64).into())]);
             let children = vec![
-                small(says, "textSoft"),
+                small_text(says, "textSoft"),
                 button(self.t("show"), "", "pictures").id("pictures"),
                 button(self.t("always_from_this_sender"), "", "always").id("always"),
             ];
@@ -486,7 +488,7 @@ impl Shown<'_> {
                 match picture {
                     Picture::Here(path) => {
                         let picture = Kind::Picture { path: path.to_string_lossy().into(), ratio: None };
-                        let shown = aligned(0.0, Align::Start, vec![Node::from(picture).spoken(word)]);
+                        let shown = column_aligned(0.0, Align::Start, vec![Node::from(picture).spoken(word)]);
                         all.push(shown.id(format!("picture:{number}")));
                     }
                     Picture::Away(_, says) | Picture::Gone(says) => {
@@ -517,8 +519,8 @@ impl Shown<'_> {
             button(self.t("save_draft"), "folderDrafts", "keep").id("keep"),
             button(self.t("discard"), "trash", "discard").id("discard"),
         ];
-        let mut all = vec![bold(question, TextSize::Body, "text")];
-        all.extend(about.into_iter().map(|one| small(one, "textSoft")));
+        let mut all = vec![bold_text(question, TextSize::Body, "text")];
+        all.extend(about.into_iter().map(|one| small_text(one, "textSoft")));
         all.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: answers }.into());
         column(1.5, all).id("back")
     }
@@ -645,7 +647,7 @@ fn icon(role: Role) -> &'static str {
 }
 
 /// Returns the size of a file as a text, such as "2.5 MB".
-fn size_text(words: &Words, bytes: u64) -> String {
+fn size_text(words: &Texts, bytes: u64) -> String {
     let (key, number) = match bytes {
         0..1_000 => ("size_bytes", bytes.to_string()),
         1_000..1_000_000 => ("size_kilobytes", (bytes / 1_000).to_string()),

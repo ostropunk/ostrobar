@@ -74,25 +74,25 @@ pub struct Request {
     pub login: Option<(String, String)>,
 }
 
-pub fn get(address: &str, agent: &str) -> Result<String, RequestError> {
-    send(&Request { address: address.into(), ..Request::default() }, agent)
+pub fn get(address: &str, user_agent: &str) -> Result<String, RequestError> {
+    send(&Request { address: address.into(), ..Request::default() }, user_agent)
 }
 
-/// Saves what is at an address, such as a picture, to a file. It takes a while, as `ask` does.
-pub fn download(address: &str, agent: &str, file: &Path) -> Result<(), RequestError> {
+/// Saves what is at an address, such as a picture, to a file. It takes a while, as `send` does.
+pub fn download(address: &str, user_agent: &str, file: &Path) -> Result<(), RequestError> {
     let request = Request { address: address.into(), ..Request::default() };
-    run_curl(format!("{}output = {}\n", curl_config(&request, agent), quote(&file.to_string_lossy())))
+    run_curl(format!("{}output = {}\n", curl_config(&request, user_agent), quote(&file.to_string_lossy())))
         .map(|_| ())
 }
 
 /// Saves several things from one server, over a single connection. Some of them may fail, so the caller must
 /// check which files exist.
-pub fn download_all(all: &[(String, PathBuf)], agent: &str) -> Result<(), RequestError> {
-    let Some(((first, file), more)) = all.split_first() else { return Ok(()) };
+pub fn download_all(downloads: &[(String, PathBuf)], user_agent: &str) -> Result<(), RequestError> {
+    let Some(((first, file), more)) = downloads.split_first() else { return Ok(()) };
     let request = Request { address: first.clone(), ..Request::default() };
     let output = |file: &Path| format!("output = {}\n", quote(&file.to_string_lossy()));
     // Don't save an error page as a picture.
-    let mut config = format!("{}fail\nremove-on-error\n{}", curl_config(&request, agent), output(file));
+    let mut config = format!("{}fail\nremove-on-error\n{}", curl_config(&request, user_agent), output(file));
     for (address, file) in more {
         config += &format!("url = {}\n{}", quote(address), output(file));
     }
@@ -100,8 +100,8 @@ pub fn download_all(all: &[(String, PathBuf)], agent: &str) -> Result<(), Reques
 }
 
 /// Sends a request and returns the answer. It takes a while, so don't call it on the pill's main thread.
-pub fn send(request: &Request, agent: &str) -> Result<String, RequestError> {
-    run_curl(curl_config(request, agent))
+pub fn send(request: &Request, user_agent: &str) -> Result<String, RequestError> {
+    run_curl(curl_config(request, user_agent))
 }
 
 fn run_curl(config: String) -> Result<String, RequestError> {
@@ -129,7 +129,7 @@ fn run_curl(config: String) -> Result<String, RequestError> {
     split_status(&String::from_utf8_lossy(&output.stdout))
 }
 
-fn curl_config(request: &Request, agent: &str) -> String {
+fn curl_config(request: &Request, user_agent: &str) -> String {
     let mut options: String = request.headers.iter().map(|h| format!("header = {}\n", quote(h))).collect();
     if let Some(body) = &request.body {
         if !request.headers.iter().any(|h| h.starts_with("Content-Type:")) {
@@ -147,7 +147,7 @@ fn curl_config(request: &Request, agent: &str) -> String {
         "url = {}\nuser-agent = {}\nproto = \"=https\"\nmax-time = {TIME_LIMIT_SECONDS}\nmax-filesize = {MAX_ANSWER_BYTES}\n\
          silent\nshow-error\ncompressed\ngloboff\nwrite-out = \"\\n%{{http_code}}\"\n{options}",
         quote(&request.address),
-        quote(agent)
+        quote(user_agent)
     )
 }
 

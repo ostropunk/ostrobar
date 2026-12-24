@@ -5,8 +5,8 @@ use crate::{
     timer::{State, Timer},
 };
 use ostrobar_pill::{
-    Clock, Words, days_ahead,
-    parts::{aligned, bold, button, column, icon_chip, line, main_button, scroll, text},
+    Clock, Texts, days_ahead,
+    parts::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scroll, text},
     texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
@@ -30,7 +30,7 @@ pub struct New {
 
 /// Everything that decides what is shown.
 pub struct Now<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub page: Page,
     /// How long an alarm is snoozed, in minutes.
     pub snooze: i64,
@@ -131,7 +131,7 @@ impl Now<'_> {
                 under = self.list(clock);
             }
         }
-        let mut all = vec![aligned(3.0, Align::Center, rows)];
+        let mut all = vec![column_aligned(3.0, Align::Center, rows)];
         all.extend(under);
         self.view(column(2.0, all), Some("main"))
     }
@@ -369,7 +369,7 @@ impl Now<'_> {
 
 /// Returns what a screen reader says about the timer: when it ends while it runs, and otherwise its time. The
 /// time that is left would be read again every second.
-pub fn timer_spoken(words: &Words, clock: &Clock, timer: &Timer, now: i64) -> String {
+pub fn timer_spoken(words: &Texts, clock: &Clock, timer: &Timer, now: i64) -> String {
     let name = words.t("timer", &[]);
     match timer.state {
         State::Running { ends } => {
@@ -380,7 +380,7 @@ pub fn timer_spoken(words: &Words, clock: &Clock, timer: &Timer, now: i64) -> St
 }
 
 fn digits(digits: String, color: &str) -> Node {
-    bold(digits, TextSize::Display, color)
+    bold_text(digits, TextSize::Display, color)
 }
 
 fn faint(said: String) -> Node {

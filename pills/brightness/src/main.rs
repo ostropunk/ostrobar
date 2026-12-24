@@ -6,7 +6,7 @@ mod light;
 
 use light::{Light, Lights, Which};
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Words, Work, first_settings,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Texts, Work, first_settings,
     is_on, load_texts, now, number_setting,
     parts::{glyph, line, text, view},
     run,
@@ -30,7 +30,7 @@ const MOMENT: i64 = 1_500;
 const KIND: &str = "brightness";
 
 struct Pill {
-    words: Words,
+    words: Texts,
     /// Each entry, and whether a change is also shown on the screen when the bar can't be seen.
     entries: BTreeMap<String, bool>,
     /// How much one step changes the brightness, in percent.

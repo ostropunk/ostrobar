@@ -21,7 +21,7 @@ use ostrobar_bus::{
     notices::{self, Notice, Used},
 };
 use ostrobar_pill::{
-    Bar, Clock, NextEvent, RuntimeFolder, Settings, Waker, Words, Work, file, load_texts, notice, now,
+    Bar, Clock, NextEvent, RuntimeFolder, Settings, Texts, Waker, Work, file, load_texts, notice, now,
     text_setting, web,
 };
 use ostrobar_protocol::{
@@ -74,7 +74,7 @@ enum For {
 
 struct Pill {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     clock: Clock,
     instances: BTreeMap<String, Settings>,
     folder: PathBuf,

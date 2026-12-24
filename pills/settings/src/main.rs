@@ -23,7 +23,7 @@ use editor::Editor;
 use installs::Installs;
 use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Start, Waker, Words, clipboard, is_installed, load_texts, notice, run,
+    Bar, Clock, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice, run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
@@ -168,7 +168,7 @@ pub struct Fonts {
 }
 
 struct Settings {
-    words: Words,
+    words: Texts,
     got: Got,
     page: Page,
     /// The pill whose settings are shown: its instance, or the name of the pill if there can be several of

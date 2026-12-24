@@ -7,7 +7,7 @@ use crate::{
     lens,
     parts::{button, faint, heading, named_in_full, stated, toggle},
 };
-use ostrobar_pill::{TerminalWindow, Words, launch_in_terminal, parts::small};
+use ostrobar_pill::{TerminalWindow, Texts, launch_in_terminal, parts::small_text};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -27,7 +27,7 @@ impl Installs {
     }
 
     /// Runs one step of the set-up in a terminal. Returns false if the bar hasn't told the command yet.
-    pub fn start(&self, step: &[&str], title: &str, words: &Words) -> bool {
+    pub fn start(&self, step: &[&str], title: &str, words: &Texts) -> bool {
         if !self.is_told() {
             return false;
         }
@@ -35,14 +35,14 @@ impl Installs {
         let mut command: Vec<_> = self.command.iter().map(String::as_str).collect();
         command.extend(step);
         let window =
-            TerminalWindow { class: "ostrobar-setup", title, done: &done, ..TerminalWindow::default() };
+            TerminalWindow { class: "ostrobar-setup", title, end_text: &done, ..TerminalWindow::default() };
         launch_in_terminal(&command, &window);
         true
     }
 
     /// Builds the page with the accessibility aids. The ones that are only settings have a switch each, and
     /// the others are set up in a terminal.
-    pub fn access(&self, got: &Got, words: &Words) -> Node {
+    pub fn access(&self, got: &Got, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let mut parts: Vec<_> = Aid::ALL
             .iter()
@@ -64,7 +64,7 @@ impl Installs {
         crate::parts::column(1.5, parts)
     }
 
-    pub fn captures(&self, got: &Got, words: &Words) -> Node {
+    pub fn captures(&self, got: &Got, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let (no_bar, no_notifications) =
             (got.has("captures", "noBar"), got.has("captures", "noNotifications"));
@@ -81,7 +81,7 @@ impl Installs {
             Some(true) => parts.push(faint(format!("✓ {}", t("the_capture_plugin_is_loaded_what")))),
             Some(false) => {
                 let color = if leaves_out { "warning" } else { "textFaint" };
-                let says = small(t("without_the_capture_plugin_what_s"), color);
+                let says = small_text(t("without_the_capture_plugin_what_s"), color);
                 parts.push(says);
                 parts.push(button(t("install_the_capture_plugin"), "", "setUp:capture"));
             }

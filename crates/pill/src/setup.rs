@@ -21,10 +21,10 @@ pub struct SetUp {
 }
 
 pub struct Terminal {
-    words: Language,
-    bars: Language,
+    texts: Language,
+    bar_texts: Language,
     /// Only show what would be done, without changing anything.
-    pub dry: bool,
+    pub is_dry_run: bool,
     /// The pill's settings, as they are now.
     pub settings: Object,
     pub folders: Folders,
@@ -32,19 +32,19 @@ pub struct Terminal {
 }
 
 /// Runs the set-up if the program was started for it. Otherwise returns `None`.
-pub fn set_up(its: &SetUp) -> Option<ExitCode> {
-    let given: Vec<_> = env::args().skip(1).collect();
-    let given: Vec<_> = given.iter().map(String::as_str).collect();
-    let ["setup", how @ ..] = &given[..] else { return None };
-    let mut terminal = match Terminal::new(how == ["--dry-run"]) {
+pub fn set_up(steps: &SetUp) -> Option<ExitCode> {
+    let arguments: Vec<_> = env::args().skip(1).collect();
+    let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+    let ["setup", options @ ..] = &arguments[..] else { return None };
+    let mut terminal = match Terminal::new(options == ["--dry-run"]) {
         Ok(terminal) => terminal,
         Err(why) => {
             eprintln!("{why}");
             return Some(ExitCode::FAILURE);
         }
     };
-    Some(match (how, its.undo) {
-        (["--status"], _) => match (its.status)(&terminal) {
+    Some(match (options, steps.undo) {
+        (["--status"], _) => match (steps.status)(&terminal) {
             Some(line) => {
                 println!("{line}");
                 ExitCode::SUCCESS
@@ -55,7 +55,8 @@ pub fn set_up(its: &SetUp) -> Option<ExitCode> {
             undo(&terminal);
             ExitCode::SUCCESS
         }
-        ([] | ["--dry-run"], _) => match (its.choose)(&mut terminal).and_then(|()| terminal.hand_over()) {
+        ([] | ["--dry-run"], _) => match (steps.choose)(&mut terminal).and_then(|()| terminal.save_changes())
+        {
             Ok(()) => ExitCode::SUCCESS,
             Err(why) => {
                 eprintln!("{why}");
@@ -75,9 +76,9 @@ impl Terminal {
         let settings = env::var(pills::SETTINGS).unwrap_or_default();
         let folders = Folders::of_this_program()?;
         Ok(Self {
-            words: load_texts_in("languages".as_ref(), &language),
-            bars: load_texts_in(&folders.shipped.join("languages"), &language),
-            dry,
+            texts: load_texts_in("languages".as_ref(), &language),
+            bar_texts: load_texts_in(&folders.shipped.join("languages"), &language),
+            is_dry_run: dry,
             settings: config::object(&settings).unwrap_or_default(),
             folders,
             changes: Object::new(),
@@ -85,7 +86,7 @@ impl Terminal {
     }
 
     pub fn t(&self, key: &str, values: &[(&str, Say)]) -> String {
-        self.words.t(key, values)
+        self.texts.t(key, values)
     }
 
     /// Prints one of the pill's texts.
@@ -93,20 +94,20 @@ impl Terminal {
         println!("{}", self.t(key, &[]));
     }
 
-    pub fn ask(&self, question: &str) -> bool {
-        terminal::yes(&self.bars, question, true)
+    pub fn ask_yes_no(&self, question: &str) -> bool {
+        terminal::yes(&self.bar_texts, question, true)
     }
 
     /// Asks a question and returns what the user types. If the user only presses Enter, it returns
-    /// `otherwise`.
-    pub fn answer(&self, question: &str, otherwise: &str) -> String {
-        let hint = if otherwise.is_empty() { String::new() } else { format!(" [{otherwise}]") };
-        let said = terminal::line(&format!("{question}{hint}: "));
-        if said.is_empty() { otherwise.into() } else { said }
+    /// `default`.
+    pub fn ask_text(&self, question: &str, default: &str) -> String {
+        let hint = if default.is_empty() { String::new() } else { format!(" [{default}]") };
+        let answer = terminal::line(&format!("{question}{hint}: "));
+        if answer.is_empty() { default.into() } else { answer }
     }
 
     /// Shows the lines with numbers and asks for one of them. Returns `None` if the user only presses Enter.
-    pub fn one(&self, question: &str, lines: &[String]) -> Option<usize> {
+    pub fn ask_choice(&self, question: &str, lines: &[String]) -> Option<usize> {
         for (n, line) in lines.iter().enumerate() {
             println!("  {}  {line}", n + 1);
         }
@@ -114,34 +115,35 @@ impl Terminal {
     }
 
     /// Asks for something that isn't shown while the user types it.
-    pub fn secret(&self, question: &str) -> String {
+    pub fn ask_secret(&self, question: &str) -> String {
         let input = io::stdin();
         let before = tcgetattr(&input).ok();
         if let Some(mut quiet) = before.clone() {
             quiet.local_modes.remove(LocalModes::ECHO);
             _ = tcsetattr(&input, OptionalActions::Flush, &quiet);
         }
-        let said = terminal::line(question);
+        let answer = terminal::line(question);
         if let Some(before) = before {
             _ = tcsetattr(&input, OptionalActions::Flush, &before);
             println!();
         }
-        said
+        answer
     }
 
     /// Shows a command and runs it. Returns whether it succeeded.
-    pub fn run(&self, words: &[&str]) -> bool {
-        println!("  $ {}", words.join(" "));
-        self.dry || Command::new(words[0]).args(&words[1..]).status().is_ok_and(|done| done.success())
+    pub fn run(&self, command: &[&str]) -> bool {
+        println!("  $ {}", command.join(" "));
+        self.is_dry_run
+            || Command::new(command[0]).args(&command[1..]).status().is_ok_and(|done| done.success())
     }
 
     /// Changes one of the pill's settings. It is written to the user's config when they agree to it. With
     /// `None`, the setting goes back to its usual value.
-    pub fn set(&mut self, key: &str, value: Option<serde_json::Value>) {
+    pub fn change_setting(&mut self, key: &str, value: Option<serde_json::Value>) {
         self.changes.insert(key.into(), value.unwrap_or_default());
     }
 
-    fn hand_over(&self) -> Result<(), String> {
+    fn save_changes(&self) -> Result<(), String> {
         let Some(file) = env::var_os(pills::CHANGES).map(PathBuf::from) else { return Ok(()) };
         if self.changes.is_empty() {
             return Ok(());

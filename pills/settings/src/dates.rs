@@ -4,10 +4,10 @@
 
 use crate::{
     Got,
-    parts::{capital, choice, column, faint, small, toggle},
+    parts::{capitalize, choice, column, faint, small_text, toggle},
 };
 use ostrobar_pill::parts::TextField;
-use ostrobar_pill::{Clock, Units, Words, now};
+use ostrobar_pill::{Clock, Texts, Units, now};
 use ostrobar_protocol::{message::Surroundings, node::Node};
 use serde_json::json;
 
@@ -58,7 +58,7 @@ impl Dates {
         self.with("date", pattern).date(at)
     }
 
-    pub fn page(&self, got: &Got, words: &Words) -> Node {
+    pub fn page(&self, got: &Got, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let at = now();
         let usual = self.with("", "");
@@ -75,7 +75,7 @@ impl Dates {
             PRESETS.iter().find(|p| **p != "language" && self.date(p, at) == self.date("language", at));
         let presets = PRESETS.iter().filter(|p| **p != "language" || like.is_none());
         let mut options: Vec<_> = presets.map(|p| ((*p).to_owned(), self.date(p, at))).collect();
-        options.push((OWN.into(), capital(&t("your_own"))));
+        options.push((OWN.into(), capitalize(&t("your_own"))));
         let set = got.text("dateTime", "date");
         let preset = match set.as_str() {
             "iso" => Some(""),
@@ -89,7 +89,7 @@ impl Dates {
             let shown = self.typed.as_deref().unwrap_or(&kept);
             let shown = pattern(shown).map(|p| format!("→ {}", self.date(&p, at)));
             let field = TextField {
-                label: capital(&t("your_own")),
+                label: capitalize(&t("your_own")),
                 placeholder: "ddd d MMM yyyy".into(),
                 text: kept,
                 action: "pattern".into(),
@@ -97,13 +97,13 @@ impl Dates {
                 ..TextField::default()
             };
             all.push(Node::from(field).id("pattern"));
-            all.push(small(shown.unwrap_or_default(), "textSoft").id("as it looks"));
+            all.push(small_text(shown.unwrap_or_default(), "textSoft").id("as it looks"));
         }
 
         let days = [("monday", 1), ("sunday", 0), ("saturday", 6)];
         let language =
             days.iter().find(|(_, day)| *day == usual.week_start).map_or("monday", |(name, _)| name);
-        let days = days.iter().map(|(name, day)| (*name, capital(&usual.weekday_name(*day)))).collect();
+        let days = days.iter().map(|(name, day)| (*name, capitalize(&usual.weekday_name(*day)))).collect();
         let week = vec![
             follows(t("week_starts_on"), days, language, got, ("dateTime", "weekStart")),
             toggle(
@@ -116,7 +116,7 @@ impl Dates {
     }
 
     /// Builds the page for the units. They too have a usual value that comes from the language's country.
-    pub fn units(&self, got: &Got, words: &Words) -> Node {
+    pub fn units(&self, got: &Got, words: &Texts) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let usual = Units::new(&self.plain, &serde_json::Map::new());
         let language = if usual.fahrenheit { "fahrenheit" } else { "celsius" };
@@ -126,7 +126,7 @@ impl Dates {
     }
 }
 
-fn about(words: &Words) -> Node {
+fn about(words: &Texts) -> Node {
     let star = format!("* {}", words.t("the_default_for_the_chosen_language", &[]));
     column(1.0, vec![faint(star), faint(words.t("a_pill_can_have_its_own", &[]))])
 }

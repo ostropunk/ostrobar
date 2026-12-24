@@ -8,8 +8,11 @@ use crate::{
 };
 use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
-    Clock, Sun, Units, Words,
-    parts::{aligned, bold, button, capital, column, glyph, line, line_aligned, press, small, text},
+    Clock, Sun, Texts, Units,
+    parts::{
+        bold_text, button, capitalize, column, column_aligned, glyph, line, line_aligned, pressable,
+        small_text, text,
+    },
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -36,7 +39,7 @@ pub enum Place<'a> {
 
 /// Everything that the views depend on.
 pub struct Now<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: Clock,
     pub units: Units,
     pub place: Place<'a>,
@@ -143,8 +146,8 @@ impl Now<'_> {
     /// Returns the credits for the data from the user's own provider. One with a link opens its page.
     fn credits(&self) -> Option<Node> {
         let one = |(i, (said, link)): (usize, (&str, &str))| {
-            let shown = small(said, "textFaint");
-            if link.is_empty() { shown } else { press(shown, format!("credit:{i}"), said) }
+            let shown = small_text(said, "textFaint");
+            if link.is_empty() { shown } else { pressable(shown, format!("credit:{i}"), said) }
         };
         let all: Vec<_> = self.service.credits().into_iter().enumerate().map(one).collect();
         (!all.is_empty()).then(|| column(0.5, all))
@@ -158,11 +161,11 @@ impl Now<'_> {
         let feels = self.words.t("feels_like", &[("temp", feels.into())]);
         let spoken = join_filled([temperature.clone(), weather.clone(), feels.clone()], ", ");
         let mut middle = vec![
-            aligned(
+            column_aligned(
                 0.5,
                 Align::Start,
                 vec![
-                    bold(temperature, TextSize::Display, "text"),
+                    bold_text(temperature, TextSize::Display, "text"),
                     text(weather, TextSize::Body, "text"),
                     text(feels, TextSize::Small, "textDim"),
                 ],
@@ -200,7 +203,7 @@ impl Now<'_> {
         let detail = |id: &str, icon: &str, shown: String, spoken: String| {
             let parts =
                 vec![text(shown, TextSize::Small, "textSoft"), glyph(icon, TextSize::Small, "textDim")];
-            line(1.5, parts).id(id).spoken(capital(&spoken))
+            line(1.5, parts).id(id).spoken(capitalize(&spoken))
         };
         let details = vec![
             detail("wind", "wind", wind, wind_spoken),
@@ -214,13 +217,13 @@ impl Now<'_> {
         ];
         let parts = vec![
             // At the same height as the temperature.
-            aligned(
+            column_aligned(
                 0.0,
                 Align::Start,
                 vec![glyph(step.symbol.icon(*night), TextSize::Display, step.symbol.color(*night))],
             ),
-            aligned(1.0, Align::Start, middle).grow(),
-            aligned(0.5, Align::End, details),
+            column_aligned(1.0, Align::Start, middle).grow(),
+            column_aligned(0.5, Align::End, details),
         ];
         line_aligned(3.0, Align::Start, parts)
     }
@@ -230,7 +233,7 @@ impl Now<'_> {
         let Sun::Rises { rise, set } = sun else { return None };
         let (rise, set) = (self.clock.time(rise), self.clock.time(set));
         let values = [("sunrise", rise.as_str().into()), ("sunset", set.as_str().into())];
-        let spoken = capital(&self.words.t("sunrise_sunset", &values));
+        let spoken = capitalize(&self.words.t("sunrise_sunset", &values));
         let parts = [("sunrise", rise), ("sunset", set)].map(|(icon, time)| {
             line(1.0, vec![glyph(icon, TextSize::Body, "textDim"), text(time, TextSize::Small, "textSoft")])
         });
@@ -276,7 +279,7 @@ impl Now<'_> {
                 let chance = if chance.is_empty() { " ".into() } else { chance };
                 parts.push(text(chance, TextSize::Tiny, "blue"));
             }
-            aligned(1.0, Align::Center, parts).id(format!("hour:{i}")).spoken(spoken)
+            column_aligned(1.0, Align::Center, parts).id(format!("hour:{i}")).spoken(spoken)
         };
         let children: Vec<_> = hours.iter().enumerate().map(one).collect();
         let columns = u16::try_from(children.len()).unwrap_or(1);
@@ -292,7 +295,7 @@ impl Now<'_> {
             let name = match i {
                 0 => self.t("today"),
                 1 => self.t("tomorrow"),
-                _ => capital(&self.clock.weekday_and_day(noon(day.date))),
+                _ => capitalize(&self.clock.weekday_and_day(noon(day.date))),
             };
             let [from, to] = [day.low, day.high].map(|t| self.units.temperature(t));
             let rain = if day.rain >= DRY_DAY { day.rain } else { 0.0 };
@@ -308,7 +311,7 @@ impl Now<'_> {
             ];
             // A screen reader gets the weekday as a whole word.
             let when =
-                if i < 2 { name.clone() } else { capital(&self.clock.format_date(day.date, "dddd d")) };
+                if i < 2 { name.clone() } else { capitalize(&self.clock.format_date(day.date, "dddd d")) };
             let spoken = format!("{when}: {}", join_filled(said, ", "));
             let fallen = if rain > 0.0 {
                 self.words.t("mm", &[("n", self.words.number(rain, 1).into())])
@@ -317,16 +320,20 @@ impl Now<'_> {
             };
             let color = if i == 0 { "text" } else { "textSoft" };
             let parts = vec![
-                if i == 0 { bold(name, TextSize::Body, color) } else { text(name, TextSize::Body, color) },
-                aligned(
+                if i == 0 {
+                    bold_text(name, TextSize::Body, color)
+                } else {
+                    text(name, TextSize::Body, color)
+                },
+                column_aligned(
                     0.0,
                     Align::Center,
                     vec![glyph(day.symbol.icon(false), TextSize::Medium, day.symbol.color(false))],
                 ),
-                aligned(0.0, Align::End, vec![text(from, TextSize::Small, "textDim")]),
+                column_aligned(0.0, Align::End, vec![text(from, TextSize::Small, "textDim")]),
                 range_of(day, low, high).grow(),
                 text(to, TextSize::Small, "text"),
-                aligned(0.0, Align::End, vec![text(fallen, TextSize::Small, "blue")]),
+                column_aligned(0.0, Align::End, vec![text(fallen, TextSize::Small, "blue")]),
             ];
             line(2.0, parts).id(format!("day:{i}")).spoken(spoken)
         };

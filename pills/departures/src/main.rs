@@ -13,8 +13,8 @@ mod view;
 use board::{Board, Destination, Goal, Journey, Stop, When};
 use kept::{Kept, Place as StopPlace};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Program, SentViews, Settings, Start, Words, Work, file, first_settings, gpx, load_texts,
-    notice, now, number_setting, provider::Missing, run, text_setting, web,
+    Bar, Clock, Geo, Program, SentViews, Settings, Start, Texts, Work, file, first_settings, gpx, load_texts,
+    notice, now, number_setting, provider::MissingProviders, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill, Value},
@@ -66,14 +66,14 @@ enum Asked {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     surroundings: Surroundings,
     /// Each entry in config.json. The pill uses the provider and the home stop of the first one.
     instances: BTreeMap<String, Settings>,
     source: Service,
     /// Whether the other pills have been told that this one plans trips.
     offers_trips: bool,
-    missing: Missing,
+    missing: MissingProviders,
     home: Option<StopPlace>,
     kept: Kept,
     file: PathBuf,
@@ -120,7 +120,7 @@ impl Program for Pill {
             surroundings,
             source: source_of(first_settings(&instances)),
             offers_trips: false,
-            missing: Missing::default(),
+            missing: MissingProviders::default(),
             instances,
             home: None,
             kept: Kept::read(&file),
@@ -167,7 +167,7 @@ impl Program for Pill {
                 self.opened.get_or_insert(now());
                 self.ask(bar, Asked::Showers, |request| FromPill::Targets {
                     request,
-                    kind: gpx::KIND.into(),
+                    kind: gpx::MIME_TYPE.into(),
                 })?;
                 self.ask_states(bar)?;
                 self.fetch_if_older(|limits| limits.open);
@@ -319,7 +319,7 @@ impl Pill {
             let name = [("provider_name", self.source.id().into())];
             (entry.clone(), self.words.t("no_such_provider", &name))
         });
-        self.missing.tell(bar, missing.into_iter().collect())?;
+        self.missing.report(bar, missing.into_iter().collect())?;
         if self.source.plans_trips() != self.offers_trips {
             self.greet(bar)?;
         }
@@ -536,7 +536,7 @@ impl Pill {
             shape: &leg.shape,
         });
         let data = gpx::write(&label, &legs.collect::<Vec<_>>());
-        let parcel = Parcel { kind: gpx::KIND.into(), data, label, key: None };
+        let parcel = Parcel { kind: gpx::MIME_TYPE.into(), data, label, key: None };
         let to = receiver.id.clone();
         self.ask(bar, Asked::TripSent(receiver), |request| FromPill::Send { request, to, parcel })
     }

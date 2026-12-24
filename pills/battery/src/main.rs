@@ -3,8 +3,8 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Waker, Words, Work, load_texts, notice, number_setting,
-    parts::{bold, capital, column, glyph, line, small, text, view},
+    Bar, Program, SentViews, Settings, Start, Texts, Waker, Work, load_texts, notice, number_setting,
+    parts::{bold_text, capitalize, column, glyph, line, small_text, text, view},
     run,
 };
 use ostrobar_protocol::{
@@ -65,7 +65,7 @@ struct Profiles {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     /// Each entry's `warnAt` setting: the level, in percent, where the battery counts as low. With 0 there is
     /// no warning.
     entries: BTreeMap<String, u8>,
@@ -301,10 +301,10 @@ impl Pill {
     }
 
     fn card(&self, battery: &Battery, low: bool) -> View {
-        let doing = [Some(capital(&self.state(battery))), self.left(battery)];
+        let doing = [Some(capitalize(&self.state(battery))), self.left(battery)];
         let doing = doing.into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let level = [
-            bold(self.percent(battery.percent), TextSize::Title, level_color(low)),
+            bold_text(self.percent(battery.percent), TextSize::Title, level_color(low)),
             text(doing, TextSize::Small, "textSoft"),
         ];
         let icon = glyph(&battery.icon(), TextSize::Display, icon_color(battery, low));
@@ -314,7 +314,7 @@ impl Pill {
             self.health.map(|health| self.words.t("health", &[("value", self.percent(health).into())]));
         let more: Vec<_> = [draws, health].into_iter().flatten().collect();
         if !more.is_empty() {
-            all.push(small(more.join(" · "), "textFaint"));
+            all.push(small_text(more.join(" · "), "textFaint"));
         }
         let chip = |(name, key, icon): &(&str, &str, &str)| {
             let on = self.profiles.now == *name;

@@ -1,7 +1,7 @@
 //! Shows the name of the compositor's keybind mode, which Hyprland calls a submap. The pill is hidden when no
 //! mode is active.
 
-use ostrobar_pill::{Bar, Program, SentViews, Start, Words, compositor::Watch, load_texts, parts::view, run};
+use ostrobar_pill::{Bar, Program, SentViews, Start, Texts, compositor::Watch, load_texts, parts::view, run};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{Place, ToPill},
@@ -11,7 +11,7 @@ use ostrobar_protocol::{
 use std::{io, process::ExitCode};
 
 struct Submap {
-    words: Words,
+    words: Texts,
     instances: Vec<String>,
     watch: Option<Watch>,
     mode: String,

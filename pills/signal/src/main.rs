@@ -2,10 +2,10 @@
 //! and shows how many messages are unread.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{self, Command, Compositor, Screen, State, Watch, Window},
     load_texts,
-    parts::{glyph, line, press_tab, text},
+    parts::{button_tab, glyph, line, text},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -29,7 +29,7 @@ struct Entry {
 }
 
 struct Signal {
-    words: Words,
+    words: Texts,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
     watch: Option<Watch>,
@@ -162,7 +162,7 @@ fn is_ours(notice: &Json) -> bool {
         || entry.contains("kdeconnect") && title == "signal"
 }
 
-fn tab(window: Option<&Window>, shown: bool, words: &Words) -> View {
+fn tab(window: Option<&Window>, shown: bool, words: &Texts) -> View {
     let unread = window.map_or(0, |window| unread(&window.title));
     let mut name = words.t("signal", &[]);
     let color = if window.is_some() { "blue" } else { "textFaint" };
@@ -171,7 +171,7 @@ fn tab(window: Option<&Window>, shown: bool, words: &Words) -> View {
         parts.push(text(unread.to_string(), TextSize::Body, "text"));
         name = format!("{name}, {unread}");
     }
-    press_tab(line(1.0, parts), shown, name)
+    button_tab(line(1.0, parts), shown, name)
 }
 
 #[cfg(test)]

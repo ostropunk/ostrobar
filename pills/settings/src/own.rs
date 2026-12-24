@@ -5,7 +5,7 @@ use crate::{
     Got,
     parts::{bold_accent, button, choice, column, faint, field, heading, line, row, stated, toggle},
 };
-use ostrobar_pill::Words;
+use ostrobar_pill::Texts;
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
@@ -178,10 +178,10 @@ fn shown(value: &Json) -> String {
 }
 
 /// Builds the page. Each pill has a row, and the chosen one has its settings below it.
-pub fn page(got: &Got, words: &Words, now: &Doing) -> Node {
+pub fn page(got: &Got, words: &Texts, now: &Doing) -> Node {
     let Doing { chosen, wrong, adding, .. } = *now;
     let mut all = Vec::new();
-    all.extend(now.failed.then(|| crate::parts::small(words.t("it_wasn_t_saved", &[]), "urgent")));
+    all.extend(now.failed.then(|| crate::parts::small_text(words.t("it_wasn_t_saved", &[]), "urgent")));
     for pill in &got.pills {
         if pill.several.is_some() {
             let is_first =
@@ -227,7 +227,7 @@ pub struct Doing<'a> {
 
 /// Returns the rows that a pill can be moved to, each with its path and name. `now` is the row it is in. The
 /// last choice, with an empty path, is nowhere.
-fn rows(got: &Got, words: &Words, now: &str) -> Vec<(String, String)> {
+fn rows(got: &Got, words: &Texts, now: &str) -> Vec<(String, String)> {
     let is_in = |bar: &Bar| now.strip_prefix(&bar.at).is_some_and(|row| row.starts_with('/'));
     let bars: Vec<_> = got.bars.iter().filter(|bar| bar.mode.is_none() || is_in(bar)).collect();
     let mut all = Vec::new();
@@ -244,7 +244,7 @@ fn rows(got: &Got, words: &Words, now: &str) -> Vec<(String, String)> {
 
 /// Builds the row for a pill that can be on the bar several times. When it is open, each instance has a
 /// section with its place and its settings, and there is a button to add another.
-fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
+fn each(first: &Pill, got: &Got, words: &Texts, now: &Doing) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let its: Vec<_> = got.pills.iter().filter(|one| one.pill == first.pill).collect();
     let open = now.chosen == Some(first.pill.as_str());
@@ -282,7 +282,7 @@ fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
             // screen reader says why the user is asked.
             let keep = button(t("keep_it"), "", "removing:").spoken(format!("{why} {}", t("keep_it")));
             let remove = button(t("remove_it_anyway"), "minus", &format!("unplace:{}", one.instance));
-            section.push(crate::parts::small(why, "urgent"));
+            section.push(crate::parts::small_text(why, "urgent"));
             section.push(line(1.0, vec![keep.id(removing), remove]));
         }
         section.extend(one.settings.iter().map(|s| {
@@ -294,7 +294,7 @@ fn each(first: &Pill, got: &Got, words: &Words, now: &Doing) -> Vec<Node> {
     all
 }
 
-fn other(one: &Other, words: &Words, bars: &[Bar], adding: Option<&Adding>) -> Node {
+fn other(one: &Other, words: &Texts, bars: &[Bar], adding: Option<&Adding>) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let (sign, state) = if one.installed { ("✓", "downloaded") } else { ("↓", "not_downloaded") };
     let title = stated(bold_accent(one.title.clone()), &one.title, sign, &t(state), one.installed);
@@ -314,7 +314,7 @@ fn other(one: &Other, words: &Words, bars: &[Bar], adding: Option<&Adding>) -> N
     column(0.5, all).id(format!("other {}", one.pill))
 }
 
-fn ways(one: &Other, words: &Words) -> Vec<Node> {
+fn ways(one: &Other, words: &Texts) -> Vec<Node> {
     let name = one.title.as_str();
     let add = format!("add:{}", one.pill);
     let mut all = vec![
@@ -332,7 +332,7 @@ fn ways(one: &Other, words: &Words) -> Vec<Node> {
 
 /// Asks where to add a pill: first on which bar, if there are several, and then in which row. `then` is the
 /// beginning of the action that the row's button sends, before the pill and the row.
-fn where_to(pill: &str, title: &str, then: &str, words: &Words, bars: &[Bar], adding: &Adding) -> Vec<Node> {
+fn where_to(pill: &str, title: &str, then: &str, words: &Texts, bars: &[Bar], adding: &Adding) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let chosen = bars.iter().find(|bar| adding.bar.as_ref() == Some(&bar.at));
     let chosen = chosen.or(if let [only] = bars { Some(only) } else { None });
@@ -373,7 +373,7 @@ fn row_name(row: &str) -> &'static str {
 
 impl Bar {
     /// Returns the bar's name, such as "the left side bar · DP-1".
-    fn name(&self, words: &Words) -> String {
+    fn name(&self, words: &Texts) -> String {
         let whose = self.mode.as_ref().map(|mode| words.t("mode", &[("mode", mode.as_str().into())]));
         let whose = whose.or_else(|| self.screen.clone());
         let its = match (self.edge.as_str(), &whose) {
@@ -392,7 +392,7 @@ impl Bar {
 }
 
 /// Builds a pill's settings. `several` is whether the same pill is there more than once.
-fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Node> {
+fn settings(pill: &Pill, several: bool, words: &Texts, wrong: &Wrong) -> Vec<Node> {
     let t = |key: &str| words.t(key, &[]);
     let mut all = Vec::new();
     if !pill.gives.is_empty() {
@@ -427,7 +427,7 @@ fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Nod
     all
 }
 
-fn setting(it: &Setting, is_id: bool, words: &Words, action: &str, wrong: &Wrong) -> Node {
+fn setting(it: &Setting, is_id: bool, words: &Texts, action: &str, wrong: &Wrong) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let mut notes = Vec::new();
     let what = if it.is_records() {
@@ -465,7 +465,7 @@ fn setting(it: &Setting, is_id: bool, words: &Words, action: &str, wrong: &Wrong
     }
     let mut all = vec![line(1.0, parts).id(format!("row:{action}"))];
     if wrong {
-        all.push(crate::parts::small(t(why), "urgent"));
+        all.push(crate::parts::small_text(t(why), "urgent"));
     }
     if !notes.is_empty() {
         all.push(faint(notes.join("\n")));

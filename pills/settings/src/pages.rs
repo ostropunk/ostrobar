@@ -2,11 +2,11 @@
 
 use crate::{
     Fonts, Got, Size, Theme, desktop,
-    parts::{button, capital, chip, choice, column, faint, heading, line, slider, swatch, toggle},
+    parts::{button, capitalize, chip, choice, column, faint, heading, line, slider, swatch, toggle},
 };
 use ostrobar_pill::{
-    Words,
-    parts::{bold, text},
+    Texts,
+    parts::{bold_text, text},
 };
 use ostrobar_protocol::{look::TextSize, node::Node};
 
@@ -61,14 +61,14 @@ pub fn parts(all: Vec<Vec<Node>>) -> Node {
 }
 
 /// Builds the themes, and the switch for following the automations if there are any.
-pub fn theme(got: &Got, words: &Words) -> Vec<Node> {
+pub fn theme(got: &Got, words: &Texts) -> Vec<Node> {
     let mut all = themes(got);
     all.extend(follow(got, words));
     all
 }
 
 /// Builds the switch for following the automations, with what they do now below it.
-pub fn follow(got: &Got, words: &Words) -> Vec<Node> {
+pub fn follow(got: &Got, words: &Texts) -> Vec<Node> {
     let mut all = Vec::new();
     let automations = &got.automations;
     if automations.some {
@@ -84,7 +84,7 @@ pub fn follow(got: &Got, words: &Words) -> Vec<Node> {
 }
 
 /// Builds the whole theme page, including what the theme changes outside the bar.
-pub fn whole_theme(got: &Got, words: &Words, cursors: &[String]) -> Node {
+pub fn whole_theme(got: &Got, words: &Texts, cursors: &[String]) -> Node {
     parts(vec![
         theme(got, words),
         desktop::wallpaper(got, words),
@@ -121,7 +121,7 @@ fn themes(got: &Got) -> Vec<Node> {
         let shown = on.or_else(|| all.iter().find(|t| t.light == got.theme.light)).or(all.first());
         let title = shown.map(|t| t.title.clone()).unwrap_or_default();
         let name = if on.is_some() {
-            bold(title.clone(), TextSize::Body, "accent")
+            bold_text(title.clone(), TextSize::Body, "accent")
         } else {
             text(title.clone(), TextSize::Body, "text")
         };
@@ -152,7 +152,7 @@ const SIZES: [(&str, &str, f64); 6] = [
     ("opacity", "%", 5.0),
 ];
 
-pub fn look(got: &Got, words: &Words, fonts: &Fonts) -> Node {
+pub fn look(got: &Got, words: &Texts, fonts: &Fonts) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let size = |key: &str| got.sizes.iter().find(|s| s.key == key);
     let row = |key: &str, label: String, unit: &str, step: f64| {
@@ -180,8 +180,8 @@ pub fn look(got: &Got, words: &Words, fonts: &Fonts) -> Node {
     }
     let still = got.is_on("reduceMotion");
     let options = vec![
-        ("false".into(), capital(&t("animated"))),
-        ("true".into(), capital(&t("reduced_nothing_moves"))),
+        ("false".into(), capitalize(&t("animated"))),
+        ("true".into(), capitalize(&t("reduced_nothing_moves"))),
     ];
     let mode = choice(t("motion_mode"), options, &still.to_string(), "set:reduceMotion");
     let mut motion = vec![heading(t("motion")), mode];
@@ -191,7 +191,7 @@ pub fn look(got: &Got, words: &Words, fonts: &Fonts) -> Node {
     parts(vec![sizes, font, motion])
 }
 
-pub fn bar(got: &Got, words: &Words) -> Node {
+pub fn bar(got: &Got, words: &Texts) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let one = |key: &str, label: &str, options: &[(&str, String)], now: String| {
         let options = options.iter().map(|(value, name)| ((*value).to_owned(), name.clone())).collect();
@@ -205,17 +205,17 @@ pub fn bar(got: &Got, words: &Words) -> Node {
         let widths = [("compact", t("compact")), ("wide", t("wide"))];
         all.push(one("barWidth", "bar_width", &widths, got.setting("barWidth")));
     }
-    let opens = [("true", capital(&t("on_hover"))), ("false", capital(&t("on_click_only")))];
+    let opens = [("true", capitalize(&t("on_hover"))), ("false", capitalize(&t("on_click_only")))];
     all.push(one("hoverPeek", "cards_open", &opens, yes("hoverPeek")));
     let languages = got.languages.iter().map(|l| (l.code.clone(), l.name.clone())).collect();
     all.push(choice(t("language"), languages, &got.language, "set:language"));
     let mut keyboard = Vec::new();
-    let shows = [("true", capital(&t("peek_at_the_card"))), ("false", capital(&t("focus_ring")))];
+    let shows = [("true", capitalize(&t("peek_at_the_card"))), ("false", capitalize(&t("focus_ring")))];
     keyboard.push(one("keyboardPeek", "keyboard_super_b", &shows, yes("keyboardPeek")));
-    let starts = ["last", "left", "center", "right"].map(|at| (at, capital(&t(&format!("start.{at}")))));
+    let starts = ["last", "left", "center", "right"].map(|at| (at, capitalize(&t(&format!("start.{at}")))));
     keyboard.push(one("keyboardStart", "starts_at", &starts, got.setting("keyboardStart")));
     keyboard.push(toggle(t("vim_keys_hjkl"), got.is_on("keyboardVim"), "set:keyboardVim"));
-    let runs = [("false", capital(&t("reader_found"))), ("true", capital(&t("reader_always")))];
+    let runs = [("false", capitalize(&t("reader_found"))), ("true", capitalize(&t("reader_always")))];
     keyboard.push(one("screenReader", "screen_reader_runs", &runs, yes("screenReader")));
     let file = vec![heading(t("your_config")), button(t("open"), "", "config")];
     parts(vec![all, keyboard, file])

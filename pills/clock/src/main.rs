@@ -10,7 +10,7 @@ mod view;
 use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
 use ostrobar_pill::{
-    Bar, Clock, Event, Program, SentViews, Settings, Start, Waker, Words, file, first_settings, is_on,
+    Bar, Clock, Event, Program, SentViews, Settings, Start, Texts, Waker, file, first_settings, is_on,
     load_texts, now, number_setting, read_time, run, texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
@@ -38,7 +38,7 @@ const JUST_NOW: i64 = 30_000;
 const RECEIVER: &str = "clock.alarm";
 
 struct Pill {
-    words: Words,
+    words: Texts,
     surroundings: Surroundings,
     /// The pill's entries in config.json, with their settings.
     instances: BTreeMap<String, Settings>,

@@ -3,8 +3,8 @@
 
 use crate::recorder::Sound;
 use ostrobar_pill::{
-    Words,
-    parts::{bold, button, capital, chip, column, glyph, line, send_to, small, text},
+    Texts,
+    parts::{bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_text, text},
     texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
@@ -51,7 +51,7 @@ impl Service {
 }
 
 pub struct Shown<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     /// Seconds left until the recording starts. None if there is no countdown.
     pub counting: Option<i64>,
     /// How long the recording has been going, in seconds. None if there is no recording.
@@ -130,7 +130,7 @@ impl Shown<'_> {
     pub fn card(&self) -> View {
         let mut all = Vec::new();
         if self.shared && self.recording.is_none() {
-            all.push(small(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
+            all.push(small_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
         }
         all.push(self.part("screenshot", self.shots()));
         all.push(self.part("recording", self.recording()));
@@ -150,7 +150,7 @@ impl Shown<'_> {
             let press = Kind::Press { action: "last".into(), aside: None, child: Box::new(picture.into()) };
             all.push(Node::from(press).id("last").spoken(self.t("open_the_last_screenshot")));
             if !self.takers.is_empty() {
-                all.push(send_to(self.t("send_to"), "send", self.takers));
+                all.push(send_to_line(self.t("send_to"), "send", self.takers));
             }
         }
         let focus = self.asks.map(|_| "address".into());
@@ -228,7 +228,7 @@ impl Shown<'_> {
         // The button that starts the recording is red and has a dot, to set it apart from the choices above
         // it.
         let dot = glyph("record", TextSize::Body, "textOnAccent");
-        let label = line(1.0, vec![dot, bold(self.t("record"), TextSize::Body, "textOnAccent")]);
+        let label = line(1.0, vec![dot, bold_text(self.t("record"), TextSize::Body, "textOnAccent")]);
         let frame = Kind::Frame { color: Some(Color::theme("error")), padding: 1.0, child: Box::new(label) };
         let record = Kind::Press { action: "record".into(), aside: None, child: Box::new(frame.into()) };
         vec![
@@ -236,7 +236,7 @@ impl Shown<'_> {
             row(sounds.into()),
             row(counts.into()),
             line(1.5, vec![Node::from(record).id("record").spoken(self.t("record"))]),
-            small(capital(&self.t("stop_it_with_on_the_pill")), "textFaint"),
+            small_text(capitalize(&self.t("stop_it_with_on_the_pill")), "textFaint"),
         ]
     }
 
@@ -250,8 +250,8 @@ impl Shown<'_> {
             let says = self.words.t("save_the_last_seconds", &count);
             all.push(button(self.words.t("save_s", &seconds), "download", "save").id("save").spoken(says));
         }
-        let says = capital(&self.words.t("the_last_seconds_of_the_screen", &seconds));
-        vec![line(1.5, all), small(says, "textFaint")]
+        let says = capitalize(&self.words.t("the_last_seconds_of_the_screen", &seconds));
+        vec![line(1.5, all), small_text(says, "textFaint")]
     }
 
     fn live(&self) -> Vec<Node> {
@@ -267,7 +267,7 @@ impl Shown<'_> {
                 Service::YouTube => ("youtube_studio_go_live_stream_the", "the_stream_key_not_shown"),
                 Service::Other => ("the_whole_address_rtmp_or_rtmps", "the_address_not_shown"),
             };
-            all.push(small(self.t(says), "textSoft"));
+            all.push(small_text(self.t(says), "textSoft"));
             let label = self.t(label).trim().trim_end_matches(':').to_owned();
             let field = Kind::SecretField { label, placeholder: String::new(), action: "address".into() };
             all.push(Node::from(field).id("address"));
@@ -286,11 +286,11 @@ impl Shown<'_> {
             }
             all.push(line(1.5, buttons));
             if self.can_stream {
-                all.push(small(capital(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
+                all.push(small_text(capitalize(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
             }
         }
         all.extend(
-            self.said.map(|said| bold(self.t(said), TextSize::Small, "textSoft").id("said").announce()),
+            self.said.map(|said| bold_text(self.t(said), TextSize::Small, "textSoft").id("said").announce()),
         );
         all
     }

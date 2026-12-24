@@ -5,7 +5,7 @@ use crate::{
     Got,
     parts::{column, copy_button, faint, line, toggle},
 };
-use ostrobar_pill::{Words, parts::small};
+use ostrobar_pill::{Texts, parts::small_text};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -37,11 +37,11 @@ const NAMED: [(&str, &str); 8] = [
 ];
 
 impl App {
-    fn title(&self, words: &Words) -> String {
+    fn title(&self, words: &Texts) -> String {
         let key = NAMED.iter().find(|(app, _)| *app == self.app).map(|(_, key)| words.t(key, &[]));
         key.map_or_else(
             || if self.title.is_empty() { self.app.clone() } else { self.title.clone() },
-            |name| crate::parts::capital(&name),
+            |name| crate::parts::capitalize(&name),
         )
     }
 }
@@ -52,7 +52,7 @@ pub fn line_of<'a>(all: &'a [App], app: &str) -> Option<&'a str> {
 }
 
 /// Builds the page. `copied` is the app whose line has just been copied.
-pub fn page(all: &[App], got: &Got, words: &Words, copied: Option<&str>) -> Node {
+pub fn page(all: &[App], got: &Got, words: &Texts, copied: Option<&str>) -> Node {
     let t = |key: &str| words.t(key, &[]);
     let mut parts = vec![faint(t("they_take_the_bar_s_colours"))];
     parts.extend(all.iter().map(|app| {
@@ -67,7 +67,7 @@ pub fn page(all: &[App], got: &Got, words: &Words, copied: Option<&str>) -> Node
             }));
             let action = format!("copy:{}", app.app);
             let copy = copy_button(words, Some(&title), copied == Some(app.app.as_str()), &action);
-            its.push(line(1.0, vec![small(needs.line.clone(), "textSoft").grow(), copy]));
+            its.push(line(1.0, vec![small_text(needs.line.clone(), "textSoft").grow(), copy]));
         }
         column(0.5, its).id(format!("app {}", app.app))
     }));

@@ -1,8 +1,8 @@
 //! Locks, suspends, hibernates, restarts or shuts down the computer, from the card.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words, launch, load_texts, now,
-    parts::{capital, column, glyph, view},
+    Bar, Program, SentViews, Settings, Start, Texts, launch, load_texts, now,
+    parts::{capitalize, column, glyph, view},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -36,7 +36,7 @@ const ACTIONS: [Action; 5] = [
 ];
 
 struct Pill {
-    words: Words,
+    words: Texts,
     /// The command that locks the screen, by entry.
     entries: BTreeMap<String, String>,
     /// The action that was pressed once: the entry, the action's name, and until when a second press counts.
@@ -112,7 +112,7 @@ impl Pill {
         let name = words.t("power", &[]);
         for instance in self.entries.keys() {
             let row = |action: &Action| {
-                let label = capital(&words.t(&format!("action.{}", action.name), &[]));
+                let label = capitalize(&words.t(&format!("action.{}", action.name), &[]));
                 let armed = self.is_armed(instance, action);
                 let row = Kind::Row {
                     label: if armed { words.t("click_again", &[("action", label.into())]) } else { label },

@@ -9,62 +9,63 @@ const PHOTON: &str = "https://photon.komoot.io/api/";
 /// The languages that Photon knows. In other languages, places have their local names.
 const LANGUAGES: [&str; 3] = ["de", "en", "fr"];
 /// The most characters of a text that are searched for.
-const LONGEST: usize = 200;
+const MAX_QUERY_CHARACTERS: usize = 200;
 /// About 50 metres, in degrees.
-const SAME: f64 = 0.0005;
+const SAME_PLACE_DEGREES: f64 = 0.0005;
 
 /// A latitude and a longitude.
 pub type Point = (f64, f64);
 
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Spot {
-    pub at: Point,
+pub struct FoundPlace {
+    pub point: Point,
     pub name: String,
     /// The rest of the address.
     pub detail: String,
 }
 
-/// Returns the `most` best matches, with nearby places first. `agent` says who is asking, and comes from
-/// [`web::agent`].
+/// Returns the best matches, `limit` at most, with nearby places first. `user_agent` says who is asking, and
+/// comes from [`web::user_agent`].
 pub fn search(
-    what: &str,
+    query: &str,
     near: Option<Point>,
     language: &str,
-    most: usize,
-    agent: &str,
-) -> Result<Vec<Spot>, String> {
-    let what: String = what.trim().chars().take(LONGEST).collect();
-    let mut address = format!("{PHOTON}?q={}&limit={most}", web::percent_encode(&what));
+    limit: usize,
+    user_agent: &str,
+) -> Result<Vec<FoundPlace>, String> {
+    let query: String = query.trim().chars().take(MAX_QUERY_CHARACTERS).collect();
+    let mut address = format!("{PHOTON}?q={}&limit={limit}", web::percent_encode(&query));
     if let Some((lat, lon)) = near {
         address += &format!("&lat={lat}&lon={lon}");
     }
     if LANGUAGES.contains(&language) {
         address += &format!("&lang={language}");
     }
-    let answer = web::get(&address, agent).map_err(|e| e.to_string())?;
+    let answer = web::get(&address, user_agent).map_err(|e| e.to_string())?;
     let answer = serde_json::from_str(&answer).map_err(|_| "the answer isn't JSON")?;
-    Ok(found(&answer))
+    Ok(read_places(&answer))
 }
 
-fn found(answer: &Json) -> Vec<Spot> {
-    let all = answer["features"].as_array().into_iter().flatten();
-    let one = |feature: &Json| {
-        let (about, at) = (&feature["properties"], &feature["geometry"]["coordinates"]);
-        let its = |key: &str| about[key].as_str().unwrap_or_default();
-        let street = join_filled([its("street"), its("housenumber")], " ");
-        let name = first_filled([its("name"), &street, its("city")]).to_owned();
-        let street = if its("name").is_empty() { "" } else { &street };
-        let town = first_filled([its("city"), its("county")]);
-        let detail = join_filled([street, its("postcode"), town, its("country")], ", ");
-        let at = (at[1].as_f64()?, at[0].as_f64()?);
-        (!name.is_empty()).then_some(Spot { at, name, detail })
+fn read_places(answer: &Json) -> Vec<FoundPlace> {
+    let features = answer["features"].as_array().into_iter().flatten();
+    let read_place = |feature: &Json| {
+        let (properties, coordinates) = (&feature["properties"], &feature["geometry"]["coordinates"]);
+        let property = |key: &str| properties[key].as_str().unwrap_or_default();
+        let street = join_filled([property("street"), property("housenumber")], " ");
+        let name = first_filled([property("name"), &street, property("city")]).to_owned();
+        let street = if property("name").is_empty() { "" } else { &street };
+        let town = first_filled([property("city"), property("county")]);
+        let detail = join_filled([street, property("postcode"), town, property("country")], ", ");
+        let point = (coordinates[1].as_f64()?, coordinates[0].as_f64()?);
+        (!name.is_empty()).then_some(FoundPlace { point, name, detail })
     };
-    all.filter_map(one).collect()
+    features.filter_map(read_place).collect()
 }
 
 /// Whether two points are so close that they are the same place.
 pub fn is_same(a: Point, b: Point) -> bool {
-    (a.0 - b.0).abs() < SAME && (a.1 - b.1).abs() < SAME / a.0.to_radians().cos().max(0.1)
+    (a.0 - b.0).abs() < SAME_PLACE_DEGREES
+        && (a.1 - b.1).abs() < SAME_PLACE_DEGREES / a.0.to_radians().cos().max(0.1)
 }
 
 #[cfg(test)]
@@ -79,7 +80,7 @@ mod tests {
             { "geometry": { "coordinates": [18.2, 59.4] }, "properties": { "street": "Made-up St", "housenumber": "2", "county": "Shire" } },
             { "geometry": {}, "properties": { "name": "Nowhere" } },
         ] });
-        let all = found(&answer);
+        let all = read_places(&answer);
         assert_eq!(all.len(), 2);
         assert_eq!((all[0].name.as_str(), all[0].detail.as_str()), ("Café", "Made-up St 1, Town, Land"));
         assert_eq!((all[1].name.as_str(), all[1].detail.as_str()), ("Made-up St 2", "Shire"));

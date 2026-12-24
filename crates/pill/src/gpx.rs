@@ -3,10 +3,10 @@
 use jiff::Timestamp;
 
 /// The most characters that are read of a name.
-const LONGEST: usize = 200;
+const MAX_TEXT_CHARACTERS: usize = 200;
 
 /// The type of a trip that is sent.
-pub const KIND: &str = "application/gpx+xml";
+pub const MIME_TYPE: &str = "application/gpx+xml";
 
 pub struct Leg<'a> {
     /// The name of the line. It is empty for a walk.
@@ -27,50 +27,51 @@ pub fn write(name: &str, legs: &[Leg]) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"ostrobar\" \
          xmlns=\"http://www.topografix.com/GPX/1/1\"><metadata><name>{}</name></metadata>{tracks}</gpx>\n",
-        escaped(name)
+        escape_xml(name)
     )
 }
 
 fn track(leg: &Leg) -> String {
     let last = leg.shape.len().saturating_sub(1);
     let point = |(i, (lat, lon)): (usize, &(f64, f64))| {
-        let end = match i {
-            0 => said(leg.start, leg.from),
-            _ if i == last => said(leg.end, leg.to),
+        let details = match i {
+            0 => point_details(leg.start, leg.from),
+            _ if i == last => point_details(leg.end, leg.to),
             _ => String::new(),
         };
-        format!("<trkpt lat=\"{lat}\" lon=\"{lon}\">{end}</trkpt>")
+        format!("<trkpt lat=\"{lat}\" lon=\"{lon}\">{details}</trkpt>")
     };
     let points: String = leg.shape.iter().enumerate().map(point).collect();
     format!(
         "<trk><name>{}</name><type>{}</type><trkseg>{points}</trkseg></trk>",
-        escaped(leg.line),
-        escaped(leg.kind)
+        escape_xml(leg.line),
+        escape_xml(leg.kind)
     )
 }
 
-fn said(at: Option<i64>, name: &str) -> String {
+fn point_details(at: Option<i64>, name: &str) -> String {
     let at = at.and_then(|at| Timestamp::from_second(at.div_euclid(1000)).ok());
     let time = at.map(|at| format!("<time>{at}</time>")).unwrap_or_default();
-    format!("{time}<name>{}</name>", escaped(name))
+    format!("{time}<name>{}</name>", escape_xml(name))
 }
 
-/// Makes a route on the map shorter, so that it has at most `most` points, and at least two. It keeps the two ends and
+/// Makes a route on the map shorter, so that it has at most `max_points` points, and at least two. It keeps the two ends and
 /// points at even steps between them, and rounds them to about a metre.
-pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>, most: usize) -> Vec<(f64, f64)> {
-    let near = |x: f64| (x * 1e5).round() / 1e5;
-    let is = |(lat, lon): &(f64, f64)| lat.abs() <= 90.0 && lon.abs() <= 180.0;
-    let all: Vec<_> = shape.into_iter().filter(is).map(|(lat, lon)| (near(lat), near(lon))).collect();
-    if all.len() <= most {
-        return all;
+pub fn limit_points(shape: impl IntoIterator<Item = (f64, f64)>, max_points: usize) -> Vec<(f64, f64)> {
+    let rounded = |x: f64| (x * 1e5).round() / 1e5;
+    let is_on_earth = |(lat, lon): &(f64, f64)| lat.abs() <= 90.0 && lon.abs() <= 180.0;
+    let points: Vec<_> =
+        shape.into_iter().filter(is_on_earth).map(|(lat, lon)| (rounded(lat), rounded(lon))).collect();
+    if points.len() <= max_points {
+        return points;
     }
-    let step = (all.len() - 1) as f64 / (most - 1) as f64;
-    (0..most).map(|i| all[(i as f64 * step).round_ties_even() as usize]).collect()
+    let step = (points.len() - 1) as f64 / (max_points - 1) as f64;
+    (0..max_points).map(|i| points[(i as f64 * step).round_ties_even() as usize]).collect()
 }
 
 /// One leg of a trip that has been read.
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Part {
+pub struct ReadLeg {
     pub line: String,
     /// The means of transport, such as "walk", "METRO" or "BUS".
     pub kind: String,
@@ -84,28 +85,36 @@ pub struct Part {
 
 /// Reads a trip's name and its legs, from both tracks and routes. Returns `None` if there are no positions in
 /// the text.
-pub fn read(text: &str) -> Option<(String, Vec<Part>)> {
-    let name = elements(text, "metadata").next().map(|(_, inside)| said_in(inside, "name"));
-    let tracks = elements(text, "trk").map(|(_, inside)| part(inside, "trkseg", "trkpt"));
-    let routes = elements(text, "rte").map(|(_, inside)| part(inside, "rtept", "rtept"));
+pub fn read(text: &str) -> Option<(String, Vec<ReadLeg>)> {
+    let name = elements(text, "metadata").next().map(|(_, inside)| element_text(inside, "name"));
+    let tracks = elements(text, "trk").map(|(_, inside)| read_leg(inside, "trkseg", "trkpt"));
+    let routes = elements(text, "rte").map(|(_, inside)| read_leg(inside, "rtept", "rtept"));
     let legs: Vec<_> = tracks.chain(routes).flatten().collect();
     (!legs.is_empty()).then(|| (name.unwrap_or_default(), legs))
 }
 
 /// Reads one leg. Its name and type come before the first `points` element.
-fn part(inside: &str, points: &str, point: &str) -> Option<Part> {
-    let about = inside.split(&format!("<{points}")).next().unwrap_or_default();
-    let one = |(attributes, inside): (&str, &str)| {
+fn read_leg(inside: &str, points: &str, point: &str) -> Option<ReadLeg> {
+    let header = inside.split(&format!("<{points}")).next().unwrap_or_default();
+    let read_point = |(attributes, inside): (&str, &str)| {
         let number = |name: &str| attribute(attributes, name)?.parse::<f64>().ok();
         let at = (number("lat")?, number("lon")?);
-        let time = said_in(inside, "time").parse::<Timestamp>().ok().map(Timestamp::as_millisecond);
+        let time = element_text(inside, "time").parse::<Timestamp>().ok().map(Timestamp::as_millisecond);
         let on_earth = at.0.abs() <= 90.0 && at.1.abs() <= 180.0;
-        on_earth.then(|| (at, time, said_in(inside, "name")))
+        on_earth.then(|| (at, time, element_text(inside, "name")))
     };
-    let all: Vec<_> = elements(inside, point).filter_map(one).collect();
-    let ((_, start, from), (_, end, to)) = (all.first()?.clone(), all.last()?.clone());
-    let shape = all.iter().map(|(at, ..)| *at).collect();
-    Some(Part { line: said_in(about, "name"), kind: said_in(about, "type"), from, to, start, end, shape })
+    let read_points: Vec<_> = elements(inside, point).filter_map(read_point).collect();
+    let ((_, start, from), (_, end, to)) = (read_points.first()?.clone(), read_points.last()?.clone());
+    let shape = read_points.iter().map(|(at, ..)| *at).collect();
+    Some(ReadLeg {
+        line: element_text(header, "name"),
+        kind: element_text(header, "type"),
+        from,
+        to,
+        start,
+        end,
+        shape,
+    })
 }
 
 /// Finds each `<name …>…</name>` or `<name …/>` in a text, and returns its attributes and its content.
@@ -138,22 +147,22 @@ fn attribute<'a>(attributes: &'a str, name: &str) -> Option<&'a str> {
 }
 
 /// Returns the text of the first element called `name`, without anything that could be markup.
-fn said_in(text: &str, name: &str) -> String {
+fn element_text(text: &str, name: &str) -> String {
     let inside = elements(text, name).next().map(|(_, inside)| inside.trim()).unwrap_or_default();
-    let plain = inside.strip_prefix("<![CDATA[").and_then(|text| text.strip_suffix("]]>"));
-    let said = match plain {
+    let cdata = inside.strip_prefix("<![CDATA[").and_then(|text| text.strip_suffix("]]>"));
+    let text_inside = match cdata {
         Some(plain) => plain.to_owned(),
         None => {
             let names = [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"), ("&amp;", "&")];
             names.iter().fold(inside.to_owned(), |text, (name, letter)| text.replace(name, letter))
         }
     };
-    said.chars().filter(|c| !c.is_control()).take(LONGEST).collect()
+    text_inside.chars().filter(|c| !c.is_control()).take(MAX_TEXT_CHARACTERS).collect()
 }
 
-fn escaped(text: &str) -> String {
-    let fine: String = text.chars().filter(|c| !c.is_control()).collect();
-    fine.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+fn escape_xml(text: &str) -> String {
+    let printable: String = text.chars().filter(|c| !c.is_control()).collect();
+    printable.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 #[cfg(test)]

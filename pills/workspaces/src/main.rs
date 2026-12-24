@@ -7,7 +7,7 @@
 mod pictures;
 
 use ostrobar_pill::{
-    Bar, Program, SentTabs, Settings, Start, Words,
+    Bar, Program, SentTabs, Settings, Start, Texts,
     compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
     is_on, list_setting, load_texts,
     parts::{column, line, scroll, text, view},
@@ -37,7 +37,7 @@ struct Entry {
 }
 
 struct Workspaces {
-    words: Words,
+    words: Texts,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
     watch: Option<Watch>,
@@ -228,7 +228,7 @@ fn urgent(state: &State, workspace: &Workspace) -> bool {
     on(state, &workspace.id).any(|w| w.urgent)
 }
 
-fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
+fn tab(state: &State, workspace: &Workspace, words: &Texts) -> View {
     let (shown, focused) = shown(state, workspace);
     let urgent = urgent(state, workspace);
     let icon = if urgent {
@@ -264,7 +264,7 @@ fn tab(state: &State, workspace: &Workspace, words: &Words) -> View {
 
 /// Builds the list of a workspace's windows. Returns None if the workspace is on a screen, has no windows, or
 /// if the user has turned the list off.
-fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Words) -> Option<View> {
+fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Texts) -> Option<View> {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     if !entry.preview || shown(state, workspace).0 || windows.is_empty() {
         return None;
@@ -277,7 +277,7 @@ fn peek(state: &State, workspace: &Workspace, entry: &Entry, words: &Words) -> O
 
 /// Builds the card that stays open. The first windows are shown as pictures, and the rest as rows. The card
 /// is wider if there are more pictures.
-fn full(state: &State, workspace: &Workspace, pictures: &Pictures, words: &Words) -> View {
+fn full(state: &State, workspace: &Workspace, pictures: &Pictures, words: &Texts) -> View {
     let windows: Vec<_> = on(state, &workspace.id).collect();
     let (tiled, listed) = windows.split_at(windows.len().min(TILES));
     let (columns, width) = match tiled.len() {
@@ -291,7 +291,7 @@ fn full(state: &State, workspace: &Workspace, pictures: &Pictures, words: &Words
     card(column(1.0, all), width, workspace, words)
 }
 
-fn card(root: Node, width: CardWidth, workspace: &Workspace, words: &Words) -> View {
+fn card(root: Node, width: CardWidth, workspace: &Workspace, words: &Texts) -> View {
     let name = words.t("workspace", &[("short_name", workspace.name.as_str().into())]);
     view(root, name, width)
 }

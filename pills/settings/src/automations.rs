@@ -4,10 +4,13 @@
 use crate::{
     Got,
     pages::{follow, schemes, variant},
-    parts::{bold_accent, button, capital, chip, choice, column, faint, field, heading, line, small, toggle},
+    parts::{
+        bold_accent, button, capitalize, chip, choice, column, faint, field, heading, line, small_text,
+        toggle,
+    },
 };
 use jiff::civil::Date;
-use ostrobar_pill::{Clock, Words};
+use ostrobar_pill::{Clock, Texts};
 use ostrobar_protocol::{
     look::Align,
     node::{Kind, Node},
@@ -490,12 +493,12 @@ fn nearest(got: &Got, scheme: &str, light: bool) -> String {
 
 struct Form<'a> {
     got: &'a Got,
-    words: &'a Words,
+    words: &'a Texts,
     clock: &'a Clock,
     draft: &'a Draft,
 }
 
-pub fn page(got: &Got, words: &Words, clock: &Clock, draft: &Draft) -> Node {
+pub fn page(got: &Got, words: &Texts, clock: &Clock, draft: &Draft) -> Node {
     let form = Form { got, words, clock, draft };
     let all = got.automation_list();
     let mut parts = vec![faint(form.t("each_automation_holds_while_its"))];
@@ -616,10 +619,10 @@ impl Form<'_> {
             }
             let before = self.draft.before.get(&id).copied().unwrap_or(time.minutes < 0);
             let sides = vec![
-                ("true".to_owned(), capital(&self.t("before"))),
-                ("false".to_owned(), capital(&self.t("after"))),
+                ("true".to_owned(), capitalize(&self.t("before"))),
+                ("false".to_owned(), capitalize(&self.t("after"))),
             ];
-            let sun = capital(&self.t(if time.at == At::Sunrise { "sunrise" } else { "sunset" }));
+            let sun = capitalize(&self.t(if time.at == At::Sunrise { "sunrise" } else { "sunset" }));
             let by = if time.minutes == 0 { String::new() } else { hours(time.minutes.abs()) };
             let action = format!("auto:{id}.by");
             let spoken = self.words.t("how_long_before_or_after", &[("label", name.as_str().into())]);
@@ -669,7 +672,7 @@ impl Form<'_> {
         let interval = repeat.get("interval").and_then(Json::as_f64).filter(|n| *n > 1.0);
         let typed = interval.map(|n| n.to_string()).unwrap_or_default();
         let key = "repeat.interval";
-        let interval = self.typed(at, key, capital(&self.t("interval")), "1", typed, "not_a_number");
+        let interval = self.typed(at, key, capitalize(&self.t("interval")), "1", typed, "not_a_number");
         let spoken = self.t("interval_spoken");
         all.extend(interval.into_iter().map(|node| {
             if node.id.as_deref() == Some(&format!("auto:{at}:{key}")) {
@@ -690,7 +693,7 @@ impl Form<'_> {
         };
         let hint = self.t(if every == "year" { "mm_dd" } else { "yyyy_mm_dd" });
         for ((key, now), word) in ends.into_iter().zip(["first_day", "last_day"]) {
-            let label = capital(&self.t(word));
+            let label = capitalize(&self.t(word));
             all.extend(self.typed(at, &format!("repeat.{key}"), label, &hint, now, "not_a_date"));
         }
         all
@@ -721,7 +724,7 @@ impl Form<'_> {
                 all.iter().map(|t| (crate::pages::variant(t).to_owned(), t.variant.clone())).collect()
             }
             None => ["light", "dark"]
-                .map(|name| (name.to_owned(), capital(&self.t(&format!("mode.{name}")))))
+                .map(|name| (name.to_owned(), capitalize(&self.t(&format!("mode.{name}")))))
                 .to_vec(),
         };
         let action = format!("auto:{at}:look.variant");
@@ -732,7 +735,7 @@ impl Form<'_> {
     /// Builds the other settings of the automation. Each can be turned on or off, and its value is shown
     /// while it is on.
     fn sets(&self, at: usize, one: &Object) -> Vec<Node> {
-        let night = capital(&self.t("night_light"));
+        let night = capitalize(&self.t("night_light"));
         let warm = one.get("nightLight");
         let mut all = vec![self.switch(night.clone(), is_warm(warm), at, "nightLight")];
         if is_warm(warm) {
@@ -744,7 +747,7 @@ impl Form<'_> {
         let hint = self.t("a_picture_or_a_folder_of");
         all.extend(self.filled(at, one, "wallpaper", &hint));
         all.push(self.switch(
-            capital(&self.t("do_not_disturb")),
+            capitalize(&self.t("do_not_disturb")),
             one.get("dnd") == Some(&json!(true)),
             at,
             "dnd",
@@ -799,7 +802,9 @@ impl Form<'_> {
 
     fn wrong(&self, action: &str, says: &str) -> Option<Node> {
         let is = self.draft.wrong.as_deref().is_some_and(|wrong| action.strip_prefix("auto:") == Some(wrong));
-        is.then(|| small(self.t(if says.is_empty() { "not_a_number" } else { says }), "error").announce())
+        is.then(|| {
+            small_text(self.t(if says.is_empty() { "not_a_number" } else { says }), "error").announce()
+        })
     }
 
     fn part(&self, label: &str, part: &str) -> String {
@@ -808,7 +813,7 @@ impl Form<'_> {
 
     /// Returns the options for a choice. `all` has each value with the key of its name.
     fn options(&self, all: &[(&str, &str)]) -> Vec<(String, String)> {
-        all.iter().map(|(value, key)| ((*value).to_owned(), capital(&self.t(key)))).collect()
+        all.iter().map(|(value, key)| ((*value).to_owned(), capitalize(&self.t(key)))).collect()
     }
 
     /// Builds the settings for when the night light is off even though an automation turns it on.
@@ -819,8 +824,11 @@ impl Form<'_> {
         let hint = self.t("window_classes_comma_between");
         let field = field(self.t("app"), hint, apps, "pausedBy").spoken(label.clone());
         let fullscreen = now.and_then(|now| now.get("fullscreen")) != Some(&json!(false));
-        let switch =
-            toggle(capital(&self.t("fullscreen_windows")), fullscreen, "set:nightLightExceptions.fullscreen");
+        let switch = toggle(
+            capitalize(&self.t("fullscreen_windows")),
+            fullscreen,
+            "set:nightLightExceptions.fullscreen",
+        );
         column(1.0, vec![heading(label), field, switch])
     }
 }

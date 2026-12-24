@@ -8,10 +8,10 @@ use crate::{
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Clock, Event as Sent, Settings, Sun, Units, Words, now, number_setting,
+    Clock, Event as Sent, Settings, Sun, Texts, Units, now, number_setting,
     parts::{
-        TextField, aligned, bold, button, capital, chip, column, glyph, line, main_button, scroll, send_to,
-        small, text,
+        TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, main_button,
+        scroll, send_to_line, small_text, text,
     },
     time_on_date,
 };
@@ -170,7 +170,7 @@ pub struct Around<'a> {
 
 /// Everything that is shown for one entry.
 pub struct Now<'a> {
-    pub words: &'a Words,
+    pub words: &'a Texts,
     pub clock: Clock,
     pub units: Units,
     pub settings: &'a Settings,
@@ -242,7 +242,7 @@ impl Now<'_> {
             self.page().only(Only::Side),
             line(1.5, whole).only(Only::Folded),
         ];
-        line(0.0, ways).spoken(capital(&self.clock.format_date(self.today, "dddd d MMMM yyyy")))
+        line(0.0, ways).spoken(capitalize(&self.clock.format_date(self.today, "dddd d MMMM yyyy")))
     }
 
     /// Draws a page of a calendar with today's number on it, for a bar at the side of the screen.
@@ -286,11 +286,11 @@ impl Now<'_> {
     // ── the month ──
 
     fn month(&self, full: bool) -> Node {
-        let name = capital(&self.clock.format_date(self.month, "LLLL yyyy"));
+        let name = capitalize(&self.clock.format_date(self.month, "LLLL yyyy"));
         let step = |icon: &str, action: &str, said: &str| {
             button(String::new(), icon, action).id(action).spoken(self.t(said))
         };
-        let mut name = bold(name, if full { TextSize::Title } else { TextSize::Body }, "text").grow();
+        let mut name = bold_text(name, if full { TextSize::Title } else { TextSize::Body }, "text").grow();
         name.announce = self.says_month;
         let heading = line(
             1.0,
@@ -314,7 +314,7 @@ impl Now<'_> {
         for day in &days[..7] {
             let color = if is_sunday(*day) { "red" } else { "textDim" };
             let short: String = self.clock.format_date(*day, "ddd").chars().take(2).collect();
-            cells.push(centred(vec![text(capital(&short), TextSize::Small, color)]));
+            cells.push(centred(vec![text(capitalize(&short), TextSize::Small, color)]));
         }
         cells.iter_mut().for_each(|cell| cell.spoken = Some(String::new()));
         for week in days.chunks(7) {
@@ -360,7 +360,7 @@ impl Now<'_> {
             _ if holiday || is_sunday(day) => "red",
             _ => "text",
         };
-        let write = if today || chosen { bold } else { text };
+        let write = if today || chosen { bold_text } else { text };
         let number = write(day.day().to_string(), TextSize::Body, color);
         let behind = match () {
             _ if today => Some("highlight"),
@@ -374,7 +374,7 @@ impl Now<'_> {
             self.day_spoken(day),
             behind,
             1.0,
-            aligned(0.0, Align::Center, vec![number, marks]),
+            column_aligned(0.0, Align::Center, vec![number, marks]),
         )
         .details(self.plans_spoken(day))
     }
@@ -403,7 +403,7 @@ impl Now<'_> {
 
     /// Returns a day's name for a screen reader: the whole date, and whether it is today.
     fn day_spoken(&self, day: Date) -> String {
-        let date = capital(&self.clock.format_date(day, "dddd d MMMM yyyy"));
+        let date = capitalize(&self.clock.format_date(day, "dddd d MMMM yyyy"));
         if day == self.today { format!("{date}, {}", self.t("today")) } else { date }
     }
 
@@ -441,11 +441,11 @@ impl Now<'_> {
 
     fn agenda(&self) -> Node {
         let (name, list) = match self.page {
-            Page::Day => (capital(&self.clock.format_date(self.selected, "dddd d MMMM")), self.one_day()),
+            Page::Day => (capitalize(&self.clock.format_date(self.selected, "dddd d MMMM")), self.one_day()),
             Page::Week => self.week(),
         };
         let mut heading = vec![
-            bold(name, TextSize::Body, "text").grow(),
+            bold_text(name, TextSize::Body, "text").grow(),
             chip(self.t("day"), self.page == Page::Day, "day"),
             chip(self.t("week"), self.page == Page::Week, "week"),
         ];
@@ -461,7 +461,7 @@ impl Now<'_> {
         }
         let mut list = list;
         if let Some(said) = self.said {
-            list.insert(0, small(self.t(said), "textSoft").announce());
+            list.insert(0, small_text(self.t(said), "textSoft").announce());
         }
         // Another day or week gets another id, so that its list starts at the top.
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
@@ -491,7 +491,8 @@ impl Now<'_> {
         let mut list = Vec::new();
         for day in first.series(1.day()).take(7) {
             let color = if day == self.today { "highlight" } else { "textSoft" };
-            let date = bold(capital(&self.clock.format_date(day, "dddd d MMM")), TextSize::Body, color);
+            let date =
+                bold_text(capitalize(&self.clock.format_date(day, "dddd d MMM")), TextSize::Body, color);
             let id = format!("show:{day}");
             let heading = Kind::Press { action: id.clone(), aside: None, child: Box::new(date) };
             let heading = Node::from(heading).id(id).spoken(self.day_spoken(day)).grow();
@@ -573,7 +574,7 @@ impl Now<'_> {
     }
 
     fn open_event(&self, event: &Event) -> Node {
-        let date = |day| capital(&self.clock.format_date(day, "dddd d MMMM"));
+        let date = |day| capitalize(&self.clock.format_date(day, "dddd d MMMM"));
         let when = match event.times {
             None if event.first == event.last => format!("{}, {}", date(event.first), self.t("all_day")),
             None => format!("{} – {}", date(event.first), date(event.last)),
@@ -592,7 +593,7 @@ impl Now<'_> {
             bold: true,
             wrap: true,
         };
-        let mut about = vec![small(when, "textSoft")];
+        let mut about = vec![small_text(when, "textSoft")];
         if !event.location.is_empty() {
             let state = match self.place {
                 Some(Spot::Finding) => format!("  ·  {}", self.t("finding_the_place")),
@@ -601,7 +602,7 @@ impl Now<'_> {
             };
             let place = vec![
                 glyph("location", TextSize::Body, "textSoft"),
-                small(format!("{}{state}", event.location), "text").grow(),
+                small_text(format!("{}{state}", event.location), "text").grow(),
             ];
             about.push(line(1.0, place));
         }
@@ -612,9 +613,9 @@ impl Now<'_> {
         if event.repeats {
             of = format!("{of}  ·  {}", self.t("repeats"));
         }
-        about.push(small(of, "textFaint"));
+        about.push(small_text(of, "textFaint"));
         if !event.description.is_empty() {
-            about.push(small(event.description.clone(), "textSoft"));
+            about.push(small_text(event.description.clone(), "textSoft"));
         }
         let title = line(2.0, vec![self.bar(event), Node::from(title).grow()]);
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
@@ -631,13 +632,16 @@ impl Now<'_> {
             let said = if around.finding { "finding_the_way_from_home" } else { "no_way_there_in_time_from" };
             rows.push(line(
                 1.0,
-                vec![glyph(travel(by).1, TextSize::Body, "textSoft"), small(self.t(said), "textSoft").grow()],
+                vec![
+                    glyph(travel(by).1, TextSize::Body, "textSoft"),
+                    small_text(self.t(said), "textSoft").grow(),
+                ],
             ));
         }
         let takers = |kind: &str| around.takers.get(kind).map_or(&[][..], Vec::as_slice);
         let mut send = |label: &str, what: &str, kind: &str, can: bool| {
             if can && !takers(kind).is_empty() {
-                rows.push(send_to(self.t(label), &format!("send:{what}"), takers(kind)));
+                rows.push(send_to_line(self.t(label), &format!("send:{what}"), takers(kind)));
             }
         };
         send("reminder_then", "leave", "text/calendar", event.times.is_some() && !around.ways.is_empty());
@@ -647,7 +651,7 @@ impl Now<'_> {
             let said = self.words.t("sent_to", &[("sent_to", around.sent_to.join(", ").into())]);
             rows.push(line(
                 1.0,
-                vec![glyph("check", TextSize::Small, "textFaint"), small(said, "textFaint").grow()],
+                vec![glyph("check", TextSize::Small, "textFaint"), small_text(said, "textFaint").grow()],
             ));
         }
         rows
@@ -666,7 +670,7 @@ impl Now<'_> {
         if !way.label.is_empty() {
             said = format!("{said}, {}", way.label);
         }
-        line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small(said, "text").grow()])
+        line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small_text(said, "text").grow()])
     }
 
     /// Shows the buttons Back, Edit and Delete. Delete first asks the user to confirm. If the event can't be
@@ -675,14 +679,15 @@ impl Now<'_> {
         let doing =
             self.doing.map(|doing| self.t(if doing == Doing::Saving { "saving" } else { "deleting" }));
         let news = doing.or_else(|| self.said.map(|said| self.t(said)));
-        let news = news.map(|said| small(said, "textSoft").announce());
-        let said = news.or_else(|| why_not(event, self.calendars).map(|why| small(self.t(why), "textSoft")));
+        let news = news.map(|said| small_text(said, "textSoft").announce());
+        let said =
+            news.or_else(|| why_not(event, self.calendars).map(|why| small_text(self.t(why), "textSoft")));
         if self.asks_delete && self.doing.is_none() {
             let (asks, cancel) = (self.t("delete_this_event"), self.t("cancel_2"));
             // The keyboard focus moves to this button, so a screen reader says the question with it.
             let spoken = format!("{asks} {cancel}");
             let buttons = vec![
-                bold(asks, TextSize::Body, "text").grow(),
+                bold_text(asks, TextSize::Body, "text").grow(),
                 button(cancel, "", "unconfirm").id("unconfirm").spoken(spoken),
                 main_button(self.t("delete"), "trash", "confirm").id("confirm"),
             ];
@@ -714,8 +719,8 @@ impl Now<'_> {
             Node::from(field).id(format!("{what}:{}", form.round))
         };
         let (title, location) = &form.opened;
-        let mut rows = vec![bold(heading, TextSize::Body, "text"), field("title", "title", title)];
-        let mut times = vec![chip(capital(&self.t("all_day")), form.all_day, "allDay")];
+        let mut rows = vec![bold_text(heading, TextSize::Body, "text"), field("title", "title", title)];
+        let mut times = vec![chip(capitalize(&self.t("all_day")), form.all_day, "allDay")];
         if !form.all_day {
             let time = |label: &str, minutes: u16, action: &str| {
                 // Only the times are shown. A screen reader also says what they are.
@@ -725,7 +730,7 @@ impl Now<'_> {
             };
             times.extend([
                 time("starts", form.start, "start"),
-                small("–", "textSoft").spoken(""),
+                small_text("–", "textSoft").spoken(""),
                 time("ends", form.end, "end"),
             ]);
         }
@@ -742,7 +747,7 @@ impl Now<'_> {
         let said = doing.or_else(|| self.said.map(|said| self.t(said)));
         let save = main_button(self.t("save"), "check", "save");
         // The text comes last, so that the buttons don't move when it is shown.
-        let said = small(said.unwrap_or_default(), "textSoft").grow().announce();
+        let said = small_text(said.unwrap_or_default(), "textSoft").grow().announce();
         let cancel = button(self.t("cancel_2"), "", "cancel").id("cancel");
         rows.push(line(1.0, vec![cancel, save.id("save"), said]));
         column(2.0, rows)
@@ -765,7 +770,7 @@ impl Now<'_> {
             })
         };
         let list = vec![
-            bold(self.t("keyboard_shortcuts"), TextSize::Title, "text"),
+            bold_text(self.t("keyboard_shortcuts"), TextSize::Title, "text"),
             row("← →".into(), "a_day"),
             row("↑ ↓".into(), "a_week"),
             row(self.keys_of("weekFirst weekLast"), "the_week_s_first_last_day"),
@@ -796,7 +801,7 @@ impl Now<'_> {
             Trouble::Missing => self.t("khal_isn_t_installed"),
             Trouble::Failed => self.t("couldn_t_read_the_calendars_from"),
         };
-        line(1.0, vec![glyph("warning", TextSize::Body, "error"), small(said, "text").grow()])
+        line(1.0, vec![glyph("warning", TextSize::Body, "error"), small_text(said, "text").grow()])
     }
 }
 
@@ -834,7 +839,7 @@ fn is_sunday(day: Date) -> bool {
 }
 
 fn centred(children: Vec<Node>) -> Node {
-    aligned(0.0, Align::Center, children)
+    column_aligned(0.0, Align::Center, children)
 }
 
 /// Makes an element into a button, with its action as its id. `room` is the space around it. The days in the

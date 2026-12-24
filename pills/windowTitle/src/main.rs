@@ -3,7 +3,7 @@
 //! still reports the window that was active last. The pill is hidden if there is no title to show.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{State, Watch},
     load_texts, number_setting,
     parts::{line, view},
@@ -18,7 +18,7 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 struct WindowTitle {
-    words: Words,
+    words: Texts,
     /// The most characters that each entry in config.json shows.
     most: BTreeMap<String, usize>,
     watch: Option<Watch>,

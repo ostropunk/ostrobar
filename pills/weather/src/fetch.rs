@@ -297,7 +297,7 @@ pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
 fn fetch_own(provider: &Provider, (lat, lon): (f64, f64), now: i64) -> Result<Vec<Step>, Trouble> {
     let read = |answer: &Json| service::own::read(answer, now);
     provider.ask("forecast", json!({ "lat": lat, "lon": lon }), read).map_err(|why| match why {
-        provider::Trouble::Refused(_, true) => Trouble::Outside,
+        provider::ProviderError::Refused(_, true) => Trouble::Outside,
         _ => Trouble::Away,
     })
 }

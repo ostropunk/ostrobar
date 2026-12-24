@@ -71,7 +71,7 @@ fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
             pill.update(bar)?;
         }
         if closed {
-            memory::give_back();
+            memory::free_unused_memory();
         }
     }
 }

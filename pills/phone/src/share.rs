@@ -10,7 +10,8 @@ pub const RECEIVER: &str = "phone.send";
 const LONGEST: usize = 500;
 
 pub fn receiver(label: String) -> Receiver {
-    let kinds = ["geo", gpx::KIND, "text/uri-list", "text/plain", "text/calendar", "notification", "picture"];
+    let kinds =
+        ["geo", gpx::MIME_TYPE, "text/uri-list", "text/plain", "text/calendar", "notification", "picture"];
     Receiver {
         id: RECEIVER.into(),
         types: kinds.map(Into::into).into(),
@@ -30,7 +31,7 @@ pub fn asks(parcel: &Parcel, shelf: &RuntimeFolder) -> Option<Ask> {
         "text/plain" => Some(Ask::Text(parcel.data.clone())),
         // The phone opens it in its map app.
         "geo" => Geo::read(&parcel.data).map(|place| Ask::Link(place.write_for_apps())),
-        gpx::KIND => directions(&parcel.data).map(Ask::Link),
+        gpx::MIME_TYPE => directions(&parcel.data).map(Ask::Link),
         "text/uri-list" => link(&parcel.data).map(|link| Ask::Link(link.into())),
         "picture" => {
             let paths: Vec<_> = parcel.data.lines().map(PathBuf::from).collect();

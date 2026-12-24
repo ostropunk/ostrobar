@@ -15,7 +15,7 @@ use chart::{Inks, Look, Pane, Point, Scene};
 use names::Board;
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Program, RuntimeFolder, SentViews, Settings, SharedValues, Start, Words, Work,
+    Bar, Clock, Geo, Hello, Program, RuntimeFolder, SentViews, Settings, SharedValues, Start, Texts, Work,
     gpx, is_on, list_setting, load_texts, notice, now, places, run, text_setting, web,
 };
 use ostrobar_protocol::{
@@ -23,7 +23,7 @@ use ostrobar_protocol::{
     view::Part,
 };
 use serde_json::{Value as Json, json};
-use services::{Mode, Route, Spot, Step};
+use services::{FoundPlace, Mode, Route, Step};
 use std::{
     collections::{BTreeMap, HashMap},
     fs, io,
@@ -55,8 +55,8 @@ const PLACE_ZOOM: f64 = 15.0;
 const STEP: f64 = 0.5;
 
 enum Came {
-    Found(u64, Result<Vec<Spot>, String>),
-    Named(Point, Option<Spot>),
+    Found(u64, Result<Vec<FoundPlace>, String>),
+    Named(Point, Option<FoundPlace>),
     Routed(u64, Result<Route, String>),
     Located(u64, Result<Point, String>),
     /// The answer to another pill's question: a route for each way to travel.
@@ -72,7 +72,7 @@ struct Map {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     clock: Clock,
     surroundings: Surroundings,
     settings: Settings,
@@ -82,12 +82,12 @@ struct Pill {
     /// The bar's place, as the bar last reported it.
     bar_place: Option<Location>,
     /// Where geoclue found the computer. None until the user has asked for it.
-    here: Option<Spot>,
+    here: Option<FoundPlace>,
     note: String,
     /// The request number of what was last sent to another pill, and the receiver's name.
     last_sent: (u64, String),
-    place: Option<Spot>,
-    from: Option<Spot>,
+    place: Option<FoundPlace>,
+    from: Option<FoundPlace>,
     mode: Mode,
     route: Option<Result<Route, String>>,
     routing: bool,
@@ -285,8 +285,8 @@ impl Program for Pill {
                     self.take_first(bar)?;
                 }
                 // The answer is only used if the place is still the same.
-                Came::Named(at, Some(spot)) if self.place.as_ref().is_some_and(|place| place.at == at) => {
-                    self.place = Some(self.known(Spot { at, ..spot }));
+                Came::Named(at, Some(spot)) if self.place.as_ref().is_some_and(|place| place.point == at) => {
+                    self.place = Some(self.known(FoundPlace { point: at, ..spot }));
                 }
                 Came::Routed(asked, route) if asked == self.planning => {
                     self.routing = false;
@@ -301,7 +301,11 @@ impl Program for Pill {
                     }
                     self.note = match place {
                         Ok(at) => {
-                            self.here = Some(Spot { at, name: self.t("where_you_are"), ..Spot::default() });
+                            self.here = Some(FoundPlace {
+                                point: at,
+                                name: self.t("where_you_are"),
+                                ..FoundPlace::default()
+                            });
                             String::new()
                         }
                         Err(e) => {
@@ -309,7 +313,7 @@ impl Program for Pill {
                             self.t("this_computer_can_t_tell_where_2")
                         }
                     };
-                    self.look = Some(Look { at: self.you().at, zoom: self.first_zoom().max(PLACE_ZOOM) });
+                    self.look = Some(Look { at: self.you().point, zoom: self.first_zoom().max(PLACE_ZOOM) });
                     self.redraw();
                 }
                 Came::LeaveBy(request, ways) => {
@@ -384,7 +388,7 @@ impl Pill {
         };
         let receivers = vec![
             receiver(SHOW, GEO, &[LEAVE_BY], true),
-            receiver(ROUTE, gpx::KIND, &[], true),
+            receiver(ROUTE, gpx::MIME_TYPE, &[], true),
             receiver(SCHEME, "map-scheme", &[], false),
         ];
         bar.hello_with(Hello { commands: &COMMANDS, receivers, location: true, ..Hello::default() })
@@ -440,11 +444,11 @@ impl Pill {
 
     /// Returns where the user is, as far as that is known: where geoclue found the computer, or else the
     /// bar's place.
-    fn you(&self) -> Spot {
+    fn you(&self) -> FoundPlace {
         let bar = || self.bar_place.as_ref().map(|its| (its.lat, its.lon, its.name.clone()));
         self.here.clone().unwrap_or_else(|| {
             let (lat, lon, name) = bar().unwrap_or((SOMEWHERE.0, SOMEWHERE.1, String::new()));
-            Spot { at: (lat, lon), name, ..Spot::default() }
+            FoundPlace { point: (lat, lon), name, ..FoundPlace::default() }
         })
     }
 
@@ -503,8 +507,8 @@ impl Pill {
                 self.drop_route();
             }
             "home" => {
-                if let Some(place) = self.place.clone().filter(|place| !self.is_bars(place.at)) {
-                    let (lat, lon) = place.at;
+                if let Some(place) = self.place.clone().filter(|place| !self.is_bars(place.point)) {
+                    let (lat, lon) = place.point;
                     let request = self.number();
                     bar.send(&FromPill::Move {
                         request,
@@ -514,7 +518,7 @@ impl Pill {
             }
             "send" => {
                 if let Some(place) = &self.place {
-                    let geo = Geo { lat: place.at.0, lon: place.at.1, name: place.name.clone() };
+                    let geo = Geo { lat: place.point.0, lon: place.point.1, name: place.name.clone() };
                     self.send_on(bar, which, GEO, geo.write(), place.name.clone())?;
                 }
             }
@@ -522,7 +526,7 @@ impl Pill {
                 if let (Some(place), Some(Ok(route))) = (&self.place, &self.route) {
                     let from = self.from.as_ref().map_or("", |from| &from.name);
                     let data = trip(route, self.mode, from, place);
-                    self.send_on(bar, which, gpx::KIND, data, place.name.clone())?;
+                    self.send_on(bar, which, gpx::MIME_TYPE, data, place.name.clone())?;
                 }
             }
             "credit" if which.starts_with("https://") => web::open_in_browser(which),
@@ -550,7 +554,8 @@ impl Pill {
                 ));
             }
             "place" => {
-                let says = |place: &Spot| format!("{}\t{} {}", place.name, place.at.0, place.at.1);
+                let says =
+                    |place: &FoundPlace| format!("{}\t{} {}", place.name, place.point.0, place.point.1);
                 return Ok((true, self.place.as_ref().map(says).unwrap_or_default()));
             }
             "scheme" if with.is_empty() || Scheme::named(with).is_some() => {
@@ -605,7 +610,7 @@ impl Pill {
     fn find(&mut self) {
         let asked = self.number();
         self.searching = asked;
-        let near = self.look.map_or_else(|| self.you().at, |look| look.at);
+        let near = self.look.map_or_else(|| self.you().point, |look| look.at);
         let (what, language) = (self.search.text.clone(), self.surroundings.language.clone());
         self.work.start(move || Came::Found(asked, services::search(&what, near, &language)));
     }
@@ -624,7 +629,7 @@ impl Pill {
 
     // ── places ──
 
-    fn choose(&mut self, spot: Spot) {
+    fn choose(&mut self, spot: FoundPlace) {
         self.drop_route();
         self.look = None;
         self.place = Some(self.known(spot));
@@ -632,19 +637,19 @@ impl Pill {
     }
 
     /// Gives the place its name from the bar if it is the user's home, whatever name it was found under.
-    fn known(&self, spot: Spot) -> Spot {
+    fn known(&self, spot: FoundPlace) -> FoundPlace {
         match &self.bar_place {
-            Some(its) if self.is_home(spot.at) => {
-                Spot { at: spot.at, name: its.name.clone(), ..Spot::default() }
+            Some(its) if self.is_home(spot.point) => {
+                FoundPlace { point: spot.point, name: its.name.clone(), ..FoundPlace::default() }
             }
             _ => spot,
         }
     }
 
     /// Shows a place that was found, and puts the keyboard focus on its name.
-    fn go_to(&mut self, bar: &Bar, spot: Spot) -> io::Result<()> {
+    fn go_to(&mut self, bar: &Bar, spot: FoundPlace) -> io::Result<()> {
         let zoom = self.look.map_or(self.first_zoom(), |look| look.zoom).max(PLACE_ZOOM);
-        let at = spot.at;
+        let at = spot.point;
         self.choose(spot);
         self.look = Some(Look { at, zoom });
         self.clear_search();
@@ -670,7 +675,7 @@ impl Pill {
             self.name_it(at);
         }
         let name = name.unwrap_or_else(|| self.t("shared_place"));
-        self.choose(Spot { at, name, ..Spot::default() });
+        self.choose(FoundPlace { point: at, name, ..FoundPlace::default() });
         self.shown(bar)?;
         Ok(true)
     }
@@ -682,7 +687,7 @@ impl Pill {
         };
         let name = [to, name, label.to_owned()].into_iter().find(|name| !name.is_empty());
         let name = name.unwrap_or_else(|| self.t("shared_place"));
-        self.choose(Spot { at, name, ..Spot::default() });
+        self.choose(FoundPlace { point: at, name, ..FoundPlace::default() });
         let start = legs.iter().find_map(|leg| leg.start);
         let end = legs.iter().rev().find_map(|leg| leg.end);
         let shape = legs.iter().flat_map(|leg| leg.shape.iter().copied()).collect();
@@ -747,8 +752,8 @@ impl Pill {
 
     fn plan(&mut self, mode: Mode) {
         self.drop_route();
-        let Some(to) = self.place.as_ref().map(|place| place.at) else { return };
-        let from = self.from.as_ref().map_or_else(|| self.you().at, |from| from.at);
+        let Some(to) = self.place.as_ref().map(|place| place.point) else { return };
+        let from = self.from.as_ref().map_or_else(|| self.you().point, |from| from.point);
         let language = self.surroundings.language.clone();
         (self.mode, self.routing) = (mode, true);
         let asked = self.planning;
@@ -785,7 +790,7 @@ impl Pill {
         if modes.is_empty() {
             return false;
         }
-        let from = place("from").unwrap_or_else(|| self.you().at);
+        let from = place("from").unwrap_or_else(|| self.you().point);
         let language = self.surroundings.language.clone();
         self.work.start(move || {
             let one = |mode| (mode, services::route(from, to, mode, &language, Some(by)));
@@ -809,7 +814,7 @@ impl Pill {
         let route = self.route.as_ref().and_then(|route| route.as_ref().ok());
         let around = route.and_then(|route| Look::around(&route.shape, pane, chart::nearest(self.layer)));
         around.unwrap_or_else(|| {
-            let at = self.place.as_ref().map_or_else(|| self.you().at, |place| place.at);
+            let at = self.place.as_ref().map_or_else(|| self.you().point, |place| place.point);
             Look { at, zoom: if small { SMALL_ZOOM } else { self.first_zoom() } }
         })
     }
@@ -841,7 +846,7 @@ impl Pill {
             ("zoom", _) => look.zoomed(&pane, look.zoom + number() * STEP, nearest, (number(), number())),
             ("press", _) => {
                 let there = look.at(&pane, (number(), number()));
-                self.choose(Spot { at: there, name: self.t("here"), ..Spot::default() });
+                self.choose(FoundPlace { point: there, name: self.t("here"), ..FoundPlace::default() });
                 self.name_it(there);
                 look
             }
@@ -852,7 +857,7 @@ impl Pill {
             (_, "pageup" | "plus" | "equal") => closer(1.0),
             (_, "pagedown" | "minus") => closer(-1.0),
             (_, "home") => {
-                let at = self.place.as_ref().map_or_else(|| self.you().at, |place| place.at);
+                let at = self.place.as_ref().map_or_else(|| self.you().point, |place| place.point);
                 Look { at, ..look }
             }
             _ => return,
@@ -887,8 +892,8 @@ impl Pill {
         let mut scene = Scene {
             layer: self.layer,
             paint: Paint::AsItIs,
-            place: self.place.as_ref().map(|place| place.at),
-            here: self.here.as_ref().map(|here| here.at),
+            place: self.place.as_ref().map(|place| place.point),
+            here: self.here.as_ref().map(|here| here.point),
             route: route.map_or(&[], |route| &route.shape),
             inks: self.inks(),
         };
@@ -939,7 +944,7 @@ impl Pill {
         let request = self.number();
         bar.send(&FromPill::Targets { request, kind: GEO.into() })?;
         self.asked_routes = self.number();
-        bar.send(&FromPill::Targets { request: self.asked_routes, kind: gpx::KIND.into() })
+        bar.send(&FromPill::Targets { request: self.asked_routes, kind: gpx::MIME_TYPE.into() })
     }
 
     /// Opens the full card. The view says where the keyboard focus goes.
@@ -971,8 +976,8 @@ impl Pill {
             place: self.place.as_ref(),
             from: self.from.as_ref(),
             you: &you,
-            is_yours: self.place.as_ref().is_some_and(|place| self.is_bars(place.at)),
-            is_home: self.place.as_ref().is_some_and(|place| self.is_home(place.at)),
+            is_yours: self.place.as_ref().is_some_and(|place| self.is_bars(place.point)),
+            is_home: self.place.as_ref().is_some_and(|place| self.is_home(place.point)),
             can_move: self.bar_place.is_some(),
             takers: &self.takers,
             route_takers: &self.route_takers,
@@ -1026,10 +1031,10 @@ fn leave(ways: &[(Mode, Result<Route, String>)]) -> Json {
 
 /// Writes a route for other pills, as one leg that ends at the place itself. A long route has so many points
 /// that some are left out, because the bar doesn't take a message of any length.
-fn trip(route: &Route, mode: Mode, from: &str, to: &Spot) -> String {
+fn trip(route: &Route, mode: Mode, from: &str, to: &FoundPlace) -> String {
     const MOST: usize = 1000;
-    let mut shape = gpx::thin(route.shape.iter().copied(), MOST);
-    shape.push(to.at);
+    let mut shape = gpx::limit_points(route.shape.iter().copied(), MOST);
+    shape.push(to.point);
     let end = route.start.map(|start| start + route.duration * 1000);
     let leg =
         gpx::Leg { line: "", kind: mode.id(), from, to: &to.name, start: route.start, end, shape: &shape };
@@ -1043,7 +1048,7 @@ mod tests {
     #[test]
     fn a_long_route_is_sent_with_fewer_points() {
         let shape = (0..25_000).map(|i| (59.0 + f64::from(i) / 1e5, 18.0)).collect();
-        let to = Spot { at: (60.0, 18.5), name: "Castle".into(), ..Spot::default() };
+        let to = FoundPlace { point: (60.0, 18.5), name: "Castle".into(), ..FoundPlace::default() };
         let route = Route { shape, start: Some(60_000), duration: 60, ..Route::default() };
         let (name, legs) = gpx::read(&trip(&route, Mode::Bike, "Home", &to)).expect("a trip");
         let leg = &legs[0];

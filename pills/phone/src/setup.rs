@@ -119,7 +119,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
     // If the choice is the phone that the pill would take anyway, the setting is left empty.
     let wanted = if Some(chosen) == first { "" } else { &paired[chosen].id };
     if wanted != setting {
-        terminal.set("device", Some(wanted).filter(|id| !id.is_empty()).map(Into::into));
+        terminal.change_setting("device", Some(wanted).filter(|id| !id.is_empty()).map(Into::into));
     }
     parts(terminal, &paired[chosen]);
     Ok(())
@@ -134,7 +134,7 @@ fn which(terminal: &Terminal, paired: &[Device], now: Option<usize>) -> Option<u
         paired.iter().enumerate().map(|(n, one)| format!("{}{}", mark(n), one.label(terminal))).collect();
     let question =
         if now.is_some() { "which_one_should_the_pill_use" } else { "which_one_should_the_pill_use_2" };
-    terminal.one(&terminal.t(question, &[]), &lines).or(now)
+    terminal.ask_choice(&terminal.t(question, &[]), &lines).or(now)
 }
 
 /// Tells what is needed for pairing, and pairs a device that is nearby. Returns None if no device was paired.
@@ -162,8 +162,9 @@ fn pair(terminal: &Terminal) -> Option<Device> {
         return None;
     }
     let lines: Vec<_> = near.iter().map(|one| one.label(terminal)).collect();
-    let mut one = near.swap_remove(terminal.one(&terminal.t("pair_with_which_a_number_enter", &[]), &lines)?);
-    if terminal.dry {
+    let mut one =
+        near.swap_remove(terminal.ask_choice(&terminal.t("pair_with_which_a_number_enter", &[]), &lines)?);
+    if terminal.is_dry_run {
         terminal.say("dry_run_no_pairing_asked_for");
         return None;
     }

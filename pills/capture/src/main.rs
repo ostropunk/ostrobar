@@ -6,7 +6,7 @@ mod shot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Program, SentViews, Settings, Start, Words, Work, compositor, file, file_name_time,
+    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, compositor, file, file_name_time,
     first_settings, keyring, launch, load_texts, notice, now, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
@@ -84,7 +84,7 @@ struct Count {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     instances: BTreeMap<String, Settings>,
     folder: PathBuf,
     choices: Choices,

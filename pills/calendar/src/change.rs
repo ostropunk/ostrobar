@@ -7,7 +7,7 @@
 
 use jiff::{Timestamp, ToSpan, civil::Date};
 use ostrobar_pill::{
-    event::{escaped, folded},
+    event::{escape_ical, fold_line},
     files,
     home::expand,
     time_on_date,
@@ -131,7 +131,7 @@ fn new(uid: &str, form: &Form, now: Timestamp) -> String {
     lines.extend(said(form, now, 0));
     if let Some(minutes) = form.alarm {
         let trigger = if minutes > 0 { format!("-PT{minutes}M") } else { "PT0S".into() };
-        let title = escaped(form.title.trim());
+        let title = escape_ical(form.title.trim());
         lines.extend([
             "BEGIN:VALARM".into(),
             "ACTION:DISPLAY".into(),
@@ -141,7 +141,7 @@ fn new(uid: &str, form: &Form, now: Timestamp) -> String {
         ]);
     }
     lines.extend(["END:VEVENT".into(), "END:VCALENDAR".into()]);
-    lines.iter().map(|line| folded(line) + "\r\n").collect()
+    lines.iter().map(|line| fold_line(line) + "\r\n").collect()
 }
 
 /// Writes what the user has filled in as lines of an event. The times are in UTC, so that no time zone has to
@@ -167,9 +167,9 @@ fn said(form: &Form, now: Timestamp, sequence: u32) -> Vec<String> {
             (format!("DTSTART:{}", utc(from)), format!("DTEND:{}", utc(to)))
         }
     };
-    let mut lines = vec![format!("SUMMARY:{}", escaped(form.title.trim())), start, end];
+    let mut lines = vec![format!("SUMMARY:{}", escape_ical(form.title.trim())), start, end];
     if !form.location.trim().is_empty() {
-        lines.push(format!("LOCATION:{}", escaped(form.location.trim())));
+        lines.push(format!("LOCATION:{}", escape_ical(form.location.trim())));
     }
     lines.extend([format!("DTSTAMP:{}", utc(now)), format!("LAST-MODIFIED:{}", utc(now))]);
     if sequence > 0 {
@@ -238,7 +238,7 @@ fn edited(text: &str, uid: &str, form: &Form, now: Timestamp) -> Result<String, 
     out.extend(keep);
     out.extend(said(form, now, sequence.saturating_add(1)));
     out.extend(lines[end..].iter().cloned());
-    Ok(out.iter().map(|line| folded(line) + "\r\n").collect())
+    Ok(out.iter().map(|line| fold_line(line) + "\r\n").collect())
 }
 
 /// Creates a random UUID.

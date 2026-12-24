@@ -2,10 +2,10 @@
 //! workspace, and starts the client there if the workspace is empty.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{self, Command, Compositor, Screen, State, Watch, Workspace},
     load_texts,
-    parts::{glyph, press_tab},
+    parts::{button_tab, glyph},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -22,7 +22,7 @@ struct Entry {
 }
 
 struct MusicClient {
-    words: Words,
+    words: Texts,
     entries: BTreeMap<String, Entry>,
     compositor: Option<Box<dyn Compositor>>,
     watch: Option<Watch>,
@@ -77,7 +77,7 @@ impl Program for MusicClient {
             for screen in &self.state.screens {
                 let shown = is_shown(&self.state, screen, &entry.workspace);
                 let icon = glyph("musicClient", TextSize::Body, "yellow");
-                let tab = press_tab(icon, shown, self.words.t("music_player", &[]));
+                let tab = button_tab(icon, shown, self.words.t("music_player", &[]));
                 let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
                 self.sent.show(bar, &place, [(Part::Tab, tab)])?;
             }

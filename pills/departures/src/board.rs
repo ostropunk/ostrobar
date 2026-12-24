@@ -225,7 +225,7 @@ const MOST: usize = 120;
 
 /// Keeps no more points of a leg's way on the map than are needed.
 pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
-    gpx::thin(shape, MOST)
+    gpx::limit_points(shape, MOST)
 }
 
 /// Makes up a number for a direction when the provider has none. It is made from the direction's name, so it

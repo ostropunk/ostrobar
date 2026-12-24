@@ -14,7 +14,7 @@ mod web;
 use apps::App;
 use clips::Clip;
 use ostrobar_pill::{
-    Bar, Program, RuntimeFolder, SentViews, Settings, Start, Words, Work, clipboard, file, load_texts, now,
+    Bar, Program, RuntimeFolder, SentViews, Settings, Start, Texts, Work, clipboard, file, load_texts, now,
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -98,7 +98,7 @@ enum Done {
 
 struct Launcher {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     /// Each entry's browser and search address.
     entries: BTreeMap<String, (String, String)>,
     file: PathBuf,

@@ -75,7 +75,7 @@ fn links(terminal: &Terminal) -> Result<(), String> {
     let opens = if now.is_empty() { terminal.t("nothing", &[]) } else { now.clone() };
     println!("\n{}", terminal.t("geo_links_a_place_now_they", &[("now", opens.into())]));
     terminal.say("the_map_can_take_them_a");
-    if !terminal.ask(&terminal.t("make_the_map_open_geo_links", &[])) {
+    if !terminal.ask_yes_no(&terminal.t("make_the_map_open_geo_links", &[])) {
         return Ok(());
     }
     let bar = env::current_exe().unwrap_or_default().with_file_name("ostrobar");
@@ -86,7 +86,7 @@ fn links(terminal: &Terminal) -> Result<(), String> {
     let path = desktop_file(terminal);
     println!("  {}:", path.display());
     text.lines().for_each(|line| println!("    {line}"));
-    if !terminal.dry {
+    if !terminal.is_dry_run {
         let put =
             fs::create_dir_all(path.parent().unwrap_or(Path::new("/"))).and_then(|()| fs::write(&path, text));
         put.map_err(|e| format!("{}: {e}", path.display()))?;
@@ -116,9 +116,9 @@ fn where_am_i(terminal: &Terminal) {
     let entry = geoclues_entry();
     entry.lines().for_each(|line| println!("    {line}"));
     let add = format!("printf '\\n%s' \"$1\" >>{ALLOWED}");
-    if terminal.ask(&terminal.t("add_it", &[]))
+    if terminal.ask_yes_no(&terminal.t("add_it", &[]))
         && terminal.run(&["sudo", "sh", "-c", &add, "sh", &entry])
-        && !terminal.dry
+        && !terminal.is_dry_run
     {
         file::save(&kept(terminal), &Before { geoclue: true, ..file::read(&kept(terminal)) });
     }

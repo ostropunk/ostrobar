@@ -8,7 +8,7 @@ mod view;
 use covers::Covers;
 use mpd::{Ask, Mpd, Now};
 use ostrobar_bus::players::{self, Player, Players};
-use ostrobar_pill::{Bar, Program, SentViews, Settings, Start, Words, file, load_texts, number_setting, run};
+use ostrobar_pill::{Bar, Program, SentViews, Settings, Start, Texts, file, load_texts, number_setting, run};
 use ostrobar_protocol::{
     message::{Place, PointerButton, ToPill, Value},
     view::Part,
@@ -33,7 +33,7 @@ impl Default for Kept {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     /// How many seconds the arrow keys move in a track, by entry.
     entries: BTreeMap<String, f64>,
     watch: Players,

@@ -99,8 +99,8 @@ use std::{
     sync::Arc,
 };
 
-/// The texts in one language, which [`words`] reads, and the values that are put into them.
-pub use ostrobar_core::{language::Language as Words, problem::Say};
+/// The texts in one language, which [`load_texts`] reads, and the values that are put into them.
+pub use ostrobar_core::{language::Language as Texts, problem::Say};
 
 /// The connection to the bar, over the pill's own stdin and stdout. The pill must not print anything else to
 /// stdout. What it writes to stderr ends up in the bar's log.
@@ -137,7 +137,7 @@ impl Waker {
     }
 }
 
-/// What [`Bar::next_by`] returns.
+/// What [`Bar::next_until`] returns.
 #[derive(Debug)]
 pub enum NextEvent {
     Message(Box<ToPill>),
@@ -249,7 +249,7 @@ impl Bar {
     }
 
     /// Creates a waker for a thread that will have something for the pill. When the thread uses it,
-    /// [`Bar::next_by`] returns [`Next::Time`].
+    /// [`Bar::next_until`] returns [`NextEvent::Wake`].
     pub fn waker(&mut self) -> io::Result<Waker> {
         let waker = match &self.waker {
             Some(waker) => waker.clone(),
@@ -279,7 +279,7 @@ impl Bar {
     }
 
     /// Opens or closes the card, for a command. `open` is the place whose card is open. If there is none, the
-    /// card of the entry `first` opens on the screen that the user is on.
+    /// card of `first_instance` opens on the screen that the user is on.
     pub fn toggle(&self, open: Option<&Place>, first_instance: Option<&String>) -> io::Result<()> {
         match (open, first_instance) {
             (Some(place), _) => self.close(place),

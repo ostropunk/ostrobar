@@ -3,8 +3,8 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Words, Work, keep_order, launch, load_texts, number_setting,
-    parts::{self, button, capital, column, glyph, line, small, text},
+    Bar, Program, SentViews, Settings, Start, Texts, Work, keep_order, launch, load_texts, number_setting,
+    parts::{self, button, capitalize, column, glyph, line, small_text, text},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -61,7 +61,7 @@ struct Entry {
 }
 
 struct Pill {
-    words: Words,
+    words: Texts,
     entries: BTreeMap<String, Entry>,
     watch: Watch,
     bluetooth: Bluetooth,
@@ -292,7 +292,7 @@ impl Pill {
         let mut top = Vec::new();
         if self.bluetooth.adapter.is_some() {
             let on = self.bluetooth.on;
-            let label = capital(&self.words.t(if on { "on" } else { "off" }, &[]));
+            let label = capitalize(&self.words.t(if on { "on" } else { "off" }, &[]));
             let chip = Kind::Chip { plain: false, label, icon: String::new(), on, action: "power".into() };
             top.push(Node::from(chip).id("power").spoken(name.clone()));
         }
@@ -303,7 +303,7 @@ impl Pill {
         let mut all = vec![line(1.5, top)];
         if self.bluetooth.devices.is_empty() {
             let key = if self.bluetooth.on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
-            all.push(small(self.words.t(key, &[]), "textFaint"));
+            all.push(small_text(self.words.t(key, &[]), "textFaint"));
         }
         let devices = self.bluetooth.devices.iter().map(|one| self.device(entry, one)).collect();
         all.push(column(2.0, devices));

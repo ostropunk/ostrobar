@@ -1,8 +1,8 @@
 //! The building blocks of the pages.
 
-use ostrobar_pill::Words;
-use ostrobar_pill::parts::{TextField, bold, text};
-pub use ostrobar_pill::parts::{button, capital, column, line, line_aligned, small};
+use ostrobar_pill::Texts;
+use ostrobar_pill::parts::{TextField, bold_text, text};
+pub use ostrobar_pill::parts::{button, capitalize, column, line, line_aligned, small_text};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Color, TextSize},
@@ -15,7 +15,7 @@ pub fn heading(text: String) -> Node {
 
 /// Builds the name of something that has settings of its own.
 pub fn bold_accent(name: String) -> Node {
-    bold(name, TextSize::Body, "accent")
+    bold_text(name, TextSize::Body, "accent")
 }
 
 /// Builds the name in front of a row of chips.
@@ -31,7 +31,7 @@ pub fn named_in_full(name: String) -> Node {
 
 /// Builds the help text below a setting.
 pub fn faint(said: String) -> Node {
-    small(said, "textFaint")
+    small_text(said, "textFaint")
 }
 
 /// Builds a name and its state. The state is shown with a sign and a word, so that it doesn't depend on
@@ -63,7 +63,7 @@ pub fn field(label: String, placeholder: String, text: String, action: &str) -> 
 }
 
 /// Builds the button that copies a line, which has just been done if `copied`. `of` is what the line is for.
-pub fn copy_button(words: &Words, of: Option<&str>, copied: bool, action: &str) -> Node {
+pub fn copy_button(words: &Texts, of: Option<&str>, copied: bool, action: &str) -> Node {
     let (icon, says) = if copied { ("check", "copied") } else { ("clipboard", "copy") };
     let says = words.t(says, &[]);
     let says = of.map_or_else(|| says.clone(), |of| format!("{of}: {says}"));
@@ -86,7 +86,7 @@ pub fn choice(label: String, options: Vec<(String, String)>, value: &str, action
 
 /// Builds a slider for one of the sizes, with its value as text on the right. If the user has set the size,
 /// there is a button that goes back to the theme's value.
-pub fn slider(words: &Words, label: String, at: &crate::Size, unit: &str, step: f64) -> Node {
+pub fn slider(words: &Texts, label: String, at: &crate::Size, unit: &str, step: f64) -> Node {
     let action = format!("size:{}", at.key);
     let slider = Kind::Slider {
         label: label.clone(),

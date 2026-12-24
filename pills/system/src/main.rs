@@ -9,7 +9,7 @@ mod view;
 use computer::Computer;
 use gpu::{Gpu, Nvidia};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Units, Waker, Words, list_setting, load_texts, now,
+    Bar, Program, SentViews, Settings, Start, Texts, Units, Waker, list_setting, load_texts, now,
     number_setting, run,
 };
 use ostrobar_protocol::{
@@ -44,7 +44,7 @@ struct Entry {
 
 struct System {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     instances: BTreeMap<String, Settings>,
     entries: BTreeMap<String, Entry>,
     /// Seconds between readings.

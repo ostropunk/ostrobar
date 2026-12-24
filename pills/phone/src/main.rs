@@ -10,7 +10,7 @@ mod view;
 use connect::{Ask, Phone, ask, look};
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Words, Work, first_settings, launch,
+    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, Work, first_settings, launch,
     load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
@@ -60,7 +60,7 @@ struct Thread {
 
 struct Pill {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     instances: BTreeMap<String, Settings>,
     work: Work<Done>,
     shelf: RuntimeFolder,

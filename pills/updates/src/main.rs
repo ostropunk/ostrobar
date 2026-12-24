@@ -6,7 +6,7 @@ mod view;
 
 use check::{Found, check, helper};
 use ostrobar_pill::{
-    Bar, Clock, Program, SentViews, Settings, Start, TerminalWindow, Words, Work, file, first_settings,
+    Bar, Clock, Program, SentViews, Settings, Start, TerminalWindow, Texts, Work, file, first_settings,
     launch_in_terminal, load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
@@ -33,7 +33,7 @@ busctl --user call io.github.ostropunk.Ostrobar /io/github/ostropunk/Ostrobar/Ba
 
 struct Updates {
     surroundings: Surroundings,
-    words: Words,
+    words: Texts,
     instances: BTreeMap<String, Settings>,
     kept: PathBuf,
     found: Found,
@@ -168,7 +168,7 @@ impl Updates {
         let title = self.words.t("name", &[]);
         let done = self.words.t("terminal.done", &[]);
         let terminal = self.setting("terminal");
-        let window = TerminalWindow { terminal, class: "ostrobar-updates", title: &title, done: &done };
+        let window = TerminalWindow { terminal, class: "ostrobar-updates", title: &title, end_text: &done };
         launch_in_terminal(&["sh", "-c", UPDATE, "sh", &command], &window);
     }
 
