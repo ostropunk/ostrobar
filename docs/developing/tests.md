@@ -98,6 +98,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `timer.sh` | The clock and its timer, with and without the bar running |
 | `alarms.sh` | Alarms, also those sent by other pills |
 | `weather.sh` | The weather |
+| `providers.sh` | The weather and the departures from the user's own programs |
 | `departures.sh` | Departures, trips and reminders |
 | `calendar.sh` | The calendar, with the real khal and made-up calendars |
 | `mail.sh` | Mail, with a real mail server (dovecot) and made-up mail |

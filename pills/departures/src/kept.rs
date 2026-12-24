@@ -3,7 +3,7 @@
 use crate::{
     board::{Departure, Destination, Line, Mode, Stop},
     reminder::Reminders,
-    source::Source,
+    source::Service,
     timetable::GRACE,
 };
 use ostrobar_pill::file;
@@ -26,7 +26,7 @@ pub struct Place {
 }
 
 impl Place {
-    pub fn new(source: &dyn Source, stop: &Stop) -> Self {
+    pub fn new(source: Service, stop: &Stop) -> Self {
         Self {
             provider: source.id().into(),
             id: stop.id.clone(),
@@ -36,7 +36,7 @@ impl Place {
     }
 
     /// Reads the "stop" setting. Returns None if there is no stop or it belongs to another provider.
-    pub fn read(setting: &Json, source: &dyn Source) -> Option<Self> {
+    pub fn read(setting: &Json, source: Service) -> Option<Self> {
         let mut place: Self = serde_json::from_value(setting.clone()).ok()?;
         if place.provider.is_empty() {
             place.provider = source.id().into();
@@ -238,7 +238,7 @@ pub fn directions<'a>(line: &str, departures: &'a [Departure]) -> Vec<(u32, &'a 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{board::Mode, source::named};
+    use crate::{board::Mode, source::Service};
 
     fn departure(line: &str, mode: Mode, direction: u32) -> Departure {
         let line = Line { name: line.into(), mode, ..Line::default() };
@@ -252,7 +252,7 @@ mod tests {
     }
 
     fn place(id: &str) -> Option<Place> {
-        named("sl").and_then(|sl| Place::read(&json!({ "id": id, "name": id }), sl))
+        Place::read(&json!({ "id": id, "name": id }), Service::named("sl"))
     }
 
     #[test]
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_setting_for_another_provider_is_left_alone() {
-        let Some(swiss) = named("swiss") else { return };
+        let swiss = Service::named("swiss");
         assert_eq!(Place::read(&json!({ "provider": "sl", "id": "9001" }), swiss), None);
         assert_eq!(Place::read(&json!(""), swiss), None);
         let stop = Place::read(&json!({ "id": "8503000" }), swiss).unwrap_or_default();

@@ -14,7 +14,7 @@ use board::{Board, Destination, Goal, Journey, Stop, When};
 use kept::{Kept, Place as StopPlace};
 use ostrobar_pill::{
     Bar, Clock, Geo, Program, Sent, Settings, Start, Words, Work, file, first_of, gpx, notice, now, number,
-    run, text_of, web, words,
+    provider::Missing, run, text_of, web, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill, Value},
@@ -23,7 +23,7 @@ use ostrobar_protocol::{
 use reminder::{Receipt, Subject};
 use search::Search;
 use serde_json::{Value as Json, json};
-use source::Source;
+use source::Service;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
@@ -43,7 +43,7 @@ const MINUTE: i64 = 60_000;
 /// An answer to something that was asked for in the background.
 enum Came {
     /// The text is the stop's id for departures.
-    Board(String, Option<Board>),
+    Board(StopPlace, Option<Board>),
     Stops(u64, Option<Vec<Stop>>),
     Trip(u64, Option<Vec<Journey>>),
     /// The answer to a question from another pill. The number is that question's request.
@@ -68,7 +68,10 @@ struct Pill {
     surroundings: Surroundings,
     /// Each entry in config.json. The pill uses the provider and the home stop of the first one.
     instances: BTreeMap<String, Settings>,
-    source: &'static dyn Source,
+    source: Service,
+    /// Whether the other pills have been told that this one plans trips.
+    offers_trips: bool,
+    missing: Missing,
     home: Option<StopPlace>,
     kept: Kept,
     file: PathBuf,
@@ -103,8 +106,8 @@ fn main() -> ExitCode {
 }
 
 /// Returns the provider that an entry uses.
-fn source_of(settings: &Settings) -> &'static dyn Source {
-    source::named(text_of(settings, "provider")).unwrap_or(source::ALL[0])
+fn source_of(settings: &Settings) -> Service {
+    Service::named(text_of(settings, "provider"))
 }
 
 impl Program for Pill {
@@ -114,6 +117,8 @@ impl Program for Pill {
             words: words(&surroundings),
             surroundings,
             source: source_of(first_of(&instances)),
+            offers_trips: false,
+            missing: Missing::default(),
             instances,
             home: None,
             kept: Kept::read(&file),
@@ -227,10 +232,11 @@ impl Program for Pill {
     /// and shows the result.
     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
+        self.look_at_provider(bar)?;
         while let Some(came) = self.work.take() {
             match came {
                 // An answer for a stop that the board is no longer at is ignored.
-                Came::Board(id, board) if self.stop().is_some_and(|stop| stop.id == id) => {
+                Came::Board(stop, board) if self.stop().is_some_and(|now| now.is(&stop)) => {
                     let name = board.as_ref().map(|board| board.stop.clone()).filter(|name| !name.is_empty());
                     self.table.came(board, !self.open.is_empty(), now);
                     if let Some(name) = name {
@@ -280,7 +286,7 @@ impl Program for Pill {
 }
 
 impl Pill {
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
+    fn greet(&mut self, bar: &Bar) -> io::Result<()> {
         let trip = Receiver {
             id: RECEIVER.into(),
             types: vec!["geo".into()],
@@ -289,7 +295,26 @@ impl Pill {
             icon: "tram".into(),
             shows: true,
         };
-        bar.hello(&["toggle", "refresh"], vec![trip])
+        self.offers_trips = self.source.plans_trips();
+        bar.hello(&["toggle", "refresh"], if self.offers_trips { vec![trip] } else { Vec::new() })
+    }
+
+    /// Follows what the user does with their own provider, which can come, go and change at any time.
+    fn look_at_provider(&mut self, bar: &Bar) -> io::Result<()> {
+        self.source = source_of(self.settings());
+        let entry = self.instances.keys().next().filter(|_| self.source.is_missing());
+        let missing = entry.map(|entry| {
+            let name = [("provider_name", self.source.id().into())];
+            (entry.clone(), self.words.t("no_such_provider", &name))
+        });
+        self.missing.tell(bar, missing.into_iter().collect())?;
+        if self.source.plans_trips() != self.offers_trips {
+            self.greet(bar)?;
+        }
+        if !self.source.plans_trips() && self.page == Page::Trip {
+            self.page = Page::Board;
+        }
+        Ok(())
     }
 
     fn settings(&self) -> &Settings {
@@ -301,7 +326,7 @@ impl Pill {
         let source = source_of(self.settings());
         if source.id() != self.source.id() {
             self.source = source;
-            self.trip = Trip::default();
+            self.trip.forget();
             self.start_over();
         }
         self.home = self.settings().get("stop").and_then(|stop| StopPlace::read(stop, source));
@@ -360,12 +385,12 @@ impl Pill {
 
     /// Fetches the board now.
     fn fetch(&mut self) {
-        let Some(id) = self.stop().map(|stop| stop.id.clone()) else { return };
+        let Some(stop) = self.stop().cloned() else { return };
         if self.table.ask(now()) {
             let source = self.source;
             self.work.start(move || {
-                let board = source::board(source, &id);
-                Came::Board(id, board)
+                let board = source::board(source, &stop.id);
+                Came::Board(stop, board)
             });
         }
     }
@@ -396,7 +421,7 @@ impl Pill {
     /// Plans a trip to a place that another pill has sent. If no stop has been chosen, the trip waits for
     /// one.
     fn receive(&mut self, bar: &Bar, request: u64, parcel: &Parcel) -> io::Result<()> {
-        let Some(geo) = Geo::read(&parcel.data) else {
+        let Some(geo) = Geo::read(&parcel.data).filter(|_| self.source.plans_trips()) else {
             return bar.send(&FromPill::Receipt { request, info: None, why: String::new() });
         };
         let name = [geo.name, parcel.label.clone()].into_iter().find(|name| !name.is_empty());
@@ -621,8 +646,8 @@ impl Pill {
                 }
             }
             ("credit", _) => {
-                let credit = which.parse().ok().and_then(|i: usize| self.source.credits().get(i));
-                if let Some((_, page)) = credit {
+                let credit = which.parse().ok().and_then(|i: usize| self.source.credits().get(i).copied());
+                if let Some((_, page)) = credit.filter(|(_, page)| !page.is_empty()) {
                     web::open(page);
                 }
             }

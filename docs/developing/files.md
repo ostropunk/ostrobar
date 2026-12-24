@@ -212,7 +212,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `capture` | `recorder` (recording), `shot` (screenshots), `shared` (whether another app is recording) |
 | `cava` | `sound` (running cava) |
 | `clock` | `timer`, `alarms`, `ring` (when time is up), `backup` (ringing when the bar isn't running) |
-| `departures` | `board` (the departures), `source` (the services, with a file each in `source/`), `timetable` (when to fetch), `trip`, `search`, `reminder`, `kept` (what the user has chosen) |
+| `departures` | `board` (the departures), `source` (the services, with a file each in `source/`, and the user's own in `source/own.rs`), `timetable` (when to fetch), `trip`, `search`, `reminder`, `kept` (what the user has chosen) |
 | `launcher` | `apps`, `maths`, `web`, `symbols` (emoji and symbols), `clips` (clipboard history) |
 | `lockKey` | `keys` (the lights, and pressing the key) |
 | `mail` | `account`, `office` (talking to the server), `imap`, `wire` (encryption), `letters` (writing and sending), `model` (reading a mail), `html`, `contacts`, `outside` (mail from other pills) |
@@ -224,7 +224,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
 | `updates` | `check` (looking for updates) |
-| `weather` | `service` (the weather services, with a file for each), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
+| `weather` | `service` (the weather services, with a file for each, and the user's own in `service/own.rs`), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
 | `workspaces` | `pictures` (pictures of windows) |
 
 `samples/` in a pill has made-up answers from its services, and what the pill should make of them.

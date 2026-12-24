@@ -45,7 +45,7 @@ fn same_leg(got: &Leg, right: &Json, at: &str) {
 fn every_source_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::Error>> {
     let expected: Json = serde_json::from_str(include_str!("../../samples/expected.json"))?;
     for (name, sample) in SAMPLES {
-        let (source, sample) = (named(name).ok_or(name)?, serde_json::from_str::<Json>(sample)?);
+        let (source, sample) = (built_in(name).ok_or(name)?, serde_json::from_str::<Json>(sample)?);
         let right = &expected[name];
 
         let mut board = source.read_board(&sample["board"]).ok_or(name)?;

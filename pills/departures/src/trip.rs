@@ -57,6 +57,11 @@ impl Trip {
         self.outcome = Outcome::Coming;
     }
 
+    /// Forgets the trip. The numbers go on, so that a late answer isn't taken for a new one.
+    pub fn forget(&mut self) {
+        *self = Self { number: self.number, ..Self::default() };
+    }
+
     /// Looks up the same trip again, from another stop or at another time.
     pub fn again(&mut self, now: i64) {
         if self.to.is_some() {

@@ -29,6 +29,7 @@ pub mod pills;
 pub mod place;
 pub mod problem;
 pub mod programs;
+pub mod providers;
 pub mod rows;
 pub mod setup;
 pub mod share;

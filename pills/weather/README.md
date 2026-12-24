@@ -34,7 +34,7 @@ You can also use a command: `ostrobar location set Stockholm 59.33 18.07`.
 | `brightsky` | Germany, and parts of Europe |
 | `fmi` | Scandinavia, Finland and the Baltic countries |
 
-You can choose it in the card, next to the place.
+You can choose it in the card, next to the place. If yours isn't here, you can [write a small program](../../docs/reference/providers.md) that gives the weather.
 
 MET Norway (`metno`) likes to know how to reach its users. You can give a web site or a mail address in the card, but you don't have to. It is saved in your keyring and sent only to
 them.

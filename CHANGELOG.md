@@ -8,6 +8,8 @@ What changed from one version to the next. The newest is first.
 - **Accessibility switches**: large text, high contrast and less motion turn on and off right away under ⚙ → Accessibility.
 - **A magnifying glass**: a round one can follow the cursor and enlarge what is under it. It is a plugin for Hyprland that you install under ⚙ → Accessibility.
 - **Fewer programs to install**: screenshots no longer need `hyprshot`, and the brightness no longer needs `brightnessctl`.
+- **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.
+- **Screen readers**: they now say what changes in an open card, such as search results, errors and "Saved". Names are shorter, with the rest after them, and clocks and timers aren't read again every second. A pill's button says whether its card is open, and items in a list say which one they are and how many there are.
 
 ## 0.2.0
 

@@ -1,0 +1,10 @@
+{
+    "api": 1,
+    "pill": "departures",
+    // What the card calls it.
+    "name": "Example departures",
+    // Where the data comes from. The card shows it, with a link if you give one.
+    "credits": [{ "text": "Made-up data", "link": "https://github.com/ostropunk/ostrobar" }],
+    // It can also plan trips. Leave this out if yours can't.
+    "trips": true
+}

@@ -40,6 +40,7 @@ Most of the bar's requests also say that they come from ostrobar.
 | | Open-Meteo | What you type, and your language | When you search for a place |
 | **Departures** | The service you chose: SL, transport.opendata.ch, Entur or Transitous | The stop | While the pill is visible, and when you open it or pick a line |
 | | The same | What you type, or the start, end and time of a trip | When you search for a stop or plan a trip |
+| **Weather** and **Departures** | [A program of your own](providers.md), if you have added and chosen one | The same as above. What the program does with it is up to the program | The same as above |
 | **Map** | OpenFreeMap, or the service behind the map layer you chose | Which part of the map you look at | While the map is open, unless that part was fetched in the last week |
 | | Photon | What you type, which part of the map you look at, and your language | When you search |
 | | Nominatim | The place you clicked, and your language | When you ask what is there |

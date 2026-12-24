@@ -9,7 +9,7 @@ use crate::{
 use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
     Clock, Sun, Units, Words,
-    parts::{aligned, bold, button, capital, column, glyph, line, line_aligned, text},
+    parts::{aligned, bold, button, capital, column, glyph, line, line_aligned, press, small, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -106,6 +106,7 @@ impl Now<'_> {
             if !forecast.days.is_empty() {
                 rows.extend([Kind::Separator.into(), self.days(&forecast.days)]);
             }
+            rows.extend(self.credits());
         } else {
             let color = Some(Color::theme("textSoft"));
             let why = self.why_none();
@@ -136,6 +137,16 @@ impl Now<'_> {
         }
         let change = button(String::new(), "mapMarker", "setup").id("setup");
         line(1.0, vec![place, change.spoken(self.t("change_place"))])
+    }
+
+    /// Returns the credits for the data from the user's own provider. One with a link opens its page.
+    fn credits(&self) -> Option<Node> {
+        let one = |(i, (said, link)): (usize, (&str, &str))| {
+            let shown = small(said, "textFaint");
+            if link.is_empty() { shown } else { press(shown, format!("credit:{i}"), said) }
+        };
+        let all: Vec<_> = self.service.credits().into_iter().enumerate().map(one).collect();
+        (!all.is_empty()).then(|| column(0.5, all))
     }
 
     fn now(&self, forecast: &Forecast) -> Node {
@@ -382,13 +393,13 @@ mod tests {
         let surroundings =
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
         let words = words(&surroundings);
-        let steps = Service::Smhi.read(include_str!("../samples/smhi.json")).unwrap_or_default();
+        let steps = crate::service::sample().unwrap_or_default();
         let mut now = Now {
             words: &words,
             clock: Clock::new(&surroundings, &Settings::new()),
             units: Units::default(),
             place: Place::Named("Stockholm"),
-            service: Service::Smhi,
+            service: Service::SMHI,
             model: "",
             forecast: Forecast::new(
                 &steps,

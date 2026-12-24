@@ -34,7 +34,7 @@ Open **Trip** and search for a stop, or pick a recent one. You can leave now, le
 | `entur` | Norway |
 | `transitous` | Many countries. Run by volunteers |
 
-Pick your stop again after you change it.
+Pick your stop again after you change it. If yours isn't here, you can [write a small program](../../docs/reference/providers.md) that gives the departures.
 
 ## Together with other pills
 

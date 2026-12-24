@@ -1,9 +1,13 @@
 //! The forecasts that have been fetched, and when to ask for new ones. There is one for each service and
 //! place, however many entries and screens the pill has.
 
-use crate::{forecast::Step, service::Service};
-use ostrobar_pill::{Waker, Work, file, keyring, web};
+use crate::{
+    forecast::Step,
+    service::{self, Service},
+};
+use ostrobar_pill::{Provider, Waker, Work, file, keyring, provider, web};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value as Json, json};
 use std::path::PathBuf;
 
 const MINUTE: i64 = 60_000;
@@ -28,7 +32,7 @@ pub struct Ask {
 impl Ask {
     pub fn new(service: Service, model: &str, lat: f64, lon: f64) -> Self {
         let whole = |degrees: f64| (degrees * 1e4).round() as i32;
-        let model = if service == Service::OpenMeteo { model.into() } else { String::new() };
+        let model = if service.has_models() { model.into() } else { String::new() };
         Self { service, model, lat: whole(lat), lon: whole(lon) }
     }
 
@@ -259,26 +263,40 @@ pub fn contact_of(said: &str) -> Option<String> {
 }
 
 pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
+    let source = match ask.service {
+        Service::BuiltIn(source) => source,
+        Service::Own(provider) => return fetch_own(provider, ask.place(), now),
+    };
     let mut agent = web::agent("weather");
-    if ask.service == Service::MetNorway {
+    if source.wants_contact() {
         let contact = contact_of(contact).unwrap_or_default();
         agent = format!("{agent} {}", contact.trim()).trim_end().into();
     }
-    let answer = web::get(&ask.service.address(ask.place(), &ask.model, now), &agent).map_err(|why| {
-        eprintln!("{}: {why}", ask.service.title());
-        match why {
-            web::Trouble::Refused { text, .. } if text.to_uppercase().contains("OUT OF BOUNDS") => {
-                Trouble::Outside
+    let answer =
+        web::get(&service::address(source, ask.place(), &ask.model, now), &agent).map_err(|why| {
+            eprintln!("{}: {why}", source.title());
+            match why {
+                web::Trouble::Refused { text, .. } if text.to_uppercase().contains("OUT OF BOUNDS") => {
+                    Trouble::Outside
+                }
+                // The service was asked too often, or the request was wrong. A service that is down is asked
+                // again sooner than this.
+                web::Trouble::Refused { status: 400..=499, .. } => Trouble::Refused,
+                _ => Trouble::Away,
             }
-            // The service was asked too often, or the request was wrong. A service that is down is asked
-            // again sooner than this.
-            web::Trouble::Refused { status: 400..=499, .. } => Trouble::Refused,
-            _ => Trouble::Away,
-        }
-    })?;
-    ask.service.read(&answer).ok_or_else(|| {
-        eprintln!("{}: the answer isn't a forecast", ask.service.title());
+        })?;
+    service::read(source, &answer).ok_or_else(|| {
+        eprintln!("{}: the answer isn't a forecast", source.title());
         Trouble::Refused
+    })
+}
+
+/// Asks one of the user's own providers.
+fn fetch_own(provider: &Provider, (lat, lon): (f64, f64), now: i64) -> Result<Vec<Step>, Trouble> {
+    let read = |answer: &Json| service::own::read(answer, now);
+    provider.ask("forecast", json!({ "lat": lat, "lon": lon }), read).map_err(|why| match why {
+        provider::Trouble::Refused(_, true) => Trouble::Outside,
+        _ => Trouble::Away,
     })
 }
 
@@ -291,7 +309,7 @@ mod tests {
     const EVERY: i64 = 30 * MINUTE;
 
     fn got() -> Got {
-        Got { every: EVERY, ..Got::new(Ask::new(Service::Smhi, "", 59.33, 18.07)) }
+        Got { every: EVERY, ..Got::new(Ask::new(Service::SMHI, "", 59.33, 18.07)) }
     }
 
     #[test]
@@ -329,7 +347,7 @@ mod tests {
 
     #[test]
     fn a_place_is_the_same_however_its_numbers_were_written() {
-        let ask = |lat, model| Ask::new(Service::Smhi, model, lat, 18.07);
+        let ask = |lat, model| Ask::new(Service::SMHI, model, lat, 18.07);
         assert_eq!(ask(59.33, ""), ask(59.330_000_001, "icon"), "the model is Open-Meteo's only");
         assert_ne!(ask(59.33, ""), ask(59.34, ""));
         assert_eq!(ask(59.33, "").place(), (59.33, 18.07));

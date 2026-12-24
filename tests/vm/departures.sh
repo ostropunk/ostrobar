@@ -60,7 +60,7 @@ echo "== the card"
 key $ENTER; sleep 0.5; shot Virtual-1 departures-card; ok "a new board isn't asked for again" "$(asked departures)" 1
 ok "on the stop" "$(on)" "label: Stop: T-Centralen"
 reach "Norsborg" >/dev/null; ok "a cancelled one" "$(on | grep -c '13 towards Norsborg, Cancelled')" 1
-reach "Bålsta" >/dev/null; ok "a disruption" "$(on | grep -c 'track 3, .*, Short trains')" 1
+reach "Bålsta" >/dev/null; ok "a disruption" "$(more | grep -c 'track 3, Short trains$')" 1
 key $ESC; o departures toggle; sleep 0.6; reach "All lines" $TAB >/dev/null; key $SPACE; sleep 0.4; ok "the lines unfold, the keyboard stays" "$(on)" "button: All lines"
 key $TAB $TAB; ok "Tab: past the walk, on the first of them" "$(on)" "toggle button: All"; key $DOWN; reach ": 19 \*\|: 19$" $RIGHT; key $SPACE; sleep 0.5; shot Virtual-1 departures-line; ok "a line, kept" "$(kept lines)" "['19']"
 ok "the keyboard's still on it" "$(on | grep -c ': 19')" 1
@@ -76,7 +76,7 @@ key $ESC $ESC; o departures toggle; sleep 0.6; shot Virtual-1 departures-reopene
 
 echo "== another stop"
 reach "All lines" $TAB >/dev/null; key $SPACE; sleep 0.4; key $ESC; sleep 0.4; ok "something was folded on this card" "$(on) $(o bar pills | grep -c '"open":"full"')" "button: All lines 1"
-reach "Search for a stop" "42+15" >/dev/null; key $SPACE; sleep 0.4; echo "     $(on)"; key $ENTER; ydotool type "slussen"; sleep 1.5; shot Virtual-1 departures-find
+reach "Search for a stop" "42+15" >/dev/null; key $SPACE; sleep 0.4; echo "     $(on)"; key $ENTER; announced >/dev/null; ydotool type "slussen"; sleep 1.5; ok "the first one found is said" "$(announced | grep -c 'Slussen, Stockholm')" 1; shot Virtual-1 departures-find
 ok "asked for once it's typed" "$(asked name_sf=)" 1; ok "by its name" "$(last | grep -c name_sf=slussen)" 1
 key $ENTER; sleep 1; shot Virtual-1 departures-slussen; ok "its board" "$(asked sites/9192/departures)" 1; ok "on the stop" "$(on)" "label: Stop: Slussen"
 ok "with all its lines" "$(kept lines)" "[]"; ok "the home stop's the same" "$(says bar | grep -c 9192)" 0
@@ -86,19 +86,19 @@ reach "Use this as" "42+15" >/dev/null; key $SPACE; sleep 1.2; ok "now it's home
 echo "== a trip"
 reach "Trip" "42+15" >/dev/null; key $SPACE; sleep 0.4; reach "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; echo "     $(on)"; key $ENTER; ydotool type "slu"; sleep 1.5; shot Virtual-1 departures-to; key $DOWN; echo "     $(on)"; key $SPACE; sleep 1.2; shot Virtual-1 departures-trip
 ok "the planner's asked once" "$(asked /trips)" 1; ok "from now on" "$(last | grep -c itd_date)" 0; echo "     $(on)"
-reach "1 change"; ok "a trip in words" "$(on | grep -cE '30 minutes, 1 change, 14, walk, 474, leave in [23] minutes')" 1
+reach " to [0-9:]*$"; ok "a trip in words" "$(more | grep -cE '^leave in [23] minutes, 30 minutes, 1 change, 14, walk, 474')" 1
 reach "Arrive" "42+15" >/dev/null; key $SPACE; sleep 1.5; ok "arriving by a time" "$(last | grep -c 'itd_trip_date_time_dep_arr=arr')" 1; shot Virtual-1 departures-arrive
 ok "kept for next time" "$(kept recent | grep -c Slussen)" 1
 reach "Trafiklab" $TAB >/dev/null; key $SPACE; sleep 0.3; ok "where it's from" "$(grep -c 'xdg-open https://www.trafiklab.se/' "$T/opened")" 1
 
 echo "== reminders, and other pills"
 key $ESC $ESC; o departures toggle; sleep 0.5; reach "Departures$\|Departures \*\|: Departures" "42+15" >/dev/null; key $SPACE; sleep 0.5
-reach "Remind me: 43" $TAB; key $SPACE; sleep 0.8; shot Virtual-1 departures-bell; echo "     $(on)"
+reach "Reminder: 43" $TAB; key $SPACE; sleep 0.8; shot Virtual-1 departures-bell; echo "     $(on)"
 ok "on the first choice" "$(on)" "button: Reminder"
-key $ESC; sleep 0.5; ok "Esc: back to the bell, none chosen" "$(on | grep -c 'Remind me: 43')$(kept reminders)" '1[]'; key $SPACE; sleep 0.8; key $SPACE; sleep 0.5; ok "a notification, kept" "$(kept reminders | grep -c "'receipts': \[\]")" 1
-ok "back on the bell" "$(on | grep -c "Remove the reminder: 43")" 1; key $SPACE; sleep 0.4; ok "and taken back" "$(kept reminders)" "[]"
+key $ESC; sleep 0.5; ok "Esc: back to the bell, none chosen" "$(on | grep -c 'Reminder: 43')$(kept reminders)" '1[]'; key $SPACE; sleep 0.8; key $SPACE; sleep 0.5; ok "a notification, kept" "$(kept reminders | grep -c "'receipts': \[\]")" 1
+ok "back on the bell" "$(on | grep -c "Reminder: 43")" 1; key $SPACE; sleep 0.4; ok "and taken back" "$(kept reminders)" "[]"
 key $SPACE; sleep 0.6; reach "The good" $TAB; key $SPACE; sleep 0.8; ok "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$HEARD")" 1; shot Virtual-1 departures-sent
-reach "Remove the reminder: 43" $TAB >/dev/null; key $SPACE; sleep 0.5; ok "taken back from there" "$(grep -c '^withdrawn' "$HEARD")" 1
+reach "Reminder: 43" $TAB >/dev/null; key $SPACE; sleep 0.5; ok "taken back from there" "$(grep -c '^withdrawn' "$HEARD")" 1
 key $ESC $ESC
 ok "a place from another pill" "$(o giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc none)" 1; sleep 1.5; ok "is a trip" "$(asked '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$T/asked" | tail -1; ok "the card's there" "$(o bar pills | grep -c '"open":"full"')" 1; shot Virtual-1 departures-place; key $ESC $ESC
 leave=$(o giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave"; ok "when to leave" "$(echo "$leave" | grep -c '"mode": "transit"')" 1

@@ -8,7 +8,7 @@ use crate::{
     folders::{self, Folders},
     layout::{self, own_settings},
     pills::Found,
-    rows,
+    providers, rows,
 };
 use serde::Serialize;
 use serde_json::Value as Json;
@@ -118,6 +118,15 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
     let defaults = settings(&found);
     let notes = notes(&found, &on_bar.pill);
     let filled: Object = defaults.clone().into_iter().chain(own_settings(&on_bar.own)).collect();
+    // The user's own providers are among the choices.
+    let chooses = providers::setting(&found.about);
+    let own = |listed: &[(String, String)]| {
+        let note = chooses.and_then(|key| words.setting(key, "own.note")).unwrap_or_default();
+        let own = providers::all(folders, &on_bar.pill).into_iter();
+        // A name that is already listed is the pill's own.
+        let own = own.filter(|one| !listed.iter().any(|(value, _)| *value == one.id));
+        own.map(|one| Choice { value: one.id, name: one.name, note: note.clone() }).collect()
+    };
     let one = |(key, default): (&String, &Json)| {
         let (note, listed) = notes
             .iter()
@@ -147,7 +156,11 @@ pub fn about(folders: &Folders, language: &str, config: &Object, on_bar: &OnBar)
             value: filled.get(key).unwrap_or(default).clone(),
             default: default.clone(),
             own: on_bar.own.contains_key(key),
-            options: listed.iter().map(option).collect(),
+            options: listed
+                .iter()
+                .map(option)
+                .chain(if chooses == Some(key) { own(listed) } else { Vec::new() })
+                .collect(),
         }
     };
     let shown = defaults

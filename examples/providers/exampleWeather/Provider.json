@@ -1,0 +1,8 @@
+{
+    "api": 1,
+    "pill": "weather",
+    // What the card calls it.
+    "name": "Example weather",
+    // Where the data comes from. The card shows it, with a link if you give one.
+    "credits": [{ "text": "Made-up data", "link": "https://github.com/ostropunk/ostrobar" }]
+}

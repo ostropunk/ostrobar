@@ -1061,6 +1061,7 @@ name = "ostrobar-departures"
 version = "0.2.0"
 dependencies = [
  "jiff",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
@@ -1295,6 +1296,7 @@ name = "ostrobar-weather"
 version = "0.2.0"
 dependencies = [
  "jiff",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",

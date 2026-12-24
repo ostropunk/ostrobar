@@ -65,6 +65,7 @@ These pages tell you the rest:
 - [Contributing](CONTRIBUTING.md): report a fault, translate, or change the code. There is also a page for [coding agents](AGENTS.md)
 - [Developing ostrobar](docs/developing.md): how it fits together, the rules, and how to test
 - [The protocol](docs/reference/protocol.md): the messages the bar and a pill send each other
+- [Providers of your own](docs/reference/providers.md): get the weather or the departures from a program that you write
 - [Theme files](docs/reference/theme-files.md): what is in a theme
 - [Languages](languages/README.md): how to translate the bar
 - [Decisions](docs/explanation/decisions.md): why ostrobar works the way it does

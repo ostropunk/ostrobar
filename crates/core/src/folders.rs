@@ -203,6 +203,11 @@ impl Folders {
         [&self.config, &self.shipped].map(|f| f.join("pills").join(name))
     }
 
+    /// Returns the folder with the user's own providers of data.
+    pub fn providers(&self) -> PathBuf {
+        self.config.join("providers")
+    }
+
     /// Returns the folder where a pill saves its data.
     pub fn pill_state(&self, name: &str) -> PathBuf {
         self.state.join("pills").join(name)

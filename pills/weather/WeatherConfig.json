@@ -14,6 +14,8 @@
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_forecasts_kept_for_a_while",
+    // The setting that can also name a provider of the user's own, in ~/.config/ostrobar/providers: docs/reference/providers.md.
+    "providers": "provider",
     "settings": {
         // The weather service:
         // "smhi"       SMHI (Sweden), for the Nordic countries

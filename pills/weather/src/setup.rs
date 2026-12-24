@@ -152,7 +152,7 @@ impl Setup {
                 self.look_for(language);
             }
             ("service", Some(name)) => {
-                self.service = Service::named(name).unwrap_or(self.service);
+                self.service = Service::named(name);
                 self.read_contact();
                 self.try_out(now);
             }
@@ -165,7 +165,10 @@ impl Setup {
                 if let (Some(i), Search::Found(towns)) = (chosen, &self.search)
                     && let Some(town) = towns.get(i).cloned()
                 {
-                    self.service = Service::of(&town.country);
+                    // The user's own provider isn't made for a country, so it stays.
+                    if self.service.is_missing() || matches!(self.service, Service::BuiltIn(_)) {
+                        self.service = Service::of(&town.country);
+                    }
                     self.town = Some(town);
                     self.search = Search::Not;
                     self.moved = false;
@@ -179,14 +182,14 @@ impl Setup {
 
     /// Reads the saved contact, so that its field can show it when MET Norway is chosen.
     fn read_contact(&mut self) {
-        if self.service == Service::MetNorway && self.contact.is_empty() && !self.current.contact.is_empty() {
+        if self.service.wants_contact() && self.contact.is_empty() && !self.current.contact.is_empty() {
             let said = self.current.contact.clone();
             self.work.start(move || News::Contact(fetch::contact_of(&said).unwrap_or_default()));
         }
     }
 
     fn new_contact(&self) -> Option<&String> {
-        let typed = self.typed_contact.as_ref().filter(|_| self.service == Service::MetNorway);
+        let typed = self.typed_contact.as_ref().filter(|_| self.service.wants_contact());
         typed.filter(|typed| **typed != self.contact)
     }
 
@@ -341,7 +344,7 @@ impl Setup {
             if self.town.is_some() || self.current.location.is_some() {
                 rows.push(self.services(words));
             }
-            if self.service == Service::MetNorway {
+            if self.service.wants_contact() {
                 rows.push(self.contact_field(words));
             }
             rows.extend(self.tried(words, units, now));
@@ -349,7 +352,7 @@ impl Setup {
             rows.push(small(t("saving"), "text").id("saving"));
         }
         if let Some(said) = self.said {
-            rows.push(small(t(said), "text").id("said"));
+            rows.push(small(t(said), "text").id("said").announce());
         }
         let save = button(t("save"), "check", "save").id("save");
         let can = self.saving == Saving::Not && self.can_save();
@@ -396,16 +399,21 @@ impl Setup {
     }
 
     fn found(&self, words: &Words) -> Vec<Node> {
-        let said = |key: &str| vec![small(words.t(key, &[]), "textSoft").id("found")];
+        let said = |key: &str| small(words.t(key, &[]), "textSoft").id("found");
         match &self.search {
             Search::Not if self.town.is_some() => Vec::new(),
-            Search::Not => said("what_you_type_is_sent"),
-            Search::Runs => said("searching"),
-            Search::Away => said("search_can_t_be_reached"),
-            Search::Found(towns) if towns.is_empty() => said("nothing_by_that_name_another_spelling"),
+            Search::Not => vec![said("what_you_type_is_sent")],
+            Search::Runs => vec![said("searching")],
+            Search::Away => vec![said("search_can_t_be_reached").announce()],
+            Search::Found(towns) if towns.is_empty() => {
+                vec![said("nothing_by_that_name_another_spelling").announce()]
+            }
             Search::Found(towns) => {
                 let one = |(i, town): (usize, &Town)| {
-                    row(&town.location.name, town.region.clone(), "mapMarker", &format!("town:{i}"))
+                    let town =
+                        row(&town.location.name, town.region.clone(), "mapMarker", &format!("town:{i}"));
+                    // A screen reader says the first one when they arrive.
+                    if i == 0 { town.announce() } else { town }
                 };
                 let towns = towns.iter().enumerate().map(one).collect();
                 // Both sources require that they are named.
@@ -417,28 +425,36 @@ impl Setup {
     fn services(&self, words: &Words) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let suggested = self.town.as_ref().map(|town| Service::of(&town.country));
-        let option = |(service, name): &(Service, &str)| {
-            let mut label = t(&format!("setting.provider.option.{name}"));
+        let option = |service: &Service| {
+            let name = service.id();
+            let mut label = match service {
+                Service::BuiltIn(_) => t(&format!("setting.provider.option.{name}")),
+                Service::Own(_) => service.title().into(),
+            };
             if Some(*service) == suggested {
-                let whole = *service == Service::OpenMeteo;
+                let whole = *service == Service::OPEN_METEO;
                 let why = if whole { "suggested_it_covers_everywhere" } else { "made_for_that_country" };
                 label = format!("{label} {}", t(why));
             }
-            Choice { value: (*name).into(), label }
+            Choice { value: name.into(), label }
         };
-        let name = self.service.name();
+        let name = self.service.id();
         let list = Kind::DropDown {
             label: t("setting.provider"),
-            options: Service::ALL.iter().map(option).collect(),
+            options: Service::choices().map(|service| option(&service)).collect(),
             value: name.into(),
             action: "service".into(),
         };
         let list = Node::from(list).id("service");
-        if self.service == Service::OpenMeteo {
+        if self.service.has_models() {
             // This service's note is about a setting that is only in ⚙.
             return list;
         }
-        let note = small(t(&format!("setting.provider.option.{name}.note")), "textFaint");
+        let note = match self.service {
+            Service::BuiltIn(_) => t(&format!("setting.provider.option.{name}.note")),
+            Service::Own(_) => t("setting.provider.own.note"),
+        };
+        let note = small(note, "textFaint");
         column(0.5, vec![list, note])
     }
 
@@ -468,7 +484,8 @@ impl Setup {
                 (words.t("it_works_now", &[("now", all(&parts).into())]), "text")
             }
         };
-        Some(small(said, color).id("tried"))
+        let said = small(said, color).id("tried");
+        Some(if came.is_some() { said.announce() } else { said })
     }
 }
 
@@ -535,7 +552,7 @@ mod tests {
     fn setup() -> Setup {
         let location = Some(Location { name: "Stockholm".into(), lat: 59.33, lon: 18.07, home: false });
         let current =
-            Current { location, service: Service::Smhi, model: String::new(), contact: String::new() };
+            Current { location, service: Service::SMHI, model: String::new(), contact: String::new() };
         let place = Place::of("weather");
         Setup::new(place, current, Bar::connect().waker().expect("a waker"))
     }
@@ -550,7 +567,7 @@ mod tests {
     }
 
     fn steps() -> Vec<Step> {
-        Service::Smhi.read(include_str!("../samples/smhi.json")).unwrap_or_default()
+        crate::service::sample().unwrap_or_default()
     }
 
     /// Returns the ids in the view, after checking in two languages that the view is valid.
@@ -600,9 +617,8 @@ mod tests {
 
     #[test]
     fn each_country_has_its_service() {
-        let services = ["SE", "NO", "FI", "EE", "DE", "FR", ""].map(Service::of);
-        use Service::{BrightSky, Fmi, MetNorway, OpenMeteo, Smhi};
-        assert_eq!(services, [Smhi, MetNorway, Fmi, Fmi, BrightSky, OpenMeteo, OpenMeteo]);
+        let services = ["SE", "NO", "FI", "EE", "DE", "FR", ""].map(|country| Service::of(country).id());
+        assert_eq!(services, ["smhi", "metno", "fmi", "fmi", "brightsky", "openmeteo", "openmeteo"]);
     }
 
     #[test]
@@ -646,7 +662,7 @@ mod tests {
     fn the_contact_is_kept_after_the_place() {
         let mut setup = tried(Some(Ok(steps())));
         assert!(!has(&setup, "contact"), "MET Norway's only");
-        setup.service = Service::MetNorway;
+        setup.service = Service::MET_NORWAY;
         setup.trial = setup.asks().map(|ask| (ask, Some(Ok(steps()))));
         assert!(has(&setup, "contact"));
         assert_eq!(setup.act("contact", Some(" me@example.org "), "en", NOW), Then::Nothing);

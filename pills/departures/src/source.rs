@@ -1,16 +1,22 @@
 //! The providers of departures, stops and trips, with a file for each in `source/`. To add one, write a file
 //! there and add a line in [`ALL`]. Follow the provider's terms: how it wants to be credited, and how often
 //! it may be asked.
+//!
+//! The user can also have providers of their own, which are programs.
 
 mod entur;
+mod own;
 mod sl;
 mod swiss;
 mod transitous;
 
 use crate::board::{Board, Destination, Found, Goal, Journey, Mode, Stop, When, journeys};
 use jiff::{Timestamp, tz::TimeZone};
-use ostrobar_pill::web::{self, Request};
-use serde_json::Value as Json;
+use ostrobar_pill::{
+    Provider,
+    web::{self, Request},
+};
+use serde_json::{Value as Json, json};
 
 /// The shortest time between two fetches that the pill makes by itself, in seconds. `near` is used while a
 /// reminder waits, and after a fetch that went well. `far` is used otherwise, also after a failed one.
@@ -18,6 +24,10 @@ use serde_json::Value as Json;
 pub struct Rates {
     pub near: i64,
     pub far: i64,
+}
+
+impl Rates {
+    const USUAL: Self = Self { near: 60, far: 180 };
 }
 
 /// What the card says about where the data comes from: the text, and the address of its page.
@@ -32,7 +42,7 @@ pub trait Source: Sync {
     fn name(&self) -> &'static str;
     fn credits(&self) -> &'static [Credit];
     fn rates(&self) -> Rates {
-        Rates { near: 60, far: 180 }
+        Rates::USUAL
     }
 
     fn board(&self, stop: &str) -> Request;
@@ -54,10 +64,65 @@ pub trait Source: Sync {
     }
 }
 
-pub const ALL: [&dyn Source; 4] = [&sl::Sl, &swiss::Swiss, &entur::Entur, &transitous::Transitous];
+const ALL: [&dyn Source; 4] = [&sl::Sl, &swiss::Swiss, &entur::Entur, &transitous::Transitous];
 
-pub fn named(id: &str) -> Option<&'static dyn Source> {
-    ALL.into_iter().find(|source| source.id() == id)
+/// The name that the user's own providers write for this pill.
+const PILL: &str = "departures";
+
+/// A provider that the pill can ask: one of ours, or one of the user's own.
+#[derive(Clone, Copy)]
+pub enum Service {
+    BuiltIn(&'static dyn Source),
+    Own(&'static Provider),
+}
+
+impl Service {
+    /// Returns the provider that the config names. A name that isn't one of ours belongs to one of the
+    /// user's own. If that isn't there, no other provider is asked instead of it.
+    pub fn named(id: &str) -> Self {
+        let own = || Self::Own(Provider::chosen(PILL, id));
+        ALL.into_iter().find(|source| source.id() == id).map_or_else(own, Self::BuiltIn)
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::BuiltIn(source) => source.id(),
+            Self::Own(provider) => provider.id(),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::BuiltIn(source) => source.name(),
+            Self::Own(provider) => provider.name(),
+        }
+    }
+
+    pub fn credits(self) -> Vec<Credit> {
+        match self {
+            Self::BuiltIn(source) => source.credits().to_vec(),
+            Self::Own(provider) => provider.credits().collect(),
+        }
+    }
+
+    pub fn rates(self) -> Rates {
+        match self {
+            Self::BuiltIn(source) => source.rates(),
+            Self::Own(_) => Rates::USUAL,
+        }
+    }
+
+    /// Whether it is one of the user's own that isn't there.
+    pub fn is_missing(self) -> bool {
+        matches!(self, Self::Own(provider) if provider.is_missing())
+    }
+
+    pub fn plans_trips(self) -> bool {
+        match self {
+            Self::BuiltIn(_) => true,
+            Self::Own(provider) => provider.plans_trips(),
+        }
+    }
 }
 
 /// Asks the provider and reads the answer. Returns None if that failed, and writes the reason to the log.
@@ -72,37 +137,51 @@ fn ask<T>(source: &dyn Source, request: &Request, read: impl Fn(&Json) -> Option
     given
 }
 
-pub fn board(source: &dyn Source, stop: &str) -> Option<Board> {
-    ask(source, &source.board(stop), |answer| source.read_board(answer)).map(|mut board| {
-        board.departures.sort_by_key(|departure| departure.expected);
-        board
-    })
+pub fn board(service: Service, stop: &str) -> Option<Board> {
+    let mut board = match service {
+        Service::BuiltIn(source) => ask(source, &source.board(stop), |answer| source.read_board(answer)),
+        Service::Own(provider) => provider.ask("board", json!({ "stop": stop }), own::board).ok(),
+    }?;
+    board.departures.sort_by_key(|departure| departure.expected);
+    Some(board)
 }
 
-pub fn stops(source: &dyn Source, name: &str) -> Option<Vec<Stop>> {
-    ask(source, &source.stops(name), |answer| source.read_stops(answer)).map(|mut stops| {
-        stops.truncate(STOPS);
-        stops
-    })
+pub fn stops(service: Service, name: &str) -> Option<Vec<Stop>> {
+    let mut stops = match service {
+        Service::BuiltIn(source) => ask(source, &source.stops(name), |answer| source.read_stops(answer)),
+        Service::Own(provider) => provider.ask("stops", json!({ "name": name }), own::stops).ok(),
+    }?;
+    stops.truncate(STOPS);
+    Some(stops)
 }
 
+/// Searches for journeys. Returns None if the provider didn't answer or can't plan trips.
 pub fn trip(
-    source: &dyn Source,
+    service: Service,
     from: &str,
     to: &Destination,
     when: Option<When>,
     now: i64,
 ) -> Option<Vec<Journey>> {
-    let mut goal = to.goal.clone();
-    if let Goal::Place { lat, lon } = to.goal
-        && let Some(near) = source.stops_near(lat, lon)
-    {
-        let stops = ask(source, &near, |answer| source.read_stops(answer))?;
-        let Some(nearest) = stops.into_iter().next() else { return Some(Vec::new()) };
-        goal = Goal::Stop(nearest.trip_id);
-    }
-    let found = ask(source, &source.trip(from, &goal, when), |answer| source.read_trip(answer))?;
-    let mut all = journeys(found, when, source.is_loose(), now);
+    let (found, strict) = match service {
+        Service::BuiltIn(source) => {
+            let mut goal = to.goal.clone();
+            if let Goal::Place { lat, lon } = to.goal
+                && let Some(near) = source.stops_near(lat, lon)
+            {
+                let stops = ask(source, &near, |answer| source.read_stops(answer))?;
+                let Some(nearest) = stops.into_iter().next() else { return Some(Vec::new()) };
+                goal = Goal::Stop(nearest.trip_id);
+            }
+            let found = ask(source, &source.trip(from, &goal, when), |answer| source.read_trip(answer))?;
+            (found, source.is_loose())
+        }
+        Service::Own(provider) if provider.plans_trips() => {
+            (provider.ask("trip", own::trip_asked(from, &to.goal, when), own::trip).ok()?, true)
+        }
+        Service::Own(_) => return None,
+    };
+    let mut all = journeys(found, when, strict, now);
     // The trip ends at the place that was chosen. The provider would call it "END" or give a street's name.
     if matches!(to.goal, Goal::Place { .. }) {
         let last = all.iter_mut().filter_map(|journey| journey.legs.last_mut());
@@ -163,6 +242,12 @@ fn kinds(modes: impl Iterator<Item = Mode>) -> Vec<Mode> {
     all.sort_unstable();
     all.dedup();
     all
+}
+
+/// Returns one of our own providers for the tests.
+#[cfg(test)]
+pub fn built_in(id: &str) -> Option<&'static dyn Source> {
+    ALL.into_iter().find(|source| source.id() == id)
 }
 
 #[cfg(test)]

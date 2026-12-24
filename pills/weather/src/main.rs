@@ -12,7 +12,8 @@ use fetch::{Ask, Fetches, Got, Wanted};
 use forecast::{Forecast, Shown};
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Sent, Settings, Start, Units, Waker, Words, now, number, run, text_of, words,
+    Bar, Clock, Hello, Program, Sent, Settings, Start, Units, Waker, Words, now, number, provider::Missing,
+    run, text_of, web, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
@@ -46,6 +47,7 @@ struct Pill {
     setup: Option<Setup>,
     waker: Waker,
     request: u64,
+    missing: Missing,
 }
 
 fn main() -> ExitCode {
@@ -70,8 +72,8 @@ fn told(forecast: &Forecast) -> Json {
 
 /// Returns the service, the model and the contact that an entry uses.
 fn source(settings: &Settings) -> (Service, &str, &str) {
-    let service = Service::named(text_of(settings, "provider")).unwrap_or(Service::Smhi);
-    let model = if service == Service::OpenMeteo { text_of(settings, "model") } else { "" };
+    let service = Service::named(text_of(settings, "provider"));
+    let model = if service.has_models() { text_of(settings, "model") } else { "" };
     (service, model, text_of(settings, "contact"))
 }
 
@@ -89,6 +91,7 @@ impl Program for Pill {
             setup: None,
             waker,
             request: 0,
+            missing: Missing::default(),
         };
         pill.greet(bar)?;
         Ok(pill)
@@ -132,6 +135,14 @@ impl Program for Pill {
                 self.setup.take_if(here);
             }
             ToPill::Action { place, action, .. } if action == "setup" => self.set_up(bar, place)?,
+            ToPill::Action { place, action, .. } if action.starts_with("credit:") => {
+                let service = self.instances.get(&place.instance).map(|settings| source(settings).0);
+                let credits = service.map(Service::credits).unwrap_or_default();
+                let which = action.strip_prefix("credit:").and_then(|i| i.parse::<usize>().ok());
+                if let Some((_, page)) = which.and_then(|i| credits.get(i)) {
+                    web::open(page);
+                }
+            }
             ToPill::Action { action, value, .. } => {
                 let value = match &value {
                     Some(Value::Text(text)) => Some(text.as_str()),
@@ -179,6 +190,11 @@ impl Program for Pill {
         if let Some(setup) = &mut self.setup {
             setup.take();
         }
+        let missing = self.instances.iter().map(|(entry, settings)| (entry, source(settings).0));
+        let missing = missing.filter(|(_, service)| service.is_missing());
+        let said = |id: &str| self.words.t("no_such_provider", &[("provider_name", id.into())]);
+        let missing = missing.map(|(entry, service)| (entry.clone(), said(service.id()))).collect();
+        self.missing.tell(bar, missing)?;
         self.show(bar, now)
     }
 
@@ -274,7 +290,7 @@ impl Pill {
                 if let Some((ask, steps)) = tried {
                     self.fetches.have(ask, steps, now());
                 }
-                let provider = json!(service.name());
+                let provider = json!(service.id());
                 // The setting is changed here right away, as it will be when the bar sends the new settings.
                 if let Some(settings) = self.instances.get_mut(&instance)
                     && settings.get("provider") != Some(&provider)
