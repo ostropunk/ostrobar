@@ -130,7 +130,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | File | What it does |
 |---|---|
 | `probe.sh` | What all the tests share: starting the bar, pressing keys and reading the result |
-| `reader.sh`, `orca.sh` | Show what a screen reader is told, and what Orca says |
+| `reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `im.sh` | Types Japanese through an input method |
 | `compositor.sh` | Tries the connection to Hyprland |
 | `ringing.sh` | Stand-ins for sound, notifications and music players. Used by the tests that ring |

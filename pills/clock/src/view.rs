@@ -183,7 +183,10 @@ impl Now<'_> {
         } else if self.timer.ends().is_some() {
             vec![button(self.t("reset"), "restart", "reset"), main(self.t("pause"), "pause", "pause")]
         } else {
-            vec![button(self.t("reset"), "restart", "reset"), main(self.t("start"), "play", "start")]
+            // The card opens on this button, so a screen reader also says what it starts.
+            let what = timer_spoken(self.words, clock, self.timer, self.now);
+            let start = main(self.t("start"), "play", "start").details(what);
+            vec![button(self.t("reset"), "restart", "reset"), start]
         };
         vec![line(0.0, time), how, line(1.0, change), line(1.0, presets), line(2.0, last)]
     }

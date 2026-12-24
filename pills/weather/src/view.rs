@@ -301,7 +301,9 @@ impl Now<'_> {
                 range,
                 if rain > 0.0 { self.millimetres(rain) } else { String::new() },
             ];
-            let spoken = format!("{name}: {}", all(&said));
+            // A screen reader gets the weekday as a whole word.
+            let when = if i < 2 { name.clone() } else { capital(&self.clock.written(day.date, "dddd d")) };
+            let spoken = format!("{when}: {}", all(&said));
             let fallen = if rain > 0.0 {
                 self.words.t("mm", &[("n", self.words.number(rain, 1).into())])
             } else {
