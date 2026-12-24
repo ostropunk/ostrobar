@@ -38,9 +38,11 @@ pub fn places(rows: Rows, room: Room, anchor: Option<Anchor>) -> [Vec<i32>; 3] {
 
     let n = rows.center.len();
     let mut center = chain(rows.center, 0, gap);
-    let anchor = anchor
-        .filter(|a| a.index < n)
-        .or_else(|| (n % 2 == 1).then(|| Anchor { index: n / 2, middle: rows.center[n / 2] / 2 }));
+    let middle_box = || {
+        let length = rows.center.get(n / 2)?;
+        (n % 2 == 1).then_some(Anchor { index: n / 2, middle: length / 2 })
+    };
+    let anchor = anchor.filter(|a| a.index < n).or_else(middle_box);
     let middle = match anchor {
         Some(a) => center[a.index] + a.middle,
         // The middle of the gap before the second half of the boxes.

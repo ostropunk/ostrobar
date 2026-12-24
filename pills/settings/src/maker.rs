@@ -223,7 +223,7 @@ fn to_painter(h: f64) -> f64 {
     let place = |i: usize| {
         let (from, to) = (PAINTER[i], if i < 11 { PAINTER[i + 1] } else { PAINTER[0] + 360.0 });
         let h = if h < from { h + 360.0 } else { h };
-        (h < to).then(|| i as f64 + (h - from) / (to - from))
+        (h < to).then_some(i as f64 + (h - from) / (to - from))
     };
     (0..12).find_map(place).unwrap_or_default()
 }
