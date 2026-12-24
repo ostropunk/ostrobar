@@ -364,18 +364,21 @@ impl App {
     /// Removes the pill's secrets from the keyring when their settings are taken out of the config. A secret
     /// that another entry of the pill still uses stays.
     pub(super) fn remove_unused_secrets(self: &Rc<Self>, entry: &ActivePill, change: &Object) {
-        let is_secret =
-            |settings: &Object, key: &str| settings.get(key).and_then(Json::as_str) == Some("keyring");
         for (key, _) in
-            change.iter().filter(|(key, value)| value.is_null() && is_secret(&entry.entry_settings, key))
+            change.iter().filter(|(key, value)| value.is_null() && is_in_keyring(&entry.entry_settings, key))
         {
-            let on_bar = self.pills_on_bar();
-            let mut others = on_bar.iter().filter(|o| o.pill == entry.pill && o.instance != entry.instance);
-            if !others.any(|other| is_secret(&other.entry_settings, key)) {
+            if !self.is_used_by_other_entry(&entry.pill, &entry.instance, key) {
                 let task = KeyringTask::RemoveSecret { pill: entry.pill.clone(), setting: key.clone() };
                 self.add_task(task, Box::new(|result| _ = result.inspect_err(|why| log::warn!("{why}"))));
             }
         }
+    }
+
+    /// Whether another entry of the pill has this secret in the keyring. They all share it.
+    fn is_used_by_other_entry(&self, pill: &str, instance: &str, setting: &str) -> bool {
+        self.pills_on_bar().iter().any(|other| {
+            other.pill == pill && other.instance != instance && is_in_keyring(&other.entry_settings, setting)
+        })
     }
 
     /// Carries out the tasks one after the other. If two ran at the same time, the one that finished last
@@ -466,10 +469,12 @@ impl App {
                 }
                 let (service, account) = (keyring_service(&pill), setting.clone());
                 let (value, answer) = if secret.is_empty() {
-                    self.remove_from_keyring(move || {
-                        keyring::remove_secret(&service, &account, keyring::UNLOCK_TIME_LIMIT_SECONDS)
-                    })
-                    .await?;
+                    if !self.is_used_by_other_entry(&pill, &instance, &setting) {
+                        self.remove_from_keyring(move || {
+                            keyring::remove_secret(&service, &account, keyring::UNLOCK_TIME_LIMIT_SECONDS)
+                        })
+                        .await?;
+                    }
                     (Json::Null, "")
                 } else {
                     let (plain_value, label) = (json!(secret), format!("ostrobar: {pill}, {setting}"));
@@ -635,6 +640,11 @@ impl App {
         });
         result
     }
+}
+
+/// Whether the setting is a secret that is saved in the keyring.
+fn is_in_keyring(settings: &Object, setting: &str) -> bool {
+    settings.get(setting).and_then(Json::as_str) == Some("keyring")
 }
 
 /// Returns the name under which a pill's secrets are in the keyring. The name can't change: users have

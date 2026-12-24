@@ -59,7 +59,7 @@ fn a_number_takes_its_form() {
         numbers.iter().map(|number| plural_form(code, f64::from(*number))).collect::<Vec<_>>()
     };
     assert_eq!(plural_forms("pl", &[1, 2, 5, 12, 22, 25]), ["one", "few", "many", "many", "few", "many"]);
-    assert_eq!(plural_forms("ro", &[0, 1, 19, 20, 101, 102]), ["few", "one", "few", "other", "other", "few"]);
+    assert_eq!(plural_forms("ro", &[0, 1, 19, 20, 101, 102]), ["few", "one", "few", "other", "few", "few"]);
     assert_eq!(plural_forms("is", &[1, 11, 21]), ["one", "other", "one"]);
     assert_eq!(plural_forms("fr", &[0, 1, 2]), ["one", "one", "other"]);
     assert_eq!(plural_forms("ja", &[1]), ["other"]);

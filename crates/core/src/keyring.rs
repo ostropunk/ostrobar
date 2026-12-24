@@ -42,7 +42,7 @@ pub fn try_read_secret(
         Ok(output) => output,
         Err(e) => {
             log::warn!("the keyring can't be read: {e}");
-            return Ok(None);
+            return Err(KeyringError::NoKeyring);
         }
     };
     let text = String::from_utf8(output.stdout).unwrap_or_default();

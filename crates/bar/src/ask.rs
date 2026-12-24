@@ -52,8 +52,16 @@ impl ReceiverQuestion {
             return log::warn!("can't wait for an answer: {e}");
         }
         let ids: Vec<_> = receivers.iter().map(|r| r.id.clone()).collect();
+        let (current_child, process_id) = (self.0.clone(), self.0.borrow().as_ref().map(Child::id));
         glib::spawn_future_local(async move {
-            if let Ok(id) = answer_receiver.recv().await
+            let answer = answer_receiver.recv().await;
+            // Its output has ended, so the program has too, or does so at once.
+            if let Some(mut child) =
+                current_child.borrow_mut().take_if(|child| Some(child.id()) == process_id)
+            {
+                _ = child.wait();
+            }
+            if let Ok(id) = answer
                 && ids.contains(&id)
             {
                 on_chosen(id);

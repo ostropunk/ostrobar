@@ -254,6 +254,10 @@ impl Element {
         let name = self.node.spoken.as_ref().unwrap_or(&own_name);
         if !name.is_empty() {
             self.control.update_property(&[Property::Label(name)]);
+            // The element may have had nothing to say before.
+            if !self.widget.parent().is_some_and(|container| is_in_whole(&container)) {
+                self.widget.reset_state(gtk::AccessibleState::Hidden);
+            }
         } else if self.node.spoken.is_some()
             || matches!(
                 self.node.kind,

@@ -6,7 +6,7 @@ use crate::{
     captures::CaptureRules,
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
     elements::FormatSettings,
-    hub::{KILL_DELAY, PillEvent, PillOutput, PillRunner, PillState},
+    hub::{PillEvent, PillOutput, PillRunner, PillState, STOP_TIME_LIMIT},
     idle::IdleWatcher,
     indicator::{self, Indicator},
     large::LargeText,
@@ -1660,7 +1660,7 @@ impl App {
         let leaving_pills = self.hub.borrow().ending_runs();
         if !leaving_pills.is_empty() {
             let this = self.clone();
-            glib::timeout_add_local_once(KILL_DELAY, move || {
+            glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
                 this.hub.borrow_mut().kill_ending(&leaving_pills)
             });
         }

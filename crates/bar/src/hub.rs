@@ -50,7 +50,7 @@ const MAX_TAB_ID_BYTES: usize = 64;
 /// The most characters that a pill may show large on the screen.
 const MAX_LARGE_CHARACTERS: usize = 4;
 /// How long a pill has to end by itself after it was told to.
-const STOP_TIME_LIMIT: Duration = Duration::from_secs(2);
+pub const STOP_TIME_LIMIT: Duration = Duration::from_secs(2);
 /// How many messages a pill may send at once, and how many per second after that, which is a little more than
 /// one for each frame. A long message counts as several. A pill that sends more is read more slowly, so it
 /// has to wait.
@@ -516,8 +516,6 @@ impl PillRunner {
 
 const SIGKILL: i32 = 9;
 
-pub const KILL_DELAY: Duration = STOP_TIME_LIMIT;
-
 impl Unit {
     fn send(&self, message: ToPill) {
         let Some(program) = &self.program else { return };
@@ -572,25 +570,34 @@ impl ProgramStarter<'_> {
             return Err(io::Error::other("no pipes"));
         };
         let (message_sender, messages) = mpsc::sync_channel(MAX_WAITING_MESSAGES);
-        let thread_builder = |purpose: &str| thread::Builder::new().name(format!("{} {purpose}", unit.pill));
-        thread_builder("in").spawn(move || write_messages(stdin, &messages, form))?;
-        thread_builder("log").spawn({
-            let (name, error_lines) = (self.name.to_owned(), unit.error_lines.clone());
-            error_lines.lock().unwrap_or_else(PoisonError::into_inner).clear();
-            move || copy_errors(&name, stderr, &error_lines)
-        })?;
-        thread_builder("out").spawn({
-            let mut reader = OutputReader {
-                name: self.name.into(),
-                pill: unit.pill.clone(),
-                form,
-                run: self.run,
-                output_sender: output_sender.clone(),
-                views: HashMap::new(),
-                pill_log: PillLog::new(self.name),
-            };
-            move || reader.read_output(stdout)
-        })?;
+        // Starts the threads that talk with the program.
+        let start_threads = || {
+            let thread_builder =
+                |purpose: &str| thread::Builder::new().name(format!("{} {purpose}", unit.pill));
+            thread_builder("in").spawn(move || write_messages(stdin, &messages, form))?;
+            thread_builder("log").spawn({
+                let (name, error_lines) = (self.name.to_owned(), unit.error_lines.clone());
+                error_lines.lock().unwrap_or_else(PoisonError::into_inner).clear();
+                move || copy_errors(&name, stderr, &error_lines)
+            })?;
+            thread_builder("out").spawn({
+                let mut reader = OutputReader {
+                    name: self.name.into(),
+                    pill: unit.pill.clone(),
+                    form,
+                    run: self.run,
+                    output_sender: output_sender.clone(),
+                    views: HashMap::new(),
+                    pill_log: PillLog::new(self.name),
+                };
+                move || reader.read_output(stdout)
+            })
+        };
+        if let Err(e) = start_threads() {
+            _ = child.kill();
+            _ = child.wait();
+            return Err(e);
+        }
         let program = RunningProgram {
             run: self.run,
             scope,

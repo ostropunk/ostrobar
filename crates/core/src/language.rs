@@ -145,7 +145,7 @@ pub fn plural_form(code: &str, count: f64) -> &'static str {
         _ if whole_number == 1 => "one",
         "pl" if (2..=4).contains(&last_digit) && !(12..=14).contains(&last_two_digits) => "few",
         "pl" => "many",
-        "ro" if whole_number == 0 || (2..=19).contains(&last_two_digits) => "few",
+        "ro" if whole_number == 0 || (1..=19).contains(&last_two_digits) => "few",
         _ => "other",
     }
 }
