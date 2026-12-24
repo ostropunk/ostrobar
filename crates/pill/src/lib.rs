@@ -62,7 +62,7 @@ pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::programs::{asked, is_installed, succeeds};
 pub use ostrobar_core::sun::Sun;
-pub use ostrobar_core::{files, keep, keyring, texts};
+pub use ostrobar_core::{files, home, keep, keyring, texts};
 pub use ostrobar_protocol::geo::Geo;
 pub use program::{Program, Start, run};
 pub use provider::Provider;

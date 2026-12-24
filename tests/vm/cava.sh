@@ -4,7 +4,6 @@
 . "$(dirname "$0")/probe.sh"
 WAS=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | head -1 | grep -oE '[0-9]+' | head -1)
 trap 'end; kill $PLAYS $APP $PHONE 2>/dev/null; wpctl set-default $WAS; pw-cli destroy ostrobar-test-bars >/dev/null; rm -rf "${T:?}"' EXIT
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 listens() { pgrep -fc "^cava -p $T/state/"; }
 there() { o bar pills | python3 -c 'import json, sys; print(next((round(p["width"]) for p in json.load(sys.stdin) if p["pill"] == "cava"), 0))'; }
 # moves X Y W H: whether two pictures of that part of the screen differ

@@ -17,6 +17,7 @@ pub mod files;
 pub mod folders;
 pub mod formats;
 pub mod give;
+pub mod home;
 mod keep;
 pub mod keymap;
 pub mod keyring;

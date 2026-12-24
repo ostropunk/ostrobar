@@ -2,7 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $PHONE $LISTENS 2>/dev/null; systemctl --user start xdg-desktop-portal; rm -rf "${T:?}"' EXIT
-soon() { for _ in $(seq "${3:-60}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 there() { o bar pills | python3 -c "import json, sys; t = next(p for p in json.load(sys.stdin) if p['pill'] == 'phone'); print($1)"; }
 is() { python3 - "$T/phone.json" "$@" <<'P'
 import json, os, sys

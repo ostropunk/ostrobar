@@ -8,7 +8,9 @@
 use jiff::{Timestamp, ToSpan, civil::Date};
 use ostrobar_pill::{
     event::{escaped, folded},
-    files, moment,
+    files,
+    home::expand,
+    moment,
 };
 use std::{
     fs, io,
@@ -309,7 +311,7 @@ fn pairs_in(text: &str, root: &Path, home: &Path) -> Vec<String> {
         values.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
     };
     let here = |path: String| {
-        let path = path.strip_prefix("~/").map_or_else(|| PathBuf::from(&path), |rest| home.join(rest));
+        let path = expand(&path, home);
         path.components().eq(root.components())
     };
     let all: Vec<String> = sections

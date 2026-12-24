@@ -2,8 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $MPD $MPRIS $APP 2>/dev/null; rm -rf "${T:?}"' EXIT
-# soon COMMAND WANTED: runs COMMAND until it prints WANTED, for up to 6 s, and prints what it said last
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 export MPD_HOST=127.0.0.1 MPD_PORT=6611
 # mpd COMMAND…: sends a command to MPD and prints the answer
 mpd_() { python3 -c 'import socket, sys

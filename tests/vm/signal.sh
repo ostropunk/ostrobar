@@ -2,7 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $LISTENS $APP 2>/dev/null; pkill -f "^kitty --class signal"; rm -rf "${T:?}"' EXIT
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 over() { timeout 5 hyprctl -j monitors | python3 -c 'import json, sys; print(",".join(m["name"] for m in json.load(sys.stdin) if m["specialWorkspace"]["name"] == "special:made-up"))'; }
 clients() { timeout 5 hyprctl -j clients | grep -c '"class": "signal"'; }
 name() { o bar navTo "$1" >/dev/null; sleep 0.4; on; key $ESC; }

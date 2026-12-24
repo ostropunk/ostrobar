@@ -5,6 +5,7 @@ use crate::{
     desk::{Desk, is_installed},
     mozilla, sddm,
 };
+use ostrobar_core::home;
 use serde::Serialize;
 use std::{
     fs,
@@ -232,10 +233,7 @@ fn needs(desk: &Desk, how: &How) -> Option<Needs> {
             line.replace("{}", &desk.out.to_string_lossy())
         }
     };
-    let short = |path: &Path| match path.strip_prefix(&desk.home) {
-        Ok(under) => format!("~/{}", under.display()),
-        Err(_) => path.display().to_string(),
-    };
+    let short = |path: &Path| home::shorten(path, &desk.home);
     match how {
         Itself => None,
         Line(file, has, line) => {

@@ -2,8 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; noscreen BIG; pkill -f "^kitty --title Made-up"; rm -rf "${T:?}"' EXIT
-# soon COMMAND WANTED: runs COMMAND until it prints WANTED, for up to 6 s, and prints what it said last
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 over() { timeout 5 hyprctl -j monitors | python3 -c 'import json, sys; print(",".join(m["name"] for m in json.load(sys.stdin) if m["specialWorkspace"]["name"] == "special:tunes"))'; }
 clients() { timeout 5 hyprctl -j clients | grep -c '"title": "Made-up'; }
 at() { o bar pills | python3 -c 'import json, sys

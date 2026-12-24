@@ -4,6 +4,7 @@ use ostrobar_pill::{
     asked,
     compositor::{self, Command, Window},
     launch,
+    web::escaped,
 };
 use std::{thread, time::Duration};
 
@@ -56,15 +57,7 @@ pub fn search(words: &str, browser: &str, place: &str) {
         return come_forward(browser);
     }
     let place = if place.is_empty() { SEARCH } else { place };
-    open(&place.replacen("%s", &encoded(words), 1), browser);
-}
-
-fn encoded(text: &str) -> String {
-    let one = |byte: u8| match byte {
-        b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => char::from(byte).to_string(),
-        _ => format!("%{byte:02X}"),
-    };
-    text.bytes().map(one).collect()
+    open(&place.replacen("%s", &escaped(words), 1), browser);
 }
 
 /// Brings the browser's window to the front. The tab opens in a window that is already there, and that window
@@ -121,7 +114,7 @@ mod tests {
 
     #[test]
     fn words_in_an_address() {
-        assert_eq!(encoded("å b&c"), "%C3%A5%20b%26c");
+        assert_eq!(escaped("å b&c"), "%C3%A5%20b%26c");
     }
 
     #[test]

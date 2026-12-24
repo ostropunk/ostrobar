@@ -19,7 +19,7 @@ use ostrobar_core::{
     config::{self, Config, Texts},
     edit, entries,
     folders::{self, Folders},
-    pills,
+    home, pills,
     problem::Say,
     rows::{self, Names},
 };
@@ -134,10 +134,7 @@ impl Run {
 
     /// Returns a path with ~ for the home folder, such as "~/.config/…".
     pub fn short(&self, path: &Path) -> String {
-        match path.strip_prefix(self.home()) {
-            Ok(under) => format!("~/{}", under.display()),
-            Err(_) => path.display().to_string(),
-        }
+        home::shorten(path, &self.home())
     }
 
     /// Returns the command that starts the bar. It is only the name if the bar is installed, otherwise the

@@ -1,5 +1,6 @@
 //! The order, which is what the bar asks for, and filling in templates with it.
 
+use ostrobar_core::theme::Rgb;
 use serde::Deserialize;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
@@ -148,11 +149,8 @@ impl Order {
     /// Returns one of the theme's colours.
     pub fn rgb(&self, name: &str) -> Result<[u8; 3], String> {
         let hex = self.colors.get(name).ok_or_else(|| format!("no colour \"{name}\""))?;
-        let part = |i: usize| hex.get(i..i + 2).and_then(|part| u8::from_str_radix(part, 16).ok());
-        match [1, 3, 5].map(part) {
-            [Some(r), Some(g), Some(b)] if hex.len() == 7 => Ok([r, g, b]),
-            _ => Err(format!("{name}: \"{hex}\" isn't a colour")),
-        }
+        let Rgb(r, g, b) = Rgb::parse(hex).ok_or_else(|| format!("{name}: \"{hex}\" isn't a colour"))?;
+        Ok([r, g, b])
     }
 
     fn color(&self, name: &str) -> Result<String, String> {

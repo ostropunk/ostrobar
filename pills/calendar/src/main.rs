@@ -14,10 +14,9 @@ use agenda::{Agenda, Event, Trouble};
 use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
-use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Program, Sent, Settings, Start, Units, Words, Work, first_of, minutes, moment,
-    notice, now, number, places, run, text_of, today, words,
+    Bar, Clock, Geo, Hello, Program, Sent, Settings, Start, Units, Words, Work, first_of, home::expand,
+    minutes, moment, notice, now, number, places, run, setup::set_up, text_of, today, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -908,8 +907,5 @@ impl Pill {
 /// Returns the folder with the calendars. "~/" stands for the user's home folder.
 pub fn folder(settings: &Settings) -> PathBuf {
     let said = text_of(settings, "folder");
-    match (said.strip_prefix("~/"), std::env::home_dir()) {
-        (Some(rest), Some(home)) => home.join(rest),
-        _ => said.into(),
-    }
+    std::env::home_dir().map_or_else(|| said.into(), |home| expand(said, &home))
 }

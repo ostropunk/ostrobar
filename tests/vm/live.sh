@@ -36,7 +36,6 @@ ok "it's added while the bar runs" "$(tabs) $(others)" "clock mine $was"
 
 echo "== a new bar"
 end; mkdir -p "$T/bin"; printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; : >"$T/said"; export PATH=$T/bin:$PATH
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 runs() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
 replace() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; sleep 1; before=$(pgrep -x ostrobar-clock); LOCK=/var/lib/pacman/db.lck

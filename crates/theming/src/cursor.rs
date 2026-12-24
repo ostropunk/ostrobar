@@ -9,6 +9,7 @@ use crate::{
     desk::{Desk, Done, read, remove, write},
     order::Order,
 };
+use ostrobar_core::theme;
 use ostrobar_pill::web;
 use resvg::{
     tiny_skia::{Pixmap, Transform},
@@ -389,8 +390,7 @@ impl Paint {
 }
 
 fn hex(text: &str) -> Option<Rgb> {
-    let all = u32::from_str_radix(text, 16).ok().filter(|_| text.bytes().all(|b| b.is_ascii_hexdigit()))?;
-    let [_, r, g, b] = all.to_be_bytes();
+    let theme::Rgb(r, g, b) = theme::Rgb::parse(&format!("#{text}"))?;
     Some([r, g, b])
 }
 

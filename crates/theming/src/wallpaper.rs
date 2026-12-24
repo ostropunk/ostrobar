@@ -6,6 +6,7 @@ use crate::{
     desk::{Desk, Done, is_installed, read, remove, write},
     order::Order,
 };
+use ostrobar_core::home::expand;
 use ostrobar_pill::web;
 use serde_json::Value as Json;
 use std::{
@@ -100,7 +101,7 @@ fn choose(desk: &Desk, order: &Order, wrong: &mut Vec<String>) -> Result<Option<
 /// Returns the picture at a path. If the path is a folder, it is one of the pictures in it, and always the
 /// same one for the same theme.
 fn pick(home: &Path, path: &str, theme: &str) -> Option<PathBuf> {
-    let path = path.strip_prefix("~/").map_or_else(|| PathBuf::from(path), |rest| home.join(rest));
+    let path = expand(path, home);
     if !path.is_dir() {
         return path.is_file().then_some(path);
     }

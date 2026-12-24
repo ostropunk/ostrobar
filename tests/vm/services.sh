@@ -14,8 +14,6 @@ its = json.load(open(sys.argv[1])); print(json.dumps(its.get("services")), json.
 P
 }
 runs() { o battery get 2>&1; }
-# soon WHAT IS: waits for a value for up to 5 s
-soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 sleep 1; listen; begin
 
 echo "== without being on the bar"

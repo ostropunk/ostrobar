@@ -4,7 +4,6 @@
 . "$(dirname "$0")/probe.sh"
 D=$T/dove; M=$D/home/mail
 trap 'end; kill $LISTENS $SMTP $READER 2>/dev/null; sudo doveadm -c "$D/conf" stop 2>/dev/null; sudo trust anchor --remove "$D/cert" 2>/dev/null; sudo rm -rf "${T:?}"' EXIT
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 # The mail in the list that the keyboard was last on
 last() { tail -1 "$T/focus" | sed 's/^said: //'; }
 seek() { for _ in $(seq 25); do last | grep -q "$1" && break; key ${2:-$DOWN}; done; last | grep -q "$1" && echo "ok   the list has \"$1\"" || { echo "FAIL the list has no \"$1\": $(last)"; BAD=$((BAD + 1)); }; }

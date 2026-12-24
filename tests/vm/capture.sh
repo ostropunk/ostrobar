@@ -3,7 +3,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "${T:?}" "$XDG_RUNTIME_DIR/ostrobar/capture"' EXIT
-soon() { for _ in $(seq "${3:-60}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
 mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
 made slurp "echo slurp \$* >>$T/asked; cat >$T/boxes; [ ! -e $T/esc ] && echo '10,20 300x200'"

@@ -7,7 +7,6 @@ mkdir -p "$T/bin" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$T/c
 export HEARD=$T/heard WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$HEARD"; : >"$T/night"
 printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/night"; echo ok\n' "$T" >"$T/bin/hyprctl"; chmod +x "$T/bin/hyprctl"; export PATH=$T/bin:$PATH
 opens() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --class $1\", { workspace = \"$2\" })" >/dev/null; }
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 now() { o automations now; }
 # conf AUTOMATIONS [MORE]: writes a config
 conf() { config <<<"{ \"theme\": \"everforest/dark\", \"bar\": { \"left\": [\"taker\"], \"right\": [\"notification\"] }, \"modes\": { \"work\": { \"overlay\": true } },

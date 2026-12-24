@@ -7,7 +7,6 @@ layout() { timeout 5 hyprctl eval "hl.config({input={kb_layout=\"$1\"}})" >/dev/
 WAS=$(hyprctl getoption input:kb_layout -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["str"])'); layout us
 trap 'end; layout "$WAS"; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
 BACKSPACE=14 DELETE=111 PAGEDOWN=109
-soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 types() { timeout 10 ydotool type --key-delay 25 --key-hold 10 -- "$1" >/dev/null; sleep "${2:-0.5}"; }
 did() { soon "cat $T/did 2>/dev/null" "$1"; rm -f "$T/did"; }
 at() { o bar pills | python3 -c 'import json, sys; one = next(p for p in json.load(sys.stdin) if p["pill"] == "launcher"); print(round(one["x"] + one["width"] / 2))'; }

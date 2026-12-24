@@ -22,8 +22,6 @@ t = [p for p in json.load(sys.stdin) if p["pill"] == "sound"][0]
 print(int(t["x"] + t["width"] / 2), int(t["y"] + t["height"] / 2))'; }
 hears() { pgrep -fc 'node.name=ostrobar-level'; }
 shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
-# soon WHAT IS: waits for a value for up to 5 s
-soon() { for _ in $(seq 50); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 output one "First"; output two "Second"; sleep 1
 wpctl set-default $(id ostrobar-test-one); sleep 0.5; wpctl set-volume $(id ostrobar-test-one) 0.5
 config <<<'{ "bar": { "right": ["sound"] }, "hoverPeek": true }'
