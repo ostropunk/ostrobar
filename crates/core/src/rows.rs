@@ -58,6 +58,8 @@ pub fn is_pill_on_bar(config: &Object, bar_keys: &[&str], name: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct ConfigBar {
     /// The keys that lead to the bar in the config, such as "bar" or "monitors/DP-1/side/left".
+    /// In JSON it is "at", which pills that manage the bar read.
+    #[serde(rename = "at")]
     pub row_path: String,
     /// The screen or the mode that the bar belongs to, if it isn't the usual bar.
     pub screen: Option<String>,

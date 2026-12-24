@@ -167,6 +167,10 @@ fn every_bar_a_pill_can_go_on() {
         "modes": { "game": {}, "film": { "bar": false } },
     });
     assert_eq!(bar_paths(config), ["bar", "bar/bottom", "bar/side/right", "monitors/A", "modes/game/bar"]);
+    // The settings read these fields.
+    let sent_bar = json!(all_bars(json!({ "bar": { "left": [] } }))[0]);
+    let sent_fields: Vec<_> = sent_bar.as_object().unwrap().keys().map(String::as_str).collect();
+    assert_eq!(sent_fields, ["at", "screen", "mode", "edge", "rows"]);
     let bars = all_bars(json!({ "bar": { "top": {} }, "monitors": { "side": { "side": { "left": {} } } } }));
     assert_eq!((bars[0].edge, bars[0].rows), ("top", ["left", "center", "right"]));
     assert_eq!((bars[1].edge, bars[1].rows), ("left", ["top", "middle", "bottom"]));
