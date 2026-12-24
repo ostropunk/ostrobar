@@ -106,8 +106,11 @@ struct Pill {
     /// The list may not be the same as on the server any more.
     is_list_stale: bool,
     original_requests: HashMap<u64, OriginalUse>,
-    /// The mail that the user has left, until its draft is saved.
-    left_editor: Option<DraftEditor>,
+    /// The mails that the user has left, until they are sent or their drafts are saved.
+    left_editors: Vec<DraftEditor>,
+    /// The mails that couldn't be sent or saved after the user had left them, and why. They wait until the
+    /// user is done with the mail in the card.
+    failed_editors: Vec<(DraftEditor, String)>,
     /// The replies from notifications that are being sent. The key is the request, and the value is the
     /// number of the mail that is answered.
     quick_replies: HashMap<u64, u32>,
@@ -149,7 +152,8 @@ fn main() -> io::Result<()> {
         mail_request: 0,
         is_list_stale: true,
         original_requests: HashMap::new(),
-        left_editor: None,
+        left_editors: Vec::new(),
+        failed_editors: Vec::new(),
         quick_replies: HashMap::new(),
         sent_views: HashMap::new(),
     };
@@ -380,7 +384,13 @@ impl Pill {
             self.save_draft();
         }
         let previous_editor = self.card.editor.take();
-        let continued_editor = previous_editor.filter(|editor| draft.is_empty() && !editor.draft.is_empty());
+        let (continued_editor, left_editor) = match previous_editor {
+            Some(editor) if draft.is_empty() && !editor.draft.is_empty() && !editor.is_sending() => {
+                (Some(editor), None)
+            }
+            editor => (None, editor),
+        };
+        self.left_editors.extend(left_editor.filter(|editor| editor.is_sending() || editor.is_saving));
         let mut editor = continued_editor.unwrap_or_else(|| DraftEditor {
             shows_cc: !draft.cc.is_empty(),
             saved_draft: draft.clone(),
@@ -402,7 +412,7 @@ impl Pill {
         self.save_draft();
         if let Some(editor) = &mut self.card.editor {
             editor.save_question = None;
-            editor.asks_to_continue = !editor.is_sending && !editor.saved_ids.is_empty();
+            editor.asks_to_continue = !editor.is_sending() && !editor.saved_ids.is_empty();
             if editor.asks_to_continue {
                 self.card.focus_id = Some("goOn".into());
             }
@@ -413,11 +423,12 @@ impl Pill {
     /// Saves the draft on the server, if the user has written something in it since the last time.
     fn save_draft(&mut self) {
         let (Some(account), Some(editor)) = (&self.account, &mut self.card.editor) else { return };
-        if editor.is_sending || editor.draft.is_empty() || editor.draft == editor.saved_draft {
+        if editor.is_sending() || editor.draft.is_empty() || editor.draft == editor.saved_draft {
             return;
         }
         let (id, old_ids) = (draft::new_draft_id(account), editor.saved_ids.clone());
         editor.saved_ids.push(id.clone());
+        editor.is_saving = true;
         editor.saved_draft.clone_from(&editor.draft);
         let draft = Box::new(editor.draft.clone());
         self.send_job(Job::SaveDraft { draft, id, old_ids });
@@ -580,7 +591,8 @@ impl Pill {
     /// what to do.
     fn cancel_writing(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
         let Some(editor) = &mut self.card.editor else { return Ok(()) };
-        let is_changed = !editor.is_sending && !editor.draft.is_empty() && editor.draft != editor.saved_draft;
+        let is_changed =
+            !editor.is_sending() && !editor.draft.is_empty() && editor.draft != editor.saved_draft;
         let settings = self.instances.get(&place.instance);
         match settings.map(|settings| text_setting(settings, UNSAVED_SETTING)).unwrap_or_default() {
             _ if !is_changed => self.leave_editor(bar, false),
@@ -648,10 +660,35 @@ impl Pill {
             }
             self.save_draft();
         }
-        self.left_editor = self.card.editor.take().filter(|_| should_save);
+        let left_editor = self.card.editor.take();
+        self.left_editors
+            .extend(left_editor.filter(|editor| editor.is_sending() || should_save && editor.is_saving));
+        self.focus_on_mails();
+        self.show_failed_editor();
+        self.open_card(bar)
+    }
+
+    fn focus_on_mails(&mut self) {
         let focus_id = if self.card.opened_mail.is_some() { "head" } else { "list" };
         self.card.focus_id = Some(focus_id.into());
-        self.open_card(bar)
+    }
+
+    /// Shows a mail that couldn't be sent or saved again, if there is one and the user isn't writing another.
+    fn show_failed_editor(&mut self) {
+        if self.card.editor.is_some() {
+            return;
+        }
+        let Some((editor, message)) = self.failed_editors.pop() else { return };
+        self.card.field_version += 1;
+        let field_version = self.card.field_version;
+        self.card.editor = Some(DraftEditor {
+            shown_draft: editor.draft.clone(),
+            field_version,
+            save_question: None,
+            ..editor
+        });
+        self.card.focus_id = Some(format!("body:{field_version}"));
+        self.card.message = message;
     }
 
     /// Changes the setting for what to do with a mail that isn't saved, so that the user isn't asked again.
@@ -879,7 +916,7 @@ impl Pill {
     fn send_mail(&mut self, bar: &Bar) -> io::Result<()> {
         let request = self.next_request();
         let Some(editor) = &mut self.card.editor else { return Ok(()) };
-        if editor.is_sending {
+        if editor.is_sending() {
             return Ok(());
         }
         if editor.draft.recipients().is_empty() {
@@ -892,7 +929,7 @@ impl Pill {
             self.card.message = self.t("ask_for_subject");
             return self.open_card(bar);
         }
-        editor.is_sending = true;
+        editor.send_request = Some(request);
         let (draft, saved_ids) = (Box::new(editor.draft.clone()), editor.saved_ids.clone());
         self.card.message.clear();
         self.send_job(Job::Send { request, draft, saved_ids });
@@ -1179,38 +1216,36 @@ impl Pill {
 
     /// Tells the user how saving a draft went.
     fn handle_draft_saved(&mut self, id: &str, result: Result<(), SendProblem>) {
-        let is_saved = result.is_ok();
-        if let Some(left_editor) =
-            self.left_editor.take_if(|editor| editor.saved_ids.iter().any(|saved_id| saved_id == id))
-            && !is_saved
-            && self.card.editor.is_none()
-        {
-            // The user has left it, but it isn't lost: it is there again.
-            self.card.editor = Some(DraftEditor {
-                shown_draft: left_editor.draft.clone(),
-                save_question: None,
-                ..left_editor
-            });
-        }
-        if let Some(editor) = &mut self.card.editor
-            && let Some(i) = editor.saved_ids.iter().position(|saved_id| saved_id == id)
-        {
-            if is_saved {
+        let problem = result.err().map(|problem| {
+            let error = self.problem_text(problem);
+            self.texts.t("draft_not_saved", &[("error", error.as_str().into())])
+        });
+        for editor in self.card.editor.iter_mut().chain(&mut self.left_editors) {
+            let Some(i) = editor.saved_ids.iter().position(|saved_id| saved_id == id) else { continue };
+            // Otherwise a newer draft of the same mail is on its way.
+            if i + 1 == editor.saved_ids.len() {
+                editor.is_saving = false;
+            }
+            if problem.is_none() {
                 editor.saved_ids.drain(..i);
             } else {
                 // It is tried again the next time the card closes.
                 editor.saved_draft = Draft::default();
             }
         }
-        match result {
+        let is_done = |editor: &mut DraftEditor| !editor.is_saving && !editor.is_sending();
+        let done_editors: Vec<_> = self.left_editors.extract_if(.., is_done).collect();
+        match problem {
             // The question when the card opens says enough.
-            Ok(()) if self.card.editor.as_ref().map_or(self.is_open(), |editor| !editor.asks_to_continue) => {
+            None if self.card.editor.as_ref().map_or(self.is_open(), |editor| !editor.asks_to_continue) => {
                 self.card.message = self.t("saved_in_drafts")
             }
-            Ok(()) => {}
-            Err(problem) => {
-                let error = self.problem_text(problem);
-                self.card.message = self.texts.t("draft_not_saved", &[("error", error.as_str().into())]);
+            None => {}
+            Some(problem) => {
+                // The user has left them, but they aren't lost: they are there again.
+                self.failed_editors.extend(done_editors.into_iter().map(|editor| (editor, problem.clone())));
+                self.card.message = problem;
+                self.show_failed_editor();
             }
         }
         self.refresh_drafts();
@@ -1242,21 +1277,35 @@ impl Pill {
             }
             return;
         }
+        // The user may have left the mail while it was being sent, and may be writing another.
+        let is_sent_one = |editor: &mut DraftEditor| editor.send_request == Some(request);
+        let is_in_card = self.card.editor.as_mut().is_some_and(is_sent_one);
+        let editor = if is_in_card {
+            self.card.editor.take()
+        } else {
+            self.left_editors.extract_if(.., is_sent_one).next()
+        };
+        let Some(mut editor) = editor else { return };
+        editor.send_request = None;
         match problem {
             None => {
-                let was_saved = self.card.editor.take().is_some_and(|editor| !editor.saved_ids.is_empty());
-                if was_saved {
+                if !editor.saved_ids.is_empty() {
                     self.refresh_drafts();
                 }
-                let focus_id = if self.card.opened_mail.is_some() { "head" } else { "list" };
-                self.card.focus_id = Some(focus_id.into());
-                self.card.message = self.t("sent");
-            }
-            Some(e) => {
-                if let Some(editor) = &mut self.card.editor {
-                    editor.is_sending = false;
+                if is_in_card {
+                    self.focus_on_mails();
                 }
-                self.card.message = e;
+                self.card.message = self.t("sent");
+                self.show_failed_editor();
+            }
+            Some(problem) => {
+                self.card.message.clone_from(&problem);
+                if is_in_card {
+                    self.card.editor = Some(editor);
+                } else {
+                    self.failed_editors.push((editor, problem));
+                    self.show_failed_editor();
+                }
                 if !self.is_open() {
                     self.pause_editor();
                 }

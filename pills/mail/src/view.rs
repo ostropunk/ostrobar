@@ -56,7 +56,10 @@ pub struct DraftEditor {
     /// The number of the draft. It is part of the ids of the fields, so that a new draft gets new fields.
     pub field_version: u32,
     pub shows_cc: bool,
-    pub is_sending: bool,
+    /// The number of the request to send the mail, while it is being sent.
+    pub send_request: Option<u64>,
+    /// The draft is being saved.
+    pub is_saving: bool,
     /// Suggestions for the name that the user is typing. They belong to Cc if `is_suggesting_cc` is true, and otherwise
     /// to To.
     pub suggestions: Vec<Person>,
@@ -75,6 +78,12 @@ pub struct DraftEditor {
     /// The card has closed since the user wrote this, so the next time it opens, the user is asked what to do
     /// with it.
     pub asks_to_continue: bool,
+}
+
+impl DraftEditor {
+    pub fn is_sending(&self) -> bool {
+        self.send_request.is_some()
+    }
 }
 
 /// What to do with a mail that the user leaves without sending it. These are the values of the setting.
@@ -593,7 +602,7 @@ impl ViewData<'_> {
             shown_draft,
             field_version,
             shows_cc,
-            is_sending,
+            send_request,
             suggestions,
             is_suggesting_cc,
             has_asked_for_subject,
@@ -669,7 +678,8 @@ impl ViewData<'_> {
             nodes.extend(self.save_question(is_always));
             return column(1.5, nodes).back("stay");
         }
-        let send_button = main_button(self.t(if *is_sending { "sending" } else { "send" }), "send", "send");
+        let send_button =
+            main_button(self.t(if send_request.is_some() { "sending" } else { "send" }), "send", "send");
         let mut buttons = vec![send_button.id("send")];
         buttons.push(button(self.t("cancel"), "", "cancel").id("cancel"));
         buttons.push(button(self.t("attach"), "attachment", "attach").id("attach"));
