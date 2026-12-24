@@ -12,8 +12,8 @@ use crate::{
 use ostrobar_pill::{
     Clock, Settings, Words, number,
     parts::{
-        aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row, scroll, small,
-        text, word, wrapped,
+        TextField, aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row,
+        scroll, small, text, word, wrapped,
     },
 };
 use ostrobar_protocol::{
@@ -621,15 +621,12 @@ impl Now<'_> {
     }
 
     fn field(&self, label: &str, placeholder: &str) -> Node {
-        let field = Kind::TextField {
+        let field = TextField {
             label: self.t(label),
             placeholder: self.t(placeholder),
-            text: String::new(),
             action: "search".into(),
             edited: Some("typed".into()),
-            icon: String::new(),
-            picks: None,
-            ready: false,
+            ..TextField::default()
         };
         Node::from(field).id(self.field_id())
     }

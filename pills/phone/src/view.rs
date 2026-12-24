@@ -4,7 +4,7 @@
 use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
     Clock, Words,
-    parts::{aligned, bold, button, column, glyph, line, scroll, small, text},
+    parts::{TextField, aligned, bold, button, column, glyph, line, scroll, small, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -246,17 +246,14 @@ fn listed(parts: &[&str]) -> String {
 }
 
 fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) -> Node {
-    let field = Kind::TextField {
-        label: String::new(),
-        placeholder: says.clone(),
+    let field = TextField {
+        placeholder: says,
         text: opened.into(),
         action: action.into(),
         edited: Some(what.into()),
-        icon: String::new(),
-        picks: None,
-        ready: false,
+        ..TextField::default()
     };
-    Node::from(field).id(format!("{what}:{}", draft.round)).spoken(says)
+    Node::from(field).id(format!("{what}:{}", draft.round))
 }
 
 #[cfg(test)]

@@ -3,11 +3,11 @@
 use crate::check::{Found, Package};
 use ostrobar_pill::{
     Clock, Words,
-    parts::{button, column, glyph, line, scroll, small, text},
+    parts::{button, column, glyph, line, main_button, scroll, small, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    node::{Kind, Node},
+    node::Node,
     view::{Style, View},
 };
 
@@ -49,14 +49,8 @@ impl Shown<'_> {
 
     pub fn card(&self) -> View {
         let check = button("", "refresh", "check").id("check").spoken(self.t("card.check_button"));
-        let update = Kind::Button {
-            label: self.t("card.update_button"),
-            icon: String::new(),
-            action: "update".into(),
-            accent: true,
-            listens: String::new(),
-        };
-        let top = line(1.5, vec![self.state().grow(), check, Node::from(update).id("update")]);
+        let update = main_button(self.t("card.update_button"), "", "update");
+        let top = line(1.5, vec![self.state().grow(), check, update.id("update")]);
         let Found { repositories, aur, .. } = self.found;
         let heading =
             self.words.t("card.repositories", &[("count", repositories.len().to_string().as_str().into())]);

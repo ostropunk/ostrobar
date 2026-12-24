@@ -7,7 +7,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words,
-    parts::{bold, button, chip, column, glyph, icon_chip, line, scroll, send_to, small},
+    parts::{TextField, bold, button, chip, column, glyph, icon_chip, line, scroll, send_to, small},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -273,20 +273,17 @@ impl Shown<'_> {
     /// Returns the search field. It is the same in both cards, so that what is typed in the small card
     /// continues in the full one.
     fn field(&self, ready: bool) -> Node {
-        let says = self.t("search_a_place");
-        let field = Kind::TextField {
-            label: String::new(),
-            // The field keeps what is typed by itself. If the text were sent back from here, it would arrive
-            // too late.
-            text: String::new(),
-            placeholder: says.clone(),
+        // The field keeps what is typed by itself. If the text were sent back from here, it would arrive too
+        // late.
+        let field = TextField {
+            placeholder: self.t("search_a_place"),
             action: "first".into(),
             edited: Some("search".into()),
             icon: "search".into(),
-            picks: None,
             ready,
+            ..TextField::default()
         };
-        Node::from(field).id(self.search_id()).spoken(says)
+        Node::from(field).id(self.search_id())
     }
 
     pub fn card(&self, frame: &Frame) -> View {

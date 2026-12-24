@@ -1,7 +1,7 @@
 //! The building blocks of the pages.
 
 use ostrobar_pill::Words;
-use ostrobar_pill::parts::{bold, text};
+use ostrobar_pill::parts::{TextField, bold, text};
 pub use ostrobar_pill::parts::{button, capital, column, line, line_aligned, small};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -58,17 +58,8 @@ pub fn row(label: &str, value: String, icon: &str, action: String) -> Node {
 }
 
 pub fn field(label: String, placeholder: String, text: String, action: &str) -> Node {
-    Node::from(Kind::TextField {
-        label,
-        placeholder,
-        text,
-        action: action.into(),
-        edited: None,
-        icon: String::new(),
-        picks: None,
-        ready: false,
-    })
-    .id(action)
+    Node::from(TextField { label, placeholder, text, action: action.into(), ..TextField::default() })
+        .id(action)
 }
 
 /// Builds the button that copies a line, which has just been done if `copied`. `of` is what the line is for.

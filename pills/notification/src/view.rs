@@ -3,7 +3,7 @@
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
     Clock, Words, now,
-    parts::{button, column, glyph, line, line_aligned, scroll, small, text},
+    parts::{TextField, button, column, glyph, line, line_aligned, scroll, small, text},
     today,
 };
 use ostrobar_protocol::{
@@ -231,17 +231,9 @@ impl Look<'_> {
         let says = says.unwrap_or_else(|| {
             self.words.t("reply_to", &[("n", cut(&note.title, TITLE, 1).as_str().into())])
         });
-        let field = Kind::TextField {
-            label: String::new(),
-            placeholder: says.clone(),
-            text: String::new(),
-            action: format!("send:{}", note.id),
-            edited: None,
-            icon: String::new(),
-            picks: None,
-            ready: false,
-        };
-        Node::from(field).id(REPLY).spoken(says).back("cancel")
+        let field =
+            TextField { placeholder: says, action: format!("send:{}", note.id), ..TextField::default() };
+        Node::from(field).id(REPLY).back("cancel")
     }
 
     fn buttons(&self, note: &Note, at: Shown) -> Option<Node> {

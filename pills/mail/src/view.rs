@@ -9,7 +9,10 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words,
-    parts::{aligned, bold, button, chip, column, glyph, line, line_aligned, scroll, small, text},
+    parts::{
+        TextField, aligned, bold, button, chip, column, glyph, line, line_aligned, main_button, scroll,
+        small, text,
+    },
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -239,17 +242,14 @@ impl Shown<'_> {
         let client = self.client;
         let gmail = "search_gmail_syntax";
         let placeholder = self.t(if self.address.ends_with("@gmail.com") { gmail } else { "search_2" });
-        let search = Kind::TextField {
-            label: String::new(),
-            placeholder: placeholder.clone(),
+        let search = TextField {
+            placeholder,
             text: client.wanted.query.clone(),
             action: "search".into(),
-            edited: None,
             icon: "search".into(),
-            picks: None,
-            ready: false,
+            ..TextField::default()
         };
-        let search = Node::from(search).id(format!("search:{}", client.round)).spoken(placeholder).grow();
+        let search = Node::from(search).id(format!("search:{}", client.round)).grow();
         // The number of new mails. They aren't put in the list until the user asks for it.
         let news = if client.news > 0 { format!("+{}", client.news) } else { String::new() };
         let refresh = button(&news, "refresh", "refresh").id("refresh");
@@ -509,17 +509,11 @@ impl Shown<'_> {
         };
         let about = [to, self.subject(draft.subject.trim())];
         let about: Vec<_> = about.into_iter().filter(|one| !one.is_empty()).collect();
-        let go_on = Kind::Button {
-            label: self.t("keep_writing"),
-            icon: "compose".into(),
-            action: "goOn".into(),
-            accent: true,
-            listens: String::new(),
-        };
+        let go_on = main_button(self.t("keep_writing"), "compose", "goOn");
         let question = self.t("you_were_writing");
         let answers = vec![
             // The keyboard focus starts here, so a screen reader says the question with it.
-            Node::from(go_on).id("goOn").details([question.clone(), about.join(", ")].join(" ")),
+            go_on.id("goOn").details([question.clone(), about.join(", ")].join(" ")),
             button(self.t("save_draft"), "folderDrafts", "keep").id("keep"),
             button(self.t("discard"), "trash", "discard").id("discard"),
         ];
@@ -532,13 +526,7 @@ impl Shown<'_> {
     /// Asks whether to save a mail that the user is about to leave. `always` is whether the answer is used from
     /// now on.
     fn asks_to_save(&self, always: bool) -> [Node; 3] {
-        let save = Kind::Button {
-            label: self.t("save_draft"),
-            icon: "folderDrafts".into(),
-            action: format!("leave:{SAVE}"),
-            accent: true,
-            listens: String::new(),
-        };
+        let save = main_button(self.t("save_draft"), "folderDrafts", &format!("leave:{SAVE}"));
         // It is a switch, so that it doesn't look like one more answer.
         let dont_ask = Kind::Toggle {
             label: self.t("dont_ask_again"),
@@ -547,7 +535,7 @@ impl Shown<'_> {
             action: "dontAsk".into(),
         };
         let answers = vec![
-            Node::from(save).id("saveDraft"),
+            save.id("saveDraft"),
             button(self.t("dont_save"), "", &format!("leave:{DISCARD}")).id("dontSave"),
             button(self.t("keep_writing"), "", "stay").id("stay"),
         ];
@@ -559,15 +547,13 @@ impl Shown<'_> {
     fn compose(&self, writing: &Writing, rows: u16) -> Node {
         let Writing { draft, opened, round, with_cc, sending, people, in_cc, asked, .. } = writing;
         let field = |name: &str, key: &str, text: &str, picks: bool| {
-            let field = Kind::TextField {
+            let field = TextField {
                 label: self.t(key),
-                placeholder: String::new(),
                 text: text.into(),
                 action: format!("{name}:done"),
                 edited: Some(name.into()),
-                icon: String::new(),
                 picks: picks.then(|| "people".into()),
-                ready: false,
+                ..TextField::default()
             };
             Node::from(field).id(format!("{name}:{round}"))
         };
@@ -625,14 +611,8 @@ impl Shown<'_> {
             all.extend(self.asks_to_save(always));
             return column(1.5, all).back("stay");
         }
-        let send = Kind::Button {
-            label: self.t(if *sending { "sending" } else { "send" }),
-            icon: "send".into(),
-            action: "send".into(),
-            accent: true,
-            listens: String::new(),
-        };
-        let mut children = vec![Node::from(send).id("send")];
+        let send = main_button(self.t(if *sending { "sending" } else { "send" }), "send", "send");
+        let mut children = vec![send.id("send")];
         children.push(button(self.t("cancel"), "", "cancel").id("cancel"));
         children.push(button(self.t("attach"), "attachment", "attach").id("attach"));
         if !with_cc {

@@ -135,6 +135,50 @@ pub fn button(label: impl Into<String>, icon: &str, action: &str) -> Node {
     .into()
 }
 
+/// Creates the button for what the user most likely wants to do. It stands out from the others, so a card
+/// should only have one.
+pub fn main_button(label: impl Into<String>, icon: &str, action: &str) -> Node {
+    Kind::Button {
+        label: label.into(),
+        icon: icon.into(),
+        action: action.into(),
+        accent: true,
+        listens: String::new(),
+    }
+    .into()
+}
+
+/// A field for one line of text. Fill in what is needed, and leave the rest to `..TextField::default()`. The
+/// fields are explained at [`Kind::TextField`].
+///
+/// The bar keeps what the user types. To empty the field or fill it with another text, give it a new id as
+/// well, such as one with a number that goes up.
+#[derive(Debug, Default)]
+pub struct TextField {
+    pub label: String,
+    pub placeholder: String,
+    pub text: String,
+    pub action: String,
+    pub edited: Option<String>,
+    pub icon: String,
+    pub picks: Option<String>,
+    pub ready: bool,
+}
+
+/// A field without a label is called what its placeholder says by a screen reader.
+impl From<TextField> for Node {
+    fn from(field: TextField) -> Self {
+        let TextField { label, placeholder, text, action, edited, icon, picks, ready } = field;
+        let spoken = label.is_empty().then(|| placeholder.clone());
+        let node =
+            Self::from(Kind::TextField { label, placeholder, text, action, edited, icon, picks, ready });
+        match spoken {
+            Some(spoken) => node.spoken(spoken),
+            None => node,
+        }
+    }
+}
+
 /// Makes the first letter a capital.
 pub fn capital(text: &str) -> String {
     let mut letters = text.chars();

@@ -10,7 +10,7 @@ use crate::{
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
     Units, Waker, Words, Work,
-    parts::{aligned, button, column, line, row, small, text},
+    parts::{TextField, aligned, button, column, line, row, small, text},
     web,
 };
 use ostrobar_protocol::{
@@ -369,30 +369,25 @@ impl Setup {
 
     fn field(&self, words: &Words) -> Node {
         let t = |key: &str| words.t(key, &[]);
-        let field = Kind::TextField {
+        let field = TextField {
             label: t("place"),
             placeholder: t("a_town_or_place"),
-            text: String::new(),
             action: "search".into(),
             edited: Some("typed".into()),
-            icon: String::new(),
-            picks: None,
-            ready: false,
+            ..TextField::default()
         };
         let look = button(String::new(), "search", "search").id("look").spoken(t("search_places"));
         line(1.0, vec![Node::from(field).id("search").grow(), look]).id("searching")
     }
 
     fn contact_field(&self, words: &Words) -> Node {
-        let field = Kind::TextField {
+        let field = TextField {
             label: words.t("setting.contact", &[]),
             placeholder: words.t("optional", &[]),
             text: self.contact.clone(),
             action: "contact".into(),
             edited: Some("contact".into()),
-            icon: String::new(),
-            picks: None,
-            ready: false,
+            ..TextField::default()
         };
         let note = small(words.t("setting.contact.note", &[]), "textFaint");
         column(0.5, vec![Node::from(field).id("contact"), note])

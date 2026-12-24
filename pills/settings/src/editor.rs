@@ -8,6 +8,7 @@ use crate::{
     pages::parts,
     parts::{button, choice, column, faint, field, line, toggle},
 };
+use ostrobar_pill::parts::{TextField, main_button};
 use ostrobar_pill::{
     Words,
     parts::{aligned, small},
@@ -387,17 +388,14 @@ impl Editor {
             own.extend(self.picker(words));
         }
 
-        let typed = Kind::TextField {
+        let typed = TextField {
             label: t("editor_name"),
             placeholder: t("editor_name_placeholder"),
-            text: String::new(),
             action: "editor:name".into(),
             // Every change is sent while the user types, because the next thing they press is the button that
             // uses the name.
             edited: Some("editor:name".into()),
-            icon: String::new(),
-            picks: None,
-            ready: false,
+            ..TextField::default()
         };
         // The id contains the theme, so that the field is empty again for another theme.
         let mut keep = vec![Node::from(typed).id(format!("editor:name {}", self.before))];
@@ -513,14 +511,8 @@ impl Editor {
             .id("editor:strip");
         let one =
             |key: &str, action: &str| button(t(key), "", action).spoken(format!("{called}: {}", t(key)));
-        let set = Kind::Button {
-            label: t("editor_set"),
-            icon: String::new(),
-            action: "editor:take".into(),
-            accent: true,
-            listens: String::new(),
-        };
-        let set = Node::from(set).spoken(format!("{called}: {}", t("editor_set")));
+        let set = main_button(t("editor_set"), "", "editor:take");
+        let set = set.spoken(format!("{called}: {}", t("editor_set")));
         let before = self.now(&self.editing);
         let beside = column(
             2.0,

@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Words, days_ahead,
-    parts::{aligned, bold, button, column, icon_chip, line, scroll, text},
+    parts::{aligned, bold, button, column, icon_chip, line, main_button, scroll, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -179,13 +179,19 @@ impl Now<'_> {
         // The most important button always has the id "main", so the keyboard focus stays on it when it
         // changes.
         let last = if self.timer.state == State::Rang {
-            vec![button(self.t("restart"), "restart", "again"), main(self.t("stop"), "check", "stop")]
+            vec![
+                button(self.t("restart"), "restart", "again"),
+                main_button(self.t("stop"), "check", "stop").id("main"),
+            ]
         } else if self.timer.ends().is_some() {
-            vec![button(self.t("reset"), "restart", "reset"), main(self.t("pause"), "pause", "pause")]
+            vec![
+                button(self.t("reset"), "restart", "reset"),
+                main_button(self.t("pause"), "pause", "pause").id("main"),
+            ]
         } else {
             // The card opens on this button, so a screen reader also says what it starts.
             let what = timer_spoken(self.words, clock, self.timer, self.now);
-            let start = main(self.t("start"), "play", "start").details(what);
+            let start = main_button(self.t("start"), "play", "start").id("main").details(what);
             vec![button(self.t("reset"), "restart", "reset"), start]
         };
         vec![line(0.0, time), how, line(1.0, change), line(1.0, presets), line(2.0, last)]
@@ -250,7 +256,7 @@ impl Now<'_> {
                     "snooze",
                     "again",
                 ),
-                main(self.t("stop"), "check", "stop"),
+                main_button(self.t("stop"), "check", "stop").id("main"),
             ]
         } else {
             let field = Kind::TimeField { label: String::new(), minutes, action: "newTime".into() };
@@ -264,7 +270,7 @@ impl Now<'_> {
             vec![
                 Node::from(field).id("time").spoken(self.t("alarm")),
                 Node::from(daily).id("daily"),
-                main(String::new(), "plus", "addAlarm").spoken(self.t("add_the_alarm")),
+                main_button(String::new(), "plus", "addAlarm").id("main").spoken(self.t("add_the_alarm")),
             ]
         };
         vec![line(0.0, time), how, line(1.0, change.into()), line(1.0, presets.into()), line(2.0, last)]
@@ -386,17 +392,6 @@ fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
         Kind::Glyph { icon: icon.into(), size: TextSize::Body, color: color.clone(), breathes: false }.into();
     let text = Kind::Text { text, size: TextSize::Body, color, bold: false, wrap: false }.into();
     line(1.0, vec![glyph, text])
-}
-
-fn main(label: String, icon: &str, action: &str) -> Node {
-    Node::from(Kind::Button {
-        label,
-        icon: icon.into(),
-        action: action.into(),
-        accent: true,
-        listens: String::new(),
-    })
-    .id("main")
 }
 
 #[cfg(test)]

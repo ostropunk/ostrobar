@@ -9,7 +9,10 @@ use crate::{
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Clock, Event as Sent, Settings, Sun, Units, Words, moment, now, number,
-    parts::{aligned, bold, button, capital, chip, column, glyph, line, scroll, send_to, small, text},
+    parts::{
+        TextField, aligned, bold, button, capital, chip, column, glyph, line, main_button, scroll, send_to,
+        small, text,
+    },
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
@@ -680,14 +683,7 @@ impl Now<'_> {
             let buttons = vec![
                 bold(asks, TextSize::Body, "text").grow(),
                 button(cancel, "", "unconfirm").id("unconfirm").spoken(spoken),
-                Node::from(Kind::Button {
-                    label: self.t("delete"),
-                    icon: "trash".into(),
-                    action: "confirm".into(),
-                    accent: true,
-                    listens: String::new(),
-                })
-                .id("confirm"),
+                main_button(self.t("delete"), "trash", "confirm").id("confirm"),
             ];
             return line(1.0, buttons);
         }
@@ -706,15 +702,13 @@ impl Now<'_> {
         let heading = if form.uid.is_some() { "edit_event" } else { "new_event" };
         let heading = self.words.t(heading, &[("day", day.into())]);
         let field = |label: &str, what: &str, text: &str| {
-            let field = Kind::TextField {
+            let field = TextField {
                 label: self.t(label),
                 placeholder: self.t(label),
                 text: text.into(),
                 action: "save".into(),
                 edited: Some(what.into()),
-                icon: String::new(),
-                picks: None,
-                ready: false,
+                ..TextField::default()
             };
             Node::from(field).id(format!("{what}:{}", form.round))
         };
@@ -745,17 +739,11 @@ impl Now<'_> {
         rows.push(field("location_optional", "location", location));
         let doing = self.doing.map(|_| self.t("saving"));
         let said = doing.or_else(|| self.said.map(|said| self.t(said)));
-        let save = Kind::Button {
-            label: self.t("save"),
-            icon: "check".into(),
-            action: "save".into(),
-            accent: true,
-            listens: String::new(),
-        };
+        let save = main_button(self.t("save"), "check", "save");
         // The text comes last, so that the buttons don't move when it is shown.
         let said = small(said.unwrap_or_default(), "textSoft").grow().announce();
         let cancel = button(self.t("cancel_2"), "", "cancel").id("cancel");
-        rows.push(line(1.0, vec![cancel, Node::from(save).id("save"), said]));
+        rows.push(line(1.0, vec![cancel, save.id("save"), said]));
         column(2.0, rows)
     }
 

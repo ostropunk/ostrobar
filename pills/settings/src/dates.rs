@@ -6,11 +6,9 @@ use crate::{
     Got,
     parts::{capital, choice, column, faint, small, toggle},
 };
+use ostrobar_pill::parts::TextField;
 use ostrobar_pill::{Clock, Units, Words, now};
-use ostrobar_protocol::{
-    message::Surroundings,
-    node::{Kind, Node},
-};
+use ostrobar_protocol::{message::Surroundings, node::Node};
 use serde_json::json;
 
 /// The date formats to choose from. The empty one gives 2026-11-25.
@@ -90,15 +88,13 @@ impl Dates {
             let kept = if preset.is_none() { set } else { String::new() };
             let shown = self.typed.as_deref().unwrap_or(&kept);
             let shown = pattern(shown).map(|p| format!("→ {}", self.date(&p, at)));
-            let field = Kind::TextField {
+            let field = TextField {
                 label: capital(&t("your_own")),
                 placeholder: "ddd d MMM yyyy".into(),
                 text: kept,
                 action: "pattern".into(),
                 edited: Some("typing".into()),
-                icon: String::new(),
-                picks: None,
-                ready: false,
+                ..TextField::default()
             };
             all.push(Node::from(field).id("pattern"));
             all.push(small(shown.unwrap_or_default(), "textSoft").id("as it looks"));

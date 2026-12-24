@@ -2,7 +2,7 @@
 //! launcher.
 
 use crate::{Launcher, TABS, Tab, answer_id, is_answer, maths, web};
-use ostrobar_pill::parts::{chip, column, glyph, line, text};
+use ostrobar_pill::parts::{TextField, chip, column, glyph, line, text};
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
     node::{Item, Kind, Node},
@@ -100,17 +100,17 @@ impl Launcher {
             Tab::Kaomoji => self.t("search_kaomoji"),
             tab => self.words.t("search", &[("category", self.category(tab).to_lowercase().into())]),
         };
-        let field = Kind::TextField {
-            label: String::new(),
-            placeholder: says.clone(),
+        let field = TextField {
+            placeholder: says,
             text: self.put.clone(),
             action: "enter".into(),
             edited: Some("typed".into()),
             icon: tab.icon().into(),
             picks: picks.map(Into::into),
             ready: true,
+            ..TextField::default()
         };
-        Node::from(field).id(format!("search {}", self.puts)).spoken(says)
+        Node::from(field).id(format!("search {}", self.puts))
     }
 
     /// The line at the bottom of the card: the name of the selected symbol, and what the keys do.
