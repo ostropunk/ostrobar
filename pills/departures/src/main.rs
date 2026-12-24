@@ -390,7 +390,10 @@ impl Pill {
         if self.choices != before {
             file::save(&self.file, &self.choices);
         }
-        if self.choices.stop.as_ref().map(|stop| &stop.id) != before.stop.as_ref().map(|stop| &stop.id) {
+        let stop_key = |choices: &SavedChoices| {
+            choices.stop.as_ref().map(|stop| (stop.provider.clone(), stop.id.clone()))
+        };
+        if stop_key(&self.choices) != stop_key(&before) {
             self.reset_board();
         }
     }

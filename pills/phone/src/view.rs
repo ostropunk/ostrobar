@@ -53,6 +53,12 @@ pub struct Draft {
     pub draft_number: u32,
 }
 
+impl Draft {
+    pub fn is_empty(&self) -> bool {
+        self.number.is_empty() && self.text.is_empty()
+    }
+}
+
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
     pub clock: &'a Clock,

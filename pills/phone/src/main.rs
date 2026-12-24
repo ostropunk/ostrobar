@@ -84,7 +84,7 @@ struct Pill {
     is_new_message: bool,
     draft: Draft,
     /// Unfinished messages that aren't on the card now, by conversation. None is the message to a new number.
-    other_drafts: HashMap<Option<i64>, Draft>,
+    other_drafts: HashMap<Option<i64>, Vec<Draft>>,
     /// What a screen reader will be told once the card has been shown, because the card itself doesn't say it.
     announcements: Vec<String>,
     sent_views: SentViews,
@@ -452,7 +452,7 @@ impl Pill {
     /// Prepares new fields for a conversation or a new number, with the message that was begun there earlier.
     fn open_draft(&mut self, conversation_id: Option<i64>) {
         let draft_number = self.draft.draft_number + 1;
-        let saved_draft = self.other_drafts.remove(&conversation_id).unwrap_or_default();
+        let saved_draft = self.other_drafts.get_mut(&conversation_id).and_then(Vec::pop).unwrap_or_default();
         self.draft = Draft {
             initial_texts: (saved_draft.number.clone(), saved_draft.text.clone()),
             draft_number,
@@ -463,8 +463,8 @@ impl Pill {
     /// Goes back to the list. A message that was begun is kept for later.
     fn leave_conversation(&mut self) {
         if self.open_conversation.is_some() || self.is_new_message {
-            if !self.draft.text.is_empty() {
-                self.other_drafts.insert(self.conversation_id(), self.draft.clone());
+            if !self.draft.is_empty() {
+                self.other_drafts.entry(self.conversation_id()).or_default().push(self.draft.clone());
             }
             (self.left_conversation, self.open_conversation, self.is_new_message) =
                 (self.conversation_id(), None, false);
@@ -483,9 +483,12 @@ impl Pill {
             return;
         }
         let draft = self.draft.clone();
-        // The fields are emptied for the next message.
-        self.open_draft(conversation_id);
-        self.is_new_message = false;
+        if conversation_id.is_some() {
+            // The fields are emptied for the next message.
+            self.open_draft(conversation_id);
+        } else {
+            self.is_new_message = false;
+        }
         let phone_id = self.phone.id.clone();
         self.work.start(move || {
             let outcome = sms::send_message(&phone_id, &recipient, &draft.text);
@@ -494,7 +497,7 @@ impl Pill {
     }
 
     /// Tells the user that the message wasn't sent, and puts it back in its field. If the user has begun
-    /// another message there, that one stays.
+    /// another message there, that one stays, and this one comes back after it.
     fn handle_unsent_message(&mut self, recipient: Recipient, draft: Draft, error: &str) {
         let (conversation_id, recipient_name) = match recipient {
             Recipient::Conversation(id) => {
@@ -508,10 +511,9 @@ impl Pill {
         notice::show("phone", false, &title, &self.texts.t("not_sent_kept", &values));
         let is_open = conversation_id.is_some() && self.conversation_id() == conversation_id
             || conversation_id.is_none() && self.is_new_message;
-        if !is_open {
-            self.other_drafts.entry(conversation_id).or_insert(draft);
-        } else if self.draft.text.is_empty() {
-            self.other_drafts.insert(conversation_id, draft);
+        // The last one is the first to be shown.
+        self.other_drafts.entry(conversation_id).or_default().insert(0, draft);
+        if is_open && self.draft.is_empty() {
             self.open_draft(conversation_id);
         }
     }

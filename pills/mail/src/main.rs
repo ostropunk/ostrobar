@@ -103,6 +103,8 @@ struct Pill {
     last_request: u64,
     list_request: u64,
     mail_request: u64,
+    /// The number of the request that gave the mail on the card. Pictures from the web are for this mail.
+    opened_mail_request: u64,
     /// The list may not be the same as on the server any more.
     is_list_stale: bool,
     original_requests: HashMap<u64, OriginalUse>,
@@ -150,6 +152,7 @@ fn main() -> io::Result<()> {
         last_request: 0,
         list_request: 0,
         mail_request: 0,
+        opened_mail_request: 0,
         is_list_stale: true,
         original_requests: HashMap::new(),
         left_editors: Vec::new(),
@@ -849,7 +852,7 @@ impl Pill {
         for (i, picture) in mail.pictures.iter().enumerate().take(MAX_WEB_PICTURES) {
             let MailPicture::OnWeb(address, _) = picture else { continue };
             let (request, runtime_folder, address) =
-                (self.mail_request, self.runtime_folder.clone(), address.clone());
+                (self.opened_mail_request, self.runtime_folder.clone(), address.clone());
             self.work.start(move || {
                 let saved_file = runtime_folder.save(&format!("web-{request}-{i}"), |path| {
                     let agent = web::user_agent("mail");
@@ -991,7 +994,7 @@ impl Pill {
                     }
                 }
                 WorkResult::WebPicture(request, i, file) => {
-                    let mail = self.card.opened_mail.as_mut().filter(|_| request == self.mail_request);
+                    let mail = self.card.opened_mail.as_mut().filter(|_| request == self.opened_mail_request);
                     if let Some(picture) = mail.and_then(|mail| mail.pictures.get_mut(i)) {
                         let description = if let MailPicture::OnWeb(_, description) = &*picture {
                             description.clone()
@@ -1051,7 +1054,10 @@ impl Pill {
             MailEvent::MailOpened(request, mail) if request == self.mail_request => {
                 self.card.is_opening = false;
                 match mail {
-                    Ok(mail) => self.show_opened_mail(bar, *mail)?,
+                    Ok(mail) => {
+                        self.opened_mail_request = request;
+                        self.show_opened_mail(bar, *mail)?;
+                    }
                     Err(e) => {
                         self.card.message = if e.is_empty() { self.t("the_message_is_gone") } else { e }
                     }

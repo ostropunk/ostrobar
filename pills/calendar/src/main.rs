@@ -40,8 +40,6 @@ const EVENT_TYPE: &str = "text/calendar";
 const PLACE_TYPE: &str = "geo";
 /// The question about when to leave to be somewhere in time. The departures pill and the map pill answer it.
 const LEAVE_BY_QUESTION: &str = "leave-by";
-/// The icon for notifications, from the desktop's icon theme.
-const NOTICE_ICON: &str = "x-office-calendar";
 /// The question that the weather pill answers.
 const WEATHER_QUESTION: &str = "weather";
 
@@ -84,9 +82,15 @@ enum WorkResult {
     /// The search for a place is done. The text is the event's location.
     Place(String, Result<PlaceState, ()>),
     Changed(ChangeResult),
-    /// An event from another pill was added, or one was withdrawn. The text is the title of an added event,
-    /// for the message if it failed.
-    Received(Result<(), ChangeError>, Option<String>),
+    /// An event from another pill was added. `id` is the sender's own id for it, and `uid` the one it
+    /// has in the calendar.
+    Received {
+        request: u64,
+        id: String,
+        uid: String,
+        outcome: Result<(), ChangeError>,
+    },
+    Withdrawn,
     /// The events were read to answer a question from another pill.
     Read {
         request: u64,
@@ -260,8 +264,9 @@ impl Program for Pill {
             }
             ToPill::Action { place, action, value } => self.run_action(bar, place, &action, value)?,
             ToPill::Parcel { request, id, parcel, .. } => {
-                let info = self.add_received_event(&id, &parcel).then(|| self.t("in_the_calendar"));
-                bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
+                if !self.add_received_event(request, &id, &parcel) {
+                    bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
+                }
             }
             ToPill::ParcelState { request, id, .. } => {
                 let state = match self.received_events.get(&id) {
@@ -318,12 +323,20 @@ impl Program for Pill {
                 WorkResult::Place(text, Ok(state)) => self.places.insert(&text, state),
                 // The search couldn't be made, so it is tried again the next time.
                 WorkResult::Place(text, Err(())) => self.places.forget(&text),
-                WorkResult::Received(outcome, title) => {
+                WorkResult::Received { request, id, uid, outcome } => {
                     self.mark_outdated();
-                    if let (Err(_), Some(title)) = (outcome, title) {
-                        notice::show(NOTICE_ICON, false, &self.t("not_added_to_the_calendar"), &title);
-                    }
+                    let (info, why) = if outcome.is_ok() {
+                        (Some(self.t("in_the_calendar")), String::new())
+                    } else {
+                        // It may have been withdrawn or sent again since.
+                        if self.received_events.get(&id).is_some_and(|event| event.uid == uid) {
+                            self.received_events.set(&id, None);
+                        }
+                        (None, self.t("not_added_to_the_calendar"))
+                    };
+                    bar.send(&FromPill::Receipt { request, info, why })?;
                 }
+                WorkResult::Withdrawn => self.mark_outdated(),
                 WorkResult::Read { request, range_start: from, range_end: to, agenda } => {
                     let answer = agenda.map_or(Json::Null, |agenda| {
                         share::answer_events(&agenda, from, to, &self.t("no_title"))
@@ -711,17 +724,15 @@ impl Pill {
         self.received_events.set(id, None);
         let calendars_folder = calendars_folder(self.settings());
         self.event_work.start(move || {
-            WorkResult::Received(
-                change::make_change(&calendars_folder, &Change::Delete(event.uid), &EventData::default()),
-                None,
-            )
+            _ = change::make_change(&calendars_folder, &Change::Delete(event.uid), &EventData::default());
+            WorkResult::Withdrawn
         });
     }
 
     /// Adds an event from another pill to the calendar, without asking the user. If the same id comes again,
-    /// the event replaces the one before. Returns false if it isn't an event or if there is no calendar for
-    /// it.
-    fn add_received_event(&mut self, id: &str, parcel: &Parcel) -> bool {
+    /// the event replaces the one before. The pill gets its answer when the event is saved. Returns false if
+    /// it isn't an event or if there is no calendar for it.
+    fn add_received_event(&mut self, request: u64, id: &str, parcel: &Parcel) -> bool {
         let event = (parcel.kind == EVENT_TYPE).then(|| ostrobar_pill::Event::read(&parcel.data)).flatten();
         let calendars_folder = calendars_folder(self.settings());
         let calendars = calendars::read_calendars(&calendars_folder);
@@ -729,8 +740,8 @@ impl Pill {
         let previous_uid = self.received_events.get(id).map(|event| event.uid.clone());
         self.received_events.set(id, Some(ReceivedEvent { uid: event.uid.clone(), end: event.end }));
         let event_data = share::form_from_event(&event, self.t("no_title"));
-        let (change, title) =
-            (Change::Add(calendar.folder.clone(), Some(event.uid)), event_data.title.clone());
+        let (id, uid) = (id.to_owned(), event.uid.clone());
+        let change = Change::Add(calendar.folder.clone(), Some(event.uid));
         self.event_work.start(move || {
             if let Some(previous_uid) = previous_uid {
                 _ = change::make_change(
@@ -739,7 +750,8 @@ impl Pill {
                     &EventData::default(),
                 );
             }
-            WorkResult::Received(change::make_change(&calendars_folder, &change, &event_data), Some(title))
+            let outcome = change::make_change(&calendars_folder, &change, &event_data);
+            WorkResult::Received { request, id, uid, outcome }
         });
         true
     }

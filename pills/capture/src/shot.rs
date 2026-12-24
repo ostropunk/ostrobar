@@ -10,6 +10,9 @@ use std::{
     time::Duration,
 };
 
+/// The reason in the notification when the screen that the user is on isn't known.
+pub const NO_SCREEN: &str = "the compositor doesn't say which screen is used";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScreenshotTarget {
     Area,
@@ -47,8 +50,7 @@ pub fn take_screenshot(target: ScreenshotTarget, file: &Path) -> Result<bool, St
             select_area(&["-r"], &areas.collect::<String>())?.map(|area| ["-g".to_owned(), area])
         }
         ScreenshotTarget::Screen => {
-            let name =
-                compositor()?.focused_screen().ok_or("the compositor doesn't say which screen is used")?;
+            let name = compositor()?.focused_screen().ok_or(NO_SCREEN)?;
             Some(["-o".to_owned(), name])
         }
     };

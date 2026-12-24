@@ -7,7 +7,11 @@ use std::{
     hash::{Hash, Hasher},
     io,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
+
+/// How long to wait before a cover that couldn't be downloaded is tried again.
+const RETRY_DELAY: Duration = Duration::from_secs(30);
 
 pub struct Covers {
     runtime_folder: RuntimeFolder,
@@ -15,6 +19,8 @@ pub struct Covers {
     /// The web address that was last asked for.
     requested_address: String,
     cover_file: Option<PathBuf>,
+    /// When to try the last address again, if its download failed.
+    retry_at: Option<Instant>,
 }
 
 impl Covers {
@@ -24,6 +30,7 @@ impl Covers {
             work: Work::new(waker),
             requested_address: String::new(),
             cover_file: None,
+            retry_at: None,
         }
     }
 
@@ -35,7 +42,8 @@ impl Covers {
         if !address.starts_with("https://") {
             return String::new();
         }
-        if self.requested_address != address {
+        if self.requested_address != address || self.retry_at.is_some_and(|due_at| due_at <= Instant::now()) {
+            self.retry_at = None;
             self.requested_address = address.into();
             self.runtime_folder.clear();
             self.cover_file = None;
@@ -58,6 +66,7 @@ impl Covers {
         let mut has_new_cover = false;
         while let Some((address, cover_file)) = self.work.take_result() {
             if address == self.requested_address {
+                self.retry_at = cover_file.is_none().then(|| Instant::now() + RETRY_DELAY);
                 self.cover_file = cover_file;
                 has_new_cover = true;
             }

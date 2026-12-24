@@ -401,6 +401,15 @@ impl Pill {
         compositor.and_then(|c| c.focused_screen()).map(Source::Screen)
     }
 
+    /// Returns what a recorder should capture of the whole screen. If that isn't known, the user is told.
+    fn screen_source_for(&self, kind: RecorderKind) -> Option<Source> {
+        let source = self.screen_source();
+        if source.is_none() {
+            self.notify_failure(failure_key(kind), shot::NO_SCREEN);
+        }
+        source
+    }
+
     // ── doing things ──
 
     /// Closes the card, so that it isn't part of the capture. Returns whether it was open.
@@ -469,7 +478,7 @@ impl Pill {
         if self.recorders.contains_key(&kind) || self.countdown.is_some() || self.busy_kinds.contains(&kind) {
             return self.stop_recording(bar);
         }
-        let source = if self.choices.screen { self.screen_source() } else { Some(Source::Area) };
+        let source = if self.choices.screen { self.screen_source_for(kind) } else { Some(Source::Area) };
         let (Some(from), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
             return Ok(());
         };
@@ -503,7 +512,7 @@ impl Pill {
     fn set_replay(&mut self, on: bool) {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
         self.set_recorder(RecorderKind::Replay, on, |pill| {
-            let (source, sound) = (pill.screen_source()?, pill.choices.sound);
+            let (source, sound) = (pill.screen_source_for(RecorderKind::Replay)?, pill.choices.sound);
             let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
             Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
@@ -512,7 +521,7 @@ impl Pill {
     fn set_stream(&mut self, on: bool) {
         let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
         self.set_recorder(RecorderKind::Stream, on, |pill| {
-            let (source, sound) = (pill.screen_source()?, pill.choices.sound);
+            let (source, sound) = (pill.screen_source_for(RecorderKind::Stream)?, pill.choices.sound);
             Some(Box::new(move || {
                 // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
                 // it.
