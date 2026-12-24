@@ -43,9 +43,9 @@ impl Rgb {
     }
 
     fn mixed_with(self, other: Self, fraction: f64) -> Self {
-        let mix =
+        let mix_channel =
             |from: u8, to: u8| (f64::from(from) + (f64::from(to) - f64::from(from)) * fraction).round() as u8;
-        Self(mix(self.0, other.0), mix(self.1, other.1), mix(self.2, other.2))
+        Self(mix_channel(self.0, other.0), mix_channel(self.1, other.1), mix_channel(self.2, other.2))
     }
 }
 
@@ -359,12 +359,12 @@ fn read_colors(theme: &str, file: &Object, make_readable: bool) -> BTreeMap<&'st
         .into_iter()
         .filter(|name| *name != "clear")
         .map(|name| {
-            let found = find_color(file, name, 0);
+            let found_color = find_color(file, name, 0);
             // A theme without a name means that no theme has been read yet.
-            if found.is_none() && !theme.is_empty() {
+            if found_color.is_none() && !theme.is_empty() {
                 log::warn!("theme \"{theme}\": no colour for \"{name}\"");
             }
-            (name, found.unwrap_or(Rgb::MISSING))
+            (name, found_color.unwrap_or(Rgb::MISSING))
         })
         .collect();
     if make_readable {

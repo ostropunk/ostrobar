@@ -114,7 +114,7 @@ impl NoteList {
     }
 
     /// Marks a notification as shown by another pill, so that it isn't in the list here.
-    pub fn mark_shown_elsewhere(&mut self, id: i64) {
+    pub fn mark_as_shown_by_other_pill(&mut self, id: i64) {
         self.notes.iter_mut().filter(|note| note.id == id).for_each(|note| note.elsewhere = true);
         self.save_and_update_card();
     }
@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(shown_ids(&note_list), [(4, false), (2, false)]);
 
         note_list.add(new_note(6, "Signal", "Dan"));
-        note_list.mark_shown_elsewhere(6);
+        note_list.mark_as_shown_by_other_pill(6);
         assert!(
             note_list.visible_notes().all(|note| note.id != 6) && note_list.get(6).is_some(),
             "its popup still shows"

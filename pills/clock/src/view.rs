@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Clock, Texts, days_ahead,
-    parts::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scroll, text},
+    parts::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scrollable, text},
     texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
@@ -342,7 +342,7 @@ impl ViewData<'_> {
         };
         let count_text = self.texts.t("alarms", &[("count", alarms.len().into())]);
         let list = column(2.0, alarms.iter().map(alarm_row).collect());
-        let list = if alarms.len() > 4 { scroll(12, list).id("list") } else { list };
+        let list = if alarms.len() > 4 { scrollable(12, list).id("list") } else { list };
         vec![Kind::Separator.into(), faint_text(count_text), list]
     }
 

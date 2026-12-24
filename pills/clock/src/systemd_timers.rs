@@ -179,6 +179,6 @@ pub fn ring_for_unit(args: &[String]) -> ExitCode {
     thread::sleep(Duration::from_secs(ring_seconds.parse().unwrap_or(60)));
     // Nobody answered, so the music that was paused stays paused. The notification stays too, because nothing
     // else tells the user that it rang.
-    ring.stop_sound_only();
+    ring.stop_sound();
     ExitCode::SUCCESS
 }

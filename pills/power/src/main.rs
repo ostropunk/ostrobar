@@ -74,7 +74,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         let texts = load_texts(&surroundings);
         Ok(Self {
             texts,
@@ -88,7 +88,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.lock_commands = read_lock_commands(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Closed { .. } => self.first_press = None,
@@ -137,7 +137,7 @@ impl Pill {
         }
         self.first_press = None;
         self.send_views(bar)?;
-        bar.close(&place)
+        bar.close_card(&place)
     }
 
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {

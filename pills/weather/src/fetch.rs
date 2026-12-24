@@ -172,14 +172,15 @@ impl ForecastCache {
     }
 
     /// Sets which forecasts are needed. All others are removed, so that places the user has left aren't kept.
-    pub fn set_wanted(&mut self, wanted: &[WantedForecast]) {
+    pub fn set_wanted(&mut self, wanted_forecasts: &[WantedForecast]) {
         let count_before = self.forecasts.len();
-        self.forecasts
-            .retain(|forecast| wanted.iter().any(|wanted_forecast| wanted_forecast.request == forecast.ask));
+        self.forecasts.retain(|forecast| {
+            wanted_forecasts.iter().any(|wanted_forecast| wanted_forecast.request == forecast.ask)
+        });
         if self.forecasts.len() != count_before {
             self.save();
         }
-        for WantedForecast { request, contact, interval_ms } in wanted {
+        for WantedForecast { request, contact, interval_ms } in wanted_forecasts {
             let forecast = match self.forecasts.iter_mut().position(|forecast| forecast.ask == *request) {
                 Some(index) => &mut self.forecasts[index],
                 None => {

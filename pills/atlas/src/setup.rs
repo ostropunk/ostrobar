@@ -4,7 +4,7 @@
 use crate::locate::DESKTOP_ID;
 use ostrobar_pill::{
     file, output_of,
-    setup::{SetUp, Terminal},
+    setup::{SetupSteps, Terminal},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const SET_UP: SetUp = SetUp { status, choose, undo: Some(undo) };
+pub const SET_UP: SetupSteps = SetupSteps { status, run: choose, undo: Some(undo) };
 
 const DESKTOP_FILE: &str = "ostrobar-atlas.desktop";
 const GEO_LINK_TYPE: &str = "x-scheme-handler/geo";
@@ -62,7 +62,7 @@ fn status(terminal: &Terminal) -> Option<String> {
 }
 
 fn choose(terminal: &mut Terminal) -> Result<(), String> {
-    terminal.say("the_map_geo_links_and_where");
+    terminal.print_text("the_map_geo_links_and_where");
     set_up_geo_links(terminal)?;
     set_up_geoclue(terminal);
     Ok(())
@@ -77,7 +77,7 @@ fn set_up_geo_links(terminal: &Terminal) -> Result<(), String> {
     let handler_name =
         if current_handler.is_empty() { terminal.t("nothing", &[]) } else { current_handler.clone() };
     println!("\n{}", terminal.t("geo_links_a_place_now_they", &[("now", handler_name.into())]));
-    terminal.say("the_map_can_take_them_a");
+    terminal.print_text("the_map_can_take_them_a");
     if !terminal.ask_yes_no(&terminal.t("make_the_map_open_geo_links", &[])) {
         return Ok(());
     }

@@ -11,7 +11,7 @@ use ostrobar_pill::{
     Clock, Texts,
     parts::{
         TextField, bold_text, button, chip, column, column_aligned, glyph, line, line_aligned, main_button,
-        scroll, small_text, text,
+        scrollable, small_text, text,
     },
 };
 use ostrobar_protocol::{
@@ -308,7 +308,7 @@ impl ViewData<'_> {
             };
             Node::from(row).id(format!("folder:{i}"))
         });
-        scroll(rows, column(0.0, folder_rows.collect())).id("folders")
+        scrollable(rows, column(0.0, folder_rows.collect())).id("folders")
     }
 
     fn mail_list(&self, rows: u16) -> Node {
@@ -492,7 +492,7 @@ impl ViewData<'_> {
             nodes.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into());
         }
         let body =
-            scroll(rows.saturating_sub(MAIL_HEAD_ROWS).max(MIN_ROWS), column(1.5, self.body_nodes(mail)));
+            scrollable(rows.saturating_sub(MAIL_HEAD_ROWS).max(MIN_ROWS), column(1.5, self.body_nodes(mail)));
         nodes.push(body.id(format!("body:{}:{}", mail.folder, mail.uid)));
         column(1.5, nodes)
     }

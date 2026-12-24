@@ -6,8 +6,8 @@ mod shot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, compositor, file, file_name_time,
-    first_settings, keyring, launch, load_texts, notice, now, number_setting, run, text_setting,
+    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, compositor, file, first_settings, keyring,
+    launch, load_texts, notice, now, number_setting, run, text_setting, time_for_file_name,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
@@ -142,7 +142,7 @@ impl Program for Pill {
             stream_message_key: None,
             sent_views: SentViews::default(),
         };
-        bar.hello_with(Hello { commands: &COMMANDS, manages: true, ..Hello::default() })?;
+        bar.send_hello_with(Hello { commands: &COMMANDS, manages_bar: true, ..Hello::default() })?;
         pill.request_left_out(bar)?;
         pill.check_address();
         Ok(pill)
@@ -151,7 +151,7 @@ impl Program for Pill {
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances;
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
@@ -183,7 +183,7 @@ impl Program for Pill {
             ToPill::Action { place, action, value } => {
                 // The bar changes a chip by itself when it is pressed. Send the card again to show the real
                 // state.
-                self.sent_views.forget(Part::Peek);
+                self.sent_views.forget_part(Part::Peek);
                 self.handle_action(bar, &place, &action, value)?;
             }
             ToPill::Call { request, command, args } => {
@@ -282,7 +282,7 @@ impl Pill {
             "setUp" => {
                 (self.asked_service, self.stream_message_key) = (Some(Service::Twitch), None);
                 self.send_views(bar)?;
-                bar.open(place.clone(), Part::Full)?;
+                bar.open_card(place.clone(), Part::Full)?;
             }
             "service" => self.asked_service = SERVICES.into_iter().find(|service| service.name() == argument),
             "address" => {
@@ -331,7 +331,7 @@ impl Pill {
         let is_on = self.recorders.contains_key(&kind);
         let wants_on = match command {
             "toggle" => {
-                bar.toggle(self.open_places.iter().next(), self.instances.keys().next())?;
+                bar.toggle_card(self.open_places.iter().next(), self.instances.keys().next())?;
                 return Ok((true, String::new()));
             }
             "shot" => {
@@ -378,8 +378,8 @@ impl Pill {
         self.send_manage_request(bar, "get", json!(["settings"]))
     }
 
-    fn set_left_out(&mut self, bar: &Bar, member: &str, on: bool) -> io::Result<()> {
-        let value = if on { Json::Bool(true) } else { Json::Null };
+    fn set_left_out(&mut self, bar: &Bar, member: &str, is_on: bool) -> io::Result<()> {
+        let value = if is_on { Json::Bool(true) } else { Json::Null };
         self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 
@@ -416,7 +416,7 @@ impl Pill {
     fn close_card(&mut self, bar: &Bar) -> io::Result<bool> {
         let was_open = !self.open_places.is_empty();
         for place in &self.open_places {
-            bar.close(place)?;
+            bar.close_card(place)?;
         }
         Ok(was_open)
     }
@@ -460,7 +460,7 @@ impl Pill {
         else {
             return Ok(());
         };
-        let file = shot::unused_file(&folder, &file_name_time(now()), "png");
+        let file = shot::unused_file(&folder, &time_for_file_name(now()), "png");
         let delay = if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO };
         self.work.start(move || {
             thread::sleep(delay);
@@ -479,16 +479,16 @@ impl Pill {
             return self.stop_recording(bar);
         }
         let source = if self.choices.screen { self.screen_source_for(kind) } else { Some(Source::Area) };
-        let (Some(from), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
+        let (Some(source), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
             return Ok(());
         };
-        let file = shot::unused_file(&folder, &file_name_time(now()), "mp4");
+        let file = shot::unused_file(&folder, &time_for_file_name(now()), "mp4");
         let (sound, delay) =
             (self.choices.sound, if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO });
         self.busy_kinds.insert(kind);
         self.work.start(move || {
             thread::sleep(delay);
-            WorkResult::RecordingPrepared(recorder::prepare_recording(&from, sound, file))
+            WorkResult::RecordingPrepared(recorder::prepare_recording(&source, sound, file))
         });
         Ok(())
     }
@@ -509,18 +509,18 @@ impl Pill {
         Ok(())
     }
 
-    fn set_replay(&mut self, on: bool) {
+    fn set_replay(&mut self, is_on: bool) {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
-        self.set_recorder(RecorderKind::Replay, on, |pill| {
+        self.set_recorder(RecorderKind::Replay, is_on, |pill| {
             let (source, sound) = (pill.screen_source_for(RecorderKind::Replay)?, pill.choices.sound);
             let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
             Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
     }
 
-    fn set_stream(&mut self, on: bool) {
+    fn set_stream(&mut self, is_on: bool) {
         let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
-        self.set_recorder(RecorderKind::Stream, on, |pill| {
+        self.set_recorder(RecorderKind::Stream, is_on, |pill| {
             let (source, sound) = (pill.screen_source_for(RecorderKind::Stream)?, pill.choices.sound);
             Some(Box::new(move || {
                 // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
@@ -533,18 +533,18 @@ impl Pill {
         });
     }
 
-    /// Turns the replay buffer or the stream on or off. `start` prepares the work here, and returns what is
+    /// Turns the replay buffer or the stream on or off. `prepare` prepares the work here, and returns what is
     /// then run on another thread.
     fn set_recorder(
         &mut self,
         kind: RecorderKind,
-        on: bool,
+        is_on: bool,
         prepare: impl FnOnce(&Self) -> Option<RecorderStart>,
     ) {
-        if self.busy_kinds.contains(&kind) || on == self.recorders.contains_key(&kind) {
+        if self.busy_kinds.contains(&kind) || is_on == self.recorders.contains_key(&kind) {
             return;
         }
-        if on {
+        if is_on {
             let Some(start_recorder) = prepare(self) else { return };
             self.busy_kinds.insert(kind);
             self.work.start(move || WorkResult::RecorderChanged(kind, start_recorder()));

@@ -196,9 +196,9 @@ mod tests {
         let lua = "hl.on(\"hyprland.start\", function ()\n    hl.exec_cmd(\"waybar & mako\")\n    hl.exec_cmd(\"polybar main\")\n\
                    hl.exec_cmd(\"ostrobar theme dark\")\n    hl.exec_cmd(\"swaybar-tool\")\nend)\n\
                    hl.bind(\"SUPER + W\", hl.dsp.exec_cmd(\"waybar\"))\nhl.on(\"x\", function () hl.exec_cmd(\"waybar\")\nend)";
-        let found = other_bar_changes(lua);
-        assert_eq!(found.len(), 2, "{found:?}");
-        assert_eq!(found[0].1, "    -- hl.exec_cmd(\"waybar & mako\")");
-        assert_eq!(found[1].1, "    -- hl.exec_cmd(\"polybar main\")");
+        let line_changes = other_bar_changes(lua);
+        assert_eq!(line_changes.len(), 2, "{line_changes:?}");
+        assert_eq!(line_changes[0].1, "    -- hl.exec_cmd(\"waybar & mako\")");
+        assert_eq!(line_changes[1].1, "    -- hl.exec_cmd(\"polybar main\")");
     }
 }

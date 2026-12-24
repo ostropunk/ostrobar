@@ -59,7 +59,7 @@ fn main() -> ExitCode {
 
 impl Program for LockKey {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         let compositor = compositor::current();
         let lights = keys::Lights::find();
         Ok(Self {
@@ -80,7 +80,7 @@ impl Program for LockKey {
         match message {
             ToPill::Settings { instances } => {
                 self.keys = read_keys(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Seen { seen } => self.is_seen = seen,

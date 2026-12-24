@@ -3,7 +3,7 @@
 use crate::check::{CheckResult, Package};
 use ostrobar_pill::{
     Clock, Texts,
-    parts::{button, column, glyph, line, main_button, scroll, small_text, text},
+    parts::{button, column, glyph, line, main_button, scrollable, small_text, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -69,7 +69,7 @@ impl ViewData<'_> {
         }
         let mut nodes = vec![top_line];
         if !rows.is_empty() {
-            nodes.push(scroll(MAX_LIST_ROWS, column(0.5, rows)).id("list"));
+            nodes.push(scrollable(MAX_LIST_ROWS, column(0.5, rows)).id("list"));
         }
         view(column(2.0, nodes), self.t("name"))
     }
@@ -98,12 +98,15 @@ impl ViewData<'_> {
     }
 
     fn package_row(&self, package: &Package) -> Node {
-        let Package { name, from, to } = package;
-        let values =
-            [("name", name.as_str().into()), ("from", from.as_str().into()), ("to", to.as_str().into())];
+        let Package { name, old_version, new_version } = package;
+        let values = [
+            ("name", name.as_str().into()),
+            ("from", old_version.as_str().into()),
+            ("to", new_version.as_str().into()),
+        ];
         let parts = vec![
             text(name, TextSize::Body, "text").grow(),
-            text(format!("{from}  →  {to}"), TextSize::Small, "textFaint"),
+            text(format!("{old_version}  →  {new_version}"), TextSize::Small, "textFaint"),
         ];
         line(2.0, parts).id(format!("package:{name}")).spoken(self.texts.t("card.package_spoken", &values))
     }

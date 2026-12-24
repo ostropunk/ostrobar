@@ -80,7 +80,7 @@ pub fn round_picture(path: &str, size: i32) -> Option<gtk::Image> {
 }
 
 /// Makes an icon fainter if `is_faint` is set, for something that isn't active now.
-pub fn with_faintness(icon: gtk::Widget, is_faint: bool) -> gtk::Widget {
+pub fn dim_if(icon: gtk::Widget, is_faint: bool) -> gtk::Widget {
     if is_faint {
         icon.set_opacity(0.6);
     }

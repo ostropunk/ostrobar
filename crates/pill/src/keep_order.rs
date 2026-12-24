@@ -3,7 +3,7 @@
 //! that the user should hear about.
 
 /// Returns the new list with everything in the same place as before. Things that are gone stay in the list,
-/// and `gone` marks them, for example by making them grey. New things come last. When the card closes, the
+/// and `mark_gone` marks them, for example by making them grey. New things come last. When the card closes, the
 /// pill should remove what is gone and sort the list again.
 pub fn keep_order<T, K: PartialEq>(
     old_items: Vec<T>,
@@ -32,9 +32,9 @@ mod tests {
 
     #[test]
     fn each_stays_where_it_was() {
-        let before = vec![("a", 1), ("b", 1), ("b", 2), ("c", 1)];
-        let now = vec![("new", 5), ("c", 5), ("b", 5)];
-        let all = keep_order(before, now, |one| one.0, |one| one.1 = 0);
-        assert_eq!(all, [("a", 0), ("b", 5), ("b", 0), ("c", 5), ("new", 5)]);
+        let old_items = vec![("a", 1), ("b", 1), ("b", 2), ("c", 1)];
+        let new_items = vec![("new", 5), ("c", 5), ("b", 5)];
+        let items = keep_order(old_items, new_items, |item| item.0, |item| item.1 = 0);
+        assert_eq!(items, [("a", 0), ("b", 5), ("b", 0), ("c", 5), ("new", 5)]);
     }
 }

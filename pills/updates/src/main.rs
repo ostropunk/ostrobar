@@ -50,7 +50,7 @@ fn main() -> ExitCode {
 
 impl Program for Updates {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        bar.hello(&["check", "update", "count"], Vec::new())?;
+        bar.send_hello(&["check", "update", "count"], Vec::new())?;
         let notified_file = folder.join("updates.json");
         Ok(Self {
             texts: load_texts(&surroundings),
@@ -69,7 +69,7 @@ impl Program for Updates {
         match message {
             ToPill::Settings { instances } => {
                 let old_interval = self.check_interval_ms();
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances;
                 // The first check comes soon after the start, and keeps its time even if the setting changes.
                 if self.check_interval_ms() != old_interval && self.check_result.checked_at != 0 {
@@ -83,7 +83,7 @@ impl Program for Updates {
             ToPill::Action { action, .. } if action == "check" => self.start_check(),
             ToPill::Action { action, place, .. } if action == "update" => {
                 self.install_updates();
-                bar.close_for_window(&place)?;
+                bar.close_card_for_window(&place)?;
             }
             ToPill::Call { request, command, .. } => {
                 let mut answer = String::new();

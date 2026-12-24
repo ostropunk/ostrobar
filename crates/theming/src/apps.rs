@@ -172,7 +172,7 @@ fn reload_nvim(desk: &Desk, order: Option<&Order>) {
 fn update_mpv(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     const OPTION_FILES: [(&str, &str); 2] =
         [("osc.conf", "mpv-osc.conf"), ("console.conf", "mpv-console.conf")];
-    let mut changed = match order {
+    let mut has_changed = match order {
         Some(order) => desk.make_file("mpv.conf", "mpv.conf", order)?,
         None if desk.output.join("mpv.conf").exists() => crate::desk::write_if_changed(
             &desk.output.join("mpv.conf"),
@@ -182,12 +182,12 @@ fn update_mpv(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     };
     for (option, name) in OPTION_FILES {
         let link = desk.config.join("mpv/script-opts").join(option);
-        changed |= match order {
+        has_changed |= match order {
             Some(order) => desk.make_file(name, name, order)? | desk.link(&link, name)?,
             None => desk.unlink(&link, name)? | desk.remove_files(&[name])?,
         };
     }
-    Ok(changed)
+    Ok(has_changed)
 }
 
 fn update_qutebrowser(desk: &Desk, order: Option<&Order>) -> ChangeResult {
@@ -226,12 +226,12 @@ fn update_hyprtoolkit(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     let Some(order) = order else {
         return Ok(desk.unlink(&link, CONFIG_FILE)? | desk.remove_files(&[CONFIG_FILE])?);
     };
-    let changed = desk.make_file(CONFIG_FILE, CONFIG_FILE, order)?;
+    let has_changed = desk.make_file(CONFIG_FILE, CONFIG_FILE, order)?;
     let is_link_new = desk.link(&link, CONFIG_FILE)?;
-    if changed && !is_link_new {
+    if has_changed && !is_link_new {
         desk.replace_link(&link, CONFIG_FILE)?;
     }
-    Ok(changed | is_link_new)
+    Ok(has_changed | is_link_new)
 }
 
 #[cfg(test)]

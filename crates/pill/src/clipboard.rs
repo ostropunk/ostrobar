@@ -1,6 +1,6 @@
 //! Copies to the clipboard.
 
-use crate::launch::in_own_scope;
+use crate::launch::command_in_own_scope;
 use std::{
     io::{self, Write},
     process::Stdio,
@@ -13,7 +13,7 @@ use std::{
 /// `wl-copy` keeps running to hand out what was copied. It isn't stopped together with the pill, so the user
 /// can still paste after the pill has been restarted.
 pub fn copy(args: &[&str], content: &[u8]) -> io::Result<()> {
-    let mut command = in_own_scope("wl-copy");
+    let mut command = command_in_own_scope("wl-copy");
     // If `wl-copy` had the pill's own stdout, it would keep the connection to the bar open.
     command.args(args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut wl_copy = command.spawn()?;

@@ -74,8 +74,8 @@ impl SetupState {
     pub fn captures_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
         let (is_bar_hidden, are_notifications_hidden) = (
-            bar_state.is_member_on("captures", "noBar"),
-            bar_state.is_member_on("captures", "noNotifications"),
+            bar_state.is_nested_setting_on("captures", "noBar"),
+            bar_state.is_nested_setting_on("captures", "noNotifications"),
         );
         let mut parts = vec![
             help_text(t("what_screenshots_recordings_and_screen_sharing")),

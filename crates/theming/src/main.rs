@@ -7,7 +7,7 @@ use ostrobar_theming::{apply_theme, desk::Desk, fetch, order::Order, reach};
 use std::{env, io, process::ExitCode};
 
 fn main() -> ExitCode {
-    if env::args_os().nth(1).is_some_and(|first| first == "fetch") {
+    if env::args_os().nth(1).is_some_and(|argument| argument == "fetch") {
         let arguments: Vec<_> = env::args().skip(2).collect();
         return match fetch::run(&arguments) {
             Ok(()) => ExitCode::SUCCESS,
@@ -17,7 +17,7 @@ fn main() -> ExitCode {
             }
         };
     }
-    let only_list = env::args_os().nth(1).is_some_and(|first| first == "--apps");
+    let only_list = env::args_os().nth(1).is_some_and(|argument| argument == "--apps");
     let mut folders = env::args_os().skip(if only_list { 2 } else { 1 }).map(Into::into);
     let (Some(output_folder), Some(template_folder)) = (folders.next(), folders.next()) else {
         eprintln!("ostrobar-theming [--apps] <folder to write in> <folder of templates>, the order on stdin");

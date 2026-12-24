@@ -113,14 +113,18 @@ impl Setup {
         let mut variants =
             themes.iter().filter(|theme| theme.split_once('/').is_some_and(|(scheme, _)| scheme == name));
         let first_variant = variants.clone().next();
-        let found = themes
+        let found_theme = themes
             .iter()
             .find(|theme| *theme == name)
             .or_else(|| variants.find(is_same_lightness))
             .or(first_variant);
-        let Some(found) = found else { return Err(format!("no theme \"{name}\" ({})", themes.join(", "))) };
-        self.temporary_choices.theme =
-            Some(TemporaryChoice { name: found.clone(), over: self.config.text_setting("theme").into() });
+        let Some(found_theme) = found_theme else {
+            return Err(format!("no theme \"{name}\" ({})", themes.join(", ")));
+        };
+        self.temporary_choices.theme = Some(TemporaryChoice {
+            name: found_theme.clone(),
+            over: self.config.text_setting("theme").into(),
+        });
         self.reload();
         Ok(())
     }
@@ -135,9 +139,11 @@ impl Setup {
         let mut variants = themes
             .iter()
             .filter(|theme| theme.split_once('/').is_some_and(|(theme_scheme, _)| theme_scheme == scheme));
-        let found = variants.find(|theme| self.is_theme_light(theme) == Some(is_light)).cloned();
+        let other_variant = variants.find(|theme| self.is_theme_light(theme) == Some(is_light)).cloned();
         let variant_word = if is_light { "light" } else { "dark" };
-        self.choose_theme_for_now(&found.ok_or_else(|| format!("{scheme} has no {variant_word} variant"))?)
+        self.choose_theme_for_now(
+            &other_variant.ok_or_else(|| format!("{scheme} has no {variant_word} variant"))?,
+        )
     }
 
     fn is_theme_light(&self, theme: &str) -> Option<bool> {
@@ -293,10 +299,10 @@ impl Setup {
     fn read_keys(&mut self) {
         let path = self.folders.user_keys();
         let modes = self.config.all_settings().get("modes").and_then(Json::as_object).into_iter().flatten();
-        let known =
+        let default_keys =
             DefaultKeys::read(&self.folders, self.config.is_on("keyboardVim"), modes.map(|(name, _)| name));
         match folders::read_file(&path) {
-            Ok(user_keys) => self.keys.read(&user_keys.unwrap_or_default(), known, &path),
+            Ok(user_keys) => self.keys.read(&user_keys.unwrap_or_default(), default_keys, &path),
             Err(e) => log::warn!("{}: can't be read: {e}", path.display()),
         }
         self.problems.extend(self.keys.problems.iter().cloned());
@@ -398,7 +404,7 @@ impl Setup {
         }
     }
 
-    /// Shows colours on top of the current theme ([`crate::own_theme::theme_preview`]), or stops doing so with
+    /// Shows colours on top of the current theme ([`crate::own_theme::read_preview`]), or stops doing so with
     /// None.
     pub fn set_theme_preview(&mut self, preview: Option<Object>) {
         self.theme_preview = preview;

@@ -5,9 +5,9 @@ use crate::texts::{first_filled, join_filled};
 use crate::web;
 use serde_json::Value as Json;
 
-const PHOTON: &str = "https://photon.komoot.io/api/";
+const PHOTON_ADDRESS: &str = "https://photon.komoot.io/api/";
 /// The languages that Photon knows. In other languages, places have their local names.
-const LANGUAGES: [&str; 3] = ["de", "en", "fr"];
+const PHOTON_LANGUAGES: [&str; 3] = ["de", "en", "fr"];
 /// The most characters of a text that are searched for.
 const MAX_QUERY_CHARACTERS: usize = 200;
 /// About 50 metres, in degrees.
@@ -34,11 +34,11 @@ pub fn search(
     user_agent: &str,
 ) -> Result<Vec<FoundPlace>, String> {
     let query: String = query.trim().chars().take(MAX_QUERY_CHARACTERS).collect();
-    let mut address = format!("{PHOTON}?q={}&limit={limit}", web::percent_encode(&query));
+    let mut address = format!("{PHOTON_ADDRESS}?q={}&limit={limit}", web::percent_encode(&query));
     if let Some((lat, lon)) = near {
         address += &format!("&lat={lat}&lon={lon}");
     }
-    if LANGUAGES.contains(&language) {
+    if PHOTON_LANGUAGES.contains(&language) {
         address += &format!("&lang={language}");
     }
     let answer = web::get(&address, user_agent).map_err(|e| e.to_string())?;
@@ -63,7 +63,7 @@ fn read_places(answer: &Json) -> Vec<FoundPlace> {
 }
 
 /// Whether two points are so close that they are the same place.
-pub fn is_same(a: Point, b: Point) -> bool {
+pub fn is_same_place(a: Point, b: Point) -> bool {
     (a.0 - b.0).abs() < SAME_PLACE_DEGREES
         && (a.1 - b.1).abs() < SAME_PLACE_DEGREES / a.0.to_radians().cos().max(0.1)
 }
@@ -80,14 +80,19 @@ mod tests {
             { "geometry": { "coordinates": [18.2, 59.4] }, "properties": { "street": "Made-up St", "housenumber": "2", "county": "Shire" } },
             { "geometry": {}, "properties": { "name": "Nowhere" } },
         ] });
-        let all = read_places(&answer);
-        assert_eq!(all.len(), 2);
-        assert_eq!((all[0].name.as_str(), all[0].detail.as_str()), ("Café", "Made-up St 1, Town, Land"));
-        assert_eq!((all[1].name.as_str(), all[1].detail.as_str()), ("Made-up St 2", "Shire"));
+        let places = read_places(&answer);
+        assert_eq!(places.len(), 2);
+        assert_eq!(
+            (places[0].name.as_str(), places[0].detail.as_str()),
+            ("Café", "Made-up St 1, Town, Land")
+        );
+        assert_eq!((places[1].name.as_str(), places[1].detail.as_str()), ("Made-up St 2", "Shire"));
     }
 
     #[test]
     fn the_same_place() {
-        assert!(is_same((59.3, 18.1), (59.3004, 18.1009)) && !is_same((59.3, 18.1), (59.301, 18.1)));
+        assert!(
+            is_same_place((59.3, 18.1), (59.3004, 18.1009)) && !is_same_place((59.3, 18.1), (59.301, 18.1))
+        );
     }
 }

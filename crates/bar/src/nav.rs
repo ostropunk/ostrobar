@@ -106,7 +106,7 @@ impl ScreenBar {
     /// the one in the middle.
     fn starting_tab(&self, usable_tabs: &[TabPosition]) -> Option<TabPosition> {
         let imp = self.imp();
-        let start = imp.settings.borrow().as_ref().map(|m| m.start_tab.clone()).unwrap_or_default();
+        let start_tab = imp.settings.borrow().as_ref().map(|m| m.start_tab.clone()).unwrap_or_default();
         let middle_tab = || {
             let tab_areas = imp.tab_areas.borrow();
             let bar_middle = self.bar_length() as f32 / 2.0;
@@ -121,7 +121,7 @@ impl ScreenBar {
                 .copied()
                 .min_by(|a, b| distance_from_middle(a).total_cmp(&distance_from_middle(b)))
         };
-        match start.as_str() {
+        match start_tab.as_str() {
             "left" => usable_tabs.first().copied(),
             "right" => usable_tabs.last().copied(),
             "center" | "centre" => middle_tab(),

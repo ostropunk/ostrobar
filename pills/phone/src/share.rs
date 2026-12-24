@@ -55,10 +55,10 @@ pub fn phone_request(parcel: &Parcel, runtime_folder: &RuntimeFolder) -> Option<
 /// Returns the name and the content of the file that an event is sent as. The event is written anew, so that
 /// only its title, time, place and reminder are sent.
 fn calendar_file(data: &str) -> Option<(String, String)> {
-    let event = Event::read(data)?;
+    let event = Event::from_ical(data)?;
     let name: String = event.title.chars().filter(|c| c.is_alphanumeric() || *c == ' ').take(40).collect();
     let name = if name.trim().is_empty() { "event" } else { name.trim() };
-    Some((format!("{name}.ics"), event.write(now())))
+    Some((format!("{name}.ics"), event.to_ical(now())))
 }
 
 /// Returns a link that shows the way in Google Maps, from where a trip starts to where it ends. The phone
@@ -66,7 +66,7 @@ fn calendar_file(data: &str) -> Option<(String, String)> {
 /// can't be told when to leave. The links are described at
 /// <https://developers.google.com/maps/documentation/urls/get-started>.
 fn directions(trip: &str) -> Option<String> {
-    let (_, legs) = gpx::read(trip)?;
+    let (_, legs) = gpx::read_trip(trip)?;
     let (from, to) = (legs.first()?.shape.first()?, legs.last()?.shape.last()?);
     let is_every_leg = |kind: &str| legs.iter().all(|leg| leg.kind == kind);
     let travel_modes = [("walk", "walking"), ("bike", "bicycling"), ("car", "driving")];
@@ -80,9 +80,9 @@ fn directions(trip: &str) -> Option<String> {
 /// Returns the first link in the list, if it is a web address.
 fn first_web_link(list: &str) -> Option<&str> {
     let link = list.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'))?;
-    let is_web = ["http://", "https://"].iter().any(|start| {
-        link.get(..start.len()).is_some_and(|beginning| beginning.eq_ignore_ascii_case(start))
-            && link.len() > start.len()
+    let is_web = ["http://", "https://"].iter().any(|scheme| {
+        link.get(..scheme.len()).is_some_and(|beginning| beginning.eq_ignore_ascii_case(scheme))
+            && link.len() > scheme.len()
     });
     (is_web && !link.contains(char::is_whitespace)).then_some(link)
 }
@@ -103,7 +103,7 @@ mod tests {
             shape: &[(59.3, 18.1), (59.31, 18.11), (59.32, -0.5)],
         };
         let link_for = |kinds: &[&'static str]| {
-            directions(&gpx::write("", &kinds.iter().map(|kind| leg(kind)).collect::<Vec<_>>()))
+            directions(&gpx::to_xml("", &kinds.iter().map(|kind| leg(kind)).collect::<Vec<_>>()))
         };
         let expected_link = |mode| {
             let ends = "origin=59.300000%2C18.100000&destination=59.320000%2C-0.500000";

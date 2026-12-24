@@ -765,7 +765,7 @@ impl Run {
         }
         let make_question = self.t("make_your_config", &[("path", short_path.as_str().into())]);
         let question = if is_there { self.t("update_your_config", &[]) } else { make_question };
-        if !self.asker.ask_yes_no_or_more(&format!("\n{question}"), true, show_changed_lines) {
+        if !self.asker.ask_yes_no_with_help(&format!("\n{question}"), true, show_changed_lines) {
             println!("{}", self.t("left_as_it_was", &[]));
             return Ok(());
         }

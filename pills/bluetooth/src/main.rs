@@ -80,7 +80,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             settings: read_settings(&instances),
@@ -97,7 +97,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.settings = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Opened { place, .. } if !self.open_places.contains(&place) => {
@@ -119,9 +119,9 @@ impl Program for Pill {
         if let Some(objects) = self.watch.take_latest() {
             let mut new_state = Bluetooth::read(&objects);
             if !self.open_places.is_empty() {
-                let before = std::mem::take(&mut self.bluetooth);
-                self.announce_new_devices(bar, &before, &new_state)?;
-                new_state = new_state.keep_device_order(before);
+                let old_state = std::mem::take(&mut self.bluetooth);
+                self.announce_new_devices(bar, &old_state, &new_state)?;
+                new_state = new_state.keep_device_order(old_state);
             }
             self.bluetooth = new_state;
         }
@@ -181,12 +181,12 @@ impl Bluetooth {
         self.devices.sort_by_key(|device| (!device.is_connected, device.name.to_lowercase()));
     }
 
-    /// Returns the new state for a card that is already open. The devices from `before` stay where they are,
+    /// Returns the new state for a card that is already open. The devices from `old_state` stay where they are,
     /// those that are gone are marked, and new ones come last.
-    fn keep_device_order(mut self, before: Self) -> Self {
+    fn keep_device_order(mut self, old_state: Self) -> Self {
         let mark_gone =
             |device: &mut Device| (device.is_connected, device.battery, device.is_gone) = (false, None, true);
-        self.devices = keep_order(before.devices, self.devices, |device| device.path.clone(), mark_gone);
+        self.devices = keep_order(old_state.devices, self.devices, |device| device.path.clone(), mark_gone);
         self
     }
 }
@@ -222,7 +222,7 @@ impl Pill {
             "manager" => {
                 if let Some(settings) = self.settings.get(&place.instance) {
                     launch(&settings.manager_command.split_whitespace().collect::<Vec<_>>());
-                    bar.close_for_window(place)?;
+                    bar.close_card_for_window(place)?;
                 }
             }
             _ => {
@@ -246,16 +246,21 @@ impl Pill {
         }
         // The chip has already changed in the bar because of the click, so the card must be sent again to
         // show the real state.
-        self.sent_views.forget(Part::Peek);
+        self.sent_views.forget_part(Part::Peek);
         Ok(())
     }
 
     /// Tells screen readers about devices that are new on an open card. New devices are added last, away from
     /// the keyboard focus, so they would otherwise go unnoticed.
-    fn announce_new_devices(&self, bar: &Bar, before: &Bluetooth, after: &Bluetooth) -> io::Result<()> {
+    fn announce_new_devices(
+        &self,
+        bar: &Bar,
+        old_state: &Bluetooth,
+        new_state: &Bluetooth,
+    ) -> io::Result<()> {
         let is_new =
-            |device: &&Device| !before.devices.iter().any(|old_device| old_device.path == device.path);
-        for device in after.devices.iter().filter(is_new) {
+            |device: &&Device| !old_state.devices.iter().any(|old_device| old_device.path == device.path);
+        for device in new_state.devices.iter().filter(is_new) {
             self.announce_device(bar, "new", device)?;
         }
         Ok(())
@@ -303,9 +308,10 @@ impl Pill {
         let name = self.texts.t("bluetooth", &[]);
         let mut controls = Vec::new();
         if self.bluetooth.adapter_path.is_some() {
-            let on = self.bluetooth.is_on;
-            let label = capitalize(&self.texts.t(if on { "on" } else { "off" }, &[]));
-            let chip = Kind::Chip { plain: false, label, icon: String::new(), on, action: "power".into() };
+            let is_on = self.bluetooth.is_on;
+            let label = capitalize(&self.texts.t(if is_on { "on" } else { "off" }, &[]));
+            let chip =
+                Kind::Chip { plain: false, label, icon: String::new(), on: is_on, action: "power".into() };
             controls.push(Node::from(chip).id("power").spoken(name.clone()));
         }
         if !manager_button.manager_command.is_empty() {
@@ -399,10 +405,10 @@ mod tests {
             .map(|device| (device.name.as_str(), device.icon, device.battery))
             .collect();
         assert_eq!(devices, [("Zeta", "headset", Some(70)), ("alpha", "headset", None)]);
-        let mut before = Bluetooth::read(&objects);
-        before.devices.reverse();
-        before.devices[1].path = "/a/9".into();
-        let mut updated = bluetooth.keep_device_order(before);
+        let mut old_state = Bluetooth::read(&objects);
+        old_state.devices.reverse();
+        old_state.devices[1].path = "/a/9".into();
+        let mut updated = bluetooth.keep_device_order(old_state);
         let devices: Vec<_> = updated
             .devices
             .iter()

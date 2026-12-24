@@ -66,15 +66,15 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         },
         "modules": MODULES,
     });
-    let mut changed = write_if_changed(&desk.output.join(LOGO), &(lines.join("\n") + "\n"))?;
-    changed |= write_if_changed(
+    let mut has_changed = write_if_changed(&desk.output.join(LOGO), &(lines.join("\n") + "\n"))?;
+    has_changed |= write_if_changed(
         &desk.output.join(CONFIG),
         &format!("// made by ostrobar, in the bar's theme\n{config:#}\n"),
     )?;
     // If the user has a config of their own, there is no error. It can still use the logo that is made here.
     let has_own_config = folder.join("config.json").exists() || link.exists() && !link.is_symlink();
     if !has_own_config {
-        changed |= desk.link(&link, CONFIG)?;
+        has_changed |= desk.link(&link, CONFIG)?;
     }
-    Ok(changed)
+    Ok(has_changed)
 }

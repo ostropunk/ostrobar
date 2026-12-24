@@ -46,8 +46,8 @@ fn it_is_worn_before_there_is_a_file() {
 fn it_is_kept_as_one_of_the_users() {
     let home = std::env::temp_dir().join(format!("ostrobar-own-theme-{}", std::process::id()));
     let folders = folders(&home);
-    let made = json!({ "base": "#83c092", "harmony": "triadic" });
-    let theme_data = |name: &str, light| json!({ "name": name, "light": light, "made": made, "colors": all_colors_as("#2D353B") });
+    let recipe = json!({ "base": "#83c092", "harmony": "triadic" });
+    let theme_data = |name: &str, light| json!({ "name": name, "light": light, "made": recipe, "colors": all_colors_as("#2D353B") });
     let (name, path, file_text) =
         own_theme::build_theme_file(&folders, &theme_data("Moss & \"Stone\"", false)).unwrap();
     assert_eq!((name.as_str(), &path), ("moss-stone/dark", &folders.theme_files("moss-stone/dark")[0]));
@@ -56,7 +56,7 @@ fn it_is_kept_as_one_of_the_users() {
         (&file["name"], &file["variant"], &file["inherits"]),
         (&json!("Moss & \"Stone\""), &json!("Dark"), &json!("base"))
     );
-    assert_eq!((&file["made"], &file["colors"]), (&made, &all_colors_as("#2d353b")));
+    assert_eq!((&file["made"], &file["colors"]), (&recipe, &all_colors_as("#2d353b")));
     let light_theme = own_theme::build_theme_file(&folders, &theme_data("Moss & Stone", true)).unwrap();
     assert_eq!(light_theme.0, "moss-stone/light");
 

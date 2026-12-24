@@ -37,9 +37,9 @@ fn update_folder(desk: &Desk, order: Option<&Order>, folder: &Path) -> ChangeRes
     }
     let Some(order) = order else {
         // With an empty file, the login screen uses the colours that it comes with.
-        let changed = write_if_changed(&config_file, "")?;
+        let has_changed = write_if_changed(&config_file, "")?;
         remove_other_pictures(folder, "")?;
-        return Ok(changed);
+        return Ok(has_changed);
     };
     let picture_name = copy_wallpaper(desk, folder)?;
     let picture_path = if picture_name.is_empty() {
@@ -61,9 +61,9 @@ fn update_folder(desk: &Desk, order: Option<&Order>, folder: &Path) -> ChangeRes
     add_setting("locale", &order.locale);
     add_setting("layout", layout);
     order.login.iter().for_each(|(key, value)| add_setting(key, value));
-    let changed = write_if_changed(&config_file, &text)?;
+    let has_changed = write_if_changed(&config_file, &text)?;
     remove_other_pictures(folder, &picture_name)?;
-    Ok(changed)
+    Ok(has_changed)
 }
 
 /// Copies the wallpaper to the folder, and returns the name of the copy. Another picture gets another name.

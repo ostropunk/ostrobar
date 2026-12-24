@@ -20,7 +20,7 @@ const LINK_NAME: &str = "wallpaper";
 /// The file extensions of pictures, and the bytes that a picture starts with. The bytes are checked because a
 /// server may send a page with an error message instead of a picture.
 const PICTURE_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "jxl", "bmp", "avif"];
-const PICTURE_STARTS: [(usize, &[u8]); 7] = [
+const PICTURE_SIGNATURES: [(usize, &[u8]); 7] = [
     (0, b"\x89PNG"),
     (0, b"\xff\xd8\xff"),
     (8, b"WEBP"),
@@ -44,10 +44,10 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     };
     let picture = fs::canonicalize(&picture).map_err(|e| format!("{}: {e}", picture.display()))?;
     let link = desk.output.join(LINK_NAME);
-    let mut changed = false;
+    let mut has_changed = false;
     if fs::read_link(&link).ok().as_ref() != Some(&picture) {
         desk.replace_link_to(&link, &picture)?;
-        changed = true;
+        has_changed = true;
     }
     remove_old_gradients(&desk.output, &picture)?;
     // hyprpaper may have started with another picture, or with none.
@@ -55,13 +55,13 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         let active_lines =
             active_output.lines().filter_map(|line| line.split_once(": ")).map(|(_, path)| path.trim());
         let active_pictures: Vec<_> = active_lines.filter(|path| path.starts_with('/')).collect();
-        changed |=
+        has_changed |=
             active_pictures.is_empty() || active_pictures.iter().any(|path| Path::new(path) != picture);
     }
     if problems.is_empty() {
-        return Ok(changed);
+        return Ok(has_changed);
     }
-    if changed {
+    if has_changed {
         reload(desk, Some(order));
     }
     Err(problems.join("; "))
@@ -172,7 +172,8 @@ fn theme_picture(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> 
 fn is_picture(file: &Path) -> bool {
     let mut start = [0; 16];
     let result = fs::File::open(file).and_then(|mut file| file.read_exact(&mut start));
-    result.is_ok() && PICTURE_STARTS.iter().any(|(offset, signature)| start[*offset..].starts_with(signature))
+    result.is_ok()
+        && PICTURE_SIGNATURES.iter().any(|(offset, signature)| start[*offset..].starts_with(signature))
 }
 
 /// Makes a gradient from one corner to the other, from the colour of raised surfaces to the background

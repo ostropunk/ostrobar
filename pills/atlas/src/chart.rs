@@ -16,7 +16,7 @@ pub const MIN_ZOOM: f64 = 2.0;
 const MAX_LATITUDE: f64 = 85.051_128;
 /// When a tile isn't there yet, an enlarged part of a tile from a lower zoom stands in for it. This is how
 /// many zoom levels down to look for one.
-const MAX_STAND_IN_LEVELS: u8 = 4;
+const MAX_LOWER_ZOOM_LEVELS: u8 = 4;
 /// The space left free on each side of a route, as a part of the pane's shorter side.
 const ROUTE_MARGIN: f64 = 0.12;
 
@@ -124,8 +124,8 @@ impl Viewpoint {
     /// Returns the view that shows a whole route. Returns None if the route is empty.
     pub fn showing_route(route: &[Point], pane: &Pane, max_zoom: f64) -> Option<Self> {
         let points = route.iter().map(|point| to_world_point(*point));
-        let first = to_world_point(*route.first()?);
-        let (low, high) = points.fold((first, first), |(low, high), (x, y)| {
+        let first_point = to_world_point(*route.first()?);
+        let (low, high) = points.fold((first_point, first_point), |(low, high), (x, y)| {
             ((low.0.min(x), low.1.min(y)), (high.0.max(x), high.1.max(y)))
         });
         let margin = 2.0 * ROUTE_MARGIN * pane.width.min(pane.height);
@@ -176,7 +176,7 @@ fn draw_ground(
     pane: &Pane,
     scene: &Scene,
     tiles: &mut Tiles,
-    missing: &mut Vec<Tile>,
+    missing_tiles: &mut Vec<Tile>,
 ) -> Result<Vec<DataTile>, cairo::Error> {
     let mut data_tiles = Vec::new();
     let z = (viewpoint.zoom.round() as u8).min(scene.layer.max_zoom);
@@ -201,17 +201,25 @@ fn draw_ground(
             let edge = |i: i64, start: f64| (i as f64 * side - start).round();
             let (x0, y0, x1, y1) = (edge(x, left), edge(y, top), edge(x + 1, left), edge(y + 1, top));
             if tiles.get(&tile).is_none() {
-                missing.push(tile.clone());
+                missing_tiles.push(tile.clone());
             }
-            let Some((picture, (px, py, part_side))) = (0..=MAX_STAND_IN_LEVELS.min(z)).find_map(|up| {
-                let parent_tile = Tile { z: z - up, x: tile.x >> up, y: tile.y >> up, ..tile.clone() };
-                let part_side = f64::from(scene.style.side()) / f64::from(1_u32 << up);
-                let offset_in_parent = |i: u32| f64::from(i - ((i >> up) << up)) * part_side;
-                Some((
-                    tiles.get(&parent_tile)?,
-                    (offset_in_parent(tile.x), offset_in_parent(tile.y), part_side),
-                ))
-            }) else {
+            let Some((picture, (px, py, part_side))) =
+                (0..=MAX_LOWER_ZOOM_LEVELS.min(z)).find_map(|levels_up| {
+                    let parent_tile = Tile {
+                        z: z - levels_up,
+                        x: tile.x >> levels_up,
+                        y: tile.y >> levels_up,
+                        ..tile.clone()
+                    };
+                    let part_side = f64::from(scene.style.side()) / f64::from(1_u32 << levels_up);
+                    let offset_in_parent =
+                        |i: u32| f64::from(i - ((i >> levels_up) << levels_up)) * part_side;
+                    Some((
+                        tiles.get(&parent_tile)?,
+                        (offset_in_parent(tile.x), offset_in_parent(tile.y), part_side),
+                    ))
+                })
+            else {
                 continue;
             };
             context.save()?;
@@ -229,7 +237,7 @@ fn draw_ground(
         }
     }
     let middle = (center_x * tiles_across as f64, center_y * tiles_across as f64);
-    missing.sort_by_key(|tile| {
+    missing_tiles.sort_by_key(|tile| {
         let (dx, dy) = (f64::from(tile.x) + 0.5 - middle.0, f64::from(tile.y) + 0.5 - middle.1);
         (dx.hypot(dy) * 100.0) as i64
     });
@@ -255,7 +263,7 @@ fn draw_names(
     let basis = PlacementBasis { zoom: viewpoint.zoom, scale: pane.scale, theme, data_tiles, nearby_area };
     // Until all the names have arrived, the names from before stay, because they are better than only some of
     // the new ones.
-    if !name_placement.is_placed_for(&basis) && (is_whole || !name_placement.has_look_of(&basis)) {
+    if !name_placement.is_placed_for(&basis) && (is_whole || !name_placement.is_drawn_like(&basis)) {
         name_placement.place_names(basis, tiles)?;
     }
     name_placement.draw(context, viewpoint, pane)

@@ -128,7 +128,7 @@ impl Program for Pill {
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances;
                 self.read_phone();
             }
@@ -232,12 +232,12 @@ impl Pill {
             "search" => self.search_for_phone(),
             "app" => {
                 launch(&["kdeconnect-app"]);
-                bar.close_for_window(place)?;
+                bar.close_card_for_window(place)?;
             }
             "files" => {
                 let title = self.texts.t("send_to_the_phone", &[]);
                 self.work.start(move || WorkResult::FilesChosen(ostrobar_bus::files::choose(&title)));
-                bar.close_for_window(place)?;
+                bar.close_card_for_window(place)?;
             }
             "new" => {
                 self.leave_conversation();
@@ -276,7 +276,7 @@ impl Pill {
     /// Shows the card with the keyboard focus in the field where the user writes.
     fn open_card_for_writing(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
         self.send_views(bar)?;
-        bar.open(place.clone(), Part::Full)
+        bar.open_card(place.clone(), Part::Full)
     }
 
     /// Tells the bar about the commands, and about what other pills can send. They can only send something
@@ -284,7 +284,7 @@ impl Pill {
     fn send_hello(&mut self, bar: &Bar) -> io::Result<()> {
         self.is_offered = self.phone.is_reachable;
         let receivers = self.is_offered.then(|| share::receiver(self.texts.t("phone", &[])));
-        bar.hello(&["ring", "status"], receivers.into_iter().collect())
+        bar.send_hello(&["ring", "status"], receivers.into_iter().collect())
     }
 
     /// The answer to the command `ostrobar phone status`.

@@ -4,12 +4,12 @@
 use crate::connect::{self, device_ids, with_object};
 use ostrobar_pill::{
     is_installed, run_succeeds,
-    setup::{SetUp, Terminal},
+    setup::{SetupSteps, Terminal},
     text_setting,
 };
 use std::{env, thread, time::Duration};
 
-pub const SET_UP: SetUp = SetUp { status, choose, undo: None };
+pub const SET_UP: SetupSteps = SetupSteps { status, run: choose, undo: None };
 
 const SECOND: Duration = Duration::from_secs(1);
 /// How long to search for devices, in seconds.
@@ -93,7 +93,7 @@ fn status(terminal: &Terminal) -> Option<String> {
 }
 
 fn choose(terminal: &mut Terminal) -> Result<(), String> {
-    terminal.say("phone_the_phone_kde_connect_pairs");
+    terminal.print_text("phone_the_phone_kde_connect_pairs");
     if !is_installed("kdeconnect-cli") {
         return Err(terminal.t("kde_connect_isn_t_installed_pacman", &[]));
     }
@@ -143,7 +143,7 @@ fn ask_which_device(
     current_index: Option<usize>,
 ) -> Option<usize> {
     println!();
-    terminal.say("the_paired_devices");
+    terminal.print_text("the_paired_devices");
     let mark = |index: usize| if Some(index) == current_index { "→ " } else { "" };
     let labels: Vec<_> = paired_devices
         .iter()
@@ -161,7 +161,7 @@ fn ask_which_device(
 /// Tells what is needed for pairing, and pairs a device that is nearby. Returns None if no device was paired.
 fn pair_device(terminal: &Terminal) -> Option<Device> {
     println!();
-    terminal.say("no_phone_is_paired_yet_what");
+    terminal.print_text("no_phone_is_paired_yet_what");
     for requirement_key in ["the_kde_connect_app_on_the", "on_the_same_network_as_this"] {
         println!("  - {}", terminal.t(requirement_key, &[]));
     }
@@ -175,7 +175,7 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         eprintln!("{e}");
     }
     println!();
-    terminal.say("looking_for_devices");
+    terminal.print_text("looking_for_devices");
     thread::sleep(SECOND * SEARCH_SECONDS);
     let mut nearby_devices: Vec<_> = read_devices(false)
         .ok()?
@@ -183,14 +183,14 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         .filter(|device| device.is_reachable && !device.is_paired)
         .collect();
     if nearby_devices.is_empty() {
-        terminal.say("none_to_pair_with_open_the");
+        terminal.print_text("none_to_pair_with_open_the");
         return None;
     }
     let labels: Vec<_> = nearby_devices.iter().map(|device| device.label(terminal)).collect();
     let mut device = nearby_devices
         .swap_remove(terminal.ask_choice(&terminal.t("pair_with_which_a_number_enter", &[]), &labels)?);
     if terminal.is_dry_run {
-        terminal.say("dry_run_no_pairing_asked_for");
+        terminal.print_text("dry_run_no_pairing_asked_for");
         return None;
     }
     if let Err(e) = with_object(&device.id, "", |object| object.call("requestPairing", None)) {
@@ -202,18 +202,18 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         .and_then(|key| key.get::<String>());
     match key.filter(|key| !key.is_empty()) {
         Some(key) => println!("{}", terminal.t("accept_it_on_the_phone_it", &[("key", key.into())])),
-        None => terminal.say("accept_it_on_the_phone_waiting"),
+        None => terminal.print_text("accept_it_on_the_phone_waiting"),
     }
     for _ in 0..ACCEPT_TIME_LIMIT_SECONDS {
         thread::sleep(SECOND);
         if is_property_true(&device.id, "isPaired") {
-            terminal.say("paired");
+            terminal.print_text("paired");
             device.is_paired = true;
             return Some(device);
         }
     }
     _ = with_object(&device.id, "", |object| object.call("cancelPairing", None));
-    terminal.say("not_accepted_in_time_run_this");
+    terminal.print_text("not_accepted_in_time_run_this");
     None
 }
 
@@ -237,5 +237,5 @@ fn report_missing_plugins(terminal: &Terminal, phone: &Device) {
     }
     println!("{}", terminal.t("on_these_are_off_kde_connect", &name_value()));
     missing.iter().for_each(|(_, purpose_key)| println!("  - {}", terminal.t(purpose_key, &[])));
-    terminal.say("the_rest_of_the_pill_works");
+    terminal.print_text("the_rest_of_the_pill_works");
 }

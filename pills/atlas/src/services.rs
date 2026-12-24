@@ -100,9 +100,9 @@ pub fn search_places(text: &str, near: Point, language: &str) -> ServiceResult<V
 
 /// Returns what is at a point. Returns None if nothing there has a name.
 pub fn find_place_at(point: Point, language: &str) -> ServiceResult<Option<FoundPlace>> {
-    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    static LAST_REQUEST_AT: Mutex<Option<Instant>> = Mutex::new(None);
     {
-        let mut last_request_at = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        let mut last_request_at = LAST_REQUEST_AT.lock().unwrap_or_else(|e| e.into_inner());
         let remaining_wait = last_request_at
             .map_or(Duration::ZERO, |time| MIN_NOMINATIM_INTERVAL.saturating_sub(time.elapsed()));
         thread::sleep(remaining_wait);

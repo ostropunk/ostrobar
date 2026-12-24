@@ -101,13 +101,13 @@ impl Language {
     /// Replaces each `{name}` with its value. Braces inside a value are left as they are.
     fn fill_values(&self, text: &str, values: &[(&str, TextValue)]) -> String {
         let mut filled = String::with_capacity(text.len());
-        let mut after_name = text;
-        while let Some((before, after)) = after_name.split_once('{') {
+        let mut remaining_text = text;
+        while let Some((before, after)) = remaining_text.split_once('{') {
             filled.push_str(before);
             let value = after.split_once('}').and_then(|(name, after_name)| {
                 Some((values.iter().find(|pair| pair.0 == name)?, after_name))
             });
-            after_name = if let Some(((_, value), rest)) = value {
+            remaining_text = if let Some(((_, value), rest)) = value {
                 filled.push_str(&self.write_value(value));
                 rest
             } else {
@@ -115,7 +115,7 @@ impl Language {
                 after
             };
         }
-        filled + after_name
+        filled + remaining_text
     }
 
     fn write_value(&self, value: &TextValue) -> String {

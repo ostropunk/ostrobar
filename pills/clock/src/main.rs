@@ -1,5 +1,5 @@
 //! The clock pill: the time, a timer and alarms. There is only one timer and one list of alarms, no matter
-//! how many bars the pill is on. They ring even when the bar isn't running, thanks to `backup`.
+//! how many bars the pill is on. They ring even when the bar isn't running, thanks to `systemd_timers`.
 
 mod alarms;
 mod ring;
@@ -9,8 +9,8 @@ mod view;
 
 use alarms::{Alarm, Alarms};
 use ostrobar_pill::{
-    Bar, Clock, Event, Program, SentViews, Settings, Start, Texts, Waker, file, first_settings, is_on,
-    load_texts, now, number_setting, read_time, run, texts::padded_minutes_and_seconds,
+    Bar, Clock, Event, Program, SentViews, Settings, Start, Texts, Waker, file, first_settings,
+    is_setting_on, load_texts, now, number_setting, read_time, run, texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -117,7 +117,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent_views.retain_entries(&self.instances);
+                self.sent_views.retain_instances(&self.instances);
                 self.open_places.retain(|place| self.instances.contains_key(&place.instance));
             }
             ToPill::Surroundings { surroundings } => {
@@ -128,7 +128,7 @@ impl Program for Pill {
                 self.surroundings = surroundings;
             }
             // The view is sent again, because a closed panel isn't updated every second.
-            ToPill::Prepare { .. } => self.sent_views.forget(Part::Full),
+            ToPill::Prepare { .. } => self.sent_views.forget_part(Part::Full),
             ToPill::Opened { place, .. } => {
                 self.open_places.insert(place);
                 // The user clicked the tab while something rings, and that silences it.
@@ -264,7 +264,7 @@ impl Pill {
             icon: "alarmClock".into(),
             shows: false,
         };
-        bar.hello(&["timer", "alarm", "fire"], vec![receiver])
+        bar.send_hello(&["timer", "alarm", "fire"], vec![receiver])
     }
 
     fn t(&self, key: &str) -> String {
@@ -279,12 +279,13 @@ impl Pill {
     /// Makes an alarm of an event from another pill. It rings at the event's reminder, or at its start if it
     /// has none.
     fn add_event_alarm(&mut self, id: &str, parcel: &Parcel) -> Result<String, String> {
-        let event = Event::read(&parcel.data).ok_or_else(|| self.t("this_isn_t_an_event"))?;
+        let event = Event::from_ical(&parcel.data).ok_or_else(|| self.t("this_isn_t_an_event"))?;
         let text_with_title = |key: &str| self.texts.t(key, &[("title", event.title.as_str().into())]);
-        if event.all_day {
+        if event.is_all_day {
             return Err(text_with_title("a_whole_day_has_no_time"));
         }
-        let rings_at = event.start.saturating_sub(event.alarm.unwrap_or(0).max(0).saturating_mul(60_000));
+        let rings_at =
+            event.start.saturating_sub(event.alarm_minutes.unwrap_or(0).max(0).saturating_mul(60_000));
         if rings_at <= now() {
             return Err(text_with_title("that_time_has_passed"));
         }
@@ -450,10 +451,10 @@ impl Pill {
             self.close_panel(bar)?;
         } else if self.open_places.is_empty() {
             // The view is sent again, because a closed panel isn't updated.
-            self.sent_views.forget(Part::Full);
+            self.sent_views.forget_part(Part::Full);
             self.show(bar)?;
             self.is_opening = true;
-            bar.open(self.command_place(), Part::Full)?;
+            bar.open_card(self.command_place(), Part::Full)?;
         }
         Ok(String::new())
     }
@@ -506,15 +507,15 @@ impl Pill {
         }
         self.is_opening = true;
         // The view is sent first, so that the panel opens as it is now, with the keyboard focus on Stop.
-        self.sent_views.forget(Part::Full);
+        self.sent_views.forget_part(Part::Full);
         self.show(bar)?;
-        bar.open(self.command_place(), Part::Full)
+        bar.open_card(self.command_place(), Part::Full)
     }
 
     /// Sends the alarm to the pills that can take a notification, such as one for a phone, unless the user
     /// has turned that off.
     fn send_to_other_pills(&mut self, bar: &Bar, alarm: &Alarm, texts: &NoticeTexts) -> io::Result<()> {
-        if !self.instances.values().all(|settings| is_on(settings, "ringElsewhere")) {
+        if !self.instances.values().all(|settings| is_setting_on(settings, "ringElsewhere")) {
             return Ok(());
         }
         let label_part = if alarm.label.is_empty() { String::new() } else { format!(" · {}", alarm.label) };
@@ -604,7 +605,7 @@ impl Pill {
         self.is_opening = false;
         for instance in self.instances.keys() {
             let place = Place::for_instance(instance.clone());
-            bar.close(&place)?;
+            bar.close_card(&place)?;
         }
         Ok(())
     }

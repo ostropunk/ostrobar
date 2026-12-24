@@ -9,8 +9,8 @@ mod pictures;
 use ostrobar_pill::{
     Bar, Program, SentTabs, Settings, Start, Texts,
     compositor::{self, Command, Compositor, State, StateWatch, Window, Workspace},
-    is_on, list_setting, load_texts,
-    parts::{column, line, scroll, text, view},
+    is_setting_on, list_setting, load_texts,
+    parts::{column, line, scrollable, text, view},
     run,
 };
 use ostrobar_protocol::{
@@ -52,7 +52,7 @@ fn main() -> ExitCode {
 
 impl Program for Workspaces {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             settings: read_settings(&instances),
@@ -74,7 +74,7 @@ impl Program for Workspaces {
             ToPill::Action { place, action, value } => self.handle_action(bar, place, &action, value)?,
             ToPill::Click { place, button: PointerButton::Right } => {
                 if self.has_card(&place) {
-                    bar.open(place, Part::Full)?;
+                    bar.open_card(place, Part::Full)?;
                 }
             }
             ToPill::Opened { place, part: Part::Full, .. } => {
@@ -116,8 +116,8 @@ impl Program for Workspaces {
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
         hidden_ids: list_setting(settings, "hidden").map(Into::into).collect(),
-        shows_list: is_on(settings, "preview"),
-        shows_pictures: is_on(settings, "thumbnails"),
+        shows_list: is_setting_on(settings, "preview"),
+        shows_pictures: is_setting_on(settings, "thumbnails"),
     };
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }
@@ -165,7 +165,7 @@ impl Workspaces {
             _ => match action.strip_prefix("window:") {
                 Some(window) => {
                     let result = compositor.send(Command::FocusWindow(window));
-                    bar.close_for_window(&place)?;
+                    bar.close_card_for_window(&place)?;
                     result
                 }
                 None => Ok(()),
@@ -289,7 +289,7 @@ fn peek(state: &State, workspace: &Workspace, settings: &InstanceSettings, texts
         align: Align::default(),
         children: windows.into_iter().map(window_row).collect(),
     };
-    let root = scroll(MAX_LIST_ROWS, rows.into()).id("windows");
+    let root = scrollable(MAX_LIST_ROWS, rows.into()).id("windows");
     Some(titled_view(root, CardWidth::S, workspace, texts))
 }
 
@@ -433,7 +433,7 @@ mod tests {
         assert!(peek(&state, &state.workspaces[4], &settings, &texts).is_some(), "1: not shown, a window");
         assert!(peek(&state, &state.workspaces[3], &settings, &texts).is_none(), "2: shown");
         assert!(peek(&state, &state.workspaces[2], &settings, &texts).is_none(), "10: no windows");
-        let off = InstanceSettings { shows_list: false, ..settings };
-        assert!(peek(&state, &state.workspaces[4], &off, &texts).is_none());
+        let settings_without_list = InstanceSettings { shows_list: false, ..settings };
+        assert!(peek(&state, &state.workspaces[4], &settings_without_list, &texts).is_none());
     }
 }

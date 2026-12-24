@@ -161,11 +161,21 @@ mod tests {
         ] });
         let board = read_board(&answer).unwrap_or_default();
         assert_eq!((board.stop_name.as_str(), board.notes.len()), ("Made-up Square", 1));
-        let [bare, first] = board.departures.as_slice() else { panic!("{board:?}") };
-        assert_eq!((first.line.mode, first.delay, first.direction), (TransportMode::Tram, 2, 2));
-        assert_eq!((first.line.color.as_deref(), &first.line.text_color), (Some("#a0b0c0"), &None));
-        assert_eq!(first.direction_name, "The Harbour");
-        assert!(bare.direction > 0 && bare.cancelled && bare.expected == DEPARTS_AT);
+        let [plain_departure, full_departure] = board.departures.as_slice() else { panic!("{board:?}") };
+        assert_eq!(
+            (full_departure.line.mode, full_departure.delay, full_departure.direction),
+            (TransportMode::Tram, 2, 2)
+        );
+        assert_eq!(
+            (full_departure.line.color.as_deref(), &full_departure.line.text_color),
+            (Some("#a0b0c0"), &None)
+        );
+        assert_eq!(full_departure.direction_name, "The Harbour");
+        assert!(
+            plain_departure.direction > 0
+                && plain_departure.cancelled
+                && plain_departure.expected == DEPARTS_AT
+        );
         assert_eq!(super::read_board(&json!({ "stop": "x" })), None);
     }
 

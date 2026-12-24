@@ -101,7 +101,7 @@ pub struct App {
     windows: RefCell<HashMap<(String, Edge), BarWindow>>,
     /// The pills that should run, with the instances of each.
     wanted_pills: RefCell<BTreeMap<String, Instances>>,
-    /// The pills in `wanted` that aren't on a bar, and run only for their services.
+    /// The pills in `wanted_pills` that aren't on a bar, and run only for their services.
     service_pills: RefCell<BTreeSet<String>>,
     /// What each pill shows, by unit. See [`PillOutput::unit`].
     views_by_unit: RefCell<HashMap<String, PillViews>>,
@@ -124,7 +124,7 @@ pub struct App {
     broker: RefCell<Broker>,
     /// The timer for the next pill that takes too long to answer another pill.
     late_answer_timer: Timer,
-    /// The broker's `last` as it is in the file, so the file is written only when that has changed. None
+    /// The broker's `last_receivers` as it is in the file, so the file is written only when that has changed. None
     /// until it is first compared.
     saved_last_receivers: RefCell<Option<BTreeMap<String, String>>>,
     receiver_question: ReceiverQuestion,
@@ -205,8 +205,8 @@ struct PopupGroup {
 /// What a pill shows.
 #[derive(Default)]
 struct PillViews {
-    /// The run of the pill's program that this comes from. See [`PillOutput::run`].
-    run: u64,
+    /// The run of the pill's program that this comes from. See [`PillOutput::run_number`].
+    run_number: u64,
     by_place: HashMap<(Place, Part), View>,
     /// The ids of an entry's tabs, for an entry that has several. The key is the instance and the screen,
     /// where None means every screen.
@@ -326,8 +326,8 @@ impl App {
         glib::spawn_future_local({
             let this = self.clone();
             async move {
-                while let Ok((run, status)) = exits.recv().await {
-                    let ended_pill = this.hub.borrow_mut().handle_end(run, status);
+                while let Ok((run_number, status)) = exits.recv().await {
+                    let ended_pill = this.hub.borrow_mut().handle_end(run_number, status);
                     let Some(ended_pill) = ended_pill else { continue };
                     this.forget_pill(&ended_pill.unit);
                     this.update_pill_tabs(&ended_pill.unit);
@@ -446,8 +446,8 @@ impl App {
             }
         };
         watch_monitors(&monitors, 0, monitors.n_items());
-        monitors.connect_items_changed(move |monitors, first, _, added_count| {
-            watch_monitors(monitors, first, added_count);
+        monitors.connect_items_changed(move |monitors, first_index, _, added_count| {
+            watch_monitors(monitors, first_index, added_count);
             rebuild_soon();
         });
     }
@@ -714,7 +714,7 @@ impl App {
         }
     }
 
-    /// Lists the commands that can be given, one on each line. With `wanted`, only those of that pill or part of
+    /// Lists the commands that can be given, one on each line. With `wanted_target`, only those of that pill or part of
     /// the bar.
     fn list_commands(&self, wanted_target: Option<&str>) -> String {
         let bar_commands = BAR_COMMANDS
@@ -726,7 +726,7 @@ impl App {
             .flat_map(|(pill, names)| names.iter().map(move |c| (pill.as_str(), format!("{pill} {c}"))));
         let command_lines = bar_commands
             .chain(pill_commands)
-            .filter(|(target, _)| wanted_target.is_none_or(|wanted| wanted == *target));
+            .filter(|(target, _)| wanted_target.is_none_or(|wanted_name| wanted_name == *target));
         command_lines.map(|(_, line)| line.trim_end().to_owned()).collect::<Vec<_>>().join("\n")
     }
 
@@ -840,8 +840,8 @@ impl App {
                 self.handle_manage_request(pill, request, &command, &data)
             }
             FromPill::Set { instance, setting, value } => {
-                if let Err(why) = self.save_setting(pill, &instance, &setting, value) {
-                    log::warn!("{pill}: \"{setting}\" can't be kept: {why}");
+                if let Err(problem) = self.save_setting(pill, &instance, &setting, value) {
+                    log::warn!("{pill}: \"{setting}\" can't be kept: {problem}");
                 }
             }
             FromPill::Keep { request, instance, setting, value } => {
@@ -945,13 +945,13 @@ impl App {
                 let mut answer =
                     manage::requested_values(&self.setup.borrow(), &self.pills_on_bar(), &names)?;
                 if wants_keys {
-                    answer["keys"] = self.keys_for_managers();
+                    answer["keys"] = self.keys_as_json();
                 }
                 if wants_lens {
                     answer["lens"] = json!(self.current_lens());
                 }
                 if wants_automations {
-                    answer[automations::SENDER_NAME] = self.automations_for_managers();
+                    answer[automations::SENDER_NAME] = self.automations_as_json();
                 }
                 if let Some(wallpaper) = answer.get_mut("wallpaper") {
                     wallpaper["now"] = self.automations.borrow().wallpaper().unwrap_or_default().into();
@@ -1206,14 +1206,14 @@ impl App {
             self.hub.borrow().send(&pill, message);
         }
         self.save_last_receivers();
-        let wait = self
+        let delay = self
             .broker
             .borrow()
             .next_deadline()
             .map(|deadline| deadline.saturating_duration_since(Instant::now()));
-        let Some(wait) = wait else { return self.late_answer_timer.stop() };
+        let Some(delay) = delay else { return self.late_answer_timer.stop() };
         let this = Rc::downgrade(self);
-        self.late_answer_timer.start(wait, move || {
+        self.late_answer_timer.start(delay, move || {
             let Some(this) = this.upgrade() else { return };
             let messages = this.broker.borrow_mut().expire_requests(Instant::now());
             this.send_broker_messages(messages);
@@ -1323,8 +1323,8 @@ impl App {
         let mut indicator = self.indicator.borrow_mut();
         if !indicator.as_mut().is_some_and(|indicator| indicator.update_level(&monitor, node)) {
             let is_at_bottom = edges.contains(&Edge::Bottom) && !edges.contains(&Edge::Top);
-            let look = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
-            *indicator = Some(Indicator::new(&self.app, &monitor, is_at_bottom, look, node));
+            let theme_and_formats = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
+            *indicator = Some(Indicator::new(&self.app, &monitor, is_at_bottom, theme_and_formats, node));
         }
         let this = Rc::downgrade(self);
         if let Some(indicator) = indicator.as_ref() {
@@ -1433,13 +1433,13 @@ impl App {
                         this.hub.borrow().send(&unit_clone, message);
                     }
                 };
-                let look = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
+                let theme_and_formats = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
                 Popups::new(
                     &self.app,
                     monitor,
                     group,
                     popup_group.is_over_fullscreen,
-                    look,
+                    theme_and_formats,
                     Box::new(on_action),
                     on_popup_gone,
                 )
@@ -1540,8 +1540,8 @@ impl App {
                 }
             }));
         }
-        problems.extend(self.hub.borrow().missing().iter().map(|(pill, why)| {
-            why.to_problem(pill, pills::package_name(&setup.folders, pill), file.to_path_buf())
+        problems.extend(self.hub.borrow().missing().iter().map(|(pill, reason)| {
+            reason.to_problem(pill, pills::package_name(&setup.folders, pill), file.to_path_buf())
         }));
         let old_problems = self.problems.replace(problems);
         let new_problems = self.problems.borrow();
@@ -1657,7 +1657,7 @@ impl App {
             &self.current_surroundings(&setup),
             &setup.keys,
         );
-        let leaving_pills = self.hub.borrow().ending_runs();
+        let leaving_pills = self.hub.borrow().ending_run_numbers();
         if !leaving_pills.is_empty() {
             let this = self.clone();
             glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
@@ -1813,13 +1813,13 @@ impl App {
     fn bar_rows(
         self: &Rc<Self>,
         screen: &str,
-        first: bool,
+        is_first_bar: bool,
         bar: &Bar,
         theme: &Rc<Theme>,
     ) -> [Vec<TabBox>; 3] {
         let mut rows = self.pill_rows(screen, bar, theme);
         // The ⚠ box is on every screen, first in the end row of its first bar.
-        if first && !self.problems.borrow().is_empty() {
+        if is_first_bar && !self.problems.borrow().is_empty() {
             rows[2].insert(0, self.problems_box(bar, theme, &self.setup.borrow()));
         }
         // The start row and the end row each get a ⋯ tab, at the end nearest to the centre.
@@ -1856,8 +1856,8 @@ impl App {
         let config = self.setup.borrow().config.all_settings().clone();
         let defaults = folders::read_file(&self.setup.borrow().folders.default_config()).ok().flatten();
         let result = self.change_config(|text| fix.apply(text, &defaults.unwrap_or_default(), &config));
-        if let Err(why) = result {
-            log::warn!("it can't be put right: {why}");
+        if let Err(problem) = result {
+            log::warn!("it can't be put right: {problem}");
         }
     }
 
@@ -1939,8 +1939,8 @@ impl App {
             PillState::Silent if view.is_none() => tab.show_not_running(&translate("not_answering", "type")),
             PillState::Silent => tab.show_view(view, Some(&translate("not_answering", "type"))),
             PillState::Running | PillState::Finished => match views.and_then(|v| v.refusal.as_deref()) {
-                Some(why) if view.is_none() => {
-                    let values = [("pill", TextValue::from(name)), ("error", TextValue::from(why))];
+                Some(refusal) if view.is_none() => {
+                    let values = [("pill", TextValue::from(name)), ("error", TextValue::from(refusal))];
                     tab.show_not_running(&setup.language.t("problem.pill_not_made", &values));
                 }
                 _ => tab.show_view(view, None),
@@ -1984,12 +1984,15 @@ impl App {
                 log::info!("{}: \"{}\" isn't one of its instances", received.unit, place.instance);
                 continue;
             }
-            let is_new_run =
-                self.views_by_unit.borrow().get(&received.unit).is_none_or(|views| views.run != received.run);
+            let is_new_run = self
+                .views_by_unit
+                .borrow()
+                .get(&received.unit)
+                .is_none_or(|views| views.run_number != received.run_number);
             if is_new_run {
                 // The pill was started again. What it showed before has stayed on the bar until now.
                 self.forget_pill(&received.unit);
-                let views = PillViews { run: received.run, ..PillViews::default() };
+                let views = PillViews { run_number: received.run_number, ..PillViews::default() };
                 self.views_by_unit.borrow_mut().insert(received.unit.clone(), views);
             }
             if let PillEvent::MessageSent(message) = received.event {
@@ -2103,12 +2106,12 @@ fn open_file(file: &Path) {
 /// Returns how a pill's cards write times and percentages. `own` is the pill's `"dateTime"` setting.
 fn text_formats(setup: &Setup, date_time: Option<&Json>) -> FormatSettings {
     let percent = setup.language.t("percent", &[("n", "{n}".into())]);
-    FormatSettings { is_12_hour: is_12_hour(setup, date_time), percent_pattern: percent.into() }
+    FormatSettings { is_12_hour: shows_12_hour_clock(setup, date_time), percent_pattern: percent.into() }
 }
 
 /// Whether a pill shows times with a 12-hour clock. The pill's own `"dateTime"` goes first, then the one in
 /// the config, then what is usual in the language.
-fn is_12_hour(setup: &Setup, pill_date_time: Option<&Json>) -> bool {
+fn shows_12_hour_clock(setup: &Setup, pill_date_time: Option<&Json>) -> bool {
     let date_time_settings = [pill_date_time, setup.config.all_settings().get("dateTime")];
     let settings: Vec<_> = date_time_settings.into_iter().flatten().filter_map(Json::as_object).collect();
     clock::is_twelve_hour(&settings, &setup.language.locale)

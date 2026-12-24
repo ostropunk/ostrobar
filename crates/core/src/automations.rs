@@ -374,13 +374,13 @@ fn read_month_and_day(text: &Json) -> Option<(i8, i8)> {
 /// A word accepts an event with the word in its title, or in a calendar with that name. If several events
 /// match, the one that ends last is returned.
 fn matching_event<'a>(automation: &Object, conditions: &'a Conditions) -> Option<&'a Event> {
-    let wanted = automation.get("event").filter(|event| **event != Json::Bool(false))?;
-    let words: Vec<_> = word_list(wanted).iter().map(|word| word.to_lowercase()).collect();
+    let event_condition = automation.get("event").filter(|event| **event != Json::Bool(false))?;
+    let words: Vec<_> = word_list(event_condition).iter().map(|word| word.to_lowercase()).collect();
     let is_match = |event: &&Event| {
         let (title, calendar) = (event.title.to_lowercase(), event.calendar.to_lowercase());
         let is_named = words.iter().any(|word| title.contains(word) || calendar == *word);
         (event.start..event.end).contains(&conditions.time)
-            && if *wanted == true { !event.all_day } else { is_named }
+            && if *event_condition == true { !event.all_day } else { is_named }
     };
     conditions.events.iter().filter(is_match).max_by_key(|event| event.end)
 }
@@ -450,7 +450,7 @@ fn met_conditions(
             current.open_apps.get(&app_key(&patterns)).map(|since| format!("app {}", since / MINUTE_MS)),
         );
     }
-    Ok(met.into_iter().collect::<Option<Vec<String>>>().map(|why| why.join(",")))
+    Ok(met.into_iter().collect::<Option<Vec<String>>>().map(|reasons| reasons.join(",")))
 }
 
 #[cfg(test)]

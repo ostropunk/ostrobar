@@ -230,7 +230,7 @@ pub fn with_ids(rows: &Json, config: &Object, pill: &str, key: &str) -> Json {
 fn nearest_name<'a>(key: &str, known_names: impl Iterator<Item = &'a String>) -> Option<&'a String> {
     let max_letters_apart = if key.chars().count() < 5 { 1 } else { 2 };
     let with_distance = known_names
-        .map(|known_name| (letters_apart(&key.to_lowercase(), &known_name.to_lowercase()), known_name));
+        .map(|known_name| (edit_distance(&key.to_lowercase(), &known_name.to_lowercase()), known_name));
     with_distance
         .filter(|(distance, _)| *distance <= max_letters_apart)
         .min_by_key(|(distance, _)| *distance)
@@ -238,17 +238,17 @@ fn nearest_name<'a>(key: &str, known_names: impl Iterator<Item = &'a String>) ->
 }
 
 /// Counts how many letters have to be added, removed or changed to get from one text to the other.
-fn letters_apart(one: &str, other: &str) -> usize {
-    let other: Vec<_> = other.chars().collect();
-    let mut row: Vec<_> = (0..=other.len()).collect();
-    for (i, a) in one.chars().enumerate() {
+fn edit_distance(first_name: &str, second_name: &str) -> usize {
+    let second_characters: Vec<_> = second_name.chars().collect();
+    let mut row: Vec<_> = (0..=second_characters.len()).collect();
+    for (i, a) in first_name.chars().enumerate() {
         let mut diagonal = row[0];
         row[0] = i + 1;
-        for (j, b) in other.iter().enumerate() {
+        for (j, b) in second_characters.iter().enumerate() {
             let with_change = diagonal + usize::from(a != *b);
             diagonal = row[j + 1];
             row[j + 1] = with_change.min(diagonal + 1).min(row[j] + 1);
         }
     }
-    row[other.len()]
+    row[second_characters.len()]
 }

@@ -34,7 +34,7 @@ const TOOLS: [QtTool; 2] = [
 type Sections<'a> = [(&'a str, Vec<(&'a str, String)>)];
 
 pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    TOOLS.iter().try_fold(false, |changed, tool| Ok(changed | update_tool(tool, desk, order)?))
+    TOOLS.iter().try_fold(false, |has_changed, tool| Ok(has_changed | update_tool(tool, desk, order)?))
 }
 
 fn update_tool(tool: &QtTool, desk: &Desk, order: Option<&Order>) -> ChangeResult {

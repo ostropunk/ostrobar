@@ -60,17 +60,17 @@ impl App {
         glib::spawn_future_local(async move {
             while let Some(this) = this.upgrade() {
                 let Some(changed_at) = this.mode_changes.changed_at.get() else { return };
-                let mut wait = MODE_SETTLE_TIME.saturating_sub(changed_at.elapsed());
-                if wait.is_zero() {
+                let mut delay = MODE_SETTLE_TIME.saturating_sub(changed_at.elapsed());
+                if delay.is_zero() {
                     match this.next_command() {
                         NextStep::RunCommand(line) => run_and_wait(&line).await,
                         NextStep::NoCommand => {}
-                        NextStep::Wait => wait = MODE_SETTLE_TIME,
+                        NextStep::Wait => delay = MODE_SETTLE_TIME,
                         NextStep::UpToDate => this.mode_changes.changed_at.set(None),
                     }
                 }
                 drop(this);
-                glib::timeout_future(wait).await;
+                glib::timeout_future(delay).await;
             }
         });
     }

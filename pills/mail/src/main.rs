@@ -69,7 +69,7 @@ enum WorkResult {
 const UNSAVED_SETTING: &str = "unsaved";
 
 /// Why the original of a mail was asked for.
-enum OriginalUse {
+enum OriginalPurpose {
     WriteDraft(DraftKind),
     /// To send a reply that the user has written in a notification.
     SendReply(String),
@@ -107,7 +107,7 @@ struct Pill {
     opened_mail_request: u64,
     /// The list may not be the same as on the server any more.
     is_list_stale: bool,
-    original_requests: HashMap<u64, OriginalUse>,
+    original_requests: HashMap<u64, OriginalPurpose>,
     /// The mails that the user has left, until they are sent or their drafts are saved.
     left_editors: Vec<DraftEditor>,
     /// The mails that couldn't be sent or saved after the user had left them, and why. They wait until the
@@ -215,7 +215,7 @@ impl Pill {
             make_receiver(NOTICE_RECEIVER, &[], &[NOTICE_QUESTION]),
             make_receiver(COMPOSE_RECEIVER, &other_programs::ACCEPTED_TYPES, &[]),
         ];
-        bar.hello(&COMMANDS, receivers)
+        bar.send_hello(&COMMANDS, receivers)
     }
 
     /// Reads the account if that hasn't been done, since the user may have added one by now.
@@ -343,7 +343,7 @@ impl Pill {
             self.open_places.iter().find(|(_, part)| **part == Part::Full).map(|(place, _)| place.clone());
         let first_place = || self.instances.keys().next().cloned().map(Place::for_instance);
         match place.or_else(first_place) {
-            Some(place) => bar.open(place, Part::Full),
+            Some(place) => bar.open_card(place, Part::Full),
             None => Ok(()),
         }
     }
@@ -364,7 +364,7 @@ impl Pill {
                 self.open_card(bar)?;
             }
             _ => match self.open_places.keys().next() {
-                Some(place) => bar.close(place)?,
+                Some(place) => bar.close_card(place)?,
                 None => self.open_card(bar)?,
             },
         }
@@ -573,7 +573,7 @@ impl Pill {
             "attach" => {
                 let title = self.t("attach_files");
                 self.work.start(move || WorkResult::ChosenFiles(files::choose_in_own_process(&title)));
-                bar.close_for_window(place)?;
+                bar.close_card_for_window(place)?;
             }
             "send" => {
                 if !typed_text.is_empty() {
@@ -722,7 +722,7 @@ impl Pill {
                     _ => DraftKind::Forward,
                 };
                 let request = self.next_request();
-                self.original_requests.insert(request, OriginalUse::WriteDraft(kind));
+                self.original_requests.insert(request, OriginalPurpose::WriteDraft(kind));
                 self.send_job(Job::ReadOriginal { request, folder, uid });
             }
             // This is Ctrl+Enter in one of the fields above the mail's text. The text itself sends its own action.
@@ -824,7 +824,7 @@ impl Pill {
     }
 
     fn close_card(&self, bar: &Bar) -> io::Result<()> {
-        self.open_places.keys().try_for_each(|place| bar.close_for_window(place))
+        self.open_places.keys().try_for_each(|place| bar.close_card_for_window(place))
     }
 
     fn save_attachment(&mut self, part_number: Option<u32>, should_open: bool) {
@@ -1014,7 +1014,7 @@ impl Pill {
                 }
                 WorkResult::NoticeUsed(uid, UserResponse::Replied(text)) => {
                     let request = self.next_request();
-                    self.original_requests.insert(request, OriginalUse::SendReply(text));
+                    self.original_requests.insert(request, OriginalPurpose::SendReply(text));
                     self.send_job(Job::ReadOriginal { request, folder: INBOX.into(), uid });
                 }
             }
@@ -1132,15 +1132,16 @@ impl Pill {
                 return Ok(());
             }
         };
-        let kind = if let OriginalUse::WriteDraft(kind) = &original_use { *kind } else { DraftKind::Reply };
+        let kind =
+            if let OriginalPurpose::WriteDraft(kind) = &original_use { *kind } else { DraftKind::Reply };
         let mut draft = Draft::from_original(kind, &original, &own_address, &self.texts, &self.clock);
         draft.answered_mail = (kind != DraftKind::Forward).then_some((folder, uid));
         match original_use {
-            OriginalUse::WriteDraft(_) => {
+            OriginalPurpose::WriteDraft(_) => {
                 self.start_editor(draft);
                 self.open_card(bar)?;
             }
-            OriginalUse::SendReply(text) => {
+            OriginalPurpose::SendReply(text) => {
                 draft.body = format!("{}{}", text.trim(), draft.body);
                 let request = self.next_request();
                 self.quick_replies.insert(request, uid);
@@ -1332,7 +1333,7 @@ impl Pill {
                 desktop_entry: DESKTOP_ENTRY,
                 category: "email.arrived",
                 title: &title,
-                text: &notice::escape(&text),
+                text: &notice::escape_and_shorten(&text),
                 click_text: &open_text,
                 reply_text: &reply_text,
                 placeholder: &placeholder,

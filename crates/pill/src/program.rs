@@ -18,7 +18,7 @@ pub struct Start {
 
 /// What each pill has to do itself. [`run`] does the rest.
 pub trait Program: Sized {
-    /// The bar has said hello. The pill must answer with [`Bar::hello`].
+    /// The bar has said hello. The pill must answer with [`Bar::send_hello`].
     fn start(bar: &Bar, start: Start) -> io::Result<Self>;
 
     /// A message has come from the bar.
@@ -49,7 +49,7 @@ pub fn run<P: Program>() -> ExitCode {
 fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
     let mut pill: Option<P> = None;
     loop {
-        let mut closed = false;
+        let mut is_card_closed = false;
         match bar.next_until(pill.as_ref().and_then(P::next_wake))? {
             NextEvent::Message(message) => match (*message, &mut pill) {
                 (ToPill::Hello { instances, surroundings, state_dir, .. }, _) => {
@@ -58,7 +58,7 @@ fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
                     pill = Some(P::start(bar, start)?);
                 }
                 (message, Some(pill)) => {
-                    closed = matches!(message, ToPill::Closed { .. });
+                    is_card_closed = matches!(message, ToPill::Closed { .. });
                     pill.handle_message(bar, message)?;
                 }
                 (_, None) => {}
@@ -70,7 +70,7 @@ fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
         if let Some(pill) = &mut pill {
             pill.update(bar)?;
         }
-        if closed {
+        if is_card_closed {
             memory::free_unused_memory();
         }
     }

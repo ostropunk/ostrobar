@@ -55,9 +55,9 @@ pub fn offer_to_stop_other_bars(run: &Run) -> bool {
             "\n{}",
             run.t("is_running_process_a_bar_of", &[("bold", bar.into()), ("pid", process.as_str().into())])
         );
-        let stopped = run.confirm_change(&run.t("stop_now", &[("name", bar.into())]), false)
+        let is_stopped = run.confirm_change(&run.t("stop_now", &[("name", bar.into())]), false)
             && run.run_command(&["kill", &process]);
-        is_any_left |= !stopped;
+        is_any_left |= !is_stopped;
     }
     for folder in shells {
         println!("\n{}", run.t("another_quickshell_shell_is_running_if", &[("path", folder.into())]));

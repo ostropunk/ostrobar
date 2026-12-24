@@ -52,7 +52,7 @@ pub fn choose_screens(run: &mut Run) -> Result<(), String> {
     let question = run.t("choose_each_monitor_s_resolution_and", &[]);
     if !run.ask_yes_no(
         &format!("\n{}: {question}", run.t_bold("the_screen")),
-        !names_a_screen(&hyprland::config_text(run)),
+        !has_screen_line(&hyprland::config_text(run)),
     ) {
         return Ok(());
     }
@@ -70,7 +70,7 @@ pub fn choose_screens(run: &mut Run) -> Result<(), String> {
 
 /// Whether the config has a line for a particular screen. The line in Hyprland's example is for any screen,
 /// so it doesn't count.
-fn names_a_screen(lua: &str) -> bool {
+fn has_screen_line(lua: &str) -> bool {
     lua::compact_code(lua).split("output=\"").skip(1).any(|rest| !rest.starts_with('"'))
 }
 
@@ -196,13 +196,13 @@ fn dots_per_inch(width: u32, cm: u8) -> f64 {
 /// suggested, because Hyprland needs whole pixels.
 fn suggested_scale((width, height): Size, physical_size: Option<(u8, u8)>) -> f64 {
     let divides_evenly = |length: u32, scale: f64| (f64::from(length) / scale).fract() == 0.0;
-    let fits = |scale: f64| match physical_size {
+    let is_comfortable = |scale: f64| match physical_size {
         Some((width_cm, _)) => scale <= dots_per_inch(width, width_cm) / COMFORTABLE_DPI,
         None => f64::from(width) / scale >= COMFORTABLE_WIDTH,
     };
     SCALES
         .into_iter()
-        .find(|&scale| divides_evenly(width, scale) && divides_evenly(height, scale) && fits(scale))
+        .find(|&scale| divides_evenly(width, scale) && divides_evenly(height, scale) && is_comfortable(scale))
         .unwrap_or(1.0)
 }
 
@@ -221,10 +221,10 @@ mod tests {
 
     #[test]
     fn named_screens_are_recognized() {
-        assert!(names_a_screen("hl.monitor({\n    output   = \"DP-1\",\n})"));
-        assert!(names_a_screen("hl.monitor({ output = \"desc:UGD\", scale = 1 })"));
-        assert!(!names_a_screen("hl.monitor({\n    output   = \"\",\n})"));
-        assert!(!names_a_screen("-- hl.monitor({ output = \"DP-1\" })"));
+        assert!(has_screen_line("hl.monitor({\n    output   = \"DP-1\",\n})"));
+        assert!(has_screen_line("hl.monitor({ output = \"desc:UGD\", scale = 1 })"));
+        assert!(!has_screen_line("hl.monitor({\n    output   = \"\",\n})"));
+        assert!(!has_screen_line("-- hl.monitor({ output = \"DP-1\" })"));
     }
 
     #[test]

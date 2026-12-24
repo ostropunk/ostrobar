@@ -200,17 +200,17 @@ mod tests {
 
     #[test]
     fn a_picture_that_was_taken_back_stays_away() {
-        let mine = Some(json!({ "nord/dark": "mine" }));
+        let own_pictures = Some(json!({ "nord/dark": "mine" }));
         let (mut received_pictures, bar_state) = send_pictures("ostrobar-older-first", &["z", "k", "a"]);
         assert_eq!(received_pictures.take_back("k", &bar_state), None, "the newest is still shown");
         assert_eq!(received_pictures.take_back("z", &bar_state), None);
-        assert_eq!(received_pictures.take_back("a", &bar_state), mine);
+        assert_eq!(received_pictures.take_back("a", &bar_state), own_pictures);
         std::fs::remove_file(&received_pictures.file).unwrap();
 
         let (mut received_pictures, bar_state) = send_pictures("ostrobar-newer-first", &["z", "a"]);
         let theme_pictures = received_pictures.take_back("a", &bar_state).unwrap();
         assert_eq!(theme_pictures, json!({ "nord/dark": "z.png" }), "the older one still holds");
-        assert_eq!(received_pictures.take_back("z", &new_bar_state(&theme_pictures)), mine);
+        assert_eq!(received_pictures.take_back("z", &new_bar_state(&theme_pictures)), own_pictures);
         std::fs::remove_file(&received_pictures.file).unwrap();
     }
 

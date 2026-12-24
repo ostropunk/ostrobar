@@ -80,7 +80,7 @@ pub fn change_pill(
             Some(settings) => config::read_object(&src[settings..pill_mention.settings_end]).ok()?,
             None => Object::new(),
         };
-        if wanted_settings.is_some_and(|wanted| layout::settings_of_pill(&entry_settings) != *wanted) {
+        if wanted_settings.is_some_and(|settings| layout::settings_of_pill(&entry_settings) != *settings) {
             continue;
         }
         has_match = true;
@@ -138,8 +138,8 @@ pub fn rename_setting(
     src: &str,
     name: &str,
     entry_settings: &Object,
-    from: &str,
-    to: &str,
+    old_name: &str,
+    new_name: &str,
 ) -> Option<String> {
     let config = config::read_object(src).ok()?;
     let mut edited_text = src.to_owned();
@@ -148,13 +148,16 @@ pub fn rename_setting(
     {
         let found_settings =
             config::read_object(&src[settings_start..value_end(src, settings_start)]).ok()?;
-        if layout::settings_of_pill(&found_settings) != *entry_settings || found_settings.contains_key(to) {
+        if layout::settings_of_pill(&found_settings) != *entry_settings
+            || found_settings.contains_key(new_name)
+        {
             continue;
         }
-        let setting =
-            read_entries(src, settings_start).into_iter().find(|entry| entry.key.as_deref() == Some(from))?;
+        let setting = read_entries(src, settings_start)
+            .into_iter()
+            .find(|entry| entry.key.as_deref() == Some(old_name))?;
         let name_end = text::string_end(src.as_bytes(), setting.start);
-        edited_text.replace_range(setting.start..name_end, &Json::from(to).to_string());
+        edited_text.replace_range(setting.start..name_end, &Json::from(new_name).to_string());
     }
     (edited_text != src && config::read_object(&edited_text).is_ok()).then_some(edited_text)
 }

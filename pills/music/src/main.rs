@@ -57,7 +57,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        bar.hello(&COMMANDS, Vec::new())?;
+        bar.send_hello(&COMMANDS, Vec::new())?;
         let state_file = folder.join("music.json");
         Ok(Self {
             texts: load_texts(&surroundings),
@@ -83,7 +83,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.seek_seconds = read_seek_seconds(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.open_places.retain(|(place, _)| instances.contains_key(&place.instance));
                 self.has_changed = true;
             }
@@ -191,7 +191,7 @@ impl Pill {
             _ => {}
         }
         // The bar changes a chip by itself when it is pressed. Send the card again to show the real state.
-        self.sent_views.forget(Part::Full);
+        self.sent_views.forget_part(Part::Full);
         self.has_changed = true;
     }
 
@@ -249,8 +249,8 @@ impl Pill {
         let open_card =
             self.open_places.iter().find(|(_, open_part)| *open_part == part || part == Part::Peek);
         match (open_card, self.seek_seconds.keys().next()) {
-            (Some((place, _)), _) => bar.close(place),
-            (None, Some(instance)) => bar.open(Place::for_instance(instance.clone()), part),
+            (Some((place, _)), _) => bar.close_card(place),
+            (None, Some(instance)) => bar.open_card(Place::for_instance(instance.clone()), part),
             (None, None) => Ok(()),
         }
     }

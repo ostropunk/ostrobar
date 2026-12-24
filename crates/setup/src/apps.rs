@@ -103,7 +103,7 @@ pub fn app_titles(run: &Run) -> Vec<(&'static str, String)> {
 }
 
 /// Returns every app, and those of their packages that aren't installed.
-fn apps_and_absent_packages() -> (Vec<KnownApp>, Vec<String>) {
+fn apps_and_missing_packages() -> (Vec<KnownApp>, Vec<String>) {
     let apps = reach::known_apps();
     let absent_packages =
         packages::missing_packages(apps.iter().flat_map(|app| app.packages.iter().copied()));
@@ -124,7 +124,7 @@ fn lacks_packages(app: &KnownApp, absent_packages: &[String]) -> bool {
 
 pub fn choose_apps(run: &Run) -> ChosenApps {
     println!("{}\n", run.t("they_take_the_bar_s_colours", &[]));
-    let (apps, absent_packages) = apps_and_absent_packages();
+    let (apps, absent_packages) = apps_and_missing_packages();
     let own_setting = run.own_object(APPS_SETTING);
     let is_suggested = |app: &str| {
         run.is_app_themed(app) || app == CURSOR && own_setting.get(app) != Some(&Json::Bool(false))
@@ -153,7 +153,7 @@ pub fn choose_apps(run: &Run) -> ChosenApps {
 /// that is neither installed nor chosen is left as it is, so that it follows the theme if it is installed
 /// later.
 pub fn setting_changes(run: &Run, chosen_apps: &ChosenApps) -> Object {
-    let (apps, absent_packages) = apps_and_absent_packages();
+    let (apps, absent_packages) = apps_and_missing_packages();
     let default_setting = run.default_object(APPS_SETTING);
     let mut changes = Object::new();
     for app in apps {
@@ -195,9 +195,9 @@ pub fn connect_apps(run: &mut Run, chosen_apps: &ChosenApps, locks_screen: bool)
         match &app.needs {
             None => automatic_apps.push(name),
             // The login screen is handled last, together with how Hyprland starts.
-            Some(needs) if needs.path.as_os_str().is_empty() => {}
-            Some(needs) if needs.path == lua_file && !lua_file.exists() => {}
-            Some(needs) => match plan_config_line(run, app.app, &name, needs) {
+            Some(missing_line) if missing_line.path.as_os_str().is_empty() => {}
+            Some(missing_line) if missing_line.path == lua_file && !lua_file.exists() => {}
+            Some(missing_line) => match plan_config_line(run, app.app, &name, missing_line) {
                 Ok(planned_text) => planned.push(planned_text),
                 Err(note) => manual_notes.push(note),
             },
@@ -246,8 +246,13 @@ pub fn connect_apps(run: &mut Run, chosen_apps: &ChosenApps, locks_screen: bool)
 
 /// Returns the line to add to the app's file. If it can't simply go at the end, returns an error with a note
 /// that tells the user what to do.
-fn plan_config_line(run: &Run, app: &str, title: &str, needs: &MissingLine) -> Result<PlannedText, String> {
-    let MissingLine { path, line, .. } = needs;
+fn plan_config_line(
+    run: &Run,
+    app: &str,
+    title: &str,
+    missing_line: &MissingLine,
+) -> Result<PlannedText, String> {
+    let MissingLine { path, line, .. } = missing_line;
     let path_value = || ("home_path", run.short_path(path).into());
     let text = folders::read_file(path).ok().flatten();
     let has_line_starting = |line_start: &str| {

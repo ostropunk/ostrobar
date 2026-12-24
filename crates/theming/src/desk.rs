@@ -200,7 +200,7 @@ pub fn write_if_changed(path: &Path, text: &str) -> ChangeResult {
     write_always(path, text).map(|()| true)
 }
 
-/// Writes a file like [`write()`], even if the text is the same. A program that watches the file then sees a
+/// Writes a file like [`write_if_changed`], even if the text is the same. A program that watches the file then sees a
 /// change.
 pub fn write_always(path: &Path, text: &str) -> Result<(), String> {
     files::save(path, text).map_err(describe_error(path))
@@ -224,12 +224,12 @@ pub fn is_installed(program: &str) -> bool {
 /// Splits a TOML or INI file. Returns the section `[name]` with everything in it, and the file without that
 /// section.
 pub fn split_section(text: &str, name: &str) -> (String, String) {
-    let (mut section, mut rest, mut inside) = (String::new(), String::new(), false);
+    let (mut section, mut rest, mut is_inside) = (String::new(), String::new(), false);
     for line in text.split_inclusive('\n') {
         if line.starts_with('[') {
-            inside = line.trim_end() == format!("[{name}]");
+            is_inside = line.trim_end() == format!("[{name}]");
         }
-        if inside { &mut section } else { &mut rest }.push_str(line);
+        if is_inside { &mut section } else { &mut rest }.push_str(line);
     }
     (section, rest)
 }

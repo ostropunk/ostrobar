@@ -75,12 +75,12 @@ pub fn find_place(text: &str, near_point: Option<(f64, f64)>, language: &str) ->
             ..address
         }));
     }
-    let found = places::search(text, near_point, language, 1, &web::user_agent("calendar"));
-    let found = found.map_err(|e| eprintln!("the place can't be searched: {e}"))?;
+    let search_result = places::search(text, near_point, language, 1, &web::user_agent("calendar"));
+    let found_places = search_result.map_err(|e| eprintln!("the place can't be searched: {e}"))?;
     // The place keeps the name that the event gives it.
     let address_of =
         |place: &places::FoundPlace| GeoAddress { lat: place.point.0, lon: place.point.1, name: text.into() };
-    Ok(found.first().map_or(PlaceState::NotFound, |place| PlaceState::Found(address_of(place))))
+    Ok(found_places.first().map_or(PlaceState::NotFound, |place| PlaceState::Found(address_of(place))))
 }
 
 #[cfg(test)]

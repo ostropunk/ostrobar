@@ -180,7 +180,7 @@ fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json,
     let windows =
         to_list(windows).into_iter().filter(|entry| entry["mapped"] != Json::Bool(false)).map(|entry| {
             Window {
-                id: bare_address(&to_text(&entry["address"])),
+                id: address_without_prefix(&to_text(&entry["address"])),
                 title: to_text(&entry["title"]),
                 app_id: to_text(&entry["class"]),
                 workspace_id: to_text(&entry["workspace"]["name"]),
@@ -195,7 +195,7 @@ fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json,
                     .unwrap_or_default(),
             }
         });
-    let active = Some(bare_address(&to_text(&active["address"]))).filter(|id| !id.is_empty());
+    let active = Some(address_without_prefix(&to_text(&active["address"]))).filter(|id| !id.is_empty());
     let mode = Some(submap.trim()).filter(|mode| *mode != "default").unwrap_or_default().into();
     State {
         screens: screens.collect(),
@@ -266,7 +266,7 @@ fn parse_keyboards(devices: &Json) -> Vec<Keyboard> {
 }
 
 /// Returns a window's address without "0x", in the same form as in the events.
-fn bare_address(event_address: &str) -> String {
+fn address_without_prefix(event_address: &str) -> String {
     event_address.trim().trim_start_matches("0x").into()
 }
 
@@ -276,14 +276,14 @@ fn parse_event(line: &str) -> Option<Change> {
     Some(match event {
         "windowtitlev2" => {
             let (window, title) = data.split_once(',')?;
-            Change::Title { window: bare_address(window), title: title.into() }
+            Change::Title { window: address_without_prefix(window), title: title.into() }
         }
         "activewindowv2" => {
-            Change::ActiveWindow(Some(bare_address(data)).filter(|id| !id.is_empty() && id != ","))
+            Change::ActiveWindow(Some(address_without_prefix(data)).filter(|id| !id.is_empty() && id != ","))
         }
-        "openwindow" => Change::WindowOpened(bare_address(data.split(',').next()?)),
+        "openwindow" => Change::WindowOpened(address_without_prefix(data.split(',').next()?)),
         "submap" => Change::Mode(data.into()),
-        "urgent" => Change::UrgentWindow(bare_address(data)),
+        "urgent" => Change::UrgentWindow(address_without_prefix(data)),
         "fullscreen" => Change::Unknown,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"

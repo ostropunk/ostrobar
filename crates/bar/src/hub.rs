@@ -67,7 +67,7 @@ pub struct PillOutput {
     /// form.
     pub unit: String,
     /// The run of the program that said it. What an earlier run still had to say doesn't count.
-    pub run: u64,
+    pub run_number: u64,
     pub event: PillEvent,
 }
 
@@ -120,7 +120,7 @@ struct Unit {
     surroundings: Surroundings,
     state: PillState,
     /// The number of its latest run. `program` is that run, for as long as it goes on.
-    run: u64,
+    run_number: u64,
     program: Option<RunningProgram>,
     /// How many times it has crashed in a row.
     crashes: u32,
@@ -137,7 +137,7 @@ type ErrorLines = Arc<Mutex<VecDeque<String>>>;
 const MAX_ERROR_LINES: usize = 6;
 
 struct RunningProgram {
-    run: u64,
+    run_number: u64,
     scope: String,
     child: Child,
     started_at: Instant,
@@ -250,7 +250,7 @@ impl PillRunner {
                 instances,
                 surroundings,
                 state: PillState::Running,
-                run: 0,
+                run_number: 0,
                 program: None,
                 crashes: 0,
                 unanswered_ping: None,
@@ -328,11 +328,11 @@ impl PillRunner {
 
     /// Whether this comes from the run of the program that is going on now.
     pub fn is_current_run(&self, output: &PillOutput) -> bool {
-        self.units.get(&output.unit).is_some_and(|u| u.run == output.run)
+        self.units.get(&output.unit).is_some_and(|u| u.run_number == output.run_number)
     }
 
     /// Asks one pill or all of them whether they still answer. Returns the number of the ping, or None if
-    /// there was nobody to ask. Call [`Self::silent_units`] and then [`Self::kill_unanswering`] with that number, each after
+    /// there was nobody to ask. Call [`Self::mark_silent`] and then [`Self::kill_unanswering`] with that number, each after
     /// a while.
     ///
     /// Pills of the simple form aren't asked, because they have no way to answer.
@@ -387,14 +387,16 @@ impl PillRunner {
     }
 
     /// Deals with the end of a program. Returns None if the program was meant to end.
-    pub fn handle_end(&mut self, run: u64, status: ExitStatus) -> Option<EndedPill> {
-        if let Some(program) = self.ending.remove(&run) {
+    pub fn handle_end(&mut self, run_number: u64, status: ExitStatus) -> Option<EndedPill> {
+        if let Some(program) = self.ending.remove(&run_number) {
             // End what the program started too, in case it left something running.
             self.scopes.kill(&program.scope);
             return None;
         }
-        let (name, unit) =
-            self.units.iter_mut().find(|(_, u)| u.program.as_ref().is_some_and(|p| p.run == run))?;
+        let (name, unit) = self
+            .units
+            .iter_mut()
+            .find(|(_, u)| u.program.as_ref().is_some_and(|p| p.run_number == run_number))?;
         let ended_pill = |restart_delay| Some(EndedPill { unit: name.clone(), restart_delay });
         unit.unanswered_ping = None;
         let program = unit.program.take()?;
@@ -446,16 +448,16 @@ impl PillRunner {
         let Some(unit) = self.units.get_mut(name) else { return };
         self.run_count += 1;
         let starter =
-            ProgramStarter { name, run: self.run_count, scopes: &self.scopes, folders: &self.folders };
+            ProgramStarter { name, run_number: self.run_count, scopes: &self.scopes, folders: &self.folders };
         match starter.start(unit, &self.output_sender) {
             Ok(program) => {
                 log::info!("{name}: started");
-                let (run, ended) = (program.run, self.ended_sender.clone());
-                unit.run = run;
+                let (run_number, ended) = (program.run_number, self.ended_sender.clone());
+                unit.run_number = run_number;
                 if let Ok(pid) = i32::try_from(program.child.id()) {
                     glib::child_watch_add_local(glib::Pid(pid), move |_, status| {
                         // This fails if the bar is closing, but then nobody needs to know.
-                        _ = ended.try_send((run, ExitStatus::from_raw(status)));
+                        _ = ended.try_send((run_number, ExitStatus::from_raw(status)));
                     });
                 }
                 unit.program = Some(program);
@@ -476,19 +478,19 @@ impl PillRunner {
         // A pill that doesn't read its messages may not get this one. It is killed in a moment, see
         // [`Self::kill_ending`].
         _ = program.message_sender.try_send(ToPill::Bye);
-        self.ending.insert(program.run, program);
+        self.ending.insert(program.run_number, program);
     }
 
     /// Kills the programs that were told to end [`STOP_TIME_LIMIT`] ago and are still running.
-    pub fn kill_ending(&mut self, runs: &[u64]) {
-        for run in runs {
-            if let Some(program) = self.ending.get_mut(run) {
+    pub fn kill_ending(&mut self, run_numbers: &[u64]) {
+        for run_number in run_numbers {
+            if let Some(program) = self.ending.get_mut(run_number) {
                 program.kill(&self.scopes);
             }
         }
     }
 
-    pub fn ending_runs(&self) -> Vec<u64> {
+    pub fn ending_run_numbers(&self) -> Vec<u64> {
         self.ending.keys().copied().collect()
     }
 
@@ -537,7 +539,7 @@ impl RunningProgram {
 /// What is needed to start a program.
 struct ProgramStarter<'a> {
     name: &'a str,
-    run: u64,
+    run_number: u64,
     scopes: &'a Scopes,
     folders: &'a Folders,
 }
@@ -548,7 +550,7 @@ impl ProgramStarter<'_> {
         std::fs::create_dir_all(&state_folder)?;
         // The name of a scope must never be used twice. The bar's process id makes the names differ after a
         // restart.
-        let scope = format!("ostrobar-{}-{}-{}", std::process::id(), self.run, unit.pill);
+        let scope = format!("ostrobar-{}-{}-{}", std::process::id(), self.run_number, unit.pill);
         let form = unit.found_pill.protocol_form();
         let mut command = unit.found_pill.command_to_run(&self.folders.shipped, |program| {
             self.scopes.command(&scope, program, unit.found_pill.limits())
@@ -585,7 +587,7 @@ impl ProgramStarter<'_> {
                     name: self.name.into(),
                     pill: unit.pill.clone(),
                     form,
-                    run: self.run,
+                    run_number: self.run_number,
                     output_sender: output_sender.clone(),
                     views: HashMap::new(),
                     pill_log: PillLog::new(self.name),
@@ -599,7 +601,7 @@ impl ProgramStarter<'_> {
             return Err(e);
         }
         let program = RunningProgram {
-            run: self.run,
+            run_number: self.run_number,
             scope,
             child,
             started_at: Instant::now(),
@@ -706,7 +708,7 @@ struct OutputReader {
     name: String,
     pill: String,
     form: ProtocolForm,
-    run: u64,
+    run_number: u64,
     output_sender: Sender<PillOutput>,
     /// What the pill shows now. Updates are applied to these views.
     views: HashMap<(Place, Part), View>,
@@ -856,7 +858,11 @@ impl OutputReader {
 
     fn send_event(&self, event: PillEvent) {
         // This fails if the bar has closed, but then nobody needs to know.
-        _ = self.output_sender.send_blocking(PillOutput { unit: self.name.clone(), run: self.run, event });
+        _ = self.output_sender.send_blocking(PillOutput {
+            unit: self.name.clone(),
+            run_number: self.run_number,
+            event,
+        });
     }
 
     fn log_report(&mut self, report: &check::Report) {

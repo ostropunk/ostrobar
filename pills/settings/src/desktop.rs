@@ -240,8 +240,8 @@ mod tests {
         for folder in ["Zed/cursors", "adwaita/cursors", "Papirus/apps", "ostrobar-cursor-1/cursors"] {
             std::fs::create_dir_all(icons.join(folder)).unwrap();
         }
-        let found = cursor_themes_in(&[icons.clone(), icons.join("none"), icons.clone()]);
+        let theme_names = cursor_themes_in(&[icons.clone(), icons.join("none"), icons.clone()]);
         std::fs::remove_dir_all(&icons).unwrap();
-        assert_eq!(found, ["adwaita", "Zed"]);
+        assert_eq!(theme_names, ["adwaita", "Zed"]);
     }
 }

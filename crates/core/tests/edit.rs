@@ -29,13 +29,13 @@ fn change_object(src: &str, key: &str, changes: Json) -> String {
     edit::change_object(src, key, &object(changes)).unwrap()
 }
 
-/// Asserts that `got` is `CONFIG` with these replacements. Each is the old text and the new one.
-fn assert_changed(got: &str, replacements: &[(&str, &str)]) {
+/// Asserts that `edited_text` is `CONFIG` with these replacements. Each is the old text and the new one.
+fn assert_changed(edited_text: &str, replacements: &[(&str, &str)]) {
     let expected = replacements.iter().fold(CONFIG.to_owned(), |text, (from, to)| {
         assert!(text.contains(from), "{from}");
         text.replacen(from, to, 1)
     });
-    assert_eq!(got, expected);
+    assert_eq!(edited_text, expected);
 }
 
 #[test]

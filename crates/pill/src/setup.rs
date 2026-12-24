@@ -14,11 +14,11 @@ use std::{
 };
 
 /// The parts of a set-up that each pill writes itself.
-pub struct SetUp {
+pub struct SetupSteps {
     /// Describes in one line what is set up. `None` means that nothing is.
     pub status: fn(&Terminal) -> Option<String>,
-    pub choose: fn(&mut Terminal) -> Result<(), String>,
-    /// Removes what `choose` changed outside the bar.
+    pub run: fn(&mut Terminal) -> Result<(), String>,
+    /// Removes what `run` changed outside the bar.
     pub undo: Option<fn(&Terminal)>,
 }
 
@@ -34,21 +34,21 @@ pub struct Terminal {
 }
 
 /// Runs the set-up if the program was started for it. Otherwise returns `None`.
-pub fn set_up(steps: &SetUp) -> Option<ExitCode> {
+pub fn set_up(steps: &SetupSteps) -> Option<ExitCode> {
     let arguments: Vec<_> = env::args().skip(1).collect();
     let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     let ["setup", options @ ..] = &arguments[..] else { return None };
     let mut terminal = match Terminal::new(options == ["--dry-run"]) {
         Ok(terminal) => terminal,
-        Err(why) => {
-            eprintln!("{why}");
+        Err(reason) => {
+            eprintln!("{reason}");
             return Some(ExitCode::FAILURE);
         }
     };
     Some(match (options, steps.undo) {
         (["--status"], _) => match (steps.status)(&terminal) {
-            Some(line) => {
-                println!("{line}");
+            Some(status) => {
+                println!("{status}");
                 ExitCode::SUCCESS
             }
             None => ExitCode::FAILURE,
@@ -57,11 +57,10 @@ pub fn set_up(steps: &SetUp) -> Option<ExitCode> {
             undo(&terminal);
             ExitCode::SUCCESS
         }
-        ([] | ["--dry-run"], _) => match (steps.choose)(&mut terminal).and_then(|()| terminal.save_changes())
-        {
+        ([] | ["--dry-run"], _) => match (steps.run)(&mut terminal).and_then(|()| terminal.save_changes()) {
             Ok(()) => ExitCode::SUCCESS,
-            Err(why) => {
-                eprintln!("{why}");
+            Err(reason) => {
+                eprintln!("{reason}");
                 ExitCode::FAILURE
             }
         },
@@ -73,14 +72,14 @@ pub fn set_up(steps: &SetUp) -> Option<ExitCode> {
 }
 
 impl Terminal {
-    fn new(dry: bool) -> Result<Self, String> {
+    fn new(is_dry_run: bool) -> Result<Self, String> {
         let language = env::var(pills::LANGUAGE_VARIABLE).unwrap_or_default();
         let settings = env::var(pills::SETTINGS_VARIABLE).unwrap_or_default();
         let folders = Folders::of_this_program()?;
         Ok(Self {
             texts: load_texts_in("languages".as_ref(), &language),
             bar_texts: load_texts_in(&folders.shipped.join("languages"), &language),
-            is_dry_run: dry,
+            is_dry_run,
             settings: config::read_object(&settings).unwrap_or_default(),
             folders,
             changes: Object::new(),
@@ -92,7 +91,7 @@ impl Terminal {
     }
 
     /// Prints one of the pill's texts.
-    pub fn say(&self, key: &str) {
+    pub fn print_text(&self, key: &str) {
         println!("{}", self.t(key, &[]));
     }
 
@@ -110,8 +109,8 @@ impl Terminal {
 
     /// Shows the lines with numbers and asks for one of them. Returns `None` if the user only presses Enter.
     pub fn ask_choice(&self, question: &str, lines: &[String]) -> Option<usize> {
-        for (n, line) in lines.iter().enumerate() {
-            println!("  {}  {line}", n + 1);
+        for (index, line) in lines.iter().enumerate() {
+            println!("  {}  {line}", index + 1);
         }
         terminal::ask_number(&format!("{question}: "), lines.len())
     }
@@ -119,14 +118,14 @@ impl Terminal {
     /// Asks for something that isn't shown while the user types it.
     pub fn ask_secret(&self, question: &str) -> String {
         let input = io::stdin();
-        let before = tcgetattr(&input).ok();
-        if let Some(mut quiet) = before.clone() {
-            quiet.local_modes.remove(LocalModes::ECHO);
-            _ = tcsetattr(&input, OptionalActions::Flush, &quiet);
+        let old_mode = tcgetattr(&input).ok();
+        if let Some(mut hidden_mode) = old_mode.clone() {
+            hidden_mode.local_modes.remove(LocalModes::ECHO);
+            _ = tcsetattr(&input, OptionalActions::Flush, &hidden_mode);
         }
         let answer = terminal::ask_line(question);
-        if let Some(before) = before {
-            _ = tcsetattr(&input, OptionalActions::Flush, &before);
+        if let Some(old_mode) = old_mode {
+            _ = tcsetattr(&input, OptionalActions::Flush, &old_mode);
             println!();
         }
         answer
@@ -136,7 +135,7 @@ impl Terminal {
     pub fn run(&self, command: &[&str]) -> bool {
         println!("  $ {}", command.join(" "));
         self.is_dry_run
-            || Command::new(command[0]).args(&command[1..]).status().is_ok_and(|done| done.success())
+            || Command::new(command[0]).args(&command[1..]).status().is_ok_and(|status| status.success())
     }
 
     /// Changes one of the pill's settings. It is written to the user's config when they agree to it. With

@@ -32,7 +32,7 @@ fn main() -> ExitCode {
 
 impl Program for WindowTitle {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             max_characters: read_max_characters(&instances),
@@ -46,7 +46,7 @@ impl Program for WindowTitle {
         match message {
             ToPill::Settings { instances } => {
                 self.max_characters = read_max_characters(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             _ => {}
@@ -94,9 +94,9 @@ fn shown_title(state: &State) -> String {
 
 /// Builds the title. If there is too little room on the bar, only the first half is shown.
 fn title_node(title: &str, max_characters: usize) -> Node {
-    let [first, rest] = split_in_halves(title, max_characters);
+    let [first_half, second_half] = split_in_halves(title, max_characters);
     // A screen reader would otherwise read the halves as two words.
-    line(0.0, vec![plain_text(first), plain_text(rest).extra()]).spoken(title)
+    line(0.0, vec![plain_text(first_half), plain_text(second_half).extra()]).spoken(title)
 }
 
 /// Returns text in the bar's own colour.
@@ -112,9 +112,9 @@ fn split_in_halves(title: &str, max_characters: usize) -> [String; 2] {
     if chars.len() > max_characters {
         shown = chars[..max_characters - 1].iter().chain(['…'].iter()).collect();
     }
-    let half = shown.char_indices().nth(max_characters / 2).map_or(shown.len(), |(index, _)| index);
-    let rest = shown.split_off(half);
-    [shown, rest]
+    let middle = shown.char_indices().nth(max_characters / 2).map_or(shown.len(), |(index, _)| index);
+    let second_half = shown.split_off(middle);
+    [shown, second_half]
 }
 
 #[cfg(test)]

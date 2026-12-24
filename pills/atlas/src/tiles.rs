@@ -245,14 +245,15 @@ impl Tiles {
     }
 
     /// Fetches, reads or draws the tiles that were missing in a drawing. The most wanted come first in
-    /// `missing`.
-    pub fn request(&mut self, missing: &[Tile], settings: TileSettings) {
+    /// `missing_tiles`.
+    pub fn request(&mut self, missing_tiles: &[Tile], settings: TileSettings) {
         let Some(work) = &self.work else { return };
         let now = now();
         self.last_drawings = (self.last_drawings.1, self.use_count);
         self.retry_at.retain(|_, retry_at| *retry_at > now);
-        let to_request =
-            missing.iter().filter(|tile| !self.pending.contains(tile) && !self.retry_at.contains_key(tile));
+        let to_request = missing_tiles
+            .iter()
+            .filter(|tile| !self.pending.contains(tile) && !self.retry_at.contains_key(tile));
         // If a tile's file is already on its way, the tile is drawn after the file has arrived.
         let is_file_pending = |tile: &&Tile| {
             self.pending.iter().any(|pending_tile| {

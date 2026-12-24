@@ -74,7 +74,7 @@ fn main() -> ExitCode {
 
 impl Program for System {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&["get"], Vec::new())?;
+        bar.send_hello(&["get"], Vec::new())?;
         let mut pill = Self {
             texts: load_texts(&surroundings),
             surroundings,
@@ -102,7 +102,7 @@ impl Program for System {
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances;
                 self.apply_settings();
             }
@@ -118,7 +118,7 @@ impl Program for System {
             }
             // The card isn't updated while it is closed, so it must be sent again before it opens.
             ToPill::Prepare { .. } => {
-                self.sent_views.forget(protocol_view::Part::Peek);
+                self.sent_views.forget_part(protocol_view::Part::Peek);
                 if self.open_places.is_empty() {
                     self.spoken_texts
                         .values_mut()
@@ -140,7 +140,7 @@ impl Program for System {
                 if self.open_places.is_empty() {
                     (self.processes, self.nvidia, self.gpu) = (Processes::default(), None, None);
                     self.second_read_at = None;
-                    self.sent_views.forget(protocol_view::Part::Peek);
+                    self.sent_views.forget_part(protocol_view::Part::Peek);
                 }
             }
             ToPill::Call { request, command, .. } => {
@@ -200,7 +200,7 @@ impl System {
             .map(|settings| number_setting(settings, "interval", 1..=60))
             .min()
             .unwrap_or(1);
-        self.sent_views.forget(protocol_view::Part::Peek);
+        self.sent_views.forget_part(protocol_view::Part::Peek);
         self.spoken_texts.clear();
     }
 

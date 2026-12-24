@@ -10,35 +10,35 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 /// weakly.
 #[derive(Debug, Clone, Default)]
 pub struct Timer {
-    waiting: Rc<RefCell<Option<glib::SourceId>>>,
+    waiting_source: Rc<RefCell<Option<glib::SourceId>>>,
 }
 
 impl Timer {
     /// Runs the task after this time, instead of the one that is waiting.
     pub fn start(&self, delay: Duration, task: impl FnOnce() + 'static) {
         self.stop();
-        let waiting = Rc::downgrade(&self.waiting);
+        let weak_source = Rc::downgrade(&self.waiting_source);
         let source = glib::timeout_add_local_once(delay, move || {
             // GLib removes a source that has run, and it must not be removed twice. This comes before the
             // task, which may start the timer again.
-            if let Some(waiting) = waiting.upgrade() {
-                waiting.take();
+            if let Some(waiting_source) = weak_source.upgrade() {
+                waiting_source.take();
             }
             task();
         });
-        self.waiting.replace(Some(source));
+        self.waiting_source.replace(Some(source));
     }
 
     /// Stops the task that is waiting, if there is one.
     pub fn stop(&self) {
-        if let Some(source) = self.waiting.take() {
+        if let Some(source) = self.waiting_source.take() {
             source.remove();
         }
     }
 
     /// Whether a task is waiting.
     pub fn is_running(&self) -> bool {
-        self.waiting.borrow().is_some()
+        self.waiting_source.borrow().is_some()
     }
 }
 
@@ -64,19 +64,19 @@ mod tests {
             let sum = sum.clone();
             move || sum.set(sum.get() + number)
         };
-        let soon = Duration::from_millis(1);
-        timer.start(soon, add(1));
-        timer.start(soon, add(10));
+        let delay = Duration::from_millis(1);
+        timer.start(delay, add(1));
+        timer.start(delay, add(10));
         run_out(&context, &timer);
         assert_eq!(sum.get(), 10);
 
-        timer.start(soon, add(100));
+        timer.start(delay, add(100));
         timer.stop();
         assert!(!timer.is_running());
 
         // A task can start its own timer again.
-        let (again, last) = (timer.clone(), add(1000));
-        timer.start(soon, move || again.start(soon, last));
+        let (timer_clone, last_task) = (timer.clone(), add(1000));
+        timer.start(delay, move || timer_clone.start(delay, last_task));
         run_out(&context, &timer);
         assert_eq!(sum.get(), 1010);
         timer.stop();

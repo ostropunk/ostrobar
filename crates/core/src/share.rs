@@ -132,15 +132,15 @@ impl Broker {
 
     /// Returns the receivers that accept a type from this pill. The pill's own receivers are never included.
     /// The receiver that the pill last sent that type to comes first.
-    pub fn receivers_for(&self, from: &str, kind: &str) -> Vec<Receiver> {
+    pub fn receivers_for(&self, sender: &str, kind: &str) -> Vec<Receiver> {
         let is_accepting = |(owner, receiver): &&(String, Receiver)| {
-            owner != from
+            owner != sender
                 && self.enabled_receivers.contains(&receiver.id)
                 && receiver.types.iter().any(|accepted_type| accepted_type == kind)
         };
         let mut receivers: Vec<_> =
             self.receivers.values().filter(is_accepting).map(|(_, receiver)| receiver.clone()).collect();
-        let last_receiver = self.last_receivers.get(&format!("{from}|{kind}"));
+        let last_receiver = self.last_receivers.get(&format!("{sender}|{kind}"));
         receivers.sort_by_key(|receiver| Some(&receiver.id) != last_receiver);
         receivers
     }
@@ -265,7 +265,7 @@ impl Broker {
     /// if the pill already has too many requests waiting.
     fn add_waiting_request(
         &mut self,
-        from: &str,
+        sender: &str,
         receiver_pill: &str,
         deadline: Instant,
         kind: RequestKind,
@@ -279,7 +279,7 @@ impl Broker {
         if self
             .waiting_requests
             .values()
-            .filter(|waiting| sender_of(waiting).as_deref() == Some(from))
+            .filter(|waiting| sender_of(waiting).as_deref() == Some(sender))
             .count()
             >= MAX_WAITING_REQUESTS
         {
@@ -309,28 +309,33 @@ impl Broker {
 
     fn send_parcel(
         &mut self,
-        from: &str,
+        sender: &str,
         request: u64,
-        to: &str,
+        receiver_id: &str,
         parcel: Parcel,
         now: Instant,
     ) -> OutgoingMessages {
         let failure =
-            |reason: &str| vec![(from.to_owned(), ToPill::Sent { request, id: None, info: reason.into() })];
+            |reason: &str| vec![(sender.to_owned(), ToPill::Sent { request, id: None, info: reason.into() })];
         let is_accepting = |(_, receiver): &&(String, Receiver)| receiver.types.contains(&parcel.kind);
-        let Some((owner, _)) = self.enabled_receiver(to).filter(is_accepting).cloned() else {
+        let Some((owner, _)) = self.enabled_receiver(receiver_id).filter(is_accepting).cloned() else {
             return failure("there's nobody who takes it");
         };
         self.last_number += 1;
         let id = match parcel.key.as_deref().filter(|key| !key.is_empty()) {
-            Some(key) => format!("{from}:{}", hash_key(key)),
-            None => format!("{from}:{}", self.new_id()),
+            Some(key) => format!("{sender}:{}", hash_key(key)),
+            None => format!("{sender}:{}", self.new_id()),
         };
         let kind = parcel.kind.clone();
-        let request_kind =
-            RequestKind::Parcel { from: from.into(), request, id: id.clone(), to: to.into(), kind };
+        let request_kind = RequestKind::Parcel {
+            from: sender.into(),
+            request,
+            id: id.clone(),
+            to: receiver_id.into(),
+            kind,
+        };
         let Some(receiver_request) =
-            self.add_waiting_request(from, &owner, now + RECEIPT_TIME_LIMIT, request_kind)
+            self.add_waiting_request(sender, &owner, now + RECEIPT_TIME_LIMIT, request_kind)
         else {
             return failure("too much at once");
         };
@@ -338,7 +343,13 @@ impl Broker {
         let parcel = Parcel { key: None, ..parcel };
         vec![(
             owner,
-            ToPill::Parcel { request: receiver_request, receiver: to.into(), id, from: from.into(), parcel },
+            ToPill::Parcel {
+                request: receiver_request,
+                receiver: receiver_id.into(),
+                id,
+                from: sender.into(),
+                parcel,
+            },
         )]
     }
 
@@ -349,7 +360,7 @@ impl Broker {
         reason: String,
     ) -> OutgoingMessages {
         let RequestKind::Parcel { from, request, id, to, kind } = request_kind else { return Vec::new() };
-        let sent = match info {
+        let message = match info {
             Some(info) => {
                 if from != OUTSIDE_SENDER {
                     self.last_receivers.insert(format!("{from}|{kind}"), to);
@@ -358,7 +369,7 @@ impl Broker {
             }
             None => ToPill::Sent { request, id: None, info: reason },
         };
-        vec![(from, sent)]
+        vec![(from, message)]
     }
 
     /// Returns an id that is new each time, also after a restart.
@@ -396,29 +407,34 @@ impl Broker {
     }
 
     /// Sends something from outside to the receiver that the user chose.
-    pub fn send_outside_parcel(&mut self, parcel: Parcel, to: &str, now: Instant) -> OutgoingMessages {
-        self.send_parcel(OUTSIDE_SENDER, 0, to, Parcel { key: None, ..parcel }, now)
+    pub fn send_outside_parcel(
+        &mut self,
+        parcel: Parcel,
+        receiver_id: &str,
+        now: Instant,
+    ) -> OutgoingMessages {
+        self.send_parcel(OUTSIDE_SENDER, 0, receiver_id, Parcel { key: None, ..parcel }, now)
     }
 
     // ── questions ──
 
     fn ask_question(
         &mut self,
-        from: &str,
+        sender: &str,
         request: u64,
         question: &str,
         data: &Json,
         now: Instant,
     ) -> OutgoingMessages {
-        let cache_key = format!("{from}|{question}|{data}");
+        let cache_key = format!("{sender}|{question}|{data}");
         self.cached_answers
             .retain(|cached| now.saturating_duration_since(cached.asked_at) < ANSWERS_CACHED_FOR);
         if let Some(cached) = self.cached_answers.iter().find(|cached| cached.cache_key == cache_key) {
             let answers = cached.answers.clone();
-            return self.cached_answer_messages(from, request, &answers);
+            return self.cached_answer_messages(sender, request, &answers);
         }
         let can_answer = |(owner, receiver): &&(String, Receiver)| {
-            owner != from
+            owner != sender
                 && self.enabled_receivers.contains(&receiver.id)
                 && receiver.questions.iter().any(|supported_question| supported_question == question)
         };
@@ -431,7 +447,7 @@ impl Broker {
         self.last_number += 1;
         let question_number = self.last_number;
         let open_question = OpenQuestion {
-            from: from.into(),
+            from: sender.into(),
             request,
             receivers_left: receivers.len(),
             cache_key,
@@ -442,7 +458,7 @@ impl Broker {
         let mut messages = Vec::new();
         for (owner, receiver_id) in receivers {
             let kind = RequestKind::Question { question_number, receiver_id: receiver_id.clone() };
-            match self.add_waiting_request(from, &owner, now + ANSWER_TIME_LIMIT, kind) {
+            match self.add_waiting_request(sender, &owner, now + ANSWER_TIME_LIMIT, kind) {
                 Some(receiver_request) => {
                     let (question, data) = (question.into(), data.clone());
                     messages.push((
@@ -459,7 +475,7 @@ impl Broker {
             .is_some_and(|open_question| open_question.receivers_left == 0)
         {
             self.open_questions.remove(&question_number);
-            messages.push((from.into(), last_empty_answer(request)));
+            messages.push((sender.into(), last_empty_answer(request)));
         }
         messages
     }
@@ -500,7 +516,7 @@ impl Broker {
 
     fn cached_answer_messages(
         &self,
-        from: &str,
+        sender: &str,
         request: u64,
         answers: &[(String, Json)],
     ) -> OutgoingMessages {
@@ -508,7 +524,7 @@ impl Broker {
         let answer_message = |(i, (receiver_id, answer)): (usize, &(String, Json))| {
             let receiver = self.receivers.get(receiver_id).map(|(_, receiver)| receiver.clone());
             (
-                from.to_owned(),
+                sender.to_owned(),
                 ToPill::Answer { request, by: receiver, answer: answer.clone(), last: i + 1 == count },
             )
         };

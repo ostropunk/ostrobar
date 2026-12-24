@@ -23,7 +23,7 @@ pub fn ask_yes_or_no(bar_texts: &Language, question: &str, default_answer: bool)
     ask_yes_or_no_with_help(bar_texts, question, default_answer, || {})
 }
 
-/// Asks like [`yes_letter`]. If the user answers "?", `show_more` is called to show more, and the question is asked
+/// Asks like [`ask_yes_or_no`]. If the user answers "?", `show_more` is called to show more, and the question is asked
 /// again.
 pub fn ask_yes_or_no_with_help(
     bar_texts: &Language,

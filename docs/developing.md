@@ -12,6 +12,7 @@ More pages:
 
 - [Where things are in the code](developing/files.md)
 - [Tests](developing/tests.md)
+- [Names in the code](developing/names.md)
 - [The protocol](reference/protocol.md): the messages between the bar and a pill
 - [Sharing between pills](reference/sharing.md): how pills send things to each other
 - [Write for a screen reader](how-to/write-for-a-screen-reader.md)
@@ -124,7 +125,7 @@ A running bar starts the new version by itself. The bar and the other pills don'
 - **Look before you write.** Use the kit, the standard library or a well-known crate. If you solve a common problem in your own way, explain why in
   [decisions](explanation/decisions.md).
 - **If two pills need it, put it in the kit.** Fix a fault for all pills at once, with a test that fails if it comes back.
-- **Use whole words as names.** A function does one thing.
+- **Use names that say what things are and do.** [Names in the code](developing/names.md) has the rules and the words we use. A function does one thing.
 - **Wait for something to happen, not for some time to pass.** Timers are for things that are about time.
 - **No `unwrap`, `panic` or `unsafe`** outside tests. There is [one exception](explanation/decisions.md#the-protocol), in `memory.rs`.
 - **Write comments for someone who is new to the code.** Use whole sentences that name the thing they are about. Say what the code can't: why it is done, what a value
@@ -165,7 +166,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-None of them needs a running bar or a network. GitHub runs the same three, and the install script's test, on every push
+None of them needs a running bar or a network. GitHub runs the same three on every push. It also tests the install script, and that links in comments lead somewhere
 ([test.yml](../.github/workflows/test.yml)). If the change can be seen, also [test it in a running bar](developing/tests.md).
 
 If you change how text is drawn, try it with your own font, with a fallback font, and in another script, such as Japanese. Those are where the height goes wrong.

@@ -19,7 +19,7 @@ pub fn first_filled<'a>(texts: impl IntoIterator<Item = &'a str>) -> &'a str {
 }
 
 /// Writes a length of time as "4:05", or as "1:02:05" if it is an hour or more.
-pub fn minutes_and_seconds(seconds: i64) -> String {
+pub fn format_duration(seconds: i64) -> String {
     let (hours, minutes, seconds) = hours_minutes_seconds(seconds);
     if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
 }

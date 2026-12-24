@@ -1,5 +1,5 @@
 //! Works out where a card or a panel is placed, and how it gets there. Everything is calculated as if the bar
-//! were along the top: [`Rect::border_left`] is along the bar, and [`Rect::border_top`] is away from the screen's edge. The
+//! were along the top: [`Rect::x`] is along the bar, and [`Rect::y`] is away from the screen's edge. The
 //! result is then [`turn_to_edge`] to the edge that the bar is at.
 
 use crate::layout::Edge;

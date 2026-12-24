@@ -38,7 +38,7 @@ pub fn to_map_color(rgb: Rgb) -> MapColor {
 }
 
 /// What something on the map is. Each role has its own brightness, so that they can be told apart without
-/// seeing their hues. The colours are in [`Theme::for_tile`].
+/// seeing their hues. The colours are in [`Theme::from_colors`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeatureKind {
     BuiltUpArea,
@@ -93,7 +93,7 @@ impl Theme {
     pub fn with_brightness(&self, is_light: bool) -> Self {
         const MAX_GREY_SATURATION: f64 = 0.25;
         const MAX_COLOR_SATURATION: f64 = 0.55;
-        let shade = |color: Rgb, min_lightness: f64, max_lightness: f64| {
+        let adjust_lightness = |color: Rgb, min_lightness: f64, max_lightness: f64| {
             let (hue, lightness, saturation) = to_hls(color);
             from_hls(
                 hue,
@@ -111,8 +111,16 @@ impl Theme {
             }
         };
         Self {
-            ground: if is_light { shade(self.ground, 0.93, 0.97) } else { shade(self.ground, 0.11, 0.16) },
-            text: if is_light { shade(self.text, 0.0, 0.3) } else { shade(self.text, 0.75, 1.0) },
+            ground: if is_light {
+                adjust_lightness(self.ground, 0.93, 0.97)
+            } else {
+                adjust_lightness(self.ground, 0.11, 0.16)
+            },
+            text: if is_light {
+                adjust_lightness(self.text, 0.0, 0.3)
+            } else {
+                adjust_lightness(self.text, 0.75, 1.0)
+            },
             blue: stand_out(self.blue),
             green: stand_out(self.green),
             yellow: stand_out(self.yellow),
@@ -355,7 +363,7 @@ impl DrawRule {
     ) -> Result<(), cairo::Error> {
         let pixel = side / f64::from(TILE_SIDE);
         let line_width = |width: f64| (width * line_scale(part.zoom)).max(0.7) * pixel;
-        let (width, dashes, cap) = match self.style {
+        let (width, dashes, line_cap) = match self.style {
             Area => (0.0, 0.0, LineCap::Butt),
             Line(base_width) => (line_width(base_width), 0.0, LineCap::Round),
             RoadEdgeLine(base_width, edge_width) => {
@@ -375,7 +383,7 @@ impl DrawRule {
             }
         }
         context.set_line_width(width);
-        context.set_line_cap(cap);
+        context.set_line_cap(line_cap);
         let dashes = Some(dashes).filter(|length| *length > 0.0);
         context.set_dash(dashes.as_slice(), 0.0);
         let draw_path = |kind: FeatureKind| {

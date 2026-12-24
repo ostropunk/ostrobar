@@ -42,13 +42,17 @@ fn a_colour_is_found_by_its_role() {
 
 #[test]
 fn readable_moves_only_what_does_not_read() {
-    let (plain, readable) = (theme_with(&json!({})), theme_with(&json!({ "contrast": "readable" })));
-    assert!(plain.color_named("text").contrast(plain.color_named("bgHigh")) < READABLE_CONTRAST);
+    let (plain_theme, readable_theme) =
+        (theme_with(&json!({})), theme_with(&json!({ "contrast": "readable" })));
+    assert!(plain_theme.color_named("text").contrast(plain_theme.color_named("bgHigh")) < READABLE_CONTRAST);
     for surface in ["bg", "bgRaised", "bgHigh"] {
-        assert!(readable.color_named("text").contrast(readable.color_named(surface)) >= READABLE_CONTRAST);
+        assert!(
+            readable_theme.color_named("text").contrast(readable_theme.color_named(surface))
+                >= READABLE_CONTRAST
+        );
     }
-    assert_eq!(readable.color_named("aqua"), plain.color_named("aqua"));
-    assert_eq!(readable.color_named("bg"), plain.color_named("bg"));
+    assert_eq!(readable_theme.color_named("aqua"), plain_theme.color_named("aqua"));
+    assert_eq!(readable_theme.color_named("bg"), plain_theme.color_named("bg"));
 }
 
 #[test]

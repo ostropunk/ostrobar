@@ -151,7 +151,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent_views.retain_entries(&self.instances);
+                self.sent_views.retain_instances(&self.instances);
                 self.apply_settings();
             }
             ToPill::Surroundings { surroundings } => {
@@ -223,7 +223,7 @@ impl Program for Pill {
             ToPill::Call { request, command, .. } => {
                 let is_known = match command.as_str() {
                     "toggle" => {
-                        bar.toggle(self.open_places.iter().next(), self.instances.keys().next())?;
+                        bar.toggle_card(self.open_places.iter().next(), self.instances.keys().next())?;
                         true
                     }
                     "refresh" => {
@@ -327,7 +327,7 @@ impl Pill {
             shows: true,
         };
         self.offers_trips = self.provider.plans_trips();
-        bar.hello(&["toggle", "refresh"], if self.offers_trips { vec![receiver] } else { Vec::new() })
+        bar.send_hello(&["toggle", "refresh"], if self.offers_trips { vec![receiver] } else { Vec::new() })
     }
 
     /// Follows what the user does with their own provider, which can come, go and change at any time.
@@ -589,7 +589,7 @@ impl Pill {
             end: Some(leg.arrives_at),
             shape: &leg.shape,
         });
-        let data = gpx::write(&label, &legs.collect::<Vec<_>>());
+        let data = gpx::to_xml(&label, &legs.collect::<Vec<_>>());
         let parcel = Parcel { kind: gpx::MIME_TYPE.into(), data, label, key: None };
         let to = receiver.id.clone();
         self.send_request(bar, PendingRequest::TripSent(receiver), |request| FromPill::Send {
@@ -801,7 +801,7 @@ impl Pill {
     /// Shows the card after its contents have changed, and moves the keyboard focus to where it is needed.
     fn show_and_focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar, now())?;
-        bar.open(place, Part::Full)
+        bar.open_card(place, Part::Full)
     }
 
     fn go_to_stop(&mut self, bar: &Bar, place: Place, stop: SavedStop) -> io::Result<()> {

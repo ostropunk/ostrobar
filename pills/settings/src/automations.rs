@@ -368,7 +368,7 @@ fn change_setting(
 fn changed_time(
     current_time: Option<AutomationTime>,
     time_id: &str,
-    end: &str,
+    end_key: &str,
     part: &str,
     value: &Json,
     draft: &mut Draft,
@@ -382,7 +382,7 @@ fn changed_time(
                 "sunrise" => TimeBase::Sunrise,
                 "sunset" => TimeBase::Sunset,
                 _ => {
-                    let default_time = json!(if end == "from" { DEFAULT_START } else { DEFAULT_TIMES.1 });
+                    let default_time = json!(if end_key == "from" { DEFAULT_START } else { DEFAULT_TIMES.1 });
                     return Some(AutomationTime::read(Some(&default_time)));
                 }
             };
@@ -641,9 +641,9 @@ impl Form<'_> {
         if time_choice == "all" {
             return nodes;
         }
-        for (end, name_key) in [("from", "starts"), ("to", "ends")] {
-            let (name, time) = (self.t(name_key), AutomationTime::read(automation.get(end)));
-            let time_id = format!("{index}:{end}");
+        for (end_key, name_key) in [("from", "starts"), ("to", "ends")] {
+            let (name, time) = (self.t(name_key), AutomationTime::read(automation.get(end_key)));
+            let time_id = format!("{index}:{end_key}");
             if time_choice == "mixed" {
                 let base = match time.map(|time| time.base) {
                     Some(TimeBase::Clock) => "time",
@@ -991,12 +991,12 @@ mod tests {
 
     #[test]
     fn repetitions_are_completed() {
-        let change_repeats = |one: Json, steps: &[(&str, &str)]| {
-            let mut one = one.as_object().unwrap().clone();
+        let change_repeats = |automation: Json, steps: &[(&str, &str)]| {
+            let mut automation = automation.as_object().unwrap().clone();
             for (part, input) in steps {
-                change_repeat_from(&mut one, part, input, Date::constant(2026, 12, 18)).unwrap();
+                change_repeat_from(&mut automation, part, input, Date::constant(2026, 12, 18)).unwrap();
             }
-            one.get("repeat").cloned().unwrap_or_default()
+            automation.get("repeat").cloned().unwrap_or_default()
         };
         // It begins with today's weekday. Days that are added are sorted with Monday first.
         assert_eq!(

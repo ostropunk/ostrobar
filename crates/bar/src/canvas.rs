@@ -133,8 +133,8 @@ impl Canvas {
             let button = gtk::Button::new();
             button.add_css_class("area");
             button.update_property(&[gtk::accessible::Property::Label(&area.spoken)]);
-            let (used, action) = (on_used.clone(), area.action.clone());
-            button.connect_clicked(move |_| used(&action));
+            let (on_used_clone, action) = (on_used.clone(), area.action.clone());
+            button.connect_clicked(move |_| on_used_clone(&action));
             button.set_parent(&canvas);
             imp.area_buttons.borrow_mut().push((area.clone(), button));
         }

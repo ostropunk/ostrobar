@@ -114,7 +114,7 @@ impl App {
     }
 
     /// Returns all the keys, for the pills that manage the bar.
-    pub(super) fn keys_for_managers(&self) -> Json {
+    pub(super) fn keys_as_json(&self) -> Json {
         let (setup, compositor_keys) = (self.setup.borrow(), self.shortcuts.compositor_keys.borrow());
         let parts = keymap::describe_parts(
             &setup,

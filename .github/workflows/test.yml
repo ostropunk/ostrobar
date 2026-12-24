@@ -48,6 +48,11 @@ jobs:
       - name: Clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Links in the comments
+        if: ${{ !cancelled() }}
+        env:
+          RUSTDOCFLAGS: -D rustdoc::broken_intra_doc_links -A rustdoc::private_intra_doc_links
+        run: cargo doc --locked --no-deps --document-private-items --workspace
       - name: Tests
         if: ${{ !cancelled() }}
         run: cargo test --locked --no-fail-fast

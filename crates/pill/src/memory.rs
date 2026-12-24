@@ -13,4 +13,4 @@ pub fn free_unused_memory() {
 }
 
 #[cfg(not(target_env = "gnu"))]
-pub fn give_back() {}
+pub fn free_unused_memory() {}

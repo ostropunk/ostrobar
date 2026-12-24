@@ -44,10 +44,15 @@ pub fn line_aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
 }
 
 /// Creates one of a few choices.
-pub fn chip(label: impl Into<String>, on: bool, action: impl Into<String>) -> Node {
+pub fn chip(label: impl Into<String>, is_on: bool, action: impl Into<String>) -> Node {
     let action = action.into();
-    let chip =
-        Kind::Chip { plain: false, label: label.into(), icon: String::new(), on, action: action.clone() };
+    let chip = Kind::Chip {
+        plain: false,
+        label: label.into(),
+        icon: String::new(),
+        on: is_on,
+        action: action.clone(),
+    };
     Node::from(chip).id(action)
 }
 
@@ -91,27 +96,29 @@ pub fn wrapped_line(gap: f32, children: Vec<Node>) -> Node {
 
 /// Creates a line in a list, which can be pressed.
 pub fn row(label: &str, value: String, icon: &str, action: &str) -> Node {
-    let (label, icon, does) = (label.into(), icon.into(), Some(action.into()));
-    Node::from(Kind::Row { label, value, icon, app: String::new(), color: None, action: does }).id(action)
+    let (label, icon, row_action) = (label.into(), icon.into(), Some(action.into()));
+    Node::from(Kind::Row { label, value, icon, app: String::new(), color: None, action: row_action })
+        .id(action)
 }
 
 /// Shows "Send to" and a button for each pill that can receive the thing. The button's action is `action` and
 /// the receiver's id, such as "send:phone.send".
 pub fn send_to_line(label: String, action: &str, receivers: &[Receiver]) -> Node {
     let mut children = vec![small_text(label.as_str(), "textSoft")];
-    children.extend(receivers.iter().map(|one| {
-        let action = format!("{action}:{}", one.id);
-        let (to, icon) = (one.label.clone(), one.icon.clone());
+    children.extend(receivers.iter().map(|receiver| {
+        let action = format!("{action}:{}", receiver.id);
+        let (receiver_label, icon) = (receiver.label.clone(), receiver.icon.clone());
         // A card can have several of these, with the same receivers.
-        let spoken = format!("{label}: {to}");
-        let chip = Kind::Chip { plain: false, label: to, icon, on: false, action: action.clone() };
+        let spoken = format!("{label}: {receiver_label}");
+        let chip =
+            Kind::Chip { plain: false, label: receiver_label, icon, on: false, action: action.clone() };
         Node::from(chip).id(action).spoken(spoken)
     }));
     Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into()
 }
 
 /// Makes an element scroll if it is higher than `rows` rows of text.
-pub fn scroll(rows: u16, child: Node) -> Node {
+pub fn scrollable(rows: u16, child: Node) -> Node {
     Kind::Scroll { rows, end: false, child: Box::new(child) }.into()
 }
 

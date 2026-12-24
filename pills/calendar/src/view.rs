@@ -11,7 +11,7 @@ use ostrobar_pill::{
     Clock, Event as SharedEvent, Settings, SunTimes, Texts, Units, now, number_setting,
     parts::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, main_button,
-        scroll, send_to_line, small_text, text,
+        scrollable, send_to_line, small_text, text,
     },
     time_on_date,
 };
@@ -148,7 +148,7 @@ pub fn read_travel_options(answer: &Json, receiver_name: &str, now: i64) -> Vec<
     options.iter().filter_map(read_option).collect()
 }
 
-/// Prepares an event to be sent to another pill, with a reminder `alarm` minutes before it. Returns `None`
+/// Prepares an event to be sent to another pill, with a reminder `alarm_minutes` minutes before it. Returns `None`
 /// for an event that lasts all day, because it has no time to give a reminder at.
 ///
 /// `part` says what is sent if it isn't the event itself, such as "leave". If the same part is sent again,
@@ -168,15 +168,15 @@ pub fn event_parcel(event: &Event, alarm_minutes: i64, part: Option<&str>) -> Op
         title: event.title.clone(),
         start,
         end,
-        all_day: false,
+        is_all_day: false,
         location: event.location.clone(),
-        alarm: Some(alarm_minutes.max(0)),
+        alarm_minutes: Some(alarm_minutes.max(0)),
     };
-    let data = sent_event.write(now());
+    let data = sent_event.to_ical(now());
     Some(Parcel { kind: "text/calendar".into(), data, label: event.title.clone(), key: Some(key) })
 }
 
-/// What is shown together with the open event. It comes from [`crate::EventExtrasData`].
+/// What is shown together with the open event. It comes from [`crate::EventExtras`].
 pub struct EventExtrasData<'a> {
     pub travel_options: &'a [TravelOption],
     /// The question about when to leave has been asked, but not all answers have come.
@@ -335,7 +335,7 @@ impl ViewData<'_> {
         let week_start = self.clock.week_start;
         let days = month::shown_days(self.month, week_start);
         let mut cells = Vec::new();
-        if self.clock.week_numbers {
+        if self.clock.shows_week_numbers {
             cells.push(centered_column(vec![text(self.t("wk"), TextSize::Tiny, "textFaint")]));
         }
         for day in &days[..7] {
@@ -346,16 +346,16 @@ impl ViewData<'_> {
         cells.iter_mut().for_each(|cell| cell.spoken = Some(String::new()));
         for week in days.chunks(7) {
             let is_chosen_week = is_full && self.page == Page::Week && week.contains(&self.selected_day);
-            if self.clock.week_numbers {
+            if self.clock.shows_week_numbers {
                 cells.push(self.week_button(week[0], is_chosen_week));
             }
             cells.extend(week.iter().map(|day| self.day_button(*day, is_full, is_chosen_week)));
         }
-        let columns = if self.clock.week_numbers { 8 } else { 7 };
+        let columns = if self.clock.shows_week_numbers { 8 } else { 7 };
         let grid = Kind::Grid { columns, gap: 0.5, children: cells }.into();
         let focusable_day =
             if days.contains(&self.selected_day) { self.selected_day } else { self.month.first_of_month() };
-        let current = if is_full && self.page == Page::Week && self.clock.week_numbers {
+        let current = if is_full && self.page == Page::Week && self.clock.shows_week_numbers {
             week_id(month::first_day_of_week(focusable_day, week_start))
         } else {
             day_id(focusable_day)
@@ -518,7 +518,7 @@ impl ViewData<'_> {
         }
         // Another day or week gets another id, so that its list starts at the top.
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
-        let scrolled_list = scroll(rows, column(1.0, list));
+        let scrolled_list = scrollable(rows, column(1.0, list));
         column(
             2.0,
             vec![
@@ -546,7 +546,7 @@ impl ViewData<'_> {
             self.clock.format_date(first_day, "d MMM"),
             self.clock.format_date(last_day, "d MMM")
         );
-        if self.clock.week_numbers {
+        if self.clock.shows_week_numbers {
             let week_text = month::week_number(first_day, self.clock.week_start).to_string();
             name = format!("{}  ·  {name}", self.texts.t("week_2", &[("week", week_text.into())]));
         }
@@ -572,13 +572,14 @@ impl ViewData<'_> {
         if let Some(weather) = self.weather.iter().find(|day_weather| day_weather["date"] == date.as_str())
             && let (Some(low), Some(high)) = (weather["min"].as_f64(), weather["max"].as_f64())
         {
-            let (low, high) = (self.units.temperature(low), self.units.temperature(high));
-            let (icon, word) = weather_look(weather["condition"].as_str().unwrap_or_default());
+            let (low, high) = (self.units.format_temperature(low), self.units.format_temperature(high));
+            let (icon, condition_key) = weather_look(weather["condition"].as_str().unwrap_or_default());
             parts.extend([glyph(icon, TextSize::Small, "textFaint"), faint_text(format!("{high} / {low}"))]);
-            let word = self.t(word);
-            spoken_parts.push(
-                self.texts.t("to", &[("condition", word.into()), ("low", low.into()), ("high", high.into())]),
-            );
+            let condition_text = self.t(condition_key);
+            spoken_parts.push(self.texts.t(
+                "to",
+                &[("condition", condition_text.into()), ("low", low.into()), ("high", high.into())],
+            ));
         }
         if let Some(location) = self.location
             && let SunTimes::RisesAndSets { rise, set } = SunTimes::on_date(day, location.lat, location.lon)
@@ -694,7 +695,7 @@ impl ViewData<'_> {
         }
         let title = line(2.0, vec![self.color_bar(event), Node::from(title).grow()]);
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
-        let scrolled_details = scroll(rows, column(1.5, details)).id("about");
+        let scrolled_details = scrollable(rows, column(1.5, details)).id("about");
         column(2.0, vec![title, scrolled_details, self.event_footer(event)])
     }
 
@@ -952,8 +953,8 @@ fn pressable_button(
 }
 
 /// Turns the weather pill's word into an icon and the key of a text.
-fn weather_look(word: &str) -> (&'static str, &'static str) {
-    match word {
+fn weather_look(condition: &str) -> (&'static str, &'static str) {
+    match condition {
         "clear" => ("weatherClear", "clear"),
         "partly" => ("weatherPartlyCloudy", "partly_cloudy"),
         "fog" => ("weatherFog", "fog"),

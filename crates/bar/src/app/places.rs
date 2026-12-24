@@ -369,7 +369,10 @@ impl App {
         {
             if !self.is_used_by_other_entry(&entry.pill, &entry.instance, key) {
                 let task = KeyringTask::RemoveSecret { pill: entry.pill.clone(), setting: key.clone() };
-                self.add_task(task, Box::new(|result| _ = result.inspect_err(|why| log::warn!("{why}"))));
+                self.add_task(
+                    task,
+                    Box::new(|result| _ = result.inspect_err(|problem| log::warn!("{problem}"))),
+                );
             }
         }
     }
@@ -612,7 +615,7 @@ impl App {
                     self.known_locations.borrow_mut().remove(&kind);
                 }
                 // Go on with the rest even so.
-                Err(why) => result = Err(why),
+                Err(problem) => result = Err(problem),
             }
         }
         for entry in self.pills_on_bar() {
@@ -625,8 +628,8 @@ impl App {
                     setting,
                     value: ElementValue::Secret { secret: String::new() },
                 };
-                if let Err(why) = Box::pin(self.run_task(task)).await {
-                    result = Err(why);
+                if let Err(problem) = Box::pin(self.run_task(task)).await {
+                    result = Err(problem);
                 }
             }
         }
@@ -659,8 +662,8 @@ fn save_outcome(result: &CommandResult) -> SaveOutcome {
         Ok(_) => SaveOutcome::Keyring,
         Err(KEYRING_LOCKED) => SaveOutcome::Locked,
         Err(KEYRING_NOT_RUNNING) => SaveOutcome::Away,
-        Err(why) => {
-            log::warn!("it can't be kept: {why}");
+        Err(reason) => {
+            log::warn!("it can't be kept: {reason}");
             SaveOutcome::Failed
         }
     }

@@ -81,9 +81,9 @@ impl Access {
     pub fn bar_settings(&self, run: &Run) -> Vec<(&'static str, Json)> {
         let mut settings = Vec::new();
         if self.has_aid(LARGE_TEXT) && text_scale(run) < LARGE_TEXT_PERCENT {
-            let mut look = run.own_object("look");
-            look.insert("scale".into(), json!(LARGE_TEXT_PERCENT));
-            settings.push(("look", Json::Object(look)));
+            let mut look_settings = run.own_object("look");
+            look_settings.insert("scale".into(), json!(LARGE_TEXT_PERCENT));
+            settings.push(("look", Json::Object(look_settings)));
         }
         if self.has_aid(REDUCED_MOTION) {
             settings.push(("reduceMotion", json!(true)));
@@ -289,12 +289,14 @@ impl LuaEdits<'_> {
         println!("  ✓ {}", self.run.t(key, &[("name", "hyprland.lua".into())]));
     }
 
-    /// Sets an environment variable to `wanted`, unless `is_acceptable` accepts the value it has.
-    fn set_variable(&mut self, name: &str, wanted: &str, is_acceptable: impl Fn(&str) -> bool) {
+    /// Sets an environment variable to `new_value`, unless `is_acceptable` accepts the value it has.
+    fn set_variable(&mut self, name: &str, new_value: &str, is_acceptable: impl Fn(&str) -> bool) {
         match lua::environment_variable(self.lua, name) {
-            None => self.added_lines.push(format!("hl.env(\"{name}\", \"{wanted}\")")),
+            None => self.added_lines.push(format!("hl.env(\"{name}\", \"{new_value}\")")),
             Some((_, current)) if is_acceptable(current) => {}
-            Some((line, current)) => self.changed_lines.push(lua::change_quoted_value(line, current, wanted)),
+            Some((line, current)) => {
+                self.changed_lines.push(lua::change_quoted_value(line, current, new_value))
+            }
         }
     }
 
@@ -317,13 +319,13 @@ impl LuaEdits<'_> {
     }
 
     /// Sets the terminal that programs open, and the terminal that the config's own key opens.
-    fn set_terminal(&mut self, wanted: &str) {
+    fn set_terminal(&mut self, new_terminal: &str) {
         match lua::environment_variable(self.lua, "TERMINAL") {
-            Some((_, current)) if program_name(current) == wanted => {
+            Some((_, current)) if program_name(current) == new_terminal => {
                 let values = [("name", "hyprland.lua".into()), ("cur", current.into())];
                 println!("  ✓ {}", self.run.t("sets_the_terminal_already", &values));
             }
-            _ => self.set_variable("TERMINAL", wanted, |_| false),
+            _ => self.set_variable("TERMINAL", new_terminal, |_| false),
         }
         if lua::find_setting(self.lua, TERMINAL_VARIABLE)
             .is_some_and(|(_, _, command)| !is_readable_terminal(command))
@@ -331,7 +333,7 @@ impl LuaEdits<'_> {
             self.changed_lines.extend(lua::change_setting(
                 self.lua,
                 TERMINAL_VARIABLE,
-                &format!("\"{wanted}\""),
+                &format!("\"{new_terminal}\""),
             ));
         }
     }

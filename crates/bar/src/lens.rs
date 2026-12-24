@@ -118,7 +118,7 @@ fn read_settings(config: Option<&Json>, color: impl Fn(&str) -> Option<String>) 
         ("size", whole_number("size", 50.0, 2000.0)),
         ("border_size", whole_number("border", 0.0, 50.0)),
         ("border_color", border_color.map(|hex| json!(format!("rgba({}ff)", hex.trim_start_matches('#'))))),
-        ("in_captures", setting("inCaptures").and_then(Json::as_bool).map(|on| json!(on))),
+        ("in_captures", setting("inCaptures").and_then(Json::as_bool).map(|is_on| json!(is_on))),
     ];
     plugin_settings.into_iter().filter_map(|(name, value)| Some((name, value?))).collect()
 }

@@ -265,7 +265,7 @@ impl NamePlacement {
 
     /// Whether the current names have the same colours and scale, even if they were placed for another part
     /// of the map or another zoom. They can then stand in for the new ones.
-    pub fn has_look_of(&self, basis: &PlacementBasis) -> bool {
+    pub fn is_drawn_like(&self, basis: &PlacementBasis) -> bool {
         self.basis.as_ref().is_some_and(|previous_basis| previous_basis.has_same_look(basis))
             && !self.placed_names.is_empty()
     }

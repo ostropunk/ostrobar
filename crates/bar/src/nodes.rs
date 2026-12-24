@@ -169,7 +169,7 @@ pub fn tab_content(node: &Node, look: &TabLook, is_short: bool) -> gtk::Widget {
         Kind::AppIcon { app, faint, .. } => {
             let icon = apps::icon(app, look.theme.tab_icon_size())
                 .map_or_else(|| look.glyph(look.icon("app"), None), Cast::upcast);
-            apps::with_faintness(icon, *faint)
+            apps::dim_if(icon, *faint)
         }
         Kind::Badge { count } => {
             look.text_widget(&if *count > 99 { "99+".into() } else { count.to_string() }, None)

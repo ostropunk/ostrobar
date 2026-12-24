@@ -36,7 +36,7 @@ fn main() -> ExitCode {
 
 impl Program for MusicClient {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             instances: read_settings(&instances),
@@ -51,7 +51,7 @@ impl Program for MusicClient {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Action { place, .. } => {

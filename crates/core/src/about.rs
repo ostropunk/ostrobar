@@ -295,11 +295,12 @@ fn listed_secrets(pill_info: &InstalledPill) -> Vec<String> {
 /// `model` only has a meaning when `provider` is `openmeteo`.
 fn is_applicable(pill_info: &InstalledPill, key: &str, settings: &Object) -> bool {
     let conditions = pill_info.config.get("shownWhen").and_then(|w| w.get(key)).and_then(Json::as_object);
-    conditions.into_iter().flatten().all(|(other, wanted)| {
+    conditions.into_iter().flatten().all(|(other, required_value)| {
         let current_value = settings.get(other).unwrap_or(&Json::Null);
-        wanted
-            .as_array()
-            .map_or_else(|| wanted == current_value, |allowed_values| allowed_values.contains(current_value))
+        required_value.as_array().map_or_else(
+            || required_value == current_value,
+            |allowed_values| allowed_values.contains(current_value),
+        )
     })
 }
 

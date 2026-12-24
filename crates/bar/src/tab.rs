@@ -238,7 +238,7 @@ impl Tab {
     /// a pill that doesn't answer but still shows its old view.
     pub fn show_view(&self, view: Option<&View>, problem: Option<&str>) {
         let have_only_bars_moved =
-            view.filter(|_| problem.is_none()).is_some_and(|view| self.update_if_only_bars_moved(view));
+            view.filter(|_| problem.is_none()).is_some_and(|view| self.try_update_bars_only(view));
         if self.was_already_shown(TabContent::View(view.cloned().map(Box::new), problem.map(Into::into)))
             || have_only_bars_moved
         {
@@ -277,7 +277,7 @@ impl Tab {
 
     /// If only the values of its bars have changed, moves those bars, leaves everything else alone and
     /// returns true. This can happen many times a second.
-    fn update_if_only_bars_moved(&self, view: &View) -> bool {
+    fn try_update_bars_only(&self, view: &View) -> bool {
         let mut bar_values = Vec::new();
         let new_view = take_bar_values(view, &mut bar_values);
         let have_only_bars_moved = match self.shown_content.borrow().as_ref() {

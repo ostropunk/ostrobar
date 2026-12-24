@@ -7,7 +7,7 @@ mod light;
 use light::{Light, LightKind, Lights};
 use ostrobar_pill::{
     Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Texts, Work, first_settings,
-    is_on, load_texts, now, number_setting,
+    is_setting_on, load_texts, now, number_setting,
     parts::{glyph, line, text, view},
     run,
 };
@@ -84,7 +84,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 (self.shows_indicator, self.step_percent) = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => {
                 self.texts = load_texts(&surroundings);
@@ -109,7 +109,7 @@ impl Program for Pill {
                 });
                 // The bar leaves the slider where the user let go of it, even if the light can't go that far.
                 // Send the card again to correct it.
-                self.sent_views.forget(Part::Peek);
+                self.sent_views.forget_part(Part::Peek);
             }
             ToPill::Call { request, command, args } => {
                 let (is_valid, answer) = self.run_command(bar, &command, &args)?;
@@ -156,7 +156,8 @@ impl Program for Pill {
 /// Returns each entry with whether a change is also shown when the bar can't be seen, and the step from the
 /// first entry.
 fn read_settings(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
-    let shows_indicator = instances.iter().map(|(name, settings)| (name.clone(), is_on(settings, "osd")));
+    let shows_indicator =
+        instances.iter().map(|(name, settings)| (name.clone(), is_setting_on(settings, "osd")));
     (shows_indicator.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
 }
 
@@ -179,7 +180,7 @@ impl Pill {
             shows: false,
         };
         let receivers = if self.is_offered { vec![screen] } else { Vec::new() };
-        bar.hello(&["up", "down", "keyboardUp", "keyboardDown", "set", "get"], receivers)
+        bar.send_hello(&["up", "down", "keyboardUp", "keyboardDown", "set", "get"], receivers)
     }
 
     // ── reading the lights ──

@@ -241,7 +241,7 @@ impl App {
         self.apply_automated_mode(&automation_list, &conditions);
         self.apply_automated_wallpaper(&automation_list, &conditions);
         self.apply_automated_settings(&automation_list, &conditions);
-        self.apply_automated_launches(&automation_list, &conditions);
+        self.start_automated_programs(&automation_list, &conditions);
         self.apply_automated_night_light(&automation_list, &conditions);
         let after = self.automations.borrow().applied.clone();
         if after != before {
@@ -262,7 +262,7 @@ impl App {
             automation_list.iter().any(|automation| keys.iter().any(|key| automation.contains_key(*key)))
         };
         if has_any(&["weather", "forecast", "temperature"]) {
-            self.ask_pills_as_automations(WEATHER_REQUEST, "weather", json!({}));
+            self.ask_pills_for_automations(WEATHER_REQUEST, "weather", json!({}));
         }
         if has_any(&["event"]) {
             let today = Timestamp::now().to_zoned_datetime(TimeZone::system()).date();
@@ -270,16 +270,16 @@ impl App {
                 day.to_zoned_datetime(TimeZone::system()).map_or(0, |time| time.timestamp().as_millisecond())
             };
             let data = json!({ "from": midnight(today), "to": midnight(today.tomorrow().unwrap_or(today)) });
-            self.ask_pills_as_automations(EVENTS_REQUEST, "events", data);
+            self.ask_pills_for_automations(EVENTS_REQUEST, "events", data);
         }
     }
 
-    fn ask_pills_as_automations(self: &Rc<Self>, request: u64, question: &str, data: Json) {
+    fn ask_pills_for_automations(self: &Rc<Self>, request: u64, question: &str, data: Json) {
         self.automations.borrow_mut().answered_requests.remove(&request);
-        self.send_message_as_automations(FromPill::Ask { request, question: question.into(), data });
+        self.send_automations_message(FromPill::Ask { request, question: question.into(), data });
     }
 
-    fn send_message_as_automations(self: &Rc<Self>, message: FromPill) {
+    fn send_automations_message(self: &Rc<Self>, message: FromPill) {
         let messages = self.broker.borrow_mut().handle_message(SENDER_NAME, message, Instant::now());
         self.send_broker_messages(messages);
     }
@@ -377,7 +377,7 @@ impl App {
 
     fn until_text(&self, name: &str, current: &ActiveAutomation) -> String {
         let setup = self.setup.borrow();
-        let time = time_text(current.end, super::is_12_hour(&setup, None));
+        let time = time_text(current.end, super::shows_12_hour_clock(&setup, None));
         format!("{name} {}", setup.language.t("until", &[("time", TextValue::from(time.as_str()))]))
     }
 
@@ -392,7 +392,7 @@ impl App {
     }
 
     /// Returns what ⚙ shows: whether there are automations, whether they are turned on, and what they do now.
-    pub(super) fn automations_for_managers(&self) -> Json {
+    pub(super) fn automations_as_json(&self) -> Json {
         let setup = self.setup.borrow();
         let data = setup.config.all_settings();
         let has_automations = data
@@ -524,14 +524,14 @@ impl App {
                     |data: String, key| Parcel { kind: kind.clone(), data, label: String::new(), key };
                 if let Some(old_stamp) = old_stamp.as_deref().filter(|_| kind != DO_NOT_DISTURB) {
                     let id = format!("{SENDER_NAME}:{}", hash_key(&parcel_key(old_stamp)));
-                    self.send_message_as_automations(FromPill::Withdraw { to: receiver.id.clone(), id });
+                    self.send_automations_message(FromPill::Withdraw { to: receiver.id.clone(), id });
                 }
                 let parcel = match (&value, &stamp) {
                     (Some(value), Some(stamp)) => make_parcel(value.clone(), Some(parcel_key(stamp))),
                     _ if kind == DO_NOT_DISTURB => make_parcel("off".into(), None),
                     _ => continue,
                 };
-                self.send_message_as_automations(FromPill::Send { request: 0, to: receiver.id, parcel });
+                self.send_automations_message(FromPill::Send { request: 0, to: receiver.id, parcel });
             }
             let sets = &mut self.automations.borrow_mut().applied.sets;
             match stamp {
@@ -543,7 +543,7 @@ impl App {
 
     /// Starts each automation's program, once for each time the automation starts. It isn't started again
     /// when the bar restarts.
-    fn apply_automated_launches(&self, automation_list: &[Object], conditions: &Conditions) {
+    fn start_automated_programs(&self, automation_list: &[Object], conditions: &Conditions) {
         let command_of =
             |automation: &Object| automation.get("launch").and_then(Json::as_str).map(str::to_owned);
         let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
@@ -580,9 +580,9 @@ impl App {
                     "-c",
                     &command,
                 ]);
-                let stop =
+                let unit_to_stop =
                     automation_list[index].get("close").is_some_and(|close| *close == true).then_some(unit);
-                launches.insert(index, LaunchedProgram { stamp, stop });
+                launches.insert(index, LaunchedProgram { stamp, stop: unit_to_stop });
             }
         }
         self.automations.borrow_mut().applied.launches = launches;
@@ -704,10 +704,14 @@ impl App {
             return "off".into();
         }
         self.apply_automations();
-        let is_12_hour = super::is_12_hour(&self.setup.borrow(), None);
+        let is_12_hour = super::shows_12_hour_clock(&self.setup.borrow(), None);
         let automations = self.automations.borrow();
-        let describe_effect = |ActiveEffect { description: what, holds, .. }: &ActiveEffect| {
-            format!("{what} until {} (automation {})", time_text(holds.end, is_12_hour), holds.index + 1)
+        let describe_effect = |ActiveEffect { description, holds, .. }: &ActiveEffect| {
+            format!(
+                "{description} until {} (automation {})",
+                time_text(holds.end, is_12_hour),
+                holds.index + 1
+            )
         };
         let mut lines: Vec<_> = automations.active_effects.iter().map(describe_effect).collect();
         if lines.is_empty() {

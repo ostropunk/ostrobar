@@ -219,7 +219,7 @@ fn read_width(width: Option<&Json>) -> CardWidth {
         ("L", 800.0, CardWidth::L),
         ("XL", 1000.0, CardWidth::XL),
     ];
-    let found = match width {
+    let width_entry = match width {
         Some(Json::String(name)) => WIDTHS.iter().find(|entry| entry.0 == name),
         Some(Json::Number(pixels)) => {
             let distance = |entry: &(&str, f64, CardWidth)| (entry.1 - pixels.as_f64().unwrap_or(0.0)).abs();
@@ -227,7 +227,7 @@ fn read_width(width: Option<&Json>) -> CardWidth {
         }
         _ => None,
     };
-    found.map_or(CardWidth::XS, |entry| entry.2)
+    width_entry.map_or(CardWidth::XS, |entry| entry.2)
 }
 
 fn objects_in<'a>(fields: &'a Map<String, Json>, key: &str) -> impl Iterator<Item = &'a Map<String, Json>> {

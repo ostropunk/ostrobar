@@ -44,7 +44,7 @@ pub fn update_files(app: &ChromiumBrowser, desk: &Desk, order: Option<&Order>) -
         serde_json::from_str::<Json>(&text).map_err(|e| format!("{}: {e}", path.display()))
     };
     let mut all_earlier = if saved_file.exists() { read_json(&saved_file)? } else { json!({}) };
-    let mut changed = Vec::new();
+    let mut changed_files = Vec::new();
     for (name, path) in browser_profiles {
         let (old_settings, mut new_settings) = (read_json(&path)?, read_json(&path)?);
         let earlier_entry =
@@ -59,26 +59,26 @@ pub fn update_files(app: &ChromiumBrowser, desk: &Desk, order: Option<&Order>) -
             restore_settings(&mut new_settings, earlier_settings)
         }
         if new_settings != old_settings {
-            changed.push((path, new_settings));
+            changed_files.push((path, new_settings));
         }
     }
-    if !changed.is_empty() && desk.command_output(&["pgrep", "-x", app.process]).is_some() {
+    if !changed_files.is_empty() && desk.command_output(&["pgrep", "-x", app.process]).is_some() {
         return Err(
             "it runs: it has the theme once it has been closed, and the bar started or its theme changed"
                 .into(),
         );
     }
     // The earlier settings are saved before anything is changed.
-    if order.is_some() && !changed.is_empty() {
+    if order.is_some() && !changed_files.is_empty() {
         write_if_changed(&saved_file, &all_earlier.to_string())?;
     }
-    for (path, new_settings) in &changed {
+    for (path, new_settings) in &changed_files {
         write_if_changed(path, &new_settings.to_string())?;
     }
     if order.is_none() {
         remove_file(&saved_file)?;
     }
-    Ok(!changed.is_empty())
+    Ok(!changed_files.is_empty())
 }
 
 /// Returns the name of each profile and the path of its settings file.

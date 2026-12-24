@@ -223,18 +223,18 @@ fn a_pills_settings_with_their_help() {
     );
 
     // Changing a setting.
-    let changed_settings = |own, key: &str, value: Option<serde_json::Value>| {
-        let changes = pill_change(&folders, &pill_on_bar(own), key, value.as_ref());
+    let changed_settings = |own_settings, key: &str, value: Option<serde_json::Value>| {
+        let changes = pill_change(&folders, &pill_on_bar(own_settings), key, value.as_ref());
         changes.map(serde_json::Value::Object)
     };
     assert_eq!(changed_settings(json!({}), "warnAt", Some(json!(0.9))), Ok(json!({ "warnAt": 0.9 })));
-    let own = json!({ "provider": "metno", "contact": "me", "yields": true });
+    let own_settings = json!({ "provider": "metno", "contact": "me", "yields": true });
     assert_eq!(
-        changed_settings(own.clone(), "provider", Some(json!("smhi"))),
+        changed_settings(own_settings.clone(), "provider", Some(json!("smhi"))),
         Ok(json!({ "provider": null, "contact": null }))
     );
     assert_eq!(
-        changed_settings(own, "provider", None),
+        changed_settings(own_settings, "provider", None),
         Ok(json!({ "provider": null, "contact": null })),
         "the default is smhi too"
     );

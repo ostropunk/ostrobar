@@ -9,7 +9,7 @@ use host::{Host, Item, ItemAction};
 use menu::MenuEntry;
 use ostrobar_pill::{
     Bar, Program, SentTabs, Settings, Start, list_setting, load_texts,
-    parts::{column, line, scroll, view},
+    parts::{column, line, scrollable, view},
     run,
 };
 use ostrobar_protocol::{
@@ -46,7 +46,7 @@ fn main() -> ExitCode {
 
 impl Program for Tray {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             host: Host::start(waker),
             back_text: load_texts(&surroundings).t("back", &[]),
@@ -77,7 +77,7 @@ impl Program for Tray {
             }
             ToPill::Closed { place, .. } => {
                 if let Some((number, _)) =
-                    self.open_menu.take_if(|(open, _)| item_number(&place) == Some(*open))
+                    self.open_menu.take_if(|(open_number, _)| item_number(&place) == Some(*open_number))
                 {
                     self.host.send_action(number, ItemAction::MenuClosed(0));
                 }
@@ -120,9 +120,9 @@ impl Tray {
             PointerButton::Right
                 if self.open_menu.as_ref().is_some_and(|(open_number, _)| *open_number == item.number) =>
             {
-                bar.close(&place)?;
+                bar.close_card(&place)?;
             }
-            PointerButton::Right => bar.open(place, Part::Full)?,
+            PointerButton::Right => bar.open_card(place, Part::Full)?,
             // This comes from the keyboard, on a tab without a menu.
             PointerButton::Left => self.host.send_action(item.number, ItemAction::Activate),
         }
@@ -157,7 +157,11 @@ impl Tray {
             Some(entry) => {
                 self.host.send_action(number, ItemAction::EntryChosen(entry.id));
                 // Turning something on or off doesn't open a window, so the bar keeps the keyboard focus.
-                if entry.toggle_state.is_some() { bar.close(place) } else { bar.close_for_window(place) }
+                if entry.toggle_state.is_some() {
+                    bar.close_card(place)
+                } else {
+                    bar.close_card_for_window(place)
+                }
             }
             None => Ok(()),
         }
@@ -218,7 +222,7 @@ fn card(item: &Item, open_menus: &[&MenuEntry], back_text: &str) -> View {
         rows.push(row(back_text, "chevronLeft", "", "textDim", Some("back")).id("back"));
     }
     rows.extend(open_menus.last().into_iter().flat_map(|menu| &menu.entries).map(entry_row));
-    let root = scroll(MAX_MENU_ROWS, column(0.0, rows));
+    let root = scrollable(MAX_MENU_ROWS, column(0.0, rows));
     let depth = open_menus.iter().skip(1).map(|e| e.id.to_string()).collect::<Vec<_>>().join(" ");
     let mut root = root.id(format!("menu {depth}"));
     let mut name = item.name.clone();
@@ -249,8 +253,9 @@ fn entry_row(entry: &MenuEntry) -> Node {
     if !entry.is_enabled {
         return row(&entry.label, "", &entry.icon, "textFaint", None).id(id);
     }
-    if let Some(on) = entry.toggle_state {
-        let toggle = Kind::Toggle { label: entry.label.clone(), icon: String::new(), on, action: id.clone() };
+    if let Some(is_on) = entry.toggle_state {
+        let toggle =
+            Kind::Toggle { label: entry.label.clone(), icon: String::new(), on: is_on, action: id.clone() };
         return Node::from(toggle).id(id);
     }
     let mut node = row(&entry.label, "", &entry.icon, "text", Some(&id));

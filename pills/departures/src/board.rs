@@ -194,7 +194,7 @@ pub fn ms_to_minutes(ms: i64) -> i64 {
 /// answer with journeys around the time that was asked for. With `is_strict`, those that arrive too late or
 /// leave well before that time are left out too.
 pub fn build_journeys(
-    found: FoundJourneys,
+    found_journeys: FoundJourneys,
     trip_time: Option<TripTime>,
     is_strict: bool,
     now: i64,
@@ -216,7 +216,7 @@ pub fn build_journeys(
             (last.arrives_at, ms_to_minutes(last.arrives_at - first.departs_at));
         Some(Journey { departs_at, arrives_at, change_count, duration_minutes, legs, is_best: false })
     };
-    let mut journeys: Vec<_> = found.into_iter().filter_map(to_journey).collect();
+    let mut journeys: Vec<_> = found_journeys.into_iter().filter_map(to_journey).collect();
     journeys.sort_by_key(|journey| journey.departs_at);
     if trip_time.is_some_and(|trip_time| trip_time.is_arrival)
         && let Some(last_journey) = journeys.last_mut()

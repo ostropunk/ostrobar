@@ -69,7 +69,7 @@ pub struct Window {
     /// The id of the app, such as "firefox". It is used to find the app's desktop entry and icon.
     pub app_id: String,
     pub workspace_id: String,
-    /// The window's identifier in ext-foreign-toplevel-list. [`picture::take_latest`] finds the window by it.
+    /// The window's identifier in ext-foreign-toplevel-list. [`picture::capture_windows`] finds the window by it.
     pub toplevel_identifier: String,
     /// The window covers its whole screen, including the bar. This is false for a window that is only
     /// maximised.

@@ -22,7 +22,7 @@ pub const SETTINGS_VARIABLE: &str = "OSTROBAR_SETTINGS";
 /// setup.
 pub const LANGUAGE_VARIABLE: &str = "OSTROBAR_LANG";
 /// The environment variable that tells a pill of the simple form how the user writes times, dates and
-/// temperatures ([`crate::formats::told`]).
+/// temperatures ([`crate::formats::formats_for_pill`]).
 pub const FORMATS_VARIABLE: &str = "OSTROBAR_FORMATS";
 /// The environment variable that gives a pill's setup the path of a file. The setup creates that file to
 /// change the pill's settings, and writes the settings to change in it.
@@ -124,7 +124,7 @@ pub enum MissingPart {
 
 impl MissingPart {
     /// Returns the problem to show in ⚠. `package` is the package that the pill is in, if it is one of the
-    /// bar's own ([`package`]).
+    /// bar's own ([`package_name`]).
     pub fn to_problem(self, pill: &str, package: Option<String>, file: PathBuf) -> Problem {
         let pill_value = ("pill", TextValue::from(pill));
         let (key, values) = match self {

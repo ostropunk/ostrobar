@@ -140,9 +140,10 @@ impl ViewData<'_> {
             ("no_bar_in_captures", self.leaves_out_bar, "withoutBar"),
             ("no_notifications_in_captures", self.leaves_out_notices, "withoutNotices"),
         ];
-        let toggles = left_out_choices.map(|(label, on, action)| {
+        let toggles = left_out_choices.map(|(label, is_on, action)| {
             let (label, action) = (self.t(label), action.to_owned());
-            Node::from(Kind::Toggle { label, icon: String::new(), on, action: action.clone() }).id(action)
+            Node::from(Kind::Toggle { label, icon: String::new(), on: is_on, action: action.clone() })
+                .id(action)
         });
         nodes.push(self.titled_part("captures", toggles.into()));
         if let Some(screenshot) = self.last_screenshot {
@@ -220,13 +221,13 @@ impl ViewData<'_> {
         let target_chips =
             [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, is_whole_screen)| {
                 let action = format!("target:{label}");
-                let (on, spoken) =
+                let (is_chosen, spoken) =
                     (self.is_whole_screen == is_whole_screen, self.spoken_label("recording", label));
                 let chip = Kind::Chip {
                     plain: false,
                     label: self.t(label),
                     icon: icon.into(),
-                    on,
+                    on: is_chosen,
                     action: action.clone(),
                 };
                 Node::from(chip).id(action).spoken(spoken)

@@ -3,7 +3,7 @@
 use crate::pipewire::{Graph, NodeKind, SoundNode as Sound};
 use ostrobar_pill::{
     Texts,
-    parts::{button, column, column_aligned, glyph, line, scroll, small_text, text},
+    parts::{button, column, column_aligned, glyph, line, scrollable, small_text, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -34,10 +34,10 @@ fn device_icon(sound: &Sound) -> &'static str {
         return "mic";
     }
     let name = format!("{} {}", sound.description, sound.name).to_lowercase();
-    let has = |words: &[&str]| words.iter().any(|word| name.contains(word));
-    if has(&["bluez", "headset", "evolve", "buds", "airpods"]) {
+    let name_has_any = |words: &[&str]| words.iter().any(|word| name.contains(word));
+    if name_has_any(&["bluez", "headset", "evolve", "buds", "airpods"]) {
         "headset"
-    } else if has(&["hdmi", "displayport"]) {
+    } else if name_has_any(&["hdmi", "displayport"]) {
         "monitor"
     } else {
         "speaker"
@@ -113,7 +113,7 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
         nodes.push(small_text(texts.t("no_apps_are_playing_sound", &[]), "textFaint"));
     } else if apps.len() > MAX_UNSCROLLED_APPS {
         let child = column(1.5, apps);
-        nodes.push(scroll(APP_LIST_ROWS, child).id("apps"));
+        nodes.push(scrollable(APP_LIST_ROWS, child).id("apps"));
     } else {
         nodes.extend(apps);
     }

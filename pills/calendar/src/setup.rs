@@ -4,7 +4,7 @@
 use crate::change;
 use ostrobar_pill::{
     is_installed, keyring, run_succeeds,
-    setup::{SetUp, Terminal},
+    setup::{SetupSteps, Terminal},
     text_setting,
     web::{self, Request, RequestError},
 };
@@ -15,7 +15,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub const SET_UP: SetUp = SetUp { status, choose: run_setup, undo: None };
+pub const SET_UP: SetupSteps = SetupSteps { status, run: run_setup, undo: None };
 
 /// The name of the service that the password is saved under in the keyring. The name can't change: users have
 /// passwords saved under it.
@@ -81,7 +81,7 @@ fn pair_names(text: &str, terminal: &Terminal, none_key: &str) -> String {
 }
 
 fn run_setup(terminal: &mut Terminal) -> Result<(), String> {
-    terminal.say("calendar_your_calendars_synced_by_vdirsyncer");
+    terminal.print_text("calendar_your_calendars_synced_by_vdirsyncer");
     if !is_installed("khal") {
         return Err(terminal.t("khal_isn_t_installed_pacman_s", &[]));
     }
@@ -90,7 +90,7 @@ fn run_setup(terminal: &mut Terminal) -> Result<(), String> {
     }
     match choose_source(terminal)? {
         None => {
-            terminal.say("nothing_more_set_up_run_this");
+            terminal.print_text("nothing_more_set_up_run_this");
             return Ok(());
         }
         Some(CalendarSource::ExistingConfig) => enable_sync_timer(terminal),
@@ -108,7 +108,7 @@ fn set_up_khal(terminal: &Terminal) -> Result<bool, String> {
     let path = khal_config_path(terminal);
     let Ok(text) = fs::read_to_string(&path) else {
         println!();
-        terminal.say("khal_has_no_config_yet_one");
+        terminal.print_text("khal_has_no_config_yet_one");
         return write_config(terminal, &path, &new_khal_config(folder_setting(terminal)), 0o644);
     };
     let path_text = path.display().to_string();
@@ -124,7 +124,7 @@ fn set_up_khal(terminal: &Terminal) -> Result<bool, String> {
         "\n{}",
         terminal.t("khal_s_config_writes_dates_as", &[khal_value(), ("dateformat", current_format.into())])
     );
-    terminal.say("hands_khal_dates_as_yyyy_mm");
+    terminal.print_text("hands_khal_dates_as_yyyy_mm");
     write_config(terminal, &path, &set_date_formats(&text), 0o644)
 }
 
@@ -172,7 +172,7 @@ fn choose_source(terminal: &Terminal) -> Result<Option<CalendarSource>, String> 
         return Ok(Some(CalendarSource::ExistingConfig));
     }
     println!();
-    terminal.say("where_do_your_calendars_come_from");
+    terminal.print_text("where_do_your_calendars_come_from");
     let choices = [
         terminal.t("an_online_calendar_over_caldav_nextcloud", &[]),
         "Google Calendar".into(),
@@ -189,17 +189,17 @@ fn choose_source(terminal: &Terminal) -> Result<Option<CalendarSource>, String> 
 fn set_up_caldav(terminal: &Terminal) -> Result<bool, String> {
     if !keyring::has_keyring() {
         println!();
-        terminal.say("no_secret_service_is_running_so");
+        terminal.print_text("no_secret_service_is_running_so");
         for text_key in
             ["keepassxc_tools_settings_secret_service_integration", "gnome_keyring_pacman_s_gnome_keyring"]
         {
             println!("  {}", terminal.t(text_key, &[]));
         }
-        terminal.say("then_run_this_again");
+        terminal.print_text("then_run_this_again");
         return Ok(false);
     }
     println!();
-    terminal.say("which_server");
+    terminal.print_text("which_server");
     let mut choices: Vec<_> =
         SERVERS.iter().map(|(name, _, note)| name_with_note(terminal, name, note)).collect();
     choices.push(name_with_note(
@@ -224,7 +224,7 @@ fn set_up_caldav(terminal: &Terminal) -> Result<bool, String> {
         return Ok(false);
     }
     if terminal.is_dry_run {
-        terminal.say("dry_run_no_password_asked_for");
+        terminal.print_text("dry_run_no_password_asked_for");
     } else if !ask_and_save_password(terminal, &address, &user) {
         return Ok(false);
     }
@@ -294,8 +294,8 @@ fn save_secret(
 
 fn set_up_google(terminal: &Terminal) -> Result<bool, String> {
     println!();
-    terminal.say("google_wants_every_app_that_reads");
-    terminal.say("free_a_few_minutes");
+    terminal.print_text("google_wants_every_app_that_reads");
+    terminal.print_text("free_a_few_minutes");
     let steps = [
         "console_cloud_google_com_a_new",
         "apis_services_library_google_calendar_api",
@@ -306,18 +306,18 @@ fn set_up_google(terminal: &Terminal) -> Result<bool, String> {
     for (index, step) in steps.iter().enumerate() {
         println!("  {}. {}", index + 1, terminal.t(step, &[]));
     }
-    terminal.say("vdirsyncer_then_opens_google_in_your");
+    terminal.print_text("vdirsyncer_then_opens_google_in_your");
     if is_installed("pacman") && !run_succeeds(&["pacman", "-T", GOOGLE_LOGIN_PACKAGE]) {
         println!();
-        terminal.say("vdirsyncer_needs_python_aiohttp_oauthlib_for");
+        terminal.print_text("vdirsyncer_needs_python_aiohttp_oauthlib_for");
         if !terminal.run(&["sudo", "pacman", "-S", "--needed", GOOGLE_LOGIN_PACKAGE]) {
             return Ok(false);
         }
     }
     if !keyring::has_keyring() {
         println!();
-        terminal.say("no_secret_service_is_running_to");
-        terminal.say("integration_or_gnome_keyring_then_run");
+        terminal.print_text("no_secret_service_is_running_to");
+        terminal.print_text("integration_or_gnome_keyring_then_run");
         return Ok(false);
     }
     println!();
@@ -326,7 +326,7 @@ fn set_up_google(terminal: &Terminal) -> Result<bool, String> {
         return Ok(false);
     }
     if terminal.is_dry_run {
-        terminal.say("dry_run_no_secret_asked_for");
+        terminal.print_text("dry_run_no_secret_asked_for");
     } else {
         let secret = terminal.ask_secret(&terminal.t("the_client_secret_not_shown", &[]));
         if secret.is_empty()
@@ -379,7 +379,7 @@ fn create_local_calendar(terminal: &Terminal) -> Result<bool, String> {
     let folder_text = folder.display().to_string();
     println!("\n{}", terminal.t("a_calendar_folder_khal_and_the", &[("folder", folder_text.into())]));
     if terminal.is_dry_run {
-        terminal.say("dry_run_not_made");
+        terminal.print_text("dry_run_not_made");
         return Ok(true);
     }
     let result = fs::create_dir_all(&folder).and_then(|()| fs::write(folder.join("displayname"), &name));
@@ -392,7 +392,7 @@ fn create_local_calendar(terminal: &Terminal) -> Result<bool, String> {
 /// Runs the first sync. Returns whether the calendars are on this computer now.
 fn run_first_sync(terminal: &Terminal) -> bool {
     println!();
-    terminal.say("the_first_sync_vdirsyncer_finds_your");
+    terminal.print_text("the_first_sync_vdirsyncer_finds_your");
     if !terminal.is_dry_run && !terminal.ask_yes_no(&terminal.t("sync_now", &[])) {
         let commands = "vdirsyncer discover && vdirsyncer metasync && vdirsyncer sync";
         println!("  {}", terminal.t("later", &[("discover", commands.into())]));
@@ -408,7 +408,7 @@ fn run_first_sync(terminal: &Terminal) -> bool {
 fn enable_sync_timer(terminal: &Terminal) {
     println!();
     if run_succeeds(&["systemctl", "--user", "is-enabled", "--quiet", SYNC_TIMER]) {
-        terminal.say("vdirsyncer_timer_syncs_every_15_minutes");
+        terminal.print_text("vdirsyncer_timer_syncs_every_15_minutes");
     } else if terminal.is_dry_run || terminal.ask_yes_no(&terminal.t("sync_every_15_minutes_from_now", &[])) {
         terminal.run(&["systemctl", "--user", "enable", "--now", SYNC_TIMER]);
     }
@@ -425,7 +425,7 @@ fn show_found_calendars(terminal: &Terminal) {
         let values = [("count", calendars.len().into()), ("calendars", calendars.join(", ").into())];
         println!("{}", terminal.t("khal_sees_calendars_the_pill_shows", &values));
     } else if problem.is_empty() {
-        terminal.say("khal_sees_no_calendars_yet_2");
+        terminal.print_text("khal_sees_no_calendars_yet_2");
     } else {
         println!("{}", terminal.t("khal_sees_no_calendars_yet", &[("strip", problem.into())]));
     }
@@ -439,7 +439,7 @@ fn write_config(terminal: &Terminal, path: &Path, text: &str, permissions: u32) 
     println!("\n{}:", path.display());
     text.lines().for_each(|line| println!("  {line}"));
     if terminal.is_dry_run {
-        terminal.say("dry_run_not_written");
+        terminal.print_text("dry_run_not_written");
         return Ok(true);
     }
     let name = path.file_name().unwrap_or_default().to_string_lossy();

@@ -26,9 +26,9 @@ fn a_message_comes_back_as_it_was() {
     let line = json!({"msg": "show", "place": {"instance": "clock"}, "part": "tab", "view": {"name": "Clock",
         "root": {"type": "line", "children": [{"type": "text", "id": "t", "text": "07:40"}, {"type": "separator"}]}}});
     let message: FromPill = serde_json::from_value(line).expect("read");
-    let written = serde_json::to_string(&message).expect("written");
-    assert!(!written.contains('\n'));
-    assert_eq!(serde_json::from_str::<FromPill>(&written).expect("read"), message);
+    let json_text = serde_json::to_string(&message).expect("written");
+    assert!(!json_text.contains('\n'));
+    assert_eq!(serde_json::from_str::<FromPill>(&json_text).expect("read"), message);
 }
 
 #[test]

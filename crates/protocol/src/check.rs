@@ -13,7 +13,7 @@ use crate::{
 };
 use std::collections::HashSet;
 
-/// The longest line that either side reads, in bytes. [`crate::line::read`] takes it as its limit.
+/// The longest line that either side reads, in bytes. [`crate::line::read_line`] takes it as its limit.
 pub const MAX_LINE_BYTES: usize = 1024 * 1024;
 /// The most elements that one view may have, and how deep they may be nested.
 pub const MAX_NODES: usize = 2000;
@@ -369,7 +369,9 @@ impl<'a> ViewChecker<'a> {
         if position == [None, None] {
             self.report.add_error(format!("pad \"{action}\": neither x nor y"));
         }
-        if let Some(coordinate) = position.into_iter().flatten().find(|at| !(0.0..=1.0).contains(at)) {
+        if let Some(coordinate) =
+            position.into_iter().flatten().find(|coordinate| !(0.0..=1.0).contains(coordinate))
+        {
             self.report.add_error(format!("pad \"{action}\": {coordinate} is not from 0 to 1"));
         }
         if !(step > 0.0 && step <= 1.0) {

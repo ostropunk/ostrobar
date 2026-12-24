@@ -109,7 +109,7 @@ impl Asker {
 
     /// Asks a yes or no question. The answer "?" calls `show_more`, which shows more, and then the question comes
     /// again.
-    pub fn ask_yes_no_or_more(&self, question: &str, default_answer: bool, show_more: impl Fn()) -> bool {
+    pub fn ask_yes_no_with_help(&self, question: &str, default_answer: bool, show_more: impl Fn()) -> bool {
         terminal::ask_yes_or_no_with_help(&self.language, question, default_answer, show_more)
     }
 

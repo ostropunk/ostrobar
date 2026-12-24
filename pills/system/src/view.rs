@@ -195,8 +195,8 @@ impl ViewData<'_> {
     fn memory_line(&self) -> Node {
         let memory = &self.computer.memory;
         let percent = memory.used_percent();
-        let used = self.spoken_share(memory.used, memory.total);
-        let mut spoken = format!("RAM {}, {used}", self.percent_text(percent, 0));
+        let used_text = self.spoken_share(memory.used, memory.total);
+        let mut spoken = format!("RAM {}, {used_text}", self.percent_text(percent, 0));
         let mut sizes = format!(
             "{} / {}",
             self.texts.format_number(memory.used / GIB, 1),
@@ -228,9 +228,9 @@ impl ViewData<'_> {
         };
         if let Some((used, total)) = gpu.memory {
             let separator = if details.is_empty() { "" } else { " ·  " };
-            let used = self.texts.format_number(used / 1024.0, 1);
+            let used_text = self.texts.format_number(used / 1024.0, 1);
             details.push(text(
-                format!("{separator}{used} / {}", self.gib_text(total / 1024.0, 0)),
+                format!("{separator}{used_text} / {}", self.gib_text(total / 1024.0, 0)),
                 TextSize::Small,
                 color,
             ));

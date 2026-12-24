@@ -73,22 +73,22 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     let chosen_theme = order.cursor.theme.trim();
     let is_installed = chosen_theme.is_empty() || is_theme_installed(desk, chosen_theme);
     if !chosen_theme.is_empty() && is_installed {
-        let changed = link_stable_theme(&stable_folder, chosen_theme, false)?;
+        let has_changed = link_stable_theme(&stable_folder, chosen_theme, false)?;
         remove_old_themes(&icons, None)?;
-        return Ok(changed | save_earlier_and_check_told(desk, chosen_theme)?);
+        return Ok(has_changed | save_earlier_and_check_told(desk, chosen_theme)?);
     }
     let colors = PointerColors::new(order)?;
     let name = colors.theme_name();
-    let mut changed = false;
+    let mut has_changed = false;
     if !icons.join(&name).join("index.theme").exists() {
         make_theme(&find_or_download_drawings(desk)?, &icons.join(&name), &name, &colors)?;
-        changed = true;
+        has_changed = true;
     }
-    changed |= link_stable_theme(&stable_folder, &name, true)?;
+    has_changed |= link_stable_theme(&stable_folder, &name, true)?;
     remove_old_themes(&icons, Some(&name))?;
-    changed |= save_earlier_and_check_told(desk, &name)?;
+    has_changed |= save_earlier_and_check_told(desk, &name)?;
     if is_installed {
-        Ok(changed)
+        Ok(has_changed)
     } else {
         Err(format!("no cursor theme \"{chosen_theme}\": the bar's own instead"))
     }
@@ -152,19 +152,19 @@ fn link_stable_theme(stable_folder: &Path, theme_name: &str, has_vectors: bool) 
     let index = format!(
         "[Icon Theme]\nName={STABLE_THEME}\nComment=The cursor ostrobar has chosen\nInherits={theme_name}\n"
     );
-    let mut changed = write_if_changed(&stable_folder.join("index.theme"), &index)?;
+    let mut has_changed = write_if_changed(&stable_folder.join("index.theme"), &index)?;
     let (manifest, link) = (stable_folder.join("manifest.hl"), stable_folder.join("hyprcursors"));
     let target = Path::new("..").join(theme_name).join("hyprcursors");
     if !has_vectors {
-        return Ok(changed | remove_file(&manifest)? | remove_file(&link)?);
+        return Ok(has_changed | remove_file(&manifest)? | remove_file(&link)?);
     }
-    changed |= write_if_changed(&manifest, &self::manifest_text(STABLE_THEME))?;
+    has_changed |= write_if_changed(&manifest, &self::manifest_text(STABLE_THEME))?;
     if fs::read_link(&link).ok().as_ref() != Some(&target) {
         remove_file(&link)?;
         std::os::unix::fs::symlink(&target, &link).map_err(describe_error(&link))?;
-        changed = true;
+        has_changed = true;
     }
-    Ok(changed)
+    Ok(has_changed)
 }
 
 fn inherited_theme(theme: &Path) -> Option<String> {

@@ -13,7 +13,7 @@ use ostrobar_pill::{
     Clock, Settings, Texts, number_setting,
     parts::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, line_aligned,
-        plain_chip, pressable, row, scroll, small_text, text, wrapped_line,
+        plain_chip, pressable, row, scrollable, small_text, text, wrapped_line,
     },
     texts::join_filled,
 };
@@ -425,7 +425,7 @@ impl ViewData<'_> {
 
     fn scrollable(&self, id: &str, child: Node) -> Node {
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
-        scroll(rows, child).id(id)
+        scrollable(rows, child).id(id)
     }
 
     // ── what's on the board ──

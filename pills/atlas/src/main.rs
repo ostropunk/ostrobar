@@ -16,7 +16,7 @@ use names::NamePlacement;
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, GeoAddress, Hello, Program, RuntimeFolder, SentViews, Settings, SharedValues, Start, Texts,
-    Work, gpx, is_on, list_setting, load_texts, notice, now, places, run, text_setting, web,
+    Work, gpx, is_setting_on, list_setting, load_texts, notice, now, places, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -289,7 +289,7 @@ impl Program for Pill {
         while let Some(result) = self.work.take_result() {
             match result {
                 WorkResult::PlacesFound(request, found) if request == self.search_request => {
-                    self.search.found =
+                    self.search.results =
                         Some(found.map_err(|error| self.report_no_answer("the search", &error)));
                     self.show_first_result(bar)?;
                 }
@@ -409,7 +409,12 @@ impl Pill {
             receiver(ROUTE_RECEIVER, gpx::MIME_TYPE, &[], true),
             receiver(SCHEME_RECEIVER, "map-scheme", &[], false),
         ];
-        bar.hello_with(Hello { commands: &COMMANDS, receivers, location: true, ..Hello::default() })
+        bar.send_hello_with(Hello {
+            commands: &COMMANDS,
+            receivers,
+            needs_location: true,
+            ..Hello::default()
+        })
     }
 
     // ── settings ──
@@ -434,13 +439,13 @@ impl Pill {
         match self.scheme() {
             ColorScheme::Light => false,
             ColorScheme::Dark => true,
-            ColorScheme::Auto => !self.surroundings.light && is_on(&self.settings, "darken"),
+            ColorScheme::Auto => !self.surroundings.light && is_setting_on(&self.settings, "darken"),
         }
     }
 
     /// Whether the layer is the standard one and is drawn here in the theme's colours.
     fn is_themed(&self) -> bool {
-        self.layer.id == "osm" && is_on(&self.settings, "themed")
+        self.layer.id == "osm" && is_setting_on(&self.settings, "themed")
     }
 
     fn tile_style(&self, scale: f64) -> TileStyle {
@@ -497,7 +502,7 @@ impl Pill {
                 self.show_first_result(bar)?;
             }
             "found" => {
-                let place = match (&self.search.found, typed.parse::<usize>()) {
+                let place = match (&self.search.results, typed.parse::<usize>()) {
                     (Some(Ok(places)), Ok(i)) => places.get(i).cloned(),
                     _ => None,
                 };
@@ -600,7 +605,7 @@ impl Pill {
             }
             "scheme" => return Ok((false, format!("\"{argument}\": auto, light or dark"))),
             _ => match self.open_places.iter().find(|(_, part)| **part == Part::Full) {
-                Some((place, _)) => bar.close(place)?,
+                Some((place, _)) => bar.close_card(place)?,
                 None => self.open_card(bar)?,
             },
         }
@@ -633,7 +638,7 @@ impl Pill {
         self.takes_first_result = false;
         self.search_request = self.next_request();
         self.search.text = text.into();
-        self.search.found = self.search.found.take().filter(|_| self.search.is_long_enough());
+        self.search.results = self.search.results.take().filter(|_| self.search.is_long_enough());
         self.search_at = self.search.is_long_enough().then(|| now() + SEARCH_DELAY_MS);
     }
 
@@ -656,7 +661,7 @@ impl Pill {
     /// arrives.
     fn show_first_result(&mut self, bar: &Bar) -> io::Result<()> {
         let is_waiting = self.search_at.is_some() || !self.takes_first_result;
-        let Some(Ok(places)) = self.search.found.as_ref().filter(|_| !is_waiting) else { return Ok(()) };
+        let Some(Ok(places)) = self.search.results.as_ref().filter(|_| !is_waiting) else { return Ok(()) };
         self.takes_first_result = false;
         match places.first().cloned() {
             Some(first) => self.go_to_place(bar, first),
@@ -722,7 +727,7 @@ impl Pill {
     }
 
     fn show_trip(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
-        let Some((name, legs)) = gpx::read(text) else { return Ok(false) };
+        let Some((name, legs)) = gpx::read_trip(text) else { return Ok(false) };
         let Some((point, destination)) =
             legs.last().and_then(|last| Some((*last.shape.last()?, last.to.clone())))
         else {
@@ -769,7 +774,7 @@ impl Pill {
     fn is_bar_location(&self, point: Point) -> bool {
         self.bar_location
             .as_ref()
-            .is_some_and(|location| places::is_same((location.lat, location.lon), point))
+            .is_some_and(|location| places::is_same_place((location.lat, location.lon), point))
     }
 
     fn locate_computer(&mut self) {
@@ -1031,7 +1036,7 @@ impl Pill {
             .or_else(first_instance)
             .filter(|_| !self.surroundings.service);
         match place {
-            Some(place) => bar.open(place, Part::Full),
+            Some(place) => bar.open_card(place, Part::Full),
             None => Ok(()),
         }
     }
@@ -1084,7 +1089,7 @@ impl Pill {
         // While the map is moved only its picture changes, so the rest of the card isn't sent again.
         for (part, view) in &views {
             if let Some(map) = ["map", "look"].into_iter().find_map(|id| view.root.find(id)) {
-                self.sent_views.update(bar, *part, map)?;
+                self.sent_views.update_node(bar, *part, map)?;
             }
         }
         for instance in &self.instances {
@@ -1128,7 +1133,7 @@ fn route_to_gpx(route: &Route, mode: TravelMode, start_name: &str, destination: 
         end,
         shape: &shape,
     };
-    gpx::write(&destination.name, &[leg])
+    gpx::to_xml(&destination.name, &[leg])
 }
 
 #[cfg(test)]
@@ -1141,7 +1146,7 @@ mod tests {
         let destination = FoundPlace { point: (60.0, 18.5), name: "Castle".into(), ..FoundPlace::default() };
         let route = Route { shape, starts_at: Some(60_000), duration: 60, ..Route::default() };
         let (name, legs) =
-            gpx::read(&route_to_gpx(&route, TravelMode::Bike, "Home", &destination)).expect("a trip");
+            gpx::read_trip(&route_to_gpx(&route, TravelMode::Bike, "Home", &destination)).expect("a trip");
         let leg = &legs[0];
         assert_eq!((name.as_str(), leg.kind.as_str(), leg.from.as_str()), ("Castle", "bike", "Home"));
         assert_eq!((leg.shape[0], leg.shape.last()), ((59.0, 18.0), Some(&(60.0, 18.5))));

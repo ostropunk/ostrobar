@@ -94,7 +94,7 @@ fn follow_service(
                 let (objects, on_change) = (objects.clone(), on_change.clone());
                 let handle_signal = move |signal: gio::DBusSignalRef| {
                     let mut objects = objects.borrow_mut();
-                    if add_or_remove_object(&mut objects, signal.signal_name, signal.parameters, interfaces) {
+                    if apply_object_signal(&mut objects, signal.signal_name, signal.parameters, interfaces) {
                         on_change(&objects);
                     }
                 };
@@ -205,7 +205,7 @@ fn add_object(objects: &mut Objects, description: &Variant, interfaces: &[&str])
     is_added
 }
 
-fn add_or_remove_object(
+fn apply_object_signal(
     objects: &mut Objects,
     signal: &str,
     parameters: &Variant,
@@ -376,8 +376,8 @@ mod tests {
     fn objects_are_added_and_removed() {
         let mut objects = Objects::new();
         let added = parse_variant("(objectpath '/a', {'org.A': {'Name': <'x'>}, 'org.B': @a{sv} {}})");
-        assert!(!add_or_remove_object(&mut objects, "InterfacesAdded", &added, &["org.C"]));
-        assert!(add_or_remove_object(&mut objects, "InterfacesAdded", &added, &["org.A"]));
+        assert!(!apply_object_signal(&mut objects, "InterfacesAdded", &added, &["org.C"]));
+        assert!(apply_object_signal(&mut objects, "InterfacesAdded", &added, &["org.A"]));
         assert_eq!(objects.keys().collect::<Vec<_>>(), [&("/a".to_owned(), "org.A".to_owned())]);
         assert_eq!(
             objects.values().next().map(|property_map| json!(property_map)),
@@ -385,10 +385,10 @@ mod tests {
         );
         let removed = parse_variant("(objectpath '/a', ['org.B', 'org.A'])");
         assert!(
-            add_or_remove_object(&mut objects, "InterfacesRemoved", &removed, &["org.A"])
+            apply_object_signal(&mut objects, "InterfacesRemoved", &removed, &["org.A"])
                 && objects.is_empty()
         );
-        assert!(!add_or_remove_object(&mut objects, "InterfacesRemoved", &removed, &["org.A"]));
+        assert!(!apply_object_signal(&mut objects, "InterfacesRemoved", &removed, &["org.A"]));
     }
 
     #[test]

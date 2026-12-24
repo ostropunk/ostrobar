@@ -13,8 +13,8 @@ pub fn read<T: DeserializeOwned + Default>(file: &Path) -> T {
 
 /// Saves the data. If something goes wrong on the way, the old file is left whole.
 pub fn save(file: &Path, data: &impl Serialize) {
-    let saved = serde_json::to_vec(data).map_err(io::Error::from).and_then(|json| files::save(file, json));
-    if let Err(e) = saved {
+    let result = serde_json::to_vec(data).map_err(io::Error::from).and_then(|json| files::save(file, json));
+    if let Err(e) = result {
         eprintln!("{}: can't be written: {e}", file.display());
     }
 }

@@ -96,15 +96,12 @@ impl Privacy {
         }
 
         let mut stored_things = vec![t("your_places_and_where_things_were_sent")];
-        stored_things.extend(
-            bar_state.pills.iter().map(|pill| pill.keeps.clone()).filter(|things| !things.is_empty()),
-        );
+        stored_things
+            .extend(bar_state.pills.iter().map(|pill| pill.keeps.clone()).filter(|text| !text.is_empty()));
         stored_things.dedup();
         let mut stored_nodes = vec![heading(t("what_the_bar_keeps_about_you"))];
         stored_nodes.extend(
-            stored_things
-                .into_iter()
-                .map(|things| small_text(format!("•  {things}"), "textSoft").spoken(things)),
+            stored_things.into_iter().map(|text| small_text(format!("•  {text}"), "textSoft").spoken(text)),
         );
         stored_nodes.push(help_text(t("your_settings_alarms_accounts_and_passwords")));
         stored_nodes.push(if self.is_confirming {

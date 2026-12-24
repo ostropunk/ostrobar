@@ -1,5 +1,5 @@
 //! The weather services, with a file for each in `service/`. None of them needs an account or a key. To add
-//! one, write a file there and add it in [`Service::ALL`]. The user can also have providers of their own,
+//! one, write a file there and add it in `ALL` below. The user can also have providers of their own,
 //! which are programs.
 
 mod bright_sky;
@@ -58,14 +58,14 @@ impl WeatherProvider {
     /// Returns the service that the config names. A name that isn't one of ours belongs to one of the user's
     /// own providers. If that isn't there, no other service is asked instead of it.
     pub fn from_id(id: &str) -> Self {
-        let own_provider = || Self::Own(Provider::chosen(PILL_NAME, id));
+        let own_provider = || Self::Own(Provider::with_id(PILL_NAME, id));
         Self::ALL.into_iter().find(|provider| provider.id() == id).unwrap_or_else(own_provider)
     }
 
     /// Returns all services that can be chosen, with the user's own last.
     pub fn all_choices() -> impl Iterator<Item = Self> {
         // A name that one of ours has can't be chosen.
-        let own_providers = Provider::all(PILL_NAME)
+        let own_providers = Provider::list_for_pill(PILL_NAME)
             .into_iter()
             .filter(|provider| matches!(Self::from_id(provider.id()), Self::Own(_)));
         Self::ALL.into_iter().chain(own_providers.map(Self::Own))

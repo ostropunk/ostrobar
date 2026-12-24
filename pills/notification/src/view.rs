@@ -3,7 +3,7 @@
 use crate::note::{Note, TextPiece, first_pieces, shorten};
 use ostrobar_pill::{
     Clock, Texts, date_of, now,
-    parts::{TextField, button, column, glyph, line, line_aligned, scroll, small_text, text},
+    parts::{TextField, button, column, glyph, line, line_aligned, scrollable, small_text, text},
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -116,7 +116,7 @@ impl ViewBuilder<'_> {
             rows.push(row.id(format!("note:{}", note.id)));
         }
         if !rows.is_empty() {
-            let list = scroll(LIST_ROWS, column(1.5, rows));
+            let list = scrollable(LIST_ROWS, column(1.5, rows));
             children.push(list.id("list"));
         }
         let focus =

@@ -6,8 +6,8 @@ mod pipewire;
 mod view;
 
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_on, load_texts, now,
-    number_setting, run,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_setting_on, load_texts,
+    now, number_setting, run,
 };
 use ostrobar_protocol::{
     message::{ElementValue, Place, PointerButton, ToPill},
@@ -50,7 +50,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             settings: read_settings(&instances),
@@ -69,7 +69,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.settings = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.open_places.retain(|place| instances.contains_key(&place.instance));
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
@@ -108,8 +108,8 @@ impl Program for Pill {
 
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
-        shows_indicator: is_on(settings, "osd"),
-        shows_percent: is_on(settings, "level"),
+        shows_indicator: is_setting_on(settings, "osd"),
+        shows_percent: is_setting_on(settings, "level"),
         step: number_setting(settings, "step", 1..=25) as f64 / 100.0,
         max_volume: number_setting(settings, "most", 100..=150) as f64 / 100.0,
     };
@@ -184,7 +184,7 @@ impl Pill {
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         let level = self.microphone_level.as_ref().map_or(0.0, MicrophoneLevel::current);
         // This level changes many times a second, so it is sent by itself. Usually nothing else has changed.
-        self.sent_views.update(bar, Part::Peek, &view::level_meter(level))?;
+        self.sent_views.update_node(bar, Part::Peek, &view::level_meter(level))?;
         for (instance, settings) in &self.settings {
             let tab = view::tab(&self.graph, &self.texts, settings.shows_percent);
             let card = view::card(&self.graph, &self.texts, level);

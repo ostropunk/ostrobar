@@ -14,8 +14,8 @@ pub struct RuntimeFolder(Option<PathBuf>);
 
 impl RuntimeFolder {
     pub fn new(pill: &str) -> Self {
-        let runtime = std::env::var_os("XDG_RUNTIME_DIR");
-        let folder = Self(runtime.map(|runtime| PathBuf::from(runtime).join("ostrobar").join(pill)));
+        let session_folder = std::env::var_os("XDG_RUNTIME_DIR");
+        let folder = Self(session_folder.map(|path| PathBuf::from(path).join("ostrobar").join(pill)));
         folder.clear();
         folder
     }
@@ -31,8 +31,8 @@ impl RuntimeFolder {
     }
 
     pub fn clear(&self) {
-        let removed = self.0.as_ref().map_or(Ok(()), fs::remove_dir_all);
-        if let Err(e) = removed.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+        let result = self.0.as_ref().map_or(Ok(()), fs::remove_dir_all);
+        if let Err(e) = result.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
         {
             eprintln!("the pictures aren't removed: {e}");
         }

@@ -66,10 +66,14 @@ fn new_ones_go_where_the_default_bar_has_them() {
         })
     );
     // A pill of the user's own goes before ⚙ and ⏻.
-    let known = pill_names(&[&KNOWN_PILLS[..], &["mine"]].concat());
+    let known_names = pill_names(&[&KNOWN_PILLS[..], &["mine"]].concat());
     let bar = object(json!({ "right": ["sound", "settings"] }));
-    let bar =
-        rows::rows_with_pills(&bar, &default_rows(), &pill_names(&["sound", "settings", "mine"]), &known);
+    let bar = rows::rows_with_pills(
+        &bar,
+        &default_rows(),
+        &pill_names(&["sound", "settings", "mine"]),
+        &known_names,
+    );
     assert_eq!(Json::Object(bar), json!({ "right": ["sound", "mine", "settings"] }));
     // If one of the pills that are last on the default bar is somewhere else in the row, that makes no
     // difference.
@@ -78,7 +82,7 @@ fn new_ones_go_where_the_default_bar_has_them() {
         &bar,
         &default_rows(),
         &pill_names(&["power", "sound", "settings", "mine"]),
-        &known,
+        &known_names,
     );
     assert_eq!(Json::Object(bar), json!({ "right": ["power", "sound", "mine", "settings"] }));
     // Pills that share a box with the pill on the default bar aren't added if they aren't known.

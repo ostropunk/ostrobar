@@ -28,14 +28,14 @@ fn main() -> ExitCode {
 
 impl Program for Example {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
-        bar.hello(&["count", "reset"], Vec::new())?;
+        bar.send_hello(&["count", "reset"], Vec::new())?;
         Ok(Self { surroundings, instances, click_counts: BTreeMap::new(), sent_views: SentViews::default() })
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances;
             }
             ToPill::Surroundings { surroundings } => self.surroundings = surroundings,

@@ -111,18 +111,18 @@ impl BarWindow {
 /// says so. A guest keeps no part of the screen for itself and doesn't take the keyboard. With the value
 /// `keys` it takes the keyboard, and with `alone`, for when the other bar is closed meanwhile, it does both.
 pub fn is_guest() -> bool {
-    !is_full_bar_or_guest_with(&[])
+    !can_use_keyboard_with(&[])
 }
 
 fn reserves_space() -> bool {
-    is_full_bar_or_guest_with(&["alone"])
+    can_use_keyboard_with(&["alone"])
 }
 
 fn can_take_keyboard() -> bool {
-    is_full_bar_or_guest_with(&["keys", "alone"])
+    can_use_keyboard_with(&["keys", "alone"])
 }
 
-fn is_full_bar_or_guest_with(allowed_values: &[&str]) -> bool {
+fn can_use_keyboard_with(allowed_values: &[&str]) -> bool {
     std::env::var_os("OSTROBAR_GUEST")
         .is_none_or(|guest| allowed_values.iter().any(|allowed_value| guest == *allowed_value))
 }

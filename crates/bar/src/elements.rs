@@ -601,7 +601,7 @@ impl Element {
         self.control.is::<gtk::Button>() || self.node.is_read_as_one()
     }
 
-    /// Makes this the only part in the group that the Tab key stops at. If `here` is None, it can stop at all
+    /// Makes this the only part in the group that the Tab key stops at. If `tab_stop` is None, it can stop at all
     /// of them.
     fn set_only_tab_stop(&self, tab_stop: Option<&gtk::Widget>) {
         if self.is_group_part() {

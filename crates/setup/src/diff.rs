@@ -18,9 +18,9 @@ pub fn changed_lines(old_text: &str, new_text: &str) -> Vec<String> {
         .count();
     let (old_lines, new_lines) =
         (&old_lines[..old_lines.len() - same_at_end], &new_lines[..new_lines.len() - same_at_end]);
-    let (removed, added) = (|line: &&str| format!("- {line}"), |line: &&str| format!("+ {line}"));
+    let (removed_line, added_line) = (|line: &&str| format!("- {line}"), |line: &&str| format!("+ {line}"));
     if old_lines.len().max(new_lines.len()) > MAX_COMPARED_LINES {
-        return old_lines.iter().map(removed).chain(new_lines.iter().map(added)).collect();
+        return old_lines.iter().map(removed_line).chain(new_lines.iter().map(added_line)).collect();
     }
     // How many lines the two texts have in common from line `i` of the old one and line `j` of the new one to
     // the end.
@@ -42,10 +42,10 @@ pub fn changed_lines(old_text: &str, new_text: &str) -> Vec<String> {
         } else if j == new_lines.len()
             || i < old_lines.len() && common_counts[(i + 1) * width + j] >= common_counts[i * width + j + 1]
         {
-            changes.push(removed(&old_lines[i]));
+            changes.push(removed_line(&old_lines[i]));
             i += 1;
         } else {
-            changes.push(added(&new_lines[j]));
+            changes.push(added_line(&new_lines[j]));
             j += 1;
         }
     }

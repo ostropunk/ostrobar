@@ -64,13 +64,13 @@ impl Drop for Nvidia {
 /// "[N/A]", and becomes None.
 fn parse_gpu(line: &str) -> Option<Gpu> {
     let parts: Vec<_> = line.split(',').map(str::trim).collect();
-    let [name, load, temperature, used, total] = parts[..] else { return None };
+    let [name, load, temperature, used_memory, total_memory] = parts[..] else { return None };
     let name = name.strip_prefix("NVIDIA ").unwrap_or(name);
     Some(Gpu {
         name: name.strip_prefix("GeForce ").unwrap_or(name).into(),
         load: load.parse().ok(),
         temperature: temperature.parse().ok(),
-        memory: used.parse().ok().zip(total.parse().ok()),
+        memory: used_memory.parse().ok().zip(total_memory.parse().ok()),
     })
 }
 

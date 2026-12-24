@@ -217,7 +217,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent_views.retain_entries(&self.instances);
+                self.sent_views.retain_instances(&self.instances);
                 self.mark_outdated();
             }
             ToPill::Surroundings { surroundings } => {
@@ -306,7 +306,7 @@ impl Program for Pill {
                 };
                 if let Some(part) = part {
                     let instance = self.instances.keys().next().cloned().unwrap_or_default();
-                    bar.open(Place::for_instance(instance), part)?;
+                    bar.open_card(Place::for_instance(instance), part)?;
                 }
                 bar.reply(request, part.is_some(), "")?;
             }
@@ -391,10 +391,10 @@ impl Pill {
         let hello = Hello {
             commands: &["peek", "open"],
             receivers: vec![receiver],
-            location: true,
+            needs_location: true,
             ..Hello::default()
         };
-        bar.hello_with(hello)
+        bar.send_hello_with(hello)
     }
 
     fn settings(&self) -> &Settings {
@@ -505,7 +505,7 @@ impl Pill {
             return Ok(());
         };
         if self.event_extras.leave_by_request.is_some()
-            || places::is_same((destination.lat, destination.lon), (home.lat, home.lon))
+            || places::is_same_place((destination.lat, destination.lon), (home.lat, home.lon))
         {
             return Ok(());
         }
@@ -733,7 +733,8 @@ impl Pill {
     /// the event replaces the one before. The pill gets its answer when the event is saved. Returns false if
     /// it isn't an event or if there is no calendar for it.
     fn add_received_event(&mut self, request: u64, id: &str, parcel: &Parcel) -> bool {
-        let event = (parcel.kind == EVENT_TYPE).then(|| ostrobar_pill::Event::read(&parcel.data)).flatten();
+        let event =
+            (parcel.kind == EVENT_TYPE).then(|| ostrobar_pill::Event::from_ical(&parcel.data)).flatten();
         let calendars_folder = calendars_folder(self.settings());
         let calendars = calendars::read_calendars(&calendars_folder);
         let (Some(event), Some(calendar)) = (event, self.default_calendar(&calendars)) else { return false };
@@ -950,7 +951,7 @@ impl Pill {
     /// place.
     fn show_and_focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         self.show(bar)?;
-        bar.open(place, Part::Full)
+        bar.open_card(place, Part::Full)
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {

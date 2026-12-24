@@ -13,8 +13,8 @@ mod window;
 use list::NoteList;
 use mode::{HeldPart, ModeRules};
 use ostrobar_pill::{
-    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, file, is_on, load_texts, now,
-    number_setting, run, web,
+    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, file, is_setting_on, load_texts,
+    now, number_setting, run, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill},
@@ -152,7 +152,7 @@ impl Program for Pill {
             }
             ToPill::Action { place, action, value } => {
                 // The bar has already changed the chip that was clicked, so the card is sent again.
-                self.sent_views.forget(Part::Peek);
+                self.sent_views.forget_part(Part::Peek);
                 self.handle_action(bar, place, &action, value)?;
             }
             ToPill::Key { action, at: Some(element_id), .. } if action == "notification.dismiss" => {
@@ -170,7 +170,7 @@ impl Program for Pill {
                     self.asked_notes.get(&request).copied()
                 };
                 if answer == true {
-                    note_id.into_iter().for_each(|id| self.note_list.mark_shown_elsewhere(id));
+                    note_id.into_iter().for_each(|id| self.note_list.mark_as_shown_by_other_pill(id));
                 }
             }
             ToPill::Forget => {
@@ -228,16 +228,16 @@ impl Pill {
             icon: "bellOff".into(),
             shows: false,
         };
-        bar.hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![receiver])
+        bar.send_hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![receiver])
     }
 
     fn read_settings(&mut self, instances: &BTreeMap<String, Settings>) {
         self.instances = instances.keys().cloned().collect();
-        self.sent_views.retain_entries(instances);
+        self.sent_views.retain_instances(instances);
         // There is only one notification server, so the first entry's settings are used.
         if let Some(settings) = instances.values().next() {
             self.popup_seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
-            self.wants_announcements = is_on(settings, "announce");
+            self.wants_announcements = is_setting_on(settings, "announce");
             self.streams = streams::read_streams(settings);
             self.clock = Clock::new(&self.surroundings, settings);
         }
@@ -251,7 +251,7 @@ impl Pill {
     ) -> io::Result<(bool, String)> {
         match command {
             "toggle" => {
-                bar.toggle(self.open_places.first(), self.instances.first())?;
+                bar.toggle_card(self.open_places.first(), self.instances.first())?;
             }
             "dnd" => self.set_quiet(!self.is_quiet),
             "setDnd" => match argument {
@@ -400,7 +400,7 @@ impl Pill {
                     bar.send(&FromPill::Announce { place, text })?;
                 }
             }
-            ("more", _) => bar.open(place, Part::Full)?,
+            ("more", _) => bar.open_card(place, Part::Full)?,
             ("cancel", _) => self.reply_field = None,
             ("open", Some(id)) => self.activate(id),
             ("dismiss", Some(id)) => self.dismiss(id, CLOSED_BY_USER),
@@ -449,7 +449,7 @@ impl Pill {
     ) -> io::Result<()> {
         self.reply_field = Some((id, note_place));
         self.show(bar)?;
-        if note_place == NotePlace::List { bar.open(place, Part::Full) } else { Ok(()) }
+        if note_place == NotePlace::List { bar.open_card(place, Part::Full) } else { Ok(()) }
     }
 
     fn send_reply(&mut self, id: i64, text: String) {

@@ -128,7 +128,7 @@ impl<'a> Locations<'a> {
         self.config.get("roundHomeTo").and_then(Json::as_f64).unwrap_or(200.0).clamp(50.0, 10_000.0)
     }
 
-    /// Returns the places that have to be read from the keyring before [`Self::location`] can be used.
+    /// Returns the places that have to be read from the keyring before [`Self::setting`] can be used.
     pub fn kinds_in_keyring(self) -> Vec<LocationKind> {
         // The home is needed even if the bar is somewhere else, to know whether the bar is at home.
         [LocationKind::Bar, LocationKind::Home]

@@ -43,7 +43,7 @@ fn main() -> ExitCode {
 
 impl Program for Network {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             instances: instances.into_keys().collect(),
@@ -56,7 +56,7 @@ impl Program for Network {
     fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 self.instances = instances.into_keys().collect();
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),

@@ -36,14 +36,14 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         remove_file(&saved_flavor_file)?;
         return Ok(was_linked | desk.remove_files(&["yazi/flavor.toml", "yazi/tmtheme.xml"])?);
     };
-    let mut changed = desk.make_file("yazi/flavor.toml", "yazi.toml", order)?;
-    changed |= desk.make_file("yazi/tmtheme.xml", "yazi.tmTheme", order)?;
-    changed |= desk.link(&link, "yazi")?;
+    let mut has_changed = desk.make_file("yazi/flavor.toml", "yazi.toml", order)?;
+    has_changed |= desk.make_file("yazi/tmtheme.xml", "yazi.tmTheme", order)?;
+    has_changed |= desk.link(&link, "yazi")?;
     if flavor.trim() != OUR_FLAVOR.trim() {
         write_if_changed(&saved_flavor_file, &flavor)?;
-        changed |= write_if_changed(&theme_file, &with_flavor(OUR_FLAVOR))?;
+        has_changed |= write_if_changed(&theme_file, &with_flavor(OUR_FLAVOR))?;
     }
-    Ok(changed)
+    Ok(has_changed)
 }
 
 #[cfg(test)]

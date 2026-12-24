@@ -17,9 +17,9 @@ pub fn compact_code(text: &str) -> String {
     code_lines(text).flat_map(str::chars).filter(|character| !character.is_whitespace()).collect()
 }
 
-/// Whether a line that isn't a comment contains `wanted`.
-pub fn has_code(text: &str, wanted: &str) -> bool {
-    code_lines(text).any(|line| line.contains(wanted))
+/// Whether a line that isn't a comment contains `code`.
+pub fn has_code(text: &str, code: &str) -> bool {
+    code_lines(text).any(|line| line.contains(code))
 }
 
 /// Returns the command that a line starts when the config is read or at login. A command that a key runs

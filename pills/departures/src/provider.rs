@@ -83,7 +83,7 @@ impl DepartureProvider {
     /// Returns the provider that the config names. A name that isn't one of ours belongs to one of the
     /// user's own. If that isn't there, no other provider is asked instead of it.
     pub fn from_id(id: &str) -> Self {
-        let own_provider = || Self::Own(Provider::chosen(PILL_NAME, id));
+        let own_provider = || Self::Own(Provider::with_id(PILL_NAME, id));
         BUILT_IN_PROVIDERS.into_iter().find(|api| api.id() == id).map_or_else(own_provider, Self::BuiltIn)
     }
 
@@ -123,7 +123,7 @@ impl DepartureProvider {
     pub fn plans_trips(self) -> bool {
         match self {
             Self::BuiltIn(_) => true,
-            Self::Own(provider) => provider.plans_trips(),
+            Self::Own(provider) => provider.can_plan_trips(),
         }
     }
 }
@@ -178,7 +178,7 @@ pub fn fetch_trip(
     trip_time: Option<TripTime>,
     now: i64,
 ) -> Option<Vec<Journey>> {
-    let (found, is_strict) = match provider {
+    let (found_journeys, is_strict) = match provider {
         DepartureProvider::BuiltIn(api) => {
             let mut goal = destination.goal.clone();
             if let Goal::Place { lat, lon } = destination.goal
@@ -188,12 +188,13 @@ pub fn fetch_trip(
                 let Some(nearest) = stops.into_iter().next() else { return Some(Vec::new()) };
                 goal = Goal::Stop(nearest.trip_id);
             }
-            let found = ask_built_in(api, &api.trip_request(start_id, &goal, trip_time), |answer| {
-                api.read_trip(answer)
-            })?;
-            (found, api.is_time_approximate())
+            let found_journeys =
+                ask_built_in(api, &api.trip_request(start_id, &goal, trip_time), |answer| {
+                    api.read_trip(answer)
+                })?;
+            (found_journeys, api.is_time_approximate())
         }
-        DepartureProvider::Own(own_provider) if own_provider.plans_trips() => (
+        DepartureProvider::Own(own_provider) if own_provider.can_plan_trips() => (
             own_provider
                 .ask("trip", own::trip_question(start_id, &destination.goal, trip_time), own::read_trip)
                 .ok()?,
@@ -201,7 +202,7 @@ pub fn fetch_trip(
         ),
         DepartureProvider::Own(_) => return None,
     };
-    let mut journeys = build_journeys(found, trip_time, is_strict, now);
+    let mut journeys = build_journeys(found_journeys, trip_time, is_strict, now);
     // The trip ends at the place that was chosen. The provider would call it "END" or give a street's name.
     if matches!(destination.goal, Goal::Place { .. }) {
         let last_legs = journeys.iter_mut().filter_map(|journey| journey.legs.last_mut());

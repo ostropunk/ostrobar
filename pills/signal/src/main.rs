@@ -59,7 +59,7 @@ impl Program for Signal {
         match message {
             ToPill::Settings { instances } => {
                 self.settings = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => {
                 self.texts = load_texts(&surroundings);
@@ -125,7 +125,7 @@ impl Signal {
             icon: "signal".into(),
             shows: false,
         };
-        bar.hello(&[], vec![receiver])
+        bar.send_hello(&[], vec![receiver])
     }
 
     fn show_or_hide(&self, instance: &str) -> io::Result<()> {

@@ -4,7 +4,9 @@
 use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
     Clock, Texts,
-    parts::{TextField, bold_text, button, column, column_aligned, glyph, line, scroll, small_text, text},
+    parts::{
+        TextField, bold_text, button, column, column_aligned, glyph, line, scrollable, small_text, text,
+    },
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -169,7 +171,7 @@ impl ViewData<'_> {
                     if *is_loading { state } else { state.announce() }
                 } else {
                     let rows = conversations.iter().map(|message| self.conversation_row(message)).collect();
-                    scroll(MAX_LIST_ROWS, column(0.0, rows)).id("threads")
+                    scrollable(MAX_LIST_ROWS, column(0.0, rows)).id("threads")
                 };
                 vec![top_line, conversation_list]
             }

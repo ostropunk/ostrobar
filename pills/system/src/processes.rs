@@ -64,12 +64,12 @@ impl Processes {
             let bar_processes = sorted
                 .iter()
                 .filter(|(_, process)| process.process_id == bar_id || process.parent_id == bar_id);
-            let sum = bar_processes.fold((0.0, 0.0), |(cpu, memory), (process_cpu, process)| {
+            let bar_totals = bar_processes.fold((0.0, 0.0), |(cpu, memory), (process_cpu, process)| {
                 // `Pss` divides memory that several processes share among them, so that it isn't counted more
                 // than once.
                 (cpu + process_cpu, memory + read_kib(process.process_id, "smaps_rollup", "Pss:") / 1024.0)
             });
-            self.bar_use = Some(ProcessUse { name: String::new(), cpu: sum.0, memory: sum.1 });
+            self.bar_use = Some(ProcessUse { name: String::new(), cpu: bar_totals.0, memory: bar_totals.1 });
         }
         self.last_reading =
             Some((now, processes.into_iter().map(|process| (process.process_id, process.ticks)).collect()));
@@ -112,8 +112,8 @@ mod tests {
     #[test]
     fn a_name_may_have_anything_in_it() {
         let stat = "12 (a (b) c) S 7 12 12 0 -1 4194560 1 0 0 0 30 12 0 0 20 0 4 0 99 1000 2048 18446744073709551615";
-        let process =
-            parse_process(12, stat).map(|one| (one.name, one.parent_id, one.ticks, one.resident_pages));
+        let process = parse_process(12, stat)
+            .map(|process| (process.name, process.parent_id, process.ticks, process.resident_pages));
         assert_eq!(process, Some(("a (b) c".into(), 7, 42, 2048)));
         assert!(parse_process(12, "12 (gone").is_none());
     }

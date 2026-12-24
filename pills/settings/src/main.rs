@@ -21,7 +21,7 @@ mod share;
 use dates::Dates;
 use editor::Editor;
 use installs::SetupState;
-use ostrobar_pill::parts::scroll;
+use ostrobar_pill::parts::scrollable;
 use ostrobar_pill::{
     Bar, Clock, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice, run,
 };
@@ -135,7 +135,7 @@ impl BarState {
     }
 
     /// Whether `key` is true inside one of the config's objects.
-    fn is_member_on(&self, object: &str, key: &str) -> bool {
+    fn is_nested_setting_on(&self, object: &str, key: &str) -> bool {
         self.settings.get(object).and_then(|object| object.get(key)) == Some(&Json::Bool(true))
     }
 
@@ -379,7 +379,7 @@ impl Program for SettingsPill {
                 self.open_pill = Some(if is_one_of_several { pill } else { instance });
                 self.switch_page(bar, Page::Pills)?;
                 self.show_card_and_peek(bar)?;
-                bar.open(card_place(), Part::Full)?;
+                bar.open_card(card_place(), Part::Full)?;
             }
             ToPill::Action { action, value, .. } => self.handle_action(bar, &action, value)?,
             ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER_ID => {
@@ -418,9 +418,9 @@ impl SettingsPill {
     }
 
     fn send_hello(&self, bar: &Bar) -> io::Result<()> {
-        bar.hello_with(Hello {
+        bar.send_hello_with(Hello {
             commands: &["open", "close", "section"],
-            manages: true,
+            manages_bar: true,
             receivers: self.receiver_label.clone().map(share::wallpaper_receiver).into_iter().collect(),
             ..Hello::default()
         })
@@ -658,7 +658,7 @@ impl SettingsPill {
             waker.wake();
         });
         self.color_pick = Some(ColorPick { color_name, color });
-        bar.close_for_window(&card_place())
+        bar.close_card_for_window(&card_place())
     }
 
     fn handle_picked_color(&mut self, bar: &Bar) -> io::Result<()> {
@@ -675,7 +675,7 @@ impl SettingsPill {
         self.send_request(bar, "preview", preview)?;
         self.next_focus_id = Some(format!("editor:screen:{color_name}"));
         self.show_card_and_peek(bar)?;
-        bar.open(card_place(), Part::Full)
+        bar.open_card(card_place(), Part::Full)
     }
 
     fn send_request(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<u64> {
@@ -910,7 +910,7 @@ impl SettingsPill {
             }
             "setUp" => return self.start_setup_step(bar, target),
             // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.
-            "sections" => return bar.open(card_place(), Part::Full),
+            "sections" => return bar.open_card(card_place(), Part::Full),
             "pill" => {
                 self.open_pill =
                     if self.open_pill.as_deref() == Some(target) { None } else { Some(target.into()) };
@@ -969,10 +969,10 @@ impl SettingsPill {
             "extra" => {
                 json!({ "key": "extras", "member": target, "value": if value == true { value } else { Json::Null } })
             }
-            "open" => return bar.open(card_place(), Part::Full),
+            "open" => return bar.open_card(card_place(), Part::Full),
             "config" | "privacy" => {
                 self.send_request(bar, "open", json!(kind))?;
-                return bar.close_for_window(&card_place());
+                return bar.close_card_for_window(&card_place());
             }
             "theme" => json!({ "key": "theme", "value": target }),
             "size" => json!({ "key": "look", "member": target, "value": value }),
@@ -1001,7 +1001,7 @@ impl SettingsPill {
         if self.setup_state.start_step(&step_arguments, &title, &self.texts) {
             self.addition = None;
             // The card is closed so that the terminal gets the keyboard focus.
-            return bar.close_for_window(&card_place());
+            return bar.close_card_for_window(&card_place());
         }
         Ok(())
     }
@@ -1009,19 +1009,19 @@ impl SettingsPill {
     /// Carries out a command from outside, such as `settings open` or `settings section look`.
     fn run_command(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
         match command {
-            "close" => bar.close(&card_place())?,
+            "close" => bar.close_card(&card_place())?,
             "section" => match args.first().and_then(|name| Page::from_name(name)) {
                 Some(page) => {
                     self.switch_page(bar, page)?;
                     self.show_card_and_peek(bar)?;
-                    bar.open(card_place(), Part::Full)?;
+                    bar.open_card(card_place(), Part::Full)?;
                 }
                 None => {
                     let page_names = Page::ALL.map(|(_, name, ..)| name).join(", ");
                     return bar.reply(request, false, format!("which section? {page_names}"));
                 }
             },
-            _ => bar.open(card_place(), Part::Full)?,
+            _ => bar.open_card(card_place(), Part::Full)?,
         }
         bar.reply(request, true, "")
     }
@@ -1089,7 +1089,7 @@ impl SettingsPill {
         };
         // Each page has an id of its own, so that it is built anew and isn't treated as a change of the page
         // before.
-        let page = scroll(22, page);
+        let page = scrollable(22, page);
         let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
         let content = line_aligned(4.0, Align::Start, vec![page_menu, page]);
         let focus_id = self.next_focus_id.take().unwrap_or_else(|| self.current_chip_id());

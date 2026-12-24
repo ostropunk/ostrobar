@@ -5,7 +5,7 @@ use ostrobar_bus::players::Player;
 use ostrobar_pill::{
     Texts,
     parts::{column, column_aligned, icon_chip, line},
-    texts::{join_filled, minutes_and_seconds},
+    texts::{format_duration, join_filled},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -369,7 +369,7 @@ const SEPARATOR: &str = "  ·  ";
 
 /// Writes the length of a track, or a place in it.
 fn format_length(seconds: f64) -> String {
-    minutes_and_seconds(seconds as i64)
+    format_duration(seconds as i64)
 }
 
 #[cfg(test)]

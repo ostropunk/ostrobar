@@ -84,11 +84,11 @@ impl WidgetMaker<'_> {
                 ElementParts::new(with_breathing(context.glyph(icon, *size, color.as_ref()), *breathes))
             }
             Kind::AppIcon { app, size, faint } => {
-                ElementParts::new(apps::with_faintness(context.app_icon(app, "app", *size, None), *faint))
+                ElementParts::new(apps::dim_if(context.app_icon(app, "app", *size, None), *faint))
             }
             Kind::Rich { runs, size, color, lines } => self.rich(runs, *size, color.as_ref(), *lines),
             Kind::Avatar { picture, app, icon, faint } => {
-                ElementParts::new(apps::with_faintness(context.avatar(picture, app, icon), *faint))
+                ElementParts::new(apps::dim_if(context.avatar(picture, app, icon), *faint))
             }
             Kind::Button { .. } | Kind::Chip { .. } => self.button(node),
             Kind::Row { action, .. } => self.row(&node.kind, action.is_some()),
@@ -521,7 +521,7 @@ impl WidgetMaker<'_> {
         ElementParts::with_control(seek_bar, scale)
     }
 
-    fn surface(&self, frame: Frame, rows: u16, still: bool) -> ElementParts {
+    fn surface(&self, frame: Frame, rows: u16, is_still: bool) -> ElementParts {
         let (context, actions, theme) = (self.context.clone(), self.actions.clone(), &self.context.theme);
         let send_text = move |text: String, is_size| {
             if is_size {
@@ -531,7 +531,7 @@ impl WidgetMaker<'_> {
             }
         };
         let height = self.context.rows_height(rows);
-        let surface = Surface::new(height, theme.sizes.card_radius as f32, still, send_text);
+        let surface = Surface::new(height, theme.sizes.card_radius as f32, is_still, send_text);
         surface.load_frame(frame);
         ElementParts::new(surface)
     }

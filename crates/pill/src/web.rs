@@ -20,9 +20,9 @@ const MAX_ANSWER_BYTES: u32 = 16 * 1024 * 1024;
 
 /// Says who is asking, such as "ostrobar-weather/0.1.0 (+https://…)". `OSTROBAR_CONTACT` can replace the
 /// address of the page.
-pub fn user_agent(part: &str) -> String {
+pub fn user_agent(pill: &str) -> String {
     let page = std::env::var("OSTROBAR_CONTACT").ok().filter(|page| !page.is_empty());
-    format!("ostrobar-{part}/{} (+{})", env!("CARGO_PKG_VERSION"), page.as_deref().unwrap_or(PROJECT_PAGE))
+    format!("ostrobar-{pill}/{} (+{})", env!("CARGO_PKG_VERSION"), page.as_deref().unwrap_or(PROJECT_PAGE))
 }
 
 /// Opens a page in the user's browser. The browser stays open when the pill ends.
@@ -32,11 +32,11 @@ pub fn open_in_browser(page: &str) {
 
 /// Escapes a text so that it can be part of an address.
 pub fn percent_encode(text: &str) -> String {
-    let one = |b: u8| match b {
+    let encode_byte = |b: u8| match b {
         b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b',' => char::from(b).to_string(),
         _ => format!("%{b:02X}"),
     };
-    text.bytes().map(one).collect()
+    text.bytes().map(encode_byte).collect()
 }
 
 #[derive(Debug)]
@@ -54,7 +54,7 @@ impl fmt::Display for RequestError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::CurlFailed(e) => write!(f, "curl can't be started: {e}"),
-            Self::NoAnswer(why) => f.write_str(why),
+            Self::NoAnswer(reason) => f.write_str(reason),
             Self::ErrorStatus { status, .. } => write!(f, "the answer is {status}"),
         }
     }
@@ -81,20 +81,25 @@ pub fn get(address: &str, user_agent: &str) -> Result<String, RequestError> {
 /// Saves what is at an address, such as a picture, to a file. It takes a while, as `send` does.
 pub fn download(address: &str, user_agent: &str, file: &Path) -> Result<(), RequestError> {
     let request = Request { address: address.into(), ..Request::default() };
-    run_curl(format!("{}output = {}\n", curl_config(&request, user_agent), quote(&file.to_string_lossy())))
-        .map(|_| ())
+    run_curl(format!(
+        "{}output = {}\n",
+        curl_config(&request, user_agent),
+        quote_for_curl(&file.to_string_lossy())
+    ))
+    .map(|_| ())
 }
 
 /// Saves several things from one server, over a single connection. Some of them may fail, so the caller must
 /// check which files exist.
 pub fn download_all(downloads: &[(String, PathBuf)], user_agent: &str) -> Result<(), RequestError> {
-    let Some(((first, file), more)) = downloads.split_first() else { return Ok(()) };
-    let request = Request { address: first.clone(), ..Request::default() };
-    let output = |file: &Path| format!("output = {}\n", quote(&file.to_string_lossy()));
+    let Some(((first_address, first_file), other_downloads)) = downloads.split_first() else { return Ok(()) };
+    let request = Request { address: first_address.clone(), ..Request::default() };
+    let output_option = |file: &Path| format!("output = {}\n", quote_for_curl(&file.to_string_lossy()));
     // Don't save an error page as a picture.
-    let mut config = format!("{}fail\nremove-on-error\n{}", curl_config(&request, user_agent), output(file));
-    for (address, file) in more {
-        config += &format!("url = {}\n{}", quote(address), output(file));
+    let mut config =
+        format!("{}fail\nremove-on-error\n{}", curl_config(&request, user_agent), output_option(first_file));
+    for (address, file) in other_downloads {
+        config += &format!("url = {}\n{}", quote_for_curl(address), output_option(file));
     }
     run_curl(config).map(|_| ())
 }
@@ -110,56 +115,59 @@ fn run_curl(config: String) -> Result<String, RequestError> {
     curl.args(["--disable", "--config", "-"]);
     curl.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = curl.spawn().map_err(RequestError::CurlFailed)?;
-    let written = child.stdin.take().map_or(Ok(()), |mut to| to.write_all(config.as_bytes()));
+    let write_result = child.stdin.take().map_or(Ok(()), |mut stdin| stdin.write_all(config.as_bytes()));
     // If curl ended before it had read everything, its own message says why.
-    if let Err(e) = written.or_else(|e| if e.kind() == io::ErrorKind::BrokenPipe { Ok(()) } else { Err(e) }) {
+    if let Err(e) =
+        write_result.or_else(|e| if e.kind() == io::ErrorKind::BrokenPipe { Ok(()) } else { Err(e) })
+    {
         let _ = child.kill();
         let _ = child.wait();
         return Err(RequestError::CurlFailed(e));
     }
     let output = child.wait_with_output().map_err(RequestError::CurlFailed)?;
     if !output.status.success() {
-        let why = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        return Err(RequestError::NoAnswer(if why.is_empty() {
+        let reason = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+        return Err(RequestError::NoAnswer(if reason.is_empty() {
             format!("curl: {}", output.status)
         } else {
-            why
+            reason
         }));
     }
     split_status(&String::from_utf8_lossy(&output.stdout))
 }
 
 fn curl_config(request: &Request, user_agent: &str) -> String {
-    let mut options: String = request.headers.iter().map(|h| format!("header = {}\n", quote(h))).collect();
+    let mut options: String =
+        request.headers.iter().map(|h| format!("header = {}\n", quote_for_curl(h))).collect();
     if let Some(body) = &request.body {
         if !request.headers.iter().any(|h| h.starts_with("Content-Type:")) {
             options += "header = \"Content-Type: application/json\"\n";
         }
-        options += &format!("data-raw = {}\n", quote(body));
+        options += &format!("data-raw = {}\n", quote_for_curl(body));
     }
     if !request.method.is_empty() {
-        options += &format!("request = {}\n", quote(&request.method));
+        options += &format!("request = {}\n", quote_for_curl(&request.method));
     }
     if let Some((name, password)) = &request.login {
-        options += &format!("user = {}\n", quote(&format!("{name}:{password}")));
+        options += &format!("user = {}\n", quote_for_curl(&format!("{name}:{password}")));
     }
     format!(
         "url = {}\nuser-agent = {}\nproto = \"=https\"\nmax-time = {TIME_LIMIT_SECONDS}\nmax-filesize = {MAX_ANSWER_BYTES}\n\
          silent\nshow-error\ncompressed\ngloboff\nwrite-out = \"\\n%{{http_code}}\"\n{options}",
-        quote(&request.address),
-        quote(user_agent)
+        quote_for_curl(&request.address),
+        quote_for_curl(user_agent)
     )
 }
 
 /// Writes a text as curl's config needs it, on a single line whatever it contains.
-fn quote(text: &str) -> String {
-    let inside: String = text.chars().filter(|c| !c.is_control()).collect();
-    format!("\"{}\"", inside.replace('\\', "\\\\").replace('"', "\\\""))
+fn quote_for_curl(text: &str) -> String {
+    let printable_text: String = text.chars().filter(|c| !c.is_control()).collect();
+    format!("\"{}\"", printable_text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 /// Splits what curl printed. The status is on a line of its own after the answer.
-fn split_status(given: &str) -> Result<String, RequestError> {
-    let (text, status) = given.rsplit_once('\n').unwrap_or_default();
+fn split_status(output: &str) -> Result<String, RequestError> {
+    let (text, status) = output.rsplit_once('\n').unwrap_or_default();
     match status.trim().parse().unwrap_or(0) {
         200..=299 => Ok(text.into()),
         status => Err(RequestError::ErrorStatus { status, text: text.into() }),

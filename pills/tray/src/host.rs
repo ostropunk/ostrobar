@@ -333,7 +333,7 @@ impl ItemTracker {
         self: &Rc<Self>,
         tracked_item: &Rc<TrackedItem>,
         question_index: usize,
-        ask: impl Fn(Rc<Self>, Rc<TrackedItem>) -> F + 'static,
+        ask_question: impl Fn(Rc<Self>, Rc<TrackedItem>) -> F + 'static,
     ) {
         if tracked_item.questions[question_index].is_asking.replace(true) {
             return tracked_item.questions[question_index].asks_again.set(true);
@@ -341,7 +341,7 @@ impl ItemTracker {
         let (tray, tracked_item) = (self.clone(), tracked_item.clone());
         glib::MainContext::ref_thread_default().spawn_local(async move {
             loop {
-                ask(tray.clone(), tracked_item.clone()).await;
+                ask_question(tray.clone(), tracked_item.clone()).await;
                 if !tracked_item.questions[question_index].asks_again.take() {
                     break;
                 }

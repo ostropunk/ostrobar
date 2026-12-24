@@ -120,8 +120,8 @@ pub fn send_message(phone_id: &str, recipient: &Recipient, text: &str) -> Result
             });
         is_ours.then_some(Duration::ZERO)
     };
-    with_conversations(phone_id, |its| {
-        its.call_and_listen(method, Some(&arguments), SENT_REPORT_TIME_LIMIT, on_signal)
+    with_conversations(phone_id, |conversations| {
+        conversations.call_and_listen(method, Some(&arguments), SENT_REPORT_TIME_LIMIT, on_signal)
     })
     .map(|_| ())
 }
@@ -182,11 +182,11 @@ fn read_contact_names(phone_id: &str) -> HashMap<String, String> {
 }
 
 fn numbers_and_names(card: &str) -> Vec<(String, String)> {
-    let values = |wanted: &'static str| {
+    let values = |wanted_property: &'static str| {
         card.lines().filter_map(move |line| {
             let (property, value) = line.split_once(':')?;
             // A line can have parameters after the name, as in "TEL;CELL:…".
-            (property.split(';').next() == Some(wanted)).then(|| value.trim().to_owned())
+            (property.split(';').next() == Some(wanted_property)).then(|| value.trim().to_owned())
         })
     };
     let Some(name) = values("FN").next() else { return Vec::new() };

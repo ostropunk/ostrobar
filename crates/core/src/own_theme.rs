@@ -56,8 +56,8 @@ pub fn build_theme_file(folders: &Folders, data: &Json) -> Result<(String, PathB
     let color_lines =
         COLORS.into_iter().filter_map(|name| Some(format!("        \"{name}\": \"{}\"", color_value(name)?)));
     let color_lines = color_lines.collect::<Vec<_>>().join(",\n");
-    let made_data = data.get("made").filter(|made| made.is_object());
-    let made_line = made_data.map(|made| format!("    \"made\": {made},\n")).unwrap_or_default();
+    let made_data = data.get("made").filter(|recipe| recipe.is_object());
+    let made_line = made_data.map(|recipe| format!("    \"made\": {recipe},\n")).unwrap_or_default();
     let text = format!(
         "// Made in ⚙. Edit it as you like: docs/reference/theme-files.md.\n{{\n    \"name\": {}, \"variant\": \"{title}\", \
          \"order\": {order},\n    \"light\": {is_light},\n    \"inherits\": \"base\",\n{made_line}    \"colors\": {{\n{color_lines}\n    }}\n}}\n",

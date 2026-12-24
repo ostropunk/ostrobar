@@ -3,7 +3,7 @@
 use crate::{centred::CenteredText, elements::SLIDER_REST_TIME, reader, timer::Timer};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::texts::minutes_and_seconds;
+use ostrobar_core::texts::format_duration;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -47,7 +47,7 @@ impl PlayPosition {
 
 /// Writes a place in what is playing, such as "4:05".
 fn position_text(seconds: f64) -> String {
-    minutes_and_seconds(seconds as i64)
+    format_duration(seconds as i64)
 }
 
 /// Calls `show` at each whole second while the playing goes on, until the timer that `timer_of` returns is stopped or the widget is

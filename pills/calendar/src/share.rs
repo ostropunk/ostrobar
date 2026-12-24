@@ -51,9 +51,9 @@ impl ReceivedEvents {
 /// that day or the next.
 pub fn form_from_event(event: &Event, no_title: String) -> EventData {
     let title = if event.title.trim().is_empty() { no_title } else { event.title.clone() };
-    let times =
-        (!event.all_day).then(|| (minutes_of_day(event.start), minutes_of_day(event.end.max(event.start))));
-    let (location, alarm) = (event.location.clone(), event.alarm.map(|minutes| minutes.max(0)));
+    let times = (!event.is_all_day)
+        .then(|| (minutes_of_day(event.start), minutes_of_day(event.end.max(event.start))));
+    let (location, alarm) = (event.location.clone(), event.alarm_minutes.map(|minutes| minutes.max(0)));
     EventData { title, day: date_of(event.start), times, location, alarm }
 }
 

@@ -33,10 +33,10 @@ pub fn draft_from_parcel(parcel: &Parcel, clock: &Clock) -> Option<Draft> {
             )
         }
         "text/calendar" => {
-            let event = Event::read(&parcel.data)?;
+            let event = Event::from_ical(&parcel.data)?;
             let (start_day, end_day) = (clock.date(event.start), clock.date(event.end));
             let event_time = match () {
-                () if event.all_day => start_day,
+                () if event.is_all_day => start_day,
                 () if event.end <= event.start => format!("{start_day} {}", clock.time(event.start)),
                 () if start_day == end_day => {
                     format!("{start_day} {}–{}", clock.time(event.start), clock.time(event.end))

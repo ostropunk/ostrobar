@@ -102,8 +102,8 @@ fn every_source_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::E
             assert_eq!(values, Json::from(keys.map(|key| expected_stop[key].clone()).to_vec()), "{name}");
         }
 
-        let found = api.read_trip(&sample["trip"]).ok_or(name)?;
-        let journeys = build_journeys(found, None, api.is_time_approximate(), NOW_MS);
+        let found_journeys = api.read_trip(&sample["trip"]).ok_or(name)?;
+        let journeys = build_journeys(found_journeys, None, api.is_time_approximate(), NOW_MS);
         let expected_journeys = expected["trip"].as_array().ok_or("trip")?;
         assert_eq!(journeys.len(), expected_journeys.len(), "{name}");
         for (journey, expected_journey) in journeys.iter().zip(expected_journeys) {

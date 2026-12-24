@@ -67,7 +67,7 @@ impl Dates {
             (value, texts.t(key, &[("time", self.clock_with("clock", value).time(time).into())]))
         };
         let clock_options = vec![clock_option("24h", "24_hour"), clock_option("12h", "12_hour")];
-        let language_value = if language_clock.twelve_hour { "12h" } else { "24h" };
+        let language_value = if language_clock.is_twelve_hour { "12h" } else { "24h" };
         let clock_choice =
             choice_with_default(t("clock"), clock_options, language_value, bar_state, ("dateTime", "clock"));
 
@@ -120,7 +120,7 @@ impl Dates {
             ),
             toggle(
                 t("week_numbers_in_the_calendar"),
-                bar_state.is_member_on("dateTime", "weekNumbers"),
+                bar_state.is_nested_setting_on("dateTime", "weekNumbers"),
                 "set:dateTime.weekNumbers",
             ),
         ];
@@ -131,7 +131,7 @@ impl Dates {
     pub fn units_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
         let language_units = Units::new(&self.language_surroundings, &serde_json::Map::new());
-        let language_value = if language_units.fahrenheit { "fahrenheit" } else { "celsius" };
+        let language_value = if language_units.is_fahrenheit { "fahrenheit" } else { "celsius" };
         let temperature_options = vec![("celsius", t("celsius_c")), ("fahrenheit", t("fahrenheit_f"))];
         let temperature = choice_with_default(
             t("temperature"),

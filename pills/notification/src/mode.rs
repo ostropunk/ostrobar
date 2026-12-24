@@ -74,8 +74,8 @@ mod tests {
     #[test]
     fn what_comes_through() {
         let new_rules = |rules: Json| {
-            let says = json!({ "notifications": rules }).as_object().cloned().unwrap();
-            ModeRules::from_mode(Some(&BarMode { name: "game".into(), says }))
+            let mode_settings = json!({ "notifications": rules }).as_object().cloned().unwrap();
+            ModeRules::from_mode(Some(&BarMode { name: "game".into(), says: mode_settings }))
         };
         let new_note = |app: &str, urgency| Note { app: app.into(), urgency, ..Note::default() };
         let chat_rules = new_rules(json!({ "popups": ["^chat"], "bell": ["chat", "mail"] }));

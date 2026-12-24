@@ -195,8 +195,9 @@ impl<'a> Pill<'a> {
                 sum[i] += (base[i] + (text_color[i] - base[i]) * text_share) * hit.shade + hit.shine;
             }
         }
-        let mix = |i: usize| sum[i] / hits.len() as f64 * coverage + colors.background[i] * (1.0 - coverage);
-        Some([0, 1, 2].map(|i| mix(i).round().min(255.0) as u8))
+        let mix_channel =
+            |i: usize| sum[i] / hits.len() as f64 * coverage + colors.background[i] * (1.0 - coverage);
+        Some([0, 1, 2].map(|i| mix_channel(i).round().min(255.0) as u8))
     }
 }
 

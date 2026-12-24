@@ -268,28 +268,33 @@ fn row_options(bar_state: &BarState, texts: &Texts, current_row: &str) -> Vec<(S
 /// Builds the row for a pill that can be on the bar several times. When it is open, each instance has a
 /// section with its place and its settings, and there is a button to add another.
 fn multi_instance_nodes(
-    first: &Pill,
+    first_instance: &Pill,
     bar_state: &BarState,
     texts: &Texts,
     activity: &PageActivity,
 ) -> Vec<Node> {
     let t = |key: &str| texts.t(key, &[]);
-    let instances: Vec<_> = bar_state.pills.iter().filter(|pill| pill.pill == first.pill).collect();
-    let is_open = activity.open_pill == Some(first.pill.as_str());
+    let instances: Vec<_> = bar_state.pills.iter().filter(|pill| pill.pill == first_instance.pill).collect();
+    let is_open = activity.open_pill == Some(first_instance.pill.as_str());
     let names = instances.iter().map(|instance| instance.display_name()).collect::<Vec<_>>().join(", ");
     let icon = if is_open { "minus" } else { "plus" };
-    let mut nodes = vec![row(&first.title, names, icon, format!("pill:{}", first.pill))];
+    let mut nodes = vec![row(&first_instance.title, names, icon, format!("pill:{}", first_instance.pill))];
     if !is_open {
         return nodes;
     }
     // A mode's bar is only there while the mode is on, so a pill that is added to it would be out of sight.
     let bars: Vec<_> = bar_state.bars.iter().filter(|bar| bar.mode.is_none()).cloned().collect();
-    match activity.addition.filter(|addition| addition.pill == first.pill) {
-        Some(addition) => {
-            nodes.extend(place_question(&first.pill, &first.title, "placeNew:", texts, &bars, addition))
-        }
+    match activity.addition.filter(|addition| addition.pill == first_instance.pill) {
+        Some(addition) => nodes.extend(place_question(
+            &first_instance.pill,
+            &first_instance.title,
+            "placeNew:",
+            texts,
+            &bars,
+            addition,
+        )),
         None => {
-            let action = format!("add:{}", first.pill);
+            let action = format!("add:{}", first_instance.pill);
             nodes.push(line(0.0, vec![button(t("add_one"), "plus", &action).id(action)]));
         }
     }

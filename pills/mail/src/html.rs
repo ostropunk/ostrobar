@@ -2,7 +2,7 @@
 //! pictures are.
 //!
 //! Links and pictures are marked in the text with characters that nothing else uses. A picture is its number
-//! between `PICTURE_START` and `PICTURE_END`, as [`picture`] writes it. A link is `LINK_START`, its number,
+//! between `PICTURE_START` and `PICTURE_END`, as [`add_picture`] writes it. A link is `LINK_START`, its number,
 //! `LINK_TEXT_START`, its text and `LINK_END`.
 
 use crate::model::one_line;

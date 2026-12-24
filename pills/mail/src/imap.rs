@@ -144,20 +144,20 @@ impl Imap {
         stops_when_ready: bool,
     ) -> Result<bool, ConnectionProblem> {
         loop {
-            let (first_word, rest, text) = self.read_answer()?;
+            let (first_word, parts, text) = self.read_answer()?;
             match first_word.as_str() {
                 "*" => {
-                    if rest.first().is_some_and(|part| part.is_word("BYE")) {
+                    if parts.first().is_some_and(|part| part.is_word("BYE")) {
                         return Err(ConnectionProblem::Lost(text));
                     }
-                    self.has_new_mail |= rest.get(1).is_some_and(|part| part.is_word("EXISTS"));
-                    answers.push(rest);
+                    self.has_new_mail |= parts.get(1).is_some_and(|part| part.is_word("EXISTS"));
+                    answers.push(parts);
                 }
                 "+" if stops_when_ready => return Ok(true),
                 "+" => {}
                 answer_tag if answer_tag == tag => {
                     let text = text.trim().to_owned();
-                    return match rest.first() {
+                    return match parts.first() {
                         Some(part) if part.is_word("OK") => Ok(false),
                         _ => Err(ConnectionProblem::Refused(
                             text.split_once(' ').map_or(text.clone(), |words| words.1.into()),
@@ -290,14 +290,14 @@ impl Imap {
         while !has_changed
             && self.connection.wait_for_data(deadline.saturating_duration_since(Instant::now()))?
         {
-            let (first_word, rest, text) = self.read_answer()?;
+            let (first_word, parts, text) = self.read_answer()?;
             if first_word == tag {
                 return Err(ConnectionProblem::Refused(text));
             }
-            if first_word == "*" && rest.first().is_some_and(|part| part.is_word("BYE")) {
+            if first_word == "*" && parts.first().is_some_and(|part| part.is_word("BYE")) {
                 return Err(ConnectionProblem::Lost(text));
             }
-            has_changed = is_folder_change(&rest);
+            has_changed = is_folder_change(&parts);
         }
         self.connection.write(b"DONE\r\n")?;
         let mut last_answers = Vec::new();

@@ -116,9 +116,9 @@ impl Light {
     /// instead. Near the bottom the screen moves by 1 percent at a time, because a change is most visible
     /// there.
     pub fn change_by_steps(&mut self, steps: f64, step_percent: f64) {
-        const FEW: u32 = 10;
+        const FEW_STEPS: u32 = 10;
         let old_level = self.level;
-        if self.max_level <= FEW {
+        if self.max_level <= FEW_STEPS {
             self.level = (f64::from(self.level) + steps)
                 .clamp(f64::from(self.min_level), f64::from(self.max_level)) as u32;
             return;

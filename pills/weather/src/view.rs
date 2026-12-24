@@ -59,7 +59,7 @@ impl ViewData<'_> {
     pub fn tab(&self) -> View {
         let (icon, color, label, text_color, spoken) = match &self.forecast {
             Some(Forecast { now: Hour { step, is_night }, .. }) => {
-                let temperature = self.units.temperature(step.temperature);
+                let temperature = self.units.format_temperature(step.temperature);
                 let spoken = join_filled([self.weather_text(step.symbol), temperature.clone()], ", ");
                 (step.symbol.icon(*is_night), step.symbol.color(*is_night), temperature, "text", spoken)
             }
@@ -157,9 +157,9 @@ impl ViewData<'_> {
 
     fn now_section(&self, forecast: &Forecast) -> Node {
         let Hour { step, is_night } = &forecast.now;
-        let temperature = self.units.temperature(step.temperature);
+        let temperature = self.units.format_temperature(step.temperature);
         let weather = self.weather_text(step.symbol);
-        let feels_like = self.units.temperature(step.feels_like());
+        let feels_like = self.units.format_temperature(step.feels_like());
         let feels_text = self.texts.t("feels_like", &[("temp", feels_like.into())]);
         let spoken = join_filled([temperature.clone(), weather.clone(), feels_text.clone()], ", ");
         let mut middle_rows = vec![
@@ -257,7 +257,7 @@ impl ViewData<'_> {
         let has_rain = hours.iter().any(|h| h.step.rain > MIN_HOUR_RAIN_MM);
         let has_chance = hours.iter().any(|h| h.step.chance >= MIN_CHANCE_PERCENT);
         let hour_column = |(i, Hour { step, is_night }): (usize, &Hour)| {
-            let temperature = self.units.temperature(step.temperature);
+            let temperature = self.units.format_temperature(step.temperature);
             let chance_text = if step.chance >= MIN_CHANCE_PERCENT {
                 self.percent_text(step.chance)
             } else {
@@ -309,7 +309,7 @@ impl ViewData<'_> {
                 1 => self.t("tomorrow"),
                 _ => capitalize(&self.clock.weekday_and_day(noon_ms(day.date))),
             };
-            let [low_text, high_text] = [day.low, day.high].map(|t| self.units.temperature(t));
+            let [low_text, high_text] = [day.low, day.high].map(|t| self.units.format_temperature(t));
             let rain = if day.rain >= MIN_DAY_RAIN_MM { day.rain } else { 0.0 };
             let range_text = if low_text == high_text {
                 high_text.clone()

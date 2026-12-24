@@ -66,7 +66,7 @@ struct PlacedTabs {
 type TabLengths = [Vec<Vec<i32>>; 3];
 
 /// How the space is shared: the tabs on the bar, the tabs in the second row, and the length of all the
-/// content if the bar has to scroll. `scrolls` is None if it doesn't.
+/// content if the bar has to scroll. `scroll_length` is None if it doesn't.
 struct BarLayout {
     in_bar: TabLengths,
     in_second_row: TabLengths,
@@ -1383,7 +1383,7 @@ impl ScreenBar {
     }
 
     /// Works out what gives way for lack of room, and how long each tab is then. The tabs are told whether to
-    /// use their short form, and the boxes that move to the second row are saved in `moved`.
+    /// use their short form, and the boxes that move to the second row are saved in `second_row_boxes`.
     fn fit_tabs(
         &self,
         rows: &[Vec<TabBox>; 3],
@@ -1406,15 +1406,16 @@ impl ScreenBar {
                 continue;
             }
             let to_pill = |tab: &Tab| {
-                let (full, short) = if tab.hides_for_pinned_card && is_beside_pinned(row_index, box_index) {
-                    (0, 0)
-                } else {
-                    tab.form_lengths()
-                };
+                let (full_length, short_length) =
+                    if tab.hides_for_pinned_card && is_beside_pinned(row_index, box_index) {
+                        (0, 0)
+                    } else {
+                        tab.form_lengths()
+                    };
                 give_way::PillLengths {
                     name: tab.pill.clone(),
-                    full_length: full,
-                    short_length: short,
+                    full_length,
+                    short_length,
                     is_optional: tab.is_optional,
                 }
             };
@@ -1595,7 +1596,7 @@ impl ScreenBar {
             return;
         }
         let Some(content) =
-            self.tab(position).filter(|t| t.pill != MORE_PILL).and_then(|other| other.unfolded_content())
+            self.tab(position).filter(|t| t.pill != MORE_PILL).and_then(|tab| tab.unfolded_content())
         else {
             return;
         };
@@ -1755,12 +1756,12 @@ impl ScreenBar {
                 });
                 if let Some(tab) = self.tab(sheet.tab_position).filter(|_| sheet.grows_from_pill) {
                     let area_of = |cover: &Cover| {
-                        let at = cover.compute_bounds(self)?;
+                        let bounds = cover.compute_bounds(self)?;
                         // Only the square that is visible counts. On a tab the widget is as high as the tab,
                         // and the picture is in the middle of it.
-                        let side = at.width().min(at.height());
-                        let (x, y) = (at.width() - side, at.height() - side);
-                        Some(Rect::new(at.x() + x / 2.0, at.y() + y / 2.0, side, side))
+                        let side = bounds.width().min(bounds.height());
+                        let (x, y) = (bounds.width() - side, bounds.height() - side);
+                        Some(Rect::new(bounds.x() + x / 2.0, bounds.y() + y / 2.0, side, side))
                     };
                     sheet.place_covers(&nodes::find_all(tab.button.upcast_ref()), area_of);
                 }

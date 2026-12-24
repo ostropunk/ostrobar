@@ -102,7 +102,7 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
-                self.sent_views.retain_entries(&self.instances);
+                self.sent_views.retain_instances(&self.instances);
                 self.setup.take_if(|setup| !self.instances.contains_key(&setup.place.instance));
                 self.update_wanted_forecasts();
             }
@@ -224,10 +224,10 @@ impl Pill {
             icon: "weatherPartlyCloudy".into(),
             shows: false,
         };
-        bar.hello_with(Hello {
+        bar.send_hello_with(Hello {
             commands: &["refresh", "setup"],
             receivers: vec![receiver],
-            location: true,
+            needs_location: true,
             ..Hello::default()
         })
     }
@@ -259,7 +259,7 @@ impl Pill {
             self.setup = Some(Setup::new(place.clone(), current, self.waker.clone()));
         }
         self.send_views(bar, now())?;
-        bar.open(place, Part::Full)
+        bar.open_card(place, Part::Full)
     }
 
     fn run_next_step(&mut self, bar: &Bar, next_step: NextStep) -> io::Result<()> {
@@ -268,7 +268,7 @@ impl Pill {
             NextStep::Nothing => {}
             NextStep::Leave if setup.is_saving() => {
                 let place = setup.place.clone();
-                bar.close(&place)?;
+                bar.close_card(&place)?;
             }
             NextStep::Leave => self.setup = None,
             NextStep::Move(location) => {
@@ -321,8 +321,8 @@ impl Pill {
                 interval_ms: number_setting(settings, "refresh", 10..=360) * 60_000,
             }
         };
-        let wanted: Vec<_> = self.instances.values().map(to_wanted_forecast).collect();
-        self.forecast_cache.set_wanted(&wanted);
+        let forecast_requests: Vec<_> = self.instances.values().map(to_wanted_forecast).collect();
+        self.forecast_cache.set_wanted(&forecast_requests);
     }
 
     /// Answers the pills that have asked for the weather, unless the first entry's forecast is still on its

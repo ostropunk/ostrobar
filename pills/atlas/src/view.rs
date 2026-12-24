@@ -8,7 +8,8 @@ use crate::{
 use ostrobar_pill::{
     Clock, Texts,
     parts::{
-        TextField, bold_text, button, chip, column, glyph, icon_chip, line, scroll, send_to_line, small_text,
+        TextField, bold_text, button, chip, column, glyph, icon_chip, line, scrollable, send_to_line,
+        small_text,
     },
 };
 use ostrobar_protocol::{
@@ -72,7 +73,7 @@ impl ColorScheme {
 pub struct SearchState {
     pub text: String,
     /// None until the search has been answered.
-    pub found: Option<Result<Vec<FoundPlace>, String>>,
+    pub results: Option<Result<Vec<FoundPlace>, String>>,
     /// Part of the search field's id. A new number gives the card a new, empty field.
     pub field_number: u64,
 }
@@ -369,7 +370,7 @@ impl ViewData<'_> {
             rows.push(small_text(self.location_note, "textFaint").id("note").announce());
         }
         if self.search.is_long_enough() {
-            match &self.search.found {
+            match &self.search.results {
                 Some(Ok(found)) if !found.is_empty() => rows.push(self.result_list(found)),
                 Some(Ok(_)) => {
                     rows.push(small_text(self.t("nothing_found"), "textFaint").id("none").announce());
@@ -377,7 +378,7 @@ impl ViewData<'_> {
                 Some(Err(e)) => rows.push(small_text(e, "error").id("none").announce()),
                 None => rows.push(small_text(self.t("searching"), "textFaint").id("none")),
             }
-            if matches!(&self.search.found, Some(Ok(found)) if !found.is_empty()) {
+            if matches!(&self.search.results, Some(Ok(found)) if !found.is_empty()) {
                 return rows;
             }
         }
@@ -399,14 +400,14 @@ impl ViewData<'_> {
                     |step| small_text(self.step_text(step), "textSoft").spoken(self.spoken_step(step));
                 let steps = route.steps.iter().map(step_row).collect();
                 let visible_rows = self.map_rows().saturating_sub(ROWS_BESIDE_STEPS).max(MIN_ROWS);
-                rows.push(scroll(visible_rows, column(1.0, steps)).id("steps"));
+                rows.push(scrollable(visible_rows, column(1.0, steps)).id("steps"));
             }
             None => {}
         }
         rows
     }
 
-    fn result_list(&self, found: &[FoundPlace]) -> Node {
+    fn result_list(&self, places: &[FoundPlace]) -> Node {
         let item = |(index, place): (usize, &FoundPlace)| ChoiceItem {
             id: index.to_string(),
             label: place.name.clone(),
@@ -414,9 +415,9 @@ impl ViewData<'_> {
             icon: "mapMarker".into(),
             ..ChoiceItem::default()
         };
-        let items = found.iter().enumerate().map(item).collect();
-        let first = found.first().map_or("", |place| place.name.as_str());
-        let values = [("count", (found.len() as f64).into()), ("first", first.into())];
+        let items = places.iter().enumerate().map(item).collect();
+        let first_name = places.first().map_or("", |place| place.name.as_str());
+        let values = [("count", (places.len() as f64).into()), ("first", first_name.into())];
         Node::from(Kind::Choices {
             items,
             current: "0".into(),

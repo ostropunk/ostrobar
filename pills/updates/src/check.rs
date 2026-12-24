@@ -23,8 +23,8 @@ const RETRY_DELAY: Duration = Duration::from_secs(3);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Package {
     pub name: String,
-    pub from: String,
-    pub to: String,
+    pub old_version: String,
+    pub new_version: String,
 }
 
 /// The result of the last check.
@@ -151,8 +151,13 @@ fn run_check(
 /// Reads a line such as "firefox 133.0-1 -> 134.0-1".
 fn parse_package(line: &str) -> Option<Package> {
     let mut words = line.split_whitespace();
-    let (name, from, arrow, to) = (words.next()?, words.next()?, words.next()?, words.next()?);
-    (arrow == "->").then(|| Package { name: name.into(), from: from.into(), to: to.into() })
+    let (name, old_version, arrow, new_version) =
+        (words.next()?, words.next()?, words.next()?, words.next()?);
+    (arrow == "->").then(|| Package {
+        name: name.into(),
+        old_version: old_version.into(),
+        new_version: new_version.into(),
+    })
 }
 
 #[cfg(test)]
@@ -160,28 +165,29 @@ mod tests {
     use super::*;
 
     fn check_result(names: &[&str], errors: &[&str]) -> CheckResult {
-        let package = |name: &&str| Package { name: (*name).into(), from: "1".into(), to: "2".into() };
+        let package =
+            |name: &&str| Package { name: (*name).into(), old_version: "1".into(), new_version: "2".into() };
         let errors = errors.iter().map(|e| (*e).into()).collect();
         CheckResult { repositories: names.iter().map(package).collect(), errors, ..CheckResult::default() }
     }
 
     #[test]
     fn a_line_of_a_list() {
-        let expected = Package { name: "a".into(), from: "1:2-1".into(), to: "3-1".into() };
+        let expected = Package { name: "a".into(), old_version: "1:2-1".into(), new_version: "3-1".into() };
         assert_eq!(parse_package("  a 1:2-1 -> 3-1 [ignored]"), Some(expected));
         assert_eq!(parse_package(":: Checking for updates..."), None);
     }
 
     #[test]
     fn each_is_told_once() {
-        let mut first = check_result(&["a", "b"], &[]);
-        assert_eq!(first.take_new_names(&CheckResult::default()), ["a", "b"]);
+        let mut first_check = check_result(&["a", "b"], &[]);
+        assert_eq!(first_check.take_new_names(&CheckResult::default()), ["a", "b"]);
         let mut failed = check_result(&[], &["checkupdates: no network"]);
-        assert!(failed.take_new_names(&first).is_empty());
-        let mut after = check_result(&["a", "b", "c"], &[]);
-        assert_eq!(after.take_new_names(&failed), ["c"], "those from before it failed aren't new");
+        assert!(failed.take_new_names(&first_check).is_empty());
+        let mut later_check = check_result(&["a", "b", "c"], &[]);
+        assert_eq!(later_check.take_new_names(&failed), ["c"], "those from before it failed aren't new");
         let mut updated = check_result(&[], &[]);
-        assert!(updated.take_new_names(&after).is_empty());
+        assert!(updated.take_new_names(&later_check).is_empty());
         assert_eq!(check_result(&["a"], &[]).take_new_names(&updated), ["a"], "another version, later");
     }
 }

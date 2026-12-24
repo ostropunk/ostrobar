@@ -15,7 +15,7 @@ Some of them guard the project's rules:
 
 | Test | What it checks |
 |---|---|
-| `crates/core/tests/rules.rs` | No code depends on a pill, the bar names no pill, every text exists in every language, and every crate is in `THIRD-PARTY.md` |
+| `crates/core/tests/rules.rs` | No code depends on a pill, the bar names no pill, every text exists in every language, every crate is in `THIRD-PARTY.md`, and no name is too vague |
 | `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, also on [the one about sharing](../reference/sharing.md), and nothing is left out |
 | `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
 
@@ -129,7 +129,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 
 | File | What it does |
 |---|---|
-| `probe.sh` | What all the tests share: starting the bar, pressing keys and reading the result |
+| `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`) and checking the result (`expect`) |
 | `reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `im.sh` | Types Japanese through an input method |
 | `compositor.sh` | Tries the connection to Hyprland |

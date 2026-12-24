@@ -16,6 +16,9 @@ What changed from one version to the next. The newest is first.
 - **Sending to other pills**: you are told if the receiver didn't accept what you sent.
 - **Map**: it says that it is searching, and what to do if the service doesn't answer.
 - **Mail**: a mail you are writing is saved in Drafts when you close the card, and the card asks what to do with it when you open it again. You can also continue on it from Drafts. Esc asks if you want to save it. Ctrl+Enter sends from every field, and you are asked if the subject is missing.
+- **Unsent messages**: a mail or a text message that can't be sent comes back, even if you have started on another one.
+- **Buttons**: the check that stops dangerous commands, such as one that erases your home folder, now also sees them behind `timeout`, `env` and similar programs.
+- **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
 
 ## 0.2.0
 

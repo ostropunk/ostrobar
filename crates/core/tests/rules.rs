@@ -38,6 +38,13 @@ const OTHER_MEANINGS: [(&str, &str); 16] = [
     ("compositor/src/hyprland.rs", r#""submap" =>"#),
 ];
 
+/// Names that don't say what they are about. Better words are in docs/developing/names.md.
+const VAGUE_NAMES: [&str; 38] = [
+    "again", "came", "given", "gone", "got", "had", "held", "here", "hers", "his", "its", "kept", "known",
+    "made", "one", "ones", "own", "put", "said", "says", "seen", "soon", "stuff", "taken", "tell", "that",
+    "them", "there", "these", "they", "thing", "things", "those", "told", "wanted", "went", "whose", "why",
+];
+
 fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
 }
@@ -227,4 +234,41 @@ fn every_crate_is_in_the_notices() {
     let crate_names = used_crates.into_iter().map(str::to_owned).collect();
     let differing: Vec<_> = listed_crates.symmetric_difference(&crate_names).collect();
     assert!(differing.is_empty(), "in THIRD-PARTY.md or in the programs, not in both: {differing:?}");
+}
+
+/// Returns the names that a line of code gives to something: a function, a type, a constant, a variable or
+/// the parameter of a closure.
+fn new_names(line: &str) -> Vec<&str> {
+    let is_name_character = |c: char| c.is_alphanumeric() || c == '_';
+    let words: Vec<_> = line.split(|c| !is_name_character(c)).filter(|word| !word.is_empty()).collect();
+    let mut names: Vec<_> = words
+        .windows(2)
+        .filter(|pair| {
+            ["fn", "struct", "enum", "trait", "type", "const", "static", "let", "mut"].contains(&pair[0])
+        })
+        .map(|pair| pair[1])
+        .collect();
+    // Between the bars of a closure, as in `|a, (b, c)|`.
+    for parameters in line.split('|').skip(1).step_by(2) {
+        let is_list = parameters.chars().all(|c| is_name_character(c) || "(), &".contains(c));
+        if is_list && !parameters.trim().is_empty() {
+            names.extend(parameters.split(|c| !is_name_character(c)));
+        }
+    }
+    names
+}
+
+#[test]
+fn names_say_what_things_are() {
+    let mut vague_places = Vec::new();
+    for folder in package_folders() {
+        for (file, text) in code_files(&folder.join("src")) {
+            for line in text.lines() {
+                for name in new_names(line).into_iter().filter(|name| VAGUE_NAMES.contains(name)) {
+                    vague_places.push(format!("{}: `{name}` in: {}", file.display(), line.trim()));
+                }
+            }
+        }
+    }
+    assert!(vague_places.is_empty(), "see docs/developing/names.md:\n{}", vague_places.join("\n"));
 }

@@ -141,7 +141,7 @@ fn main() -> ExitCode {
 
 impl Program for Launcher {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        bar.hello(&["toggle", "mode", "search"], Vec::new())?;
+        bar.send_hello(&["toggle", "mode", "search"], Vec::new())?;
         let history_file = folder.join("launcher.json");
         let mut pill = Self {
             texts: load_texts(&surroundings),
@@ -180,7 +180,7 @@ impl Program for Launcher {
         match message {
             ToPill::Settings { instances } => {
                 self.browser_settings = read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
@@ -228,7 +228,7 @@ impl Program for Launcher {
                         }
                         // The bar turns off a chip that is pressed while it is on. Send the card again to
                         // show it correctly.
-                        self.sent_views.forget(Part::Full);
+                        self.sent_views.forget_part(Part::Full);
                     }
                 }
             }
@@ -414,7 +414,7 @@ impl Launcher {
     fn select_item(&mut self, bar: &Bar, id: String) -> io::Result<()> {
         self.selected_id = id;
         let footer = self.footer();
-        self.sent_views.update(bar, Part::Full, &footer)
+        self.sent_views.update_node(bar, Part::Full, &footer)
     }
 
     fn choose_item(&mut self, bar: &Bar, place: Place, id: &str) -> io::Result<()> {
@@ -450,7 +450,7 @@ impl Launcher {
                 self.save_history();
             }
         }
-        bar.close(&place)?;
+        bar.close_card(&place)?;
         self.send_views(bar)
     }
 
@@ -489,11 +489,11 @@ impl Launcher {
         if let Some((open_place, Part::Full)) = &self.open_card
             && tab.is_none_or(|tab| tab == self.tab)
         {
-            return bar.close(open_place);
+            return bar.close_card(open_place);
         }
         self.switch_tab(tab.unwrap_or(self.tab));
         self.send_views(bar)?;
-        bar.open(place, Part::Full)
+        bar.open_card(place, Part::Full)
     }
 
     fn run_command(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
@@ -513,7 +513,7 @@ impl Launcher {
             ("search", [_, ..]) => {
                 self.selected_id.clear();
                 self.replace_field_text(bar, args.join(" "))?;
-                bar.open(place, Part::Full)?;
+                bar.open_card(place, Part::Full)?;
             }
             _ => return bar.reply(request, false, "toggle, mode <tab> or search <text>"),
         }

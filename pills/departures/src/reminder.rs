@@ -130,12 +130,12 @@ impl ReminderSubject {
             title: format!("🚆 {} {time_text}", self.label),
             start: self.departs_at - walk_ms,
             end: self.departs_at,
-            alarm: Some(0),
+            alarm_minutes: Some(0),
             ..Event::default()
         };
         Parcel {
             kind: "text/calendar".into(),
-            data: event.write(now),
+            data: event.to_ical(now),
             label: event.title,
             key: Some(self.key.clone()),
         }
@@ -200,10 +200,10 @@ mod tests {
     #[test]
     fn the_event_is_the_walk() {
         let parcel = subject().to_parcel("13:20", 5 * MINUTE_MS, NOW_MS);
-        let event = Event::read(&parcel.data).unwrap_or_default();
+        let event = Event::from_ical(&parcel.data).unwrap_or_default();
         assert_eq!(event.title, "🚆 19 towards There 13:20");
         assert_eq!(
-            (event.start, event.end, event.alarm),
+            (event.start, event.end, event.alarm_minutes),
             (NOW_MS + 15 * MINUTE_MS, NOW_MS + 20 * MINUTE_MS, Some(0))
         );
         assert_eq!(parcel.key.as_deref(), Some("19|There|1"));

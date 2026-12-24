@@ -185,7 +185,7 @@ fn main() -> ExitCode {
 
 impl Program for Buttons {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&[], Vec::new())?;
+        bar.send_hello(&[], Vec::new())?;
         let mut buttons = Self {
             texts: load_texts(&surroundings),
             buttons: BTreeMap::new(),
@@ -203,7 +203,7 @@ impl Program for Buttons {
         match message {
             ToPill::Settings { instances } => {
                 self.read_settings(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
                 // The bar also forgets the problems of entries that are gone.
                 self.reported_problems.retain(|instance, _| instances.contains_key(instance));
             }

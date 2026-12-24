@@ -83,19 +83,24 @@ fn lowest_cost_index(costs: &Costs) -> usize {
 /// Finds the choice where the colours change the least in total, with a different one for each calendar. With
 /// seven calendars, there are 5040 ways to try.
 fn choose_different_accents(costs: &[Costs]) -> Vec<usize> {
-    fn try_accents(costs: &[Costs], taken: &mut Vec<usize>, total_cost: f32, best: &mut (f32, Vec<usize>)) {
+    fn try_accents(
+        costs: &[Costs],
+        taken_accents: &mut Vec<usize>,
+        total_cost: f32,
+        best: &mut (f32, Vec<usize>),
+    ) {
         if total_cost >= best.0 {
             return;
         }
-        let Some(next_costs) = costs.get(taken.len()) else {
-            *best = (total_cost, taken.clone());
+        let Some(next_costs) = costs.get(taken_accents.len()) else {
+            *best = (total_cost, taken_accents.clone());
             return;
         };
         for (i, cost) in next_costs.iter().enumerate() {
-            if !taken.contains(&i) {
-                taken.push(i);
-                try_accents(costs, taken, total_cost + cost, best);
-                taken.pop();
+            if !taken_accents.contains(&i) {
+                taken_accents.push(i);
+                try_accents(costs, taken_accents, total_cost + cost, best);
+                taken_accents.pop();
             }
         }
     }

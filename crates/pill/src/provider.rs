@@ -45,47 +45,53 @@ pub enum ProviderError {
 
 impl fmt::Display for ProviderError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (Self::Failed(why) | Self::Refused(why, _)) = self;
-        f.write_str(why)
+        let (Self::Failed(reason) | Self::Refused(reason, _)) = self;
+        f.write_str(reason)
     }
 }
 
 /// The newest version of each provider, and when it was read.
-static READ_PROVIDERS: Mutex<BTreeMap<String, (Instant, &'static Provider)>> = Mutex::new(BTreeMap::new());
+static PROVIDER_CACHE: Mutex<BTreeMap<String, (Instant, &'static Provider)>> = Mutex::new(BTreeMap::new());
 
 impl Provider {
     /// Lists the user's providers for this pill.
-    pub fn all(pill: &str) -> Vec<&'static Self> {
+    pub fn list_for_pill(pill: &str) -> Vec<&'static Self> {
         let Ok(folders) = Folders::of_this_program() else { return Vec::new() };
-        providers::list_providers(&folders, pill).into_iter().map(|one| Self::remember(pill, one)).collect()
+        providers::list_providers(&folders, pill)
+            .into_iter()
+            .map(|manifest| Self::cache_provider(pill, manifest))
+            .collect()
     }
 
     /// Returns the provider that the user has chosen in the config. If it isn't there, the result has no
     /// program and never answers, but it is there as soon as the user has put it in its folder.
-    pub fn chosen(pill: &str, id: &str) -> &'static Self {
-        let before = READ_PROVIDERS.lock().unwrap_or_else(PoisonError::into_inner).get(id).copied();
-        if let Some((_, before)) = before.filter(|(read, _)| read.elapsed() < REREAD_AFTER) {
-            return before;
+    pub fn with_id(pill: &str, id: &str) -> &'static Self {
+        let cached = PROVIDER_CACHE.lock().unwrap_or_else(PoisonError::into_inner).get(id).copied();
+        if let Some((_, provider)) = cached.filter(|(read_at, _)| read_at.elapsed() < REREAD_AFTER) {
+            return provider;
         }
-        let found =
+        let read_manifest =
             Folders::of_this_program().and_then(|folders| providers::read_provider(&folders, pill, id));
-        let there = found.unwrap_or_else(|why| {
-            if before.is_none_or(|(_, before)| !before.is_missing()) {
-                eprintln!("{why}");
+        let manifest = read_manifest.unwrap_or_else(|reason| {
+            if cached.is_none_or(|(_, provider)| !provider.is_missing()) {
+                eprintln!("{reason}");
             }
             providers::Provider::missing(id)
         });
-        Self::remember(pill, there)
+        Self::cache_provider(pill, manifest)
     }
 
     /// Keeps a provider for as long as the pill runs. A version that is the same as before isn't kept again.
-    fn remember(pill: &str, of: providers::Provider) -> &'static Self {
-        let mut read = READ_PROVIDERS.lock().unwrap_or_else(PoisonError::into_inner);
-        let id = of.id.clone();
-        let before = read.get(&id).map(|(_, before)| *before).filter(|before| before.manifest == of);
+    fn cache_provider(pill: &str, manifest: providers::Provider) -> &'static Self {
+        let mut cached_providers = PROVIDER_CACHE.lock().unwrap_or_else(PoisonError::into_inner);
+        let id = manifest.id.clone();
+        let unchanged_provider = cached_providers
+            .get(&id)
+            .map(|(_, provider)| *provider)
+            .filter(|provider| provider.manifest == manifest);
         let provider =
-            before.unwrap_or_else(|| Box::leak(Box::new(Self { pill: pill.into(), manifest: of })));
-        read.insert(id, (Instant::now(), provider));
+            unchanged_provider.unwrap_or_else(|| Box::leak(Box::new(Self { pill: pill.into(), manifest })));
+        cached_providers.insert(id, (Instant::now(), provider));
         provider
     }
 
@@ -104,29 +110,29 @@ impl Provider {
 
     /// Returns where the data comes from, each with the address of a page or an empty text.
     pub fn credits(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.manifest.credits.iter().map(|(said, link)| (said.as_str(), link.as_str()))
+        self.manifest.credits.iter().map(|(text, link)| (text.as_str(), link.as_str()))
     }
 
-    pub fn plans_trips(&self) -> bool {
+    pub fn can_plan_trips(&self) -> bool {
         self.manifest.plans_trips
     }
 
-    /// Asks a question and waits for the answer, which `read` turns into what the pill uses. `details` has what
+    /// Asks a question and waits for the answer, which `read_answer` turns into what the pill uses. `details` has what
     /// the question is about, as an object. The reason for a failure is written to the log. This takes a
     /// while, so don't call it on the pill's main thread.
     pub fn ask<T>(
         &self,
         question: &str,
         details: Json,
-        read: impl Fn(&Json) -> Option<T>,
+        read_answer: impl Fn(&Json) -> Option<T>,
     ) -> Result<T, ProviderError> {
         // The pill may still have an older version.
-        let newest = Self::chosen(&self.pill, self.id());
-        let given = newest.ask_with_limit(ANSWER_TIME_LIMIT, question, details).and_then(|answer| {
-            read(&answer)
+        let newest_version = Self::with_id(&self.pill, self.id());
+        let result = newest_version.ask_with_limit(ANSWER_TIME_LIMIT, question, details).and_then(|answer| {
+            read_answer(&answer)
                 .ok_or_else(|| ProviderError::Failed(format!("the answer to \"{question}\" can't be used")))
         });
-        given.inspect_err(|why| eprintln!("{}: {why}", self.id()))
+        result.inspect_err(|reason| eprintln!("{}: {reason}", self.id()))
     }
 
     fn ask_with_limit(
@@ -142,19 +148,21 @@ impl Provider {
         if let Json::Object(details) = details {
             message.extend(details);
         }
-        let said = self.run(&Json::Object(message).to_string(), time_limit).map_err(ProviderError::Failed)?;
-        let answer: Json = serde_json::from_slice(&said)
+        let output = self
+            .run_program(&Json::Object(message).to_string(), time_limit)
+            .map_err(ProviderError::Failed)?;
+        let answer: Json = serde_json::from_slice(&output)
             .map_err(|e| ProviderError::Failed(format!("the answer isn't JSON: {e}")))?;
         match answer.get("error") {
-            Some(why) => {
-                let why = why.as_str().map_or_else(|| why.to_string(), Into::into);
-                Err(ProviderError::Refused(why, answer["outside"] == Json::Bool(true)))
+            Some(reason) => {
+                let reason_text = reason.as_str().map_or_else(|| reason.to_string(), Into::into);
+                Err(ProviderError::Refused(reason_text, answer["outside"] == Json::Bool(true)))
             }
             None => Ok(answer),
         }
     }
 
-    fn run(&self, question: &str, time_limit: Duration) -> Result<Vec<u8>, String> {
+    fn run_program(&self, question: &str, time_limit: Duration) -> Result<Vec<u8>, String> {
         let Some((program, args)) = self.manifest.program.split_first() else {
             return Err("there is no such provider".into());
         };
@@ -167,21 +175,21 @@ impl Provider {
         }
         // With a group of its own, everything that the program has started can be stopped with it.
         let mut child = command.process_group(0).spawn().map_err(|e| format!("it can't be started: {e}"))?;
-        let given = write_and_read(&mut child, question, time_limit);
+        let result = write_and_read(&mut child, question, time_limit);
         // A program that said nothing gets a moment to end by itself, so that its status says why.
         for _ in 0..20 {
-            if has_ended(&child) || given.as_ref().map_or(true, |given| !given.is_empty()) {
+            if has_ended(&child) || result.as_ref().map_or(true, |bytes| !bytes.is_empty()) {
                 break;
             }
             thread::sleep(Duration::from_millis(10));
         }
         kill_group(&child);
         let status = child.wait().map_err(|e| e.to_string())?;
-        let given = given?;
-        if given.is_empty() && !status.success() {
+        let output = result?;
+        if output.is_empty() && !status.success() {
             return Err(format!("it ended with {status}"));
         }
-        Ok(given)
+        Ok(output)
     }
 }
 
@@ -192,42 +200,44 @@ pub struct MissingProviders(BTreeMap<String, String>);
 impl MissingProviders {
     /// Takes the entries that have chosen a provider that isn't there, each with the text to show. This is
     /// called each time something has happened, and tells the bar only what has changed.
-    pub fn report(&mut self, bar: &Bar, now: BTreeMap<String, String>) -> io::Result<()> {
-        for (entry, text) in now.iter().filter(|(entry, text)| self.0.get(*entry) != Some(*text)) {
-            bar.report_problems(entry, vec![text.clone()])?;
+    pub fn report(&mut self, bar: &Bar, missing_texts: BTreeMap<String, String>) -> io::Result<()> {
+        for (instance, text) in
+            missing_texts.iter().filter(|(instance, text)| self.0.get(*instance) != Some(*text))
+        {
+            bar.report_problems(instance, vec![text.clone()])?;
         }
-        for entry in self.0.keys().filter(|entry| !now.contains_key(*entry)) {
-            bar.report_problems(entry, Vec::new())?;
+        for instance in self.0.keys().filter(|entry| !missing_texts.contains_key(*entry)) {
+            bar.report_problems(instance, Vec::new())?;
         }
-        self.0 = now;
+        self.0 = missing_texts;
         Ok(())
     }
 }
 
 /// Writes the question and reads the answer, until the program has closed its output or the time is up.
-fn write_and_read(child: &mut Child, question: &str, patience: Duration) -> Result<Vec<u8>, String> {
-    let (Some(mut to), Some(from)) = (child.stdin.take(), child.stdout.take()) else {
+fn write_and_read(child: &mut Child, question: &str, time_limit: Duration) -> Result<Vec<u8>, String> {
+    let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         return Err("it has no input or output".into());
     };
     let question = question.to_owned();
     thread::spawn(move || {
         // A program that doesn't need the question may end without reading it.
-        if let Err(e) = to.write_all(question.as_bytes())
+        if let Err(e) = stdin.write_all(question.as_bytes())
             && e.kind() != io::ErrorKind::BrokenPipe
         {
             eprintln!("the question couldn't be written: {e}");
         }
     });
-    let (tell, told) = mpsc::channel();
+    let (output_sender, output_receiver) = mpsc::channel();
     thread::spawn(move || {
-        let mut given = Vec::new();
-        let read = from.take(MAX_ANSWER_BYTES + 1).read_to_end(&mut given);
-        _ = tell.send(read.map(|_| given));
+        let mut output = Vec::new();
+        let read_result = stdout.take(MAX_ANSWER_BYTES + 1).read_to_end(&mut output);
+        _ = output_sender.send(read_result.map(|_| output));
     });
-    match told.recv_timeout(patience) {
-        Ok(Ok(given)) if given.len() as u64 > MAX_ANSWER_BYTES => Err("the answer is too long".into()),
-        Ok(given) => given.map_err(|e| e.to_string()),
-        Err(_) => Err(format!("there was no answer in {} seconds", patience.as_secs())),
+    match output_receiver.recv_timeout(time_limit) {
+        Ok(Ok(output)) if output.len() as u64 > MAX_ANSWER_BYTES => Err("the answer is too long".into()),
+        Ok(result) => result.map_err(|e| e.to_string()),
+        Err(_) => Err(format!("there was no answer in {} seconds", time_limit.as_secs())),
     }
 }
 
@@ -276,19 +286,19 @@ mod tests {
 
     #[test]
     fn what_goes_wrong_is_said() {
-        let failed = |script: &str, why: &str| {
-            let said = ask(script).expect_err(script).to_string();
-            assert!(said.contains(why), "{script}: {said}");
+        let assert_fails = |script: &str, expected_reason: &str| {
+            let problem = ask(script).expect_err(script).to_string();
+            assert!(problem.contains(expected_reason), "{script}: {problem}");
         };
-        failed("exit 3", "ended with");
-        failed("echo hello", "isn't JSON");
-        failed("true", "isn't JSON");
-        failed("head -c 5000000 /dev/zero", "too long");
-        let since = Instant::now();
+        assert_fails("exit 3", "ended with");
+        assert_fails("echo hello", "isn't JSON");
+        assert_fails("true", "isn't JSON");
+        assert_fails("head -c 5000000 /dev/zero", "too long");
+        let started_at = Instant::now();
         // The second one keeps the output open after the program itself has ended.
-        failed("sleep 9", "no answer");
-        failed("sleep 9 & echo '{}'", "no answer");
-        assert!(since.elapsed() < Duration::from_secs(4), "{:?}", since.elapsed());
+        assert_fails("sleep 9", "no answer");
+        assert_fails("sleep 9 & echo '{}'", "no answer");
+        assert!(started_at.elapsed() < Duration::from_secs(4), "{:?}", started_at.elapsed());
         let missing = Provider { pill: "test".into(), manifest: providers::Provider::missing("gone") };
         assert!(missing.is_missing() && missing.ask("sky", Json::Null, |_| Some(())).is_err());
     }

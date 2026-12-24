@@ -66,7 +66,7 @@ impl Ring {
     }
 
     /// Stops the sound but leaves the notification. The music stays paused.
-    pub fn stop_sound_only(mut self) {
+    pub fn stop_sound(mut self) {
         for notice in &self.notices {
             notice.0.lock().unwrap_or_else(PoisonError::into_inner).id = None;
         }
@@ -132,7 +132,7 @@ impl Notice {
                 &format!("stop={}", texts.stop_button),
             ]);
         }
-        command.args(["--", &texts.title, &notice::escape(&texts.text)]).stdout(Stdio::piped());
+        command.args(["--", &texts.title, &notice::escape_and_shorten(&texts.text)]).stdout(Stdio::piped());
         let state_clone = state.clone();
         // It waits for the answer, so it needs a thread of its own.
         thread::spawn(move || wait_for_answer(command, &state_clone, answer_sender));

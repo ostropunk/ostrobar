@@ -82,7 +82,7 @@ impl Player {
             year: text("xesam:contentCreated").chars().take(4).collect(),
             track_number: text("xesam:trackNumber"),
             length: seconds(metadata.get("mpris:length")),
-            can_seek: properties.get("CanSeek").is_some_and(|can| can == true),
+            can_seek: properties.get("CanSeek").is_some_and(|value| value == true),
             track_id: text("mpris:trackid"),
             asked_position: seconds(properties.get("Position")),
             asked_at: Instant::now(),

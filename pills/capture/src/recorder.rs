@@ -20,13 +20,13 @@ const RECORDING_END_TIME_LIMIT: Duration = Duration::from_secs(10);
 /// How long the replay buffer or a stream gets to end, before it is killed.
 const STOP_TIME_LIMIT: Duration = Duration::from_secs(5);
 /// The recorder creates its file at most this long before or after the time that is known as the start.
-const MAX_CREATION_DIFFERENCE: Duration = Duration::from_secs(5);
+const MAX_CREATION_TIME_DIFFERENCE: Duration = Duration::from_secs(5);
 /// How often it is checked whether a recorder has ended.
 const CHECK_INTERVAL: Duration = Duration::from_millis(200);
 /// How long the screen picker's window takes to fade away once the picture has begun to arrive.
 const PICKER_FADE_TIME: Duration = Duration::from_millis(500);
 /// The recorder logs this when the picture from the picked screen begins to arrive.
-const PICTURE_ARRIVED_LOG_TEXT: &str = "new state: \"streaming\"";
+const STREAMING_LOG_TEXT: &str = "new state: \"streaming\"";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RecorderKind {
@@ -176,7 +176,7 @@ impl RecorderKind {
         thread::spawn(move || {
             let mut lines =
                 output.into_iter().flat_map(|output| BufReader::new(output).lines()).map_while(Result::ok);
-            if lines.any(|line| line.contains(PICTURE_ARRIVED_LOG_TEXT)) {
+            if lines.any(|line| line.contains(STREAMING_LOG_TEXT)) {
                 // Sending fails if nobody is waiting any more, and that is fine.
                 let _ = sender.send(());
             }
@@ -371,7 +371,7 @@ fn find_recorded_file(recorder: &RunningRecorder) -> Option<PathBuf> {
     let creation_difference = |metadata: &fs::DirEntry| {
         let created = metadata.metadata().and_then(|metadata| metadata.created()).ok()?;
         Some(created.duration_since(started_at).unwrap_or_else(|e| e.duration()))
-            .filter(|difference| *difference < MAX_CREATION_DIFFERENCE)
+            .filter(|difference| *difference < MAX_CREATION_TIME_DIFFERENCE)
     };
     let files = fs::read_dir(recorder.file.parent()?).ok()?.flatten();
     let videos = files.filter(|file| file.file_name().to_string_lossy().starts_with("Video_"));

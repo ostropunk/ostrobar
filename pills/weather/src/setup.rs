@@ -488,7 +488,7 @@ impl Setup {
                 let step = forecast.map(|forecast| forecast.now.step);
                 let symbol_number = step.map(|step| step.symbol.number()).filter(|n| *n > 0);
                 let parts = [
-                    step.map(|step| units.temperature(step.temperature)).unwrap_or_default(),
+                    step.map(|step| units.format_temperature(step.temperature)).unwrap_or_default(),
                     symbol_number.map(|n| texts.t(&format!("symbol.{n}"), &[])).unwrap_or_default(),
                 ];
                 (texts.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
@@ -691,7 +691,7 @@ mod tests {
         let mut setup = setup_with_answer(Some(Ok(sample_steps())));
         assert!(!has_node(&setup, "contact"), "MET Norway's only");
         setup.provider = WeatherProvider::MET_NORWAY;
-        setup.trial = setup.forecast_request().map(|ask| (ask, Some(Ok(sample_steps()))));
+        setup.trial = setup.forecast_request().map(|request| (request, Some(Ok(sample_steps()))));
         assert!(has_node(&setup, "contact"));
         assert_eq!(setup.handle_action("contact", Some(" me@example.org "), "en", NOW), NextStep::Nothing);
         assert!(matches!(setup.handle_action("save", None, "en", NOW), NextStep::Move(_)));

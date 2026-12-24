@@ -24,15 +24,15 @@ pub fn list_setting<'a>(settings: &'a Settings, key: &str) -> impl Iterator<Item
 }
 
 /// Whether something is turned on. Only `false` turns it off.
-pub fn is_on(settings: &Settings, key: &str) -> bool {
+pub fn is_setting_on(settings: &Settings, key: &str) -> bool {
     settings.get(key) != Some(&Json::Bool(false))
 }
 
 /// Returns the first entry's settings. Use it for something that the pill only has one of, no matter how many
 /// entries it has.
 pub fn first_settings(instances: &BTreeMap<String, Settings>) -> &Settings {
-    static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
-    instances.values().next().unwrap_or(&NONE)
+    static NO_SETTINGS: LazyLock<Settings> = LazyLock::new(Settings::new);
+    instances.values().next().unwrap_or(&NO_SETTINGS)
 }
 
 #[cfg(test)]
@@ -49,16 +49,22 @@ mod tests {
             (90, 1)
         );
         assert_eq!((text_setting(&settings, "name"), text_setting(&settings, "most")), (" a ", ""));
-        assert_eq!(["off", "on", "odd", "gone"].map(|key| is_on(&settings, key)), [false, true, true, true]);
+        assert_eq!(
+            ["off", "on", "odd", "gone"].map(|key| is_setting_on(&settings, key)),
+            [false, true, true, true]
+        );
         assert_eq!(list_setting(&settings, "all").collect::<Vec<_>>(), ["a", "b"]);
         assert_eq!(list_setting(&settings, "name").count(), 0);
     }
 
     #[test]
     fn the_first_entry_or_nothing() {
-        let entry = |n: i64| json!({ "n": n }).as_object().cloned().unwrap_or_default();
-        let all = BTreeMap::from([("clock 2".to_owned(), entry(2)), ("clock".to_owned(), entry(1))]);
-        assert_eq!(number_setting(first_settings(&all), "n", 0..=9), 1);
+        let settings_with = |n: i64| json!({ "n": n }).as_object().cloned().unwrap_or_default();
+        let instances = BTreeMap::from([
+            ("clock 2".to_owned(), settings_with(2)),
+            ("clock".to_owned(), settings_with(1)),
+        ]);
+        assert_eq!(number_setting(first_settings(&instances), "n", 0..=9), 1);
         assert!(first_settings(&BTreeMap::new()).is_empty());
     }
 }

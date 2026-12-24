@@ -90,7 +90,7 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        bar.hello(&["get"], Vec::new())?;
+        bar.send_hello(&["get"], Vec::new())?;
         Ok(Self {
             texts: load_texts(&surroundings),
             warn_levels: read_warn_levels(&instances),
@@ -110,13 +110,13 @@ impl Program for Pill {
         match message {
             ToPill::Settings { instances } => {
                 self.warn_levels = read_warn_levels(&instances);
-                self.sent_views.retain_entries(&instances);
+                self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Action { action, .. } if self.profiles.available.contains(&action) => {
                 // The chip has already changed in the bar because of the click, so the card must be sent
                 // again to show the real profile.
-                self.sent_views.forget(Part::Peek);
+                self.sent_views.forget_part(Part::Peek);
                 std::thread::spawn(move || {
                     if let Err(e) = bus::set_property(
                         PROFILES_SERVICE,
@@ -158,9 +158,9 @@ impl Program for Pill {
     }
 }
 
-fn watch_service(service: &'static str, wanted: WatchedObjects, waker: &Waker) -> ServiceWatch {
+fn watch_service(service: &'static str, watched_objects: WatchedObjects, waker: &Waker) -> ServiceWatch {
     let waker = waker.clone();
-    ServiceWatch::start(service, wanted, move || waker.wake())
+    ServiceWatch::start(service, watched_objects, move || waker.wake())
 }
 
 fn read_warn_levels(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
@@ -233,10 +233,10 @@ impl Battery {
 impl Profiles {
     fn read(objects: &Objects) -> Self {
         let Some(properties) = objects.values().next() else { return Self::default() };
-        let all = properties.get("Profiles").and_then(Json::as_array).into_iter().flatten();
+        let profiles = properties.get("Profiles").and_then(Json::as_array).into_iter().flatten();
         let name = |profile: &Json| Some(profile.get("Profile")?.as_str()?.to_owned());
         Self {
-            available: all.filter_map(name).collect(),
+            available: profiles.filter_map(name).collect(),
             active: properties.get("ActiveProfile").and_then(Json::as_str).unwrap_or_default().into(),
         }
     }
@@ -289,16 +289,16 @@ impl Pill {
 
     /// Sends one notification each time the battery becomes low.
     fn warn_if_low(&mut self) {
-        let low = self
+        let low_battery = self
             .battery
             .as_ref()
             .filter(|battery| self.warn_levels.values().any(|warn_level| battery.is_low(*warn_level)));
-        if let Some(battery) = low.filter(|_| !self.has_warned) {
+        if let Some(battery) = low_battery.filter(|_| !self.has_warned) {
             let values = [("pct", self.percent_text(battery.percent).into())];
             let text = self.texts.t("left_plug_in_the_charger", &values);
             notice::show("battery-caution", true, &self.t("battery_low"), &text);
         }
-        self.has_warned = low.is_some();
+        self.has_warned = low_battery.is_some();
     }
 
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
@@ -341,12 +341,12 @@ impl Pill {
             nodes.push(small_text(details.join(" · "), "textFaint"));
         }
         let profile_chip = |(name, key, icon): &(&str, &str, &str)| {
-            let on = self.profiles.active == *name;
+            let is_active = self.profiles.active == *name;
             let chip = Kind::Chip {
                 plain: false,
                 label: self.t(key),
                 icon: (*icon).into(),
-                on,
+                on: is_active,
                 action: (*name).into(),
             };
             Node::from(chip).id(*name)

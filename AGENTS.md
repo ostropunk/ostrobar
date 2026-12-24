@@ -44,6 +44,7 @@ cargo test
 - **A pill stands alone.** It never uses another pill's code, files or state, and ours use nothing that other people's pills can't.
 - **The bar never waits for a pill, and never trusts what one sends.**
 - **No fixed colours or sizes.** Use the theme's names of colours, and steps for spaces.
+- **A name says what a thing is or does**, also for a variable in a short closure. [The rules and the words](docs/developing/names.md).
 - **Look in the kit, `crates/pill`, before you write something new.** If two pills need it, it belongs there.
 - **A fix has a test that fails without it.** Try the test on the old code too.
 - **What reads input from outside has a fuzz test.** [How to add one](docs/developing/tests.md#tests-that-run-anywhere).
