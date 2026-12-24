@@ -45,6 +45,46 @@ const PREFIX_WORDS: [&str; 21] = [
     "until",
     "!",
 ];
+/// The options of those programs whose value is the next word, as in `timeout -s KILL`. Each program has its
+/// one-letter options and its long ones.
+const OPTIONS_WITH_VALUE: [(&str, &str, &[&str]); 10] = [
+    ("env", "uC", &["unset", "chdir"]),
+    ("nice", "n", &["adjustment"]),
+    ("ionice", "cnpPu", &["class", "classdata", "pid", "pgid", "uid"]),
+    ("exec", "a", &[]),
+    ("time", "fo", &["format", "output"]),
+    ("timeout", "sk", &["signal", "kill-after"]),
+    ("xargs", "ILnPsEda", &["max-args", "max-procs", "max-chars", "delimiter", "arg-file"]),
+    ("stdbuf", "ioe", &["input", "output", "error"]),
+    (
+        "systemd-run",
+        "puEHM",
+        &[
+            "property",
+            "unit",
+            "setenv",
+            "host",
+            "machine",
+            "slice",
+            "description",
+            "service-type",
+            "uid",
+            "gid",
+            "nice",
+            "working-directory",
+            "on-active",
+            "on-boot",
+            "on-startup",
+            "on-unit-active",
+            "on-unit-inactive",
+            "on-calendar",
+            "timer-property",
+            "path-property",
+            "socket-property",
+        ],
+    ),
+    ("app", "statud", &[]),
+];
 const SHELLS: [&str; 7] = ["sh", "bash", "dash", "zsh", "fish", "ksh", "eval"];
 const DOWNLOADERS: [&str; 2] = ["curl", "wget"];
 /// If `find` has one of these options, it only selects some of the files.
@@ -137,18 +177,38 @@ fn is_too_broad(path: &str) -> bool {
 
 /// Returns the program that a command runs, without its folder, and the program's arguments.
 fn find_program(words: &[String]) -> Option<(&str, &[String])> {
+    let mut prefix_word = "";
+    let mut is_option_value = false;
     for (index, word) in words.iter().enumerate() {
+        if std::mem::take(&mut is_option_value) {
+            continue;
+        }
         let program_name = word.rsplit('/').next().unwrap_or(word);
-        let is_option =
-            index > 0 && (word.starts_with('-') || word.starts_with(|c: char| c.is_ascii_digit()));
         let is_assignment = word.split_once('=').is_some_and(|(key, _)| {
             !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         });
-        if !is_option && !is_assignment && !PREFIX_WORDS.contains(&program_name) {
+        if index > 0 && word.starts_with('-') {
+            is_option_value = is_value_in_next_word(prefix_word, word);
+        } else if PREFIX_WORDS.contains(&program_name) {
+            prefix_word = program_name;
+        } else if !is_assignment && !(index > 0 && word.starts_with(|c: char| c.is_ascii_digit())) {
             return Some((program_name, &words[index + 1..]));
         }
     }
     None
+}
+
+/// Whether this option of the program takes a value, and the value isn't in the same word, as it is in
+/// `-sKILL` and `--signal=KILL`.
+fn is_value_in_next_word(program: &str, option: &str) -> bool {
+    let Some((_, short_flags, long_names)) = OPTIONS_WITH_VALUE.iter().find(|(name, ..)| *name == program)
+    else {
+        return false;
+    };
+    match option.strip_prefix("--") {
+        Some(name) => long_names.contains(&name),
+        None => option.find(|flag| short_flags.contains(flag)) == Some(option.len() - 1),
+    }
 }
 
 #[derive(Debug, Default)]
@@ -287,6 +347,17 @@ mod tests {
             "echo \"$(rm -rf ~)\"",
             "env A=1 nice -n 5 rm -rf ~",
             "true | xargs rm -rf /",
+            "timeout -s KILL 5 rm -rf ~",
+            "timeout --signal KILL 5 rm -rf ~",
+            "timeout -sKILL 5 rm -rf ~",
+            "timeout --signal=KILL 5 rm -rf ~",
+            "env -u NAME rm -rf ~",
+            "env -iu NAME rm -rf ~",
+            "env -i rm -rf ~",
+            "nice -n 5 timeout -k 1 5 rm -rf ~",
+            "true | xargs -I {} rm -rf ~",
+            "systemd-run --user --unit thing rm -rf ~",
+            "uwsm app -s b -- rm -rf ~",
             "if true; then rm -rf /; fi",
             "find ~ -delete",
             "chmod -R 777 /",
@@ -341,6 +412,9 @@ mod tests {
             "curl -f https://example.org || sh fallback.sh",
             "curl https://example.org | grep x; sh other.sh",
             "echo $((1 + 2)) \"$(date)\" dd",
+            "env -i echo sudo",
+            "timeout -s KILL 5 echo dd",
+            "systemd-run --user --unit dd sleep 5",
             "echo ${a:-b} >/tmp/x",
         ] {
             assert_eq!(find_refused_part(command_line), None, "{command_line}");
