@@ -5,7 +5,7 @@ use crate::{
     account::{Account, Locked},
     contacts::{Contacts, WRITTEN_TO},
     imap::{Imap, Part, Say, after, decoded, quoted},
-    letters::{Draft, Unsent},
+    letters::{Draft, Unsent, is_own_draft},
     model::{Envelope, HEADERS, Letter, Original, Person, attached},
     wire::Trouble,
 };
@@ -70,6 +70,8 @@ const ROLES: [(&str, Role); 8] = [
 ];
 
 pub const INBOX: &str = "INBOX";
+/// The usual name of the folder for drafts.
+const DRAFTS: &str = "Drafts";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Folder {
@@ -167,9 +169,24 @@ pub enum Job {
         folder: String,
         uid: u32,
     },
+    /// Sends a mail. `kept` has the ids of the drafts of it that are saved on the server, which are then
+    /// removed.
     Send {
         ask: u64,
         draft: Box<Draft>,
+        kept: Vec<String>,
+    },
+    /// Saves a draft on the server with this id, and then removes the older ones of the same mail.
+    Keep {
+        draft: Box<Draft>,
+        id: String,
+        old: Vec<String>,
+    },
+    /// Reads a saved draft, to go on writing it.
+    GoOn {
+        ask: u64,
+        folder: String,
+        uid: u32,
     },
     Mark {
         folder: String,
@@ -207,6 +224,10 @@ pub enum Done {
     /// The folder and the number of the mail, and what is needed from it.
     Original(u64, Result<(String, u32, Box<Original>), String>),
     Sent(u64, Result<(), Unsent>),
+    /// A draft has been saved under this id.
+    Kept(String, Result<(), Unsent>),
+    /// A saved draft, and its id.
+    GoOn(u64, Result<(Box<Draft>, String), String>),
     Moved(To, Result<(), String>),
     Saved(Result<PathBuf, String>),
     /// New mail has come.
@@ -241,7 +262,7 @@ pub struct Office {
 }
 
 impl Office {
-    pub fn start(account: Account, known: Known, shelf: Shelf, waker: Waker) -> Self {
+    pub fn start(account: Account, known: Known, shelf: Shelf, files: Shelf, waker: Waker) -> Self {
         let ((jobs, come), (to, done)) = (channel(), channel());
         let tell = Tell(to, waker);
         // The clerk is created in the new thread, because a connection can't be moved between threads.
@@ -254,6 +275,7 @@ impl Office {
                 raw: VecDeque::new(),
                 known,
                 shelf,
+                files,
                 opened: 0,
                 tell,
             };
@@ -283,6 +305,8 @@ struct Clerk {
     known: Known,
     /// The files with the open mail's pictures.
     shelf: Shelf,
+    /// The attachments of the drafts that the user goes on writing.
+    files: Shelf,
     opened: u64,
     tell: Tell,
 }
@@ -327,7 +351,12 @@ impl Clerk {
                 let read = read.map_err(|e| said(&e)).and_then(|read| read.ok_or_else(String::new));
                 Done::Original(ask, read.map(|read| (folder, uid, Box::new(read))))
             }
-            Job::Send { ask, draft } => Done::Sent(ask, self.send(&draft)),
+            Job::Send { ask, draft, kept } => Done::Sent(ask, self.send(&draft, &kept)),
+            Job::Keep { draft, id, old } => {
+                let kept = self.keep_draft(&draft, &id, &old);
+                Done::Kept(id, kept)
+            }
+            Job::GoOn { ask, folder, uid } => Done::GoOn(ask, self.go_on(&folder, uid).map_err(|e| said(&e))),
             Job::Mark { folder, uid, mark, on } => {
                 let flag = if mark == Mark::Seen { "\\Seen" } else { "\\Flagged" };
                 self.mark(&folder, uid, flag, on)?;
@@ -403,6 +432,12 @@ impl Clerk {
                     let unseen = counts.filter_map(|counts| after(counts, "UNSEEN")?.text().parse().ok());
                     one.unread = unseen.max().unwrap_or(0);
                 }
+            }
+            // Not all servers say what their folders are for.
+            if !all.iter().any(|one| one.role == Role::Drafts)
+                && let Some(named) = all.iter_mut().find(|one| one.label.eq_ignore_ascii_case(DRAFTS))
+            {
+                named.role = Role::Drafts;
             }
             all.sort_by_key(|one| (one.role as u8, one.label.to_lowercase()));
             Ok(all)
@@ -508,12 +543,9 @@ impl Clerk {
         // The mail is already in the trash, so it is deleted for good.
         if to == To::Trash && folder == trash {
             return self.with(|imap| {
-                imap.select(folder, true)?;
-                imap.run(&format!("UID STORE {uid} +FLAGS (\\Deleted)"))?;
                 // If the server can, only this mail is deleted. Otherwise, so is everything in the folder
                 // that is marked for it.
-                let gone = if imap.can("UIDPLUS") { format!("UID EXPUNGE {uid}") } else { "EXPUNGE".into() };
-                imap.run(&gone).map(|_| ())
+                erase(imap, folder, uid)
             });
         }
         let there = match to {
@@ -548,21 +580,90 @@ impl Clerk {
             return Ok(());
         }
         let folder = self.folder_for(Role::Sent)?;
+        self.put_in(&folder, "\\Seen", mail)
+    }
+
+    fn put_in(&mut self, folder: &str, flags: &str, mail: &[u8]) -> Result<(), Trouble> {
         let is_again = Cell::new(false);
         self.with(|imap| {
             if is_again.replace(true) {
-                return imap.save_if_missing(&folder, mail, &Original::read(mail).unwrap_or_default().id);
+                let id = Original::read(mail).unwrap_or_default().id;
+                return imap.save_if_missing(folder, flags, mail, &id);
             }
-            imap.save(&folder, mail)
+            imap.save(folder, flags, mail)
         })
     }
 
-    fn send(&mut self, draft: &Draft) -> Result<(), Unsent> {
+    /// Returns the folder for drafts, which is created if there is none.
+    fn drafts(&mut self) -> Result<String, Trouble> {
+        if let Ok(folder) = self.folder_for(Role::Drafts) {
+            return Ok(folder);
+        }
+        self.with(|imap| imap.run(&format!("CREATE {}", quoted(DRAFTS))).map(drop))?;
+        self.read_folders()?;
+        self.folder_for(Role::Drafts)
+    }
+
+    fn keep_draft(&mut self, draft: &Draft, id: &str, old: &[String]) -> Result<(), Unsent> {
+        let mail = draft.build(&self.account, id.into())?;
+        let folder = self.drafts().map_err(|e| Unsent::Server(said(&e)))?;
+        self.put_in(&folder, "\\Seen \\Draft", &mail).map_err(|e| Unsent::Server(said(&e)))?;
+        // The new one is there now. If the old ones can't be removed, there is only one too many.
+        self.remove_drafts(old);
+        Ok(())
+    }
+
+    /// Removes drafts that the pill has saved before.
+    fn remove_drafts(&mut self, ids: &[String]) {
+        for id in ids.iter().filter(|id| is_own_draft(id)) {
+            let gone = self.remove_draft(id);
+            gone.unwrap_or_else(|e| eprintln!("an old draft isn't removed: {e}"));
+        }
+    }
+
+    fn remove_draft(&mut self, id: &str) -> Result<(), Trouble> {
+        let folder = self.drafts()?;
+        let gmail = self.is_gmail()?;
+        let trash = self.folder_for(Role::Trash);
+        self.with(|imap| {
+            for uid in imap.with_id(&folder, id)? {
+                // Gmail would keep a deleted draft among all mail. A server without UIDPLUS would delete
+                // everything that is marked for it, also by another program. Then it goes to the trash.
+                match &trash {
+                    Ok(trash) if gmail || !imap.can("UIDPLUS") => {
+                        imap.select(&folder, true)?;
+                        imap.run(&format!("UID MOVE {uid} {}", quoted(trash)))?;
+                    }
+                    _ => erase(imap, &folder, uid)?,
+                }
+            }
+            Ok(())
+        })
+    }
+
+    fn go_on(&mut self, folder: &str, uid: u32) -> Result<(Box<Draft>, String), Trouble> {
+        let raw = self.fetch(folder, uid, false)?;
+        let saved = Original::read(&raw).ok_or_else(|| Trouble::Refused(String::new()))?;
+        let mut files = Vec::new();
+        if !saved.attachments.is_empty() {
+            self.opened += 1;
+            let there = self.files.put(&self.opened.to_string(), |path| fs::create_dir(path))?;
+            for file in &saved.attachments {
+                let what = attached(&raw, file.part).unwrap_or_default();
+                files.push(put(&there, &file.name, &what)?);
+            }
+        }
+        let id = saved.id.clone();
+        Ok((Box::new(Draft::again(saved, files)), id))
+    }
+
+    fn send(&mut self, draft: &Draft, drafts: &[String]) -> Result<(), Unsent> {
         let password = self.password.clone().unwrap_or_default();
         let mail = draft.send(&self.account, &password)?;
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
         let kept = self.keep_sent(&mail);
         kept.unwrap_or_else(|e| eprintln!("sent, but it isn't kept among the sent ones: {e}"));
+        self.remove_drafts(drafts);
         if let Some((folder, uid)) = &draft.of {
             let marked = self.mark(folder, *uid, "\\Answered", true);
             marked.unwrap_or_else(|e| eprintln!("sent, but not marked as answered: {e}"));
@@ -591,6 +692,14 @@ impl Clerk {
         }
         Ok(path)
     }
+}
+
+/// Deletes a mail for good.
+fn erase(imap: &mut Imap, folder: &str, uid: u32) -> Result<(), Trouble> {
+    imap.select(folder, true)?;
+    imap.run(&format!("UID STORE {uid} +FLAGS (\\Deleted)"))?;
+    let gone = if imap.can("UIDPLUS") { format!("UID EXPUNGE {uid}") } else { "EXPUNGE".into() };
+    imap.run(&gone).map(|_| ())
 }
 
 /// Saves a file under a certain name. If the name is taken, it becomes "name (1)". The name comes from the

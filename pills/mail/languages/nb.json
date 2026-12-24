@@ -21,6 +21,8 @@
         "add_a_recipient": "Legg til en mottaker",
         "ask_for_subject": "E-posten har ikke noe emne. Skriv et, eller send igjen uten.",
         "sent": "Sendt",
+        "saved_in_drafts": "Lagret i utkast",
+        "draft_not_saved": "Utkastet kunne ikke lagres: {error}",
         "attach_files": "Legg ved filer",
         "picture": "bilde",
         "unread": "Uleste · {unread}",

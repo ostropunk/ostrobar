@@ -17,7 +17,8 @@ Pictures that are only there to track you are never loaded.
 **Attachments:** click to save and open one, or right-click to only save it. They go to your downloads folder. You can send up to 25 MB in a mail. Attachments aren't
 included when you forward a mail.
 
-**Drafts** are kept until the bar closes. Press **New** to continue on one.
+**Drafts:** if you close the card while you write, the mail is saved in your Drafts folder. Press **New** to continue, or open it from Drafts. It is removed when
+you send the mail. A draft from another mail program isn't changed. You get a new one if you continue on it here.
 
 **Links** that say one address but lead to another show where they really go.
 
@@ -41,7 +42,7 @@ included when you forward a mail.
 | F11 or `z` | Full screen |
 | Ctrl+Enter | Send the mail you are writing |
 
-While you write, Esc discards the mail.
+While you write, Esc discards what you have written since the draft was last saved.
 
 You can [change the shortcuts](../../docs/reference/keys.md). There are also [commands](../../docs/reference/commands.md#the-pills).
 

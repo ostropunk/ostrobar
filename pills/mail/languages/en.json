@@ -21,6 +21,8 @@
         "add_a_recipient": "Add a recipient",
         "ask_for_subject": "There is no subject. Write one, or send again without it.",
         "sent": "Sent",
+        "saved_in_drafts": "Saved in Drafts",
+        "draft_not_saved": "The draft couldn't be saved: {error}",
         "attach_files": "Attach files",
         "picture": "picture",
         "unread": "Unread · {unread}",

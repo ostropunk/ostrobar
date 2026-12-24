@@ -21,6 +21,8 @@
         "add_a_recipient": "宛先を追加",
         "ask_for_subject": "件名がありません。入力するか、もう一度送信すると件名なしで送られます。",
         "sent": "送信しました",
+        "saved_in_drafts": "下書きに保存しました",
+        "draft_not_saved": "下書きを保存できませんでした: {error}",
         "attach_files": "ファイルを添付",
         "picture": "画像",
         "unread": "未読 · {unread}",

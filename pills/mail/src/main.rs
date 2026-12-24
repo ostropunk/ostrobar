@@ -14,8 +14,8 @@ mod wire;
 use account::{Account, Locked};
 use contacts::Contacts;
 use letters::{Draft, Kind, Unsent};
-use model::{Envelope, Letter, Picture};
-use office::{Done, Filter, INBOX, Job, Known, Mark, Office, PAGE, To, Wanted, locked};
+use model::{Envelope, Letter, Original, Picture};
+use office::{Done, Filter, INBOX, Job, Known, Mark, Office, PAGE, Role, To, Wanted, locked};
 use ostrobar_bus::{
     files,
     notices::{self, Notice, Used},
@@ -75,6 +75,8 @@ struct Pill {
     waker: Waker,
     work: Work<Came>,
     shelf: Shelf,
+    /// The attachments of the drafts that the user goes on writing.
+    files: Shelf,
     account: Option<Account>,
     office: Option<Office>,
     known: Known,
@@ -119,6 +121,7 @@ fn main() -> io::Result<()> {
         work: Work::new(waker.clone()),
         waker,
         shelf: Shelf::new("mail"),
+        files: Shelf::new("mail-drafts"),
         account: None,
         office: None,
         known: Arc::new(Mutex::new(Contacts::default())),
@@ -200,8 +203,9 @@ impl Pill {
         }
         let Some(account) = account::read() else { return };
         *locked(&self.known) = Contacts::read(&self.folder, &account.address());
-        let (known, shelf, waker) = (self.known.clone(), self.shelf.clone(), self.waker.clone());
-        self.office = Some(Office::start(account.clone(), known, shelf, waker));
+        let (shelf, files) = (self.shelf.clone(), self.files.clone());
+        let (known, waker) = (self.known.clone(), self.waker.clone());
+        self.office = Some(Office::start(account.clone(), known, shelf, files, waker));
         self.account = Some(account);
         self.door = Door::Locked;
         self.unlock(false);
@@ -247,6 +251,7 @@ impl Pill {
                 if !self.is_open() {
                     self.client.said.clear();
                     self.client.focus = None;
+                    self.put_away();
                     if self.client.writing.as_ref().is_some_and(|one| one.draft.is_empty()) {
                         self.client.writing = None;
                     }
@@ -350,16 +355,45 @@ impl Pill {
     /// Starts writing a draft. If the new draft is empty and the user has already started another, that one
     /// is shown again instead, so that nothing is lost.
     fn write(&mut self, draft: Draft) {
+        if !draft.is_empty() {
+            self.keep_draft();
+        }
         let before = self.client.writing.take();
         let goes_on = before.filter(|one| draft.is_empty() && !one.draft.is_empty());
-        let writing =
-            goes_on.unwrap_or_else(|| Writing { with_cc: !draft.cc.is_empty(), draft, ..Writing::default() });
+        let writing = goes_on.unwrap_or_else(|| Writing {
+            with_cc: !draft.cc.is_empty(),
+            saved: draft.clone(),
+            draft,
+            ..Writing::default()
+        });
         self.client.round += 1;
         let round = self.client.round;
         let first = if writing.draft.to.is_empty() { "to" } else { "body" };
         self.client.focus = Some(format!("{first}:{round}"));
         self.client.said.clear();
         self.client.writing = Some(Writing { opened: writing.draft.clone(), round, ..writing });
+    }
+
+    /// Called when the card has closed. Saves the draft, and has the fields show all of it when the card opens
+    /// again, since they are then new.
+    fn put_away(&mut self) {
+        self.keep_draft();
+        if let Some(writing) = &mut self.client.writing {
+            writing.opened.clone_from(&writing.draft);
+        }
+    }
+
+    /// Saves the draft on the server, if the user has written something in it since the last time.
+    fn keep_draft(&mut self) {
+        let (Some(account), Some(writing)) = (&self.account, &mut self.client.writing) else { return };
+        if writing.sending || writing.draft.is_empty() || writing.draft == writing.saved {
+            return;
+        }
+        let (id, old) = (letters::draft_id(account), writing.kept.clone());
+        writing.kept.push(id.clone());
+        writing.saved.clone_from(&writing.draft);
+        let draft = Box::new(writing.draft.clone());
+        self.ask(Job::Keep { draft, id, old });
     }
 
     fn read_list(&mut self) {
@@ -437,8 +471,16 @@ impl Pill {
             "open" => {
                 if let Ok(uid) = typed.parse() {
                     let folder = self.client.page.folder.clone();
-                    self.client.focus = Some("head".into());
-                    self.open_mail(&folder, uid);
+                    let is_draft =
+                        self.client.folders.iter().any(|one| one.name == folder && one.role == Role::Drafts);
+                    if is_draft {
+                        self.letter = self.number();
+                        self.client.at = uid;
+                        self.ask(Job::GoOn { ask: self.letter, folder, uid });
+                    } else {
+                        self.client.focus = Some("head".into());
+                        self.open_mail(&folder, uid);
+                    }
                 }
             }
             "more" => self.ask_for_list(self.client.page.mails.len(), PAGE),
@@ -656,6 +698,10 @@ impl Pill {
         if matches!(field, "subject" | "body") {
             writing.people.clear();
         }
+        // The last of what was typed may come after the card has closed.
+        if !self.is_open() {
+            self.put_away();
+        }
     }
 
     /// Replaces what the user has typed of a name with the suggestion.
@@ -695,9 +741,9 @@ impl Pill {
             return self.open_card(bar);
         }
         writing.sending = true;
-        let draft = Box::new(writing.draft.clone());
+        let (draft, kept) = (Box::new(writing.draft.clone()), writing.kept.clone());
         self.client.said.clear();
-        self.ask(Job::Send { ask, draft });
+        self.ask(Job::Send { ask, draft, kept });
         Ok(())
     }
 
@@ -810,33 +856,10 @@ impl Pill {
                     Err(e) => self.client.said = if e.is_empty() { self.t("the_message_is_gone") } else { e },
                 }
             }
-            Done::Original(ask, original) => {
-                let Some(what) = self.wants.remove(&ask) else { return Ok(()) };
-                let own = self.account.as_ref().map(Account::address).unwrap_or_default();
-                let (folder, uid, original) = match original {
-                    Ok((folder, uid, original)) => (folder, uid, original),
-                    Err(e) => {
-                        self.client.said = if e.is_empty() { self.t("the_message_is_gone") } else { e };
-                        return Ok(());
-                    }
-                };
-                let kind = if let For::Answer(kind) = &what { *kind } else { Kind::Reply };
-                let mut draft = Draft::of(kind, &original, &own, &self.words, &self.clock);
-                draft.of = (kind != Kind::Forward).then_some((folder, uid));
-                match what {
-                    For::Answer(_) => {
-                        self.write(draft);
-                        self.open_card(bar)?;
-                    }
-                    For::Reply(text) => {
-                        draft.body = format!("{}{}", text.trim(), draft.body);
-                        let ask = self.number();
-                        self.quick.insert(ask, uid);
-                        self.ask(Job::Send { ask, draft: Box::new(draft) });
-                    }
-                }
-            }
+            Done::Original(ask, original) => self.take_original(bar, ask, original)?,
             Done::Sent(ask, result) => self.sent(ask, result),
+            Done::Kept(id, result) => self.kept(&id, result),
+            Done::GoOn(ask, saved) if ask == self.letter => self.go_on(bar, saved)?,
             Done::Moved(to, result) => {
                 let done = if to == To::Archive { "archived" } else { "deleted" };
                 self.client.said = match result {
@@ -879,7 +902,62 @@ impl Pill {
                 eprintln!("{e}");
                 self.client.said = e;
             }
-            Done::List(..) | Done::Opened(..) => {}
+            Done::List(..) | Done::Opened(..) | Done::GoOn(..) => {}
+        }
+        Ok(())
+    }
+
+    /// Takes the mail that the user answers or forwards.
+    fn take_original(
+        &mut self,
+        bar: &Bar,
+        ask: u64,
+        original: Result<(String, u32, Box<Original>), String>,
+    ) -> io::Result<()> {
+        let Some(what) = self.wants.remove(&ask) else { return Ok(()) };
+        let own = self.account.as_ref().map(Account::address).unwrap_or_default();
+        let (folder, uid, original) = match original {
+            Ok((folder, uid, original)) => (folder, uid, original),
+            Err(e) => {
+                self.client.said = if e.is_empty() { self.t("the_message_is_gone") } else { e };
+                return Ok(());
+            }
+        };
+        let kind = if let For::Answer(kind) = &what { *kind } else { Kind::Reply };
+        let mut draft = Draft::of(kind, &original, &own, &self.words, &self.clock);
+        draft.of = (kind != Kind::Forward).then_some((folder, uid));
+        match what {
+            For::Answer(_) => {
+                self.write(draft);
+                self.open_card(bar)?;
+            }
+            For::Reply(text) => {
+                draft.body = format!("{}{}", text.trim(), draft.body);
+                let ask = self.number();
+                self.quick.insert(ask, uid);
+                self.ask(Job::Send { ask, draft: Box::new(draft), kept: Vec::new() });
+            }
+        }
+        Ok(())
+    }
+
+    /// Goes on with a saved draft.
+    fn go_on(&mut self, bar: &Bar, saved: Result<(Box<Draft>, String), String>) -> io::Result<()> {
+        match saved {
+            Ok((draft, id)) => {
+                // If it is the one that the user is writing, what is there is newer.
+                let is_here = |one: &Writing| one.kept.contains(&id);
+                if !self.client.writing.as_ref().is_some_and(is_here) {
+                    self.write(*draft);
+                    if let Some(writing) = &mut self.client.writing
+                        && letters::is_own_draft(&id)
+                    {
+                        writing.kept = vec![id];
+                    }
+                }
+                self.open_card(bar)?;
+            }
+            Err(e) => self.client.said = if e.is_empty() { self.t("the_message_is_gone") } else { e },
         }
         Ok(())
     }
@@ -917,8 +995,8 @@ impl Pill {
         Ok(())
     }
 
-    fn sent(&mut self, ask: u64, result: Result<(), Unsent>) {
-        let why = result.err().map(|why| match why {
+    fn why(&self, why: Unsent) -> String {
+        match why {
             Unsent::Nobody => self.t("no_recipient"),
             Unsent::TooBig => self.t("the_attachments_are_over_25_mb"),
             Unsent::File(name, e) => {
@@ -926,7 +1004,47 @@ impl Pill {
                 self.words.t("can_t_read", &values)
             }
             Unsent::Server(e) => e,
-        });
+        }
+    }
+
+    /// Tells the user how saving a draft went.
+    fn kept(&mut self, id: &str, result: Result<(), Unsent>) {
+        let is_saved = result.is_ok();
+        if let Some(writing) = &mut self.client.writing
+            && let Some(i) = writing.kept.iter().position(|one| one == id)
+        {
+            if is_saved {
+                writing.kept.drain(..i);
+            } else {
+                // It is tried again the next time the card closes.
+                writing.saved = Draft::default();
+            }
+        }
+        match result {
+            Ok(()) if self.client.writing.is_some() => self.client.said = self.t("saved_in_drafts"),
+            Ok(()) => {}
+            Err(why) => {
+                let error = self.why(why);
+                self.client.said = self.words.t("draft_not_saved", &[("error", error.as_str().into())]);
+            }
+        }
+        self.drafts_changed();
+    }
+
+    /// Reads the list and the folders again, now or when the card opens, since the drafts aren't the same.
+    fn drafts_changed(&mut self) {
+        self.stale = true;
+        if self.is_open() {
+            self.ask(Job::Folders);
+            let here = &self.client.wanted.folder;
+            if self.client.folders.iter().any(|one| one.name == *here && one.role == Role::Drafts) {
+                self.read_list();
+            }
+        }
+    }
+
+    fn sent(&mut self, ask: u64, result: Result<(), Unsent>) {
+        let why = result.err().map(|why| self.why(why));
         if self.quick.remove(&ask).is_some() {
             if let Some(e) = why {
                 let says = self.words.t("couldn_t_send_the_reply", &[("error", e.as_str().into())]);
@@ -936,7 +1054,10 @@ impl Pill {
         }
         match why {
             None => {
-                self.client.writing = None;
+                let was_kept = self.client.writing.take().is_some_and(|one| !one.kept.is_empty());
+                if was_kept {
+                    self.drafts_changed();
+                }
                 let focus = if self.client.letter.is_some() { "head" } else { "list" };
                 self.client.focus = Some(focus.into());
                 self.client.said = self.t("sent");
@@ -946,6 +1067,9 @@ impl Pill {
                     writing.sending = false;
                 }
                 self.client.said = e;
+                if !self.is_open() {
+                    self.keep_draft();
+                }
             }
         }
     }

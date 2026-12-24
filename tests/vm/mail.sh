@@ -55,6 +55,10 @@ namespace inbox {
     auto = create
     special_use = \Sent
   }
+  mailbox Drafts {
+    auto = create
+    special_use = \Drafts
+  }
   mailbox Trash {
     auto = create
     special_use = \Trash
@@ -143,8 +147,23 @@ has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "
 key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB; timeout 5 wtype "Gone"; key $TAB 29+28; sleep 1.2; shot Virtual-1 mail-refused
 has on "Your mail" "refused: it's still there"; has 'grep "^said: " "$T/focus"' "nobody here" "and why is told"; key $ESC; sleep 0.6
 
+echo "== a draft"
+drafts() { cat "$M"/.Drafts/cur/* "$M"/.Drafts/new/* 2>/dev/null; }; many() { drafts | grep -ac '^Message-ID: <ostrobar-draft-'; }
+key 46; sleep 0.8; o mail toggle; sleep 1; ok "nothing written: nothing is saved" "$(many)" 0
+o mail toggle; sleep 0.8; key 46; sleep 0.8; timeout 5 wtype "dee@example.org"; key $TAB; timeout 5 wtype "Half done"; key $TAB; timeout 5 wtype "First words"; o mail toggle
+ok "closed: it's saved" "$(soon many 1)" 1; ok "with the last that was typed" "$(drafts | grep -ac 'First words')" 1
+ok "marked as a draft" "$(ls "$M/.Drafts/cur" | grep -c ':2,.*D')" 1
+o mail toggle; sleep 1; shot Virtual-1 mail-draft; o mail toggle; sleep 1.2; ok "opened and closed: still one" "$(many)" 1
+o mail toggle; sleep 1; reach "Subject" $TAB >/dev/null; reach "Your mail" $TAB >/dev/null; timeout 5 wtype "Second words "; sleep 0.8; o mail toggle
+has drafts "Second words.*First\|First.*Second words" "written more: all of it is saved again"; ok "and the old one is gone" "$(soon many 1)" 1
+end; begin; sleep 1.5; listen; o mail toggle; sleep 1.5; reach "Drafts" $SHIFT+$TAB >/dev/null; key $ENTER; sleep 1.2; reach "grouping: Mail" $TAB >/dev/null; has last "Half done" "after a restart it's in Drafts"
+key $ENTER; has on "Your mail" "Enter goes on with it"; shot Virtual-1 mail-draft-again
+key 29+28; has 'cat "$T/sent/3"' "RCPT TO:<dee@example.org>" "it's sent"; has 'cat "$T/sent/3"' "Second words.*First\|First.*Second words" "with all of it"
+ok "and the draft is gone" "$(soon many 0)" 0
+reach "Inbox" $SHIFT+$TAB >/dev/null; key $ENTER; sleep 1; reach "grouping: Mail" $TAB >/dev/null; has last "Number 11" "back in the inbox"; key $ESC $ESC; point 900 600
+
 echo "== files, moving"
-o mail toggle; sleep 0.6; o mail toggle; sleep 1; seek Files $UP; key $ENTER; has on "Files, From" "one with a file"
+o mail toggle; sleep 1; seek Files; key $ENTER; has on "Files, From" "one with a file"
 reach "notes.txt" $TAB >/dev/null; key $ENTER; has 'cat "$T/Downloads/notes.txt"' "some notes" "it's saved"; has 'cat "$T/opened"' "notes.txt" "and opened"
 [ -n "$(open)" ] || o mail toggle; sleep 0.6; key 30; has 'ls "$M/.Archive/cur"' "^.*S" "a: in the archive"; told Archived 1 "that's told"; shot Virtual-1 mail-moved
 key 30; told Archived 2 "and told again for the next"; key $UP; sleep 0.4
@@ -159,11 +178,11 @@ echo "== new mail"
 mail 40 "Di Made-up <di@example.org>" "Just now"; sleep 2.5; shot Virtual-1 mail-popup
 ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-popups')" 1
 o notification reply; sleep 0.8; timeout 5 wtype "On my way"; key $ENTER
-has 'cat "$T/sent/3"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/3"' "RCPT TO:<di@example.org>" "to its sender"
-o mail compose; sleep 1; timeout 5 wtype "to@example.org"; key 29+28; has on "Subject" "without a subject: the keyboard goes there"; has more "There is no subject" "and why is said"; shot Virtual-1 mail-subject; ok "it is not sent yet" "$(ls "$T/sent" | wc -l)" 3; key 29+28; has 'cat "$T/sent/4"' "RCPT TO:<to@example.org>" "once more sends it without"
-o mail compose; sleep 1; timeout 5 wtype "s@example.org"; sleep 0.6; shot Virtual-1 mail-suggests-below; key $TAB; timeout 5 wtype "Quick one"; key 29+28; has 'cat "$T/sent/5"' "Subject: Quick one" "and from Subject, with all that's typed"
-o mail compose; sleep 1; timeout 5 wtype "t@example.org"; key $TAB; timeout 5 wtype "Kept"; key $TAB; timeout 5 wtype "Body too"; sleep 0.8; reach "Cc" $TAB >/dev/null; key $SPACE; sleep 0.6; timeout 5 wtype "copy@example.org"; key 29+28; has 'cat "$T/sent/6"' "RCPT TO:<copy@example.org>" "and from Cc"
-has 'cat "$T/sent/6"' "Subject: Kept" "adding Cc keeps the subject"; has 'cat "$T/sent/6"' "Body too" "and the text"; key $ESC $ESC
+has 'cat "$T/sent/4"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/4"' "RCPT TO:<di@example.org>" "to its sender"
+o mail compose; sleep 1; timeout 5 wtype "to@example.org"; key 29+28; has on "Subject" "without a subject: the keyboard goes there"; has more "There is no subject" "and why is said"; shot Virtual-1 mail-subject; ok "it is not sent yet" "$(ls "$T/sent" | wc -l)" 4; key 29+28; has 'cat "$T/sent/5"' "RCPT TO:<to@example.org>" "once more sends it without"
+o mail compose; sleep 1; timeout 5 wtype "s@example.org"; sleep 0.6; shot Virtual-1 mail-suggests-below; key $TAB; timeout 5 wtype "Quick one"; key 29+28; has 'cat "$T/sent/6"' "Subject: Quick one" "and from Subject, with all that's typed"
+o mail compose; sleep 1; timeout 5 wtype "t@example.org"; key $TAB; timeout 5 wtype "Kept"; key $TAB; timeout 5 wtype "Body too"; sleep 0.8; reach "Cc" $TAB >/dev/null; key $SPACE; sleep 0.6; timeout 5 wtype "copy@example.org"; key 29+28; has 'cat "$T/sent/7"' "RCPT TO:<copy@example.org>" "and from Cc"
+has 'cat "$T/sent/7"' "Subject: Kept" "adding Cc keeps the subject"; has 'cat "$T/sent/7"' "Body too" "and the text"; key $ESC $ESC
 mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; o notification open; has on "Open me, From" "a click opens it"; key $ESC
 
 echo "== with the client open"

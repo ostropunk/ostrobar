@@ -21,6 +21,8 @@
         "add_a_recipient": "Adaugă un destinatar",
         "ask_for_subject": "Lipsește subiectul. Scrie unul sau trimite din nou fără el.",
         "sent": "Trimis",
+        "saved_in_drafts": "Salvat în ciorne",
+        "draft_not_saved": "Ciorna nu a putut fi salvată: {error}",
         "attach_files": "Atașează fișiere",
         "picture": "imagine",
         "unread": "Necitite · {unread}",

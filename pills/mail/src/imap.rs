@@ -213,21 +213,32 @@ impl Imap {
         Ok(all)
     }
 
-    /// Saves a mail in a folder, marked as read.
-    pub fn save(&mut self, folder: &str, mail: &[u8]) -> Result<(), Trouble> {
-        let command = format!("APPEND {} (\\Seen) ", quoted(folder));
+    /// Saves a mail in a folder. `flags` are the marks it gets, such as "\\Seen".
+    pub fn save(&mut self, folder: &str, flags: &str, mail: &[u8]) -> Result<(), Trouble> {
+        let command = format!("APPEND {} ({flags}) ", quoted(folder));
         self.command(&[Say::Plain(&command), Say::Own(mail)]).map(drop)
+    }
+
+    /// Returns the numbers of the mails in a folder that have this Message-ID.
+    pub fn with_id(&mut self, folder: &str, id: &str) -> Result<Vec<u32>, Trouble> {
+        self.look_in(folder)?;
+        self.search(&[Say::Plain("HEADER Message-ID "), Say::Own(id.as_bytes())])
     }
 
     /// Saves a mail again, after the connection was lost the first time. The server may have saved it then
     /// without being able to say so, so this first looks for its Message-ID.
-    pub fn save_if_missing(&mut self, folder: &str, mail: &[u8], id: &str) -> Result<(), Trouble> {
-        let look = [Say::Plain("HEADER Message-ID "), Say::Own(id.as_bytes())];
-        match self.look_in(folder).and_then(|()| self.search(&look)) {
+    pub fn save_if_missing(
+        &mut self,
+        folder: &str,
+        flags: &str,
+        mail: &[u8],
+        id: &str,
+    ) -> Result<(), Trouble> {
+        match self.with_id(folder, id) {
             Ok(found) if !found.is_empty() => Ok(()),
             Err(Trouble::Lost(why)) => Err(Trouble::Lost(why)),
             // A server that can't look for it must still get the mail. Twice is better than not at all.
-            Ok(_) | Err(Trouble::Refused(_)) => self.save(folder, mail),
+            Ok(_) | Err(Trouble::Refused(_)) => self.save(folder, flags, mail),
         }
     }
 
@@ -463,7 +474,7 @@ mod tests {
         let saves = ["a3 APPEND \"Sent\" (\\Seen) {4}", "mail"];
         let heard = |says| {
             let (mut imap, server) = waiting(says);
-            imap.save_if_missing("Sent", b"mail", "1@x").expect("saved");
+            imap.save_if_missing("Sent", "\\Seen", b"mail", "1@x").expect("saved");
             drop(imap);
             server.join().expect("heard")
         };

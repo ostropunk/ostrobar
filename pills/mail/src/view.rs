@@ -61,6 +61,11 @@ pub struct Writing {
     /// The user has tried to send the mail without a subject, and has been asked for one. The next time, the
     /// mail is sent without it.
     pub asked: bool,
+    /// The ids of the drafts of this mail that are saved on the server. There is more than one only until the
+    /// server has answered.
+    pub kept: Vec<String>,
+    /// The draft as it was when it was last saved, or when the user started on it.
+    pub saved: Draft,
 }
 
 /// The state of the full card.
@@ -484,7 +489,7 @@ impl Shown<'_> {
     }
 
     fn compose(&self, writing: &Writing, rows: u16) -> Node {
-        let Writing { draft, opened, round, with_cc, sending, people, in_cc, asked } = writing;
+        let Writing { draft, opened, round, with_cc, sending, people, in_cc, asked, .. } = writing;
         let field = |name: &str, key: &str, text: &str, picks: bool| {
             let field = Kind::TextField {
                 label: self.t(key),

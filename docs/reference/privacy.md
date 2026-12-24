@@ -132,7 +132,7 @@ These are never saved to disk, and other users of the computer can't read them.
 | Small versions of pictures you have copied, in the launcher | You close the launcher |
 | Album covers that the player gets from the internet | The next cover |
 | The map's place and route, and where you were found | The bar closes |
-| Mail you have opened, and a draft | The bar closes |
+| Mail you have opened, and one you are writing | The bar closes. If you close the card while you write, the mail is also saved in the Drafts folder of your mail account |
 | Your SMS | You close the card |
 | An SMS you have started to write | The bar closes |
 | Events you send to the phone | The bar closes |

@@ -21,6 +21,8 @@
         "add_a_recipient": "Adicionar um destinatário",
         "ask_for_subject": "Falta o assunto. Escreva um ou envie de novo sem ele.",
         "sent": "Enviado",
+        "saved_in_drafts": "Guardado nos rascunhos",
+        "draft_not_saved": "Não foi possível guardar o rascunho: {error}",
         "attach_files": "Anexar ficheiros",
         "picture": "imagem",
         "unread": "Por ler · {unread}",

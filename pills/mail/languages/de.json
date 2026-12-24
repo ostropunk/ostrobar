@@ -21,6 +21,8 @@
         "add_a_recipient": "Empfänger hinzufügen",
         "ask_for_subject": "Der Betreff fehlt. Gib einen ein oder sende noch einmal ohne.",
         "sent": "Gesendet",
+        "saved_in_drafts": "In den Entwürfen gespeichert",
+        "draft_not_saved": "Der Entwurf konnte nicht gespeichert werden: {error}",
         "attach_files": "Dateien anhängen",
         "picture": "Bild",
         "unread": "Ungelesen · {unread}",

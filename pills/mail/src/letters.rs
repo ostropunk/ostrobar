@@ -12,6 +12,9 @@ use std::{fs, path::PathBuf};
 
 /// The largest total size of the attached files, in bytes. Most servers don't accept more.
 const MOST: u64 = 25 * 1024 * 1024;
+/// What the Message-ID of a draft that the pill has saved starts with. The pill only removes such drafts, and
+/// never one from another mail program, which may have more in it than the pill can show.
+const DRAFT: &str = "ostrobar-draft-";
 /// How long the server may take to answer, in seconds.
 const PATIENCE: u32 = 60;
 
@@ -45,7 +48,36 @@ pub enum Unsent {
     Server(String),
 }
 
+/// Creates a Message-ID for a draft that is saved.
+pub fn draft_id(account: &Account) -> String {
+    format!("{DRAFT}{}", new_id(account))
+}
+
+pub fn is_own_draft(id: &str) -> bool {
+    id.starts_with(DRAFT)
+}
+
+fn new_id(account: &Account) -> String {
+    let own = account.address();
+    let host = own.rsplit_once('@').map_or("localhost", |at| at.1);
+    format!("{}@{host}", glib::uuid_string_random())
+}
+
 impl Draft {
+    /// Returns a saved draft, to go on writing it. Its attachments have been saved as `files`.
+    pub fn again(saved: Original, files: Vec<PathBuf>) -> Self {
+        Self {
+            to: written(&saved.to),
+            cc: written(&saved.cc),
+            subject: saved.subject,
+            body: saved.text,
+            files,
+            answers: saved.answers,
+            references: saved.references,
+            of: None,
+        }
+    }
+
     /// Creates an answer to a mail, or a copy of it to forward.
     pub fn of(kind: Kind, original: &Original, own: &str, words: &Words, clock: &Clock) -> Self {
         let t = |key: &str| words.t(key, &[]);
@@ -107,16 +139,13 @@ impl Draft {
         people(&format!("{}, {}", self.to, self.cc))
     }
 
-    /// Builds the mail as it is sent.
-    fn build(&self, account: &Account) -> Result<Vec<u8>, Unsent> {
+    /// Builds the mail as it is sent or saved. `id` is its Message-ID.
+    pub fn build(&self, account: &Account, id: String) -> Result<Vec<u8>, Unsent> {
         let address = |all: Vec<Person>| {
             let one =
                 |one: Person| Address::new_address(Some(one.name).filter(|name| !name.is_empty()), one.addr);
             Address::new_list(all.into_iter().map(one).collect())
         };
-        let own = account.address();
-        let host = own.rsplit_once('@').map_or("localhost", |at| at.1);
-        let id = format!("{}@{host}", glib::uuid_string_random());
         let mut mail = MessageBuilder::new()
             .from(address(people(&account.from)))
             .subject(self.subject.split_whitespace().collect::<Vec<_>>().join(" "))
@@ -152,7 +181,7 @@ impl Draft {
         if to.is_empty() {
             return Err(Unsent::Nobody);
         }
-        let mail = self.build(account)?;
+        let mail = self.build(account, new_id(account))?;
         deliver(account, password, &to, &mail).map_err(|e| Unsent::Server(e.to_string()))?;
         Ok(mail)
     }
@@ -288,7 +317,7 @@ mod tests {
         let mut draft = draft(Kind::ReplyAll);
         draft.subject = "Hej på dig\r\nBcc: x@example.org".into();
         draft.body = "Hej!\n.\nen rad\n".into();
-        let mail = draft.build(&account).expect("a mail");
+        let mail = draft.build(&account, new_id(&account)).expect("a mail");
         let read = MessageParser::default().parse(&mail).expect("it's read");
         assert_eq!(read.subject(), Some("Hej på dig Bcc: x@example.org"));
         assert_eq!(read.from().and_then(|f| f.first()?.name()), Some("Åsa Öberg"));
@@ -298,6 +327,22 @@ mod tests {
         );
         assert_eq!(read.references().map(|all| all.iter().len()), Some(2));
         assert!(read.bcc().is_none());
+    }
+
+    #[test]
+    fn a_saved_draft_goes_on_as_it_was() {
+        let server =
+            |host: &str| crate::account::Server { host: host.into(), port: 1, user: "me".into(), tls: true };
+        let account = Account::made_up("me@example.org", server("a"), server("b"));
+        let (mut draft, id) = (draft(Kind::ReplyAll), draft_id(&account));
+        draft.body = "Hej på dig!\n\n> At noon?".into();
+        let saved = Original::read(&draft.build(&account, id.clone()).expect("a mail")).expect("it's read");
+        assert!(saved.id == id && is_own_draft(&saved.id) && !is_own_draft(&new_id(&account)));
+        assert_eq!(Draft::again(saved, Vec::new()), draft);
+        // Nothing has to be filled in yet.
+        let bare = Draft { body: "Only this".into(), ..Draft::default() };
+        let saved = Original::read(&bare.build(&account, id).expect("a mail")).expect("it's read");
+        assert_eq!(Draft::again(saved, Vec::new()), bare);
     }
 
     #[test]

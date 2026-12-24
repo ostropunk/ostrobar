@@ -21,6 +21,8 @@
         "add_a_recipient": "Añadir un destinatario",
         "ask_for_subject": "Falta el asunto. Escribe uno o vuelve a enviar sin él.",
         "sent": "Enviado",
+        "saved_in_drafts": "Guardado en borradores",
+        "draft_not_saved": "No se pudo guardar el borrador: {error}",
         "attach_files": "Adjuntar archivos",
         "picture": "imagen",
         "unread": "Sin leer · {unread}",

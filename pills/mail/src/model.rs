@@ -267,6 +267,9 @@ pub struct Original {
     pub text: String,
     pub id: String,
     pub references: Vec<String>,
+    /// The id of the mail that this one answers.
+    pub answers: String,
+    pub attachments: Vec<Attachment>,
 }
 
 impl Original {
@@ -285,6 +288,11 @@ impl Original {
             text: text.trim_end().to_owned(),
             id: message.message_id().unwrap_or_default().to_owned(),
             references: references.collect(),
+            answers: message
+                .in_reply_to()
+                .and_then(|all| all.iter().next().map(ToString::to_string))
+                .unwrap_or_default(),
+            attachments: attachments(&message),
         })
     }
 }

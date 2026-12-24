@@ -21,6 +21,8 @@
         "add_a_recipient": "Lisää vastaanottaja",
         "ask_for_subject": "Aihe puuttuu. Kirjoita aihe tai lähetä uudelleen ilman sitä.",
         "sent": "Lähetetty",
+        "saved_in_drafts": "Tallennettu luonnoksiin",
+        "draft_not_saved": "Luonnosta ei voitu tallentaa: {error}",
         "attach_files": "Liitä tiedostoja",
         "picture": "kuva",
         "unread": "Lukematta · {unread}",

@@ -21,6 +21,8 @@
         "add_a_recipient": "Lägg till en mottagare",
         "ask_for_subject": "Mejlet saknar ämne. Skriv ett, eller skicka igen utan.",
         "sent": "Skickat",
+        "saved_in_drafts": "Sparat bland utkasten",
+        "draft_not_saved": "Utkastet kunde inte sparas: {error}",
         "attach_files": "Bifoga filer",
         "picture": "bild",
         "unread": "Olästa · {unread}",

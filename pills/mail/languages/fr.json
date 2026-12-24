@@ -21,6 +21,8 @@
         "add_a_recipient": "Ajouter un destinataire",
         "ask_for_subject": "Il n’y a pas d’objet. Écrivez-en un, ou envoyez de nouveau sans objet.",
         "sent": "Envoyé",
+        "saved_in_drafts": "Enregistré dans les brouillons",
+        "draft_not_saved": "Le brouillon n’a pas pu être enregistré : {error}",
         "attach_files": "Joindre des fichiers",
         "picture": "image",
         "unread": "Non lus · {unread}",

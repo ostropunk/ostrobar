@@ -21,6 +21,8 @@
         "add_a_recipient": "Tilføj en modtager",
         "ask_for_subject": "Mailen har intet emne. Skriv et, eller send igen uden.",
         "sent": "Sendt",
+        "saved_in_drafts": "Gemt i kladder",
+        "draft_not_saved": "Kladden kunne ikke gemmes: {error}",
         "attach_files": "Vedhæft filer",
         "picture": "billede",
         "unread": "Ulæste · {unread}",

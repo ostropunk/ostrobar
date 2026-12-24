@@ -21,6 +21,8 @@
         "add_a_recipient": "Dodaj odbiorcę",
         "ask_for_subject": "Brakuje tematu. Wpisz go albo wyślij ponownie bez niego.",
         "sent": "Wysłano",
+        "saved_in_drafts": "Zapisano w wersjach roboczych",
+        "draft_not_saved": "Nie udało się zapisać wersji roboczej: {error}",
         "attach_files": "Załącz pliki",
         "picture": "obraz",
         "unread": "Nieprzeczytane · {unread}",

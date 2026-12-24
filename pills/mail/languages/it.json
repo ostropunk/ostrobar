@@ -21,6 +21,8 @@
         "add_a_recipient": "Aggiungi un destinatario",
         "ask_for_subject": "Manca l’oggetto. Scrivine uno o invia di nuovo senza.",
         "sent": "Inviata",
+        "saved_in_drafts": "Salvata nelle bozze",
+        "draft_not_saved": "Impossibile salvare la bozza: {error}",
         "attach_files": "Allega file",
         "picture": "immagine",
         "unread": "Non lette · {unread}",

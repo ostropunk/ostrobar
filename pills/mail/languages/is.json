@@ -21,6 +21,8 @@
         "add_a_recipient": "Bæta við viðtakanda",
         "ask_for_subject": "Efni vantar. Skrifaðu það, eða sendu aftur án þess.",
         "sent": "Sent",
+        "saved_in_drafts": "Vistað í drögum",
+        "draft_not_saved": "Ekki tókst að vista drögin: {error}",
         "attach_files": "Hengja við skrár",
         "picture": "mynd",
         "unread": "Ólesið · {unread}",
