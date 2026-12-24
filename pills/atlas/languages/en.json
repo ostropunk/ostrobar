@@ -1,6 +1,9 @@
 // The atlas pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: it wasn't sent. Try again.",
+        "no_answer": "The service didn't answer. Check your internet connection, and try again.",
+        "searching": "Searching…",
         "key_search": "Search",
         "key_fullscreen": "Full screen",
         "standard": "Standard",

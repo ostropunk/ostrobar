@@ -37,7 +37,8 @@ for line in sys.stdin:
         if said["receiver"] == "taker.dies":
             sys.exit("with a parcel in its hands")
         if said["receiver"] != "taker.silent":
-            ok = parcel["data"] != "bad"
+            # A test can make it refuse everything, by creating this file.
+            ok = parcel["data"] != "bad" and not os.path.exists(os.environ["HEARD"] + ".refuse")
             say(msg="receipt", request=said["request"], info="kept" if ok else None, why="" if ok else "not that one")
     elif what == "withdraw":
         heard.write(f'withdrawn {said["id"]}\n')

@@ -1,6 +1,9 @@
 // The atlas pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: det skickades inte. Försök igen.",
+        "no_answer": "Tjänsten svarade inte. Kontrollera internetanslutningen och försök igen.",
+        "searching": "Söker…",
         "key_search": "Sök",
         "key_fullscreen": "Helskärm",
         "standard": "Standard",

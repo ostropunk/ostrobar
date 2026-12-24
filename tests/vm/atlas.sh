@@ -74,6 +74,7 @@ for i, (key, url) in enumerate(asked):
         continue
     if url.endswith("openfreemap.org/planet"): answer = {"tiles": ["https://tiles.openfreemap.org/planet/made/{z}/{x}/{y}.pbf"]}
     elif "photon" in url:
+        if (T / "away").exists(): sys.exit("curl: (6) Could not resolve host")
         one = lambda name, lat, lon: {"geometry": {"coordinates": [lon, lat]}, "properties": {"name": name, "city": "Madeupville", "country": "Land"}}
         answer = {"features": [] if "nowhere" in url else [one("Castle", 59.35, 18.1), one("Castle Inn", 59.36, 18.2)]}
     elif "nominatim" in url: answer = {"name": "A bench", "address": {"road": "Park Lane", "city": "Madeupville"}}
@@ -149,7 +150,9 @@ reach "By bike" $TAB >/dev/null; key $SPACE; has 'cat "$T/asked"' '"costing":"bi
 reach "Public transport" $TAB >/dev/null; n=0; until [ "$(grep -c transitous "$T/asked")" -gt 0 ] || [ $((n += 1)) -gt 4 ]; do key $SPACE; reach "Public transport" $TAB >/dev/null; done; has 'cat "$T/asked"' "transitous.*toPlace=59.35,18.1" "by public transport"; sleep 1; shot Virtual-1 atlas-transit
 reach "The show" $TAB >/dev/null; key $SPACE; has 'cat "$HEARD"' "taker.show from atlas: geo geo:59.35,18.1" "sent on"
 reach "The route" $TAB >/dev/null; shot Virtual-1 atlas-send-route; key $SPACE; has 'cat "$HEARD"' '<type>transit</type>.*lat="59.35" lon="18.1"' "and the route"
-key $ESC; point 640 16; sleep 1.2; shot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; has on "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; has 'cat "$T/asked"' "q=nowhere" "all of it"; sleep 0.5; ok "that nothing was found is said" "$(announced | tr ";" "\n" | tail -1)" "Nothing found"; shot Virtual-1 atlas-nothing; point 900 780; key $ESC $ESC
+key $ESC; point 640 16; sleep 1.2; shot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; has on "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; has 'cat "$T/asked"' "q=nowhere" "all of it"; sleep 1.5; ok "that nothing was found is said" "$(announced | tr ";" "\n" | tail -1)" "Nothing found"; shot Virtual-1 atlas-nothing
+touch "$T/away"; key 29+30; timeout 5 wtype "harbour"; sleep 1.5; ok "no answer: that's said, and what to do" "$(announced | tr ";" "\n" | tail -1)" "The service didn't answer. Check your internet connection, and try again."; shot Virtual-1 atlas-no-answer; rm "$T/away"
+point 900 780; key $ESC $ESC
 
 echo "== the rest of it"
 o atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; reach "Map layer: Terrain" $TAB >/dev/null; key $SPACE; has 'cat "$T/asked"' "opentopomap.org/1" "another layer"

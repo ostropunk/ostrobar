@@ -1,6 +1,6 @@
 //! Restarts the bar when an update has replaced its program, and then tells the user what is new.
 
-use super::{App, write_whole};
+use super::App;
 use crate::{
     ask::{notification, plain},
     watch::Watch,
@@ -8,7 +8,7 @@ use crate::{
 };
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::{changelog, folders::read};
+use ostrobar_core::{changelog, files, folders::read};
 use std::{
     cell::Cell,
     fs,
@@ -132,9 +132,9 @@ impl App {
         }
         let news = before.map(|before| changelog::news(&before, &now)).unwrap_or_default();
         if !news.is_empty() {
-            write_whole(&folders.whats_new(), &format!("{}\n", news.join("\n\n")))?;
+            files::save(&folders.whats_new(), format!("{}\n", news.join("\n\n")))?;
         }
-        write_whole(&last, &now)?;
+        files::save(&last, &now)?;
         Ok(news)
     }
 

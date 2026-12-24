@@ -415,7 +415,7 @@ impl Shown<'_> {
         ];
         if !letter.attachments.is_empty() {
             let files = letter.attachments.iter().map(|file| {
-                let size = size(file.size);
+                let size = size_text(self.words, file.size);
                 let parts = vec![
                     glyph("attachment", TextSize::Small, "textSoft"),
                     text(&file.name, TextSize::Small, "text"),
@@ -664,21 +664,30 @@ fn icon(role: Role) -> &'static str {
     }
 }
 
-/// Writes a file size, such as "340 kB".
-fn size(bytes: u64) -> String {
-    match bytes {
-        0..1_000 => format!("{bytes} B"),
-        1_000..1_000_000 => format!("{} kB", bytes / 1_000),
-        _ => format!("{:.1} MB", bytes as f64 / 1e6),
-    }
+/// Returns the size of a file as a text, such as "2.5 MB".
+fn size_text(words: &Words, bytes: u64) -> String {
+    let (key, number) = match bytes {
+        0..1_000 => ("size_bytes", bytes.to_string()),
+        1_000..1_000_000 => ("size_kilobytes", (bytes / 1_000).to_string()),
+        _ => ("size_megabytes", words.number(bytes as f64 / 1e6, 1)),
+    };
+    words.t(key, &[("number", number.into())])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::message::Surroundings;
 
     #[test]
     fn sizes() {
-        assert_eq!([12, 340_900, 2_500_000].map(size), ["12 B", "340 kB", "2.5 MB"]);
+        let sizes = |language: &str, locale: &str| {
+            let surroundings =
+                Surroundings { language: language.into(), locale: locale.into(), ..Default::default() };
+            let words = ostrobar_pill::words(&surroundings);
+            [12, 340_900, 2_500_000].map(|bytes| size_text(&words, bytes))
+        };
+        assert_eq!(sizes("en", "en_GB"), ["12 B", "340 kB", "2.5 MB"]);
+        assert_eq!(sizes("fr", "fr_FR"), ["12 o", "340 ko", "2,5 Mo"]);
     }
 }

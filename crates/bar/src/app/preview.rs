@@ -1,10 +1,10 @@
 //! Shows the colours of a theme while the user is making it, and saves it as one of the user's own themes.
 
-use super::{App, write_whole};
+use super::App;
 use crate::style;
 use gtk::glib;
 use gtk4 as gtk;
-use ostrobar_core::{edit, own_theme};
+use ostrobar_core::{edit, files, own_theme};
 use serde_json::{Value as Json, json};
 use std::rc::Rc;
 
@@ -29,7 +29,7 @@ impl App {
     /// Saves the colours as one of the user's themes, and makes that the current theme.
     pub(super) fn save_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
         let (name, path, text) = own_theme::file(&self.setup.borrow().folders, data)?;
-        write_whole(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
+        files::save(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
         self.change_config(|config| edit::value(config, "theme", Some(&json!(name))))?;
         {
             // The file has the same colours as the preview, so nothing is drawn until the file has been read.

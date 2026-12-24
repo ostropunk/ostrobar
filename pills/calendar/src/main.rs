@@ -245,11 +245,14 @@ impl Program for Pill {
                 }
             }
             ToPill::Sent { request, id, info } => {
-                if let (Some(Asked::Sent(label)), Some(_)) = (self.asked.remove(&request), id) {
-                    let name = if info.is_empty() { label } else { info };
-                    if !self.around.sent_to.contains(&name) {
-                        self.around.sent_to.push(name);
-                    }
+                let Some(Asked::Sent(receiver)) = self.asked.remove(&request) else { return Ok(()) };
+                if id.is_none() {
+                    self.tell_not_sent(&receiver);
+                    return Ok(());
+                }
+                let name = if info.is_empty() { receiver } else { info };
+                if !self.around.sent_to.contains(&name) {
+                    self.around.sent_to.push(name);
                 }
             }
             ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
@@ -351,6 +354,12 @@ impl Program for Pill {
 }
 
 impl Pill {
+    /// Tells the user that a receiver didn't accept what was sent to it.
+    fn tell_not_sent(&self, receiver: &str) {
+        let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+        notice::tell("dialog-warning", false, &title, "");
+    }
+
     /// Says hello to the bar. The name of what other pills can send to is in the user's language, so this is
     /// done again when the language changes.
     fn greet(&self, bar: &Bar) -> io::Result<()> {

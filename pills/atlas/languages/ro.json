@@ -1,6 +1,9 @@
 // The atlas pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: nu s-a trimis. Încearcă din nou.",
+        "no_answer": "Serviciul nu a răspuns. Verifică conexiunea la internet și încearcă din nou.",
+        "searching": "Se caută…",
         "key_search": "Caută",
         "key_fullscreen": "Ecran complet",
         "standard": "Standard",

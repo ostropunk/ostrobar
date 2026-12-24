@@ -13,6 +13,7 @@ pub mod config;
 pub mod dates;
 pub mod edit;
 pub mod entries;
+pub mod files;
 pub mod folders;
 pub mod formats;
 pub mod give;

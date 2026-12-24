@@ -1,6 +1,7 @@
 // The departures pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: þetta var ekki sent. Reyndu aftur.",
         "the_place": "áfangastaðar",
         "trip_to": "Ferð til {trip_dest}",
         "plan_a_trip": "Skipuleggja ferð",

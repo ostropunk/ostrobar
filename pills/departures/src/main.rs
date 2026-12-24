@@ -57,6 +57,8 @@ enum Asked {
     /// Which pills can show a trip.
     Showers,
     Sent(Subject, Receiver),
+    /// A trip was sent to a pill that shows trips.
+    TripSent(Receiver),
     State {
         to: String,
         id: String,
@@ -90,7 +92,7 @@ struct Pill {
     /// last folded or unfolded.
     back_to: Option<String>,
     /// The id of the pill that can show a trip on a map.
-    shower: Option<String>,
+    shower: Option<Receiver>,
     request: u64,
     asked: HashMap<u64, Asked>,
     work: Work<Came>,
@@ -192,16 +194,20 @@ impl Program for Pill {
             ToPill::Targets { request, targets } => match self.asked.remove(&request) {
                 Some(Asked::Takers) => self.takers = targets,
                 Some(Asked::Showers) => {
-                    self.shower = targets.into_iter().find(|target| target.shows).map(|target| target.id);
+                    self.shower = targets.into_iter().find(|target| target.shows);
                 }
                 _ => {}
             },
-            ToPill::Sent { request, id, .. } => {
-                if let (Some(Asked::Sent(subject, to)), Some(id)) = (self.asked.remove(&request), id) {
+            ToPill::Sent { request, id, .. } => match (self.asked.remove(&request), id) {
+                (Some(Asked::Sent(subject, to)), Some(id)) => {
                     let receipt = Receipt { to: to.id, id, icon: to.icon, over: false };
                     self.change(|kept| kept.reminders.sent(&subject, receipt));
                 }
-            }
+                (Some(Asked::Sent(_, receiver) | Asked::TripSent(receiver)), None) => {
+                    self.tell_not_sent(&receiver.label);
+                }
+                _ => {}
+            },
             ToPill::State { request, state } => {
                 if let Some(Asked::State { to, id }) = self.asked.remove(&request) {
                     self.change(|kept| kept.reminders.state(&to, &id, state));
@@ -286,6 +292,12 @@ impl Program for Pill {
 }
 
 impl Pill {
+    /// Tells the user that a receiver didn't accept what was sent to it.
+    fn tell_not_sent(&self, receiver: &str) {
+        let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+        notice::tell("dialog-warning", false, &title, "");
+    }
+
     fn greet(&mut self, bar: &Bar) -> io::Result<()> {
         let trip = Receiver {
             id: RECEIVER.into(),
@@ -511,7 +523,7 @@ impl Pill {
     fn show_trip(&mut self, bar: &Bar, dep: i64) -> io::Result<()> {
         let now = now();
         let journey = self.trip.journeys(now).find(|journey| journey.dep == dep);
-        let (Some(journey), Some(to)) = (journey, self.shower.clone()) else { return Ok(()) };
+        let (Some(journey), Some(receiver)) = (journey, self.shower.clone()) else { return Ok(()) };
         let label = self.shown(self.settings(), now).journey_subject(journey).label;
         let kinds: Vec<_> = journey.legs.iter().map(board::Leg::kind).collect();
         let legs = journey.legs.iter().zip(&kinds).map(|(leg, kind)| gpx::Leg {
@@ -524,9 +536,9 @@ impl Pill {
             shape: &leg.shape,
         });
         let data = gpx::write(&label, &legs.collect::<Vec<_>>());
-        self.request += 1;
         let parcel = Parcel { kind: gpx::KIND.into(), data, label, key: None };
-        bar.send(&FromPill::Send { request: self.request, to, parcel })
+        let to = receiver.id.clone();
+        self.ask(bar, Asked::TripSent(receiver), |request| FromPill::Send { request, to, parcel })
     }
 
     /// Updates the reminders with the latest delays, and shows a notification for those whose time has come.

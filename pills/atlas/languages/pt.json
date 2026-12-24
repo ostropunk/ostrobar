@@ -1,6 +1,9 @@
 // The atlas pill's text in Português. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: não foi enviado. Tente novamente.",
+        "no_answer": "O serviço não respondeu. Verifique a ligação à internet e tente novamente.",
+        "searching": "A procurar…",
         "key_search": "Pesquisar",
         "key_fullscreen": "Ecrã inteiro",
         "standard": "Padrão",

@@ -1,6 +1,9 @@
 // The atlas pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: lähetys ei onnistunut. Yritä uudelleen.",
+        "no_answer": "Palvelu ei vastannut. Tarkista internetyhteys ja yritä uudelleen.",
+        "searching": "Haetaan…",
         "key_search": "Hae",
         "key_fullscreen": "Koko näyttö",
         "standard": "Tavallinen",

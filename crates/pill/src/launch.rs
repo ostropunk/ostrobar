@@ -18,12 +18,8 @@ pub fn launch(program: &[&str]) {
 /// computer can read a command line.
 pub fn launch_with(program: &[&str], input: Option<Vec<u8>>) {
     let Some(name) = program.first() else { return };
-    let mut command = Command::new("systemd-run");
-    // Name the scope after the program only. The arguments, such as what the user searched for, would
-    // otherwise end up in the system's log.
-    command.args(["--user", "--scope", "--expand-environment=no", "--quiet", "--collect"]);
-    command.args([&format!("--description={name}"), "--"]);
-    command.args(program).stdout(Stdio::null());
+    let mut command = in_own_scope(name);
+    command.args(&program[1..]).stdout(Stdio::null());
     command.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
     match command.spawn() {
         Ok(mut child) => {
@@ -39,6 +35,20 @@ pub fn launch_with(program: &[&str], input: Option<Vec<u8>>) {
         }
         Err(e) => eprintln!("{name} can't be started: {e}"),
     }
+}
+
+/// Returns the command that starts a program in a systemd scope of its own, without the program's arguments.
+/// On a system without systemd, the program is started as it is.
+pub(crate) fn in_own_scope(program: &str) -> Command {
+    if !is_installed("systemd-run") {
+        return Command::new(program);
+    }
+    let mut command = Command::new("systemd-run");
+    // The scope is named after the program only. The arguments, such as what the user searched for, would
+    // otherwise end up in the system's log.
+    command.args(["--user", "--scope", "--expand-environment=no", "--quiet", "--collect"]);
+    command.args([&format!("--description={program}"), "--", program]);
+    command
 }
 
 /// How to start a certain terminal.

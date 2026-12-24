@@ -1,9 +1,12 @@
 //! The window that a notification came from. It can get the focus, or have an answer pasted into it.
 
 use crate::note::Note;
-use ostrobar_pill::compositor::{self, Command, Compositor, Window};
+use ostrobar_pill::{
+    clipboard,
+    compositor::{self, Command, Compositor, Window},
+};
 use std::{
-    io::{self, Write},
+    io,
     process::{self, Stdio},
     thread,
     time::Duration,
@@ -69,13 +72,13 @@ fn answer(compositor: &dyn Compositor, app: &str, processes: &[u32], text: &str)
     let before = compositor.state()?;
     let window = find(&before.windows, app, processes);
     let window = window.ok_or_else(|| io::Error::other(format!("{app} has no window")))?;
-    let clipboard = clipboard();
+    let old_content = clipboard_content();
     wait(OPENS);
     compositor.send(Command::FocusWindow(&window.id))?;
     wait(COMES);
     // The text isn't put on a command line, because everyone on the computer can read that. `--sensitive`
     // keeps it out of the clipboard's history.
-    copy(&["--sensitive"], text.as_bytes())?;
+    clipboard::copy(&["--sensitive"], text.as_bytes())?;
     wait(COPIED);
     let mut done = compositor.send(Command::Press(&window.id, "CTRL", "V"));
     wait(PASTED);
@@ -89,20 +92,20 @@ fn answer(compositor: &dyn Compositor, app: &str, processes: &[u32], text: &str)
     if let Some(active) = before.active.as_ref().filter(|id| **id != window.id) {
         compositor.send(Command::FocusWindow(active))?;
     }
-    match clipboard {
+    match old_content {
         Some((kind, data, secret)) => {
             let mut args = vec!["--type", &kind];
             args.extend(secret.then_some("--sensitive"));
-            copy(&args, &data)?;
+            clipboard::copy(&args, &data)?;
         }
-        None => copy(&["--clear"], &[])?,
+        None => clipboard::copy(&["--clear"], &[])?,
     }
     done
 }
 
 /// Returns what is on the clipboard: its type, its bytes and whether it is a secret. Only one type can be put
 /// back, so the most useful one is chosen: a picture, then files, then text.
-fn clipboard() -> Option<(String, Vec<u8>, bool)> {
+fn clipboard_content() -> Option<(String, Vec<u8>, bool)> {
     let paste = |args: &[&str]| {
         // The program that the text was copied in may not answer.
         let out = process::Command::new("timeout")
@@ -121,18 +124,6 @@ fn clipboard() -> Option<(String, Vec<u8>, bool)> {
         .or(types.first())?;
     let data = paste(&["--no-newline", "--type", kind]).filter(|data| !data.is_empty())?;
     Some(((*kind).into(), data, types.contains(&SECRET)))
-}
-
-fn copy(args: &[&str], data: &[u8]) -> io::Result<()> {
-    let mut command = process::Command::new("wl-copy");
-    // `wl-copy` keeps running to hand out what was copied. If it had the pill's own output, it would keep
-    // that open.
-    command.args(args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
-    let mut child = command.spawn()?;
-    if let Some(mut to) = child.stdin.take() {
-        to.write_all(data)?;
-    }
-    child.wait().map(drop)
 }
 
 #[cfg(test)]

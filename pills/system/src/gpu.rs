@@ -39,6 +39,9 @@ impl Nvidia {
                 *its.lock().unwrap_or_else(PoisonError::into_inner) = Some(gpu);
                 waker.wake();
             }
+            // Without a new report, the last one isn't true any more.
+            *its.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            waker.wake();
         });
         Ok(Self { latest, running })
     }

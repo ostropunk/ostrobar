@@ -1,7 +1,7 @@
 //! Does what the user's automations ask for when their time comes, and takes it back when the time ends. The
 //! core's `automations` module decides when that is.
 
-use super::{App, Given, read_json, write_whole};
+use super::{App, Given, read_json};
 use crate::modes;
 use gtk::{gio, glib};
 use gtk4 as gtk;
@@ -10,7 +10,7 @@ use ostrobar_compositor::Window;
 use ostrobar_core::{
     Object,
     automations::{self, Event, Holds, Now, Weather},
-    clock, formats,
+    clock, files, formats,
     problem::Say,
     share::hash,
 };
@@ -240,7 +240,7 @@ impl App {
         let after = self.automations.borrow().applied.clone();
         if after != before {
             let path = self.setup.borrow().folders.automations();
-            if let Err(e) = write_whole(&path, &json!(after).to_string()) {
+            if let Err(e) = files::save(&path, json!(after).to_string()) {
                 log::warn!("{}: can't be written: {e}", path.display());
             }
         }

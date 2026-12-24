@@ -16,7 +16,7 @@ use names::Board;
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, Geo, Held, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, gpx, is_on, list_of,
-    now, places, run, text_of, web, words,
+    notice, now, places, run, text_of, web, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -84,6 +84,8 @@ struct Pill {
     /// Where geoclue found the computer. None until the user has asked for it.
     here: Option<Spot>,
     note: String,
+    /// The request number of what was last sent to another pill, and the receiver's name.
+    last_sent: (u64, String),
     place: Option<Spot>,
     from: Option<Spot>,
     mode: Mode,
@@ -141,6 +143,7 @@ impl Program for Pill {
             bar_place: None,
             here: None,
             note: String::new(),
+            last_sent: (0, String::new()),
             place: None,
             from: None,
             mode: Mode::Car,
@@ -254,6 +257,9 @@ impl Program for Pill {
             ToPill::Targets { targets, .. } => {
                 self.takers = targets.into_iter().filter(|taker| taker.id != SHOW).collect();
             }
+            ToPill::Sent { request, id: None, .. } if request == self.last_sent.0 => {
+                self.tell_not_sent(&self.last_sent.1);
+            }
             ToPill::Forget => self.forget(),
             _ => {}
         }
@@ -275,7 +281,7 @@ impl Program for Pill {
         while let Some(came) = self.work.take() {
             match came {
                 Came::Found(asked, found) if asked == self.searching => {
-                    self.search.found = Some(found);
+                    self.search.found = Some(found.map_err(|error| self.no_answer("the search", &error)));
                     self.take_first(bar)?;
                 }
                 // The answer is only used if the place is still the same.
@@ -286,7 +292,7 @@ impl Program for Pill {
                     self.routing = false;
                     self.take_route(match route {
                         Ok(route) if route.shape.is_empty() => Err(self.t("no_route_found")),
-                        other => other,
+                        route => route.map_err(|error| self.no_answer("the route", &error)),
                     });
                 }
                 Came::Located(asked, place) if asked == self.locating => {
@@ -330,6 +336,12 @@ impl Drop for Pill {
 }
 
 impl Pill {
+    /// Tells the user that a receiver didn't accept what was sent to it.
+    fn tell_not_sent(&self, receiver: &str) {
+        let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+        notice::tell("dialog-warning", false, &title, "");
+    }
+
     fn t(&self, key: &str) -> String {
         self.words.t(key, &[])
     }
@@ -338,6 +350,12 @@ impl Pill {
     fn say(&self, bar: &Bar, key: &str) -> io::Result<()> {
         let say = |place: &Place| FromPill::Announce { place: place.clone(), text: self.t(key) };
         self.open.keys().try_for_each(|place| bar.send(&say(place)))
+    }
+
+    /// Writes why a service didn't answer to the log, and returns what the card says about it.
+    fn no_answer(&self, asked_for: &str, error: &str) -> String {
+        eprintln!("{asked_for}: {error}");
+        self.t("no_answer")
     }
 
     fn number(&mut self) -> u64 {
@@ -515,6 +533,9 @@ impl Pill {
 
     fn send_on(&mut self, bar: &Bar, to: &str, kind: &str, data: String, label: String) -> io::Result<()> {
         let request = self.number();
+        let mut receivers = self.takers.iter().chain(&self.route_takers);
+        let receiver = receivers.find(|receiver| receiver.id == to);
+        self.last_sent = (request, receiver.map(|receiver| receiver.label.clone()).unwrap_or_default());
         let parcel = Parcel { kind: kind.into(), data, label, key: None };
         bar.send(&FromPill::Send { request, to: to.into(), parcel })
     }

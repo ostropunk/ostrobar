@@ -1,6 +1,7 @@
 // The departures pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: lähetys ei onnistunut. Yritä uudelleen.",
         "the_place": "paikka",
         "trip_to": "Matka kohteeseen {trip_dest}",
         "plan_a_trip": "Suunnittele matka",

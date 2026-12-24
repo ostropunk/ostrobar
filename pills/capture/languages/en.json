@@ -1,6 +1,7 @@
 // The capture pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: it wasn't sent. Try again.",
         "count_s": "{model_data} s",
         "no_count_in": "No countdown",
         "s_count_in": "{model_data} s countdown",

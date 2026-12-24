@@ -1,6 +1,7 @@
 // The capture pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}：送れませんでした。もう一度試してください。",
         "count_s": "{model_data}秒",
         "no_count_in": "カウントダウンなし",
         "s_count_in": "{model_data}秒のカウントダウン",

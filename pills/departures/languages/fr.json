@@ -1,6 +1,7 @@
 // The departures pill's text in Français. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver} : l’envoi a échoué. Réessayez.",
         "the_place": "le lieu",
         "trip_to": "Trajet vers {trip_dest}",
         "plan_a_trip": "Planifier un trajet",

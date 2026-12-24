@@ -2,7 +2,7 @@
 //! replaced as a whole, and the user's own files are never overwritten.
 
 use crate::order::Order;
-use ostrobar_core::programs::asked;
+use ostrobar_core::{files, programs::asked};
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
@@ -181,15 +181,7 @@ pub fn write(path: &Path, text: &str) -> Done {
 /// Writes a file like [`write()`], even if the text is the same. A program that watches the file then sees a
 /// change.
 pub fn write_anew(path: &Path, text: &str) -> Result<(), String> {
-    folder_of(path)?;
-    let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    let new = beside(&path);
-    fs::write(&new, text).map_err(wrong(&new))?;
-    // The file keeps its permissions.
-    if let Ok(old) = fs::metadata(&path) {
-        fs::set_permissions(&new, old.permissions()).map_err(wrong(&new))?;
-    }
-    fs::rename(&new, &path).map_err(wrong(&path))
+    files::save(path, text).map_err(wrong(path))
 }
 
 /// Removes a file, and returns whether it existed.

@@ -1,6 +1,7 @@
 // The departures pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: det skickades inte. Försök igen.",
         "the_place": "platsen",
         "trip_to": "Resa till {trip_dest}",
         "plan_a_trip": "Planera en resa",

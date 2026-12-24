@@ -102,6 +102,8 @@ struct Pill {
     open: HashSet<Place>,
     takers: Vec<Receiver>,
     request: u64,
+    /// The name of the receiver that the last picture was sent to.
+    sent_to: String,
     without_bar: bool,
     without_notices: bool,
     can_stream: bool,
@@ -132,6 +134,7 @@ impl Program for Pill {
             open: HashSet::new(),
             takers: Vec::new(),
             request: 0,
+            sent_to: String::new(),
             without_bar: false,
             without_notices: false,
             can_stream: false,
@@ -175,6 +178,7 @@ impl Program for Pill {
             ToPill::Sent { id: Some(_), .. } => {
                 self.close(bar)?;
             }
+            ToPill::Sent { id: None, .. } => self.tell_not_sent(&self.sent_to),
             ToPill::Action { place, action, value } => {
                 // The bar changes a chip by itself when it is pressed. Send the card again to show the real
                 // state.
@@ -220,6 +224,12 @@ impl Program for Pill {
 }
 
 impl Pill {
+    /// Tells the user that a receiver didn't accept what was sent to it.
+    fn tell_not_sent(&self, receiver: &str) {
+        let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+        notice::tell("dialog-warning", false, &title, "");
+    }
+
     fn t(&self, key: &str) -> String {
         self.words.t(key, &[])
     }
@@ -277,6 +287,8 @@ impl Pill {
             }
             "send" => {
                 if let Some(last) = &self.last {
+                    let receiver = self.takers.iter().find(|receiver| receiver.id == which);
+                    self.sent_to = receiver.map(|receiver| receiver.label.clone()).unwrap_or_default();
                     self.request += 1;
                     let (data, label) = (last.to_string_lossy().into(), name(last));
                     let parcel = Parcel { kind: "picture".into(), data, label, key: None };

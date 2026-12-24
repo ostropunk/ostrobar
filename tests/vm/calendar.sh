@@ -147,6 +147,7 @@ echo "     $(reach 'The good' $TAB)"; key $SPACE; sleep 0.8
 ok "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/calendar .*UID:concert-leave.*TRIGGER:-PT30M' <<<"$(tr -d '\r\n' <"$HEARD")")" 1
 echo "     $(reach 'The show' $TAB)"; key $SPACE; sleep 0.8; shot Virtual-1 calendar-sent
 ok "the place" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$HEARD")" 1
+printf '#!/bin/sh\necho "$*" >>"%s/notified"\n' "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; touch "$HEARD.refuse"; key $SPACE; sleep 0.8; ok "refused: that's told" "$(grep -c "The show: it wasn't sent. Try again." "$T/notified")" 1; rm "$HEARD.refuse"
 o calendar open >/dev/null; sleep 0.3; ok "searched once" "$(grep -c 'q=Main%20street%201&' "$T/asked")" 1
 key $ESC $ESC
 # In another language, the text for sending things to the pill has the pill's name in that language

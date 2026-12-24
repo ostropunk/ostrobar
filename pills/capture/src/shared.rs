@@ -1,16 +1,15 @@
 //! Knows whether another app is capturing the screen, such as a video call, OBS or a browser. The desktop's
 //! portal gives such an app the screen as a PipeWire stream, so this looks for those streams.
 
-use ostrobar_pill::{Running, Waker};
+use ostrobar_pill::{Running, Waker, keep};
 use serde_json::Value as Json;
 use std::{
     collections::HashSet,
-    io::BufReader,
+    io::{self, BufReader},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    thread,
 };
 
 /// The names of the streams from Hyprland's portal begin with this.
@@ -27,20 +26,23 @@ impl Shared {
     pub fn watch(waker: Waker) -> Self {
         let new = Self { is: Arc::default(), program: Running::default() };
         let its = new.clone();
-        thread::spawn(move || {
-            let says = match its.program.start("pw-dump", &["--monitor", "--no-colors"]) {
-                Ok(says) => says,
-                Err(e) => return eprintln!("it isn't known whether the screen is shared: pw-dump: {e}"),
-            };
-            let mut streams = HashSet::new();
-            let all = serde_json::Deserializer::from_reader(BufReader::new(says)).into_iter::<Json>();
-            for some in all.map_while(Result::ok) {
-                some.as_array().into_iter().flatten().for_each(|one| follow(&mut streams, one));
-                let is = !streams.is_empty();
-                if its.is.swap(is, Ordering::Relaxed) != is {
+        keep("whether the screen is shared", move |started| {
+            let output = its.program.start("pw-dump", &["--monitor", "--no-colors"])?;
+            let change_to = |is_shared| {
+                if its.is.swap(is_shared, Ordering::Relaxed) != is_shared {
                     waker.wake();
                 }
+            };
+            let mut streams = HashSet::new();
+            let reports = serde_json::Deserializer::from_reader(BufReader::new(output)).into_iter::<Json>();
+            for report in reports.map_while(Result::ok) {
+                started();
+                report.as_array().into_iter().flatten().for_each(|object| follow(&mut streams, object));
+                change_to(!streams.is_empty());
             }
+            // PipeWire has ended, and all its streams with it.
+            change_to(false);
+            Err(io::Error::other("pw-dump has ended"))
         });
         new
     }

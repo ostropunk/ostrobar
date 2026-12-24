@@ -8,7 +8,7 @@ made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
 mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
 made slurp "echo slurp \$* >>$T/asked; cat >$T/boxes; [ ! -e $T/esc ] && echo '10,20 300x200'"
 # The pill's pictures are made up. The test's own are real.
-GRIM=$(command -v grim); made grim "case \$* in *' -') echo grim \$* >>$T/asked; cat $T/shot.png ;; *) exec $GRIM \"\$@\" ;; esac"; made hyprpicker "echo hyprpicker \$* >>$T/asked; exec sleep 77"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied"
+GRIM=$(command -v grim); made grim "case \$* in *' -') echo grim \$* >>$T/asked; cat $T/shot.png ;; *) exec $GRIM \"\$@\" ;; esac"; made hyprpicker "echo hyprpicker \$* >>$T/asked; exec sleep 77"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied; sleep 66 >/dev/null 2>&1 &"
 # The button that is used is written to $T/uses
 made notify-send "echo \$* >>$T/said; cat $T/uses 2>/dev/null; rm -f $T/uses"; made pw-dump "exec tail -n +1 -f $T/pw"
 cat >"$T/bin/gpu-screen-recorder" <<R
@@ -55,7 +55,7 @@ click $(at); sleep 0.6; shot Virtual-1 capture-card; ok "the last one is in the 
 echo "== a recording"
 announced >/dev/null; o capture record; ok "an area, with the desktop's sound" "$(soon 'asked "^recorder"' 1) $(last recorder | cut -d' ' -f2-10)" "1 -w region -region 300x200+10+20 -a default_output -f 60 -o"; sleep 0.5; ok "said" "$(announced)" "The recording has started"
 sleep 1.5; shot Virtual-1 capture-recording; ok "in words, without the time" "$(name | grep -c 'Recording$')" 1
-end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording$')" 1
+end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording$')" 1; ok "and what was copied can still be pasted" "$([ "$(pgrep -fc "^sleep 66")" -gt 0 ] && echo yes)" yes; pkill -f "^sleep 66"
 click $(at); sleep 0.6; shot Virtual-1 capture-card-recording; ok "a click on the pill opens the card, and it goes on" "$(name | grep -c 'Recording$')" 1; key $ESC; point 900 600
 click $(stopat); point 900 600; ok "its ■ stops it, and it's saved" "$(soon 'grep -c "The recording is saved" "$T/said"' 1) $(cat "$T"/videos/*.mp4)" "1 film"; ok "the bar is as before" "$(soon 'name | grep -c Recording' 0)" 0
 touch "$T/breaks"; o capture record; ok "one that fails says why" "$(soon 'grep -o "The recording failed.*" "$T/said"' "The recording failed gsr error: made to fail")" "The recording failed gsr error: made to fail"; rm "$T/breaks"

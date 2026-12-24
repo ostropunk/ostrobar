@@ -1,6 +1,7 @@
 // The capture pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: lähetys ei onnistunut. Yritä uudelleen.",
         "count_s": "{model_data} s",
         "no_count_in": "Ei lähtölaskentaa",
         "s_count_in": "{model_data} s lähtölaskenta",

@@ -1,6 +1,7 @@
 // The calendar pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: it wasn't sent. Try again.",
         "key_month_before": "Same day last month",
         "key_month_after": "Same day next month",
         "key_week_first": "First day of the week",

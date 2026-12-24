@@ -14,7 +14,7 @@ mod web;
 use apps::App;
 use clips::Clip;
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Shelf, Start, Words, Work, file, launch_with, now, run, text_of, words,
+    Bar, Program, Sent, Settings, Shelf, Start, Words, Work, clipboard, file, now, run, text_of, words,
 };
 use ostrobar_protocol::{
     message::{Place, PointerButton, Surroundings, ToPill, Value},
@@ -442,7 +442,7 @@ impl Launcher {
     }
 
     fn copy(&mut self, text: String) {
-        launch_with(&["wl-copy"], Some(text.into_bytes()));
+        clipboard::copy_text(text);
         self.copied = Some(now() + COPIED);
     }
 

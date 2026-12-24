@@ -23,7 +23,7 @@ use editor::Editor;
 use installs::Installs;
 use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Start, Waker, Words, is_installed, launch_with, notice, run, words,
+    Bar, Clock, Hello, Program, Start, Waker, Words, clipboard, is_installed, notice, run, words,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
@@ -815,13 +815,13 @@ impl Settings {
             }
             "copy" => {
                 let Some(line) = apps::line_of(&self.apps, name) else { return Ok(()) };
-                launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
+                clipboard::copy_text(line.to_owned());
                 self.copied = Some(name.into());
                 return self.show(bar);
             }
             "copyLine" => {
                 let Some(line) = self.got.keys.line() else { return Ok(()) };
-                launch_with(&["wl-copy"], Some(line.as_bytes().to_vec()));
+                clipboard::copy_text(line.to_owned());
                 self.copied = Some(keys::LINE.into());
                 return self.show(bar);
             }

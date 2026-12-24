@@ -1,6 +1,7 @@
 // The departures pill's text in English: where every text starts (keys: languages/README.md).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: it wasn't sent. Try again.",
         "the_place": "the place",
         "trip_to": "Trip to {trip_dest}",
         "plan_a_trip": "Plan a trip",

@@ -8,7 +8,7 @@
 use jiff::{Timestamp, ToSpan, civil::Date};
 use ostrobar_pill::{
     event::{escaped, folded},
-    moment,
+    files, moment,
 };
 use std::{
     fs, io,
@@ -57,14 +57,14 @@ pub fn make(root: &Path, change: &Change, form: &Form) -> Result<(), Failed> {
         Change::Add(folder, uid) => {
             let uid = uid.clone().unwrap_or_else(new_uid);
             let text = new(&uid, form, Timestamp::now());
-            write(&folder.join(format!("{uid}.ics")), &text).map_err(|e| log("written", folder, &e))?;
+            files::save(&folder.join(format!("{uid}.ics")), &text).map_err(|e| log("written", folder, &e))?;
             sync(&[folder]);
         }
         Change::Edit(uid) => {
             let path = synced(root, uid)?;
             let text = fs::read_to_string(&path).map_err(|e| log("read", &path, &e))?;
             let text = edited(&text, uid, form, Timestamp::now())?;
-            write(&path, &text).map_err(|e| log("written", &path, &e))?;
+            files::save(&path, &text).map_err(|e| log("written", &path, &e))?;
             sync(&[folder(&path)]);
         }
         Change::Delete(uid) => {
@@ -91,13 +91,6 @@ fn folder(path: &Path) -> &Path {
 fn log(done: &str, path: &Path, e: &io::Error) -> Failed {
     eprintln!("{}: can't be {done}: {e}", path.display());
     Failed::Not
-}
-
-/// Writes a file. If something goes wrong on the way, the old file is left whole.
-fn write(path: &Path, text: &str) -> io::Result<()> {
-    let new = path.with_extension("new");
-    fs::write(&new, text)?;
-    fs::rename(new, path)
 }
 
 /// Finds an event's file. It is `<uid>.ics` if it was written here. Files from a server have other names, so

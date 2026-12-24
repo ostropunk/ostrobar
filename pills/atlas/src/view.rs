@@ -358,7 +358,7 @@ impl Shown<'_> {
                     all.push(small(self.t("nothing_found"), "textFaint").id("none").announce());
                 }
                 Some(Err(e)) => all.push(small(e, "error").id("none").announce()),
-                None => {}
+                None => all.push(small(self.t("searching"), "textFaint").id("none")),
             }
             if matches!(&self.search.found, Some(Ok(found)) if !found.is_empty()) {
                 return all;

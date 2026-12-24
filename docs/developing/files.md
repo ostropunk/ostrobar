@@ -44,6 +44,7 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 |---|---|
 | `setup` | Reads all of the user's files |
 | `folders` | Where the files are |
+| `files` | Saves a file without losing the old one if something goes wrong |
 | `config` | The settings, and what is wrong with them |
 | `edit` | Changes the settings file without touching the rest of it |
 | `text` | JSON with comments |
@@ -183,6 +184,7 @@ The kit: ready-made code for pills in Rust.
 | `file`, `shelf` | What a pill saves |
 | `steady` | Keeps a list still while its card is open |
 | `notice` | Notifications |
+| `clipboard` | Copies to the clipboard |
 | `work` | Work on another thread |
 | `memory` | Gives back memory that isn't needed |
 | `tabs` | Pills with several tabs |

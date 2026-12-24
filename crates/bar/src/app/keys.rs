@@ -1,13 +1,13 @@
 //! The bar's keys that work anywhere on the desktop, which the compositor handles for the bar, and other keys
 //! that are in their way.
 
-use super::{App, write_whole};
+use super::App;
 use crate::window;
 use gtk::{gio, glib};
 use gtk4 as gtk;
 use ostrobar_compositor::{self as compositor, Bind};
 use ostrobar_core::{
-    folders, keymap,
+    files, folders, keymap,
     keys::{self, Elsewhere, Key, Shortcut},
     problem::Problem,
     setup::Setup,
@@ -171,7 +171,7 @@ fn look(file: &Path, program: &Path, mut all: Vec<Shortcut>, gives: bool) -> std
     }
     let text = compositor.shortcuts(program, &all);
     if gives && folders::read(file)?.as_deref() != Some(&text) {
-        write_whole(file, &text)?;
+        files::save(file, &text)?;
         // The compositor then tells the bar that it has read its config, and all of this is done once more.
         if needs.is_none() {
             compositor.reload()?;

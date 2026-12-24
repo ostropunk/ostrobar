@@ -1,6 +1,7 @@
 // The capture pill's text in Español. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: no se ha enviado. Inténtalo de nuevo.",
         "count_s": "{model_data} s",
         "no_count_in": "Sin cuenta atrás",
         "s_count_in": "Cuenta atrás de {model_data} s",

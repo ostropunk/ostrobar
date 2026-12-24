@@ -1,6 +1,7 @@
 // The calendar pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: þetta var ekki sent. Reyndu aftur.",
         "key_month_before": "Sami dagur í síðasta mánuði",
         "key_month_after": "Sami dagur í næsta mánuði",
         "key_week_first": "Fyrsti dagur vikunnar",

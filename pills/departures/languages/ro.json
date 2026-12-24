@@ -1,6 +1,7 @@
 // The departures pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: nu s-a trimis. Încearcă din nou.",
         "the_place": "locul ales",
         "trip_to": "Călătorie spre {trip_dest}",
         "plan_a_trip": "Planifică o călătorie",

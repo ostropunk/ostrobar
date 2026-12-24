@@ -1,5 +1,6 @@
 //! Saves a pill's data as JSON in its own folder.
 
+use ostrobar_core::files;
 use serde::{Serialize, de::DeserializeOwned};
 use std::{fs, io, path::Path};
 
@@ -12,15 +13,8 @@ pub fn read<T: DeserializeOwned + Default>(file: &Path) -> T {
 
 /// Saves the data. If something goes wrong on the way, the old file is left whole.
 pub fn keep(file: &Path, what: &impl Serialize) {
-    let write = || -> io::Result<()> {
-        if let Some(folder) = file.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let new = file.with_extension("new");
-        fs::write(&new, serde_json::to_vec(what)?)?;
-        fs::rename(new, file)
-    };
-    if let Err(e) = write() {
+    let saved = serde_json::to_vec(what).map_err(io::Error::from).and_then(|json| files::save(file, json));
+    if let Err(e) = saved {
         eprintln!("{}: can't be written: {e}", file.display());
     }
 }

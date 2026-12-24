@@ -1,6 +1,7 @@
 // The calendar pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: det blev ikke sendt. Prøv igen.",
         "key_month_before": "Samme dag i forrige måned",
         "key_month_after": "Samme dag i næste måned",
         "key_week_first": "Ugens første dag",

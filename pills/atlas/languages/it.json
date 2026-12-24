@@ -1,6 +1,9 @@
 // The atlas pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: invio non riuscito. Riprova.",
+        "no_answer": "Il servizio non ha risposto. Controlla la connessione a internet e riprova.",
+        "searching": "Ricerca…",
         "key_search": "Cerca",
         "key_fullscreen": "Schermo intero",
         "standard": "Standard",

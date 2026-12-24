@@ -1,6 +1,7 @@
 // The capture pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: det skickades inte. Försök igen.",
         "count_s": "{model_data} s",
         "no_count_in": "Ingen nedräkning",
         "s_count_in": "{model_data} s nedräkning",

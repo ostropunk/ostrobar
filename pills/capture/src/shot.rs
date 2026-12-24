@@ -1,6 +1,6 @@
 //! Takes screenshots, and finds the folders where captures are saved.
 
-use ostrobar_pill::compositor;
+use ostrobar_pill::{clipboard, compositor};
 use std::{
     env, fs,
     io::{self, Write},
@@ -58,7 +58,7 @@ pub fn take(of: Of, file: &Path) -> Result<bool, String> {
         return Err(format!("grim: {}", String::from_utf8_lossy(&shot.stderr).trim()));
     }
     fs::write(file, &shot.stdout).map_err(|e| e.to_string())?;
-    if let Err(e) = copy(&shot.stdout) {
+    if let Err(e) = clipboard::copy(&["--type", "image/png"], &shot.stdout) {
         eprintln!("the screenshot isn't copied: {e}");
     }
     Ok(true)
@@ -107,18 +107,6 @@ impl Drop for Frozen {
             _ = picker.wait();
         }
     }
-}
-
-fn copy(picture: &[u8]) -> io::Result<()> {
-    let mut tool = Command::new("wl-copy");
-    // `wl-copy` keeps running, so that the picture can be pasted. It must not keep the pill's stdout open,
-    // because that is the pill's connection to the bar.
-    tool.args(["-t", "image/png"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
-    let mut tool = tool.spawn()?;
-    if let Some(mut to) = tool.stdin.take() {
-        to.write_all(picture)?;
-    }
-    tool.wait().map(|_| ())
 }
 
 /// Returns the folder that a setting names, and creates it if it isn't there. If the setting is empty, it is

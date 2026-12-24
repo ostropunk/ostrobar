@@ -1,6 +1,9 @@
 // The atlas pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: þetta var ekki sent. Reyndu aftur.",
+        "no_answer": "Þjónustan svaraði ekki. Athugaðu nettenginguna og reyndu aftur.",
+        "searching": "Leitar…",
         "key_search": "Leita",
         "key_fullscreen": "Allur skjárinn",
         "standard": "Venjulegt",

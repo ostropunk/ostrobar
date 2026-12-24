@@ -1,6 +1,7 @@
 // The calendar pill's text in Svenska. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: det skickades inte. Försök igen.",
         "key_month_before": "Samma dag förra månaden",
         "key_month_after": "Samma dag nästa månad",
         "key_week_first": "Veckans första dag",

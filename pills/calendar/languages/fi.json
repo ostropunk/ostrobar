@@ -1,6 +1,7 @@
 // The calendar pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: lähetys ei onnistunut. Yritä uudelleen.",
         "key_month_before": "Sama päivä edellisessä kuussa",
         "key_month_after": "Sama päivä seuraavassa kuussa",
         "key_week_first": "Viikon ensimmäinen päivä",

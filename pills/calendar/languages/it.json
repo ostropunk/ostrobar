@@ -1,6 +1,7 @@
 // The calendar pill's text in Italiano. Missing or "": the English (en.json).
 {
     "text": {
+        "it_wasn_t_sent": "{receiver}: invio non riuscito. Riprova.",
         "key_month_before": "Stesso giorno del mese precedente",
         "key_month_after": "Stesso giorno del mese successivo",
         "key_week_first": "Primo giorno della settimana",

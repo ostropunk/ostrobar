@@ -31,6 +31,7 @@ use ostrobar_core::{
     card::Grow,
     clock, edit,
     entries::{self, Fix},
+    files,
     folders::{self, Folders},
     formats, give,
     layout::{Bar, Edge, PillBox, own_settings},
@@ -1057,7 +1058,7 @@ impl App {
             return Err(format!("{} can't be changed as it is", path.display()));
         };
         if new != text {
-            write_whole(&path, &new).map_err(|e| format!("{}: {e}", path.display()))?;
+            files::save(&path, &new).map_err(|e| format!("{}: {e}", path.display()))?;
             self.read_soon();
         }
         Ok(())
@@ -1096,7 +1097,7 @@ impl App {
     fn keep_now(&self) {
         let setup = self.setup.borrow();
         let path = setup.folders.now();
-        if let Err(e) = write_whole(&path, &setup.now()) {
+        if let Err(e) = files::save(&path, setup.now()) {
             log::warn!("{}: can't be written: {e}", path.display());
         }
     }
@@ -1133,7 +1134,7 @@ impl App {
         let last = self.share.borrow().last.clone();
         if self.share_written.borrow().as_ref() != Some(&last) {
             if self.share_written.borrow().is_some()
-                && let Err(e) = write_whole(&path, &json!(last).to_string())
+                && let Err(e) = files::save(&path, json!(last).to_string())
             {
                 log::warn!("{}: can't be written: {e}", path.display());
             }
@@ -1946,22 +1947,7 @@ fn surroundings(setup: &Setup) -> Surroundings {
 /// Saves a copy of the user's config if it works, for a start when the config is broken.
 fn keep(setup: &Setup) -> io::Result<()> {
     let Some(text) = setup.to_keep() else { return Ok(()) };
-    write_whole(&setup.folders.last_good_config(), text)
-}
-
-/// Writes a file so that it is never left half written: the text goes to a new file, which then replaces the
-/// old one.
-fn write_whole(path: &Path, text: &str) -> io::Result<()> {
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder)?;
-    }
-    let new = path.with_extension("ostrobar-new");
-    std::fs::write(&new, text)?;
-    // The new file gets the permissions of the old one.
-    if let Ok(old) = std::fs::metadata(path) {
-        std::fs::set_permissions(&new, old.permissions())?;
-    }
-    std::fs::rename(new, path)
+    files::save(&setup.folders.last_good_config(), text)
 }
 
 /// Reads one of the bar's own files. Returns None if it is missing or can't be read as JSON.

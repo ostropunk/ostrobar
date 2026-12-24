@@ -2,7 +2,7 @@
 //! every file as it was before. That way exactly those changes can be undone, whatever else has been written
 //! to the files since.
 
-use ostrobar_core::{folders, programs::asked};
+use ostrobar_core::{files, folders, programs::asked};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -76,7 +76,7 @@ impl Changes {
             copy: copy.clone(),
             how: How::Written(text.into()),
         })?;
-        put(&file, text)?;
+        files::save(&file, text)?;
         Ok(copy)
     }
 
@@ -101,7 +101,7 @@ impl Changes {
             new.ok_or_else(|| io::Error::other(format!("{}: it has changed meanwhile", file.display())))?;
         let copy = self.copy_of(file)?;
         self.keep(Change { what: what.into(), file: file.into(), copy, how: How::Lines(lines) })?;
-        put(&file.canonicalize()?, &new)
+        files::save(&file.canonicalize()?, &new)
     }
 
     /// Changes one of the desktop's settings.
@@ -131,7 +131,7 @@ impl Changes {
     fn keep(&mut self, change: Change) -> io::Result<()> {
         self.list.push(change);
         let list = serde_json::to_string_pretty(&self.list)?;
-        put(&self.folder()?.join(LIST), &list)
+        files::save(&self.folder()?.join(LIST), &list)
     }
 
     fn folder(&mut self) -> io::Result<PathBuf> {
@@ -211,7 +211,7 @@ pub fn take_back(change: &Change) -> io::Result<Taken> {
         },
         How::Setting { .. } => return Ok(Taken::Changed),
     };
-    put(&file.canonicalize()?, &new)?;
+    files::save(&file.canonicalize()?, &new)?;
     Ok(if matches!(how, How::Added(_)) { Taken::Out } else { Taken::Back })
 }
 
@@ -242,20 +242,6 @@ fn with_lines<'a>(text: &str, lines: impl Iterator<Item = (&'a String, &'a Strin
         all[at] = to;
     }
     Some(all.join("\n"))
-}
-
-/// Writes a file completely or not at all, and keeps the permissions it had.
-fn put(file: &Path, text: &str) -> io::Result<()> {
-    if let Some(folder) = file.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    let mut new = file.as_os_str().to_owned();
-    new.push(".ostrobar-new");
-    fs::write(&new, text)?;
-    if let Ok(old) = fs::metadata(file) {
-        fs::set_permissions(&new, old.permissions())?;
-    }
-    fs::rename(new, file)
 }
 
 #[cfg(test)]

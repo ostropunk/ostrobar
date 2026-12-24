@@ -3,11 +3,11 @@
 //! Each command runs once for each time, and not again if the bar restarts while the mode is on. If a mode
 //! was on when the bar ended and isn't any more, its `"onEnd"` runs at the next start.
 
-use super::{App, read_json, shell, write_whole};
+use super::{App, read_json, shell};
 use crate::window;
 use gtk::{gio, glib};
 use gtk4 as gtk;
-use ostrobar_core::Object;
+use ostrobar_core::{Object, files};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::{
@@ -103,7 +103,7 @@ impl App {
                 Ran { mode: modes.name().map(Into::into), on_end: on.and_then(|mode| line(mode, "onEnd")) };
             (now, on.and_then(|mode| line(mode, "onStart")))
         };
-        if let Err(e) = write_whole(&path, &json!(now).to_string()) {
+        if let Err(e) = files::save(&path, json!(now).to_string()) {
             log::warn!("{}: can't be written, so the mode's commands aren't run: {e}", path.display());
             return Next::Done;
         }
