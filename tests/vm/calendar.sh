@@ -88,7 +88,8 @@ key $ESC; sleep 0.5; ok "Esc: the keys go, the card stays" "$(on | grep -c "$(da
 echo "== adding, changing, deleting"
 key 46; sleep 0.5; shot Virtual-1 calendar-new; ok "c: a new event, the keyboard in its title" "$(on | grep -c 'Title')" 1
 key $ESC; sleep 0.5; ok "Esc: the form goes, the card stays" "$(on | grep -c "$(day today)")$(open)" '1"open":"full"'
-key 46; sleep 0.5; wtype 'Lunch'; reach Location $TAB >/dev/null; wtype 'Café 9'; wtype -k Return; sleep 1.5
+key 46; sleep 0.5; announced >/dev/null; wtype -k Return; sleep 0.6; ok "no title: it's said" "$(announced)" "The event needs a title"; shot Virtual-1 calendar-no-title; wtype -k Return; sleep 0.6; ok "again: said again" "$(announced)" "The event needs a title"
+wtype 'Lunch'; sleep 0.6; shot Virtual-1 calendar-title; reach Location $TAB >/dev/null; wtype 'Café 9'; wtype -k Return; sleep 1.5; ok "it says that it's saved" "$(announced | grep -o 'Saved' | wc -l)" 1; shot Virtual-1 calendar-saved
 new=$(grep -l 'SUMMARY:Lunch' "$T"/calendars/*/*.ics); ok "written into the first calendar" "$(dirname "$new")" "$T/calendars/home"; cat "$new"
 ok "with the place" "$(grep -c 'LOCATION:Café 9' "$new")" 1; ok "and synced" "$(cat "$T/synced")" "sync calendar/home"
 sleep 1; ok "it's read again, the keyboard on the day" "$(about | grep -c 'Lunch')" 1

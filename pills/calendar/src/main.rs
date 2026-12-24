@@ -159,6 +159,9 @@ struct Pill {
     sent: Sent,
 }
 
+/// The text that says that an event can't be saved without a title.
+const NO_TITLE: &str = "it_needs_a_title";
+
 fn main() -> ExitCode {
     set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
@@ -574,7 +577,12 @@ impl Pill {
                 self.said = None;
                 self.focus(bar, place)?;
             }
-            ("title", Some(Value::Text(text))) => _ = self.form.as_mut().map(|form| form.title = text),
+            ("title", Some(Value::Text(text))) => {
+                if !text.trim().is_empty() {
+                    self.said.take_if(|said| *said == NO_TITLE);
+                }
+                _ = self.form.as_mut().map(|form| form.title = text);
+            }
             ("location", Some(Value::Text(text))) => _ = self.form.as_mut().map(|form| form.location = text),
             ("allDay", _) => _ = self.form.as_mut().map(|form| form.all_day = !form.all_day),
             ("start", Some(Value::Number(minutes))) => {
@@ -716,7 +724,12 @@ impl Pill {
     fn save(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
         let Some(form) = self.form.as_ref().filter(|_| self.doing.is_none()) else { return Ok(()) };
         if form.title.trim().is_empty() {
-            return self.say(bar, place, "it_needs_a_title");
+            // The card already shows it if the user tries again, so then it is only said again.
+            if self.said.replace(NO_TITLE) == Some(NO_TITLE) {
+                return bar.send(&FromPill::Announce { place, text: self.t(NO_TITLE) });
+            }
+            // If the keyboard focus moved now, a screen reader would stop saying this.
+            return self.show(bar);
         }
         let said = Form {
             title: form.title.clone(),
@@ -735,11 +748,6 @@ impl Pill {
         };
         self.change(place, Doing::Saving, change, said);
         Ok(())
-    }
-
-    /// Has a screen reader say something that the card doesn't show.
-    fn say(&self, bar: &Bar, place: Place, key: &str) -> io::Result<()> {
-        bar.send(&FromPill::Announce { place, text: self.t(key) })
     }
 
     fn change(&mut self, place: Place, doing: Doing, change: Change, form: Form) {
@@ -764,7 +772,7 @@ impl Pill {
                 self.form = None;
                 self.event = None;
                 self.focus = None;
-                deleting.then_some("deleted")
+                Some(if deleting { "deleted" } else { "saved" })
             }
             Err(Failed::Repeats) => Some("a_repeating_event_change_it_in"),
             Err(Failed::Not) if deleting => Some("couldn_t_delete_the_event"),
@@ -774,9 +782,7 @@ impl Pill {
         if !done && self.open.contains_key(&changed.place) {
             return self.show(bar);
         }
-        self.focus(bar, changed.place.clone())?;
-        // The card says when an event was deleted, but not when one was saved.
-        if done && !deleting { self.say(bar, changed.place, "saved") } else { Ok(()) }
+        self.focus(bar, changed.place)
     }
 
     /// Does what a shortcut stands for. `on` is the open event, or else the one that the keyboard focus is

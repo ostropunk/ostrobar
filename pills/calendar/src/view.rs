@@ -752,9 +752,10 @@ impl Now<'_> {
             accent: true,
             listens: String::new(),
         };
-        let mut end = vec![small(said.unwrap_or_default(), "textSoft").grow().announce()];
-        end.extend([button(self.t("cancel_2"), "", "cancel").id("cancel"), Node::from(save).id("save")]);
-        rows.push(line(1.0, end));
+        // The text comes last, so that the buttons don't move when it is shown.
+        let said = small(said.unwrap_or_default(), "textSoft").grow().announce();
+        let cancel = button(self.t("cancel_2"), "", "cancel").id("cancel");
+        rows.push(line(1.0, vec![cancel, Node::from(save).id("save"), said]));
         column(2.0, rows)
     }
 
