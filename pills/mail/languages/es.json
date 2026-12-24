@@ -10,6 +10,7 @@
         "key_delete": "Mover a la papelera",
         "key_archive": "Archivar",
         "key_compose": "Escribir un correo nuevo",
+        "key_send": "Enviar el correo",
         "key_forward": "Reenviar",
         "key_reply_all": "Responder a todos",
         "key_reply": "Responder",

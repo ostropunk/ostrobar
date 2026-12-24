@@ -10,6 +10,7 @@
         "key_delete": "Move to the trash",
         "key_archive": "Archive",
         "key_compose": "Write a new mail",
+        "key_send": "Send the mail",
         "key_forward": "Forward",
         "key_reply_all": "Reply to all",
         "key_reply": "Reply",

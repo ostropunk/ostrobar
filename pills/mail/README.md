@@ -39,8 +39,9 @@ included when you forward a mail.
 | Shift+U | Show only unread mail |
 | F5 | Check for new mail |
 | F11 or `z` | Full screen |
+| Ctrl+Enter | Send the mail you are writing |
 
-While you write, Ctrl+Enter sends the mail and Esc discards it.
+While you write, Esc discards the mail.
 
 You can [change the shortcuts](../../docs/reference/keys.md). There are also [commands](../../docs/reference/commands.md#the-pills).
 

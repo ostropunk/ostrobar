@@ -509,6 +509,8 @@ impl Pill {
                 self.wants.insert(ask, For::Answer(kind));
                 self.ask(Job::Original { ask, folder, uid });
             }
+            // This is Ctrl+Enter in one of the fields above the mail's text. The text itself sends its own action.
+            "send" => self.send(),
             "compose" => {
                 self.write(Draft::default());
                 self.open_card(bar)?;

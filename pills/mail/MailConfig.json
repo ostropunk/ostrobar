@@ -16,7 +16,8 @@
         "mail.reply": ["r"], "mail.replyAll": ["Shift+r"], "mail.forward": ["f"], "mail.compose": ["c", "n"],
         "mail.archive": ["a", "e"], "mail.delete": ["Delete", "#"], "mail.read": ["u"], "mail.unreadOnly": ["Shift+u"],
         "mail.star": ["s"], "mail.next": ["j"], "mail.previous": ["k"], "mail.link": ["o"],
-        "mail.search": ["/", "Ctrl+f"], "mail.refresh": ["F5"], "mail.fullscreen": ["F11", "z"]
+        "mail.search": ["/", "Ctrl+f"], "mail.refresh": ["F5"], "mail.fullscreen": ["F11", "z"],
+        "mail.send": ["Ctrl+Return", "Ctrl+Enter"]
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "keeps": "the_addresses_learned_from_your_mail",

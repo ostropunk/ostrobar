@@ -515,12 +515,19 @@ impl Shown<'_> {
             Node::from(choices).id("people").spoken(self.t("add_a_recipient"))
         };
         let (asks_to, asks_cc) = (!people.is_empty() && !in_cc, !people.is_empty() && *in_cc);
-        let mut all = vec![field("to", "to_2", &opened.to, asks_to)];
-        all.extend(asks_to.then(suggested));
+        // Each address field is in a column with its suggestions. If the suggestions were beside the other
+        // fields, those would move when the suggestions go away. The bar would then make them again, and the
+        // letter that was just typed would be lost.
+        let with_people = |field: Node, asks: bool| {
+            let mut both = vec![field];
+            both.extend(asks.then(suggested));
+            column(1.5, both)
+        };
+        let mut addresses = vec![with_people(field("to", "to_2", &opened.to, asks_to), asks_to)];
         if *with_cc {
-            all.push(field("cc", "cc_2", &opened.cc, asks_cc));
-            all.extend(asks_cc.then(suggested));
+            addresses.push(with_people(field("cc", "cc_2", &opened.cc, asks_cc), asks_cc));
         }
+        let mut all = vec![column(1.5, addresses)];
         all.push(field("subject", "subject", &opened.subject, false));
         let area = Kind::TextArea {
             label: String::new(),

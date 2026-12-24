@@ -10,6 +10,7 @@
         "key_delete": "ゴミ箱へ移動",
         "key_archive": "アーカイブ",
         "key_compose": "新しいメールを書く",
+        "key_send": "メールを送信",
         "key_forward": "転送",
         "key_reply_all": "全員に返信",
         "key_reply": "返信",
