@@ -206,7 +206,7 @@ impl Shown<'_> {
             let focus = client.focus.clone().unwrap_or_else(|| "list".into());
             (column(2.0, vec![self.top(), body.into()]), Some(focus))
         } else {
-            let mut all = vec![small(self.why(), "textSoft").id("why")];
+            let mut all = vec![small(self.why(), "textSoft").id("why").announce()];
             if matches!(self.door, Door::Locked | Door::Failed(_)) {
                 let label = self.t("unlock");
                 all.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
@@ -239,7 +239,7 @@ impl Shown<'_> {
         let mut parts = vec![search, button(self.t("new"), "compose", "compose").id("compose"), refresh];
         parts.push(button("", icon, "whole").id("whole").spoken(self.t("full_screen")));
         if !client.said.is_empty() {
-            parts.insert(1, text(&client.said, TextSize::Small, "textSoft").id("said"));
+            parts.insert(1, text(&client.said, TextSize::Small, "textSoft").id("said").announce());
         }
         line(1.5, parts)
     }
@@ -321,12 +321,13 @@ impl Shown<'_> {
         let (when, subject) = (self.clock.when(mail.date), self.subject(&mail.subject));
         let open =
             self.client.letter.as_ref().is_some_and(|one| one.uid == mail.uid && one.folder == page.folder);
-        // A screen reader first says in words what the icons show.
+        // A screen reader says in words what the icons show. Most of it comes last, so that those who move
+        // quickly through the list hear who wrote and about what.
         let mut said = Vec::new();
         said.extend((!mail.seen).then(|| self.t("unread_2")));
+        said.extend([who.clone(), subject.clone(), when.clone()]);
         said.extend(mail.starred.then(|| self.t("starred")));
         said.extend(mail.attachment.then(|| self.t("with_attachments")));
-        said.extend([who.clone(), subject.clone(), when.clone()]);
         let (icon, color) = match mail {
             _ if mail.starred => ("folderStarred", "yellow"),
             _ if mail.attachment => ("attachment", if mail.seen { "textFaint" } else { "accent" }),
@@ -364,12 +365,15 @@ impl Shown<'_> {
             bold: true,
             wrap: true,
         };
-        let said = format!("{subject}, {}", lines.join(", "));
+        let (said, more) = (format!("{subject}, {}", lines[0]), lines[1..].join(", "));
         let mut head = vec![Node::from(title)];
         head.extend(lines.iter().map(|one| text(one, TextSize::Small, "textSoft")));
         let does =
             |key: &str, icon: &str, action: &str| button("", icon, action).id(action).spoken(self.t(key));
-        let read = if letter.seen { "mailRead" } else { "mailUnread" };
+        // The names of these two say what a press does, and so also how it is now.
+        let (read, marks) =
+            if letter.seen { ("mailRead", "mark_as_unread") } else { ("mailUnread", "mark_as_read") };
+        let stars = if letter.starred { "remove_the_star" } else { "add_a_star" };
         let star = Kind::Button {
             label: String::new(),
             icon: "folderStarred".into(),
@@ -383,11 +387,11 @@ impl Shown<'_> {
             does("forward", "forward", "forward"),
             does("archive", "archive", "archive"),
             does("move_to_trash", "trash", "delete"),
-            does("key_read", read, "read"),
-            Node::from(star).id("star").spoken(self.t("key_star")),
+            does(marks, read, "read"),
+            Node::from(star).id("star").spoken(self.t(stars)),
         ];
         let mut all = vec![
-            column(0.0, head).id("head").spoken(said),
+            column(0.0, head).id("head").spoken(said).details(more),
             Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into(),
         ];
         if !letter.attachments.is_empty() {
@@ -530,7 +534,8 @@ impl Shown<'_> {
             let files = draft.files.iter().enumerate().map(|(i, file)| {
                 let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let action = format!("drop:{i}");
-                button(&name, "dismiss", &action).id(&action)
+                let says = self.with("remove_this", "name", &name);
+                button(&name, "dismiss", &action).id(&action).spoken(says)
             });
             all.push(
                 Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: files.collect() }.into(),

@@ -9,6 +9,8 @@ soon() { for _ in $(seq 60); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; d
 last() { tail -1 "$T/focus" | sed 's/^said: //'; }
 seek() { for _ in $(seq 25); do last | grep -q "$1" && break; key ${2:-$DOWN}; done; last | grep -q "$1" && echo "ok   the list has \"$1\"" || { echo "FAIL the list has no \"$1\": $(last)"; BAD=$((BAD + 1)); }; }
 has() { for _ in $(seq 60); do eval "$1" 2>/dev/null | grep -q -- "$2" && break; sleep 0.1; done; eval "$1" 2>/dev/null | grep -q -- "$2" && echo "ok   $3" || { echo "FAIL $3: $(eval "$1" 2>&1 | tail -5)"; BAD=$((BAD + 1)); }; }
+# told TEXT COUNT NAME: a screen reader has been told exactly this so many times
+told() { ok "$3" "$(soon "grep -c '^said: $1\$' '$T/focus'" "$2")" "$2"; }
 name() { o bar navTo mail >/dev/null; sleep 0.4; on; key $ESC; }
 
 # ── the server ──
@@ -111,7 +113,7 @@ echo "== the client"
 o mail toggle; has last "Number 11" "the keyboard is in the list, on the newest"; shot Virtual-1 mail-list
 key 36 36; has last "Number 9" "j goes down it"
 seek Pictures
-key $ENTER; has on "Pictures, From: News" "Enter: the keyboard is on the mail"; sleep 0.5; shot Virtual-1 mail-html
+key $ENTER; has on "Pictures, From: News" "Enter: the keyboard is on the mail"; has more "To: Me.*2026" "to whom and when is said after that"; sleep 0.5; shot Virtual-1 mail-html
 ok "nothing is asked of the web" "$(cat "$T/web/asked" 2>/dev/null)" ""
 reach "Show" $TAB >/dev/null; key $SPACE; has 'cat "$T/web/asked"' 'a.png' "Show: its picture is fetched"; sleep 1; shot Virtual-1 mail-pictures
 ok "and not what only tracks" "$(grep -c pixel "$T/web/asked")" 0
@@ -128,20 +130,24 @@ has 'cat "$T/sent/1"' "RCPT TO:<cy@example.org>" "Ctrl+Enter sends it, to all"
 has 'cat "$T/sent/1"' "Yes, at noon" "what's typed is in it"; has 'cat "$T/sent/1"' "> At noon?" "with what it answers"
 has 'cat "$T/sent/1"' "In-Reply-To: <1@example.org>" "and which that is"
 has 'ls "$M/.Sent/cur" "$M/.Sent/new"' "vm\|[0-9]\." "it's kept among the sent ones"
-has 'ls "$M/cur"' "^1.vm.*R" "and the mail is marked as answered"
+has 'ls "$M/cur"' "^1.vm.*R" "and the mail is marked as answered"; told Sent 1 "a screen reader is told that it's sent"
+reach "Add a star" $TAB >/dev/null; has on "Add a star" "the star says what it does"; key $SPACE; has on "Remove the star" "and then the opposite"
+has 'ls "$M/cur"' "^1.vm.*F" "it has a star"; reach "Mark as unread" $SHIFT+$TAB >/dev/null; has on "Mark as unread" "so does the one for read"
 
 echo "== a new one"
 key 46; sleep 1; has on "To" "c: the keyboard is in To"
+key $TAB $TAB 29+28; told "Add a recipient" 1 "without a recipient: that's told"; key $SHIFT+$TAB $SHIFT+$TAB; sleep 0.4
 timeout 5 wtype "made"; sleep 0.8; shot Virtual-1 mail-suggest; key $ENTER; sleep 0.5; key $TAB; timeout 5 wtype "Hi there"; key $TAB; timeout 5 wtype "Some text"; sleep 0.6; shot Virtual-1 mail-compose; key 29+28
 has 'cat "$T/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion is taken"
 has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "Some text" "and the text"
 key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB $TAB; timeout 5 wtype "Gone"; key 29+28; sleep 1.2; shot Virtual-1 mail-refused
-has on "Your mail" "refused: it's still there"; key $ESC; sleep 0.6
+has on "Your mail" "refused: it's still there"; has 'grep "^said: " "$T/focus"' "nobody here" "and why is told"; key $ESC; sleep 0.6
 
 echo "== files, moving"
 o mail toggle; sleep 0.6; o mail toggle; sleep 1; seek Files $UP; key $ENTER; has on "Files, From" "one with a file"
 reach "notes.txt" $TAB >/dev/null; key $ENTER; has 'cat "$T/Downloads/notes.txt"' "some notes" "it's saved"; has 'cat "$T/opened"' "notes.txt" "and opened"
-[ -n "$(open)" ] || o mail toggle; sleep 0.6; key 30; has 'ls "$M/.Archive/cur"' "^.*S" "a: in the archive"; sleep 0.5; shot Virtual-1 mail-moved
+[ -n "$(open)" ] || o mail toggle; sleep 0.6; key 30; has 'ls "$M/.Archive/cur"' "^.*S" "a: in the archive"; told Archived 1 "that's told"; shot Virtual-1 mail-moved
+key 30; told Archived 2 "and told again for the next"; key $UP; sleep 0.4
 key 111; has 'ls "$M/.Trash/cur" "$M/.Trash/new" | grep -v :$' "vm\|[0-9]" "Delete: in the trash"
 
 echo "== filters, search"

@@ -517,6 +517,8 @@ impl Pill {
                 let to = if action == "archive" { To::Archive } else { To::Trash };
                 if let Some((folder, uid)) = meant {
                     self.take_out(&folder, uid);
+                    // A screen reader says a message only when it changes, so the one before goes away first.
+                    self.client.said.clear();
                     self.ask(Job::Move { folder, uid, to });
                     self.open_card(bar)?;
                 }
@@ -612,6 +614,7 @@ impl Pill {
         let file = letter.and_then(|one| one.attachments.iter().find(|file| Some(file.part) == part));
         if let (Some(letter), Some(file)) = (letter, file) {
             let (folder, uid, name) = (letter.folder.clone(), letter.uid, file.name.clone());
+            self.client.said.clear();
             self.ask(Job::Save { folder, uid, part: file.part, name, open });
         }
     }
@@ -635,6 +638,7 @@ impl Pill {
 
     fn typed(&mut self, field: &str, text: String) {
         let Some(writing) = &mut self.client.writing else { return };
+        self.client.said.clear();
         let draft = &mut writing.draft;
         match field {
             "subject" => draft.subject = text,
