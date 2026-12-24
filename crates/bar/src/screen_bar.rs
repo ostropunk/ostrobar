@@ -8,26 +8,26 @@
 use crate::{
     bars,
     cover::Cover,
-    elements::{Kit, RESTED},
-    nodes::{self, PART},
-    sheet::{RING, Sheet},
-    style::{ROW, rgba},
-    tab::{Cards, Tab, Use},
+    elements::{CardContext, SLIDER_REST_TIME},
+    nodes::{self, PART_CLASS},
+    sheet::{FOCUS_RING_SPACE, Sheet},
+    style::{ROW_HEIGHT, rgba},
+    tab::{Cards, Tab, TabEvent},
     timer::Timer,
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
-use ostrobar_compositor::GivenBack;
+use ostrobar_compositor::FocusReturnWatch;
 use ostrobar_core::{
-    card::{self, Bridge, Grow, Kind, Measures, Origin, Rect},
-    give,
+    card::{self, Bridge, CardKind, CardSizes, GrowDirection, Origin, Rect},
+    give_way,
     keys::Keys,
     layout::Edge,
-    place::{Anchor, Room, Rows, places, span},
+    place::{BarSpace, CenterAnchor, RowBoxLengths, box_positions, row_length},
     theme::Theme,
 };
 use ostrobar_protocol::{
-    message::{Place, PointerButton, Value},
+    message::{ElementValue, Place, PointerButton},
     view::{Part, Style, View},
 };
 use std::{
@@ -42,157 +42,176 @@ use std::{
 pub struct TabBox {
     pub name: String,
     /// Whether the box always stays on the bar, and never moves to the second row.
-    pub stays: bool,
-    pub anchor: bool,
+    pub stays_on_bar: bool,
+    pub is_centered: bool,
     /// The direction in which its cards grow. None gives the usual one: away from the end of the bar that the
     /// box is at, or both ways from the centre.
-    pub grow: Option<Grow>,
+    pub grow_direction: Option<GrowDirection>,
     pub tabs: Vec<Tab>,
 }
 
 /// The name of the pill in the ⋯ boxes. The start and the end of the bar each have such a box, on the side
 /// towards the centre. One of them is shown when there is a second row.
-pub const MORE: &str = "more";
+pub const MORE_PILL: &str = "more";
 
 /// Where the boxes and tabs have been placed.
 #[derive(Default)]
-struct Placed {
-    tabs: Vec<(TabAt, Rect)>,
-    boxes: Vec<((usize, usize), Rect)>,
+struct PlacedTabs {
+    tab_areas: Vec<(TabPosition, Rect)>,
+    box_areas: Vec<((usize, usize), Rect)>,
 }
 
 /// The length of each tab in pixels, by its row, its box and its place in the box. If it is 0, the tab isn't
 /// shown there.
-type Lengths = [Vec<Vec<i32>>; 3];
+type TabLengths = [Vec<Vec<i32>>; 3];
 
 /// How the space is shared: the tabs on the bar, the tabs in the second row, and the length of all the
 /// content if the bar has to scroll. `scrolls` is None if it doesn't.
-struct Shares {
-    in_bar: Lengths,
-    below: Lengths,
-    scrolls: Option<i32>,
+struct BarLayout {
+    in_bar: TabLengths,
+    in_second_row: TabLengths,
+    scroll_length: Option<i32>,
 }
 
 /// Returns every box, by its row and its place in the row.
-fn each_box<T>(rows: &[Vec<T>; 3]) -> impl Iterator<Item = (usize, usize)> + use<T> {
+fn box_indexes<T>(rows: &[Vec<T>; 3]) -> impl Iterator<Item = (usize, usize)> + use<T> {
     rows.each_ref()
         .map(Vec::len)
         .into_iter()
         .enumerate()
-        .flat_map(|(r, boxes)| (0..boxes).map(move |b| (r, b)))
+        .flat_map(|(row_index, box_count)| (0..box_count).map(move |box_index| (row_index, box_index)))
 }
 
 /// Returns the lengths of the boxes.
-fn spans(of: &Lengths, gap: i32) -> [Vec<i32>; 3] {
-    of.each_ref().map(|row| row.iter().map(|tabs| span(tabs, gap)).collect())
+fn lengths_of_boxes(tab_lengths: &TabLengths, gap: i32) -> [Vec<i32>; 3] {
+    tab_lengths.each_ref().map(|row| row.iter().map(|tabs| row_length(tabs, gap)).collect())
 }
 
-fn in_rows(boxes: &[Vec<i32>; 3]) -> Rows<'_> {
-    Rows { start: &boxes[0], center: &boxes[1], end: &boxes[2] }
+fn as_rows(box_lengths: &[Vec<i32>; 3]) -> RowBoxLengths<'_> {
+    RowBoxLengths { start: &box_lengths[0], center: &box_lengths[1], end: &box_lengths[2] }
 }
 
 /// Returns which box in the middle row is centred on the screen, and which point of the box is at the middle.
 /// That is the middle of the pill that the user's config centres, or else of the box itself.
-fn anchor(row: &[TabBox], lengths: &[Vec<i32>], gap: i32) -> Option<Anchor> {
-    let index = row.iter().position(|b| b.anchor)?;
-    let tabs = &lengths[index];
-    let pill = row[index].tabs.iter().position(|t| t.anchor).filter(|i| tabs[*i] > 0);
-    let middle = match pill {
-        Some(i) => span(&tabs[..=i], gap) - tabs[i] / 2,
-        None => span(tabs, gap) / 2,
+fn find_anchor(row: &[TabBox], row_lengths: &[Vec<i32>], gap: i32) -> Option<CenterAnchor> {
+    let index = row.iter().position(|b| b.is_centered)?;
+    let tab_lengths = &row_lengths[index];
+    let centered_tab = row[index].tabs.iter().position(|t| t.is_centered).filter(|i| tab_lengths[*i] > 0);
+    let middle = match centered_tab {
+        Some(i) => row_length(&tab_lengths[..=i], gap) - tab_lengths[i] / 2,
+        None => row_length(tab_lengths, gap) / 2,
     };
-    Some(Anchor { index, middle })
+    Some(CenterAnchor { index, middle })
 }
 
 /// Used while the tabs are being placed.
-struct Placing<'a> {
+struct TabPlacer<'a> {
     bar: &'a ScreenBar,
     rows: &'a [Vec<TabBox>; 3],
     /// The thickness of a pill, in pixels.
-    thick: i32,
+    pill_thickness: i32,
     /// The gap between the tabs in a box, in pixels.
-    gap: i32,
-    placed: Placed,
+    tab_gap: i32,
+    placed: PlacedTabs,
 }
 
-impl Placing<'_> {
-    fn put(&mut self, (r, b): (usize, usize), lengths: &[i32], mut along: i32, away: i32) {
-        let thick = self.thick as f32;
-        let rect = |along: i32, length: i32| Rect::new(along as f32, away as f32, length as f32, thick);
-        let whole = span(lengths, self.gap);
-        if whole > 0 {
-            self.placed.boxes.push(((r, b), rect(along, whole)));
+impl TabPlacer<'_> {
+    fn place_box(
+        &mut self,
+        (row_index, box_index): (usize, usize),
+        tab_lengths: &[i32],
+        mut bar_offset: i32,
+        edge_offset: i32,
+    ) {
+        let thickness = self.pill_thickness as f32;
+        let area_at =
+            |offset: i32, length: i32| Rect::new(offset as f32, edge_offset as f32, length as f32, thickness);
+        let box_length = row_length(tab_lengths, self.tab_gap);
+        if box_length > 0 {
+            self.placed.box_areas.push(((row_index, box_index), area_at(bar_offset, box_length)));
         }
-        for (t, length) in lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
-            let tab = &self.rows[r][b].tabs[t];
+        for (tab_index, length) in tab_lengths.iter().enumerate().filter(|(_, length)| **length > 0) {
+            let tab = &self.rows[row_index][box_index].tabs[tab_index];
             tab.button.set_child_visible(true);
-            allocate(&tab.button, self.bar.turned(rect(along, *length)));
-            let is_first = lengths[..t].iter().all(|l| *l <= 0);
-            let is_last = lengths[t + 1..].iter().all(|l| *l <= 0);
-            tab.set_ends((is_first, is_last));
-            self.placed.tabs.push(((r, b, t), rect(along, *length)));
-            along += length + self.gap;
+            place_widget(&tab.button, self.bar.to_window_coordinates(area_at(bar_offset, *length)));
+            let is_first = tab_lengths[..tab_index].iter().all(|l| *l <= 0);
+            let is_last = tab_lengths[tab_index + 1..].iter().all(|l| *l <= 0);
+            tab.set_rounded_ends((is_first, is_last));
+            self.placed.tab_areas.push(((row_index, box_index, tab_index), area_at(bar_offset, *length)));
+            bar_offset += length + self.tab_gap;
         }
     }
 
     /// Places the second row. If everything fits on one line, it is divided into start, centre and end like
     /// the bar itself. Otherwise it gets as many lines as it needs. Returns where it ends, in pixels from the
     /// edge of the screen.
-    fn put_second_row(&mut self, below: &Lengths, room: Room, top: i32) -> i32 {
-        let boxes = spans(below, self.gap);
-        let lengths = boxes.iter().map(|row| span(row, room.gap)).filter(|l| *l > 0);
-        let all: i32 = lengths.map(|l| l + 2 * room.gap).sum();
-        let mut last = 0;
-        if room.before + all + room.after <= room.length {
-            let at = places(in_rows(&boxes), room, None);
-            for (r, b) in each_box(below) {
-                self.put((r, b), &below[r][b], at[r][b], top);
+    fn place_second_row(&mut self, tab_lengths: &TabLengths, room: BarSpace, top: i32) -> i32 {
+        let box_lengths = lengths_of_boxes(tab_lengths, self.tab_gap);
+        let row_lengths = box_lengths.iter().map(|row| row_length(row, room.gap)).filter(|l| *l > 0);
+        let total_length: i32 = row_lengths.map(|l| l + 2 * room.gap).sum();
+        let mut last_line = 0;
+        if room.space_before + total_length + room.space_after <= room.length {
+            let box_offsets = box_positions(as_rows(&box_lengths), room, None);
+            for (row_index, box_index) in box_indexes(tab_lengths) {
+                self.place_box(
+                    (row_index, box_index),
+                    &tab_lengths[row_index][box_index],
+                    box_offsets[row_index][box_index],
+                    top,
+                );
             }
         } else {
-            let lengths = boxes.concat();
-            for ((r, b), (line, along)) in each_box(below).zip(give::lines(&lengths, room)) {
-                self.put((r, b), &below[r][b], along, top + line * (self.thick + room.gap));
-                last = last.max(line);
+            let all_lengths = box_lengths.concat();
+            for ((row_index, box_index), (line, bar_offset)) in
+                box_indexes(tab_lengths).zip(give_way::second_row_places(&all_lengths, room))
+            {
+                self.place_box(
+                    (row_index, box_index),
+                    &tab_lengths[row_index][box_index],
+                    bar_offset,
+                    top + line * (self.pill_thickness + room.gap),
+                );
+                last_line = last_line.max(line);
             }
         }
-        top + (last + 1) * (self.thick + room.gap)
+        top + (last_line + 1) * (self.pill_thickness + room.gap)
     }
 }
 
 /// A tab, by its row, its box and its place in the box.
-pub type TabAt = (usize, usize, usize);
+pub type TabPosition = (usize, usize, usize);
 
 /// What all the bars share. Only one card can be pinned at a time. While one is, the bars get the pointer on
 /// every screen, so that a click elsewhere closes the card, and so that a window that the pointer passes over
 /// doesn't take the keyboard from it.
 #[derive(Default)]
-pub struct Shared {
-    all: RefCell<Vec<glib::WeakRef<ScreenBar>>>,
-    pinned: RefCell<Option<glib::WeakRef<ScreenBar>>>,
+pub struct SharedBars {
+    bars: RefCell<Vec<glib::WeakRef<ScreenBar>>>,
+    pinned_bar: RefCell<Option<glib::WeakRef<ScreenBar>>>,
     /// Called when a card has opened or closed.
-    on_open: RefCell<Option<Rc<dyn Fn()>>>,
-    given_back: GivenBack,
+    on_card_change: RefCell<Option<Rc<dyn Fn()>>>,
+    keyboard_returns: FocusReturnWatch,
 }
 
-impl Shared {
+impl SharedBars {
     pub fn new() -> Self {
-        Self { given_back: GivenBack::watch(), ..Self::default() }
+        Self { keyboard_returns: FocusReturnWatch::start(), ..Self::default() }
     }
 
-    pub fn connect_open(&self, f: impl Fn() + 'static) {
-        self.on_open.replace(Some(Rc::new(f)));
+    pub fn connect_card_change(&self, callback: impl Fn() + 'static) {
+        self.on_card_change.replace(Some(Rc::new(callback)));
     }
 
     /// Tells that a card has opened or closed. This happens a moment later, because the function that is
     /// called looks at the bar.
-    fn opened(&self) {
-        if let Some(f) = self.on_open.borrow().clone() {
-            glib::idle_add_local_once(move || f());
+    fn report_card_change(&self) {
+        if let Some(callback) = self.on_card_change.borrow().clone() {
+            glib::idle_add_local_once(move || callback());
         }
     }
 
-    fn pinned(&self) -> Option<ScreenBar> {
-        self.pinned.borrow().as_ref().and_then(glib::WeakRef::upgrade)
+    fn pinned_bar(&self) -> Option<ScreenBar> {
+        self.pinned_bar.borrow().as_ref().and_then(glib::WeakRef::upgrade)
     }
 }
 
@@ -200,36 +219,36 @@ impl Shared {
 /// how long the content of a card takes to fade in and out. The time for the frame's movement comes from the
 /// theme.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Times {
-    pub opens: Duration,
-    pub closes: Duration,
+pub struct CardTimings {
+    pub open_delay: Duration,
+    pub close_delay: Duration,
     pub fade_in: Duration,
     pub fade_out: Duration,
 }
 
 /// How the cards behave, and what everything is drawn with.
 #[derive(Clone)]
-pub struct Manner {
+pub struct BarSettings {
     pub theme: Rc<Theme>,
     /// Whether a peek opens when the pointer rests on a tab.
-    pub hover: bool,
+    pub peeks_on_hover: bool,
     /// The keys that control the bar.
     pub keys: Rc<Keys>,
-    pub times: Times,
+    pub timings: CardTimings,
     /// Whether a peek opens when the keyboard focus comes to a tab.
-    pub keyboard_peek: bool,
+    pub peeks_on_focus: bool,
     /// Where the keyboard focus starts on the bar: "left", "right", "center", "last" or the name of a pill.
-    pub start: String,
+    pub start_tab: String,
     pub screen_name: String,
     /// What gives way when there is too little room, in order.
-    pub give: Vec<String>,
+    pub space_saving_order: Vec<String>,
     /// Whether boxes can move to a second row. Otherwise the bar scrolls.
-    pub second_row: bool,
+    pub allows_second_row: bool,
     /// The width and height of the screen in pixels, which limit the size of a card.
-    pub screen: (i32, i32),
+    pub screen_size: (i32, i32),
 }
 
-type Tell = RefCell<Option<Box<dyn Fn(bool)>>>;
+type KeyboardCallback = RefCell<Option<Box<dyn Fn(bool)>>>;
 
 pub(crate) mod imp {
     use super::*;
@@ -238,82 +257,82 @@ pub(crate) mod imp {
     pub struct ScreenBar {
         /// The boxes at the start, in the centre and at the end of the bar.
         pub rows: RefCell<[Vec<TabBox>; 3]>,
-        pub manner: RefCell<Option<Manner>>,
+        pub settings: RefCell<Option<BarSettings>>,
         pub edge: Cell<Option<Edge>>,
         pub thickness: Cell<i32>,
         /// Where each visible tab is. All places in here are given as if the bar was at the top of the
         /// screen.
-        pub tabs_at: RefCell<Vec<(TabAt, Rect)>>,
+        pub tab_areas: RefCell<Vec<(TabPosition, Rect)>>,
         /// Where each visible box is.
-        pub boxes_at: RefCell<Vec<((usize, usize), Rect)>>,
+        pub box_areas: RefCell<Vec<((usize, usize), Rect)>>,
         /// The card that is open.
-        pub open: RefCell<Option<Sheet>>,
+        pub open_sheet: RefCell<Option<Sheet>>,
         /// Whether the open card is waiting to be built again. It must be, because the theme or something
         /// else about its look has changed, but the user is dragging something in it. So it keeps its old
         /// look until the user lets go.
-        pub waits: Cell<bool>,
+        pub is_rebuild_pending: Cell<bool>,
         /// The cards that are closing, which are still drawn until they are gone.
-        pub leaving: RefCell<Vec<Sheet>>,
+        pub closing_sheets: RefCell<Vec<Sheet>>,
         /// A peek that is already built for the tab the pointer is on, but not shown yet.
-        pub ahead: RefCell<Option<Sheet>>,
+        pub prepared_peek: RefCell<Option<Sheet>>,
         /// The tab that the pointer is on.
-        pub on: Cell<Option<TabAt>>,
+        pub hovered_tab: Cell<Option<TabPosition>>,
         /// Where the pointer is. None if it is outside the bar and its cards.
-        pub pointer: Cell<Option<(f32, f32)>>,
+        pub pointer_position: Cell<Option<(f32, f32)>>,
         /// Whether a card was just closed while the pointer was on the bar or the card. While this is set, no
         /// peek opens, because the card would otherwise open again at once under a pointer that hasn't moved.
         /// It is cleared when the pointer moves to another tab or off the tab.
-        pub held: Cell<bool>,
-        /// The value of [`super::ScreenBar::away`].
-        pub away: Cell<bool>,
+        pub is_peek_blocked: Cell<bool>,
+        /// The value of [`super::ScreenBar::has_yielded_input`].
+        pub has_yielded_input: Cell<bool>,
         /// The tab that the keyboard focus is on, or whose card it is in. None if the user isn't controlling
         /// the bar with the keyboard.
-        pub nav: Cell<Option<TabAt>>,
+        pub keyboard_tab: Cell<Option<TabPosition>>,
         /// Whether the user has moved around in the open card with the keyboard, or opened it from the
         /// keyboard. Until then, the pill's own shortcuts come before the bar's keys. After that, the keys
         /// that move in the card come first.
-        pub walked: Cell<bool>,
+        pub has_moved_in_card: Cell<bool>,
         /// The part of a tab that the user is pressing, if that part can be clicked by itself, and its
         /// action.
-        pub pressed: RefCell<Option<(TabAt, String)>>,
+        pub pressed_part: RefCell<Option<(TabPosition, String)>>,
         /// The tab that the keyboard focus was on last, where it can start again.
-        pub last: Cell<Option<TabAt>>,
+        pub last_keyboard_tab: Cell<Option<TabPosition>>,
         /// Whether the text field of a peek had the keyboard when this was last checked. It is kept to notice
         /// when that changes.
-        pub typing: Cell<bool>,
+        pub was_typing: Cell<bool>,
         /// What the other bars were last told about whether this one holds the keyboard. It is kept to notice
         /// when that changes.
-        pub holding: Cell<bool>,
+        pub was_holding_keyboard: Cell<bool>,
         /// How many steps have been taken to save space, such as hiding or shortening tabs.
-        pub taken: Cell<usize>,
+        pub space_saving_steps: Cell<usize>,
         /// The boxes that are in the second row.
-        pub moved: RefCell<Vec<(usize, usize)>>,
+        pub second_row_boxes: RefCell<Vec<(usize, usize)>>,
         /// The area of the second row, while it is open.
-        pub more_at: Cell<Option<Rect>>,
+        pub second_row_area: Cell<Option<Rect>>,
         /// Whether a click on ⋯ keeps the second row open.
-        pub more_pinned: Cell<bool>,
+        pub is_second_row_pinned: Cell<bool>,
         /// Whether the pointer keeps the second row open.
-        pub more_held: Cell<bool>,
+        pub is_second_row_hovered: Cell<bool>,
         /// The timer that closes the second row when the pointer has left it.
-        pub more_closing: Timer,
+        pub second_row_close_timer: Timer,
         /// How far the bar is scrolled, and the most it can be, in pixels.
-        pub scroll: Cell<(f32, f32)>,
+        pub scroll_offset_and_max: Cell<(f32, f32)>,
         /// On a side bar: the tab that is folded out over the screen, the widget with its content, and its
         /// length in pixels.
-        pub fold: RefCell<Option<(TabAt, gtk::Widget, f32)>>,
+        pub unfolded_tab: RefCell<Option<(TabPosition, gtk::Widget, f32)>>,
         /// The timer that opens a peek when the pointer has rested on a tab.
-        pub opening: Timer,
+        pub peek_open_timer: Timer,
         /// The timer that closes the peek when the pointer has left it.
-        pub closing: Timer,
-        /// Whether something is moving, so that `step` runs at each frame.
-        pub stepping: Cell<bool>,
-        pub shared: RefCell<Rc<Shared>>,
+        pub peek_close_timer: Timer,
+        /// Whether something is moving, so that the bar is drawn again at each frame.
+        pub is_animating: Cell<bool>,
+        pub shared: RefCell<Rc<SharedBars>>,
         /// Called when the bar should take the keyboard or give it up.
-        pub on_pinned: Tell,
+        pub on_keyboard_change: KeyboardCallback,
         /// The tabs that there is no room for now, by pill and instance.
-        pub hidden: RefCell<BTreeSet<(String, String)>>,
+        pub hidden_tabs: RefCell<BTreeSet<(String, String)>>,
         /// Called when `hidden` changes.
-        pub on_hidden: RefCell<Option<Rc<dyn Fn()>>>,
+        pub on_hidden_tabs_change: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
     #[glib::object_subclass]
@@ -326,11 +345,11 @@ pub(crate) mod imp {
     impl ObjectImpl for ScreenBar {
         fn constructed(&self) {
             self.parent_constructed();
-            self.obj().listen();
+            self.obj().add_pointer_handlers();
         }
         fn dispose(&self) {
-            self.obj().clear();
-            self.obj().hold();
+            self.obj().remove_everything();
+            self.obj().update_keyboard_hold();
         }
     }
 
@@ -341,31 +360,33 @@ pub(crate) mod imp {
         }
 
         fn size_allocate(&self, _: i32, _: i32, _: i32) {
-            let Some(manner) = self.manner.borrow().clone() else { return };
-            self.obj().place_tabs(&manner);
-            self.obj().place_sheets(&manner);
-            self.obj().make_room();
-            self.obj().set_input();
+            let Some(settings) = self.settings.borrow().clone() else { return };
+            self.obj().place_tabs(&settings);
+            self.obj().place_sheets(&settings);
+            self.obj().make_room_for_bars();
+            self.obj().update_input_region();
         }
 
         /// In a pinned card, the Tab key starts again at the top after the last element. It doesn't go to the
         /// tabs on the bar, because they aren't part of the card.
-        fn focus(&self, way: gtk::DirectionType) -> bool {
-            let body = self.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.body.clone());
-            let Some(body) = body else { return self.parent_focus(way) };
-            let round = matches!(way, gtk::DirectionType::TabForward | gtk::DirectionType::TabBackward);
-            body.child_focus(way)
-                || round && {
+        fn focus(&self, direction: gtk::DirectionType) -> bool {
+            let card_body =
+                self.open_sheet.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.body.clone());
+            let Some(card_body) = card_body else { return self.parent_focus(direction) };
+            let wraps_around =
+                matches!(direction, gtk::DirectionType::TabForward | gtk::DirectionType::TabBackward);
+            card_body.child_focus(direction)
+                || wraps_around && {
                     if let Some(root) = self.obj().root() {
                         root.set_focus(gtk::Widget::NONE);
                     }
-                    body.child_focus(way)
+                    card_body.child_focus(direction)
                 }
         }
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
-            if let Some(manner) = self.manner.borrow().as_ref() {
-                self.obj().draw(snapshot, &manner.theme);
+            if let Some(settings) = self.settings.borrow().as_ref() {
+                self.obj().draw(snapshot, &settings.theme);
             }
         }
     }
@@ -377,70 +398,76 @@ glib::wrapper! {
 }
 
 impl ScreenBar {
-    pub fn new(edge: Edge, shared: Rc<Shared>) -> Self {
+    pub fn new(edge: Edge, shared: Rc<SharedBars>) -> Self {
         let bar: Self = glib::Object::new();
         bar.imp().edge.set(Some(edge));
-        shared.all.borrow_mut().retain(|r| r.upgrade().is_some());
-        shared.all.borrow_mut().push(bar.downgrade());
+        shared.bars.borrow_mut().retain(|r| r.upgrade().is_some());
+        shared.bars.borrow_mut().push(bar.downgrade());
         bar.imp().shared.replace(shared);
         bar
     }
 
-    pub fn connect_pinned(&self, f: impl Fn(bool) + 'static) {
-        self.imp().on_pinned.replace(Some(Box::new(f)));
+    pub fn connect_keyboard_change(&self, callback: impl Fn(bool) + 'static) {
+        self.imp().on_keyboard_change.replace(Some(Box::new(callback)));
     }
 
-    /// Calls `f` when the set of tabs that are hidden for lack of room changes.
-    pub fn connect_hidden(&self, f: impl Fn() + 'static) {
-        self.imp().on_hidden.replace(Some(Rc::new(f)));
+    /// Calls `callback` when the set of tabs that are hidden for lack of room changes.
+    pub fn connect_hidden_tabs_change(&self, callback: impl Fn() + 'static) {
+        self.imp().on_hidden_tabs_change.replace(Some(Rc::new(callback)));
     }
 
     /// Whether an instance has a tab on this bar that isn't hidden for lack of room.
-    pub fn shows(&self, pill: &str, instance: &str) -> bool {
-        let hidden = self.imp().hidden.borrow().iter().any(|(p, i)| p == pill && i == instance);
-        let mut there = false;
-        self.for_tabs(|tab| there |= tab.pill == pill && tab.instance == instance);
-        there && !hidden
+    pub fn shows_instance(&self, pill: &str, instance: &str) -> bool {
+        let is_hidden = self.imp().hidden_tabs.borrow().iter().any(|(p, i)| p == pill && i == instance);
+        let mut has_tab = false;
+        self.for_each_tab(|tab| has_tab |= tab.pill == pill && tab.instance == instance);
+        has_tab && !is_hidden
     }
 
     /// Sets the boxes and settings of the bar. If the pill of the open card is still there, the card stays
     /// open, and the keyboard focus stays too. The user may have changed the bar from that very card.
-    pub fn set(&self, rows: [Vec<TabBox>; 3], manner: Manner, thickness: i32) {
+    pub fn set_boxes(&self, rows: [Vec<TabBox>; 3], settings: BarSettings, thickness: i32) {
         let imp = self.imp();
-        let now = |tab: &Tab| {
-            let same = |t: &Tab| t.pill == tab.pill && t.instance == tab.instance && t.id == tab.id;
-            rows.iter().enumerate().find_map(|(r, row)| {
-                row.iter().enumerate().find_map(|(b, one)| Some((r, b, one.tabs.iter().position(same)?)))
+        let find_new_position = |tab: &Tab| {
+            let is_same_tab = |t: &Tab| t.pill == tab.pill && t.instance == tab.instance && t.id == tab.id;
+            rows.iter().enumerate().find_map(|(row_index, row)| {
+                row.iter().enumerate().find_map(|(box_index, tab_box)| {
+                    Some((row_index, box_index, tab_box.tabs.iter().position(is_same_tab)?))
+                })
             })
         };
-        let stays = |at: TabAt| self.tab(at).and_then(|tab| now(&tab));
-        let nav = imp.nav.get().and_then(stays);
-        let open = imp.open.borrow().as_ref().and_then(|s| stays(s.at));
-        let open = open.and_then(|at| Some((at, imp.open.take()?)));
-        self.clear();
-        for (r, row) in rows.iter().enumerate() {
-            for (b, one) in row.iter().enumerate() {
-                for (t, tab) in one.tabs.iter().enumerate() {
+        let position_after_change =
+            |position: TabPosition| self.tab(position).and_then(|tab| find_new_position(&tab));
+        let keyboard_tab = imp.keyboard_tab.get().and_then(position_after_change);
+        let open_position =
+            imp.open_sheet.borrow().as_ref().and_then(|s| position_after_change(s.tab_position));
+        let moved_sheet = open_position.and_then(|position| Some((position, imp.open_sheet.take()?)));
+        self.remove_everything();
+        for (row_index, row) in rows.iter().enumerate() {
+            for (box_index, tab_box) in row.iter().enumerate() {
+                for (tab_index, tab) in tab_box.tabs.iter().enumerate() {
                     tab.button.set_parent(self);
-                    let bar = self.downgrade();
+                    let weak_bar = self.downgrade();
                     tab.button.connect_clicked(move |_| {
-                        if let Some(bar) = bar.upgrade() {
-                            bar.clicked((r, b, t));
+                        if let Some(bar) = weak_bar.upgrade() {
+                            bar.handle_click((row_index, box_index, tab_index));
                         }
                     });
                 }
             }
         }
         imp.rows.replace(rows);
-        imp.manner.replace(Some(manner));
+        imp.settings.replace(Some(settings));
         imp.thickness.set(thickness);
-        imp.nav.set(nav);
-        if let Some((at, sheet)) = open {
-            self.open_again(at, sheet);
+        imp.keyboard_tab.set(keyboard_tab);
+        if let Some((position, sheet)) = moved_sheet {
+            self.reopen_sheet(position, sheet);
         }
         self.mark_tabs();
-        self.hold();
-        if let Some(tab) = nav.filter(|_| !self.pinned()).and_then(|at| self.tab(at)) {
+        self.update_keyboard_hold();
+        if let Some(tab) =
+            keyboard_tab.filter(|_| !self.has_pinned_card()).and_then(|position| self.tab(position))
+        {
             tab.button.grab_focus();
         }
         self.queue_resize();
@@ -449,118 +476,119 @@ impl ScreenBar {
     /// Puts the card that was open back at the pill's new tab. The card is built again if its look has
     /// changed. If the user is dragging something in it, that waits until the user lets go, and its text has
     /// the old colours until then.
-    fn open_again(&self, at: TabAt, mut sheet: Sheet) {
-        let Some(tab) = self.tab(at) else { return sheet.take_out() };
+    fn reopen_sheet(&self, position: TabPosition, mut sheet: Sheet) {
+        let Some(tab) = self.tab(position) else { return sheet.remove_from_parent() };
         let cards = tab.cards().clone();
         let Some(view) = cards.view(sheet.part) else {
-            tab.tell(Use::Closed { by_tab: false });
-            return sheet.take_out();
+            tab.send_event(TabEvent::Closed { is_by_tab: false });
+            return sheet.remove_from_parent();
         };
-        let is_same = self.imp().manner.borrow().as_ref().is_some_and(|manner| sheet.looks(&manner.theme))
-            && *sheet.says() == tab.says
-            && sheet.kind == self.kind(&cards, view);
-        if is_same || sheet.is_held() {
-            sheet.at = at;
-            sheet.set(view);
+        let is_same =
+            self.imp().settings.borrow().as_ref().is_some_and(|settings| sheet.has_theme(&settings.theme))
+                && *sheet.formats() == tab.formats
+                && sheet.kind == self.card_kind(&cards, view);
+        if is_same || sheet.is_dragging() {
+            sheet.tab_position = position;
+            sheet.set_view(view);
             if !is_same {
-                self.anew_when_let_go();
+                self.rebuild_after_drag();
             }
-        } else if let Some(mut anew) = self.sheet(at, sheet.part) {
+        } else if let Some(mut new_sheet) = self.build_sheet(position, sheet.part) {
             let focus = self.root().and_then(|r| r.focus());
-            anew.instead_of(&sheet, focus.as_ref());
-            sheet.take_out();
-            sheet = anew;
+            new_sheet.take_over_from(&sheet, focus.as_ref());
+            sheet.remove_from_parent();
+            sheet = new_sheet;
         }
-        self.imp().open.replace(Some(sheet));
+        self.imp().open_sheet.replace(Some(sheet));
     }
 
-    fn anew_when_let_go(&self) {
-        if self.imp().waits.replace(true) {
+    fn rebuild_after_drag(&self) {
+        if self.imp().is_rebuild_pending.replace(true) {
             return;
         }
-        let bar = self.downgrade();
-        glib::timeout_add_local(RESTED, move || {
-            let Some(bar) = bar.upgrade() else { return glib::ControlFlow::Break };
-            if bar.imp().open.borrow().as_ref().is_some_and(Sheet::is_held) {
+        let weak_bar = self.downgrade();
+        glib::timeout_add_local(SLIDER_REST_TIME, move || {
+            let Some(bar) = weak_bar.upgrade() else { return glib::ControlFlow::Break };
+            if bar.imp().open_sheet.borrow().as_ref().is_some_and(Sheet::is_dragging) {
                 return glib::ControlFlow::Continue;
             }
-            bar.imp().waits.set(false);
-            let open = bar.imp().open.take();
-            if let Some(sheet) = open {
-                bar.open_again(sheet.at, sheet);
+            bar.imp().is_rebuild_pending.set(false);
+            let open_sheet = bar.imp().open_sheet.take();
+            if let Some(sheet) = open_sheet {
+                bar.reopen_sheet(sheet.tab_position, sheet);
                 bar.queue_resize();
             }
             glib::ControlFlow::Break
         });
     }
 
-    fn kind(&self, cards: &Cards, view: &View) -> Kind {
+    fn card_kind(&self, cards: &Cards, view: &View) -> CardKind {
         match cards.opens_as.unwrap_or(view.style) {
-            _ if self.side() => Kind::Beside,
-            Style::Card | Style::Grown => Kind::Card,
-            Style::Panel => Kind::Panel,
+            _ if self.is_side_bar() => CardKind::SideCard,
+            Style::Card | Style::Grown => CardKind::Card,
+            Style::Panel => CardKind::Panel,
         }
     }
 
-    pub fn for_tabs(&self, mut f: impl FnMut(&Tab)) {
-        self.imp().rows.borrow().iter().flatten().flat_map(|b| &b.tabs).for_each(&mut f);
+    pub fn for_each_tab(&self, mut action: impl FnMut(&Tab)) {
+        self.imp().rows.borrow().iter().flatten().flat_map(|b| &b.tabs).for_each(&mut action);
     }
 
     /// Updates the open card, and the one that is being prepared, when the pill's cards have changed.
-    pub fn refresh(&self, tab: &Tab) {
+    pub fn refresh_cards(&self, tab: &Tab) {
         let imp = self.imp();
-        let its = |sheet: &Option<Sheet>| {
-            let at = sheet.as_ref()?.at;
-            self.tab(at).filter(|t| t.button == tab.button).map(|_| at)
+        let position_if_same_tab = |sheet: &Option<Sheet>| {
+            let position = sheet.as_ref()?.tab_position;
+            self.tab(position).filter(|t| t.button == tab.button).map(|_| position)
         };
-        if its(&imp.ahead.borrow()).is_some() {
-            self.build_ahead();
+        if position_if_same_tab(&imp.prepared_peek.borrow()).is_some() {
+            self.prepare_peek();
         }
-        if its(&imp.open.borrow()).is_none() {
+        if position_if_same_tab(&imp.open_sheet.borrow()).is_none() {
             return;
         }
-        let there = {
-            let mut open = imp.open.borrow_mut();
-            let Some(sheet) = open.as_mut() else { return };
+        let is_still_open = {
+            let mut open_sheet = imp.open_sheet.borrow_mut();
+            let Some(sheet) = open_sheet.as_mut() else { return };
             let cards = tab.cards();
             match cards.view(sheet.part).filter(|_| tab.button.is_visible()) {
                 Some(view) => {
-                    sheet.set(view);
+                    sheet.set_view(view);
                     true
                 }
                 None => false,
             }
         };
-        if there { self.queue_allocate() } else { self.close() }
+        if is_still_open { self.queue_allocate() } else { self.close_card() }
     }
 
     /// Returns the bar's settings and thickness as they are now, for setting them again with other boxes.
-    pub fn manner(&self) -> Option<(Manner, i32)> {
-        Some((self.imp().manner.borrow().clone()?, self.imp().thickness.get()))
+    pub fn settings_and_thickness(&self) -> Option<(BarSettings, i32)> {
+        Some((self.imp().settings.borrow().clone()?, self.imp().thickness.get()))
     }
 
-    pub fn tab(&self, (r, b, t): TabAt) -> Option<Tab> {
-        Some(self.imp().rows.borrow().get(r)?.get(b)?.tabs.get(t)?.clone())
+    pub fn tab(&self, (row_index, box_index, tab_index): TabPosition) -> Option<Tab> {
+        Some(self.imp().rows.borrow().get(row_index)?.get(box_index)?.tabs.get(tab_index)?.clone())
     }
 
-    fn clear(&self) {
+    fn remove_everything(&self) {
         let imp = self.imp();
-        self.wait_no_more();
-        if let Some(sheet) = imp.open.take() {
-            if let Some(tab) = self.tab(sheet.at) {
-                tab.tell(Use::Closed { by_tab: false });
+        self.stop_peek_timers();
+        if let Some(sheet) = imp.open_sheet.take() {
+            if let Some(tab) = self.tab(sheet.tab_position) {
+                tab.send_event(TabEvent::Closed { is_by_tab: false });
             }
-            sheet.take_out();
+            sheet.remove_from_parent();
         }
-        imp.nav.set(None);
-        imp.ahead.take().iter().for_each(Sheet::take_out);
-        imp.leaving.take().iter().for_each(Sheet::take_out);
-        self.unfold();
-        imp.more_held.set(false);
-        imp.more_closing.stop();
-        imp.on.set(None);
-        imp.tabs_at.take();
-        imp.boxes_at.take();
+        imp.keyboard_tab.set(None);
+        imp.prepared_peek.take().iter().for_each(Sheet::remove_from_parent);
+        imp.closing_sheets.take().iter().for_each(Sheet::remove_from_parent);
+        self.remove_unfolded_tab();
+        imp.is_second_row_hovered.set(false);
+        imp.second_row_close_timer.stop();
+        imp.hovered_tab.set(None);
+        imp.tab_areas.take();
+        imp.box_areas.take();
         for tab in imp.rows.take().iter().flatten().flat_map(|b| &b.tabs) {
             tab.button.unparent();
         }
@@ -568,193 +596,210 @@ impl ScreenBar {
 
     // ── opening and closing ──
 
-    pub fn pinned(&self) -> bool {
-        self.imp().open.borrow().as_ref().is_some_and(|s| s.part == Part::Full)
+    pub fn has_pinned_card(&self) -> bool {
+        self.imp().open_sheet.borrow().as_ref().is_some_and(|s| s.part == Part::Full)
     }
 
     /// Whether another window, such as the one from the keyring, is asking the user for something. What is
     /// open here then stays open, but it gives up the keyboard, and it only gets the pointer where it is on
     /// the screen.
-    pub fn away(&self) -> bool {
-        self.imp().away.get()
+    pub fn has_yielded_input(&self) -> bool {
+        self.imp().has_yielded_input.get()
     }
 
-    pub fn set_away(&self, away: bool) {
-        self.imp().away.set(away);
-        self.set_input();
+    pub fn set_input_yielded(&self, is_yielded: bool) {
+        self.imp().has_yielded_input.set(is_yielded);
+        self.update_input_region();
     }
 
     /// Whether the compositor has given the keyboard back to a window by itself since this moment.
-    pub fn given_back(&self, since: Instant) -> bool {
-        self.imp().shared.borrow().given_back.since(since)
+    pub fn was_keyboard_returned(&self, since: Instant) -> bool {
+        self.imp().shared.borrow().keyboard_returns.has_returned_since(since)
     }
 
     /// Whether a card is pinned on another bar.
-    fn blocked(&self) -> bool {
-        self.imp().shared.borrow().pinned().is_some_and(|other| other != *self)
+    fn is_other_bar_pinned(&self) -> bool {
+        self.imp().shared.borrow().pinned_bar().is_some_and(|other| other != *self)
     }
 
     /// Whether a card is pinned here, or the user is controlling this bar with the keyboard. The keyboard and
     /// the pointer then belong to this bar.
-    pub fn holds(&self) -> bool {
-        self.imp().nav.get().is_some() || self.pinned()
+    pub fn holds_keyboard(&self) -> bool {
+        self.imp().keyboard_tab.get().is_some() || self.has_pinned_card()
     }
 
     /// Whether a peek is open with a field that is ready to type in. The field has the keyboard, but the card
     /// still closes when the pointer leaves.
     pub fn is_typing(&self) -> bool {
-        let ready = |sheet: &Sheet| sheet.part == Part::Peek && sheet.is_ready();
-        !self.holds() && self.imp().open.borrow().as_ref().is_some_and(ready)
+        let is_ready_peek = |sheet: &Sheet| sheet.part == Part::Peek && sheet.has_autofocus_field();
+        !self.holds_keyboard() && self.imp().open_sheet.borrow().as_ref().is_some_and(is_ready_peek)
     }
 
     /// Whether this bar should have the keyboard now.
-    pub fn takes_keys(&self) -> bool {
-        self.holds() || self.is_typing()
+    pub fn wants_keyboard(&self) -> bool {
+        self.holds_keyboard() || self.is_typing()
     }
 
-    fn heed(&self) {
-        let typing = self.is_typing();
-        if self.imp().typing.replace(typing) != typing
-            && !self.holds()
-            && let Some(f) = self.imp().on_pinned.borrow().as_ref()
+    fn report_typing_change(&self) {
+        let is_typing = self.is_typing();
+        if self.imp().was_typing.replace(is_typing) != is_typing
+            && !self.holds_keyboard()
+            && let Some(callback) = self.imp().on_keyboard_change.borrow().as_ref()
         {
-            f(false);
+            callback(false);
         }
     }
 
     /// Tells the other bars if this one has started or stopped holding the keyboard.
-    pub fn hold(&self) {
-        let holds = self.holds();
-        if self.imp().holding.replace(holds) != holds {
-            self.hold_is(holds);
+    pub fn update_keyboard_hold(&self) {
+        let holds_keyboard = self.holds_keyboard();
+        if self.imp().was_holding_keyboard.replace(holds_keyboard) != holds_keyboard {
+            self.set_keyboard_hold(holds_keyboard);
         }
     }
 
     /// Returns the bars on this screen, in the order that the key for the next bar goes through them.
-    pub fn beside(&self) -> Vec<Self> {
-        let name = |bar: &Self| bar.imp().manner.borrow().as_ref().map(|m| m.screen_name.clone());
+    pub fn bars_on_screen(&self) -> Vec<Self> {
+        let screen_name = |bar: &Self| bar.imp().settings.borrow().as_ref().map(|m| m.screen_name.clone());
         let shared = self.imp().shared.borrow();
-        let mut all: Vec<_> = shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
-        all.retain(|bar| name(bar) == name(self) && bar.root().is_some());
-        all.sort_by_key(|bar| match bar.edge() {
+        let mut bars: Vec<_> = shared.bars.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
+        bars.retain(|bar| screen_name(bar) == screen_name(self) && bar.root().is_some());
+        bars.sort_by_key(|bar| match bar.edge() {
             Edge::Top => 0,
             Edge::Left => 1,
             Edge::Right => 2,
             Edge::Bottom => 3,
         });
-        all
+        bars
     }
 
-    fn hold_is(&self, pinned: bool) {
+    fn set_keyboard_hold(&self, holds_keyboard: bool) {
         let shared = self.imp().shared.borrow().clone();
-        let other = shared.pinned().filter(|other| other != self);
-        if pinned {
-            shared.pinned.replace(Some(self.downgrade()));
-            if let Some(other) = other {
-                other.leave();
+        let other_bar = shared.pinned_bar().filter(|other_bar| other_bar != self);
+        if holds_keyboard {
+            shared.pinned_bar.replace(Some(self.downgrade()));
+            if let Some(other_bar) = other_bar {
+                other_bar.close_and_release_keyboard();
             }
-        } else if other.is_none() {
-            shared.pinned.take();
+        } else if other_bar.is_none() {
+            shared.pinned_bar.take();
         }
-        for bar in shared.all.borrow().iter().filter_map(glib::WeakRef::upgrade) {
-            bar.set_input();
+        for bar in shared.bars.borrow().iter().filter_map(glib::WeakRef::upgrade) {
+            bar.update_input_region();
         }
-        if let Some(f) = self.imp().on_pinned.borrow().as_ref() {
-            f(pinned);
+        if let Some(callback) = self.imp().on_keyboard_change.borrow().as_ref() {
+            callback(holds_keyboard);
         }
     }
 
-    fn clicked(&self, at: TabAt) {
+    fn handle_click(&self, position: TabPosition) {
         // The user is using the mouse, so the keyboard no longer controls the bar.
-        self.imp().nav.set(None);
-        let Some(tab) = self.tab(at) else { return };
-        if tab.pill == MORE {
-            self.imp().more_pinned.set(!self.imp().more_pinned.get());
-            self.hold();
+        self.imp().keyboard_tab.set(None);
+        let Some(tab) = self.tab(position) else { return };
+        if tab.pill == MORE_PILL {
+            self.imp().is_second_row_pinned.set(!self.imp().is_second_row_pinned.get());
+            self.update_keyboard_hold();
             return self.queue_allocate();
         }
-        let shown = self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at && s.part == Part::Full);
-        if let Some(action) = tab.press() {
+        let is_shown = self
+            .imp()
+            .open_sheet
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| s.tab_position == position && s.part == Part::Full);
+        if let Some(action) = tab.click_action() {
             // The tab has a click action of its own, so the click is for the pill, and its card is only a
             // peek.
-            if self.imp().open.borrow().as_ref().is_some_and(|s| s.at == at) {
-                self.close_by(true);
+            if self.imp().open_sheet.borrow().as_ref().is_some_and(|s| s.tab_position == position) {
+                self.close_card_with(true);
             }
-            tab.tell(Use::Action(action, None));
-        } else if shown {
-            self.close_by(true);
+            tab.send_event(TabEvent::Action(action, None));
+        } else if is_shown {
+            self.close_card_with(true);
         } else if tab.cards().view(Part::Full).is_some() {
-            self.open(at, Part::Full);
+            self.open_card(position, Part::Full);
         } else {
-            tab.tell(Use::Click(PointerButton::Left));
+            tab.send_event(TabEvent::Click(PointerButton::Left));
         }
-        self.hold();
+        self.update_keyboard_hold();
     }
 
-    fn sheet(&self, at: TabAt, part: Part) -> Option<Sheet> {
-        let tab = self.tab(at)?;
-        let manner = self.imp().manner.borrow().clone()?;
+    fn build_sheet(&self, position: TabPosition, part: Part) -> Option<Sheet> {
+        let tab = self.tab(position)?;
+        let settings = self.imp().settings.borrow().clone()?;
         let cards = tab.cards().clone();
         let view = cards.view(part)?.clone();
-        let kind = self.kind(&cards, &view);
-        let grown =
-            kind == Kind::Card && cards.opens_as.unwrap_or(view.style) == Style::Grown && self.is_at_end(at);
-        let says = tab.says.clone();
-        let tips = manner.keys.tips(&tab.pill, tab.keys.as_ref());
-        let (bar, laid) = (self.downgrade(), tab.clone());
-        let used = move |action: &str, value: Option<Value>| {
+        let kind = self.card_kind(&cards, &view);
+        let grows_from_pill = kind == CardKind::Card
+            && cards.opens_as.unwrap_or(view.style) == Style::Grown
+            && self.is_at_box_end(position);
+        let formats = tab.formats.clone();
+        let key_tips = settings.keys.button_keys(&tab.pill, tab.shortcuts.as_ref());
+        let (weak_bar, drawing_tab) = (self.downgrade(), tab.clone());
+        let on_action = move |action: &str, value: Option<ElementValue>| {
             // Enter in an empty field doesn't count as typing.
-            let typed = matches!(&value, Some(Value::Text(text)) if !text.is_empty());
-            tab.tell(Use::Action(action.into(), value));
+            let has_typed = matches!(&value, Some(ElementValue::Text(text)) if !text.is_empty());
+            tab.send_event(TabEvent::Action(action.into(), value));
             // The user has typed in a peek, so the card is in use now and is pinned. This is done after the
             // pill has been told, which also happens a moment later.
-            if typed && let Some(bar) = bar.upgrade().filter(ScreenBar::is_typing) {
+            if has_typed && let Some(bar) = weak_bar.upgrade().filter(ScreenBar::is_typing) {
                 glib::idle_add_local_once(move || {
                     if bar.is_typing() {
-                        bar.open(at, Part::Full);
+                        bar.open_card(position, Part::Full);
                     }
                 });
             }
         };
-        let [names, values] = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
-        let laid = move |action: &str, room| laid.tell(Use::Laid(action.into(), room));
-        let (used, laid) = (Box::new(used), Box::new(laid));
-        let kit = Kit { theme: manner.theme, says, names, values, used, laid, tips };
-        Some(Sheet::new(self, at, part, (kind, grown), view, Rc::new(kit)))
+        let [label_widths, value_widths] =
+            [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
+        let on_resized =
+            move |action: &str, size| drawing_tab.send_event(TabEvent::DrawingSized(action.into(), size));
+        let (on_action, on_resized) = (Box::new(on_action), Box::new(on_resized));
+        let context = CardContext {
+            theme: settings.theme,
+            formats,
+            label_widths,
+            value_widths,
+            on_used: on_action,
+            on_resized,
+            key_tips,
+        };
+        Some(Sheet::new(self, position, part, (kind, grows_from_pill), view, Rc::new(context)))
     }
 
     /// Builds the peek that the pointer is about to open, while the pointer rests on the tab.
-    fn build_ahead(&self) {
+    fn prepare_peek(&self) {
         let imp = self.imp();
-        imp.ahead.take().iter().for_each(Sheet::take_out);
-        if let Some(at) = imp.on.get().filter(|at| self.may_peek(*at)) {
-            imp.ahead.replace(self.sheet(at, Part::Peek));
+        imp.prepared_peek.take().iter().for_each(Sheet::remove_from_parent);
+        if let Some(position) = imp.hovered_tab.get().filter(|position| self.can_peek(*position)) {
+            imp.prepared_peek.replace(self.build_sheet(position, Part::Peek));
         }
         self.queue_allocate();
     }
 
-    fn may_peek(&self, at: TabAt) -> bool {
+    fn can_peek(&self, position: TabPosition) -> bool {
         let imp = self.imp();
-        let open = imp.open.borrow().as_ref().map(|s| (s.at, s.part));
-        imp.manner.borrow().as_ref().is_some_and(|m| m.hover)
-            && !imp.held.get()
-            && !self.blocked()
-            && !self.holds()
-            && self.part_under().is_none()
-            && open.is_none_or(|(o, part)| o != at && part != Part::Full)
-            && self.tab(at).is_some_and(|t| t.cards().peek.is_some())
+        let open_card = imp.open_sheet.borrow().as_ref().map(|s| (s.tab_position, s.part));
+        imp.settings.borrow().as_ref().is_some_and(|m| m.peeks_on_hover)
+            && !imp.is_peek_blocked.get()
+            && !self.is_other_bar_pinned()
+            && !self.holds_keyboard()
+            && self.tab_part_under_pointer().is_none()
+            && open_card.is_none_or(|(open_position, part)| open_position != position && part != Part::Full)
+            && self.tab(position).is_some_and(|t| t.cards().peek.is_some())
     }
 
-    pub fn open(&self, at: TabAt, part: Part) {
+    pub fn open_card(&self, position: TabPosition, part: Part) {
         let imp = self.imp();
-        self.wait_no_more();
-        let Some(tab) = self.tab(at) else { return };
+        self.stop_peek_timers();
+        let Some(tab) = self.tab(position) else { return };
         // If the same view is already open, it stays as it is and is only pinned.
-        let mut goes_on = None;
-        let same = {
-            let mut open = imp.open.borrow_mut();
+        let mut typing_place = None;
+        let is_already_open = {
+            let mut open_sheet = imp.open_sheet.borrow_mut();
             let view = tab.cards().view(part).cloned();
-            match open.as_mut().filter(|s| s.at == at && Some(&s.view) == view.as_ref()) {
+            match open_sheet.as_mut().filter(|s| s.tab_position == position && Some(&s.view) == view.as_ref())
+            {
                 Some(sheet) => {
                     sheet.part = part;
                     true
@@ -762,202 +807,232 @@ impl ScreenBar {
                 None => false,
             }
         };
-        if !same {
-            let ahead = imp.ahead.take().filter(|s| {
-                let fits = s.at == at && Some(&s.view) == tab.cards().view(part);
-                if !fits {
-                    s.take_out();
+        if !is_already_open {
+            let prepared_peek = imp.prepared_peek.take().filter(|s| {
+                let is_usable = s.tab_position == position && Some(&s.view) == tab.cards().view(part);
+                if !is_usable {
+                    s.remove_from_parent();
                 }
-                fits
+                is_usable
             });
-            let Some(mut sheet) = ahead.or_else(|| self.sheet(at, part)) else { return };
+            let Some(mut sheet) = prepared_peek.or_else(|| self.build_sheet(position, part)) else { return };
             sheet.part = part;
-            if let Some(mut old) = imp.open.take() {
+            if let Some(mut old_sheet) = imp.open_sheet.take() {
                 // If the new card grows out of the same box, the frame continues from where it is.
-                let follows = (old.at.0, old.at.1, old.kind, old.grown)
-                    == (at.0, at.1, sheet.kind, sheet.grown)
-                    && (sheet.kind == Kind::Card && !sheet.grown || old.at == at);
-                if old.at != at
-                    && let Some(tab) = self.tab(old.at)
+                let continues_frame = (
+                    old_sheet.tab_position.0,
+                    old_sheet.tab_position.1,
+                    old_sheet.kind,
+                    old_sheet.grows_from_pill,
+                ) == (position.0, position.1, sheet.kind, sheet.grows_from_pill)
+                    && (sheet.kind == CardKind::Card && !sheet.grows_from_pill
+                        || old_sheet.tab_position == position);
+                if old_sheet.tab_position != position
+                    && let Some(tab) = self.tab(old_sheet.tab_position)
                 {
-                    tab.tell(Use::Closed { by_tab: false });
+                    tab.send_event(TabEvent::Closed { is_by_tab: false });
                 }
-                if old.at == at {
-                    goes_on = sheet.go_on_from(&old);
+                if old_sheet.tab_position == position {
+                    typing_place = sheet.take_typed_text_from(&old_sheet);
                 }
-                if follows {
-                    sheet.follow(&old);
-                    old.take_out();
+                if continues_frame {
+                    sheet.continue_movement_of(&old_sheet);
+                    old_sheet.remove_from_parent();
                 } else {
-                    old.close();
-                    imp.leaving.borrow_mut().push(old);
+                    old_sheet.start_closing();
+                    imp.closing_sheets.borrow_mut().push(old_sheet);
                 }
             }
             sheet.body.set_child_visible(true);
             sheet.heading.set_child_visible(true);
-            imp.open.replace(Some(sheet));
+            imp.open_sheet.replace(Some(sheet));
         }
-        imp.walked.set(imp.nav.get().is_some());
-        self.unfold();
+        imp.has_moved_in_card.set(imp.keyboard_tab.get().is_some());
+        self.remove_unfolded_tab();
         self.mark_tabs();
         // If a card is pinned on another bar, this closes it first.
-        self.hold();
-        tab.tell(Use::Opened(part, self.rows()));
-        self.opened();
-        self.heed();
-        let typing = self.is_typing();
-        if let Some(sheet) = imp.open.borrow().as_ref().filter(|_| part == Part::Full || typing) {
-            sheet.focus(imp.nav.get().is_some());
+        self.update_keyboard_hold();
+        tab.send_event(TabEvent::Opened(part, self.panel_row_count()));
+        self.report_card_change();
+        self.report_typing_change();
+        let is_typing = self.is_typing();
+        if let Some(sheet) = imp.open_sheet.borrow().as_ref().filter(|_| part == Part::Full || is_typing) {
+            sheet.take_focus(imp.keyboard_tab.get().is_some());
             // If the field already has text, the user continues after it, instead of replacing it.
-            match goes_on {
-                Some((field, at)) => sheet.go_on_in(&field, at),
-                None if sheet.is_ready() => sheet.go_on_at(-1),
+            match typing_place {
+                Some((field, cursor)) => sheet.continue_in_field(&field, cursor),
+                None if sheet.has_autofocus_field() => sheet.set_cursor(-1),
                 None => {}
             }
         }
         self.queue_allocate();
-        self.step();
+        self.start_animation();
     }
 
     /// Opens a card because its pill asks for it. Returns false if the pill isn't on this bar, or has no such
     /// card.
-    pub fn open_for(&self, pill: &str, place: &Place, part: Part) -> bool {
-        let at =
-            self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
-                self.tab(*at).is_some_and(|t| t.at(pill, place) && t.cards().view(part).is_some())
-            });
+    pub fn open_card_for(&self, pill: &str, place: &Place, part: Part) -> bool {
+        let position = self.imp().tab_areas.borrow().iter().map(|(position, _)| *position).find(|position| {
+            self.tab(*position).is_some_and(|t| t.is_at(pill, place) && t.cards().view(part).is_some())
+        });
         // A peek doesn't replace a card that is pinned.
-        if let Some(at) = at.filter(|_| part == Part::Full || !self.pinned() && !self.blocked()) {
-            self.open(at, part);
+        if let Some(position) =
+            position.filter(|_| part == Part::Full || !self.has_pinned_card() && !self.is_other_bar_pinned())
+        {
+            self.open_card(position, part);
         }
-        at.is_some()
+        position.is_some()
     }
 
-    /// Closes a card because its pill asks for it. If `away` is true, the bar gives up the keyboard too.
-    pub fn close_for(&self, pill: &str, place: &Place, away: bool) {
-        let open = self.imp().open.borrow().as_ref().map(|s| s.at);
-        if open.and_then(|at| self.tab(at)).is_some_and(|t| t.at(pill, place)) {
+    /// Closes a card because its pill asks for it. If `gives_up_keyboard` is true, the bar gives up the keyboard too.
+    pub fn close_card_for(&self, pill: &str, place: &Place, gives_up_keyboard: bool) {
+        let open_position = self.imp().open_sheet.borrow().as_ref().map(|s| s.tab_position);
+        if open_position.and_then(|position| self.tab(position)).is_some_and(|t| t.is_at(pill, place)) {
             // The peek must not open again just because the pointer is still on the tab.
-            self.imp().held.set(self.imp().pointer.get().is_some());
-            if away { self.leave() } else { self.close() }
+            self.imp().is_peek_blocked.set(self.imp().pointer_position.get().is_some());
+            if gives_up_keyboard { self.close_and_release_keyboard() } else { self.close_card() }
         }
     }
 
     /// Makes a screen reader say this text, if the pill's card is open.
-    pub fn announce_for(&self, pill: &str, place: &Place, text: &str) {
-        if let Some(sheet) = self.imp().open.borrow().as_ref()
-            && self.tab(sheet.at).is_some_and(|t| t.at(pill, place))
+    pub fn announce_in_card(&self, pill: &str, place: &Place, text: &str) {
+        if let Some(sheet) = self.imp().open_sheet.borrow().as_ref()
+            && self.tab(sheet.tab_position).is_some_and(|t| t.is_at(pill, place))
         {
             sheet.body.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
         }
     }
 
-    fn opened(&self) {
-        self.imp().shared.borrow().opened();
+    fn report_card_change(&self) {
+        self.imp().shared.borrow().report_card_change();
     }
 
-    pub fn is_open(&self) -> bool {
-        self.imp().open.borrow().is_some()
+    pub fn has_open_card(&self) -> bool {
+        self.imp().open_sheet.borrow().is_some()
     }
 
     /// Returns where a pill's popups of this size go, as if the bar was at the top. None if the pill has no
     /// tab here.
-    pub fn under(&self, pill: &str, place: &Place, size: (i32, i32)) -> Option<Rect> {
-        let tabs = self.imp().tabs_at.borrow().clone();
-        let at =
-            tabs.iter().map(|(at, _)| *at).find(|at| self.tab(*at).is_some_and(|t| t.at(pill, place)))?;
-        let manner = self.imp().manner.borrow().clone()?;
-        let kind = if self.side() { Kind::Beside } else { Kind::Panel };
+    pub fn popup_area(&self, pill: &str, place: &Place, size: (i32, i32)) -> Option<Rect> {
+        let tab_areas = self.imp().tab_areas.borrow().clone();
+        let position = tab_areas
+            .iter()
+            .map(|(position, _)| *position)
+            .find(|position| self.tab(*position).is_some_and(|t| t.is_at(pill, place)))?;
+        let settings = self.imp().settings.borrow().clone()?;
+        let kind = if self.is_side_bar() { CardKind::SideCard } else { CardKind::Panel };
         let (width, height) = (size.0 as f32, size.1 as f32);
-        Some(card::frame(kind, self.from(at)?, (width, height), self.measures(kind, &manner)))
+        Some(card::open_frame(
+            kind,
+            self.tab_origin(position)?,
+            (width, height),
+            self.card_measures(kind, &settings),
+        ))
     }
 
-    fn measures(&self, kind: Kind, manner: &Manner) -> Measures {
-        let sizes = &manner.theme.sizes;
-        let (length, depth) = if self.side() { (manner.screen.1, manner.screen.0) } else { manner.screen };
-        Measures {
-            length: length.min(self.length()) as f32,
-            depth: depth as f32,
-            margin: sizes.panel_margin as f32,
-            gap: if kind == Kind::Beside { sizes.box_gap } else { sizes.panel_gap } as f32,
-            flare: sizes.flare as f32,
-            radius: sizes.card_radius as f32,
+    fn card_measures(&self, kind: CardKind, settings: &BarSettings) -> CardSizes {
+        let sizes = &settings.theme.sizes;
+        let (length, depth) = if self.is_side_bar() {
+            (settings.screen_size.1, settings.screen_size.0)
+        } else {
+            settings.screen_size
+        };
+        CardSizes {
+            bar_length: length.min(self.bar_length()) as f32,
+            screen_depth: depth as f32,
+            screen_margin: sizes.panel_margin as f32,
+            gap: if kind == CardKind::SideCard { sizes.box_gap } else { sizes.panel_gap } as f32,
+            max_curve_height: sizes.flare as f32,
+            corner_radius: sizes.card_radius as f32,
         }
     }
 
     /// Returns how many rows of text a panel has room for.
-    fn rows(&self) -> u16 {
-        let manner = self.imp().manner.borrow();
-        let Some(manner) = manner.as_ref() else { return 0 };
-        let measures = self.measures(Kind::Panel, manner);
-        let bar = Rect::new(0.0, 0.0, 0.0, manner.theme.sizes.bar_height as f32);
+    fn panel_row_count(&self) -> u16 {
+        let settings = self.imp().settings.borrow();
+        let Some(settings) = settings.as_ref() else { return 0 };
+        let measures = self.card_measures(CardKind::Panel, settings);
+        let bar_area = Rect::new(0.0, 0.0, 0.0, settings.theme.sizes.bar_height as f32);
         // The panel's heading and the space at its bottom are taken off.
-        let high = card::room(Kind::Panel, bar, measures) - manner.theme.px(50.0) as f32;
-        (high / manner.theme.px(ROW) as f32).max(0.0) as u16
+        let height = card::max_view_height(CardKind::Panel, bar_area, measures)
+            - settings.theme.scaled_px(50.0) as f32;
+        (height / settings.theme.scaled_px(ROW_HEIGHT) as f32).max(0.0) as u16
     }
 
     /// Returns each visible tab with its place in the window, and which of its cards is open, if any.
-    pub fn all(&self) -> Vec<(Tab, Rect, Option<Part>)> {
-        let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.part));
-        let tabs = self.imp().tabs_at.borrow();
-        let one = |(at, rect): &(TabAt, Rect)| {
-            Some((self.tab(*at)?, self.turned(*rect), open.filter(|(o, _)| o == at).map(|(_, part)| part)))
+    pub fn visible_tabs(&self) -> Vec<(Tab, Rect, Option<Part>)> {
+        let open_card = self.imp().open_sheet.borrow().as_ref().map(|s| (s.tab_position, s.part));
+        let tab_areas = self.imp().tab_areas.borrow();
+        let with_open_part = |(position, area): &(TabPosition, Rect)| {
+            Some((
+                self.tab(*position)?,
+                self.to_window_coordinates(*area),
+                open_card.filter(|(open_position, _)| open_position == position).map(|(_, part)| part),
+            ))
         };
-        tabs.iter().filter_map(one).collect()
+        tab_areas.iter().filter_map(with_open_part).collect()
     }
 
-    pub fn close(&self) {
-        self.close_by(false);
+    pub fn close_card(&self) {
+        self.close_card_with(false);
     }
 
-    fn close_by(&self, by_tab: bool) {
+    fn close_card_with(&self, is_by_tab: bool) {
         let imp = self.imp();
-        self.wait_no_more();
-        let (pinned, typing) = (self.pinned(), self.is_typing());
-        let Some(mut sheet) = imp.open.take() else { return };
-        if let Some(tab) = self.tab(sheet.at) {
-            tab.tell(Use::Closed { by_tab });
+        self.stop_peek_timers();
+        let (was_pinned, was_typing) = (self.has_pinned_card(), self.is_typing());
+        let Some(mut sheet) = imp.open_sheet.take() else { return };
+        if let Some(tab) = self.tab(sheet.tab_position) {
+            tab.send_event(TabEvent::Closed { is_by_tab });
         }
-        if pinned {
-            imp.held.set(imp.pointer.get().is_some());
+        if was_pinned {
+            imp.is_peek_blocked.set(imp.pointer_position.get().is_some());
             // If the user came from the tab with the keyboard, the focus goes back there.
-            let tab = imp.nav.get().and_then(|at| self.tab(at));
+            let tab = imp.keyboard_tab.get().and_then(|position| self.tab(position));
             if !tab.is_some_and(|t| t.button.grab_focus())
                 && let Some(root) = self.root()
             {
                 root.set_focus(gtk::Widget::NONE);
             }
         }
-        if typing && let Some(root) = self.root() {
+        if was_typing && let Some(root) = self.root() {
             root.set_focus(gtk::Widget::NONE);
         }
-        sheet.close();
-        imp.leaving.borrow_mut().push(sheet);
-        self.opened();
-        self.hold();
-        self.heed();
+        sheet.start_closing();
+        imp.closing_sheets.borrow_mut().push(sheet);
+        self.report_card_change();
+        self.update_keyboard_hold();
+        self.report_typing_change();
         self.mark_tabs();
         self.queue_allocate();
-        self.step();
+        self.start_animation();
     }
 
     /// Marks the tab whose card is open, and the other tabs in its box.
     fn mark_tabs(&self) {
-        let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.kind, s.grown));
+        let open_card =
+            self.imp().open_sheet.borrow().as_ref().map(|s| (s.tab_position, s.kind, s.grows_from_pill));
         // A peek doesn't count as open here. It comes and goes as the user moves along the bar.
-        let pinned = open.filter(|_| self.pinned()).map(|open| open.0);
+        let pinned_tab = open_card.filter(|_| self.has_pinned_card()).map(|card| card.0);
         // A tab that has grown into its card lies under the card, so clicks there are for the card.
-        let is_card = open.filter(|open| open.2).map(|open| open.0);
-        let open = open.filter(|open| !open.2).map(|(at, kind, _)| (at, kind));
-        for (r, row) in self.imp().rows.borrow().iter().enumerate() {
-            for (b, one) in row.iter().enumerate() {
-                for (t, tab) in one.tabs.iter().enumerate() {
-                    let on = open.is_some_and(|(at, _)| at == (r, b, t));
-                    tab.set_open(pinned == Some((r, b, t)));
-                    tab.button.set_can_target(is_card != Some((r, b, t)));
-                    let near = open.is_some_and(|(at, kind)| kind == Kind::Card && (at.0, at.1) == (r, b));
-                    for (class, is) in [("on", on), ("near", near && !on)] {
-                        if is { tab.button.add_css_class(class) } else { tab.button.remove_css_class(class) }
+        let grown_tab = open_card.filter(|card| card.2).map(|card| card.0);
+        let open_tab = open_card.filter(|card| !card.2).map(|(position, kind, _)| (position, kind));
+        for (row_index, row) in self.imp().rows.borrow().iter().enumerate() {
+            for (box_index, tab_box) in row.iter().enumerate() {
+                for (tab_index, tab) in tab_box.tabs.iter().enumerate() {
+                    let is_open_tab =
+                        open_tab.is_some_and(|(position, _)| position == (row_index, box_index, tab_index));
+                    tab.set_card_open(pinned_tab == Some((row_index, box_index, tab_index)));
+                    tab.button.set_can_target(grown_tab != Some((row_index, box_index, tab_index)));
+                    let is_in_card_box = open_tab.is_some_and(|(position, kind)| {
+                        kind == CardKind::Card && (position.0, position.1) == (row_index, box_index)
+                    });
+                    for (class, applies) in [("on", is_open_tab), ("near", is_in_card_box && !is_open_tab)] {
+                        if applies {
+                            tab.button.add_css_class(class)
+                        } else {
+                            tab.button.remove_css_class(class)
+                        }
                     }
                 }
             }
@@ -966,23 +1041,44 @@ impl ScreenBar {
 
     // ── the pointer ──
 
-    fn listen(&self) {
+    /// Lets the mouse wheel scroll the bar when it is longer than its screen.
+    fn add_scroll_handler(&self) {
+        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::BOTH_AXES);
+        wheel.connect_scroll(glib::clone!(
+            #[weak(rename_to = bar)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, x, y| {
+                let imp = bar.imp();
+                let on_bar = imp.pointer_position.get().is_some_and(|(_, y)| y < imp.thickness.get() as f32);
+                if !on_bar || imp.scroll_offset_and_max.get().1 < 0.5 {
+                    return glib::Propagation::Proceed;
+                }
+                bar.scroll_by((x + y) as f32 * 60.0);
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(wheel);
+    }
+
+    fn add_pointer_handlers(&self) {
         let motion = gtk::EventControllerMotion::new();
         motion.set_propagation_phase(gtk::PropagationPhase::Capture);
         motion.connect_enter(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_, x, y| bar.pointer(Some((x, y)))
+            move |_, x, y| bar.update_pointer(Some((x, y)))
         ));
         motion.connect_motion(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_, x, y| bar.pointer(Some((x, y)))
+            move |_, x, y| bar.update_pointer(Some((x, y)))
         ));
         motion.connect_leave(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_| bar.pointer(None)
+            move |_| bar.update_pointer(None)
         ));
         self.add_controller(motion);
 
@@ -993,47 +1089,31 @@ impl ScreenBar {
             #[weak(rename_to = bar)]
             self,
             move |press, _, x, y| {
-                let part = bar.part_under();
+                let part = bar.tab_part_under_pointer();
                 if part.is_some() {
                     // Takes the click before the tab gets it.
                     press.set_state(gtk::EventSequenceState::Claimed);
                 }
-                bar.imp().pressed.replace(part);
-                bar.pressed(x, y);
+                bar.imp().pressed_part.replace(part);
+                bar.handle_press(x, y);
             }
         ));
         press.connect_released(glib::clone!(
             #[weak(rename_to = bar)]
             self,
             move |_, _, _, _| {
-                let part = bar.imp().pressed.take();
-                if let Some((at, action)) = part.filter(|part| bar.part_under().as_ref() == Some(part))
-                    && let Some(tab) = bar.tab(at)
+                let part = bar.imp().pressed_part.take();
+                if let Some((position, action)) =
+                    part.filter(|part| bar.tab_part_under_pointer().as_ref() == Some(part))
+                    && let Some(tab) = bar.tab(position)
                 {
-                    tab.tell(Use::Action(action, None));
+                    tab.send_event(TabEvent::Action(action, None));
                 }
             }
         ));
         self.add_controller(press);
 
-        // When the bar is longer than its screen, the mouse wheel scrolls it.
-        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::BOTH_AXES);
-        wheel.connect_scroll(glib::clone!(
-            #[weak(rename_to = bar)]
-            self,
-            #[upgrade_or]
-            glib::Propagation::Proceed,
-            move |_, x, y| {
-                let imp = bar.imp();
-                let on_bar = imp.pointer.get().is_some_and(|(_, y)| y < imp.thickness.get() as f32);
-                if !on_bar || imp.scroll.get().1 < 0.5 {
-                    return glib::Propagation::Proceed;
-                }
-                bar.scroll_by((x + y) as f32 * 60.0);
-                glib::Propagation::Stop
-            }
-        ));
-        self.add_controller(wheel);
+        self.add_scroll_handler();
 
         // A click on the empty space of a card counts as a click on its tab.
         let click = gtk::GestureClick::new();
@@ -1041,16 +1121,23 @@ impl ScreenBar {
             #[weak(rename_to = bar)]
             self,
             move |_, _, x, y| {
-                let at = bar.imp().open.borrow().as_ref().map(|s| (s.at, bar.frame(s, s.now)));
-                let (x, y) = bar.straight((x, y));
-                if let Some((on, _)) = bar.fold_at().filter(|(_, rect)| rect.has(x, y)) {
-                    return bar.clicked(on);
-                }
-                if let Some((at, frame)) = at
-                    && frame.has(x, y)
-                    && bar.tab_under(x, y).is_none_or(|tab| tab == at)
+                let open_card = bar
+                    .imp()
+                    .open_sheet
+                    .borrow()
+                    .as_ref()
+                    .map(|s| (s.tab_position, bar.card_frame(s, s.current_frame)));
+                let (x, y) = bar.to_bar_coordinates((x, y));
+                if let Some((position, _)) =
+                    bar.unfolded_tab_and_area().filter(|(_, area)| area.contains(x, y))
                 {
-                    bar.clicked(at);
+                    return bar.handle_click(position);
+                }
+                if let Some((position, frame)) = open_card
+                    && frame.contains(x, y)
+                    && bar.tab_at_point(x, y).is_none_or(|tab| tab == position)
+                {
+                    bar.handle_click(position);
                 }
             }
         ));
@@ -1063,140 +1150,160 @@ impl ScreenBar {
             #[weak(rename_to = bar)]
             self,
             move |_, _, x, y| {
-                let (x, y) = bar.straight((x, y));
-                let on =
-                    bar.imp().open.borrow().as_ref().filter(|s| s.grown && s.now.has(x, y)).map(|s| s.at);
-                if let Some(tab) = on.and_then(|at| bar.tab(at)) {
-                    tab.tell(Use::Click(PointerButton::Middle));
+                let (x, y) = bar.to_bar_coordinates((x, y));
+                let position = bar
+                    .imp()
+                    .open_sheet
+                    .borrow()
+                    .as_ref()
+                    .filter(|s| s.grows_from_pill && s.current_frame.contains(x, y))
+                    .map(|s| s.tab_position);
+                if let Some(tab) = position.and_then(|position| bar.tab(position)) {
+                    tab.send_event(TabEvent::Click(PointerButton::Middle));
                 }
             }
         ));
         self.add_controller(middle);
     }
 
-    fn pressed(&self, x: f64, y: f64) {
-        let (along, away) = self.straight((x, y));
-        if !self.over_sheet(along, away) && self.tab_under(along, away).is_none() {
-            let pinned = self.imp().shared.borrow().pinned();
-            return pinned.iter().for_each(Self::leave);
+    fn handle_press(&self, x: f64, y: f64) {
+        let (bar_offset, edge_offset) = self.to_bar_coordinates((x, y));
+        if !self.is_over_card(bar_offset, edge_offset) && self.tab_at_point(bar_offset, edge_offset).is_none()
+        {
+            let pinned_bar = self.imp().shared.borrow().pinned_bar();
+            return pinned_bar.iter().for_each(Self::close_and_release_keyboard);
         }
-        let Some(at) = self.imp().open.borrow().as_ref().filter(|s| s.part == Part::Peek).map(|s| s.at)
+        let Some(position) =
+            self.imp().open_sheet.borrow().as_ref().filter(|s| s.part == Part::Peek).map(|s| s.tab_position)
         else {
             return;
         };
-        let mut under = self.pick(x, y, gtk::PickFlags::DEFAULT);
-        while let Some(widget) = under {
-            let field =
+        let mut widget_under_pointer = self.pick(x, y, gtk::PickFlags::DEFAULT);
+        while let Some(widget) = widget_under_pointer {
+            let is_field =
                 widget.is::<gtk::Editable>() || widget.is::<gtk::Scale>() || widget.is::<gtk::DropDown>();
-            if field {
+            if is_field {
                 // If the pill has a full card too, its fields are meant to be used there, so the peek isn't
                 // pinned.
-                if self.tab(at).is_some_and(|t| t.cards().full.is_none()) {
-                    self.open(at, Part::Full);
+                if self.tab(position).is_some_and(|t| t.cards().full.is_none()) {
+                    self.open_card(position, Part::Full);
                     widget.grab_focus();
                 }
                 return;
             }
-            under = widget.parent().filter(|p| p != self);
+            widget_under_pointer = widget.parent().filter(|p| p != self);
         }
     }
 
-    fn pointer(&self, at: Option<(f64, f64)>) {
+    fn update_pointer(&self, point: Option<(f64, f64)>) {
         let imp = self.imp();
-        let at = at.map(|at| self.straight(at));
-        imp.pointer.set(at);
-        let on = at.and_then(|(x, y)| self.tab_under(x, y));
-        let came = on != imp.on.get();
-        if came {
-            imp.on.set(on);
-            imp.held.set(false);
-            if let Some(tab) = on.and_then(|on| self.tab(on)) {
-                tab.tell(Use::Prepare);
+        let point = point.map(|point| self.to_bar_coordinates(point));
+        imp.pointer_position.set(point);
+        let hovered_tab = point.and_then(|(x, y)| self.tab_at_point(x, y));
+        let is_new_tab = hovered_tab != imp.hovered_tab.get();
+        if is_new_tab {
+            imp.hovered_tab.set(hovered_tab);
+            imp.is_peek_blocked.set(false);
+            if let Some(tab) = hovered_tab.and_then(|hovered_tab| self.tab(hovered_tab)) {
+                tab.send_event(TabEvent::Prepare);
             }
-            self.build_ahead();
-            if !self.holds() {
-                self.unfold();
-                on.into_iter().for_each(|on| self.fold_out(on));
+            self.prepare_peek();
+            if !self.holds_keyboard() {
+                self.remove_unfolded_tab();
+                hovered_tab.into_iter().for_each(|hovered_tab| self.unfold_tab(hovered_tab));
             }
         }
-        self.hold_more(on, at);
-        let open = imp.open.borrow().as_ref().map(|s| (s.at, s.part));
-        if self.holds() {
-            return self.wait_no_more();
+        self.update_second_row_hover(hovered_tab, point);
+        let open_card = imp.open_sheet.borrow().as_ref().map(|s| (s.tab_position, s.part));
+        if self.holds_keyboard() {
+            return self.stop_peek_timers();
         }
-        let within =
-            at.is_some_and(|(x, y)| self.over_sheet(x, y)) || (on.is_some() && on == open.map(|o| o.0));
-        if within || open.is_none() {
-            imp.closing.stop();
-        } else if !imp.closing.is_running() {
-            self.later(&imp.closing, self.times().closes, |bar| {
-                bar.close();
+        let is_over_card = point.is_some_and(|(x, y)| self.is_over_card(x, y))
+            || (hovered_tab.is_some() && hovered_tab == open_card.map(|card| card.0));
+        if is_over_card || open_card.is_none() {
+            imp.peek_close_timer.stop();
+        } else if !imp.peek_close_timer.is_running() {
+            self.start_timer(&imp.peek_close_timer, self.timings().close_delay, |bar| {
+                bar.close_card();
             });
         }
         // When a side bar's tab is folded out, the card only opens from the part that is over the screen.
         // Resting on the tab itself only folds it out.
-        let past = at.is_some_and(|(_, y)| y >= imp.thickness.get() as f32);
-        let opens = past || imp.fold.borrow().is_none();
-        match on.filter(|on| opens && self.may_peek(*on)) {
-            Some(on) if came || !imp.opening.is_running() => {
-                self.later(&imp.opening, self.times().opens, move |bar| {
-                    if bar.may_peek(on) {
-                        bar.open(on, Part::Peek);
+        let is_past_bar = point.is_some_and(|(_, y)| y >= imp.thickness.get() as f32);
+        let can_open = is_past_bar || imp.unfolded_tab.borrow().is_none();
+        match hovered_tab.filter(|hovered_tab| can_open && self.can_peek(*hovered_tab)) {
+            Some(hovered_tab) if is_new_tab || !imp.peek_open_timer.is_running() => {
+                self.start_timer(&imp.peek_open_timer, self.timings().open_delay, move |bar| {
+                    if bar.can_peek(hovered_tab) {
+                        bar.open_card(hovered_tab, Part::Peek);
                     }
                 });
             }
             Some(_) => {}
-            None => imp.opening.stop(),
+            None => imp.peek_open_timer.stop(),
         }
     }
 
-    fn later(&self, timer: &Timer, wait: Duration, f: impl FnOnce(&Self) + 'static) {
-        let bar = self.downgrade();
-        timer.start(wait, move || {
-            if let Some(bar) = bar.upgrade() {
-                f(&bar);
+    fn start_timer(&self, timer: &Timer, delay: Duration, action: impl FnOnce(&Self) + 'static) {
+        let weak_bar = self.downgrade();
+        timer.start(delay, move || {
+            if let Some(bar) = weak_bar.upgrade() {
+                action(&bar);
             }
         });
     }
 
-    fn wait_no_more(&self) {
-        self.imp().opening.stop();
-        self.imp().closing.stop();
+    fn stop_peek_timers(&self) {
+        self.imp().peek_open_timer.stop();
+        self.imp().peek_close_timer.stop();
     }
 
-    fn tab_under(&self, x: f32, y: f32) -> Option<TabAt> {
-        if let Some((at, _)) = self.fold_at().filter(|(_, rect)| rect.has(x, y)) {
-            return Some(at);
+    fn tab_at_point(&self, x: f32, y: f32) -> Option<TabPosition> {
+        if let Some((position, _)) = self.unfolded_tab_and_area().filter(|(_, area)| area.contains(x, y)) {
+            return Some(position);
         }
         // A card lies over the tabs that don't belong to it.
-        let open = self.imp().open.borrow();
-        let over = open.as_ref().filter(|s| s.kind == Kind::Card && s.to.has(x, y));
-        let seen = |at: TabAt| {
-            over.is_none_or(|s| if s.grown { at == s.at } else { (at.0, at.1) == (s.at.0, s.at.1) })
+        let open_sheet = self.imp().open_sheet.borrow();
+        let sheet_over_tabs =
+            open_sheet.as_ref().filter(|s| s.kind == CardKind::Card && s.target_frame.contains(x, y));
+        let is_uncovered = |position: TabPosition| {
+            sheet_over_tabs.is_none_or(|s| {
+                if s.grows_from_pill {
+                    position == s.tab_position
+                } else {
+                    (position.0, position.1) == (s.tab_position.0, s.tab_position.1)
+                }
+            })
         };
-        self.imp().tabs_at.borrow().iter().find(|(at, r)| r.has(x, y) && seen(*at)).map(|(at, _)| *at)
+        self.imp()
+            .tab_areas
+            .borrow()
+            .iter()
+            .find(|(position, area)| area.contains(x, y) && is_uncovered(*position))
+            .map(|(position, _)| *position)
     }
 
     /// Returns the part of a tab under the pointer that can be clicked by itself, and its action.
-    fn part_under(&self) -> Option<(TabAt, String)> {
-        let (x, y) = self.imp().pointer.get()?;
-        let at = self.tab_under(x, y)?;
-        let on = self.turned(Rect::new(x, y, 0.0, 0.0));
-        let under = self.pick(on.x.into(), on.y.into(), gtk::PickFlags::DEFAULT);
-        let part =
-            std::iter::successors(under, gtk::prelude::WidgetExt::parent).find(|w| w.has_css_class(PART))?;
-        Some((at, part.widget_name().into()))
+    fn tab_part_under_pointer(&self) -> Option<(TabPosition, String)> {
+        let (x, y) = self.imp().pointer_position.get()?;
+        let position = self.tab_at_point(x, y)?;
+        let window_point = self.to_window_coordinates(Rect::new(x, y, 0.0, 0.0));
+        let widget = self.pick(window_point.x.into(), window_point.y.into(), gtk::PickFlags::DEFAULT);
+        let part = std::iter::successors(widget, gtk::prelude::WidgetExt::parent)
+            .find(|w| w.has_css_class(PART_CLASS))?;
+        Some((position, part.widget_name().into()))
     }
 
     /// Whether this place is on the open card, or on the way from its tab to it.
-    fn over_sheet(&self, x: f32, y: f32) -> bool {
-        let open = self.imp().open.borrow();
-        let Some(sheet) = open.as_ref() else { return false };
-        let way = self.origin(sheet).map(|f| match sheet.kind {
-            Kind::Card => f.boxed,
-            _ => Rect { h: sheet.to.y - f.pill.y, ..f.pill },
+    fn is_over_card(&self, x: f32, y: f32) -> bool {
+        let open_sheet = self.imp().open_sheet.borrow();
+        let Some(sheet) = open_sheet.as_ref() else { return false };
+        let path_to_card = self.card_origin(sheet).map(|origin| match sheet.kind {
+            CardKind::Card => origin.box_rect,
+            _ => Rect { h: sheet.target_frame.y - origin.pill_rect.y, ..origin.pill_rect },
         });
-        self.frame(sheet, sheet.to).has(x, y) || way.is_some_and(|w| w.has(x, y))
+        self.card_frame(sheet, sheet.target_frame).contains(x, y)
+            || path_to_card.is_some_and(|path| path.contains(x, y))
     }
 
     // ── where things are ──
@@ -1205,131 +1312,181 @@ impl ScreenBar {
         self.imp().edge.get().unwrap_or(Edge::Top)
     }
 
-    fn side(&self) -> bool {
+    fn is_side_bar(&self) -> bool {
         self.edge().is_side()
     }
 
-    fn size(&self) -> (f32, f32) {
+    fn pixel_size(&self) -> (f32, f32) {
         (self.width() as f32, self.height() as f32)
     }
 
-    fn straight(&self, (x, y): (f64, f64)) -> (f32, f32) {
-        card::straightened((x as f32, y as f32), self.edge(), self.size())
+    fn to_bar_coordinates(&self, (x, y): (f64, f64)) -> (f32, f32) {
+        card::turn_to_top((x as f32, y as f32), self.edge(), self.pixel_size())
     }
 
-    fn turned(&self, r: Rect) -> Rect {
-        card::turned(r, self.edge(), self.size())
+    fn to_window_coordinates(&self, rect: Rect) -> Rect {
+        card::turn_to_edge(rect, self.edge(), self.pixel_size())
     }
 
-    pub fn length(&self) -> i32 {
-        if self.side() { self.height() } else { self.width() }
+    pub fn bar_length(&self) -> i32 {
+        if self.is_side_bar() { self.height() } else { self.width() }
     }
 
-    fn place_tabs(&self, manner: &Manner) {
+    fn place_tabs(&self, settings: &BarSettings) {
         let imp = self.imp();
-        let theme = &*manner.theme;
+        let theme = &*settings.theme;
         // A pill is as thick as the bar, minus the theme's space around it.
-        let thick = imp.thickness.get() - (theme.sizes.bar_height - theme.sizes.pill_height);
-        let edge = (imp.thickness.get() - thick) / 2;
-        let gap = theme.space(0.5);
-        let room = Room {
-            length: self.length(),
-            before: theme.px(10.0),
-            after: theme.space(2.0),
+        let pill_thickness = imp.thickness.get() - (theme.sizes.bar_height - theme.sizes.pill_height);
+        let pill_offset = (imp.thickness.get() - pill_thickness) / 2;
+        let tab_gap = theme.spacing(0.5);
+        let room = BarSpace {
+            length: self.bar_length(),
+            space_before: theme.scaled_px(10.0),
+            space_after: theme.spacing(2.0),
             gap: theme.sizes.box_gap,
         };
         let rows = imp.rows.borrow();
-        let Shares { in_bar, below, scrolls } = self.shares(&rows, manner, room, gap);
+        let BarLayout { in_bar, in_second_row, scroll_length } =
+            self.fit_tabs(&rows, settings, room, tab_gap);
 
-        let boxes = spans(&in_bar, gap);
-        let anchor = anchor(&rows[1], &in_bar[1], gap);
-        let long = scrolls.unwrap_or(room.length);
-        let most = (long - room.length) as f32;
-        let scroll = imp.scroll.get().0.clamp(0.0, most);
-        imp.scroll.set((scroll, most));
-        let at = places(in_rows(&boxes), Room { length: long, ..room }, anchor);
+        let box_lengths = lengths_of_boxes(&in_bar, tab_gap);
+        let anchor = find_anchor(&rows[1], &in_bar[1], tab_gap);
+        let content_length = scroll_length.unwrap_or(room.length);
+        let max_scroll = (content_length - room.length) as f32;
+        let scroll = imp.scroll_offset_and_max.get().0.clamp(0.0, max_scroll);
+        imp.scroll_offset_and_max.set((scroll, max_scroll));
+        let box_offsets =
+            box_positions(as_rows(&box_lengths), BarSpace { length: content_length, ..room }, anchor);
 
-        let mut placing = Placing { bar: self, rows: &rows, thick, gap, placed: Placed::default() };
-        for (r, b) in each_box(&in_bar) {
-            placing.put((r, b), &in_bar[r][b], at[r][b] - scroll as i32, edge);
+        let mut tab_placer =
+            TabPlacer { bar: self, rows: &rows, pill_thickness, tab_gap, placed: PlacedTabs::default() };
+        for (row_index, box_index) in box_indexes(&in_bar) {
+            tab_placer.place_box(
+                (row_index, box_index),
+                &in_bar[row_index][box_index],
+                box_offsets[row_index][box_index] - scroll as i32,
+                pill_offset,
+            );
         }
         // The area starts on the bar itself, so there is no gap that the pointer has to cross.
-        let area = self.more_is_open().then(|| {
-            let bottom = placing.put_second_row(&below, room, imp.thickness.get() + theme.px(2.0));
-            Rect::new(0.0, edge as f32, room.length as f32, (bottom - edge) as f32)
+        let second_row_area = self.is_second_row_open().then(|| {
+            let bottom =
+                tab_placer.place_second_row(&in_second_row, room, imp.thickness.get() + theme.scaled_px(2.0));
+            Rect::new(0.0, pill_offset as f32, room.length as f32, (bottom - pill_offset) as f32)
         });
-        imp.more_at.set(area.filter(|_| !imp.moved.borrow().is_empty()));
-        let placed = placing.placed;
-        self.hide_the_rest(&rows, &placed.tabs);
-        imp.tabs_at.replace(placed.tabs);
-        imp.boxes_at.replace(placed.boxes);
-        self.place_fold(theme);
+        imp.second_row_area.set(second_row_area.filter(|_| !imp.second_row_boxes.borrow().is_empty()));
+        let placed = tab_placer.placed;
+        self.hide_unplaced_tabs(&rows, &placed.tab_areas);
+        imp.tab_areas.replace(placed.tab_areas);
+        imp.box_areas.replace(placed.box_areas);
+        self.place_unfolded_tab(theme);
     }
 
     /// Works out what gives way for lack of room, and how long each tab is then. The tabs are told whether to
     /// use their short form, and the boxes that move to the second row are saved in `moved`.
-    fn shares(&self, rows: &[Vec<TabBox>; 3], manner: &Manner, room: Room, gap: i32) -> Shares {
+    fn fit_tabs(
+        &self,
+        rows: &[Vec<TabBox>; 3],
+        settings: &BarSettings,
+        room: BarSpace,
+        tab_gap: i32,
+    ) -> BarLayout {
         let imp = self.imp();
-        let pinned = imp.open.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.at);
-        let aside = |r: usize, b: usize| pinned.is_some_and(|(pr, pb, _)| pr == r && pb != b);
-        let (mut of, mut boxes, mut more) = (Vec::new(), Vec::new(), 0);
-        for (r, b) in each_box(rows) {
-            let one = &rows[r][b];
-            if one.name == MORE {
-                more = one.tabs.iter().map(|t| t.lengths().0).sum();
+        let pinned_tab =
+            imp.open_sheet.borrow().as_ref().filter(|s| s.part == Part::Full).map(|s| s.tab_position);
+        let is_beside_pinned = |row_index: usize, box_index: usize| {
+            pinned_tab
+                .is_some_and(|(pinned_row, pinned_box, _)| pinned_row == row_index && pinned_box != box_index)
+        };
+        let (mut positions, mut boxes, mut more_length) = (Vec::new(), Vec::new(), 0);
+        for (row_index, box_index) in box_indexes(rows) {
+            let tab_box = &rows[row_index][box_index];
+            if tab_box.name == MORE_PILL {
+                more_length = tab_box.tabs.iter().map(|tab| tab.form_lengths().0).sum();
                 continue;
             }
-            let pill = |tab: &Tab| {
-                let (full, short) = if tab.yields && aside(r, b) { (0, 0) } else { tab.lengths() };
-                give::Pill { name: tab.pill.clone(), full, short, optional: tab.optional }
+            let to_pill = |tab: &Tab| {
+                let (full, short) = if tab.hides_for_pinned_card && is_beside_pinned(row_index, box_index) {
+                    (0, 0)
+                } else {
+                    tab.form_lengths()
+                };
+                give_way::PillLengths {
+                    name: tab.pill.clone(),
+                    full_length: full,
+                    short_length: short,
+                    is_optional: tab.is_optional,
+                }
             };
-            of.push((r, b));
-            let pills = one.tabs.iter().map(pill).collect();
-            boxes.push(give::Boxed { name: one.name.clone(), row: r, stays: one.stays, pills });
+            positions.push((row_index, box_index));
+            let pills = tab_box.tabs.iter().map(to_pill).collect();
+            boxes.push(give_way::BoxLengths {
+                name: tab_box.name.clone(),
+                row: row_index,
+                stays_on_bar: tab_box.stays_on_bar,
+                pills,
+            });
         }
-        let (steps, _) = give::steps(&boxes, &manner.give, manner.second_row);
-        let fit = give::fit(&boxes, &steps, room, gap, more, imp.taken.get());
-        imp.taken.set(fit.taken);
+        let (steps, _) =
+            give_way::read_steps(&boxes, &settings.space_saving_order, settings.allows_second_row);
+        let fit =
+            give_way::fit_boxes(&boxes, &steps, room, tab_gap, more_length, imp.space_saving_steps.get());
+        imp.space_saving_steps.set(fit.steps_taken);
 
-        let nothing = || rows.each_ref().map(|row| row.iter().map(|b| vec![0; b.tabs.len()]).collect());
-        let (mut in_bar, mut below): (Lengths, Lengths) = (nothing(), nothing());
-        for (((r, b), one), (forms, moved)) in of.iter().zip(&boxes).zip(fit.forms.iter().zip(&fit.moved)) {
-            let there = if *moved { &mut below } else { &mut in_bar };
-            there[*r][*b] = one.pills.iter().zip(forms).map(|(p, f)| give::pill_length(p, *f)).collect();
-            for (tab, form) in rows[*r][*b].tabs.iter().zip(forms) {
-                tab.shorten(*form == give::Form::Short);
+        let no_lengths =
+            || rows.each_ref().map(|row| row.iter().map(|tab_box| vec![0; tab_box.tabs.len()]).collect());
+        let (mut in_bar, mut in_second_row): (TabLengths, TabLengths) = (no_lengths(), no_lengths());
+        for (((row_index, box_index), tab_box), (forms, is_moved)) in
+            positions.iter().zip(&boxes).zip(fit.forms.iter().zip(&fit.is_moved))
+        {
+            let row_lengths = if *is_moved { &mut in_second_row } else { &mut in_bar };
+            row_lengths[*row_index][*box_index] = tab_box
+                .pills
+                .iter()
+                .zip(forms)
+                .map(|(pill, form)| give_way::pill_length(pill, *form))
+                .collect();
+            for (tab, form) in rows[*row_index][*box_index].tabs.iter().zip(forms) {
+                tab.show_short_form(*form == give_way::PillForm::Short);
             }
         }
-        for (r, b) in each_box(rows).filter(|(r, b)| rows[*r][*b].name == MORE && fit.more == Some(*r)) {
-            in_bar[r][b] = vec![more];
+        for (row_index, box_index) in box_indexes(rows).filter(|(row_index, box_index)| {
+            rows[*row_index][*box_index].name == MORE_PILL && fit.more_row == Some(*row_index)
+        }) {
+            in_bar[row_index][box_index] = vec![more_length];
         }
-        let moved: Vec<_> = of.iter().zip(&fit.moved).filter(|(_, m)| **m).map(|(at, _)| *at).collect();
-        imp.moved.replace(moved);
-        Shares { in_bar, below, scrolls: fit.scrolls }
+        let second_row_boxes: Vec<_> = positions
+            .iter()
+            .zip(&fit.is_moved)
+            .filter(|(_, is_moved)| **is_moved)
+            .map(|(position, _)| *position)
+            .collect();
+        imp.second_row_boxes.replace(second_row_boxes);
+        BarLayout { in_bar, in_second_row, scroll_length: fit.scroll_length }
     }
 
     /// Hides the tabs that weren't placed, and only those. A tab that was hidden even for a moment would lose
     /// the keyboard focus, or a click that is under way.
-    fn hide_the_rest(&self, rows: &[Vec<TabBox>; 3], shown: &[(TabAt, Rect)]) {
+    fn hide_unplaced_tabs(&self, rows: &[Vec<TabBox>; 3], placed_tabs: &[(TabPosition, Rect)]) {
         let mut hidden = BTreeSet::new();
-        for (r, b) in each_box(rows) {
-            for (t, tab) in rows[r][b].tabs.iter().enumerate() {
-                if !shown.iter().any(|(at, _)| *at == (r, b, t)) {
+        for (row_index, box_index) in box_indexes(rows) {
+            for (tab_index, tab) in rows[row_index][box_index].tabs.iter().enumerate() {
+                if !placed_tabs.iter().any(|(position, _)| *position == (row_index, box_index, tab_index)) {
                     tab.button.set_child_visible(false);
                     // A tab with nothing to show doesn't count as hidden, because it may be waiting for its
                     // content.
-                    if tab.lengths().0 > 0 {
+                    if tab.form_lengths().0 > 0 {
                         hidden.insert((tab.pill.clone(), tab.instance.clone()));
                     }
                 }
             }
         }
         let imp = self.imp();
-        if imp.hidden.replace(hidden.clone()) != hidden
-            && let Some(tell) = imp.on_hidden.borrow().clone()
+        if imp.hidden_tabs.replace(hidden.clone()) != hidden
+            && let Some(callback) = imp.on_hidden_tabs_change.borrow().clone()
         {
             // This is done afterwards, because the tabs are being placed now.
-            glib::idle_add_local_once(move || tell());
+            glib::idle_add_local_once(move || callback());
         }
     }
 
@@ -1337,30 +1494,34 @@ impl ScreenBar {
 
     /// Whether the second row is open. It is while ⋯ has been clicked, while the pointer is on ⋯ or on the
     /// row, while the keyboard controls the bar, and while a card from the row is open.
-    fn more_is_open(&self) -> bool {
+    fn is_second_row_open(&self) -> bool {
         let imp = self.imp();
-        let its = |at: TabAt| imp.moved.borrow().contains(&(at.0, at.1));
-        imp.more_pinned.get()
-            || imp.more_held.get()
-            || imp.nav.get().is_some()
-            || imp.open.borrow().as_ref().is_some_and(|s| its(s.at))
+        let is_in_second_row =
+            |position: TabPosition| imp.second_row_boxes.borrow().contains(&(position.0, position.1));
+        imp.is_second_row_pinned.get()
+            || imp.is_second_row_hovered.get()
+            || imp.keyboard_tab.get().is_some()
+            || imp.open_sheet.borrow().as_ref().is_some_and(|s| is_in_second_row(s.tab_position))
     }
 
     /// Opens the second row when the pointer comes to ⋯, and keeps it open while the pointer is on ⋯ or on
     /// the row. When the pointer has left both, the row closes after a moment.
-    fn hold_more(&self, on: Option<TabAt>, at: Option<(f32, f32)>) {
+    fn update_second_row_hover(&self, hovered_tab: Option<TabPosition>, pointer: Option<(f32, f32)>) {
         let imp = self.imp();
-        let on_button = on.and_then(|on| self.tab(on)).is_some_and(|t| t.pill == MORE);
-        let thick = imp.thickness.get() as f32;
-        let below = |(x, y): (f32, f32)| y >= thick && imp.more_at.get().is_some_and(|area| area.has(x, y));
-        if on_button || imp.more_held.get() && at.is_some_and(below) {
-            imp.more_closing.stop();
-            if !imp.more_held.replace(true) {
+        let is_on_more =
+            hovered_tab.and_then(|hovered_tab| self.tab(hovered_tab)).is_some_and(|t| t.pill == MORE_PILL);
+        let thickness = imp.thickness.get() as f32;
+        let is_on_second_row = |(x, y): (f32, f32)| {
+            y >= thickness && imp.second_row_area.get().is_some_and(|area| area.contains(x, y))
+        };
+        if is_on_more || imp.is_second_row_hovered.get() && pointer.is_some_and(is_on_second_row) {
+            imp.second_row_close_timer.stop();
+            if !imp.is_second_row_hovered.replace(true) {
                 self.queue_allocate();
             }
-        } else if imp.more_held.get() && !imp.more_closing.is_running() {
-            self.later(&imp.more_closing, self.times().closes, |bar| {
-                bar.imp().more_held.set(false);
+        } else if imp.is_second_row_hovered.get() && !imp.second_row_close_timer.is_running() {
+            self.start_timer(&imp.second_row_close_timer, self.timings().close_delay, |bar| {
+                bar.imp().is_second_row_hovered.set(false);
                 bar.queue_allocate();
             });
         }
@@ -1368,47 +1529,57 @@ impl ScreenBar {
 
     // ── a bar that scrolls ──
 
-    pub fn scroll_by(&self, by: f32) {
-        let (scroll, most) = self.imp().scroll.get();
-        let to = (scroll + by).clamp(0.0, most);
-        if to != scroll {
-            self.imp().scroll.set((to, most));
+    pub fn scroll_by(&self, distance: f32) {
+        let (offset, max_offset) = self.imp().scroll_offset_and_max.get();
+        let new_offset = (offset + distance).clamp(0.0, max_offset);
+        if new_offset != offset {
+            self.imp().scroll_offset_and_max.set((new_offset, max_offset));
             self.queue_allocate();
         }
     }
 
     /// Scrolls the bar until this tab is visible.
-    pub fn scroll_to(&self, at: TabAt) {
-        let rect = self.imp().tabs_at.borrow().iter().find(|(t, _)| *t == at).map(|(_, r)| *r);
-        let ends = self.imp().manner.borrow().as_ref().map_or(0.0, |m| m.theme.px(24.0) as f32);
-        if let Some(rect) = rect.filter(|r| r.y < self.imp().thickness.get() as f32) {
-            let over = rect.right() - (self.length() as f32 - ends);
-            self.scroll_by(if rect.x < ends { rect.x - ends } else { over.max(0.0) });
+    pub fn scroll_to_tab(&self, position: TabPosition) {
+        let tab_area =
+            self.imp().tab_areas.borrow().iter().find(|(other, _)| *other == position).map(|(_, area)| *area);
+        let arrow_space =
+            self.imp().settings.borrow().as_ref().map_or(0.0, |m| m.theme.scaled_px(24.0) as f32);
+        if let Some(tab_area) = tab_area.filter(|area| area.y < self.imp().thickness.get() as f32) {
+            let overflow = tab_area.right() - (self.bar_length() as f32 - arrow_space);
+            self.scroll_by(if tab_area.x < arrow_space {
+                tab_area.x - arrow_space
+            } else {
+                overflow.max(0.0)
+            });
         }
     }
 
     /// Draws ‹ and › at the ends where there is more to scroll to. A side bar has arrows up and down instead.
-    fn draw_ends(&self, snapshot: &gtk::Snapshot, theme: &Theme, bg: &gdk::RGBA) {
-        let (scroll, most) = self.imp().scroll.get();
-        let wide = theme.px(18.0) as f32;
-        let thick = self.imp().thickness.get() as f32;
-        let side = self.side();
-        for (there, at, sign) in [
-            (scroll > 0.5, 0.0, if side { "\u{2303}" } else { "\u{2039}" }),
-            (most - scroll > 0.5, self.length() as f32 - wide, if side { "\u{2304}" } else { "\u{203a}" }),
+    fn draw_scroll_arrows(&self, snapshot: &gtk::Snapshot, theme: &Theme, background: &gdk::RGBA) {
+        let (offset, max_offset) = self.imp().scroll_offset_and_max.get();
+        let arrow_width = theme.scaled_px(18.0) as f32;
+        let thickness = self.imp().thickness.get() as f32;
+        let is_side = self.is_side_bar();
+        for (is_shown, arrow_offset, symbol) in [
+            (offset > 0.5, 0.0, if is_side { "\u{2303}" } else { "\u{2039}" }),
+            (
+                max_offset - offset > 0.5,
+                self.bar_length() as f32 - arrow_width,
+                if is_side { "\u{2304}" } else { "\u{203a}" },
+            ),
         ] {
-            if !there {
+            if !is_shown {
                 continue;
             }
-            let rect = self.turned(Rect::new(at, 0.0, wide, thick));
-            fill(snapshot, rect, 0.0, &rgba(theme.role("bg"), bg.alpha().into()));
-            let layout = self.create_pango_layout(Some(sign));
+            let rect = self.to_window_coordinates(Rect::new(arrow_offset, 0.0, arrow_width, thickness));
+            fill_rounded(snapshot, rect, 0.0, &rgba(theme.color_named("bg"), background.alpha().into()));
+            let layout = self.create_pango_layout(Some(symbol));
             let (w, h) = layout.pixel_size();
             let middle =
                 graphene::Point::new(rect.x + (rect.w - w as f32) / 2.0, rect.y + (rect.h - h as f32) / 2.0);
             snapshot.save();
             snapshot.translate(&middle);
-            snapshot.append_layout(&layout, &rgba(theme.role("textSoft"), 1.0));
+            snapshot.append_layout(&layout, &rgba(theme.color_named("textSoft"), 1.0));
             snapshot.restore();
         }
     }
@@ -1417,12 +1588,15 @@ impl ScreenBar {
 
     /// Shows a side bar's tab over the screen, as it would look on a bar at the top, with its text too. Its
     /// place on the bar doesn't change.
-    pub fn fold_out(&self, at: TabAt) {
+    pub fn unfold_tab(&self, position: TabPosition) {
         let imp = self.imp();
-        if !self.side() || imp.open.borrow().as_ref().is_some_and(|s| s.at == at) {
+        if !self.is_side_bar() || imp.open_sheet.borrow().as_ref().is_some_and(|s| s.tab_position == position)
+        {
             return;
         }
-        let Some(content) = self.tab(at).filter(|t| t.pill != MORE).and_then(|t| t.unfolded()) else {
+        let Some(content) =
+            self.tab(position).filter(|t| t.pill != MORE_PILL).and_then(|other| other.unfolded_content())
+        else {
             return;
         };
         // The tab already gives a screen reader the same text.
@@ -1433,19 +1607,20 @@ impl ScreenBar {
         // It is lit up as if the pointer was on it, for as long as it is shown.
         content.add_css_class("lit");
         content.set_parent(self);
-        let inset = imp.manner.borrow().as_ref().map_or(0, |m| m.theme.tab_inset());
-        let long = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
-        let thick = imp.tabs_at.borrow().iter().find(|(t, _)| *t == at).map_or(0.0, |(_, r)| r.h);
+        let inset = imp.settings.borrow().as_ref().map_or(0, |m| m.theme.tab_padding());
+        let content_length = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
+        let thickness =
+            imp.tab_areas.borrow().iter().find(|(t, _)| *t == position).map_or(0.0, |(_, area)| area.h);
         // There is nothing more to show than what the tab already shows.
-        if long <= thick + 1.0 {
+        if content_length <= thickness + 1.0 {
             return content.unparent();
         }
-        imp.fold.replace(Some((at, content, long)));
+        imp.unfolded_tab.replace(Some((position, content, content_length)));
         self.queue_allocate();
     }
 
-    pub fn unfold(&self) {
-        if let Some((_, widget, _)) = self.imp().fold.take() {
+    pub fn remove_unfolded_tab(&self) {
+        if let Some((_, widget, _)) = self.imp().unfolded_tab.take() {
             widget.unparent();
             self.queue_allocate();
         }
@@ -1453,106 +1628,133 @@ impl ScreenBar {
 
     /// Returns the tab that is folded out and its area, which goes from the edge of the bar and over the
     /// screen.
-    fn fold_at(&self) -> Option<(TabAt, Rect)> {
-        let fold = self.imp().fold.borrow();
-        let (at, _, long) = fold.as_ref()?;
-        let tab = self.imp().tabs_at.borrow().iter().find(|(t, _)| t == at).map(|(_, r)| *r)?;
-        let most = self.imp().manner.borrow().as_ref().map_or(f32::MAX, |m| m.screen.0 as f32 / 2.0);
-        Some((*at, Rect { h: long.min(most), ..tab }))
+    fn unfolded_tab_and_area(&self) -> Option<(TabPosition, Rect)> {
+        let unfolded_tab = self.imp().unfolded_tab.borrow();
+        let (position, _, length) = unfolded_tab.as_ref()?;
+        let tab_area = self
+            .imp()
+            .tab_areas
+            .borrow()
+            .iter()
+            .find(|(other, _)| other == position)
+            .map(|(_, area)| *area)?;
+        let max_length =
+            self.imp().settings.borrow().as_ref().map_or(f32::MAX, |m| m.screen_size.0 as f32 / 2.0);
+        Some((*position, Rect { h: length.min(max_length), ..tab_area }))
     }
 
-    fn place_fold(&self, theme: &Theme) {
-        if let (Some((_, rect)), Some((_, widget, _))) = (self.fold_at(), self.imp().fold.borrow().as_ref()) {
-            let rect = self.turned(rect);
-            let inset = theme.tab_inset() as f32;
-            allocate(widget, Rect::new(rect.x + inset, rect.y, rect.w - 2.0 * inset, rect.h));
+    fn place_unfolded_tab(&self, theme: &Theme) {
+        if let (Some((_, area)), Some((_, widget, _))) =
+            (self.unfolded_tab_and_area(), self.imp().unfolded_tab.borrow().as_ref())
+        {
+            let area = self.to_window_coordinates(area);
+            let inset = theme.tab_padding() as f32;
+            place_widget(widget, Rect::new(area.x + inset, area.y, area.w - 2.0 * inset, area.h));
         }
     }
 
     /// Whether the tab is at the end of its box that its card grows away from, so that nothing in the box is
     /// on that side of it.
-    fn is_at_end(&self, at: TabAt) -> bool {
-        let tabs = self.imp().tabs_at.borrow();
-        let mut its = tabs.iter().map(|(t, _)| *t).filter(|t| (t.0, t.1) == (at.0, at.1));
-        match self.from(at).map(|from| from.grow) {
-            Some(Grow::Right) => its.next_back() == Some(at),
-            Some(Grow::Left) => its.next() == Some(at),
+    fn is_at_box_end(&self, position: TabPosition) -> bool {
+        let tab_areas = self.imp().tab_areas.borrow();
+        let mut box_tabs = tab_areas
+            .iter()
+            .map(|(other, _)| *other)
+            .filter(|other| (other.0, other.1) == (position.0, position.1));
+        match self.tab_origin(position).map(|origin| origin.grow_direction) {
+            Some(GrowDirection::Right) => box_tabs.next_back() == Some(position),
+            Some(GrowDirection::Left) => box_tabs.next() == Some(position),
             _ => false,
         }
     }
 
     /// Returns where a card comes from. If it has grown out of its pill alone, the pill counts as its box.
-    fn origin(&self, sheet: &Sheet) -> Option<Origin> {
-        let from = self.from(sheet.at)?;
-        Some(if sheet.grown { Origin { boxed: from.pill, ..from } } else { from })
+    fn card_origin(&self, sheet: &Sheet) -> Option<Origin> {
+        let origin = self.tab_origin(sheet.tab_position)?;
+        Some(if sheet.grows_from_pill { Origin { box_rect: origin.pill_rect, ..origin } } else { origin })
     }
 
     /// Returns the frame of a card. If it has grown out of its pill alone, the frame also covers the other
     /// tabs in the box, and what is below them.
-    fn frame(&self, sheet: &Sheet, at: Rect) -> Rect {
-        match self.from(sheet.at).filter(|_| sheet.grown) {
-            Some(Origin { boxed, .. }) => {
-                let x = at.x.min(boxed.x);
-                Rect { x, w: at.right().max(boxed.right()) - x, ..at }
+    fn card_frame(&self, sheet: &Sheet, rect: Rect) -> Rect {
+        match self.tab_origin(sheet.tab_position).filter(|_| sheet.grows_from_pill) {
+            Some(Origin { box_rect: box_area, .. }) => {
+                let x = rect.x.min(box_area.x);
+                Rect { x, w: rect.right().max(box_area.right()) - x, ..rect }
             }
-            None => at,
+            None => rect,
         }
     }
 
     /// Lets the bars on a tab, such as those of a sound, use the room beside a card that has grown out of
     /// another tab in the same box.
-    fn make_room(&self) {
+    fn make_room_for_bars(&self) {
         let imp = self.imp();
-        let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
-        let tabs = imp.tabs_at.borrow();
-        let place = |at: TabAt| tabs.iter().find(|(t, _)| *t == at).map(|(_, rect)| *rect);
-        for (at, rect) in tabs.iter() {
-            let beside = |s: &&Sheet| s.grown && s.at != *at && (s.at.0, s.at.1) == (at.0, at.1);
-            let room = open.iter().chain(leaving.iter()).find(beside).and_then(|sheet| {
-                let right = place(sheet.at)?.x > rect.x;
-                Some(bars::Room { reach: sheet.now.h, right, up: self.edge() == Edge::Bottom })
+        let (open_sheet, closing_sheets) = (imp.open_sheet.borrow(), imp.closing_sheets.borrow());
+        let tab_areas = imp.tab_areas.borrow();
+        let area_of = |position: TabPosition| {
+            tab_areas.iter().find(|(other, _)| *other == position).map(|(_, area)| *area)
+        };
+        for (position, area) in tab_areas.iter() {
+            let is_beside = |s: &&Sheet| {
+                s.grows_from_pill
+                    && s.tab_position != *position
+                    && (s.tab_position.0, s.tab_position.1) == (position.0, position.1)
+            };
+            let room = open_sheet.iter().chain(closing_sheets.iter()).find(is_beside).and_then(|sheet| {
+                let is_to_right = area_of(sheet.tab_position)?.x > area.x;
+                Some(bars::CardRoom {
+                    reach: sheet.current_frame.h,
+                    is_card_right: is_to_right,
+                    is_card_above: self.edge() == Edge::Bottom,
+                })
             });
-            if let Some(tab) = self.tab(*at) {
+            if let Some(tab) = self.tab(*position) {
                 tab.set_room(room);
             }
         }
     }
 
     /// Returns how far a card that grows out of its pill has come, from 0, when it is still the pill, to 1.
-    fn grown_by(&self, theme: &Theme, sheet: &Sheet) -> f32 {
-        let closed = self.from(sheet.at).map_or(0.0, |from| from.pill.h);
-        ((sheet.now.h - closed) / theme.px(24.0) as f32).clamp(0.0, 1.0)
+    fn card_growth(&self, theme: &Theme, sheet: &Sheet) -> f32 {
+        let closed_height = self.tab_origin(sheet.tab_position).map_or(0.0, |origin| origin.pill_rect.h);
+        ((sheet.current_frame.h - closed_height) / theme.scaled_px(24.0) as f32).clamp(0.0, 1.0)
     }
 
     /// Returns where the card of a tab comes from: its box, its pill, and the direction in which it grows.
-    fn from(&self, at: TabAt) -> Option<Origin> {
+    fn tab_origin(&self, position: TabPosition) -> Option<Origin> {
         let imp = self.imp();
-        let boxed = imp.boxes_at.borrow().iter().find(|(b, _)| *b == (at.0, at.1))?.1;
-        let pill = imp.tabs_at.borrow().iter().find(|(t, _)| *t == at)?.1;
-        let own = imp.rows.borrow().get(at.0)?.get(at.1)?.grow;
-        let grow = own.unwrap_or([Grow::Right, Grow::Both, Grow::Left][at.0.min(2)]);
-        Some(Origin { boxed, pill, grow })
+        let box_area = imp.box_areas.borrow().iter().find(|(other, _)| *other == (position.0, position.1))?.1;
+        let tab_area = imp.tab_areas.borrow().iter().find(|(other, _)| *other == position)?.1;
+        let chosen_direction = imp.rows.borrow().get(position.0)?.get(position.1)?.grow_direction;
+        let direction = chosen_direction
+            .unwrap_or([GrowDirection::Right, GrowDirection::Both, GrowDirection::Left][position.0.min(2)]);
+        Some(Origin { box_rect: box_area, pill_rect: tab_area, grow_direction: direction })
     }
 
-    fn place_sheets(&self, manner: &Manner) {
+    fn place_sheets(&self, settings: &BarSettings) {
         let imp = self.imp();
-        let mut any = false;
+        let mut has_visible_sheet = false;
         let mut sheets: Vec<_> = Vec::new();
-        let (mut open, mut ahead, mut leaving) =
-            (imp.open.borrow_mut(), imp.ahead.borrow_mut(), imp.leaving.borrow_mut());
-        sheets.extend(open.as_mut());
-        sheets.extend(ahead.as_mut());
-        sheets.extend(leaving.iter_mut());
+        let (mut open_sheet, mut prepared_peek, mut closing_sheets) =
+            (imp.open_sheet.borrow_mut(), imp.prepared_peek.borrow_mut(), imp.closing_sheets.borrow_mut());
+        sheets.extend(open_sheet.as_mut());
+        sheets.extend(prepared_peek.as_mut());
+        sheets.extend(closing_sheets.iter_mut());
         for sheet in sheets {
-            let Some(from) = self.origin(sheet) else { continue };
-            let open = self.place_sheet(sheet, from, manner);
-            if sheet.now == Rect::default() {
-                sheet.from(card::closed(sheet.kind, from, open));
+            let Some(origin) = self.card_origin(sheet) else { continue };
+            let open_frame = self.place_sheet(sheet, origin, settings);
+            if sheet.current_frame == Rect::default() {
+                sheet.set_frame(card::closed_frame(sheet.kind, origin, open_frame));
             }
             if sheet.body.is_child_visible() {
-                sheet.go(if sheet.closing { card::closed(sheet.kind, from, open) } else { open });
-                if let Some(tab) = self.tab(sheet.at).filter(|_| sheet.grown) {
-                    let at = |cover: &Cover| {
+                sheet.move_frame_to(if sheet.is_closing {
+                    card::closed_frame(sheet.kind, origin, open_frame)
+                } else {
+                    open_frame
+                });
+                if let Some(tab) = self.tab(sheet.tab_position).filter(|_| sheet.grows_from_pill) {
+                    let area_of = |cover: &Cover| {
                         let at = cover.compute_bounds(self)?;
                         // Only the square that is visible counts. On a tab the widget is as high as the tab,
                         // and the picture is in the middle of it.
@@ -1560,58 +1762,90 @@ impl ScreenBar {
                         let (x, y) = (at.width() - side, at.height() - side);
                         Some(Rect::new(at.x() + x / 2.0, at.y() + y / 2.0, side, side))
                     };
-                    sheet.place_covers(&nodes::all_in(tab.button.upcast_ref()), at);
+                    sheet.place_covers(&nodes::find_all(tab.button.upcast_ref()), area_of);
                 }
-                any = true;
+                has_visible_sheet = true;
             }
         }
-        drop((open, ahead, leaving));
-        if any {
-            self.step();
+        drop((open_sheet, prepared_peek, closing_sheets));
+        if has_visible_sheet {
+            self.start_animation();
         }
     }
 
     /// Places the content of a card where it is when the card is open. Returns the frame of the open card.
-    fn place_sheet(&self, sheet: &Sheet, from: Origin, manner: &Manner) -> Rect {
-        let theme = &manner.theme;
-        let px = |n: f64| theme.px(n) as f32;
-        let measures = self.measures(sheet.kind, manner);
+    fn place_sheet(&self, sheet: &Sheet, origin: Origin, settings: &BarSettings) -> Rect {
+        let theme = &settings.theme;
+        let px = |n: f64| theme.scaled_px(n) as f32;
+        let measures = self.card_measures(sheet.kind, settings);
         // A card that grows out of its box has the tabs along its top, and its heading beside them.
-        let on_tabs = sheet.kind == Kind::Card && self.edge() == Edge::Top && !sheet.grown;
+        let has_tabs_on_top =
+            sheet.kind == CardKind::Card && self.edge() == Edge::Top && !sheet.grows_from_pill;
         // The content has room for the ring around the keyboard focus itself, so that is taken off here.
-        let ring = RING as f32;
-        let (pad, below) = (px(16.0), px(14.0) - ring);
+        let ring_space = FOCUS_RING_SPACE as f32;
+        let (padding, space_below) = (px(16.0), px(14.0) - ring_space);
         // A card that has grown out of its pill alone covers the pill's place too, and has no heading.
-        let above = if on_tabs {
+        let space_above = if has_tabs_on_top {
             px(10.0)
-        } else if sheet.grown {
-            below
+        } else if sheet.grows_from_pill {
+            space_below
         } else {
             px(36.0)
-        } - ring;
+        } - ring_space;
 
-        let wide = theme.card(sheet.view.width) as f32;
-        let most =
-            if self.side() { measures.depth - from.boxed.bottom() - measures.gap } else { measures.length };
-        let wide = wide.min(most - 2.0 * measures.margin).max(if on_tabs { from.boxed.w } else { 0.0 });
-        let inner = wide - 2.0 * pad;
-        let high = sheet.body.measure(gtk::Orientation::Vertical, inner as i32).1 as f32;
-        let own = if sheet.grown { from.boxed.h } else { 0.0 };
-        let high = high.min(card::room(sheet.kind, from.boxed, measures) + own - above - below).max(1.0);
-        let frame = card::frame(sheet.kind, from, (wide, above + high + below - own), measures);
-
-        let on_screen = self.turned(frame);
-        let tabs = if on_tabs { from.boxed.h } else { 0.0 };
-        allocate(&sheet.body, Rect::new(on_screen.x + pad, on_screen.y + tabs + above, inner, high));
-        let heading = if on_tabs {
-            card::beside_tabs(frame, from.boxed)
+        let width = theme.card_width(sheet.view.width) as f32;
+        let max_width = if self.is_side_bar() {
+            measures.screen_depth - origin.box_rect.bottom() - measures.gap
         } else {
-            Rect::new(on_screen.x, on_screen.y + px(8.0), on_screen.w, px(26.0))
+            measures.bar_length
         };
-        let room = heading.w - pad - px(10.0);
-        sheet.heading.set_visible(!sheet.grown && !sheet.view.name.is_empty() && room > px(40.0));
+        let width = width.min(max_width - 2.0 * measures.screen_margin).max(if has_tabs_on_top {
+            origin.box_rect.w
+        } else {
+            0.0
+        });
+        let content_width = width - 2.0 * padding;
+        let content_height = sheet.body.measure(gtk::Orientation::Vertical, content_width as i32).1 as f32;
+        let covered_height = if sheet.grows_from_pill { origin.box_rect.h } else { 0.0 };
+        let content_height = content_height
+            .min(
+                card::max_view_height(sheet.kind, origin.box_rect, measures) + covered_height
+                    - space_above
+                    - space_below,
+            )
+            .max(1.0);
+        let frame = card::open_frame(
+            sheet.kind,
+            origin,
+            (width, space_above + content_height + space_below - covered_height),
+            measures,
+        );
+
+        let window_frame = self.to_window_coordinates(frame);
+        let tabs_height = if has_tabs_on_top { origin.box_rect.h } else { 0.0 };
+        place_widget(
+            &sheet.body,
+            Rect::new(
+                window_frame.x + padding,
+                window_frame.y + tabs_height + space_above,
+                content_width,
+                content_height,
+            ),
+        );
+        let heading_area = if has_tabs_on_top {
+            card::heading_space(frame, origin.box_rect)
+        } else {
+            Rect::new(window_frame.x, window_frame.y + px(8.0), window_frame.w, px(26.0))
+        };
+        let heading_width = heading_area.w - padding - px(10.0);
+        sheet
+            .heading
+            .set_visible(!sheet.grows_from_pill && !sheet.view.name.is_empty() && heading_width > px(40.0));
         if sheet.heading.is_visible() {
-            allocate(&sheet.heading, Rect::new(heading.x + pad, heading.y, room, heading.h));
+            place_widget(
+                &sheet.heading,
+                Rect::new(heading_area.x + padding, heading_area.y, heading_width, heading_area.h),
+            );
         }
         frame
     }
@@ -1619,79 +1853,86 @@ impl ScreenBar {
     /// Sets where the bar gets the pointer: on the bar itself, on what is open, and on the way between them.
     /// Clicks on the rest of the window go through it to what is below. While a card is pinned on any bar,
     /// the whole window gets the pointer.
-    fn set_input(&self) {
+    fn update_input_region(&self) {
         let Some(surface) = self.native().and_then(|n| n.surface()) else { return };
         let imp = self.imp();
-        if imp.shared.borrow().pinned().is_some() && !imp.away.get() {
-            let all = cairo::RectangleInt::new(0, 0, self.width(), self.height());
-            return surface.set_input_region(Some(&cairo::Region::create_rectangle(&all)));
+        if imp.shared.borrow().pinned_bar().is_some() && !imp.has_yielded_input.get() {
+            let whole_window = cairo::RectangleInt::new(0, 0, self.width(), self.height());
+            return surface.set_input_region(Some(&cairo::Region::create_rectangle(&whole_window)));
         }
-        let int = |r: Rect| {
-            let r = self.turned(r);
-            let (x, y) = (r.x.floor(), r.y.floor());
+        let to_pixels = |rect: Rect| {
+            let area = self.to_window_coordinates(rect);
+            let (x, y) = (area.x.floor(), area.y.floor());
             cairo::RectangleInt::new(
                 x as i32,
                 y as i32,
-                (r.right() - x).ceil() as i32,
-                (r.bottom() - y).ceil() as i32,
+                (area.right() - x).ceil() as i32,
+                (area.bottom() - y).ceil() as i32,
             )
         };
-        let strip = Rect::new(0.0, 0.0, self.length() as f32, imp.thickness.get() as f32);
-        let region = cairo::Region::create_rectangle(&int(strip));
-        if let Some(sheet) = imp.open.borrow().as_ref() {
-            _ = region.union_rectangle(&int(self.frame(sheet, sheet.to)));
-            if let Some(from) = self.from(sheet.at).filter(|_| sheet.kind != Kind::Card) {
-                _ = region.union_rectangle(&int(Rect { h: sheet.to.y - from.pill.y, ..from.pill }));
+        let bar_area = Rect::new(0.0, 0.0, self.bar_length() as f32, imp.thickness.get() as f32);
+        let region = cairo::Region::create_rectangle(&to_pixels(bar_area));
+        if let Some(sheet) = imp.open_sheet.borrow().as_ref() {
+            _ = region.union_rectangle(&to_pixels(self.card_frame(sheet, sheet.target_frame)));
+            if let Some(origin) = self.tab_origin(sheet.tab_position).filter(|_| sheet.kind != CardKind::Card)
+            {
+                _ = region.union_rectangle(&to_pixels(Rect {
+                    h: sheet.target_frame.y - origin.pill_rect.y,
+                    ..origin.pill_rect
+                }));
             }
         }
-        for more in [imp.more_at.get(), self.fold_at().map(|(_, rect)| rect)].into_iter().flatten() {
-            _ = region.union_rectangle(&int(more));
+        for area in [imp.second_row_area.get(), self.unfolded_tab_and_area().map(|(_, area)| area)]
+            .into_iter()
+            .flatten()
+        {
+            _ = region.union_rectangle(&to_pixels(area));
         }
         surface.set_input_region(Some(&region));
     }
 
-    fn times(&self) -> Times {
-        self.imp().manner.borrow().as_ref().map(|m| m.times).unwrap_or_default()
+    fn timings(&self) -> CardTimings {
+        self.imp().settings.borrow().as_ref().map(|m| m.timings).unwrap_or_default()
     }
 
     /// Moves everything that is on its way, one step for each frame of the screen.
-    fn step(&self) {
-        if self.imp().stepping.replace(true) {
+    fn start_animation(&self) {
+        if self.imp().is_animating.replace(true) {
             return;
         }
         self.add_tick_callback(|bar, clock| {
             let imp = bar.imp();
-            let time = clock.frame_time();
-            let takes = imp.manner.borrow().as_ref().map_or(0.0, |m| m.theme.animation as f32);
-            let times = bar.times();
-            let mut on = false;
-            if let Some(sheet) = imp.open.borrow_mut().as_mut() {
-                on |= sheet.step(time, takes, times);
+            let frame_time = clock.frame_time();
+            let duration_ms = imp.settings.borrow().as_ref().map_or(0.0, |m| m.theme.animation_ms as f32);
+            let timings = bar.timings();
+            let mut is_moving = false;
+            if let Some(sheet) = imp.open_sheet.borrow_mut().as_mut() {
+                is_moving |= sheet.advance_animation(frame_time, duration_ms, timings);
             }
-            let mut gone = Vec::new();
-            for sheet in imp.leaving.borrow_mut().iter_mut() {
-                on |= sheet.step(time, takes, times);
+            let mut gone_widgets = Vec::new();
+            for sheet in imp.closing_sheets.borrow_mut().iter_mut() {
+                is_moving |= sheet.advance_animation(frame_time, duration_ms, timings);
             }
-            imp.leaving.borrow_mut().retain_mut(|sheet| {
-                let stays = !sheet.gone();
-                if !stays {
-                    gone.push((sheet.body.clone(), sheet.heading.clone()));
+            imp.closing_sheets.borrow_mut().retain_mut(|sheet| {
+                let is_still_closing = !sheet.has_closed();
+                if !is_still_closing {
+                    gone_widgets.push((sheet.body.clone(), sheet.heading.clone()));
                 }
-                stays
+                is_still_closing
             });
-            if !gone.is_empty() {
-                gone.iter().for_each(|(body, heading)| {
+            if !gone_widgets.is_empty() {
+                gone_widgets.iter().for_each(|(body, heading)| {
                     body.unparent();
                     heading.unparent();
                 });
                 bar.queue_allocate();
             }
-            bar.make_room();
+            bar.make_room_for_bars();
             bar.queue_draw();
-            if on {
+            if is_moving {
                 return glib::ControlFlow::Continue;
             }
-            imp.stepping.set(false);
+            imp.is_animating.set(false);
             glib::ControlFlow::Break
         });
     }
@@ -1700,161 +1941,208 @@ impl ScreenBar {
 
     fn draw(&self, snapshot: &gtk::Snapshot, theme: &Theme) {
         let imp = self.imp();
-        let bg = rgba(theme.role("bg"), theme.opacity);
+        let background = rgba(theme.color_named("bg"), theme.opacity);
         let radius = theme.sizes.radius as f32;
-        let (open, leaving) = (imp.open.borrow(), imp.leaving.borrow());
-        let sheets = || leaving.iter().chain(open.as_ref());
-        let in_card = |at: (usize, usize)| sheets().any(|s| s.kind == Kind::Card && (s.at.0, s.at.1) == at);
+        let (open_sheet, closing_sheets) = (imp.open_sheet.borrow(), imp.closing_sheets.borrow());
+        let sheets = || closing_sheets.iter().chain(open_sheet.as_ref());
+        let is_in_card = |position: (usize, usize)| {
+            sheets().any(|s| s.kind == CardKind::Card && (s.tab_position.0, s.tab_position.1) == position)
+        };
         // A tab that has grown into its card is drawn together with the card.
-        let is_card = |at: TabAt| sheets().any(|s| s.grown && s.at == at);
+        let is_grown_tab =
+            |position: TabPosition| sheets().any(|s| s.grows_from_pill && s.tab_position == position);
         let rows = imp.rows.borrow();
-        let tabs_of = |(r, b): (usize, usize)| {
-            let shown = |t: &Tab| t.button.is_visible() && t.button.is_child_visible();
-            for (t, tab) in rows[r][b].tabs.iter().enumerate().filter(|(_, tab)| shown(tab)) {
-                if !is_card((r, b, t)) {
+        let draw_tabs = |(row_index, box_index): (usize, usize)| {
+            let is_shown = |t: &Tab| t.button.is_visible() && t.button.is_child_visible();
+            for (tab_index, tab) in
+                rows[row_index][box_index].tabs.iter().enumerate().filter(|(_, tab)| is_shown(tab))
+            {
+                if !is_grown_tab((row_index, box_index, tab_index)) {
                     self.snapshot_child(&tab.button, snapshot);
                 }
             }
         };
-        let boxes = imp.boxes_at.borrow();
-        for (at, rect) in boxes.iter().filter(|(at, _)| !in_card(*at)) {
-            fill(snapshot, self.turned(*rect), radius, &bg);
-            tabs_of(*at);
+        let box_areas = imp.box_areas.borrow();
+        for (position, area) in box_areas.iter().filter(|(position, _)| !is_in_card(*position)) {
+            fill_rounded(snapshot, self.to_window_coordinates(*area), radius, &background);
+            draw_tabs(*position);
         }
-        self.draw_ends(snapshot, theme, &bg);
-        if let Some((_, rect)) = self.fold_at() {
-            let (rect, line) = (self.turned(rect), if imp.nav.get().is_some() { "accent" } else { "bgHigh" });
-            fill(snapshot, rect, radius, &rgba(theme.role("bg"), 1.0));
+        self.draw_scroll_arrows(snapshot, theme, &background);
+        if let Some((_, area)) = self.unfolded_tab_and_area() {
+            let (rect, border_role) = (
+                self.to_window_coordinates(area),
+                if imp.keyboard_tab.get().is_some() { "accent" } else { "bgHigh" },
+            );
+            fill_rounded(snapshot, rect, radius, &rgba(theme.color_named("bg"), 1.0));
             let frame =
                 gsk::RoundedRect::from_rect(graphene::Rect::new(rect.x, rect.y, rect.w, rect.h), radius);
-            let wide = if imp.nav.get().is_some() { 2.0 } else { 1.0 };
-            snapshot.append_border(&frame, &[wide; 4], &[rgba(theme.role(line), 1.0); 4]);
-            if let Some((_, widget, _)) = imp.fold.borrow().as_ref() {
+            let border_width = if imp.keyboard_tab.get().is_some() { 2.0 } else { 1.0 };
+            snapshot.append_border(
+                &frame,
+                &[border_width; 4],
+                &[rgba(theme.color_named(border_role), 1.0); 4],
+            );
+            if let Some((_, widget, _)) = imp.unfolded_tab.borrow().as_ref() {
                 self.snapshot_child(widget, snapshot);
             }
         }
         for sheet in sheets() {
-            self.draw_sheet(snapshot, theme, sheet, &bg);
-            if sheet.grown {
+            self.draw_sheet(snapshot, theme, sheet, &background);
+            if sheet.grows_from_pill {
                 // The tab fades out while the card grows. The pictures that both of them have move along with
                 // the card.
-                let by = self.grown_by(theme, sheet);
-                if let Some(tab) = self.tab(sheet.at).filter(|_| by < 1.0) {
-                    snapshot.push_opacity(f64::from(1.0 - by));
+                let opacity_lost = self.card_growth(theme, sheet);
+                if let Some(tab) = self.tab(sheet.tab_position).filter(|_| opacity_lost < 1.0) {
+                    snapshot.push_opacity(f64::from(1.0 - opacity_lost));
                     self.snapshot_child(&tab.button, snapshot);
                     snapshot.pop();
                 }
                 sheet.draw_covers(snapshot);
             }
-            if sheet.kind == Kind::Card {
-                tabs_of((sheet.at.0, sheet.at.1));
+            if sheet.kind == CardKind::Card {
+                draw_tabs((sheet.tab_position.0, sheet.tab_position.1));
             }
         }
     }
 
-    fn draw_sheet(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet, bg: &gdk::RGBA) {
-        if sheet.now.h < 0.5 || sheet.now.w < 0.5 {
+    fn draw_sheet(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet, background: &gdk::RGBA) {
+        if sheet.current_frame.h < 0.5 || sheet.current_frame.w < 0.5 {
             return;
         }
-        let border = rgba(theme.role("border"), 1.0);
-        let (round, rounder) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
-        let now = self.turned(self.frame(sheet, sheet.now));
+        let border = rgba(theme.color_named("border"), 1.0);
+        let (box_radius, card_radius) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
+        let card_area = self.to_window_coordinates(self.card_frame(sheet, sheet.current_frame));
         let radius = match sheet.kind {
             // The corners get rounder while the card grows.
-            Kind::Card => {
-                let from = self.origin(sheet).map_or(0.0, |f| f.boxed.h);
-                round + (rounder - round) * ((sheet.now.h - from) / 40.0).clamp(0.0, 1.0)
+            CardKind::Card => {
+                let box_height = self.card_origin(sheet).map_or(0.0, |origin| origin.box_rect.h);
+                box_radius
+                    + (card_radius - box_radius)
+                        * ((sheet.current_frame.h - box_height) / 40.0).clamp(0.0, 1.0)
             }
-            _ => rounder.min(now.h / 2.0).min(now.w / 2.0),
+            _ => card_radius.min(card_area.h / 2.0).min(card_area.w / 2.0),
         };
-        let panel = sheet.kind == Kind::Panel;
-        if panel {
-            snapshot.push_opacity(f64::from(sheet.seen));
+        let is_panel = sheet.kind == CardKind::Panel;
+        if is_panel {
+            snapshot.push_opacity(f64::from(sheet.opacity));
         }
         // The corners are square where the bridge to the pill joins the panel.
-        let square = match self.bridge(theme, sheet) {
-            Some(bridge) if panel => bridge.corners(sheet.now, radius),
+        let square_corners = match self.bridge(theme, sheet) {
+            Some(bridge) if is_panel => bridge.square_corners(sheet.current_frame, radius),
             _ => (false, false),
         };
-        let corner = |square: bool| if square { 0.0 } else { radius };
-        let size = |r: f32| graphene::Size::new(r, r);
-        let (near, far) = ((size(corner(square.0)), size(corner(square.1))), (size(radius), size(radius)));
+        let corner_radius = |is_square: bool| if is_square { 0.0 } else { radius };
+        let corner_size = |radius: f32| graphene::Size::new(radius, radius);
+        let (near_corners, far_corners) = (
+            (corner_size(corner_radius(square_corners.0)), corner_size(corner_radius(square_corners.1))),
+            (corner_size(radius), corner_size(radius)),
+        );
         // A corner beside the other tabs in the box is square. The corners at the far end get round as the
         // card grows past those tabs.
-        let (near, far) = match self.from(sheet.at).filter(|_| sheet.grown) {
-            Some(from) => {
-                let by = self.grown_by(theme, sheet);
-                let (first, last) = (from.pill.x <= from.boxed.x, from.pill.right() >= from.boxed.right());
-                let side = |end: bool, by: f32| size(if end { radius } else { radius * by });
-                ((side(first, 0.0), side(last, 0.0)), (side(first, by), side(last, by)))
-            }
-            None => (near, far),
+        let (near_corners, far_corners) =
+            match self.tab_origin(sheet.tab_position).filter(|_| sheet.grows_from_pill) {
+                Some(origin) => {
+                    let growth = self.card_growth(theme, sheet);
+                    let (is_first, is_last) = (
+                        origin.pill_rect.x <= origin.box_rect.x,
+                        origin.pill_rect.right() >= origin.box_rect.right(),
+                    );
+                    let end_corner =
+                        |is_end: bool, share: f32| corner_size(if is_end { radius } else { radius * share });
+                    (
+                        (end_corner(is_first, 0.0), end_corner(is_last, 0.0)),
+                        (end_corner(is_first, growth), end_corner(is_last, growth)),
+                    )
+                }
+                None => (near_corners, far_corners),
+            };
+        let (top_corners, bottom_corners) = if self.edge() == Edge::Bottom {
+            (far_corners, near_corners)
+        } else {
+            (near_corners, far_corners)
         };
-        let (top, bottom) = if self.edge() == Edge::Bottom { (far, near) } else { (near, far) };
-        let rect = graphene::Rect::new(now.x, now.y, now.w, now.h);
-        let frame = gsk::RoundedRect::new(rect, top.0, top.1, bottom.1, bottom.0);
-        snapshot.push_rounded_clip(&frame);
-        snapshot.append_color(bg, &rect);
-        if sheet.grown {
-            self.draw_beside(snapshot, theme, sheet);
+        let rect = graphene::Rect::new(card_area.x, card_area.y, card_area.w, card_area.h);
+        let outline =
+            gsk::RoundedRect::new(rect, top_corners.0, top_corners.1, bottom_corners.1, bottom_corners.0);
+        snapshot.push_rounded_clip(&outline);
+        snapshot.append_color(background, &rect);
+        if sheet.grows_from_pill {
+            self.draw_box_background(snapshot, theme, sheet);
         }
         snapshot.pop();
-        let still =
-            sheet.kind == Kind::Card && sheet.now.h <= self.origin(sheet).map_or(0.0, |f| f.boxed.h) + 0.5;
-        if !still {
-            snapshot.append_border(&frame, &[1.0; 4], &[border; 4]);
+        let is_box_height = sheet.kind == CardKind::Card
+            && sheet.current_frame.h <= self.card_origin(sheet).map_or(0.0, |origin| origin.box_rect.h) + 0.5;
+        if !is_box_height {
+            snapshot.append_border(&outline, &[1.0; 4], &[border; 4]);
         }
-        if panel {
-            self.draw_bridge(snapshot, theme, sheet, bg, &border);
+        if is_panel {
+            self.draw_bridge(snapshot, theme, sheet, background, &border);
         }
-        snapshot.push_rounded_clip(&frame);
-        if !panel {
-            snapshot.push_opacity(f64::from(sheet.seen));
+        snapshot.push_rounded_clip(&outline);
+        if !is_panel {
+            snapshot.push_opacity(f64::from(sheet.opacity));
         }
         self.snapshot_child(&sheet.body, snapshot);
         if sheet.heading.is_visible() {
             self.snapshot_child(&sheet.heading, snapshot);
         }
-        if !panel {
+        if !is_panel {
             snapshot.pop();
         }
         snapshot.pop();
-        if panel {
+        if is_panel {
             snapshot.pop();
         }
     }
 
     /// Draws the background of the other tabs in the box, beside the open card. It continues down along the
     /// card and fades into the card's own colour.
-    fn draw_beside(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet) {
-        let Some(from) = self.from(sheet.at) else { return };
-        let by = f64::from(self.grown_by(theme, sheet)) * theme.opacity;
-        let raised = rgba(theme.role("bgRaised"), by);
-        let (mut tab, mut fades) = (Rect { y: sheet.now.y, ..from.pill }, sheet.now);
-        (fades.y, fades.h) = (tab.y + tab.h, sheet.now.h - tab.h);
-        if fades.h <= 0.0 {
+    fn draw_box_background(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet) {
+        let Some(origin) = self.tab_origin(sheet.tab_position) else { return };
+        let opacity = f64::from(self.card_growth(theme, sheet)) * theme.opacity;
+        let color = rgba(theme.color_named("bgRaised"), opacity);
+        let (mut tab_area, mut fade_area) =
+            (Rect { y: sheet.current_frame.y, ..origin.pill_rect }, sheet.current_frame);
+        (fade_area.y, fade_area.h) = (tab_area.y + tab_area.h, sheet.current_frame.h - tab_area.h);
+        if fade_area.h <= 0.0 {
             return;
         }
-        let sides = [(from.boxed.x, from.pill.x), (from.pill.right(), from.boxed.right())];
+        let sides =
+            [(origin.box_rect.x, origin.pill_rect.x), (origin.pill_rect.right(), origin.box_rect.right())];
         for (start, end) in sides.into_iter().filter(|(start, end)| end > start) {
-            for one in [&mut tab, &mut fades] {
-                (one.x, one.w) = (start, end - start);
+            for area in [&mut tab_area, &mut fade_area] {
+                (area.x, area.w) = (start, end - start);
             }
-            let flat = self.turned(tab);
-            snapshot.append_color(&raised, &graphene::Rect::new(flat.x, flat.y, flat.w, flat.h));
-            let down = self.turned(fades);
-            let (top, bottom) =
-                (graphene::Point::new(0.0, down.y), graphene::Point::new(0.0, down.y + down.h));
-            let (near, far) = if self.edge() == Edge::Bottom { (bottom, top) } else { (top, bottom) };
-            let stops = [gsk::ColorStop::new(0.0, raised), gsk::ColorStop::new(1.0, raised.with_alpha(0.0))];
-            let rect = graphene::Rect::new(down.x, down.y, down.w, down.h);
-            snapshot.append_linear_gradient(&rect, &near, &far, &stops);
+            let flat_area = self.to_window_coordinates(tab_area);
+            snapshot.append_color(
+                &color,
+                &graphene::Rect::new(flat_area.x, flat_area.y, flat_area.w, flat_area.h),
+            );
+            let gradient_area = self.to_window_coordinates(fade_area);
+            let (top_point, bottom_point) = (
+                graphene::Point::new(0.0, gradient_area.y),
+                graphene::Point::new(0.0, gradient_area.y + gradient_area.h),
+            );
+            let (start_point, end_point) = if self.edge() == Edge::Bottom {
+                (bottom_point, top_point)
+            } else {
+                (top_point, bottom_point)
+            };
+            let stops = [gsk::ColorStop::new(0.0, color), gsk::ColorStop::new(1.0, color.with_alpha(0.0))];
+            let rect =
+                graphene::Rect::new(gradient_area.x, gradient_area.y, gradient_area.w, gradient_area.h);
+            snapshot.append_linear_gradient(&rect, &start_point, &end_point, &stops);
         }
     }
 
     fn bridge(&self, theme: &Theme, sheet: &Sheet) -> Option<Bridge> {
         let sizes = &theme.sizes;
-        Some(Bridge::new(self.from(sheet.at)?, sheet.now, sizes.radius as f32, sizes.flare as f32))
+        Some(Bridge::new(
+            self.tab_origin(sheet.tab_position)?,
+            sheet.current_frame,
+            sizes.radius as f32,
+            sizes.flare as f32,
+        ))
     }
 
     fn draw_bridge(
@@ -1862,31 +2150,31 @@ impl ScreenBar {
         snapshot: &gtk::Snapshot,
         theme: &Theme,
         sheet: &Sheet,
-        bg: &gdk::RGBA,
+        background: &gdk::RGBA,
         border: &gdk::RGBA,
     ) {
         let Some(bridge) = self.bridge(theme, sheet) else { return };
-        let (shape, line) = bridge.paths();
+        let (shape, outline) = bridge.svg_paths();
         snapshot.save();
         if self.edge() == Edge::Bottom {
             snapshot.translate(&graphene::Point::new(0.0, self.height() as f32));
             snapshot.scale(1.0, -1.0);
         }
-        if let (Ok(shape), Ok(line)) = (gsk::Path::parse(&shape), gsk::Path::parse(&line)) {
-            snapshot.append_fill(&shape, gsk::FillRule::Winding, bg);
-            snapshot.append_stroke(&line, &gsk::Stroke::new(1.0), border);
+        if let (Ok(shape), Ok(outline)) = (gsk::Path::parse(&shape), gsk::Path::parse(&outline)) {
+            snapshot.append_fill(&shape, gsk::FillRule::Winding, background);
+            snapshot.append_stroke(&outline, &gsk::Stroke::new(1.0), border);
         }
         snapshot.restore();
     }
 }
 
-fn allocate(widget: &impl IsA<gtk::Widget>, r: Rect) {
-    let at = gsk::Transform::new().translate(&graphene::Point::new(r.x.round(), r.y.round()));
-    widget.allocate(r.w.round() as i32, r.h.round() as i32, -1, Some(at));
+fn place_widget(widget: &impl IsA<gtk::Widget>, area: Rect) {
+    let transform = gsk::Transform::new().translate(&graphene::Point::new(area.x.round(), area.y.round()));
+    widget.allocate(area.w.round() as i32, area.h.round() as i32, -1, Some(transform));
 }
 
-fn fill(snapshot: &gtk::Snapshot, r: Rect, radius: f32, color: &gdk::RGBA) {
-    let rect = graphene::Rect::new(r.x, r.y, r.w, r.h);
+fn fill_rounded(snapshot: &gtk::Snapshot, area: Rect, radius: f32, color: &gdk::RGBA) {
+    let rect = graphene::Rect::new(area.x, area.y, area.w, area.h);
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(rect, radius));
     snapshot.append_color(color, &rect);
     snapshot.pop();

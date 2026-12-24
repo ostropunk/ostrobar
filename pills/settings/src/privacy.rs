@@ -2,8 +2,8 @@
 //! user.
 
 use crate::{
-    Got,
-    parts::{button, choice, column, faint, heading, line, row, small_text},
+    BarState,
+    parts::{button, column, drop_down, heading, help_text, line, row, small_text},
 };
 use ostrobar_pill::Texts;
 use ostrobar_protocol::node::Node;
@@ -13,105 +13,133 @@ use serde::Deserialize;
 /// if there is none.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub struct Places {
+pub struct StoredPlaces {
     bar: String,
     home: String,
     at_home: bool,
 }
 
 /// The results of a request from this page, as the keys of their texts.
-pub const LOCKED: &str = "the_keyring_wasn_t_unlocked";
-pub const NOT_PLACES: &str = "your_places_are_still_there";
+pub const KEYRING_LOCKED: &str = "the_keyring_wasn_t_unlocked";
+pub const PLACES_NOT_FORGOTTEN: &str = "your_places_are_still_there";
 pub const FORGOTTEN: &str = "it_s_forgotten";
 
 #[derive(Debug, Default)]
 pub struct Privacy {
     /// Whether "Forget everything" has been pressed once, so that the user is asked before anything is
     /// deleted.
-    pub asking: bool,
-    pub said: Option<&'static str>,
+    pub is_confirming: bool,
+    pub result_text_key: Option<&'static str>,
 }
 
 impl Privacy {
-    pub fn page(&self, got: &Got, words: &Texts) -> Node {
-        let t = |key: &str| words.t(key, &[]);
-        let Places { bar, home, at_home } = &got.places;
-        let two = |label: &str, on: String, off: String, now: bool, action: &str| {
-            choice(t(label), vec![("false".into(), off), ("true".into(), on)], &now.to_string(), action)
+    pub fn page(&self, bar_state: &BarState, texts: &Texts) -> Node {
+        let t = |key: &str| texts.t(key, &[]);
+        let StoredPlaces { bar, home, at_home } = &bar_state.places;
+        let yes_no_choice = |label: &str, yes_text: String, no_text: String, is_yes: bool, action: &str| {
+            drop_down(
+                t(label),
+                vec![("false".into(), no_text), ("true".into(), yes_text)],
+                &is_yes.to_string(),
+                action,
+            )
         };
 
-        let rounded = got.is_on("roundHome");
-        let metres = got.settings.get("roundHomeTo").and_then(|m| m.as_f64()).unwrap_or_default();
-        let metres = [("metres", (metres as i64).to_string().into())];
-        let mut places = vec![
-            two(
+        let is_rounded = bar_state.is_setting_on("roundHome");
+        let metres =
+            bar_state.settings.get("roundHomeTo").and_then(|metres| metres.as_f64()).unwrap_or_default();
+        let text_values = [("metres", (metres as i64).to_string().into())];
+        let mut place_nodes = vec![
+            yes_no_choice(
                 "your_home_sent_to_a_service",
-                words.t("to_about", &metres),
+                texts.t("to_about", &text_values),
                 t("exactly"),
-                rounded,
+                is_rounded,
                 "set:roundHome",
             ),
-            faint(words.t("routes_and_place_searches_from_your", &metres)),
+            help_text(texts.t("routes_and_place_searches_from_your", &text_values)),
         ];
         if !home.is_empty() || *at_home {
-            places.push(two("the_bar_s_place", t("your_home"), t("a_place_of_its_own"), *at_home, "atHome"));
+            place_nodes.push(yes_no_choice(
+                "the_bar_s_place",
+                t("your_home"),
+                t("a_place_of_its_own"),
+                *at_home,
+                "atHome",
+            ));
             if !at_home && !has_battery() {
-                places.push(faint(t("this_computer_has_no_battery_so")));
+                place_nodes.push(help_text(t("this_computer_has_no_battery_so")));
             }
         }
-        let mut told: Vec<_> = got.pills.iter().filter(|p| p.told).map(|p| p.title.as_str()).collect();
-        told.dedup();
-        if !told.is_empty() {
-            places.push(row(&t("told_where_the_bar_is"), told.join(", "), "mapMarker", String::new()));
+        let mut told_pills: Vec<_> =
+            bar_state.pills.iter().filter(|pill| pill.told).map(|pill| pill.title.as_str()).collect();
+        told_pills.dedup();
+        if !told_pills.is_empty() {
+            place_nodes.push(row(
+                &t("told_where_the_bar_is"),
+                told_pills.join(", "),
+                "mapMarker",
+                String::new(),
+            ));
         }
-        if [bar, home].iter().any(|kept| *kept == "config") {
-            places.push(faint(t("your_places_are_kept_in_config")));
-            let into = button(t("move_them_into_the_keyring"), "locked", "intoKeyring").id("intoKeyring");
-            places.push(line(1.0, vec![into]));
-        } else if [bar, home].iter().any(|kept| *kept == "keyring") {
-            places.push(faint(t("your_places_are_kept_in_the")));
+        if [bar, home].iter().any(|storage| *storage == "config") {
+            place_nodes.push(help_text(t("your_places_are_kept_in_config")));
+            let move_button =
+                button(t("move_them_into_the_keyring"), "locked", "intoKeyring").id("intoKeyring");
+            place_nodes.push(line(1.0, vec![move_button]));
+        } else if [bar, home].iter().any(|storage| *storage == "keyring") {
+            place_nodes.push(help_text(t("your_places_are_kept_in_the")));
         }
 
-        if let Some(said) = self.said.filter(|said| *said == LOCKED) {
-            places.push(small_text(t(said), "text").id("said").announce());
+        if let Some(result_text_key) = self.result_text_key.filter(|text_key| *text_key == KEYRING_LOCKED) {
+            place_nodes.push(small_text(t(result_text_key), "text").id("said").announce());
         }
 
-        let mut keeps = vec![t("your_places_and_where_things_were_sent")];
-        keeps.extend(got.pills.iter().map(|p| p.keeps.clone()).filter(|keeps| !keeps.is_empty()));
-        keeps.dedup();
-        let mut kept = vec![heading(t("what_the_bar_keeps_about_you"))];
-        kept.extend(keeps.into_iter().map(|what| small_text(format!("•  {what}"), "textSoft").spoken(what)));
-        kept.push(faint(t("your_settings_alarms_accounts_and_passwords")));
-        kept.push(if self.asking {
+        let mut stored_things = vec![t("your_places_and_where_things_were_sent")];
+        stored_things.extend(
+            bar_state.pills.iter().map(|pill| pill.keeps.clone()).filter(|things| !things.is_empty()),
+        );
+        stored_things.dedup();
+        let mut stored_nodes = vec![heading(t("what_the_bar_keeps_about_you"))];
+        stored_nodes.extend(
+            stored_things
+                .into_iter()
+                .map(|things| small_text(format!("•  {things}"), "textSoft").spoken(things)),
+        );
+        stored_nodes.push(help_text(t("your_settings_alarms_accounts_and_passwords")));
+        stored_nodes.push(if self.is_confirming {
             // The button that changes nothing takes the place of the one that was pressed, so that pressing
             // it twice deletes nothing. The keyboard focus is then on it, so a screen reader says the question
             // with it.
-            let yes = button(t("yes_forget_it"), "trash", "forget").id("yes");
-            let no = button(t("keep_it"), "", "keepIt").id("forget");
-            let no = no.spoken(format!("{} {}", t("forget_everything_asks"), t("keep_it")));
-            line(1.0, vec![no, yes.spoken(t("yes_forget_everything_it_can_t"))])
+            let forget_button = button(t("yes_forget_it"), "trash", "forget").id("yes");
+            let keep_button = button(t("keep_it"), "", "keepIt").id("forget");
+            let keep_button = keep_button.spoken(format!("{} {}", t("forget_everything_asks"), t("keep_it")));
+            line(1.0, vec![keep_button, forget_button.spoken(t("yes_forget_everything_it_can_t"))])
         } else {
-            let forget = button(t("forget_everything"), "trash", "askForget").id("forget");
-            line(1.0, vec![forget.spoken(t("forget_everything_the_bar_keeps_about"))])
+            let forget_button = button(t("forget_everything"), "trash", "askForget").id("forget");
+            line(1.0, vec![forget_button.spoken(t("forget_everything_the_bar_keeps_about"))])
         });
-        if self.asking {
-            kept.push(faint(t("it_can_t_be_undone")));
-        } else if let Some(said) = self.said.filter(|said| *said != LOCKED) {
-            kept.push(small_text(t(said), "text").id("said").announce());
+        if self.is_confirming {
+            stored_nodes.push(help_text(t("it_can_t_be_undone")));
+        } else if let Some(result_text_key) =
+            self.result_text_key.filter(|text_key| *text_key != KEYRING_LOCKED)
+        {
+            stored_nodes.push(small_text(t(result_text_key), "text").id("said").announce());
         }
 
-        let read = button(t("read_the_privacy_page"), "", "privacy").id("privacy");
-        let more = vec![faint(t("what_the_bar_sends_and_to")), line(1.0, vec![read])];
-        column(3.0, vec![column(1.0, places), column(1.0, kept), column(1.0, more)])
+        let privacy_page_button = button(t("read_the_privacy_page"), "", "privacy").id("privacy");
+        let more_nodes =
+            vec![help_text(t("what_the_bar_sends_and_to")), line(1.0, vec![privacy_page_button])];
+        column(3.0, vec![column(1.0, place_nodes), column(1.0, stored_nodes), column(1.0, more_nodes)])
     }
 }
 
 /// Whether the computer has a battery. A computer without one probably stays in the same place. The battery
 /// of a mouse or a headset doesn't count.
 fn has_battery() -> bool {
-    let all = std::fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten();
-    all.map(|supply| supply.path()).any(|supply| {
-        let says = |what: &str| std::fs::read_to_string(supply.join(what)).unwrap_or_default();
-        says("type").trim() == "Battery" && says("scope").trim() != "Device"
+    let power_supplies = std::fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten();
+    power_supplies.map(|supply| supply.path()).any(|supply| {
+        let read_file = |file_name: &str| std::fs::read_to_string(supply.join(file_name)).unwrap_or_default();
+        read_file("type").trim() == "Battery" && read_file("scope").trim() != "Device"
     })
 }

@@ -1,38 +1,48 @@
 //! The theme as CSS, for what GTK draws itself.
 
-use crate::nodes::{ICON, PLAIN};
+use crate::nodes::{ICON_CLASS, PLAIN_COLORS};
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
 use ostrobar_protocol::look::{COLORS, TextSize};
 
 /// The height of a button, a field or a row in a card, in pixels at 100 % scale.
-pub const ROW: f64 = 24.0;
+pub const ROW_HEIGHT: f64 = 24.0;
 
 pub fn rgba(color: Rgb, alpha: f64) -> gdk::RGBA {
-    let part = |v: u8| f32::from(v) / 255.0;
-    gdk::RGBA::new(part(color.0), part(color.1), part(color.2), alpha as f32)
+    let channel = |v: u8| f32::from(v) / 255.0;
+    gdk::RGBA::new(channel(color.0), channel(color.1), channel(color.2), alpha as f32)
 }
 
 /// Returns the font's name with only the characters that such a name can have. It comes from the user's
 /// config, so it could otherwise add CSS of its own.
-fn font(name: &str) -> String {
+fn safe_font_name(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric() || " -_.".contains(*c)).collect()
 }
 
 /// Returns how long a tab takes to change colour, in milliseconds.
-fn fade(theme: &Theme) -> u32 {
+fn fade_ms(theme: &Theme) -> u32 {
     if theme.reduce_motion { 0 } else { 150 }
 }
 
 pub fn css(theme: &Theme) -> String {
-    let parts =
-        [tabs, near_tabs, tab_icons, buttons, fields, choices, sliders, containers, around, colored_sliders];
+    let parts = [
+        tabs_css,
+        near_tabs_css,
+        tab_icons_css,
+        buttons_css,
+        fields_css,
+        choices_css,
+        sliders_css,
+        containers_css,
+        focus_and_popups_css,
+        colored_sliders_css,
+    ];
     parts.iter().map(|part| part(theme)).collect()
 }
 
 /// The bar's window and its tabs.
-fn tabs(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn tabs_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     let mut css = format!(
         "window.ostrobar {{ background: none; color: {text}; font-family: \"{font}\"; font-size: {size}px; }}
          .ostrobar button.tab {{ all: unset; padding: 0 {inset}px; border-radius: {radius}px; color: {text}; transition: background {ms}ms; }}
@@ -43,11 +53,11 @@ fn tabs(theme: &Theme) -> String {
         text = hex("text"),
         high = hex("bgHigh"),
         accent = hex("accent"),
-        font = font(&theme.font),
-        size = theme.tab_text(),
-        inset = theme.tab_inset(),
+        font = safe_font_name(&theme.font),
+        size = theme.tab_text_size(),
+        inset = theme.tab_padding(),
         radius = theme.sizes.radius,
-        ms = fade(theme),
+        ms = fade_ms(theme),
     );
     if !theme.reduce_motion {
         css.push_str(
@@ -61,8 +71,8 @@ fn tabs(theme: &Theme) -> String {
 
 /// The tab whose card is open, the other tabs in its box, and the parts of a tab that can be clicked by
 /// themselves.
-fn near_tabs(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn near_tabs_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar button.tab.on {{ background: none; }}
@@ -77,23 +87,23 @@ fn near_tabs(theme: &Theme) -> String {
 
 /// The ordinary icons on a tab, and how they light up under the pointer and while the tab's card is open.
 /// What is folded out from a side bar is lit all the time.
-fn tab_icons(theme: &Theme) -> String {
-    let ms = fade(theme);
-    let lit = theme.role("buttonHover").hex();
-    let icon = |role: &str| {
+fn tab_icons_css(theme: &Theme) -> String {
+    let ms = fade_ms(theme);
+    let lit = theme.color_named("buttonHover").to_hex();
+    let icon_css = |role: &str| {
         format!(
             "
-         .ostrobar .{ICON}.{role} {{ color: {}; transition: color {ms}ms; }}
-         .ostrobar button.tab:hover .{ICON}.{role}, .ostrobar button.tab.on .{ICON}.{role}, .ostrobar .lit .{ICON}.{role} {{ color: {lit}; }}",
-            theme.role(role).hex()
+         .ostrobar .{ICON_CLASS}.{role} {{ color: {}; transition: color {ms}ms; }}
+         .ostrobar button.tab:hover .{ICON_CLASS}.{role}, .ostrobar button.tab.on .{ICON_CLASS}.{role}, .ostrobar .lit .{ICON_CLASS}.{role} {{ color: {lit}; }}",
+            theme.color_named(role).to_hex()
         )
     };
-    PLAIN.into_iter().map(icon).collect()
+    PLAIN_COLORS.into_iter().map(icon_css).collect()
 }
 
 /// Everything in a card that can be pressed.
-fn buttons(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn buttons_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar button.element, .ostrobar button.row, .ostrobar button.area, .ostrobar button.press {{
@@ -113,18 +123,18 @@ fn buttons(theme: &Theme) -> String {
         accent = hex("accent"),
         text = hex("text"),
         radius = theme.sizes.radius,
-        pad = theme.px(10.0),
-        half = theme.px(6.0),
-        apart = theme.px(9.0),
-        low = theme.px(16.0),
-        under = theme.px(2.0),
-        row = theme.px(ROW),
+        pad = theme.scaled_px(10.0),
+        half = theme.scaled_px(6.0),
+        apart = theme.scaled_px(9.0),
+        low = theme.scaled_px(16.0),
+        under = theme.scaled_px(2.0),
+        row = theme.scaled_px(ROW_HEIGHT),
     )
 }
 
 /// Fields to write in, with one line or several.
-fn fields(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn fields_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar entry, .ostrobar dropdown > button {{ all: unset; min-height: {row}px; padding: 0 {pad}px; border-radius: {radius}px;
@@ -142,20 +152,20 @@ fn fields(theme: &Theme) -> String {
         faint = hex("textFaint"),
         accent = hex("accent"),
         text = hex("text"),
-        body = theme.text(TextSize::Body),
+        body = theme.text_size(TextSize::Body),
         radius = theme.sizes.radius,
-        pad = theme.px(10.0),
-        half = theme.px(6.0),
-        row = theme.px(ROW),
-        field = theme.px(36.0),
-        mark = theme.px(38.0),
+        pad = theme.scaled_px(10.0),
+        half = theme.scaled_px(6.0),
+        row = theme.scaled_px(ROW_HEIGHT),
+        field = theme.scaled_px(36.0),
+        mark = theme.scaled_px(38.0),
         error = hex("error"),
     )
 }
 
 /// Choices, as a list or as tiles.
-fn choices(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn choices_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar .choices {{ background: none; color: {text}; }}
@@ -171,13 +181,13 @@ fn choices(theme: &Theme) -> String {
         accent = hex("accent"),
         text = hex("text"),
         radius = theme.sizes.radius,
-        half = theme.px(6.0),
+        half = theme.scaled_px(6.0),
     )
 }
 
 /// Sliders and switches.
-fn sliders(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn sliders_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar scale {{ padding: 0 6px; min-height: {row}px; min-width: 60px; }}
@@ -194,13 +204,13 @@ fn sliders(theme: &Theme) -> String {
         high = hex("bgHigh"),
         accent = hex("accent"),
         text = hex("text"),
-        row = theme.px(ROW),
+        row = theme.scaled_px(ROW_HEIGHT),
     )
 }
 
 /// Containers, scrollbars, tooltips and the lists of drop-downs.
-fn containers(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn containers_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar separator {{ background: {high}; min-height: 1px; min-width: 1px; }}
@@ -216,22 +226,22 @@ fn containers(theme: &Theme) -> String {
          .ostrobar popover row:hover, .ostrobar popover row:selected {{ background: {high}; color: {text}; }}
          tooltip.background {{ background: {bg}; color: {text}; border: 1px solid {border}; border-radius: {radius}px; box-shadow: none; }}
          tooltip label {{ font-family: \"{font}\"; font-size: {body}px; }}",
-        font = font(&theme.font),
+        font = safe_font_name(&theme.font),
         border = hex("border"),
         select = hex("bgSelect"),
         bg = hex("bg"),
         high = hex("bgHigh"),
         text = hex("text"),
-        body = theme.text(TextSize::Body),
+        body = theme.text_size(TextSize::Body),
         radius = theme.sizes.radius,
-        half = theme.px(6.0),
-        row = theme.px(ROW),
+        half = theme.scaled_px(6.0),
+        row = theme.scaled_px(ROW_HEIGHT),
     )
 }
 
 /// The ring that shows the keyboard focus, and what is shown outside the bar itself.
-fn around(theme: &Theme) -> String {
-    let hex = |name| theme.role(name).hex();
+fn focus_and_popups_css(theme: &Theme) -> String {
+    let hex = |name| theme.color_named(name).to_hex();
     format!(
         "
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar .area:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
@@ -250,15 +260,15 @@ fn around(theme: &Theme) -> String {
         error = hex("error"),
         radius = theme.sizes.radius,
         card = theme.sizes.card_radius,
-        pad_wide = theme.px(16.0),
-        pad = theme.px(10.0),
+        pad_wide = theme.scaled_px(16.0),
+        pad = theme.scaled_px(10.0),
     )
 }
 
 /// Sliders that have a colour of their own.
-fn colored_sliders(theme: &Theme) -> String {
-    let one = |name: &&str| {
-        format!("\n.ostrobar scale.{name} highlight {{ background: {}; }}", theme.role(name).hex())
+fn colored_sliders_css(theme: &Theme) -> String {
+    let slider_css = |name: &&str| {
+        format!("\n.ostrobar scale.{name} highlight {{ background: {}; }}", theme.color_named(name).to_hex())
     };
-    COLORS.iter().filter(|name| **name != "clear").map(one).collect()
+    COLORS.iter().filter(|name| **name != "clear").map(slider_css).collect()
 }

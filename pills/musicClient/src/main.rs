@@ -3,7 +3,7 @@
 
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts,
-    compositor::{self, Command, Compositor, Screen, State, Watch, Workspace},
+    compositor::{self, Command, Compositor, Screen, State, StateWatch, Workspace},
     load_texts,
     parts::{button_tab, glyph},
     run, text_setting,
@@ -16,18 +16,18 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// The settings of an entry.
-struct Entry {
+struct InstanceSettings {
     workspace: String,
     command: String,
 }
 
 struct MusicClient {
-    words: Texts,
-    entries: BTreeMap<String, Entry>,
+    texts: Texts,
+    instances: BTreeMap<String, InstanceSettings>,
     compositor: Option<Box<dyn Compositor>>,
-    watch: Option<Watch>,
+    state_watch: Option<StateWatch>,
     state: State,
-    sent: SentViews,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -38,24 +38,24 @@ impl Program for MusicClient {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: load_texts(&surroundings),
-            entries: entries(&instances),
+            texts: load_texts(&surroundings),
+            instances: read_settings(&instances),
             compositor: compositor::current(),
-            watch: Watch::start(move || waker.wake()),
+            state_watch: StateWatch::start(move || waker.wake()),
             state: State::default(),
-            sent: SentViews::default(),
+            sent_views: SentViews::default(),
         })
     }
 
     fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.entries = entries(&instances);
-                self.sent.retain_entries(&instances);
+                self.instances = read_settings(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::Action { place, .. } => {
-                if let Err(e) = self.press(&place.instance) {
+                if let Err(e) = self.toggle_client(&place.instance) {
                     eprintln!("the compositor didn't do it: {e}");
                 }
             }
@@ -67,54 +67,58 @@ impl Program for MusicClient {
     /// Shows a tab of its own for each screen, because the background tells whether the workspace is shown on
     /// that screen.
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
+        if let Some(state) = self.state_watch.as_ref().and_then(StateWatch::take_latest) {
             self.state = state;
-            self.sent.retain(|place| {
-                self.state.screens.iter().any(|one| Some(&one.name) == place.screen.as_ref())
+            self.sent_views.retain(|place| {
+                self.state.screens.iter().any(|screen| Some(&screen.name) == place.screen.as_ref())
             });
         }
-        for (instance, entry) in &self.entries {
+        for (instance, settings) in &self.instances {
             for screen in &self.state.screens {
-                let shown = is_shown(&self.state, screen, &entry.workspace);
+                let is_open = is_shown(&self.state, screen, &settings.workspace);
                 let icon = glyph("musicClient", TextSize::Body, "yellow");
-                let tab = button_tab(icon, shown, self.words.t("music_player", &[]));
-                let place = Place { screen: Some(screen.name.clone()), ..Place::of(instance.clone()) };
-                self.sent.show(bar, &place, [(Part::Tab, tab)])?;
+                let tab = button_tab(icon, is_open, self.texts.t("music_player", &[]));
+                let place =
+                    Place { screen: Some(screen.name.clone()), ..Place::for_instance(instance.clone()) };
+                self.sent_views.show(bar, &place, [(Part::Tab, tab)])?;
             }
         }
         Ok(())
     }
 }
 
-fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
-    let text = |settings, key| text_setting(settings, key).trim().to_owned();
-    let entry =
-        |settings| Entry { workspace: text(settings, "workspace"), command: text(settings, "command") };
-    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
+fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
+    let trimmed_text = |settings, key| text_setting(settings, key).trim().to_owned();
+    let to_instance_settings = |settings| InstanceSettings {
+        workspace: trimmed_text(settings, "workspace"),
+        command: trimmed_text(settings, "command"),
+    };
+    instances.iter().map(|(instance, settings)| (instance.clone(), to_instance_settings(settings))).collect()
 }
 
 impl MusicClient {
-    fn press(&self, instance: &str) -> io::Result<()> {
-        let (Some(compositor), Some(entry)) = (&self.compositor, self.entries.get(instance)) else {
+    fn toggle_client(&self, instance: &str) -> io::Result<()> {
+        let (Some(compositor), Some(settings)) = (&self.compositor, self.instances.get(instance)) else {
             return Ok(());
         };
         // Ask the compositor now. If the client was started a moment ago, the stored state may not have its
         // workspace yet, and the client would be started twice.
         let state = compositor.state()?;
-        match special(&state, &entry.workspace) {
-            Some(there) => compositor.send(Command::ShowWorkspace(there)),
-            None => compositor.send(Command::StartOnSpecial(&entry.workspace, &entry.command)),
+        match find_special_workspace(&state, &settings.workspace) {
+            Some(workspace) => compositor.send(Command::ShowWorkspace(workspace)),
+            None => compositor.send(Command::StartOnSpecial(&settings.workspace, &settings.command)),
         }
     }
 }
 
 /// Finds the special workspace. It only exists while there is a window on it.
-fn special<'a>(state: &'a State, name: &str) -> Option<&'a Workspace> {
-    state.workspaces.iter().find(|one| one.special && one.name == name)
+fn find_special_workspace<'a>(state: &'a State, name: &str) -> Option<&'a Workspace> {
+    state.workspaces.iter().find(|workspace| workspace.is_special && workspace.name == name)
 }
 
-fn is_shown(state: &State, screen: &Screen, name: &str) -> bool {
-    special(state, name).is_some_and(|one| screen.special.as_ref() == Some(&one.id))
+fn is_shown(state: &State, screen: &Screen, workspace_name: &str) -> bool {
+    find_special_workspace(state, workspace_name)
+        .is_some_and(|workspace| screen.special_workspace.as_ref() == Some(&workspace.id))
 }
 
 #[cfg(test)]
@@ -122,16 +126,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shown_on_its_own_screen() {
-        let screen = |name: &str, special: Option<&str>| Screen {
+    fn the_workspace_is_only_shown_on_its_own_screen() {
+        let screen = |name: &str, special_workspace: Option<&str>| Screen {
             name: name.into(),
-            special: special.map(Into::into),
+            special_workspace: special_workspace.map(Into::into),
             ..Screen::default()
         };
-        let workspace = |name: &str, special| Workspace {
-            id: if special { format!("special:{name}") } else { name.into() },
+        let workspace = |name: &str, is_special| Workspace {
+            id: if is_special { format!("special:{name}") } else { name.into() },
             name: name.into(),
-            special,
+            is_special,
             ..Workspace::default()
         };
         let state = State {
@@ -143,8 +147,12 @@ mod tests {
             workspaces: vec![workspace("music", true), workspace("x", true), workspace("y", false)],
             ..State::default()
         };
-        let shown = |name: &str| state.screens.iter().map(|s| is_shown(&state, s, name)).collect::<Vec<_>>();
-        assert_eq!((shown("music"), shown("y")), (vec![true, false, false], vec![false; 3]));
-        assert!(special(&state, "y").is_none(), "a usual one isn't it");
+        let shown_on_screens =
+            |name: &str| state.screens.iter().map(|s| is_shown(&state, s, name)).collect::<Vec<_>>();
+        assert_eq!(
+            (shown_on_screens("music"), shown_on_screens("y")),
+            (vec![true, false, false], vec![false; 3])
+        );
+        assert!(find_special_workspace(&state, "y").is_none(), "a usual one isn't it");
     }
 }

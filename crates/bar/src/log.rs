@@ -14,22 +14,22 @@ use std::{
 };
 
 /// The name of the bar's lines in the journal. `ostrobar log` finds them by it.
-pub const NAME: &str = "ostrobar";
-const JOURNAL: &str = "/run/systemd/journal/stdout";
+pub const LOG_NAME: &str = "ostrobar";
+const JOURNAL_SOCKET: &str = "/run/systemd/journal/stdout";
 
-struct Stderr {
+struct StderrLog {
     /// Whether the journal reads stderr. Then each line begins with its level, in the way the journal
     /// expects.
-    journal: bool,
+    is_journal: bool,
 }
 
-impl Log for Stderr {
+impl Log for StderrLog {
     fn enabled(&self, _: &Metadata) -> bool {
         true
     }
 
     fn log(&self, record: &Record) {
-        if !self.journal {
+        if !self.is_journal {
             return eprintln!("{}: {}", record.level().as_str().to_lowercase(), record.args());
         }
         let level = match record.level() {
@@ -45,26 +45,26 @@ impl Log for Stderr {
 }
 
 pub fn start() {
-    let journal = goes_to_the_journal().unwrap_or(false);
-    if log::set_boxed_logger(Box::new(Stderr { journal })).is_ok() {
+    let is_journal = connect_to_journal().unwrap_or(false);
+    if log::set_boxed_logger(Box::new(StderrLog { is_journal })).is_ok() {
         log::set_max_level(LevelFilter::Info);
     }
 }
 
-fn goes_to_the_journal() -> io::Result<bool> {
-    let now = fs::metadata("/proc/self/fd/2")?;
-    if now.file_type().is_socket() {
+fn connect_to_journal() -> io::Result<bool> {
+    let stderr = fs::metadata("/proc/self/fd/2")?;
+    if stderr.file_type().is_socket() {
         // Either systemd started the bar, or this bar replaced one whose stderr was already connected to the
         // journal.
         return Ok(true);
     }
-    if now.rdev() != fs::metadata("/dev/null")?.rdev() {
+    if stderr.rdev() != fs::metadata("/dev/null")?.rdev() {
         return Ok(false);
     }
-    let mut journal = UnixStream::connect(JOURNAL)?;
+    let mut journal = UnixStream::connect(JOURNAL_SOCKET)?;
     // What the journal wants to know first: the name, no unit, the level "warning" for lines without one,
     // such as those from a panic or GTK, that levels are read, and that the lines go nowhere else.
-    write!(journal, "{NAME}\n\n4\n1\n0\n0\n0\n")?;
+    write!(journal, "{LOG_NAME}\n\n4\n1\n0\n0\n0\n")?;
     rustix::stdio::dup2_stderr(journal)?;
     Ok(true)
 }

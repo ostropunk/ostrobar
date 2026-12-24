@@ -16,10 +16,10 @@ use ostrobar_protocol::{
 use std::path::Path;
 
 /// The shape of the last screenshot in the card: its width divided by its height.
-const RATIO: f32 = 3.0;
+const PICTURE_RATIO: f32 = 3.0;
 /// The countdowns that can be chosen in the card, in seconds. In config.json it can be
 /// any number up to 60.
-const COUNTS: [i64; 4] = [0, 3, 5, 10];
+const COUNTDOWN_CHOICES: [i64; 4] = [0, 3, 5, 10];
 
 /// The service that the user streams to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +41,7 @@ impl Service {
     }
 
     /// The part of the address that comes before the stream key.
-    pub fn address(self) -> &'static str {
+    pub fn address_prefix(self) -> &'static str {
         match self {
             Self::Twitch => "rtmp://live.twitch.tv/app/",
             Self::YouTube => "rtmp://a.rtmp.youtube.com/live2/",
@@ -50,249 +50,260 @@ impl Service {
     }
 }
 
-pub struct Shown<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     /// Seconds left until the recording starts. None if there is no countdown.
-    pub counting: Option<i64>,
+    pub countdown_seconds_left: Option<i64>,
     /// How long the recording has been going, in seconds. None if there is no recording.
-    pub recording: Option<i64>,
+    pub recorded_seconds: Option<i64>,
     /// How long the stream has been going, in seconds. None if there is no stream.
-    pub streaming: Option<i64>,
-    pub replaying: bool,
+    pub streamed_seconds: Option<i64>,
+    pub is_replay_on: bool,
     /// Another app is capturing the screen.
-    pub shared: bool,
+    pub is_screen_shared: bool,
     pub sound: Sound,
     /// Recordings are of the whole screen. If false, the user draws an area.
-    pub screen: bool,
-    pub count_in: i64,
+    pub is_whole_screen: bool,
+    pub countdown_seconds: i64,
     pub replay_seconds: i64,
     /// The stream has an address, so it can be started.
     pub can_stream: bool,
     /// The service whose address the user is being asked for. None if the card doesn't ask.
-    pub asks: Option<Service>,
+    pub asked_service: Option<Service>,
     /// The key of a message about the stream's address.
-    pub said: Option<&'a str>,
-    pub without_bar: bool,
-    pub without_notices: bool,
-    pub last: Option<&'a Path>,
-    pub takers: &'a [Receiver],
+    pub stream_message_key: Option<&'a str>,
+    pub leaves_out_bar: bool,
+    pub leaves_out_notices: bool,
+    pub last_screenshot: Option<&'a Path>,
+    pub receivers: &'a [Receiver],
 }
 
-impl Shown<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
     pub fn tab(&self) -> View {
-        let shared = self.shared && self.recording.is_none();
+        let is_shared = self.is_screen_shared && self.recorded_seconds.is_none();
         let (icon, color) = match () {
-            () if self.recording.is_some() => ("record", "error"),
-            () if shared => ("record", "warning"),
+            () if self.recorded_seconds.is_some() => ("record", "error"),
+            () if is_shared => ("record", "warning"),
             () => ("camera", "text"),
         };
-        let breathes = self.recording.is_some();
+        let breathes = self.recorded_seconds.is_some();
         let color = Some(Color::theme(color));
         let mut parts = vec![Kind::Glyph { icon: icon.into(), size: TextSize::Body, color, breathes }.into()];
-        let mut said = Vec::new();
-        if shared {
-            said.push(self.t("the_screen_is_being_recorded_or"));
+        let mut spoken_parts = Vec::new();
+        if is_shared {
+            spoken_parts.push(self.t("the_screen_is_being_recorded_or"));
         }
         // A screen reader doesn't say the times, because it would start again every second.
-        let mut goes = |shows: String, says: &str| {
-            parts.push(text(shows, TextSize::Body, "error"));
-            said.push(self.t(says));
+        let mut add_time = |shown_text: String, text_key: &str| {
+            parts.push(text(shown_text, TextSize::Body, "error"));
+            spoken_parts.push(self.t(text_key));
         };
-        if let Some(left) = self.counting {
-            goes(left.to_string(), "recording_starts_soon");
-        } else if let Some(time) = self.recording.map(padded_minutes_and_seconds) {
-            goes(time, "recording");
+        if let Some(seconds_left) = self.countdown_seconds_left {
+            add_time(seconds_left.to_string(), "recording_starts_soon");
+        } else if let Some(time) = self.recorded_seconds.map(padded_minutes_and_seconds) {
+            add_time(time, "recording");
         }
-        if let Some(time) = self.streaming.map(padded_minutes_and_seconds) {
-            goes(format!("{} {time}", self.t("live_2")), "live");
+        if let Some(time) = self.streamed_seconds.map(padded_minutes_and_seconds) {
+            add_time(format!("{} {time}", self.t("live_2")), "live");
         }
-        if self.replaying {
+        if self.is_replay_on {
             parts.push(glyph("replay", TextSize::Body, "accent"));
-            said.push(self.t("replay_buffer_on"));
+            spoken_parts.push(self.t("replay_buffer_on"));
         }
         // Stop is a button of its own. A click anywhere else on the tab opens the card as usual.
-        if self.recording.is_some() || self.counting.is_some() {
-            let stop = glyph("stop", TextSize::Body, "error");
-            let press = Kind::Press { action: "stop".into(), aside: None, child: Box::new(stop) };
-            parts.push(Node::from(press).spoken(self.t("stop")));
+        if self.recorded_seconds.is_some() || self.countdown_seconds_left.is_some() {
+            let stop_icon = glyph("stop", TextSize::Body, "error");
+            let stop_button = Kind::Press { action: "stop".into(), aside: None, child: Box::new(stop_icon) };
+            parts.push(Node::from(stop_button).spoken(self.t("stop")));
         }
         let mut root = line(1.5, parts);
-        if !said.is_empty() {
-            root = root.spoken(said.join(", "));
+        if !spoken_parts.is_empty() {
+            root = root.spoken(spoken_parts.join(", "));
         }
         View { root, name: self.t("screen_capture"), width: CardWidth::S, style: Style::Card, focus: None }
     }
 
     pub fn card(&self) -> View {
-        let mut all = Vec::new();
-        if self.shared && self.recording.is_none() {
-            all.push(small_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
+        let mut nodes = Vec::new();
+        if self.is_screen_shared && self.recorded_seconds.is_none() {
+            nodes.push(small_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
         }
-        all.push(self.part("screenshot", self.shots()));
-        all.push(self.part("recording", self.recording()));
-        all.push(self.part("replay", self.replay()));
-        all.push(self.part("live", self.live()));
-        let left_out = [
-            ("no_bar_in_captures", self.without_bar, "withoutBar"),
-            ("no_notifications_in_captures", self.without_notices, "withoutNotices"),
+        nodes.push(self.titled_part("screenshot", self.screenshot_part()));
+        nodes.push(self.titled_part("recording", self.recording_part()));
+        nodes.push(self.titled_part("replay", self.replay_part()));
+        nodes.push(self.titled_part("live", self.stream_part()));
+        let left_out_choices = [
+            ("no_bar_in_captures", self.leaves_out_bar, "withoutBar"),
+            ("no_notifications_in_captures", self.leaves_out_notices, "withoutNotices"),
         ];
-        let toggles = left_out.map(|(label, on, action)| {
+        let toggles = left_out_choices.map(|(label, on, action)| {
             let (label, action) = (self.t(label), action.to_owned());
             Node::from(Kind::Toggle { label, icon: String::new(), on, action: action.clone() }).id(action)
         });
-        all.push(self.part("captures", toggles.into()));
-        if let Some(last) = self.last {
-            let picture = Kind::Picture { path: last.to_string_lossy().into(), ratio: Some(RATIO) };
-            let press = Kind::Press { action: "last".into(), aside: None, child: Box::new(picture.into()) };
-            all.push(Node::from(press).id("last").spoken(self.t("open_the_last_screenshot")));
-            if !self.takers.is_empty() {
-                all.push(send_to_line(self.t("send_to"), "send", self.takers));
+        nodes.push(self.titled_part("captures", toggles.into()));
+        if let Some(screenshot) = self.last_screenshot {
+            let picture =
+                Kind::Picture { path: screenshot.to_string_lossy().into(), ratio: Some(PICTURE_RATIO) };
+            let picture_button =
+                Kind::Press { action: "last".into(), aside: None, child: Box::new(picture.into()) };
+            nodes.push(Node::from(picture_button).id("last").spoken(self.t("open_the_last_screenshot")));
+            if !self.receivers.is_empty() {
+                nodes.push(send_to_line(self.t("send_to"), "send", self.receivers));
             }
         }
-        let focus = self.asks.map(|_| "address".into());
-        let root = column(3.0, all);
-        let root = if self.asks.is_some() { root.back("cancel") } else { root };
+        let focus = self.asked_service.map(|_| "address".into());
+        let root = column(3.0, nodes);
+        let root = if self.asked_service.is_some() { root.back("cancel") } else { root };
         View { root, name: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
     }
 
-    fn part(&self, heading: &str, mut children: Vec<Node>) -> Node {
+    fn titled_part(&self, heading: &str, mut children: Vec<Node>) -> Node {
         children.insert(0, Kind::Heading { text: self.t(heading) }.into());
         column(1.5, children).id(format!("part:{heading}"))
     }
 
     /// Returns buttons in a row. A screen reader says what each button is about before its label, as in
     /// "Recording: Area".
-    fn choices(&self, of: &str, all: &[(&str, &str, &str)]) -> Node {
-        let one = |(label, icon, action): &(&str, &str, &str)| {
-            button(self.t(label), icon, action.to_owned()).id(action.to_owned()).spoken(self.of(of, label))
+    fn choice_buttons(&self, part: &str, choices: &[(&str, &str, &str)]) -> Node {
+        let choice_button = |(label, icon, action): &(&str, &str, &str)| {
+            button(self.t(label), icon, action.to_owned())
+                .id(action.to_owned())
+                .spoken(self.spoken_label(part, label))
         };
-        let children = all.iter().map(one).collect();
+        let children = choices.iter().map(choice_button).collect();
         Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into()
     }
 
     /// Returns what a screen reader says for a button or a choice in one of the parts, such as
     /// "Recording: Stop".
-    fn of(&self, part: &str, label: &str) -> String {
+    fn spoken_label(&self, part: &str, label: &str) -> String {
         format!("{}: {}", self.t(part), self.t(label))
     }
 
-    fn shots(&self) -> Vec<Node> {
-        let all = [
+    fn screenshot_part(&self) -> Vec<Node> {
+        let choices = [
             ("area", "area", "shot:area"),
             ("window", "window", "shot:window"),
             ("screen", "monitor", "shot:screen"),
         ];
-        vec![self.choices("screenshot", &all)]
+        vec![self.choice_buttons("screenshot", &choices)]
     }
 
-    fn recording(&self) -> Vec<Node> {
-        if let Some(time) = self.recording.map(padded_minutes_and_seconds) {
-            let stop = button(format!("{} · {time}", self.t("stop")), "stop", "stop").id("stop");
-            let stop = stop.spoken(self.of("recording", "stop"));
-            return vec![line(1.0, vec![stop])];
+    fn recording_part(&self) -> Vec<Node> {
+        if let Some(time) = self.recorded_seconds.map(padded_minutes_and_seconds) {
+            let stop_button = button(format!("{} · {time}", self.t("stop")), "stop", "stop").id("stop");
+            let stop_button = stop_button.spoken(self.spoken_label("recording", "stop"));
+            return vec![line(1.0, vec![stop_button])];
         }
-        let sounds = [
+        let sound_choices = [
             (Sound::None, "no_sound", "sound:none"),
             (Sound::Desktop, "desktop_sound", "sound:desktop"),
             (Sound::Both, "microphone", "sound:both"),
         ];
-        let sounds = sounds.map(|(sound, label, action)| {
-            let says = if sound == Sound::Both { "sound_and_microphone" } else { label };
-            chip(self.t(label), self.sound == sound, action).spoken(self.t(says))
+        let sound_chips = sound_choices.map(|(sound, label, action)| {
+            let spoken_key = if sound == Sound::Both { "sound_and_microphone" } else { label };
+            chip(self.t(label), self.sound == sound, action).spoken(self.t(spoken_key))
         });
-        let counts = COUNTS.map(|count| {
-            let seconds = [("model_data", (count as f64).into())];
-            let (label, says) = match count {
+        let countdown_chips = COUNTDOWN_CHOICES.map(|countdown| {
+            let values = [("model_data", (countdown as f64).into())];
+            let (label, spoken) = match countdown {
                 0 => (self.t("no_count_in"), self.t("no_count_in")),
-                _ => (self.words.t("count_s", &seconds), self.words.t("s_count_in", &seconds)),
+                _ => (self.texts.t("count_s", &values), self.texts.t("s_count_in", &values)),
             };
-            chip(label, self.count_in == count, format!("countIn:{count}")).spoken(says)
+            chip(label, self.countdown_seconds == countdown, format!("countIn:{countdown}")).spoken(spoken)
         });
-        let row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
-        let of = [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, screen)| {
-            let action = format!("target:{label}");
-            let (on, says) = (self.screen == screen, self.of("recording", label));
-            let chip = Kind::Chip {
-                plain: false,
-                label: self.t(label),
-                icon: icon.into(),
-                on,
-                action: action.clone(),
-            };
-            Node::from(chip).id(action).spoken(says)
-        });
+        let chip_row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
+        let target_chips =
+            [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, is_whole_screen)| {
+                let action = format!("target:{label}");
+                let (on, spoken) =
+                    (self.is_whole_screen == is_whole_screen, self.spoken_label("recording", label));
+                let chip = Kind::Chip {
+                    plain: false,
+                    label: self.t(label),
+                    icon: icon.into(),
+                    on,
+                    action: action.clone(),
+                };
+                Node::from(chip).id(action).spoken(spoken)
+            });
         // The button that starts the recording is red and has a dot, to set it apart from the choices above
         // it.
         let dot = glyph("record", TextSize::Body, "textOnAccent");
         let label = line(1.0, vec![dot, bold_text(self.t("record"), TextSize::Body, "textOnAccent")]);
         let frame = Kind::Frame { color: Some(Color::theme("error")), padding: 1.0, child: Box::new(label) };
-        let record = Kind::Press { action: "record".into(), aside: None, child: Box::new(frame.into()) };
+        let record_button =
+            Kind::Press { action: "record".into(), aside: None, child: Box::new(frame.into()) };
         vec![
-            row(of.into()),
-            row(sounds.into()),
-            row(counts.into()),
-            line(1.5, vec![Node::from(record).id("record").spoken(self.t("record"))]),
+            chip_row(target_chips.into()),
+            chip_row(sound_chips.into()),
+            chip_row(countdown_chips.into()),
+            line(1.5, vec![Node::from(record_button).id("record").spoken(self.t("record"))]),
             small_text(capitalize(&self.t("stop_it_with_on_the_pill")), "textFaint"),
         ]
     }
 
-    fn replay(&self) -> Vec<Node> {
-        let seconds = [("replay_seconds", (self.replay_seconds as f64).into())];
-        let turn = if self.replaying { "turn_off" } else { "turn_on" };
-        let turn = button(self.t(turn), "replay", "replay").spoken(self.of("replay", turn));
-        let mut all = vec![turn.id("replay")];
-        if self.replaying {
-            let count = [("count", (self.replay_seconds as f64).into())];
-            let says = self.words.t("save_the_last_seconds", &count);
-            all.push(button(self.words.t("save_s", &seconds), "download", "save").id("save").spoken(says));
+    fn replay_part(&self) -> Vec<Node> {
+        let values = [("replay_seconds", (self.replay_seconds as f64).into())];
+        let toggle_key = if self.is_replay_on { "turn_off" } else { "turn_on" };
+        let toggle_button =
+            button(self.t(toggle_key), "replay", "replay").spoken(self.spoken_label("replay", toggle_key));
+        let mut buttons = vec![toggle_button.id("replay")];
+        if self.is_replay_on {
+            let spoken_values = [("count", (self.replay_seconds as f64).into())];
+            let spoken = self.texts.t("save_the_last_seconds", &spoken_values);
+            buttons
+                .push(button(self.texts.t("save_s", &values), "download", "save").id("save").spoken(spoken));
         }
-        let says = capitalize(&self.words.t("the_last_seconds_of_the_screen", &seconds));
-        vec![line(1.5, all), small_text(says, "textFaint")]
+        let description = capitalize(&self.texts.t("the_last_seconds_of_the_screen", &values));
+        vec![line(1.5, buttons), small_text(description, "textFaint")]
     }
 
-    fn live(&self) -> Vec<Node> {
-        let mut all = Vec::new();
-        if let Some(service) = self.asks {
-            let services =
-                SERVICES.map(|one| chip(one.name(), one == service, format!("service:{}", one.name())));
-            all.push(line(1.0, services.into()));
-            let (says, label) = match service {
+    fn stream_part(&self) -> Vec<Node> {
+        let mut nodes = Vec::new();
+        if let Some(service) = self.asked_service {
+            let service_chips = SERVICES
+                .map(|choice| chip(choice.name(), choice == service, format!("service:{}", choice.name())));
+            nodes.push(line(1.0, service_chips.into()));
+            let (help_key, label) = match service {
                 Service::Twitch => {
                     ("twitch_creator_dashboard_settings_stream_the", "the_stream_key_not_shown")
                 }
                 Service::YouTube => ("youtube_studio_go_live_stream_the", "the_stream_key_not_shown"),
                 Service::Other => ("the_whole_address_rtmp_or_rtmps", "the_address_not_shown"),
             };
-            all.push(small_text(self.t(says), "textSoft"));
+            nodes.push(small_text(self.t(help_key), "textSoft"));
             let label = self.t(label).trim().trim_end_matches(':').to_owned();
             let field = Kind::SecretField { label, placeholder: String::new(), action: "address".into() };
-            all.push(Node::from(field).id("address"));
+            nodes.push(Node::from(field).id("address"));
         } else {
             let mut buttons = Vec::new();
-            if let Some(time) = self.streaming.map(padded_minutes_and_seconds) {
-                let end = self.t("end_the_stream");
-                buttons.push(button(format!("{end} · {time}"), "stop", "stream").id("stream").spoken(end));
+            if let Some(time) = self.streamed_seconds.map(padded_minutes_and_seconds) {
+                let end_text = self.t("end_the_stream");
+                buttons.push(
+                    button(format!("{end_text} · {time}"), "stop", "stream").id("stream").spoken(end_text),
+                );
             } else if self.can_stream {
                 buttons.push(button(self.t("go_live"), "record", "stream").id("stream"));
             }
-            if self.streaming.is_none() {
+            if self.streamed_seconds.is_none() {
                 let label = if self.can_stream { "change_it" } else { "set_up_streaming_now" };
                 let label = self.t(label).trim_end_matches('?').to_owned();
                 buttons.push(button(label, "settings", "setUp").id("setUp"));
             }
-            all.push(line(1.5, buttons));
+            nodes.push(line(1.5, buttons));
             if self.can_stream {
-                all.push(small_text(capitalize(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
+                nodes.push(small_text(capitalize(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
             }
         }
-        all.extend(
-            self.said.map(|said| bold_text(self.t(said), TextSize::Small, "textSoft").id("said").announce()),
-        );
-        all
+        nodes.extend(self.stream_message_key.map(|message_key| {
+            bold_text(self.t(message_key), TextSize::Small, "textSoft").id("said").announce()
+        }));
+        nodes
     }
 }
 
@@ -304,34 +315,34 @@ mod tests {
 
     #[test]
     fn the_times_are_shown_but_not_said() {
-        let words = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
-        let shown = |seconds| Shown {
-            words: &words,
-            counting: None,
-            recording: Some(seconds),
-            streaming: Some(seconds),
-            replaying: true,
-            shared: false,
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let view_data = |seconds| ViewData {
+            texts: &texts,
+            countdown_seconds_left: None,
+            recorded_seconds: Some(seconds),
+            streamed_seconds: Some(seconds),
+            is_replay_on: true,
+            is_screen_shared: false,
             sound: Sound::Both,
-            screen: true,
-            count_in: 0,
+            is_whole_screen: true,
+            countdown_seconds: 0,
             replay_seconds: 30,
             can_stream: true,
-            asks: None,
-            said: None,
-            without_bar: false,
-            without_notices: false,
-            last: None,
-            takers: &[],
+            asked_service: None,
+            stream_message_key: None,
+            leaves_out_bar: false,
+            leaves_out_notices: false,
+            last_screenshot: None,
+            receivers: &[],
         };
-        let tab = shown(7).tab();
+        let tab = view_data(7).tab();
         assert_eq!(tab.root.spoken.as_deref(), Some("Recording, Live, Replays are on"));
-        assert_eq!(tab.root.spoken, shown(8).tab().root.spoken);
-        let card = shown(7).card();
-        assert_eq!(check::view(&card), check::Report::default());
-        let said = |id: &str| card.root.find(id).and_then(|one| one.spoken.clone()).unwrap_or_default();
+        assert_eq!(tab.root.spoken, view_data(8).tab().root.spoken);
+        let card = view_data(7).card();
+        assert_eq!(check::check_view(&card), check::Report::default());
+        let spoken = |id: &str| card.root.find(id).and_then(|node| node.spoken.clone()).unwrap_or_default();
         assert_eq!(
-            [said("stop"), said("stream"), said("replay"), said("save")],
+            [spoken("stop"), spoken("stream"), spoken("replay"), spoken("save")],
             ["Recording: Stop", "End the live stream", "Replay: Turn off", "Save the last 30 seconds"]
         );
     }

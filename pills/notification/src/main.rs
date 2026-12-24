@@ -10,19 +10,19 @@ mod streams;
 mod view;
 mod window;
 
-use list::List;
-use mode::{Back, Rules};
+use list::NoteList;
+use mode::{HeldPart, ModeRules};
 use ostrobar_pill::{
     Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, file, is_on, load_texts, now,
     number_setting, run, web,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill, Value},
+    message::{ElementValue, FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill},
     view::Part,
 };
-use popups::Popping;
+use popups::PopupQueue;
 use serde_json::json;
-use server::{Event, Say, Server};
+use server::{AppMessage, Event, Server};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -30,49 +30,49 @@ use std::{
     process::ExitCode,
 };
 use streams::Stream;
-use view::{Bell, Look, Shown};
+use view::{BellState, NotePlace, ViewBuilder};
 
-const RECEIVER: &str = "notification.dnd";
-const QUIET: &str = "do-not-disturb";
+const RECEIVER_ID: &str = "notification.dnd";
+const DO_NOT_DISTURB_TYPE: &str = "do-not-disturb";
 /// The question to other pills about whether they show a notification themselves.
-const NOTICE: &str = "notice";
+const NOTICE_QUESTION: &str = "notice";
 /// The reasons for closing a notification, with the numbers that the desktop's notification standard gives
 /// them.
-const PASSED: u32 = 1;
-const BY_USER: u32 = 2;
-const BY_APP: u32 = 3;
+const CLOSED_BY_TIME: u32 = 1;
+const CLOSED_BY_USER: u32 = 2;
+const CLOSED_BY_APP: u32 = 3;
 
 struct Pill {
     surroundings: Surroundings,
-    words: Texts,
+    texts: Texts,
     clock: Clock,
     instances: BTreeSet<String>,
-    seconds: f64,
-    announce: bool,
+    popup_seconds: f64,
+    wants_announcements: bool,
     streams: Vec<Stream>,
     server: Server,
     /// The name of another program that gets the notifications instead of this pill.
-    other: Option<String>,
-    list: List,
-    popping: Popping,
+    other_server: Option<String>,
+    note_list: NoteList,
+    popup_queue: PopupQueue,
     /// What the bar's mode lets through.
-    rules: Rules,
+    mode_rules: ModeRules,
     /// Do not disturb is on, so only critical notifications become popups.
-    quiet: bool,
-    file: PathBuf,
+    is_quiet: bool,
+    quiet_file: PathBuf,
     /// The notification that the user is answering, and where the field for it is.
-    replying: Option<(i64, Shown)>,
+    reply_field: Option<(i64, NotePlace)>,
     /// The places where the card is open.
-    open: Vec<Place>,
+    open_places: Vec<Place>,
     /// The groups of popups that the bar shows now.
-    groups: BTreeSet<String>,
+    shown_groups: BTreeSet<String>,
     /// What a screen reader has already said in the open card about a notification, by its number. Its popup
     /// is then silent, which may come only when the card has closed.
-    told: BTreeMap<i64, String>,
+    announced_texts: BTreeMap<i64, String>,
     /// The notifications that other pills have been asked about, by the number of the question.
-    asked: BTreeMap<u64, i64>,
-    questions: u64,
-    sent: SentViews,
+    asked_notes: BTreeMap<u64, i64>,
+    question_count: u64,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -80,111 +80,123 @@ fn main() -> ExitCode {
 }
 
 /// Returns the number of the notification that an element belongs to. It is a part of the element's id.
-fn note_at(id: &str) -> Option<i64> {
-    id.split(':').nth(1)?.parse().ok()
+fn note_id_of_element(element_id: &str) -> Option<i64> {
+    element_id.split(':').nth(1)?.parse().ok()
 }
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let file = folder.join("quiet.json");
+        let quiet_file = folder.join("quiet.json");
         let mut pill = Self {
-            words: load_texts(&surroundings),
+            texts: load_texts(&surroundings),
             clock: Clock::new(&surroundings, &Settings::new()),
-            rules: Rules::of(surroundings.mode.as_ref()),
+            mode_rules: ModeRules::from_mode(surroundings.mode.as_ref()),
             surroundings,
             instances: BTreeSet::new(),
-            seconds: 0.0,
-            announce: true,
+            popup_seconds: 0.0,
+            wants_announcements: true,
             streams: Vec::new(),
             server: Server::start(waker, RuntimeFolder::new("notification")),
-            other: None,
-            list: List::read(&folder),
-            popping: Popping::default(),
-            quiet: file::read(&file),
-            file,
-            replying: None,
-            open: Vec::new(),
-            groups: BTreeSet::new(),
-            told: BTreeMap::new(),
-            asked: BTreeMap::new(),
-            questions: 0,
-            sent: SentViews::default(),
+            other_server: None,
+            note_list: NoteList::read(&folder),
+            popup_queue: PopupQueue::default(),
+            is_quiet: file::read(&quiet_file),
+            quiet_file,
+            reply_field: None,
+            open_places: Vec::new(),
+            shown_groups: BTreeSet::new(),
+            announced_texts: BTreeMap::new(),
+            asked_notes: BTreeMap::new(),
+            question_count: 0,
+            sent_views: SentViews::default(),
         };
-        pill.set(&instances);
-        pill.greet(bar)?;
+        pill.read_settings(&instances);
+        pill.send_hello(bar)?;
         Ok(pill)
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
-            ToPill::Settings { instances } => self.set(&instances),
+            ToPill::Settings { instances } => self.read_settings(&instances),
             ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
-                self.words = load_texts(&surroundings);
-                let before = std::mem::replace(&mut self.surroundings, surroundings);
+                self.texts = load_texts(&surroundings);
+                let old_surroundings = std::mem::replace(&mut self.surroundings, surroundings);
                 self.clock = Clock::new(&self.surroundings, &Settings::new());
-                self.greet(bar)?;
-                if before.mode != self.surroundings.mode {
-                    self.rules = Rules::of(self.surroundings.mode.as_ref());
-                    self.release(bar, &before.mode.map(|mode| mode.name).unwrap_or_default())?;
+                self.send_hello(bar)?;
+                if old_surroundings.mode != self.surroundings.mode {
+                    self.mode_rules = ModeRules::from_mode(self.surroundings.mode.as_ref());
+                    self.release_held_notes(
+                        bar,
+                        &old_surroundings.mode.map(|mode| mode.name).unwrap_or_default(),
+                    )?;
                 }
             }
             ToPill::Opened { place, .. } => {
-                if !self.open.contains(&place) {
-                    self.open.push(place);
+                if !self.open_places.contains(&place) {
+                    self.open_places.push(place);
                 }
-                self.list.hold(true);
+                self.note_list.set_frozen(true);
             }
             ToPill::Closed { place, .. } => {
-                self.open.retain(|one| *one != place);
-                if self.open.is_empty() {
-                    self.list.hold(false);
-                    self.replying.take_if(|(_, at)| *at == Shown::List);
+                self.open_places.retain(|open_place| *open_place != place);
+                if self.open_places.is_empty() {
+                    self.note_list.set_frozen(false);
+                    self.reply_field.take_if(|(_, note_place)| *note_place == NotePlace::List);
                 }
             }
-            ToPill::Click { button: PointerButton::Middle, .. } => self.set_quiet(!self.quiet),
+            ToPill::Click { button: PointerButton::Middle, .. } => self.set_quiet(!self.is_quiet),
             ToPill::PopupGone { id, .. } => {
                 if let Ok(id) = id.parse() {
-                    self.unpop(id);
+                    self.remove_popup(id);
                 }
             }
             ToPill::Action { place, action, value } => {
                 // The bar has already changed the chip that was clicked, so the card is sent again.
-                self.sent.forget(Part::Peek);
-                self.act(bar, place, &action, value)?;
+                self.sent_views.forget(Part::Peek);
+                self.handle_action(bar, place, &action, value)?;
             }
-            ToPill::Key { action, at: Some(at), .. } if action == "notification.dismiss" => {
-                note_at(&at).into_iter().for_each(|id| self.dismiss(id, BY_USER));
+            ToPill::Key { action, at: Some(element_id), .. } if action == "notification.dismiss" => {
+                note_id_of_element(&element_id).into_iter().for_each(|id| self.dismiss(id, CLOSED_BY_USER));
             }
-            ToPill::Key { action, at: Some(at), .. } if action == "notification.link" => {
-                let note = note_at(&at).and_then(|id| self.list.get(id));
+            ToPill::Key { action, at: Some(element_id), .. } if action == "notification.link" => {
+                let note = note_id_of_element(&element_id).and_then(|id| self.note_list.get(id));
                 let link = note.and_then(|note| note.pieces.iter().find_map(|piece| piece.link.as_ref()));
-                link.into_iter().for_each(|to| web::open_in_browser(to));
+                link.into_iter().for_each(|address| web::open_in_browser(address));
             }
             ToPill::Answer { request, answer, last, .. } => {
-                let id = if last { self.asked.remove(&request) } else { self.asked.get(&request).copied() };
+                let note_id = if last {
+                    self.asked_notes.remove(&request)
+                } else {
+                    self.asked_notes.get(&request).copied()
+                };
                 if answer == true {
-                    id.into_iter().for_each(|id| self.list.leave_out(id));
+                    note_id.into_iter().for_each(|id| self.note_list.mark_shown_elsewhere(id));
                 }
             }
             ToPill::Forget => {
-                self.list.forget();
-                let all: Vec<_> = self.list.all().filter(|n| !n.live.resident).map(|n| n.id).collect();
-                all.into_iter().for_each(|id| self.dismiss(id, BY_USER));
+                self.note_list.forget_saved();
+                let note_ids: Vec<_> = self
+                    .note_list
+                    .visible_notes()
+                    .filter(|note| !note.live.is_resident)
+                    .map(|note| note.id)
+                    .collect();
+                note_ids.into_iter().for_each(|id| self.dismiss(id, CLOSED_BY_USER));
             }
             ToPill::Call { request, command, args } => {
-                let (ok, text) = self.told(bar, &command, args.first().map(String::as_str))?;
-                bar.reply(request, ok, text)?;
+                let (is_ok, answer) = self.run_command(bar, &command, args.first().map(String::as_str))?;
+                bar.reply(request, is_ok, answer)?;
             }
             ToPill::Parcel { request, parcel: Parcel { kind, data, .. }, .. } => {
-                let on = match data.trim() {
-                    "on" if kind == QUIET => Some(true),
-                    "off" if kind == QUIET => Some(false),
+                let is_on = match data.trim() {
+                    "on" if kind == DO_NOT_DISTURB_TYPE => Some(true),
+                    "off" if kind == DO_NOT_DISTURB_TYPE => Some(false),
                     _ => None,
                 };
-                on.into_iter().for_each(|on| self.set_quiet(on));
-                let info = on.map(|_| self.words.t("do_not_disturb", &[]));
-                let why = if on.is_none() { "on, off".into() } else { String::new() };
-                bar.send(&FromPill::Receipt { request, info, why })?;
+                is_on.into_iter().for_each(|is_on| self.set_quiet(is_on));
+                let info = is_on.map(|_| self.texts.t("do_not_disturb", &[]));
+                let problem = if is_on.is_none() { "on, off".into() } else { String::new() };
+                bar.send(&FromPill::Receipt { request, info, why: problem })?;
             }
             _ => {}
         }
@@ -192,8 +204,8 @@ impl Program for Pill {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        for event in self.server.take() {
-            self.happened(bar, event)?;
+        for event in self.server.take_events() {
+            self.handle_event(bar, event)?;
         }
         self.show(bar)
     }
@@ -201,106 +213,126 @@ impl Program for Pill {
     /// The card and the popups say how old a notification is, so they are updated every minute while they are
     /// shown.
     fn next_wake(&self) -> Option<i64> {
-        let shown = !self.open.is_empty() || !self.groups.is_empty();
-        shown.then(|| now() / 60_000 * 60_000 + 60_000)
+        let is_anything_shown = !self.open_places.is_empty() || !self.shown_groups.is_empty();
+        is_anything_shown.then(|| now() / 60_000 * 60_000 + 60_000)
     }
 }
 
 impl Pill {
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
-        let quiet = Receiver {
-            id: RECEIVER.into(),
-            types: vec![QUIET.into()],
+    fn send_hello(&self, bar: &Bar) -> io::Result<()> {
+        let receiver = Receiver {
+            id: RECEIVER_ID.into(),
+            types: vec![DO_NOT_DISTURB_TYPE.into()],
             questions: Vec::new(),
-            label: self.words.t("do_not_disturb", &[]),
+            label: self.texts.t("do_not_disturb", &[]),
             icon: "bellOff".into(),
             shows: false,
         };
-        bar.hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![quiet])
+        bar.hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![receiver])
     }
 
-    fn set(&mut self, instances: &BTreeMap<String, Settings>) {
+    fn read_settings(&mut self, instances: &BTreeMap<String, Settings>) {
         self.instances = instances.keys().cloned().collect();
-        self.sent.retain_entries(instances);
+        self.sent_views.retain_entries(instances);
         // There is only one notification server, so the first entry's settings are used.
         if let Some(settings) = instances.values().next() {
-            self.seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
-            self.announce = is_on(settings, "announce");
-            self.streams = streams::read(settings);
+            self.popup_seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
+            self.wants_announcements = is_on(settings, "announce");
+            self.streams = streams::read_streams(settings);
             self.clock = Clock::new(&self.surroundings, settings);
         }
     }
 
-    fn told(&mut self, bar: &Bar, command: &str, with: Option<&str>) -> io::Result<(bool, String)> {
+    fn run_command(
+        &mut self,
+        bar: &Bar,
+        command: &str,
+        argument: Option<&str>,
+    ) -> io::Result<(bool, String)> {
         match command {
             "toggle" => {
-                bar.toggle(self.open.first(), self.instances.first())?;
+                bar.toggle(self.open_places.first(), self.instances.first())?;
             }
-            "dnd" => self.set_quiet(!self.quiet),
-            "setDnd" => match with {
+            "dnd" => self.set_quiet(!self.is_quiet),
+            "setDnd" => match argument {
                 Some("true" | "on") => self.set_quiet(true),
                 Some("false" | "off") => self.set_quiet(false),
                 _ => return Ok((false, "setDnd true|false".into())),
             },
             "dndState" => {}
-            "clear" => self.clear(),
+            "clear" => self.clear_notes(),
             "open" => {
-                let newest = self.at_hand().next().map(|note| note.id);
-                newest.into_iter().for_each(|id| self.activate(id));
+                let newest_id = self.reachable_notes().next().map(|note| note.id);
+                newest_id.into_iter().for_each(|id| self.activate(id));
             }
             "reply" => {
-                let can = self.at_hand().find(|note| note.live.reply.is_some() || note.pastes());
-                if let Some(id) = can.map(|note| note.id) {
-                    let first = self.instances.first().cloned().unwrap_or_default();
-                    let at = if self.popping.is_shown(id) { Shown::Popup } else { Shown::List };
-                    self.answer(bar, id, at, Place::of(first))?;
+                let answerable_note = self
+                    .reachable_notes()
+                    .find(|note| note.live.reply_placeholder.is_some() || note.needs_paste());
+                if let Some(id) = answerable_note.map(|note| note.id) {
+                    let instance = self.instances.first().cloned().unwrap_or_default();
+                    let note_place =
+                        if self.popup_queue.is_shown(id) { NotePlace::Popup } else { NotePlace::List };
+                    self.open_reply_field(bar, id, note_place, Place::for_instance(instance))?;
                 }
             }
             _ => return Ok((false, format!("no \"{command}\""))),
         }
-        let state = matches!(command, "dnd" | "setDnd" | "dndState");
-        Ok((true, if state { if self.quiet { "on" } else { "off" }.into() } else { String::new() }))
+        let is_state_command = matches!(command, "dnd" | "setDnd" | "dndState");
+        Ok((
+            true,
+            if is_state_command { if self.is_quiet { "on" } else { "off" }.into() } else { String::new() },
+        ))
     }
 
     /// Returns the notifications that a command can be about, with the newest first.
-    fn at_hand(&self) -> impl Iterator<Item = &note::Note> {
-        self.list.at_hand(|id| self.popping.is_shown(id))
+    fn reachable_notes(&self) -> impl Iterator<Item = &note::Note> {
+        self.note_list.reachable_notes(|id| self.popup_queue.is_shown(id))
     }
 
-    fn happened(&mut self, bar: &Bar, event: Event) -> io::Result<()> {
+    fn handle_event(&mut self, bar: &Bar, event: Event) -> io::Result<()> {
         match event {
-            Event::Other(other) => self.other = other,
-            Event::Closed(id) => self.dismiss(id, BY_APP),
-            Event::Came(note) => {
-                let (id, pops) = (note.id, !self.quiet || note.is_critical());
-                let said = self.look().said(&note);
-                let (transient, stream) = (note.live.transient, streams::of(&self.streams, &note));
-                let new = self.list.get(id).is_none();
+            Event::OtherServer(server_name) => self.other_server = server_name,
+            Event::NoteClosed(id) => self.dismiss(id, CLOSED_BY_APP),
+            Event::NoteReceived(note) => {
+                let (id, can_pop_up) = (note.id, !self.is_quiet || note.is_critical());
+                let announcement = self.view_builder().announcement(&note);
+                let (is_transient, stream_name) =
+                    (note.live.is_transient, streams::find_stream_name(&self.streams, &note));
+                let is_new = self.note_list.get(id).is_none();
                 // Other pills are told who the notification is from and the name of its app, but not what it
                 // says.
                 let data = json!({ "entry": note.entry, "app": note.app, "title": note.title });
-                if self.list.add(*note).is_some() {
+                if self.note_list.add(*note).is_some() {
                     return Ok(());
                 }
-                self.questions += 1;
-                self.asked.insert(self.questions, id);
-                bar.send(&FromPill::Ask { request: self.questions, question: NOTICE.into(), data })?;
-                let back = self.list.get(id).map(|note| self.rules.keeps(note, &stream)).unwrap_or_default();
-                if back != Back::No {
-                    self.list.hold_back(id, back);
+                self.question_count += 1;
+                self.asked_notes.insert(self.question_count, id);
+                bar.send(&FromPill::Ask {
+                    request: self.question_count,
+                    question: NOTICE_QUESTION.into(),
+                    data,
+                })?;
+                let held_part = self
+                    .note_list
+                    .get(id)
+                    .map(|note| self.mode_rules.held_part(note, &stream_name))
+                    .unwrap_or_default();
+                if held_part != HeldPart::Nothing {
+                    self.note_list.set_held_part(id, held_part);
                     return Ok(());
                 }
-                if pops && let Some(note) = self.list.get(id) {
-                    self.popping.add(note, stream);
-                    if new
-                        && self.announce
-                        && let Some(place) = self.open.first().cloned()
+                if can_pop_up && let Some(note) = self.note_list.get(id) {
+                    self.popup_queue.add(note, stream_name);
+                    if is_new
+                        && self.wants_announcements
+                        && let Some(place) = self.open_places.first().cloned()
                     {
-                        self.told.insert(id, said.clone());
-                        bar.send(&FromPill::Announce { place, text: said })?;
+                        self.announced_texts.insert(id, announcement.clone());
+                        bar.send(&FromPill::Announce { place, text: announcement })?;
                     }
-                } else if transient {
-                    self.dismiss(id, PASSED);
+                } else if is_transient {
+                    self.dismiss(id, CLOSED_BY_TIME);
                 }
             }
         }
@@ -309,71 +341,86 @@ impl Pill {
 
     /// Shows what the last mode kept back, because it has ended or another has begun. The newest
     /// notifications become popups.
-    fn release(&mut self, bar: &Bar, mode: &str) -> io::Result<()> {
-        let back = self.list.release();
-        if back.is_empty() {
+    fn release_held_notes(&mut self, bar: &Bar, mode_name: &str) -> io::Result<()> {
+        let held_ids = self.note_list.release_held_notes();
+        if held_ids.is_empty() {
             return Ok(());
         }
-        let came = [("count", back.len().into()), ("mode", mode.into())];
-        let text = self.words.t("notifications_came_during", &came);
-        for place in self.instances.iter().filter(|_| self.announce).map(|i| Place::of(i.clone())) {
+        let text_values = [("count", held_ids.len().into()), ("mode", mode_name.into())];
+        let text = self.texts.t("notifications_came_during", &text_values);
+        for place in self
+            .instances
+            .iter()
+            .filter(|_| self.wants_announcements)
+            .map(|instance| Place::for_instance(instance.clone()))
+        {
             bar.send(&FromPill::Announce { place, text: text.clone() })?;
         }
-        let mut shown: Vec<(i64, String)> = Vec::new();
-        for id in back.into_iter().filter(|_| !self.quiet) {
-            let Some(note) = self.list.get(id).filter(|_| !self.popping.is_shown(id)) else { continue };
-            let stream = streams::of(&self.streams, note);
-            let taken = shown.iter().filter(|(_, its)| *its == stream).count();
-            if taken < self.popping.room(&stream) {
-                shown.push((id, stream));
+        let mut popup_notes: Vec<(i64, String)> = Vec::new();
+        for id in held_ids.into_iter().filter(|_| !self.is_quiet) {
+            let Some(note) = self.note_list.get(id).filter(|_| !self.popup_queue.is_shown(id)) else {
+                continue;
+            };
+            let stream_name = streams::find_stream_name(&self.streams, note);
+            let taken_count =
+                popup_notes.iter().filter(|(_, other_stream)| *other_stream == stream_name).count();
+            if taken_count < self.popup_queue.free_places(&stream_name) {
+                popup_notes.push((id, stream_name));
             } else {
-                self.popping.leave(note, stream);
+                self.popup_queue.keep_in_bell(note, stream_name);
             }
         }
-        for (id, stream) in shown.into_iter().rev() {
-            if let Some(note) = self.list.get(id) {
-                self.popping.add(note, stream);
+        for (id, stream_name) in popup_notes.into_iter().rev() {
+            if let Some(note) = self.note_list.get(id) {
+                self.popup_queue.add(note, stream_name);
             }
         }
         Ok(())
     }
 
-    fn act(&mut self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
+    fn handle_action(
+        &mut self,
+        bar: &Bar,
+        place: Place,
+        action: &str,
+        value: Option<ElementValue>,
+    ) -> io::Result<()> {
         let mut parts = action.split(':');
-        let (what, id) = (parts.next().unwrap_or_default(), parts.next().and_then(|id| id.parse().ok()));
-        let which = parts.next().and_then(|which| which.parse::<usize>().ok());
-        match (what, id) {
-            ("dnd", _) => self.set_quiet(!self.quiet),
+        let (action_name, id) =
+            (parts.next().unwrap_or_default(), parts.next().and_then(|id| id.parse().ok()));
+        let index = parts.next().and_then(|text| text.parse::<usize>().ok());
+        match (action_name, id) {
+            ("dnd", _) => self.set_quiet(!self.is_quiet),
             ("clear", _) => {
-                self.clear();
+                self.clear_notes();
                 // The rows stay in the open card, so it doesn't say that there are none.
-                if self.list.all().next().is_none() {
+                if self.note_list.visible_notes().next().is_none() {
                     self.show(bar)?;
-                    let text = self.words.t("no_notifications", &[]);
+                    let text = self.texts.t("no_notifications", &[]);
                     bar.send(&FromPill::Announce { place, text })?;
                 }
             }
             ("more", _) => bar.open(place, Part::Full)?,
-            ("cancel", _) => self.replying = None,
+            ("cancel", _) => self.reply_field = None,
             ("open", Some(id)) => self.activate(id),
-            ("dismiss", Some(id)) => self.dismiss(id, BY_USER),
-            ("reply", Some(id)) => self.answer(bar, id, Shown::List, place)?,
-            ("answer", Some(id)) => self.answer(bar, id, Shown::Popup, place)?,
+            ("dismiss", Some(id)) => self.dismiss(id, CLOSED_BY_USER),
+            ("reply", Some(id)) => self.open_reply_field(bar, id, NotePlace::List, place)?,
+            ("answer", Some(id)) => self.open_reply_field(bar, id, NotePlace::Popup, place)?,
             ("send", Some(id)) => {
-                if let Some(Value::Text(text)) = value {
-                    self.send(id, text);
+                if let Some(ElementValue::Text(text)) = value {
+                    self.send_reply(id, text);
                 }
             }
             ("use", Some(id)) => {
-                let its = self.list.get(id).and_then(|note| note.live.actions.get(which?));
-                if let Some((name, _)) = its.cloned() {
-                    self.server.say(Say::Action(id, name));
-                    self.done(id);
+                let button_action = self.note_list.get(id).and_then(|note| note.live.actions.get(index?));
+                if let Some((name, _)) = button_action.cloned() {
+                    self.server.send_message(AppMessage::Action(id, name));
+                    self.handle_used(id);
                 }
             }
             ("link", Some(id)) => {
-                let link = self.list.get(id).and_then(|note| note.pieces.get(which?)?.link.as_ref());
-                link.into_iter().for_each(|to| web::open_in_browser(to));
+                let link = self.note_list.get(id).and_then(|note| note.pieces.get(index?)?.link.as_ref());
+                link.into_iter().for_each(|address| web::open_in_browser(address));
             }
             _ => {}
         }
@@ -383,140 +430,161 @@ impl Pill {
     /// Opens what the notification is about. Its app is told that it was clicked, and the app's window gets
     /// the focus.
     fn activate(&mut self, id: i64) {
-        let Some(note) = self.list.get(id) else { return };
-        if note.default_action() {
-            self.server.say(Say::Action(id, "default".into()));
+        let Some(note) = self.note_list.get(id) else { return };
+        if note.has_default_action() {
+            self.server.send_message(AppMessage::Action(id, "default".into()));
         }
-        window::focus(note);
-        self.done(id);
+        window::focus_window(note);
+        self.handle_used(id);
     }
 
     /// Shows a field where the user can write an answer. If it is in the list, the full card opens and stays
     /// open.
-    fn answer(&mut self, bar: &Bar, id: i64, at: Shown, place: Place) -> io::Result<()> {
-        self.replying = Some((id, at));
+    fn open_reply_field(
+        &mut self,
+        bar: &Bar,
+        id: i64,
+        note_place: NotePlace,
+        place: Place,
+    ) -> io::Result<()> {
+        self.reply_field = Some((id, note_place));
         self.show(bar)?;
-        if at == Shown::List { bar.open(place, Part::Full) } else { Ok(()) }
+        if note_place == NotePlace::List { bar.open(place, Part::Full) } else { Ok(()) }
     }
 
-    fn send(&mut self, id: i64, text: String) {
-        let Some(note) = self.list.get(id).filter(|_| !text.trim().is_empty()) else { return };
-        if note.live.reply.is_some() {
-            self.server.say(Say::Reply(id, note.live.sender.clone(), text));
+    fn send_reply(&mut self, id: i64, text: String) {
+        let Some(note) = self.note_list.get(id).filter(|_| !text.trim().is_empty()) else { return };
+        if note.live.reply_placeholder.is_some() {
+            self.server.send_message(AppMessage::Reply(id, note.live.sender_bus_name.clone(), text));
         } else {
-            self.server.say(Say::Action(id, "default".into()));
-            window::paste(note, text);
+            self.server.send_message(AppMessage::Action(id, "default".into()));
+            window::paste_reply(note, text);
         }
-        self.replying = None;
-        self.done(id);
+        self.reply_field = None;
+        self.handle_used(id);
     }
 
     /// Called when the user has used a notification. It is removed, unless its app wants it to stay. In that
     /// case only the popup is removed.
-    fn done(&mut self, id: i64) {
-        if self.list.get(id).is_some_and(|note| note.live.resident) {
-            self.popping.remove(id);
+    fn handle_used(&mut self, id: i64) {
+        if self.note_list.get(id).is_some_and(|note| note.live.is_resident) {
+            self.popup_queue.remove(id);
         } else {
-            self.dismiss(id, BY_USER);
+            self.dismiss(id, CLOSED_BY_USER);
         }
     }
 
-    fn dismiss(&mut self, id: i64, why: u32) {
-        self.popping.remove(id);
-        self.replying.take_if(|(replying, _)| *replying == id);
-        self.told.remove(&id);
-        for note in self.list.remove(id) {
+    fn dismiss(&mut self, id: i64, reason: u32) {
+        self.popup_queue.remove(id);
+        self.reply_field.take_if(|(reply_id, _)| *reply_id == id);
+        self.announced_texts.remove(&id);
+        for note in self.note_list.remove(id) {
             // A notification from before a restart has no app that can be told.
             if note.id > 0 {
-                self.server.say(Say::Closed(note.id, why));
+                self.server.send_message(AppMessage::Closed(note.id, reason));
             }
         }
     }
 
     /// Removes the popup of a notification. If the notification shouldn't be kept after that, it is removed
     /// too.
-    fn unpop(&mut self, id: i64) {
-        if self.popping.remove(id) && self.list.get(id).is_some_and(|note| note.live.transient) {
-            self.dismiss(id, PASSED);
+    fn remove_popup(&mut self, id: i64) {
+        if self.popup_queue.remove(id) && self.note_list.get(id).is_some_and(|note| note.live.is_transient) {
+            self.dismiss(id, CLOSED_BY_TIME);
         }
     }
 
-    fn drop_popups(&mut self) {
-        self.popping.clear();
-        let gone: Vec<_> = self.list.all().filter(|n| n.live.transient).map(|n| n.id).collect();
-        gone.into_iter().for_each(|id| self.dismiss(id, PASSED));
+    fn remove_all_popups(&mut self) {
+        self.popup_queue.clear();
+        let transient_ids: Vec<_> = self
+            .note_list
+            .visible_notes()
+            .filter(|note| note.live.is_transient)
+            .map(|note| note.id)
+            .collect();
+        transient_ids.into_iter().for_each(|id| self.dismiss(id, CLOSED_BY_TIME));
     }
 
     /// Removes all notifications, except those that their apps want to stay.
-    fn clear(&mut self) {
-        self.popping.clear();
-        let all: Vec<_> = self.list.all().filter(|n| !n.live.resident).map(|n| n.id).collect();
-        all.into_iter().for_each(|id| self.dismiss(id, BY_USER));
+    fn clear_notes(&mut self) {
+        self.popup_queue.clear();
+        let note_ids: Vec<_> = self
+            .note_list
+            .visible_notes()
+            .filter(|note| !note.live.is_resident)
+            .map(|note| note.id)
+            .collect();
+        note_ids.into_iter().for_each(|id| self.dismiss(id, CLOSED_BY_USER));
     }
 
-    fn set_quiet(&mut self, quiet: bool) {
-        self.quiet = quiet;
-        file::save(&self.file, &quiet);
-        if quiet {
-            self.drop_popups();
+    fn set_quiet(&mut self, is_quiet: bool) {
+        self.is_quiet = is_quiet;
+        file::save(&self.quiet_file, &is_quiet);
+        if is_quiet {
+            self.remove_all_popups();
         }
     }
 
-    fn look(&self) -> Look<'_> {
-        Look { words: &self.words, clock: &self.clock }
+    fn view_builder(&self) -> ViewBuilder<'_> {
+        ViewBuilder { texts: &self.texts, clock: &self.clock }
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let look = self.look();
-        let bell = Bell {
-            count: self.list.all().count(),
-            held: self.list.held(),
-            quiet: self.quiet,
-            other: self.other.as_deref(),
+        let view_builder = self.view_builder();
+        let bell_state = BellState {
+            note_count: self.note_list.visible_notes().count(),
+            held_count: self.note_list.held_count(),
+            is_quiet: self.is_quiet,
+            other_server: self.other_server.as_deref(),
         };
-        let replying = |at| self.replying.filter(|(_, its)| *its == at).map(|(id, _)| id);
-        let (tab, card) = (look.tab(&bell), look.card(&bell, &self.list.shown(), replying(Shown::List)));
+        let reply_id_in = |note_place| {
+            self.reply_field.filter(|(_, field_place)| *field_place == note_place).map(|(id, _)| id)
+        };
+        let (tab, card) = (
+            view_builder.tab(&bell_state),
+            view_builder.card(&bell_state, &self.note_list.card_notes(), reply_id_in(NotePlace::List)),
+        );
         for instance in &self.instances {
             let views = [(Part::Tab, tab.clone()), (Part::Peek, card.clone())];
-            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
-        let look = self.look();
-        let Some(first) = self.instances.first() else { return Ok(()) };
-        let mut groups = BTreeSet::new();
+        let view_builder = self.view_builder();
+        let Some(first_instance) = self.instances.first() else { return Ok(()) };
+        let mut shown_groups = BTreeSet::new();
         for stream in &self.streams {
-            let popup = |id: i64| {
-                let note = self.list.get(id)?;
-                let answered = replying(Shown::Popup) == Some(id);
-                let stays = note.is_critical() || answered;
-                let view = look.popup(note, answered);
-                let told = self.told.get(&id) == Some(&view.name);
+            let build_popup = |id: i64| {
+                let note = self.note_list.get(id)?;
+                let is_answering = reply_id_in(NotePlace::Popup) == Some(id);
+                let is_staying = note.is_critical() || is_answering;
+                let view = view_builder.popup(note, is_answering);
+                let is_announced = self.announced_texts.get(&id) == Some(&view.name);
                 Some(Popup {
                     id: id.to_string(),
                     view,
-                    seconds: (!stays).then_some(self.seconds),
+                    seconds: (!is_staying).then_some(self.popup_seconds),
                     urgent: note.is_critical(),
-                    silent: !self.announce || told,
+                    silent: !self.wants_announcements || is_announced,
                 })
             };
-            let popups: Vec<_> = self.popping.shown(&stream.name).filter_map(popup).collect();
+            let popups: Vec<_> = self.popup_queue.shown_ids(&stream.name).filter_map(build_popup).collect();
             // If the group was already empty, there is nothing to tell the bar.
-            if popups.is_empty() && !self.groups.contains(&stream.name) {
+            if popups.is_empty() && !self.shown_groups.contains(&stream.name) {
                 continue;
             }
             if !popups.is_empty() {
-                groups.insert(stream.name.clone());
+                shown_groups.insert(stream.name.clone());
             }
             bar.send(&FromPill::Popups {
-                place: Place::of(first.clone()),
+                place: Place::for_instance(first_instance.clone()),
                 group: stream.name.clone(),
                 spot: stream.spot.clone(),
-                over: stream.over,
-                captured: stream.captured,
+                over: stream.is_over_fullscreen,
+                captured: stream.is_captured,
                 popups,
-                more: look.more(self.popping.more(&stream.name)),
+                more: view_builder.more_button(self.popup_queue.hidden_count(&stream.name)),
             })?;
         }
-        self.groups = groups;
+        self.shown_groups = shown_groups;
         Ok(())
     }
 }

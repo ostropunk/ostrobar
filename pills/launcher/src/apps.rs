@@ -10,88 +10,97 @@ pub struct App {
     /// The name of the app's desktop file, without ".desktop".
     pub id: String,
     pub name: String,
-    pub generic: String,
+    pub generic_name: String,
     pub comment: String,
     keywords: Vec<String>,
     command: String,
-    terminal: bool,
+    needs_terminal: bool,
     file: PathBuf,
 }
 
 /// Returns all the apps that should be shown in menus, sorted by name.
-pub fn all() -> Vec<App> {
-    let text = |text: Option<glib::GString>| text.map(String::from).unwrap_or_default();
-    let one = |entry: gio::AppInfo| {
+pub fn installed_apps() -> Vec<App> {
+    let to_text = |text: Option<glib::GString>| text.map(String::from).unwrap_or_default();
+    let read_app = |entry: gio::AppInfo| {
         let entry: DesktopAppInfo = entry.downcast().ok()?;
         entry.should_show().then(|| App {
-            id: text(entry.id()).trim_end_matches(".desktop").into(),
+            id: to_text(entry.id()).trim_end_matches(".desktop").into(),
             name: entry.name().into(),
-            generic: text(entry.generic_name()),
-            comment: text(entry.description()),
+            generic_name: to_text(entry.generic_name()),
+            comment: to_text(entry.description()),
             keywords: entry.keywords().into_iter().map(|word| word.to_lowercase()).collect(),
-            command: entry.commandline().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default(),
-            terminal: entry.boolean("Terminal"),
+            command: entry
+                .commandline()
+                .map(|command| command.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            needs_terminal: entry.boolean("Terminal"),
             file: entry.filename().unwrap_or_default(),
         })
     };
-    let mut all: Vec<App> = gio::AppInfo::all().into_iter().filter_map(one).collect();
-    all.sort_by_cached_key(|app| (app.name.to_lowercase(), app.id.clone()));
-    all.dedup_by(|a, b| a.id == b.id);
-    all
+    let mut apps: Vec<App> = gio::AppInfo::all().into_iter().filter_map(read_app).collect();
+    apps.sort_by_cached_key(|app| (app.name.to_lowercase(), app.id.clone()));
+    apps.dedup_by(|a, b| a.id == b.id);
+    apps
 }
 
 /// Returns the apps that match, with the best match first. If nothing is typed, it returns all of them, with
 /// the most used first.
-pub fn find<'a>(all: &'a [App], typed: &str, started: &BTreeMap<String, u32>) -> Vec<&'a App> {
-    let typed = typed.trim().to_lowercase();
-    let times = |app: &App| started.get(&app.id).copied().unwrap_or_default();
-    let mut found: Vec<(u32, &App)> = if typed.is_empty() {
-        all.iter().map(|app| (times(app), app)).collect()
+pub fn find_matches<'a>(
+    apps: &'a [App],
+    typed_text: &str,
+    start_counts: &BTreeMap<String, u32>,
+) -> Vec<&'a App> {
+    let typed_text = typed_text.trim().to_lowercase();
+    let start_count = |app: &App| start_counts.get(&app.id).copied().unwrap_or_default();
+    let mut scored_apps: Vec<(u32, &App)> = if typed_text.is_empty() {
+        apps.iter().map(|app| (start_count(app), app)).collect()
     } else {
-        let fits = all.iter().filter_map(|app| Some((app.fits(&typed)?, app)));
-        fits.map(|(fits, app)| (fits + (times(app) * 2).min(30), app)).collect()
+        let matches = apps.iter().filter_map(|app| Some((app.match_score(&typed_text)?, app)));
+        matches.map(|(score, app)| (score + (start_count(app) * 2).min(30), app)).collect()
     };
     // The apps are already sorted by name, and those with the same score stay in that order.
-    found.sort_by_key(|(score, _)| Reverse(*score));
-    found.into_iter().map(|(_, app)| app).collect()
+    scored_apps.sort_by_key(|(score, _)| Reverse(*score));
+    scored_apps.into_iter().map(|(_, app)| app).collect()
 }
 
 impl App {
-    fn fits(&self, typed: &str) -> Option<u32> {
+    fn match_score(&self, typed_text: &str) -> Option<u32> {
         let name = self.name.to_lowercase();
-        let between = |c: char| c.is_whitespace() || "-_.".contains(c);
-        Some(if name == typed {
+        let is_separator = |c: char| c.is_whitespace() || "-_.".contains(c);
+        Some(if name == typed_text {
             120
-        } else if name.starts_with(typed) {
+        } else if name.starts_with(typed_text) {
             100
-        } else if name.split(between).any(|word| word.starts_with(typed)) {
+        } else if name.split(is_separator).any(|word| word.starts_with(typed_text)) {
             80
-        } else if name.contains(typed) {
+        } else if name.contains(typed_text) {
             60
-        } else if self.generic.to_lowercase().contains(typed) {
+        } else if self.generic_name.to_lowercase().contains(typed_text) {
             45
-        } else if self.keywords.iter().any(|word| word.starts_with(typed)) {
+        } else if self.keywords.iter().any(|word| word.starts_with(typed_text)) {
             40
-        } else if self.command.to_lowercase().contains(typed) {
+        } else if self.command.to_lowercase().contains(typed_text) {
             25
         } else {
             // The letters appear in the name in the same order, so "lbo" finds LibreOffice.
-            let mut name = name.chars();
-            typed.chars().all(|letter| name.any(|c| c == letter)).then_some(10)?
+            let mut letters = name.chars();
+            typed_text.chars().all(|letter| letters.any(|name_letter| name_letter == letter)).then_some(10)?
         })
     }
 
     pub fn start(&self) {
-        if !self.terminal {
+        if !self.needs_terminal {
             return launch(&["gio", "launch", &self.file.to_string_lossy()]);
         }
         match glib::shell_parse_argv(&self.command) {
-            Ok(words) => {
-                let words: Vec<_> = words.iter().map(|word| word.to_string_lossy()).collect();
+            Ok(arguments) => {
+                let arguments: Vec<_> = arguments.iter().map(|argument| argument.to_string_lossy()).collect();
                 // Leave out codes such as `%f`, which stand for files to open. There are none here.
-                let is_code = |word: &str| word.len() == 2 && word.starts_with('%') && word != "%%";
-                let words: Vec<_> = words.iter().map(AsRef::as_ref).filter(|word| !is_code(word)).collect();
-                launch_in_terminal(&words, &TerminalWindow::default());
+                let is_code =
+                    |argument: &str| argument.len() == 2 && argument.starts_with('%') && argument != "%%";
+                let arguments: Vec<_> =
+                    arguments.iter().map(AsRef::as_ref).filter(|argument| !is_code(argument)).collect();
+                launch_in_terminal(&arguments, &TerminalWindow::default());
             }
             Err(e) => eprintln!("{}: its command can't be read: {e}", self.file.display()),
         }
@@ -102,37 +111,41 @@ impl App {
 mod tests {
     use super::*;
 
-    fn app(name: &str, generic: &str, command: &str) -> App {
-        let text = |text: &str| text.to_owned();
+    fn new_app(name: &str, generic_name: &str, command: &str) -> App {
+        let to_text = |text: &str| text.to_owned();
         App {
             id: name.to_lowercase(),
-            name: text(name),
-            generic: text(generic),
-            command: text(command),
+            name: to_text(name),
+            generic_name: to_text(generic_name),
+            command: to_text(command),
             keywords: vec![format!("{}x", command)],
             ..App::default()
         }
     }
 
     #[test]
-    fn the_best_fit_first_and_those_started_most() {
-        let all = [
-            app("Files", "File manager", "nautilus"),
-            app("Firefox", "Web browser", "firefox"),
-            app("LibreOffice", "Office", "soffice"),
-            app("Web", "", "epiphany"),
+    fn best_match_first_and_then_the_most_started() {
+        let apps = [
+            new_app("Files", "File manager", "nautilus"),
+            new_app("Firefox", "Web browser", "firefox"),
+            new_app("LibreOffice", "Office", "soffice"),
+            new_app("Web", "", "epiphany"),
         ];
-        let mut started = BTreeMap::new();
-        let find = |typed: &str, started: &_| {
-            find(&all, typed, started).iter().map(|app| app.name.clone()).collect::<Vec<_>>().join(" ")
+        let mut start_counts = BTreeMap::new();
+        let find_names = |typed_text: &str, start_counts: &_| {
+            find_matches(&apps, typed_text, start_counts)
+                .iter()
+                .map(|app| app.name.clone())
+                .collect::<Vec<_>>()
+                .join(" ")
         };
-        assert_eq!(find("fi", &started), "Files Firefox LibreOffice");
-        assert_eq!(find("web", &started), "Web Firefox");
-        assert_eq!(find("lbo", &started), "LibreOffice");
-        assert_eq!(find("epiphany", &started), "Web");
-        assert_eq!(find("zzz", &started), "");
-        started.insert("firefox".into(), 3);
-        assert_eq!(find("", &started), "Firefox Files LibreOffice Web");
-        assert_eq!(find("fi", &started), "Firefox Files LibreOffice");
+        assert_eq!(find_names("fi", &start_counts), "Files Firefox LibreOffice");
+        assert_eq!(find_names("web", &start_counts), "Web Firefox");
+        assert_eq!(find_names("lbo", &start_counts), "LibreOffice");
+        assert_eq!(find_names("epiphany", &start_counts), "Web");
+        assert_eq!(find_names("zzz", &start_counts), "");
+        start_counts.insert("firefox".into(), 3);
+        assert_eq!(find_names("", &start_counts), "Firefox Files LibreOffice Web");
+        assert_eq!(find_names("fi", &start_counts), "Firefox Files LibreOffice");
     }
 }

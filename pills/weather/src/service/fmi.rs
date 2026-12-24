@@ -1,13 +1,13 @@
 //! The Finnish service, which covers Scandinavia and the Baltic countries.
 
-use super::{Source, days_after};
-use crate::{forecast::Step, symbol::Symbol};
+use super::{BuiltInProvider, days_after};
+use crate::{forecast::ForecastStep, symbol::Symbol};
 use jiff::Timestamp;
 use std::collections::BTreeMap;
 
 pub struct Fmi;
 
-impl Source for Fmi {
+impl BuiltInProvider for Fmi {
     fn id(&self) -> &'static str {
         "fmi"
     }
@@ -26,46 +26,48 @@ impl Source for Fmi {
         )
     }
 
-    fn read(&self, answer: &str) -> Option<Vec<Step>> {
-        Some(steps(answer))
+    fn read(&self, answer: &str) -> Option<Vec<ForecastStep>> {
+        Some(read_steps(answer))
     }
 }
 
 /// Reads the forecast. It is XML with one element for each number, and only the text inside a few tags is
 /// needed.
-fn steps(answer: &str) -> Vec<Step> {
-    let mut times: BTreeMap<i64, BTreeMap<&str, f64>> = BTreeMap::new();
+fn read_steps(answer: &str) -> Vec<ForecastStep> {
+    let mut values_by_time: BTreeMap<i64, BTreeMap<&str, f64>> = BTreeMap::new();
     for element in answer.split("<BsWfs:BsWfsElement").skip(1) {
-        let inside = |tag: &str| {
+        let text_in = |tag: &str| {
             let (_, rest) = element.split_once(&format!("<BsWfs:{tag}>"))?;
             rest.split_once('<').map(|(text, _)| text.trim())
         };
-        let at = inside("Time").and_then(|t| t.parse::<Timestamp>().ok());
-        let value = inside("ParameterValue").and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite());
-        if let (Some(at), Some(name), Some(value)) = (at, inside("ParameterName"), value) {
-            times.entry(at.as_millisecond()).or_default().insert(name, value);
+        let time = text_in("Time").and_then(|text| text.parse::<Timestamp>().ok());
+        let value = text_in("ParameterValue")
+            .and_then(|text| text.parse::<f64>().ok())
+            .filter(|number| number.is_finite());
+        if let (Some(time), Some(name), Some(value)) = (time, text_in("ParameterName"), value) {
+            values_by_time.entry(time.as_millisecond()).or_default().insert(name, value);
         }
     }
-    let one = |(at, all): (i64, BTreeMap<&str, f64>)| {
-        let number = |key: &str| all.get(key).copied().unwrap_or(0.0);
-        let wind = number("WindSpeedMS");
-        Some(Step {
-            at,
-            temperature: *all.get("Temperature")?,
+    let read_step = |(time, values): (i64, BTreeMap<&str, f64>)| {
+        let number_or_zero = |key: &str| values.get(key).copied().unwrap_or(0.0);
+        let wind = number_or_zero("WindSpeedMS");
+        Some(ForecastStep {
+            at: time,
+            temperature: *values.get("Temperature")?,
             wind,
-            gust: all.get("WindGust").copied().unwrap_or(wind),
-            from: number("WindDirection"),
-            rain: number("Precipitation1h"),
-            chance: number("PoP"),
-            humidity: number("Humidity"),
-            symbol: Symbol::new(symbol(number("WeatherSymbol3"))),
+            gust: values.get("WindGust").copied().unwrap_or(wind),
+            from: number_or_zero("WindDirection"),
+            rain: number_or_zero("Precipitation1h"),
+            chance: number_or_zero("PoP"),
+            humidity: number_or_zero("Humidity"),
+            symbol: Symbol::new(symbol_number(number_or_zero("WeatherSymbol3"))),
         })
     };
-    times.into_iter().filter_map(one).collect()
+    values_by_time.into_iter().filter_map(read_step).collect()
 }
 
 /// Converts the service's code, WeatherSymbol3, to SMHI's symbol number.
-fn symbol(code: f64) -> f64 {
+fn symbol_number(code: f64) -> f64 {
     let symbol = match code as i32 {
         1 => 1,
         2 => 3,

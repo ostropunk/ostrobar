@@ -2,58 +2,58 @@
 //! when needed. The minutes left are counted here, without asking.
 
 use crate::{
-    board::{Board, Departure},
-    source::Rates,
+    board::{Departure, DepartureBoard},
+    provider::FetchIntervals,
 };
 use ostrobar_pill::{Settings, keep_order, number_setting};
 
-const SECOND: i64 = 1000;
-const MINUTE: i64 = 60 * SECOND;
+const SECOND_MS: i64 = 1000;
+const MINUTE_MS: i64 = 60 * SECOND_MS;
 /// How long a departure stays on the board after it has left. A departure also counts as possible to catch if
 /// up to this much of the walk is missing.
-pub const GRACE: i64 = MINUTE / 2;
+pub const GRACE_MS: i64 = MINUTE_MS / 2;
 
 /// The settings for when to fetch the board, in milliseconds.
 #[derive(Debug, Clone, Copy)]
-pub struct Limits {
-    low: i64,
-    old: i64,
-    pub open: i64,
-    pub line: i64,
+pub struct FetchLimits {
+    refill_margin_ms: i64,
+    max_age_ms: i64,
+    pub max_age_when_opened_ms: i64,
+    pub max_age_for_lines_ms: i64,
 }
 
-impl Limits {
+impl FetchLimits {
     pub fn new(settings: &Settings) -> Self {
         Self {
-            low: number_setting(settings, "boardLow", 5..=120) * MINUTE,
-            old: number_setting(settings, "boardOld", 5..=240) * MINUTE,
-            open: number_setting(settings, "openAfter", 30..=3600) * SECOND,
-            line: number_setting(settings, "lineAfter", 30..=3600) * SECOND,
+            refill_margin_ms: number_setting(settings, "boardLow", 5..=120) * MINUTE_MS,
+            max_age_ms: number_setting(settings, "boardOld", 5..=240) * MINUTE_MS,
+            max_age_when_opened_ms: number_setting(settings, "openAfter", 30..=3600) * SECOND_MS,
+            max_age_for_lines_ms: number_setting(settings, "lineAfter", 30..=3600) * SECOND_MS,
         }
     }
 }
 
 /// Who needs the board to be up to date.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Need {
+pub enum FetchNeed {
     Nobody,
     /// The pill is visible.
-    Seen,
+    Visible,
     /// A reminder is waiting, so delays must be known.
     Reminder,
 }
 
 #[derive(Debug, Default)]
 pub struct Timetable {
-    pub board: Option<Board>,
+    pub board: Option<DepartureBoard>,
     /// When the board arrived.
-    pub at: i64,
+    pub arrived_at: i64,
     /// The latest fetch failed.
-    pub failed: bool,
+    pub has_failed: bool,
     /// When the board was last asked for, whether an answer came or not.
-    tried: i64,
+    asked_at: i64,
     /// A new board is on its way.
-    runs: bool,
+    is_loading: bool,
 }
 
 impl Timetable {
@@ -61,64 +61,76 @@ impl Timetable {
         self.board.as_ref().map_or(&[], |board| &board.departures)
     }
 
-    fn last(&self) -> i64 {
-        let all = self.departures().iter().filter(|departure| !departure.gone);
-        all.map(|departure| departure.expected).max().unwrap_or(0)
+    fn last_departure_at(&self) -> i64 {
+        let departures = self.departures().iter().filter(|departure| !departure.gone);
+        departures.map(|departure| departure.expected).max().unwrap_or(0)
     }
 
     /// Returns when to ask for the board next. Returns None if nobody needs it or if it is already on its
     /// way.
-    pub fn due(&self, need: Need, limits: Limits, rates: Rates, now: i64) -> Option<i64> {
-        let (near, far) = (rates.near * SECOND, rates.far * SECOND);
-        let wanted = match need {
-            _ if self.runs => return None,
-            Need::Nobody => return None,
+    pub fn next_fetch_at(
+        &self,
+        need: FetchNeed,
+        limits: FetchLimits,
+        rates: FetchIntervals,
+        now: i64,
+    ) -> Option<i64> {
+        let (short_wait_ms, long_wait_ms) = (rates.short_seconds * SECOND_MS, rates.long_seconds * SECOND_MS);
+        let wanted_at = match need {
+            _ if self.is_loading => return None,
+            FetchNeed::Nobody => return None,
             _ if self.board.is_none() => 0,
-            Need::Reminder => self.at + near,
-            Need::Seen => {
-                let span = (self.last() - self.at).max(0);
+            FetchNeed::Reminder => self.arrived_at + short_wait_ms,
+            FetchNeed::Visible => {
+                let covered_ms = (self.last_departure_at() - self.arrived_at).max(0);
                 // A board that is short when it arrives isn't asked for again at once.
-                let low = (self.last() - limits.low.min(span / 2)).max(self.at + far);
-                low.min(self.at + limits.old)
+                let runs_low_at = (self.last_departure_at() - limits.refill_margin_ms.min(covered_ms / 2))
+                    .max(self.arrived_at + long_wait_ms);
+                runs_low_at.min(self.arrived_at + limits.max_age_ms)
             }
         };
-        let due =
-            wanted.max(if self.tried == 0 { 0 } else { self.tried + if self.failed { far } else { near } });
+        let due_at = wanted_at.max(if self.asked_at == 0 {
+            0
+        } else {
+            self.asked_at + if self.has_failed { long_wait_ms } else { short_wait_ms }
+        });
         // The computer's clock has been set back.
-        Some(if self.tried > now { now } else { due })
+        Some(if self.asked_at > now { now } else { due_at })
     }
 
-    pub fn is_older(&self, age: i64, now: i64) -> bool {
-        self.board.is_none() || now - self.at > age || self.at > now
+    pub fn is_older(&self, max_age_ms: i64, now: i64) -> bool {
+        self.board.is_none() || now - self.arrived_at > max_age_ms || self.arrived_at > now
     }
 
     /// Whether the board can't be trusted, because the latest fetch failed or the board is too old.
-    pub fn is_stale(&self, limits: Limits, now: i64) -> bool {
-        self.board.is_some() && (self.failed || now - self.at > limits.old + MINUTE)
+    pub fn is_stale(&self, limits: FetchLimits, now: i64) -> bool {
+        self.board.is_some() && (self.has_failed || now - self.arrived_at > limits.max_age_ms + MINUTE_MS)
     }
 
     /// Notes that the board is being asked for now. Returns false if it was already on its way.
-    pub fn ask(&mut self, now: i64) -> bool {
-        self.tried = now;
-        !std::mem::replace(&mut self.runs, true)
+    pub fn start_fetch(&mut self, now: i64) -> bool {
+        self.asked_at = now;
+        !std::mem::replace(&mut self.is_loading, true)
     }
 
-    /// Takes in a new board. None means that the fetch failed, and then the old board stays. `open` says that
+    /// Takes in a new board. None means that the fetch failed, and then the old board stays. `is_open` says that
     /// a card shows the board, so the departures on it must keep their places.
-    pub fn came(&mut self, board: Option<Board>, open: bool, now: i64) {
-        self.runs = false;
-        self.failed = board.is_none();
+    pub fn handle_board(&mut self, board: Option<DepartureBoard>, is_open: bool, now: i64) {
+        self.is_loading = false;
+        self.has_failed = board.is_none();
         let Some(mut board) = board else { return };
-        if let Some(before) = self.board.take().filter(|_| open) {
+        if let Some(old_board) = self.board.take().filter(|_| is_open) {
             board.departures =
-                keep_order(before.departures, board.departures, Departure::key, |one| one.gone = true);
+                keep_order(old_board.departures, board.departures, Departure::key, |departure| {
+                    departure.gone = true
+                });
         }
-        (self.board, self.at) = (Some(board), now);
+        (self.board, self.arrived_at) = (Some(board), now);
     }
 
     /// Tidies the board when no card shows it any more. Departures that are gone are removed, and the rest
     /// are sorted by time again.
-    pub fn closed(&mut self) {
+    pub fn tidy_after_close(&mut self) {
         if let Some(board) = &mut self.board {
             board.departures.retain(|departure| !departure.gone);
             board.departures.sort_by_key(|departure| departure.expected);
@@ -130,73 +142,114 @@ impl Timetable {
 mod tests {
     use super::*;
 
-    const NOW: i64 = 1_797_508_800_000;
-    const RATES: Rates = Rates { near: 60, far: 180 };
-    const LIMITS: Limits = Limits { low: 30 * MINUTE, old: 60 * MINUTE, open: 0, line: 0 };
+    const NOW_MS: i64 = 1_797_508_800_000;
+    const RATES: FetchIntervals = FetchIntervals { short_seconds: 60, long_seconds: 180 };
+    const LIMITS: FetchLimits = FetchLimits {
+        refill_margin_ms: 30 * MINUTE_MS,
+        max_age_ms: 60 * MINUTE_MS,
+        max_age_when_opened_ms: 0,
+        max_age_for_lines_ms: 0,
+    };
 
     /// Returns a timetable whose board covers this many minutes.
-    fn came(minutes: i64) -> Timetable {
-        let mut table = Timetable::default();
-        assert!(table.ask(NOW));
-        let last = Departure { expected: NOW + minutes * MINUTE, ..Departure::default() };
-        table.came(Some(Board { departures: vec![last], ..Board::default() }), false, NOW);
-        table
+    fn fetched_timetable(minutes: i64) -> Timetable {
+        let mut timetable = Timetable::default();
+        assert!(timetable.start_fetch(NOW_MS));
+        let last_departure = Departure { expected: NOW_MS + minutes * MINUTE_MS, ..Departure::default() };
+        timetable.handle_board(
+            Some(DepartureBoard { departures: vec![last_departure], ..DepartureBoard::default() }),
+            false,
+            NOW_MS,
+        );
+        timetable
     }
 
-    fn due(table: &Timetable, need: Need) -> Option<i64> {
-        table.due(need, LIMITS, RATES, NOW).map(|due| (due - NOW) / MINUTE)
+    fn due_minutes(timetable: &Timetable, need: FetchNeed) -> Option<i64> {
+        timetable.next_fetch_at(need, LIMITS, RATES, NOW_MS).map(|due_at| (due_at - NOW_MS) / MINUTE_MS)
     }
 
     #[test]
     fn its_asked_for_when_it_runs_low_or_gets_old() {
         assert_eq!(
-            Timetable::default().due(Need::Seen, LIMITS, RATES, NOW),
+            Timetable::default().next_fetch_at(FetchNeed::Visible, LIMITS, RATES, NOW_MS),
             Some(0),
             "at once the first time"
         );
-        assert_eq!(due(&came(20), Need::Seen), Some(10), "half of it left");
-        assert_eq!(due(&came(80), Need::Seen), Some(50), "half an hour of it left");
-        assert_eq!(due(&came(300), Need::Seen), Some(60), "an hour old");
-        assert_eq!(due(&came(2), Need::Seen), Some(3), "a short one, at the far rate");
-        assert_eq!(due(&came(80), Need::Reminder), Some(1));
-        assert_eq!(due(&came(80), Need::Nobody), None);
+        assert_eq!(due_minutes(&fetched_timetable(20), FetchNeed::Visible), Some(10), "half of it left");
+        assert_eq!(
+            due_minutes(&fetched_timetable(80), FetchNeed::Visible),
+            Some(50),
+            "half an hour of it left"
+        );
+        assert_eq!(due_minutes(&fetched_timetable(300), FetchNeed::Visible), Some(60), "an hour old");
+        assert_eq!(
+            due_minutes(&fetched_timetable(2), FetchNeed::Visible),
+            Some(3),
+            "a short one, at the far rate"
+        );
+        assert_eq!(due_minutes(&fetched_timetable(80), FetchNeed::Reminder), Some(1));
+        assert_eq!(due_minutes(&fetched_timetable(80), FetchNeed::Nobody), None);
     }
 
     #[test]
     fn on_an_open_card_nothing_changes_places() {
-        let one = |to: &str, minutes: i64| Departure {
-            destination: to.into(),
-            expected: NOW + minutes * MINUTE,
+        let departure = |destination: &str, minutes: i64| Departure {
+            destination: destination.into(),
+            expected: NOW_MS + minutes * MINUTE_MS,
             ..Departure::default()
         };
-        let mut table = Timetable::default();
-        let board =
-            |departures: &[Departure]| Some(Board { departures: departures.into(), ..Board::default() });
-        table.came(board(&[one("a", 1), one("b", 5), one("c", 6)]), true, NOW);
-        table.came(board(&[one("d", 3), one("c", 6), one("b", 9)]), true, NOW);
-        let said = |table: &Timetable| -> Vec<_> {
-            table.departures().iter().map(|one| (one.destination.clone(), one.has_left(NOW))).collect()
+        let mut timetable = Timetable::default();
+        let board_of = |departures: &[Departure]| {
+            Some(DepartureBoard { departures: departures.into(), ..DepartureBoard::default() })
         };
-        let all =
-            |all: &[(&str, bool)]| all.iter().map(|(to, left)| ((*to).to_owned(), *left)).collect::<Vec<_>>();
-        assert_eq!(said(&table), all(&[("a", true), ("b", false), ("c", false), ("d", false)]));
-        assert_eq!(table.last(), NOW + 9 * MINUTE);
-        table.closed();
-        assert_eq!(said(&table), all(&[("d", false), ("c", false), ("b", false)]));
+        timetable.handle_board(
+            board_of(&[departure("a", 1), departure("b", 5), departure("c", 6)]),
+            true,
+            NOW_MS,
+        );
+        timetable.handle_board(
+            board_of(&[departure("d", 3), departure("c", 6), departure("b", 9)]),
+            true,
+            NOW_MS,
+        );
+        let shown_departures = |timetable: &Timetable| -> Vec<_> {
+            timetable
+                .departures()
+                .iter()
+                .map(|departure| (departure.destination.clone(), departure.has_left(NOW_MS)))
+                .collect()
+        };
+        let expected_departures = |expected: &[(&str, bool)]| {
+            expected
+                .iter()
+                .map(|(destination, has_left)| ((*destination).to_owned(), *has_left))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            shown_departures(&timetable),
+            expected_departures(&[("a", true), ("b", false), ("c", false), ("d", false)])
+        );
+        assert_eq!(timetable.last_departure_at(), NOW_MS + 9 * MINUTE_MS);
+        timetable.tidy_after_close();
+        assert_eq!(
+            shown_departures(&timetable),
+            expected_departures(&[("d", false), ("c", false), ("b", false)])
+        );
     }
 
     #[test]
     fn without_an_answer_it_waits_and_keeps_what_there_was() {
-        let mut table = came(80);
-        assert!(table.ask(NOW) && !table.ask(NOW));
-        assert_eq!(due(&table, Need::Reminder), None, "one at a time");
-        table.came(None, false, NOW);
-        assert_eq!(due(&table, Need::Reminder), Some(3));
-        assert!(table.is_stale(LIMITS, NOW) && table.board.is_some());
-        assert!(!came(80).is_stale(LIMITS, NOW + 60 * MINUTE));
-        assert!(came(80).is_stale(LIMITS, NOW + 62 * MINUTE));
+        let mut timetable = fetched_timetable(80);
+        assert!(timetable.start_fetch(NOW_MS) && !timetable.start_fetch(NOW_MS));
+        assert_eq!(due_minutes(&timetable, FetchNeed::Reminder), None, "one at a time");
+        timetable.handle_board(None, false, NOW_MS);
+        assert_eq!(due_minutes(&timetable, FetchNeed::Reminder), Some(3));
+        assert!(timetable.is_stale(LIMITS, NOW_MS) && timetable.board.is_some());
+        assert!(!fetched_timetable(80).is_stale(LIMITS, NOW_MS + 60 * MINUTE_MS));
+        assert!(fetched_timetable(80).is_stale(LIMITS, NOW_MS + 62 * MINUTE_MS));
         assert!(
-            !came(80).is_older(2 * MINUTE, NOW + MINUTE) && came(80).is_older(2 * MINUTE, NOW + 3 * MINUTE)
+            !fetched_timetable(80).is_older(2 * MINUTE_MS, NOW_MS + MINUTE_MS)
+                && fetched_timetable(80).is_older(2 * MINUTE_MS, NOW_MS + 3 * MINUTE_MS)
         );
     }
 }

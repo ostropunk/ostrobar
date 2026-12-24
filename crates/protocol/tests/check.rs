@@ -1,22 +1,22 @@
 use ostrobar_protocol::{
-    check::{self, DEPTH, NODES, SHAPES},
+    check::{self, MAX_DEPTH, MAX_NODES, MAX_SHAPES},
     message::FromPill,
     node::{Kind, Node},
     view::View,
 };
 use serde_json::{Value as Json, json};
 
-fn view(root: Json) -> View {
+fn view_with_root(root: Json) -> View {
     serde_json::from_value(json!({"name": "Test", "root": root})).expect("a view")
 }
-fn refused(root: Json) -> String {
-    check::view(&view(root)).refused.join("; ")
+fn errors_in(root: Json) -> String {
+    check::check_view(&view_with_root(root)).errors.join("; ")
 }
 /// Returns the problems that are only reported, and checks that the view would still be shown.
-fn reported(root: Json) -> String {
-    let report = check::view(&view(root));
-    assert!(report.ok(), "{report:?}");
-    report.reported.join("; ")
+fn warnings_in(root: Json) -> String {
+    let report = check::check_view(&view_with_root(root));
+    assert!(report.is_accepted(), "{report:?}");
+    report.warnings.join("; ")
 }
 fn column(children: Vec<Json>) -> Json {
     json!({"type": "column", "children": children})
@@ -24,7 +24,7 @@ fn column(children: Vec<Json>) -> Json {
 
 #[test]
 fn a_good_view_has_no_problems() {
-    let report = check::view(&view(column(vec![
+    let report = check::check_view(&view_with_root(column(vec![
         json!({"type": "heading", "text": "Disks"}),
         json!({"type": "text", "text": "x", "color": {"data": "#1c6bba"}}),
         json!({"type": "button", "icon": "bell", "action": "ring", "spoken": "Ring"}),
@@ -39,17 +39,17 @@ fn a_good_view_has_no_problems() {
 #[test]
 fn a_pictures_ratio_and_one_only_for_show() {
     let picture = |ratio: f64| json!({"type": "picture", "path": "", "spoken": "", "ratio": ratio});
-    assert_eq!(reported(picture(1.6)), "");
-    assert!(refused(picture(0.0)).contains("ratio"));
+    assert_eq!(warnings_in(picture(1.6)), "");
+    assert!(errors_in(picture(0.0)).contains("ratio"));
 }
 
 #[test]
 fn looks_come_from_the_theme() {
-    assert!(refused(json!({"type": "text", "text": "x", "color": "#ff0000"})).contains("theme colour"));
-    assert!(refused(json!({"type": "text", "text": "x", "color": {"data": "red"}})).contains("#rrggbb"));
-    assert!(refused(json!({"type": "column", "gap": 2.5, "children": []})).contains("steps"));
+    assert!(errors_in(json!({"type": "text", "text": "x", "color": "#ff0000"})).contains("theme colour"));
+    assert!(errors_in(json!({"type": "text", "text": "x", "color": {"data": "red"}})).contains("#rrggbb"));
+    assert!(errors_in(json!({"type": "column", "gap": 2.5, "children": []})).contains("steps"));
     // The colour may come from a newer theme.
-    assert!(reported(json!({"type": "text", "text": "x", "color": "teal"})).contains("teal"));
+    assert!(warnings_in(json!({"type": "text", "text": "x", "color": "teal"})).contains("teal"));
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn what_a_screen_reader_would_miss_is_reported_not_refused() {
         json!({"type": "drawing", "width": 1, "height": 1, "shapes": []}),
         json!({"type": "secretField", "id": "p", "label": "", "action": "a"}),
     ] {
-        assert!(reported(node.clone()).contains("spoken"), "{node}");
+        assert!(warnings_in(node.clone()).contains("spoken"), "{node}");
     }
 }
 
@@ -74,10 +74,10 @@ fn fields_and_scrolls_need_an_id_and_ids_are_unique() {
         json!({"type": "timeField", "label": "a", "minutes": 0, "action": "a"}),
         json!({"type": "scroll", "rows": 1, "child": {"type": "separator"}}),
     ] {
-        assert!(refused(node.clone()).contains("needs an id"), "{node}");
+        assert!(errors_in(node.clone()).contains("needs an id"), "{node}");
     }
-    let twice = json!({"type": "separator", "id": "a"});
-    assert!(refused(column(vec![twice.clone(), twice])).contains("twice"));
+    let separator = json!({"type": "separator", "id": "a"});
+    assert!(errors_in(column(vec![separator.clone(), separator])).contains("twice"));
 }
 
 #[test]
@@ -92,85 +92,88 @@ fn numbers_that_cant_be_drawn() {
         json!({"type": "drawing", "spoken": "", "width": 1, "height": 1,
                "shapes": [{"shape": "circle", "x": 1e300, "y": 0, "radius": 1}]}),
     ] {
-        assert!(!refused(node.clone()).is_empty(), "{node}");
+        assert!(!errors_in(node.clone()).is_empty(), "{node}");
     }
 }
 
 #[test]
 fn a_view_can_only_hold_so_much() {
-    let many = |n| column(vec![json!({"type": "separator"}); n]);
-    assert_eq!(refused(many(NODES - 1)), "");
-    assert!(refused(many(NODES)).contains("parts"));
+    let column_of = |count| column(vec![json!({"type": "separator"}); count]);
+    assert_eq!(errors_in(column_of(MAX_NODES - 1)), "");
+    assert!(errors_in(column_of(MAX_NODES)).contains("parts"));
 
-    let deep = |n| (1..n).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
-    assert_eq!(refused(deep(DEPTH)), "");
-    assert!(refused(deep(DEPTH + 1)).contains("inside"));
+    let nested = |depth| (1..depth).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
+    assert_eq!(errors_in(nested(MAX_DEPTH)), "");
+    assert!(errors_in(nested(MAX_DEPTH + 1)).contains("inside"));
 
     let circle = json!({"shape": "circle", "x": 0, "y": 0, "radius": 1});
-    let drawing = |n| json!({"type": "drawing", "spoken": "", "width": 1, "height": 1, "shapes": vec![circle.clone(); n]});
-    assert_eq!(refused(drawing(SHAPES)), "");
-    assert!(refused(column(vec![drawing(SHAPES), drawing(1)])).contains("shapes"));
+    let drawing_with = |count| json!({"type": "drawing", "spoken": "", "width": 1, "height": 1, "shapes": vec![circle.clone(); count]});
+    assert_eq!(errors_in(drawing_with(MAX_SHAPES)), "");
+    assert!(errors_in(column(vec![drawing_with(MAX_SHAPES), drawing_with(1)])).contains("shapes"));
 }
 
 #[test]
 fn the_deepest_view_allowed_can_be_read_as_a_message() {
-    let root = (1..DEPTH).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
+    let deepest_root = (1..MAX_DEPTH).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
     let line = json!({"msg": "show", "place": {"instance": "a"}, "part": "peek",
-                      "view": {"name": "Deep", "root": root}});
+                      "view": {"name": "Deep", "root": deepest_root}});
     assert!(serde_json::from_str::<FromPill>(&line.to_string()).is_ok());
 }
 
 #[test]
 fn an_update_is_all_or_nothing() {
-    let text = |id: &str, text: &str| -> Node {
+    let text_node = |id: &str, text: &str| -> Node {
         serde_json::from_value(json!({"type": "text", "id": id, "text": text})).expect("a node")
     };
-    let mut shown = view(column(vec![
+    let mut view = view_with_root(column(vec![
         json!({"type": "text", "id": "a", "text": "1"}),
         json!({"type": "text", "id": "b", "text": "2"}),
     ]));
-    let before = shown.clone();
-    assert!(!check::update(&mut shown, vec![text("a", "new"), text("gone", "x")]).ok());
-    assert_eq!(shown, before);
+    let before = view.clone();
+    assert!(
+        !check::update_view(&mut view, vec![text_node("a", "new"), text_node("gone", "x")]).is_accepted()
+    );
+    assert_eq!(view, before);
 
     // The new node is fine by itself, but the view then has two with the id "b".
-    let doubled: Node = serde_json::from_value(
+    let node_with_taken_id: Node = serde_json::from_value(
         json!({"type": "column", "id": "a", "children": [{"type": "separator", "id": "b"}]}),
     )
     .expect("a node");
-    assert!(!check::update(&mut shown, vec![doubled]).ok());
-    assert_eq!(shown, before);
+    assert!(!check::update_view(&mut view, vec![node_with_taken_id]).is_accepted());
+    assert_eq!(view, before);
 
-    assert!(check::update(&mut shown, vec![text("a", "new")]).ok());
-    assert!(matches!(&shown.root.children()[0].kind, Kind::Text { text, .. } if text == "new"));
+    assert!(check::update_view(&mut view, vec![text_node("a", "new")]).is_accepted());
+    assert!(matches!(&view.root.children()[0].kind, Kind::Text { text, .. } if text == "new"));
 }
 
 #[test]
 fn a_container_that_says_what_it_is_is_one_thing_unless_somethings_used_in_it() {
-    let node = |json: &str| serde_json::from_str::<ostrobar_protocol::node::Node>(json).unwrap();
-    let line =
-        |spoken: &str, child: &str| node(&format!(r#"{{"type": "line", {spoken} "children": [{child}]}}"#));
-    let (said, text) = (r#""spoken": "Noon, 12 degrees","#, r#"{"type": "text", "text": "12"}"#);
-    assert!(line(said, text).is_whole());
-    assert!(!line("", text).is_whole());
-    assert!(!line(r#""spoken": "","#, text).is_whole());
+    let read_node = |json: &str| serde_json::from_str::<ostrobar_protocol::node::Node>(json).unwrap();
+    let line_with = |spoken: &str, child: &str| {
+        read_node(&format!(r#"{{"type": "line", {spoken} "children": [{child}]}}"#))
+    };
+    let (spoken, text) = (r#""spoken": "Noon, 12 degrees","#, r#"{"type": "text", "text": "12"}"#);
+    assert!(line_with(spoken, text).is_read_as_one());
+    assert!(!line_with("", text).is_read_as_one());
+    assert!(!line_with(r#""spoken": "","#, text).is_read_as_one());
     let button = r#"{"type": "column", "children": [{"type": "button", "label": "x", "action": "x"}]}"#;
-    assert!(!line(said, button).is_whole());
-    assert!(!node(r#"{"type": "text", "text": "12", "spoken": "twelve"}"#).is_whole());
+    assert!(!line_with(spoken, button).is_read_as_one());
+    assert!(!read_node(r#"{"type": "text", "text": "12", "spoken": "twelve"}"#).is_read_as_one());
 }
 
 #[test]
 fn choices_are_counted_and_each_is_there_once() {
-    let choices = |items: Vec<Json>, current: &str| json!({"type": "choices", "id": "found", "action": "take", "rows": 4, "current": current, "items": items});
+    let choices_with = |items: Vec<Json>, current: &str| json!({"type": "choices", "id": "found", "action": "take", "rows": 4, "current": current, "items": items});
     let item = |id: &str| json!({"id": id, "label": id});
-    assert_eq!(reported(choices(vec![item("a"), item("b")], "a")), "");
-    assert_eq!(reported(choices(vec![], "")), "");
-    assert!(refused(choices(vec![item("a"), item("a")], "a")).contains("twice"));
-    assert!(reported(choices(vec![item("a")], "b")).contains("no \"b\""));
-    let many = (0..NODES).map(|i| item(&i.to_string())).collect();
-    assert!(refused(choices(many, "0")).contains("parts"));
-    let field = |picks: &str| json!({"type": "textField", "id": "q", "label": "Search", "action": "a", "picks": picks});
-    let both = |picks| column(vec![field(picks), choices(vec![item("a")], "a")]);
-    assert_eq!(reported(both("found")), "");
-    assert!(reported(both("lost")).contains("picks"));
+    assert_eq!(warnings_in(choices_with(vec![item("a"), item("b")], "a")), "");
+    assert_eq!(warnings_in(choices_with(vec![], "")), "");
+    assert!(errors_in(choices_with(vec![item("a"), item("a")], "a")).contains("twice"));
+    assert!(warnings_in(choices_with(vec![item("a")], "b")).contains("no \"b\""));
+    let many_items = (0..MAX_NODES).map(|i| item(&i.to_string())).collect();
+    assert!(errors_in(choices_with(many_items, "0")).contains("parts"));
+    let field_that_picks = |picks: &str| json!({"type": "textField", "id": "q", "label": "Search", "action": "a", "picks": picks});
+    let field_and_choices = |picks| column(vec![field_that_picks(picks), choices_with(vec![item("a")], "a")]);
+    assert_eq!(warnings_in(field_and_choices("found")), "");
+    assert!(warnings_in(field_and_choices("lost")).contains("picks"));
 }

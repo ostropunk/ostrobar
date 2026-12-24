@@ -11,50 +11,50 @@ use std::rc::Rc;
 impl App {
     /// Shows these colours over the current theme's, or the theme's own again if `data` is null. Nothing is
     /// written.
-    pub(super) fn preview(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
-        let worn = if data.is_null() { None } else { Some(own_theme::preview(data)?) };
-        self.setup.borrow_mut().try_on(worn);
-        self.look_soon();
+    pub(super) fn preview_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
+        let colors = if data.is_null() { None } else { Some(own_theme::read_preview(data)?) };
+        self.setup.borrow_mut().set_theme_preview(colors);
+        self.schedule_recolor();
         Ok(Json::Null)
     }
 
     /// Ends the preview, because the pill in which the theme was being made is gone.
-    pub(super) fn no_preview(self: &Rc<Self>) {
-        if self.setup.borrow().is_tried() {
-            self.setup.borrow_mut().try_on(None);
-            self.look_soon();
+    pub(super) fn end_preview(self: &Rc<Self>) {
+        if self.setup.borrow().has_theme_preview() {
+            self.setup.borrow_mut().set_theme_preview(None);
+            self.schedule_recolor();
         }
     }
 
     /// Saves the colours as one of the user's themes, and makes that the current theme.
     pub(super) fn save_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
-        let (name, path, text) = own_theme::file(&self.setup.borrow().folders, data)?;
+        let (name, path, text) = own_theme::build_theme_file(&self.setup.borrow().folders, data)?;
         files::save(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
-        self.change_config(|config| edit::value(config, "theme", Some(&json!(name))))?;
+        self.change_config(|config| edit::set_value(config, "theme", Some(&json!(name))))?;
         {
             // The file has the same colours as the preview, so nothing is drawn until the file has been read.
             let mut setup = self.setup.borrow_mut();
-            setup.no_longer("theme");
-            setup.try_on(None);
+            setup.drop_temporary_choice("theme");
+            setup.set_theme_preview(None);
         }
-        self.keep_now();
-        self.read_soon();
+        self.save_choices();
+        self.schedule_setup_read();
         Ok(json!({ "theme": name }))
     }
 
     /// Draws the bars again in the new colours, once for several changes in a row. No files are read, because
     /// none have changed.
-    fn look_soon(self: &Rc<Self>) {
-        if self.looking.replace(true) {
+    fn schedule_recolor(self: &Rc<Self>) {
+        if self.is_recolor_due.replace(true) {
             return;
         }
         let this = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
-                this.looking.set(false);
+                this.is_recolor_due.set(false);
                 this.css.load_from_string(&style::css(&this.setup.borrow().theme));
-                this.rebuild();
-                this.theme_apps_soon();
+                this.rebuild_bars();
+                this.schedule_app_theming();
             }
         });
     }

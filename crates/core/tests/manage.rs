@@ -3,9 +3,9 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{
-    about::{OnBar, about, change as pill_change},
+    about::{ActivePill, pill_page, setting_changes as pill_change},
     folders::Folders,
-    manage::{Change, change, get},
+    manage::{SettingChange, check_change, requested_values},
     setup::Setup,
 };
 use serde_json::json;
@@ -13,47 +13,50 @@ use std::path::{Path, PathBuf};
 
 fn setup() -> Setup {
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let nowhere = |name: &str| (name == "HOME").then(|| "/nowhere".to_owned());
-    Setup::read(Folders::new(shipped, PathBuf::new(), nowhere).unwrap())
+    let home_variable = |name: &str| (name == "HOME").then(|| "/nowhere".to_owned());
+    Setup::read(Folders::new(shipped, PathBuf::new(), home_variable).unwrap())
 }
 
 #[test]
 fn what_is_asked_for_is_given() {
-    let names = ["settings", "own", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
-    let got = get(&setup(), &[], &names).unwrap();
+    let requested_names =
+        ["settings", "own", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
+    let values = requested_values(&setup(), &[], &requested_names).unwrap();
     assert_eq!(
-        (got["theme"]["name"].as_str(), got["language"].as_str()),
+        (values["theme"]["name"].as_str(), values["language"].as_str()),
         (Some("everforest/dark"), Some("en"))
     );
-    assert_eq!((&got["own"], &got["settings"]["hoverPeek"]), (&json!({}), &json!(true)));
-    let themes = got["themes"].as_array().unwrap();
-    let latte = themes.iter().find(|t| t["name"] == "catppuccin/latte").unwrap();
+    assert_eq!((&values["own"], &values["settings"]["hoverPeek"]), (&json!({}), &json!(true)));
+    let themes = values["themes"].as_array().unwrap();
+    let latte = themes.iter().find(|theme| theme["name"] == "catppuccin/latte").unwrap();
     assert_eq!(
         (&latte["title"], &latte["variant"], &latte["light"]),
         (&json!("Catppuccin"), &json!("Latte"), &json!(true))
     );
-    assert!(themes.iter().all(|t| t["colors"].as_object().is_some_and(|c| c.len() == 10)));
-    assert!(got["languages"].as_array().unwrap().contains(&json!({ "code": "sv", "name": "Svenska" })));
-    let radius = got["sizes"].as_array().unwrap().iter().find(|s| s["key"] == "radius").unwrap();
+    assert!(themes.iter().all(|theme| theme["colors"].as_object().is_some_and(|colors| colors.len() == 10)));
+    assert!(values["languages"].as_array().unwrap().contains(&json!({ "code": "sv", "name": "Svenska" })));
+    let radius = values["sizes"].as_array().unwrap().iter().find(|size| size["key"] == "radius").unwrap();
     assert_eq!(*radius, json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "own": false }));
-    assert!(get(&setup(), &[], &["passwords".into()]).is_err());
+    assert!(requested_values(&setup(), &[], &["passwords".into()]).is_err());
 }
 
 #[test]
 fn only_what_the_bar_has_and_of_its_kind() {
     let setup = setup();
-    let try_it = |key: &str, member: Option<&str>, value| {
+    let check_value = |key: &str, member: Option<&str>, value| {
         let mut data = json!({ "key": key, "value": value });
         if let Some(member) = member {
             data["member"] = json!(member);
         }
-        change(&setup, &[], &data)
+        check_change(&setup, &[], &data)
     };
-    let right = Change { key: "look".into(), member: Some("radius".into()), value: Some(json!(8)) };
-    assert_eq!(try_it("look", Some("radius"), json!(8)), Ok(right));
-    assert_eq!(try_it("look", Some("radius"), json!(null)).unwrap().value, None, "back to the theme's");
+    let expected_change =
+        SettingChange { key: "look".into(), member: Some("radius".into()), value: Some(json!(8)) };
+    assert_eq!(check_value("look", Some("radius"), json!(8)), Ok(expected_change));
+    assert_eq!(check_value("look", Some("radius"), json!(null)).unwrap().value, None, "back to the theme's");
     assert!(
-        try_it("theme", None, json!("nord/dark")).is_ok() && try_it("fonts", Some("bar"), json!("X")).is_ok()
+        check_value("theme", None, json!("nord/dark")).is_ok()
+            && check_value("fonts", Some("bar"), json!("X")).is_ok()
     );
     for (key, member, value) in [
         ("nope", None, json!(1)),
@@ -65,47 +68,50 @@ fn only_what_the_bar_has_and_of_its_kind() {
         ("look", Some("nope"), json!(8)),
         ("fonts", Some("nope"), json!("x")),
     ] {
-        assert!(try_it(key, member, value.clone()).is_err(), "{key} {member:?} {value}");
+        assert!(check_value(key, member, value.clone()).is_err(), "{key} {member:?} {value}");
     }
-    assert!(change(&setup, &[], &json!("theme")).is_err());
+    assert!(check_change(&setup, &[], &json!("theme")).is_err());
 }
 
 #[test]
 fn settings_the_defaults_only_tell_of() {
-    let set = |key: &str, value| change(&setup(), &[], &json!({ "key": key, "value": value }));
+    let check_setting =
+        |key: &str, value| check_change(&setup(), &[], &json!({ "key": key, "value": value }));
     assert!(
-        set("automations", json!([{ "dnd": true }])).is_ok() && set("automationsOn", json!(null)).is_ok()
+        check_setting("automations", json!([{ "dnd": true }])).is_ok()
+            && check_setting("automationsOn", json!(null)).is_ok()
     );
-    assert!(set("automations", json!({})).is_err() && set("home", json!({})).is_err());
+    assert!(check_setting("automations", json!({})).is_err() && check_setting("home", json!({})).is_err());
 }
 
 #[test]
 fn whose_wallpaper_it_is() {
     let home = std::env::temp_dir().join(format!("ostrobar-core-wallpaper-{}", std::process::id()));
     let (config, theme) = (home.join(".config/ostrobar"), home.join(".local/state/ostrobar/theme"));
-    let fetched = home.join("ostrobar/wallpapers");
-    [&config, &theme, &fetched].iter().for_each(|folder| std::fs::create_dir_all(folder).unwrap());
-    let picture = fetched.join("nord-dark.jpg");
+    let wallpaper_folder = home.join("ostrobar/wallpapers");
+    [&config, &theme, &wallpaper_folder].iter().for_each(|folder| std::fs::create_dir_all(folder).unwrap());
+    let picture = wallpaper_folder.join("nord-dark.jpg");
     std::fs::write(&picture, "x").unwrap();
     std::os::unix::fs::symlink(&picture, theme.join("wallpaper")).unwrap();
-    let get = |pictures| {
+    let wallpaper_with = |pictures| {
         let text = json!({ "theme": "nord/dark", "wallpaper": { "pictures": pictures } });
         std::fs::write(config.join("config.json"), text.to_string()).unwrap();
         let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let env = |name: &str| (name == "HOME").then(|| home.to_str().unwrap().to_owned());
-        let setup = Setup::read(Folders::new(shipped, PathBuf::new(), env).unwrap());
-        get(&setup, &[], &["wallpaper".into()]).unwrap()["wallpaper"].clone()
+        let environment = |name: &str| (name == "HOME").then(|| home.to_str().unwrap().to_owned());
+        let setup = Setup::read(Folders::new(shipped, PathBuf::new(), environment).unwrap());
+        requested_values(&setup, &[], &["wallpaper".into()]).unwrap()["wallpaper"].clone()
     };
-    let (its, own) = (get(json!({})), get(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
+    let (theme_wallpaper, own_wallpaper) =
+        (wallpaper_with(json!({})), wallpaper_with(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
     std::fs::remove_dir_all(&home).unwrap();
-    assert!(its["shown"].as_str().unwrap().ends_with("nord-dark.jpg"));
-    assert_eq!((&its["themes"], &its["key"]), (&json!(true), &json!("")));
-    assert!(its["credit"].as_str().unwrap().contains("National Gallery of Art"));
-    assert_eq!(own["key"], "nord", "the most exact one that says something");
+    assert!(theme_wallpaper["shown"].as_str().unwrap().ends_with("nord-dark.jpg"));
+    assert_eq!((&theme_wallpaper["themes"], &theme_wallpaper["key"]), (&json!(true), &json!("")));
+    assert!(theme_wallpaper["credit"].as_str().unwrap().contains("National Gallery of Art"));
+    assert_eq!(own_wallpaper["key"], "nord", "the most exact one that says something");
 }
 
 /// Returns a home folder with a pill of the user's own in it, and the folders for it.
-fn with_pill() -> (PathBuf, Folders) {
+fn home_with_pill() -> (PathBuf, Folders) {
     let home = std::env::temp_dir().join(format!("ostrobar-core-about-{}", std::process::id()));
     let folder = home.join(".config/ostrobar/pills/sky");
     let _ = std::fs::remove_dir_all(&home);
@@ -130,24 +136,25 @@ fn with_pill() -> (PathBuf, Folders) {
     "shownWhen": { "contact": { "provider": ["metno"] } }
 }"#;
     std::fs::write(folder.join("SkyConfig.json"), config).unwrap();
-    let words = r#"{ "text": { "pill_name": "Himlen", "setting.warnAt": "Varna vid", "setting.provider": "Källa", "the_clouds": "molnen",
+    let texts = r#"{ "text": { "pill_name": "Himlen", "setting.warnAt": "Varna vid", "setting.provider": "Källa", "the_clouds": "molnen",
         "setting.provider.option.metno": "Norge" } }"#;
-    std::fs::write(folder.join("languages/sv.json"), words).unwrap();
+    std::fs::write(folder.join("languages/sv.json"), texts).unwrap();
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let at = home.display().to_string();
-    let folders = Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| at.clone())).unwrap();
+    let home_path = home.display().to_string();
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| home_path.clone())).unwrap();
     (home, folders)
 }
 
-fn on_bar(own: serde_json::Value) -> OnBar {
-    OnBar {
+fn pill_on_bar(own: serde_json::Value) -> ActivePill {
+    ActivePill {
         pill: "sky".into(),
         instance: "sky".into(),
-        own: own.as_object().cloned().unwrap(),
-        opens: true,
-        on_side: true,
-        told: true,
-        only_service: false,
+        entry_settings: own.as_object().cloned().unwrap(),
+        can_open: true,
+        is_on_side_bar: true,
+        gets_location: true,
+        is_only_service: false,
     }
 }
 
@@ -158,87 +165,94 @@ fn where_the_user_is_isnt_given_or_changed() {
     let config = r#"{ "location": { "name": "Here", "lat": 12.25, "lon": 34.5 }, "home": "keyring" }"#;
     std::fs::write(home.join(".config/ostrobar/config.json"), config).unwrap();
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let at = home.display().to_string();
-    let folders = Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| at.clone())).unwrap();
-    let mine = Setup::read(folders);
-    let got = get(&mine, &[], &["settings", "own", "places"].map(Into::into)).unwrap();
+    let home_path = home.display().to_string();
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| home_path.clone())).unwrap();
+    let user_setup = Setup::read(folders);
+    let values = requested_values(&user_setup, &[], &["settings", "own", "places"].map(Into::into)).unwrap();
     std::fs::remove_dir_all(home).unwrap();
-    assert_eq!(got["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
-    let all = got.to_string();
-    assert!(!all.contains("Here") && !all.contains("12.25"), "{all}");
+    assert_eq!(values["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
+    let values_text = values.to_string();
+    assert!(!values_text.contains("Here") && !values_text.contains("12.25"), "{values_text}");
     // The place in the default config isn't the user's.
-    let got = get(&setup(), &[], &["places".into()]).unwrap();
-    assert_eq!(got["places"], json!({ "bar": "", "home": "", "atHome": false }));
+    let default_values = requested_values(&setup(), &[], &["places".into()]).unwrap();
+    assert_eq!(default_values["places"], json!({ "bar": "", "home": "", "atHome": false }));
     for key in ["location", "home"] {
-        assert!(change(&setup(), &[], &json!({ "key": key, "value": null })).is_err(), "{key}");
+        assert!(check_change(&setup(), &[], &json!({ "key": key, "value": null })).is_err(), "{key}");
     }
 }
 
 #[test]
 fn a_pills_settings_with_their_help() {
-    let (home, folders) = with_pill();
+    let (home, folders) = home_with_pill();
     let extras = json!({ "extras": { "sky.now": true } }).as_object().cloned().unwrap();
-    let sky = about(&folders, "sv", &extras, &on_bar(json!({ "warnAt": 0.5, "yields": true }))).unwrap();
+    let pill =
+        pill_page(&folders, "sv", &extras, &pill_on_bar(json!({ "warnAt": 0.5, "yields": true }))).unwrap();
     assert_eq!(
-        (sky.title.as_str(), sky.extras[0].on, sky.extras[0].says.as_str()),
+        (pill.title.as_str(), pill.extras[0].on, pill.extras[0].says.as_str()),
         ("Himlen", true, "The weather, for others.")
     );
-    assert_eq!((sky.told, sky.keeps.as_str()), (true, "molnen"));
-    let keys: Vec<_> = sky.settings.iter().map(|s| (s.key.as_str(), s.kind)).collect();
-    let kinds = [
+    assert_eq!((pill.told, pill.keeps.as_str()), (true, "molnen"));
+    let keys: Vec<_> = pill.settings.iter().map(|setting| (setting.key.as_str(), setting.kind)).collect();
+    let expected_kinds = [
         ("provider", "text"),
         ("warnAt", "number"),
         ("mounts", "list"),
         ("on", "boolean"),
         ("stop", "object"),
     ];
-    assert_eq!(keys, kinds, "in their order, and not the one that doesn't apply");
-    let provider = &sky.settings[0];
+    assert_eq!(keys, expected_kinds, "in their order, and not the one that doesn't apply");
+    let provider = &pill.settings[0];
     assert_eq!(
         (provider.name.as_str(), provider.note.as_str(), provider.own),
         ("Källa", "where it comes from; one of", false)
     );
-    let options: Vec<_> = provider.options.iter().map(|o| [o.value.as_str(), &o.name, &o.note]).collect();
+    let options: Vec<_> =
+        provider.options.iter().map(|option| [option.value.as_str(), &option.name, &option.note]).collect();
     assert_eq!(options, [["smhi", "smhi", "SMHI (Sweden)"], ["metno", "Norge", "MET Norway"]]);
-    let warn = &sky.settings[1];
+    let warn_setting = &pill.settings[1];
     assert_eq!(
-        (warn.name.as_str(), warn.note.as_str(), &warn.value, warn.own),
+        (warn_setting.name.as_str(), warn_setting.note.as_str(), &warn_setting.value, warn_setting.own),
         ("Varna vid", "this full (0-1)", &json!(0.5), true)
     );
-    let sky = about(&folders, "sv", &extras, &on_bar(json!({ "provider": "metno" }))).unwrap();
+    let pill_with_metno =
+        pill_page(&folders, "sv", &extras, &pill_on_bar(json!({ "provider": "metno" }))).unwrap();
     assert_eq!(
-        (sky.settings[1].key.as_str(), sky.settings[1].note.as_str()),
+        (pill_with_metno.settings[1].key.as_str(), pill_with_metno.settings[1].note.as_str()),
         ("contact", "who to ask when it fails")
     );
 
     // Changing a setting.
-    let of = |own, key: &str, value: Option<serde_json::Value>| {
-        let changes = pill_change(&folders, &on_bar(own), key, value.as_ref());
+    let changed_settings = |own, key: &str, value: Option<serde_json::Value>| {
+        let changes = pill_change(&folders, &pill_on_bar(own), key, value.as_ref());
         changes.map(serde_json::Value::Object)
     };
-    assert_eq!(of(json!({}), "warnAt", Some(json!(0.9))), Ok(json!({ "warnAt": 0.9 })));
+    assert_eq!(changed_settings(json!({}), "warnAt", Some(json!(0.9))), Ok(json!({ "warnAt": 0.9 })));
     let own = json!({ "provider": "metno", "contact": "me", "yields": true });
     assert_eq!(
-        of(own.clone(), "provider", Some(json!("smhi"))),
+        changed_settings(own.clone(), "provider", Some(json!("smhi"))),
         Ok(json!({ "provider": null, "contact": null }))
     );
     assert_eq!(
-        of(own, "provider", None),
+        changed_settings(own, "provider", None),
         Ok(json!({ "provider": null, "contact": null })),
         "the default is smhi too"
     );
-    assert_eq!(of(json!({}), "opensAs", Some(json!("panel"))), Ok(json!({ "opensAs": "panel" })));
+    assert_eq!(
+        changed_settings(json!({}), "opensAs", Some(json!("panel"))),
+        Ok(json!({ "opensAs": "panel" }))
+    );
     for (key, value) in
         [("nope", json!(1)), ("warnAt", json!("0.9")), ("opensAs", json!("window")), ("sideText", json!(1))]
     {
-        assert!(of(json!({}), key, Some(value)).is_err(), "{key}");
+        assert!(changed_settings(json!({}), key, Some(value)).is_err(), "{key}");
     }
     std::fs::remove_dir_all(home).unwrap();
 }
 
 #[test]
 fn only_folders_are_pills() {
-    let pills = setup().folders.pills();
+    let pills = setup().folders.pill_names();
     assert!(pills.contains(&"clock".into()));
     assert!(!pills.iter().any(|name| name.contains('.')), "{pills:?}");
 }

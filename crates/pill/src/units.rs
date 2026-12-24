@@ -13,13 +13,13 @@ pub struct Units {
 
 impl Units {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
-        let formats = formats::own_first(settings, "units", &surroundings.units);
+        let formats = formats::pill_choice_first(settings, "units", &surroundings.units);
         Self { fahrenheit: formats::is_fahrenheit(&formats, &surroundings.locale) }
     }
 
     /// Turns degrees Celsius into what is shown, such as "12°" or "54°".
     pub fn temperature(self, celsius: f64) -> String {
-        let degrees = formats::degrees(celsius, self.fahrenheit);
+        let degrees = formats::convert_celsius(celsius, self.fahrenheit);
         // The cast to a whole number avoids "-0°".
         format!("{}°", degrees.round() as i64)
     }

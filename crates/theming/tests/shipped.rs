@@ -7,30 +7,30 @@ use std::{fs, path::Path};
 
 #[test]
 fn every_theme_fills_every_template() {
-    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let nowhere = |name: &str| (name == "HOME").then(|| "/nonexistent".to_owned());
-    let folders = Folders::new(shipped.clone(), shipped, nowhere).unwrap();
-    let (themes, templates) = (folders.themes(), folders.templates());
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fake_environment = |name: &str| (name == "HOME").then(|| "/nonexistent".to_owned());
+    let folders = Folders::new(repo.clone(), repo, fake_environment).unwrap();
+    let (themes, templates) = (folders.theme_names(), folders.theme_templates_folder());
     let mut setup = Setup::read(folders);
     assert!(themes.len() > 5);
     // Names that hyprlock's template uses, but which don't come from the theme.
-    let lock = ["password", "layout", "date"].map(|name| (name, "x"));
+    let lock_values = ["password", "layout", "date"].map(|name| (name, "x"));
     for theme in themes {
-        setup.wear(&theme).unwrap();
-        let order: Order = serde_json::from_value(setup.for_apps(None)).unwrap();
-        assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), setup.theme.light));
+        setup.choose_theme_for_now(&theme).unwrap();
+        let order: Order = serde_json::from_value(setup.theme_for_apps(None)).unwrap();
+        assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), setup.theme.is_light));
         assert_eq!((order.password.as_str(), order.long_date.as_str()), ("Password", "dddd, d MMMM yyyy"));
         assert!(order.wallpaper.theme["url"].is_string() || theme.starts_with("highcontrast"), "{theme}");
         assert_eq!(
             (order.login["welcome"].as_str(), order.login["textLogin"].as_str()),
             ("Welcome, buddy!", "Log in")
         );
-        assert!(!order.follows("cursor") && order.follows("wallpaper"));
+        assert!(!order.is_app_themed("cursor") && order.is_app_themed("wallpaper"));
         assert!(order.font() != "Sans" && order.icons() != "hicolor", "its \"desktop\" is known");
         for template in
             fs::read_dir(&templates).unwrap().flatten().map(|file| file.path()).filter(|path| path.is_file())
         {
-            let filled = order.fill_with(&fs::read_to_string(&template).unwrap(), &lock);
+            let filled = order.fill_template_with(&fs::read_to_string(&template).unwrap(), &lock_values);
             assert!(
                 filled.as_ref().is_ok_and(|text| !text.contains("{{")),
                 "{theme} {}: {filled:?}",

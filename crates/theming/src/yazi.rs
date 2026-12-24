@@ -2,46 +2,46 @@
 //! windows use it.
 
 use crate::{
-    desk::{Desk, Done, read, remove, table, write},
+    desk::{ChangeResult, Desk, read_or_empty, remove_file, split_section, write_if_changed},
     order::Order,
 };
 
-const OURS: &str = "[flavor]\ndark = \"ostrobar\"\nlight = \"ostrobar\"\n";
+const OUR_FLAVOR: &str = "[flavor]\ndark = \"ostrobar\"\nlight = \"ostrobar\"\n";
 /// The file where the user's own `[flavor]` section is saved until it is restored.
-const KEPT: &str = "yazi-flavor.toml";
+const SAVED_FLAVOR_FILE: &str = "yazi-flavor.toml";
 
-pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
-    let (config, kept) = (desk.config.join("yazi"), desk.out.join(KEPT));
-    let (theme, link) = (config.join("theme.toml"), config.join("flavors/ostrobar.yazi"));
-    if !config.is_dir() {
+pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+    let (config_folder, saved_flavor_file) = (desk.config.join("yazi"), desk.output.join(SAVED_FLAVOR_FILE));
+    let (theme_file, link) = (config_folder.join("theme.toml"), config_folder.join("flavors/ostrobar.yazi"));
+    if !config_folder.is_dir() {
         return Ok(false);
     }
-    let (flavor, rest) = table(&read(&theme)?, "flavor");
-    let with = |flavor: &str| {
+    let (flavor, rest) = split_section(&read_or_empty(&theme_file)?, "flavor");
+    let with_flavor = |flavor: &str| {
         let (flavor, rest) = (flavor.trim_end(), rest.trim_start_matches('\n'));
-        let between = if flavor.is_empty() {
+        let separator = if flavor.is_empty() {
             ""
         } else if rest.is_empty() {
             "\n"
         } else {
             "\n\n"
         };
-        format!("{flavor}{between}{rest}")
+        format!("{flavor}{separator}{rest}")
     };
     let Some(order) = order else {
-        let was_on = desk.unlink(&link, "yazi")?;
-        if was_on && flavor.trim() == OURS.trim() {
-            write(&theme, &with(&read(&kept)?))?;
+        let was_linked = desk.unlink(&link, "yazi")?;
+        if was_linked && flavor.trim() == OUR_FLAVOR.trim() {
+            write_if_changed(&theme_file, &with_flavor(&read_or_empty(&saved_flavor_file)?))?;
         }
-        remove(&kept)?;
-        return Ok(was_on | desk.unmake(&["yazi/flavor.toml", "yazi/tmtheme.xml"])?);
+        remove_file(&saved_flavor_file)?;
+        return Ok(was_linked | desk.remove_files(&["yazi/flavor.toml", "yazi/tmtheme.xml"])?);
     };
-    let mut changed = desk.make("yazi/flavor.toml", "yazi.toml", order)?;
-    changed |= desk.make("yazi/tmtheme.xml", "yazi.tmTheme", order)?;
+    let mut changed = desk.make_file("yazi/flavor.toml", "yazi.toml", order)?;
+    changed |= desk.make_file("yazi/tmtheme.xml", "yazi.tmTheme", order)?;
     changed |= desk.link(&link, "yazi")?;
-    if flavor.trim() != OURS.trim() {
-        write(&kept, &flavor)?;
-        changed |= write(&theme, &with(OURS))?;
+    if flavor.trim() != OUR_FLAVOR.trim() {
+        write_if_changed(&saved_flavor_file, &flavor)?;
+        changed |= write_if_changed(&theme_file, &with_flavor(OUR_FLAVOR))?;
     }
     Ok(changed)
 }
@@ -50,24 +50,24 @@ pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::Home, order::tests::order};
+    use crate::{desk::tests::TestHome, order::tests::sample_order};
     use std::fs;
 
     #[test]
     fn the_users_own_flavor_comes_back() {
-        let home = Home::new("yazi");
-        let theme = home.0.config.join("yazi/theme.toml");
-        fs::create_dir_all(theme.parent().unwrap()).unwrap();
-        let order = order("nord/dark", false, "#ff8000");
-        for own in
+        let home = TestHome::new("yazi");
+        let theme_file = home.0.config.join("yazi/theme.toml");
+        fs::create_dir_all(theme_file.parent().unwrap()).unwrap();
+        let order = sample_order("nord/dark", false, "#ff8000");
+        for own_text in
             ["[flavor]\ndark = \"mine\"\n\n[mgr]\na = 1\n", "[mgr]\na = 1\n", "[flavor]\ndark = \"mine\"\n"]
         {
-            fs::write(&theme, own).unwrap();
-            assert_eq!(files(&home.0, Some(&order)), Ok(true));
-            assert_eq!(files(&home.0, Some(&order)), Ok(false));
-            assert!(read(&theme).unwrap().starts_with(OURS));
-            assert_eq!(files(&home.0, None), Ok(true));
-            assert_eq!(read(&theme).unwrap(), own);
+            fs::write(&theme_file, own_text).unwrap();
+            assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+            assert_eq!(update_files(&home.0, Some(&order)), Ok(false));
+            assert!(read_or_empty(&theme_file).unwrap().starts_with(OUR_FLAVOR));
+            assert_eq!(update_files(&home.0, None), Ok(true));
+            assert_eq!(read_or_empty(&theme_file).unwrap(), own_text);
         }
     }
 }

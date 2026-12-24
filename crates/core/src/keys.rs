@@ -2,12 +2,12 @@
 //! each pill comes with. An action that isn't in the user's file keeps the keys it comes with, and `[]` means
 //! that it has none.
 
-use crate::programs::quoted;
+use crate::programs::quote_for_shell;
 use crate::{
     Object, config, edit,
     folders::{self, Folders},
     pills,
-    problem::{Problem, Say},
+    problem::{Problem, TextValue},
     text,
 };
 use serde::Deserialize;
@@ -19,7 +19,7 @@ use std::{
 
 /// What a key can make the bar itself do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Act {
+pub enum BarAction {
     Left,
     Right,
     Up,
@@ -32,7 +32,7 @@ pub enum Act {
     PreviousBar,
 }
 
-impl Act {
+impl BarAction {
     const ALL: [(&'static str, Self); 10] = [
         ("bar.left", Self::Left),
         ("bar.right", Self::Right),
@@ -47,11 +47,11 @@ impl Act {
     ];
 
     fn name(self) -> &'static str {
-        Self::ALL.iter().find(|(_, act)| *act == self).map_or("", |(name, _)| name)
+        Self::ALL.iter().find(|(_, action)| *action == self).map_or("", |(name, _)| name)
     }
 
-    fn named(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|(n, _)| *n == name).map(|(_, act)| act)
+    fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|(n, _)| *n == name).map(|(_, action)| action)
     }
 }
 
@@ -60,26 +60,26 @@ impl Act {
 pub struct Key(String);
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Held {
+pub struct Modifiers {
     pub logo: bool,
     pub control: bool,
     pub alt: bool,
     pub shift: bool,
 }
 
-/// The part of the file with the bar's own keys. The other parts are `DESKTOP` and one for each pill.
-pub const BAR: &str = "bar";
+/// The part of the file with the bar's own keys. The other parts are `DESKTOP_PART` and one for each pill.
+pub const BAR_PART: &str = "bar";
 /// The part with the shortcuts that work anywhere on the desktop, which the compositor handles. The name
 /// can't change: users have it in their files.
-pub const DESKTOP: &str = "hyprland";
+pub const DESKTOP_PART: &str = "hyprland";
 /// The text that a new file starts with.
-pub const NEW: &str =
+pub const NEW_KEYS_TEXT: &str =
     "// Your own keys for the bar, over those it comes with: docs/reference/keys.md.\n{\n}\n";
 
-const MODIFIERS: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
+const MODIFIER_NAMES: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
 
 /// The names of keys in `keys.json`, in lower case, and what GTK calls each of them.
-const NAMES: [(&str, &str); 15] = [
+const KEY_NAMES: [(&str, &str); 15] = [
     ("left", "left"),
     ("right", "right"),
     ("up", "up"),
@@ -100,79 +100,83 @@ const NAMES: [(&str, &str); 15] = [
 impl Key {
     /// Reads a key as it is written in the file, such as "Shift+Tab", "h" or "?". Returns `None` if the bar
     /// doesn't know the key.
-    pub fn written(text: &str) -> Option<Self> {
-        let (before, key) = match text.strip_suffix('+') {
+    pub fn from_text(text: &str) -> Option<Self> {
+        let (modifiers_text, key) = match text.strip_suffix('+') {
             // The key is "+" itself.
-            Some(before) => (before.strip_suffix('+').unwrap_or(before), "+"),
+            Some(modifiers_text) => (modifiers_text.strip_suffix('+').unwrap_or(modifiers_text), "+"),
             None => text.rsplit_once('+').unwrap_or(("", text)),
         };
-        let held: Vec<_> = before.split('+').filter(|m| !m.is_empty()).collect();
-        if held.iter().any(|m| !MODIFIERS.contains(m)) {
+        let modifiers: Vec<_> = modifiers_text.split('+').filter(|m| !m.is_empty()).collect();
+        if modifiers.iter().any(|m| !MODIFIER_NAMES.contains(m)) {
             return None;
         }
         let key = key.to_lowercase();
-        let number = key.strip_prefix('f').and_then(|n| n.parse::<u8>().ok());
-        let known = key.chars().count() == 1
+        let function_number = key.strip_prefix('f').and_then(|n| n.parse::<u8>().ok());
+        let is_known = key.chars().count() == 1
             || key == "insert"
             || key.starts_with("xf86")
             || key == "print"
-            || number.is_some_and(|n| (1..=24).contains(&n))
-            || NAMES.iter().any(|(name, _)| *name == key);
-        known.then(|| Self::spelt(MODIFIERS.map(|m| held.contains(&m)), &key))
+            || function_number.is_some_and(|n| (1..=24).contains(&n))
+            || KEY_NAMES.iter().any(|(name, _)| *name == key);
+        is_known.then(|| Self::with_modifiers(MODIFIER_NAMES.map(|m| modifiers.contains(&m)), &key))
     }
 
     /// Reads a key that was pressed. `name` is GTK's name for it, such as "Left", "ISO_Left_Tab" or "a".
-    /// `typed` is the character that it types, if any.
-    pub fn pressed(name: &str, typed: Option<char>, held: Held) -> Self {
+    /// `typed_character` is the character that it types, if any.
+    pub fn from_press(name: &str, typed_character: Option<char>, modifiers: Modifiers) -> Self {
         let name = name.to_lowercase();
-        let Held { logo, control, alt, mut shift } = held;
-        let named =
-            NAMES.iter().find(|(own, gtk)| *gtk == name || *own == name).map(|(own, _)| (*own).to_owned());
-        let key = match (named, typed) {
+        let Modifiers { logo, control, alt, mut shift } = modifiers;
+        let known_name = KEY_NAMES
+            .iter()
+            .find(|(file_name, gtk_name)| *gtk_name == name || *file_name == name)
+            .map(|(file_name, _)| (*file_name).to_owned());
+        let key = match (known_name, typed_character) {
             (Some(key), _) => key,
-            (None, Some(c)) if !c.is_control() && !c.is_whitespace() => {
+            (None, Some(character)) if !character.is_control() && !character.is_whitespace() => {
                 // A sign such as "?" already depends on Shift, so Shift isn't counted. With a letter or a
                 // digit, Shift is kept as a modifier.
-                shift &= c.is_alphanumeric();
-                c.to_lowercase().collect()
+                shift &= character.is_alphanumeric();
+                character.to_lowercase().collect()
             }
             _ => name,
         };
-        Self::spelt([logo, control, alt, shift], &key)
+        Self::with_modifiers([logo, control, alt, shift], &key)
     }
 
     /// Returns a pressed key as it is written in the file, such as "Super+Shift+r" or "PageUp". Returns
-    /// `None` if the bar can't recognize the key. The arguments are the same as for [`Self::pressed`].
-    pub fn spelling(name: &str, typed: Option<char>, held: Held) -> Option<String> {
-        let key = Self::pressed(name, typed, held);
-        let mut last = key.0.as_str();
-        for held in MODIFIERS {
-            last = last.strip_prefix(held).and_then(|rest| rest.strip_prefix('+')).unwrap_or(last);
+    /// `None` if the bar can't recognize the key. The arguments are the same as for [`Self::from_press`].
+    pub fn text_of_press(name: &str, typed_character: Option<char>, modifiers: Modifiers) -> Option<String> {
+        let key = Self::from_press(name, typed_character, modifiers);
+        let mut key_name = key.0.as_str();
+        for modifier in MODIFIER_NAMES {
+            key_name =
+                key_name.strip_prefix(modifier).and_then(|rest| rest.strip_prefix('+')).unwrap_or(key_name);
         }
-        let before = &key.0[..key.0.len() - last.len()];
-        let last = match last {
+        let modifiers_text = &key.0[..key.0.len() - key_name.len()];
+        let file_name = match key_name {
             "pageup" => "PageUp".into(),
             "pagedown" => "PageDown".into(),
-            _ if last.starts_with("xf86") => name.to_owned(),
-            _ if last.chars().count() == 1 => last.to_owned(),
-            _ => last[..1].to_uppercase() + &last[1..],
+            _ if key_name.starts_with("xf86") => name.to_owned(),
+            _ if key_name.chars().count() == 1 => key_name.to_owned(),
+            _ => key_name[..1].to_uppercase() + &key_name[1..],
         };
-        let spelt = format!("{before}{last}");
-        (Self::written(&spelt)? == key).then_some(spelt)
+        let key_text = format!("{modifiers_text}{file_name}");
+        (Self::from_text(&key_text)? == key).then_some(key_text)
     }
 
     /// Whether the key types a character, so that it belongs to a text field that has the keyboard focus.
-    pub fn types(&self) -> bool {
-        self.typed().is_some()
+    pub fn types_character(&self) -> bool {
+        self.typed_text().is_some()
     }
 
     /// Returns the character that the key types, if it types one.
-    pub fn typed(&self) -> Option<String> {
-        let (key, shift) = self.0.strip_prefix("Shift+").map_or((self.0.as_str(), false), |key| (key, true));
+    pub fn typed_text(&self) -> Option<String> {
+        let (key, has_shift) =
+            self.0.strip_prefix("Shift+").map_or((self.0.as_str(), false), |key| (key, true));
         match key {
             "space" => Some(" ".into()),
             _ if key.chars().count() != 1 => None,
-            _ if shift => Some(key.to_uppercase()),
+            _ if has_shift => Some(key.to_uppercase()),
             _ => Some(key.into()),
         }
     }
@@ -183,9 +187,9 @@ impl Key {
         &self.0
     }
 
-    fn spelt(held: [bool; 4], key: &str) -> Self {
-        let held = MODIFIERS.iter().zip(held).filter(|(_, h)| *h).map(|(m, _)| *m);
-        Self(held.chain([key]).collect::<Vec<_>>().join("+"))
+    fn with_modifiers(is_held: [bool; 4], key: &str) -> Self {
+        let held_names = MODIFIER_NAMES.iter().zip(is_held).filter(|(_, h)| *h).map(|(m, _)| *m);
+        Self(held_names.chain([key]).collect::<Vec<_>>().join("+"))
     }
 }
 
@@ -216,292 +220,340 @@ pub struct Shortcut {
 
 /// Every action that can have a key, with the keys it comes with.
 #[derive(Debug, Clone, Default)]
-pub struct Known {
+pub struct DefaultKeys {
     pub bar: Object,
     /// The actions in each pill's card, by the pill's name.
     pub cards: BTreeMap<String, Object>,
     pub desktop: Vec<Shortcut>,
 }
 
-impl Known {
+impl DefaultKeys {
     /// Reads the actions from the files of the bar and the pills. `modes` are the names of the user's modes,
     /// and each one gets a shortcut without a key.
     pub fn read<'a>(folders: &Folders, vim: bool, modes: impl Iterator<Item = &'a String>) -> Self {
-        let file = |path: &Path| {
-            let text = folders::read(path).ok().flatten()?;
-            config::object(&text).map_err(|e| log::warn!("{}: line {}", path.display(), e.line)).ok()
+        let read_object = |path: &Path| {
+            let text = folders::read_file(path).ok().flatten()?;
+            config::read_object(&text).map_err(|e| log::warn!("{}: line {}", path.display(), e.line)).ok()
         };
-        let preset = file(&folders.preset_keys(vim)).unwrap_or_default();
-        let bar = preset.get(BAR).and_then(Json::as_object).cloned().unwrap_or_default();
-        let mut desktop = shortcuts("", file(&folders.desktop_keys()).unwrap_or_default());
+        let preset = read_object(&folders.preset_keys(vim)).unwrap_or_default();
+        let bar = preset.get(BAR_PART).and_then(Json::as_object).cloned().unwrap_or_default();
+        let mut desktop = read_shortcuts("", read_object(&folders.desktop_keys()).unwrap_or_default());
         desktop.extend(modes.map(|mode| Shortcut {
             action: format!("mode.{mode}"),
             pill: String::new(),
             keys: Vec::new(),
-            command: format!("mode toggle {}", quoted(mode)),
+            command: format!("mode toggle {}", quote_for_shell(mode)),
             locked: false,
             repeating: false,
             menu: false,
         }));
         let mut cards = BTreeMap::new();
-        for pill in folders.pills() {
-            let about = pills::about(folders, &pill);
-            if let Some(keys) = about.get("keys").and_then(Json::as_object).filter(|keys| !keys.is_empty()) {
+        for pill in folders.pill_names() {
+            let pill_config = pills::read_pill_config(folders, &pill);
+            if let Some(keys) =
+                pill_config.get("keys").and_then(Json::as_object).filter(|keys| !keys.is_empty())
+            {
                 cards.insert(pill.clone(), keys.clone());
             }
-            desktop.extend(shortcuts(
+            desktop.extend(read_shortcuts(
                 &pill,
-                about.get(DESKTOP).and_then(Json::as_object).cloned().unwrap_or_default(),
+                pill_config.get(DESKTOP_PART).and_then(Json::as_object).cloned().unwrap_or_default(),
             ));
         }
         Self { bar, cards, desktop }
     }
 
     /// Returns the actions in one part of the file, each with the keys it comes with.
-    fn part(&self, part: &str) -> Option<Object> {
+    fn part_keys(&self, part: &str) -> Option<Object> {
         match part {
-            BAR => Some(self.bar.clone()),
-            DESKTOP => Some(self.desktop.iter().map(|s| (s.action.clone(), json!(s.keys))).collect()),
+            BAR_PART => Some(self.bar.clone()),
+            DESKTOP_PART => Some(self.desktop.iter().map(|s| (s.action.clone(), json!(s.keys))).collect()),
             pill => self.cards.get(pill).cloned(),
         }
     }
 }
 
-fn shortcuts(pill: &str, all: Object) -> Vec<Shortcut> {
-    let one = |(action, about)| {
-        let read: Result<Shortcut, _> = serde_json::from_value(about);
-        let read = read.map_err(|e| log::warn!("the shortcut \"{action}\": {e}")).ok()?;
-        Some(Shortcut { action, pill: pill.into(), ..read })
+fn read_shortcuts(pill: &str, shortcuts: Object) -> Vec<Shortcut> {
+    let read_shortcut = |(action, settings)| {
+        let shortcut: Result<Shortcut, _> = serde_json::from_value(settings);
+        let shortcut = shortcut.map_err(|e| log::warn!("the shortcut \"{action}\": {e}")).ok()?;
+        Some(Shortcut { action, pill: pill.into(), ..shortcut })
     };
-    all.into_iter().filter_map(one).collect()
+    shortcuts.into_iter().filter_map(read_shortcut).collect()
 }
 
 /// A key that the compositor already uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Elsewhere {
+pub struct CompositorKey {
     pub key: Key,
     /// The key as it is shown to the user, such as "Super+Q".
-    pub shown: String,
-    pub does: String,
+    pub shown_key: String,
+    pub description: String,
     /// The bar's command that the key runs, if it runs one.
     pub command: Option<String>,
     /// Whether the bar itself added it, from a [`Shortcut`].
-    pub ours: bool,
+    pub is_from_bar: bool,
 }
 
 /// The keys that are in use now.
 #[derive(Debug, Clone, Default)]
 pub struct Keys {
-    yours: Object,
-    known: Known,
-    bar: Vec<(Key, Act)>,
+    user_keys: Object,
+    default_keys: DefaultKeys,
+    bar_keys: Vec<(Key, BarAction)>,
     path: PathBuf,
     pub problems: Vec<Problem>,
 }
 
 /// The name of an action, and its keys as they are written.
-type Keyed = (String, Vec<String>);
+type ActionWithKeys = (String, Vec<String>);
 
 impl Keys {
-    /// Reads the user's file, whose text is `yours`. It is empty if there is no file. If the file can't be
+    /// Reads the user's file, whose text is `user_keys`. It is empty if there is no file. If the file can't be
     /// read, the user's keys stay as they were.
-    pub fn read(&mut self, yours: &str, known: Known, path: &Path) {
-        (self.known, self.path, self.problems) = (known, path.into(), Vec::new());
-        let mut broken = None;
-        if yours.trim().is_empty() {
-            self.yours = Object::new();
+    pub fn read(&mut self, user_text: &str, default_keys: DefaultKeys, path: &Path) {
+        (self.default_keys, self.path, self.problems) = (default_keys, path.into(), Vec::new());
+        let mut broken_line = None;
+        if user_text.trim().is_empty() {
+            self.user_keys = Object::new();
         } else {
-            match config::object(yours) {
-                Ok(object) => self.yours = object,
-                Err(mistake) => broken = Some(mistake.line),
+            match config::read_object(user_text) {
+                Ok(object) => self.user_keys = object,
+                Err(mistake) => broken_line = Some(mistake.line),
             }
         }
-        let parts: Vec<_> = self.yours.keys().cloned().collect();
+        let parts: Vec<_> = self.user_keys.keys().cloned().collect();
         for part in &parts {
-            if self.known.part(part).is_none() || !self.yours[part].is_object() {
-                self.wrong(
+            if self.default_keys.part_keys(part).is_none() || !self.user_keys[part].is_object() {
+                self.add_problem(
                     "problem.keys_unknown_part",
                     vec![("part", part.as_str().into())],
-                    text::line_within(yours, &[part]),
+                    text::line_of_path(user_text, &[part]),
                 );
             }
         }
-        let bar = self.check(BAR, yours);
-        self.bar = bar.into_iter().filter_map(|(key, action)| Some((key, Act::named(&action)?))).collect();
-        let others: Vec<_> =
-            parts.iter().filter(|part| *part != BAR && self.yours[*part].is_object()).collect();
-        for part in others {
-            for (key, action) in self.check(part, yours) {
+        let bar_part = self.read_part(BAR_PART, user_text);
+        self.bar_keys = bar_part
+            .into_iter()
+            .filter_map(|(key, action)| Some((key, BarAction::from_name(&action)?)))
+            .collect();
+        let other_parts: Vec<_> =
+            parts.iter().filter(|part| *part != BAR_PART && self.user_keys[*part].is_object()).collect();
+        for part in other_parts {
+            for (key, action) in self.read_part(part, user_text) {
                 // A key that the pill comes with may be the same as one of the bar's on purpose. In a card
                 // that was opened with the mouse, the pill's key goes first.
-                let own = self.known.part(part).and_then(|all| all.get(&action).cloned()).unwrap_or_default();
-                let nav =
-                    self.bar.iter().find(|(k, _)| *k == key && part != DESKTOP).map(|(_, act)| act.name());
-                if let Some(other) =
-                    nav.filter(|_| !texts(&own).any(|k| Key::written(k).as_ref() == Some(&key)))
+                let pill_keys = self
+                    .default_keys
+                    .part_keys(part)
+                    .and_then(|actions| actions.get(&action).cloned())
+                    .unwrap_or_default();
+                let bar_action = self
+                    .bar_keys
+                    .iter()
+                    .find(|(k, _)| *k == key && part != DESKTOP_PART)
+                    .map(|(_, action)| action.name());
+                if let Some(bar_action) = bar_action
+                    .filter(|_| !key_texts(&pill_keys).any(|k| Key::from_text(k).as_ref() == Some(&key)))
                 {
                     let values = vec![
                         ("part", part.as_str().into()),
                         ("key", key.0.as_str().into()),
                         ("action", action.as_str().into()),
-                        ("other", other.into()),
+                        ("other", bar_action.into()),
                     ];
-                    self.wrong("problem.keys_hidden", values, text::line_within(yours, &[part, &action]));
+                    self.add_problem(
+                        "problem.keys_hidden",
+                        values,
+                        text::line_of_path(user_text, &[part, &action]),
+                    );
                 }
             }
         }
-        if let Some(line) = broken {
+        if let Some(broken_line) = broken_line {
             // The checks above were made on the keys from before, so their problems don't belong to this
             // file.
             self.problems.clear();
-            self.wrong("problem.keys_unreadable", Vec::new(), Some(line));
+            self.add_problem("problem.keys_unreadable", Vec::new(), Some(broken_line));
         }
     }
 
-    fn wrong(&mut self, key: &'static str, values: Vec<(&'static str, Say)>, line: Option<usize>) {
+    fn add_problem(
+        &mut self,
+        key: &'static str,
+        values: Vec<(&'static str, TextValue)>,
+        line: Option<usize>,
+    ) {
         self.problems.push(Problem { key, values, file: self.path.clone(), line, fixes: Vec::new() });
     }
 
     /// Returns the keys in one part, each with its action. If two actions have the same key, the first one in
     /// the file gets it. Everything that is wrong is added to the problems.
-    fn check(&mut self, part: &str, src: &str) -> Vec<(Key, String)> {
-        let known = self.known.part(part).unwrap_or_default();
-        let yours = self.yours.get(part).and_then(Json::as_object).cloned().unwrap_or_default();
-        let mut all: Vec<_> =
-            yours.iter().map(|(name, keys)| (text::line_within(src, &[part, name]), name, keys)).collect();
-        all.sort_by_key(|(line, ..)| *line);
+    fn read_part(&mut self, part: &str, src: &str) -> Vec<(Key, String)> {
+        let default_keys = self.default_keys.part_keys(part).unwrap_or_default();
+        let user_keys = self.user_keys.get(part).and_then(Json::as_object).cloned().unwrap_or_default();
+        let mut actions: Vec<_> = user_keys
+            .iter()
+            .map(|(name, keys)| (text::line_of_path(src, &[part, name]), name, keys))
+            .collect();
+        actions.sort_by_key(|(line, ..)| *line);
         // Shortcuts that aren't in the user's file are left out. They only count if their pill is there, and
         // that isn't known here.
-        all.extend(
-            known
+        actions.extend(
+            default_keys
                 .iter()
-                .filter(|(name, _)| part != DESKTOP && !yours.contains_key(*name))
+                .filter(|(name, _)| part != DESKTOP_PART && !user_keys.contains_key(*name))
                 .map(|(n, k)| (None, n, k)),
         );
-        let mut out: Vec<(Key, String)> = Vec::new();
-        for (line, name, keys) in all {
-            let (part, action) = (("part", Say::from(part)), ("action", Say::from(name.as_str())));
-            if !known.contains_key(name) {
-                self.wrong("problem.keys_unknown_action", vec![part, action], line);
+        let mut keys_with_actions: Vec<(Key, String)> = Vec::new();
+        for (line, name, keys) in actions {
+            let (part, action) =
+                (("part", TextValue::from(part)), ("action", TextValue::from(name.as_str())));
+            if !default_keys.contains_key(name) {
+                self.add_problem("problem.keys_unknown_action", vec![part, action], line);
                 continue;
             }
-            for written in texts(keys) {
-                let said = ("key", Say::from(written));
-                let Some(key) = Key::written(written) else {
-                    self.wrong("problem.keys_bad_key", vec![part.clone(), said, action.clone()], line);
+            for key_text in key_texts(keys) {
+                let key_value = ("key", TextValue::from(key_text));
+                let Some(key) = Key::from_text(key_text) else {
+                    self.add_problem(
+                        "problem.keys_bad_key",
+                        vec![part.clone(), key_value, action.clone()],
+                        line,
+                    );
                     continue;
                 };
-                match out.iter().find(|(k, _)| *k == key) {
-                    Some((_, other)) if other != name => {
-                        let other = ("other", Say::from(other.as_str()));
-                        self.wrong(
+                match keys_with_actions.iter().find(|(k, _)| *k == key) {
+                    Some((_, other_action)) if other_action != name => {
+                        let other_value = ("other", TextValue::from(other_action.as_str()));
+                        self.add_problem(
                             "problem.keys_twice",
-                            vec![part.clone(), said, other, action.clone()],
+                            vec![part.clone(), key_value, other_value, action.clone()],
                             line,
                         );
                     }
                     Some(_) => {}
-                    None => out.push((key, name.clone())),
+                    None => keys_with_actions.push((key, name.clone())),
                 }
             }
         }
-        out
+        keys_with_actions
     }
 
-    pub fn act(&self, key: &Key) -> Option<Act> {
-        self.bar.iter().find(|(k, _)| k == key).map(|(_, act)| *act)
+    pub fn bar_action(&self, key: &Key) -> Option<BarAction> {
+        self.bar_keys.iter().find(|(k, _)| k == key).map(|(_, action)| *action)
     }
 
     /// Returns the pill's action for a key, such as "mail.reply". The keys are those in the user's file, and
-    /// otherwise those in `own`, which is the pill's "keys".
-    pub fn of_pill(&self, pill: &str, own: Option<&Json>, key: &Key) -> Option<String> {
-        let mut all = self.keyed(pill, own?.as_object()?);
+    /// otherwise those in `pill_keys`, which is the pill's "keys".
+    pub fn pill_action(&self, pill: &str, pill_keys: Option<&Json>, key: &Key) -> Option<String> {
+        let mut actions = self.actions_with_keys(pill, pill_keys?.as_object()?);
         // If two actions have the same key, one that the user has set goes before one that has the keys it
         // comes with.
-        let yours = self.yours.get(pill).and_then(Json::as_object);
-        all.sort_by_key(|(action, _)| !yours.is_some_and(|yours| yours.contains_key(action)));
-        let is = |keys: &[String]| keys.iter().any(|k| Key::written(k).as_ref() == Some(key));
-        all.into_iter().find(|(_, keys)| is(keys)).map(|(action, _)| action)
+        let user_keys = self.user_keys.get(pill).and_then(Json::as_object);
+        actions.sort_by_key(|(action, _)| !user_keys.is_some_and(|user_keys| user_keys.contains_key(action)));
+        let has_key = |keys: &[String]| keys.iter().any(|k| Key::from_text(k).as_ref() == Some(key));
+        actions.into_iter().find(|(_, keys)| has_key(keys)).map(|(action, _)| action)
     }
 
     /// Returns all of a pill's actions with their keys, so that the pill can show them.
-    pub fn all_of_pill(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
-        own.and_then(Json::as_object).map(|own| self.keyed(pill, own)).into_iter().flatten().collect()
+    pub fn pill_keys(&self, pill: &str, default_keys: Option<&Json>) -> BTreeMap<String, Vec<String>> {
+        default_keys
+            .and_then(Json::as_object)
+            .map(|default_keys| self.actions_with_keys(pill, default_keys))
+            .into_iter()
+            .flatten()
+            .collect()
     }
 
     /// Returns the keys to show when the pointer rests on a button in a pill's card. They are listed by the
     /// action of the button. It can be an action in the card, where "calendar.new" becomes "new", or a
     /// shortcut whose command calls the pill, where "capture shot area" becomes "shot:area".
-    pub fn tips(&self, pill: &str, own: Option<&Json>) -> BTreeMap<String, Vec<String>> {
-        let ours = |name: &str, after: char| name.strip_prefix(pill)?.strip_prefix(after).map(str::to_owned);
-        let card = self
-            .all_of_pill(pill, own)
+    pub fn button_keys(&self, pill: &str, default_keys: Option<&Json>) -> BTreeMap<String, Vec<String>> {
+        let button_action =
+            |name: &str, separator: char| name.strip_prefix(pill)?.strip_prefix(separator).map(str::to_owned);
+        let card_keys = self
+            .pill_keys(pill, default_keys)
             .into_iter()
-            .filter_map(|(action, keys)| Some((ours(&action, '.')?, keys)));
-        let desktop =
+            .filter_map(|(action, keys)| Some((button_action(&action, '.')?, keys)));
+        let pill_shortcuts =
             self.shortcuts(&BTreeSet::from([pill.to_owned()])).into_iter().filter(|s| s.pill == pill);
-        let desktop = desktop.filter_map(|s| Some((ours(&s.command, ' ')?.replace(' ', ":"), s.keys)));
-        let mut tips = BTreeMap::new();
-        for (action, keys) in card.chain(desktop).filter(|(_, keys)| !keys.is_empty()) {
-            tips.entry(action).or_insert(keys);
+        let desktop_keys =
+            pill_shortcuts.filter_map(|s| Some((button_action(&s.command, ' ')?.replace(' ', ":"), s.keys)));
+        let mut keys_by_action = BTreeMap::new();
+        for (action, keys) in card_keys.chain(desktop_keys).filter(|(_, keys)| !keys.is_empty()) {
+            keys_by_action.entry(action).or_insert(keys);
         }
-        tips
+        keys_by_action
     }
 
     /// Returns every action in a part, in the part's own order.
-    pub fn of_part(&self, part: &str) -> Vec<Keyed> {
-        self.known.part(part).map(|own| self.keyed(part, &own)).unwrap_or_default()
+    pub fn part_actions(&self, part: &str) -> Vec<ActionWithKeys> {
+        self.default_keys
+            .part_keys(part)
+            .map(|default_keys| self.actions_with_keys(part, &default_keys))
+            .unwrap_or_default()
     }
 
     /// Returns the names of the pills that have keys in their cards.
-    pub fn cards(&self) -> impl Iterator<Item = &str> {
-        self.known.cards.keys().map(String::as_str)
+    pub fn pills_with_keys(&self) -> impl Iterator<Item = &str> {
+        self.default_keys.cards.keys().map(String::as_str)
     }
 
-    fn keyed(&self, part: &str, own: &Object) -> Vec<Keyed> {
-        let yours = self.yours.get(part).and_then(Json::as_object);
-        let keys = |(action, own): (&String, &Json)| {
-            let keys = yours.and_then(|yours| yours.get(action)).unwrap_or(own);
-            (action.clone(), texts(keys).map(Into::into).collect())
+    fn actions_with_keys(&self, part: &str, default_keys: &Object) -> Vec<ActionWithKeys> {
+        let user_keys = self.user_keys.get(part).and_then(Json::as_object);
+        let with_keys = |(action, default): (&String, &Json)| {
+            let keys = user_keys.and_then(|user_keys| user_keys.get(action)).unwrap_or(default);
+            (action.clone(), key_texts(keys).map(Into::into).collect())
         };
-        own.iter().map(keys).collect()
+        default_keys.iter().map(with_keys).collect()
     }
 
     /// Returns the shortcuts of the bar and of the pills in `pills`. Each key is used only once, and a
     /// shortcut that the user has set goes first.
     pub fn shortcuts(&self, pills: &BTreeSet<String>) -> Vec<Shortcut> {
-        let yours = self.yours.get(DESKTOP).and_then(Json::as_object);
-        let is_yours = |s: &Shortcut| yours.is_some_and(|yours| yours.contains_key(&s.action));
-        let keys: BTreeMap<_, _> = self.of_part(DESKTOP).into_iter().collect();
-        let there = self.known.desktop.iter().filter(|s| s.pill.is_empty() || pills.contains(&s.pill));
-        let mut all: Vec<_> = there.cloned().collect();
-        all.sort_by_key(|s| !is_yours(s));
-        let mut seen = Vec::new();
-        for one in &mut all {
-            one.keys = keys.get(&one.action).cloned().unwrap_or_default();
-            one.keys.retain(|key| match Key::written(key) {
-                Some(key) if !seen.contains(&key) => {
-                    seen.push(key);
+        let user_keys = self.user_keys.get(DESKTOP_PART).and_then(Json::as_object);
+        let is_set_by_user =
+            |s: &Shortcut| user_keys.is_some_and(|user_keys| user_keys.contains_key(&s.action));
+        let keys_by_action: BTreeMap<_, _> = self.part_actions(DESKTOP_PART).into_iter().collect();
+        let available =
+            self.default_keys.desktop.iter().filter(|s| s.pill.is_empty() || pills.contains(&s.pill));
+        let mut shortcuts: Vec<_> = available.cloned().collect();
+        shortcuts.sort_by_key(|s| !is_set_by_user(s));
+        let mut used_keys = Vec::new();
+        for shortcut in &mut shortcuts {
+            shortcut.keys = keys_by_action.get(&shortcut.action).cloned().unwrap_or_default();
+            shortcut.keys.retain(|key| match Key::from_text(key) {
+                Some(key) if !used_keys.contains(&key) => {
+                    used_keys.push(key);
                     true
                 }
                 _ => false,
             });
         }
         // Return to the usual order, for the user interface.
-        all.sort_by_key(|s| self.known.desktop.iter().position(|known| known.action == s.action));
-        all
+        shortcuts
+            .sort_by_key(|s| self.default_keys.desktop.iter().position(|default| default.action == s.action));
+        shortcuts
     }
 
-    /// Finds the keys that clash with those that the compositor uses. `loaded` is whether the compositor has
+    /// Finds the keys that clash with those that the compositor uses. `has_bar_shortcuts` is whether the compositor has
     /// loaded the bar's own shortcuts. Only then are those checked.
-    pub fn clashes(&self, pills: &BTreeSet<String>, elsewhere: &[Elsewhere], loaded: bool) -> Vec<Problem> {
-        let mut out = Vec::new();
-        let find = |key: &str, ours: bool| {
-            let key = Key::written(key)?;
-            elsewhere.iter().find(|one| one.key == key && (ours || !one.ours))
+    pub fn find_clashes(
+        &self,
+        pills: &BTreeSet<String>,
+        compositor_keys: &[CompositorKey],
+        has_bar_shortcuts: bool,
+    ) -> Vec<Problem> {
+        let mut clashes = Vec::new();
+        let find_compositor_key = |key: &str, include_bar_keys: bool| {
+            let key = Key::from_text(key)?;
+            compositor_keys.iter().find(|compositor_key| {
+                compositor_key.key == key && (include_bar_keys || !compositor_key.is_from_bar)
+            })
         };
-        let mut say = |key, part: &str, action: &str, values: Vec<(&'static str, Say)>| {
-            out.push(Problem {
+        let mut add_clash = |key, part: &str, action: &str, values: Vec<(&'static str, TextValue)>| {
+            clashes.push(Problem {
                 fixes: Vec::new(),
                 key,
                 values: [("part", part.into()), ("action", action.into())]
@@ -512,67 +564,83 @@ impl Keys {
                 line: None,
             });
         };
-        for part in [BAR].into_iter().chain(self.cards().filter(|pill| pills.contains(*pill))) {
-            for (action, keys) in self.of_part(part) {
+        for part in [BAR_PART].into_iter().chain(self.pills_with_keys().filter(|pill| pills.contains(*pill)))
+        {
+            for (action, keys) in self.part_actions(part) {
                 for key in keys {
-                    if let Some(one) = find(&key, true) {
-                        say(
+                    if let Some(compositor_key) = find_compositor_key(&key, true) {
+                        add_clash(
                             "problem.keys_hyprland",
                             part,
                             &action,
-                            vec![("key", key.into()), ("bind", one.shown.as_str().into())],
+                            vec![("key", key.into()), ("bind", compositor_key.shown_key.as_str().into())],
                         );
                     }
                 }
             }
         }
-        for one in self.shortcuts(pills).into_iter().filter(|_| loaded) {
-            for key in one.keys {
-                let other = find(&key, false).filter(|other| other.command.as_ref() != Some(&one.command));
-                if let Some(other) = other {
-                    say(
+        for shortcut in self.shortcuts(pills).into_iter().filter(|_| has_bar_shortcuts) {
+            for key in shortcut.keys {
+                let compositor_key = find_compositor_key(&key, false)
+                    .filter(|compositor_key| compositor_key.command.as_ref() != Some(&shortcut.command));
+                if let Some(compositor_key) = compositor_key {
+                    add_clash(
                         "problem.keys_taken",
-                        DESKTOP,
-                        &one.action,
-                        vec![("key", key.into()), ("does", other.does.as_str().into())],
+                        DESKTOP_PART,
+                        &shortcut.action,
+                        vec![("key", key.into()), ("does", compositor_key.description.as_str().into())],
                     );
                 }
             }
         }
-        out
+        clashes
     }
 
     /// Suggests a free key for each action whose key clashes. A key that the action comes with is tried
     /// first, and then the first one that is free. No key is suggested twice where it would clash again.
-    pub fn free(&self, problems: &[Problem], elsewhere: &[Elsewhere]) -> Vec<Problem> {
-        const CLASHES: [&str; 4] =
+    pub fn suggest_free_keys(&self, problems: &[Problem], compositor_keys: &[CompositorKey]) -> Vec<Problem> {
+        const CLASH_PROBLEMS: [&str; 4] =
             ["problem.keys_twice", "problem.keys_hidden", "problem.keys_hyprland", "problem.keys_taken"];
-        let mut out = Vec::<Problem>::new();
-        let all = [BAR, DESKTOP].into_iter().chain(self.cards());
-        let parts: Vec<_> = all.map(|part| (part, self.of_part(part))).collect();
-        for problem in problems.iter().filter(|p| CLASHES.contains(&p.key)) {
-            let Some(action) = problem.value("action") else { continue };
-            let its = parts.iter().find(|(part, _)| problem.value("part") == Some(*part));
-            let is_said = out
-                .iter()
-                .any(|p| (p.value("part"), p.value("action")) == (problem.value("part"), Some(action)));
-            let Some((part, keyed)) = its.filter(|_| !is_said) else { continue };
-            let mut taken: Vec<_> = elsewhere.iter().map(|one| one.key.clone()).collect();
-            taken.extend(keyed.iter().flat_map(|(_, keys)| keys).filter_map(|key| Key::written(key)));
-            if *part != BAR && *part != DESKTOP {
-                taken.extend(self.bar.iter().map(|(key, _)| key.clone()));
+        let mut suggestions = Vec::<Problem>::new();
+        let part_names = [BAR_PART, DESKTOP_PART].into_iter().chain(self.pills_with_keys());
+        let parts: Vec<_> = part_names.map(|part| (part, self.part_actions(part))).collect();
+        for problem in problems.iter().filter(|p| CLASH_PROBLEMS.contains(&p.key)) {
+            let Some(action) = problem.text_value("action") else { continue };
+            let problem_part = parts.iter().find(|(part, _)| problem.text_value("part") == Some(*part));
+            let has_suggestion = suggestions.iter().any(|p| {
+                (p.text_value("part"), p.text_value("action")) == (problem.text_value("part"), Some(action))
+            });
+            let Some((part, actions)) = problem_part.filter(|_| !has_suggestion) else { continue };
+            let mut taken_keys: Vec<_> =
+                compositor_keys.iter().map(|compositor_key| compositor_key.key.clone()).collect();
+            taken_keys
+                .extend(actions.iter().flat_map(|(_, keys)| keys).filter_map(|key| Key::from_text(key)));
+            if *part != BAR_PART && *part != DESKTOP_PART {
+                taken_keys.extend(self.bar_keys.iter().map(|(key, _)| key.clone()));
             }
             // The bar's own keys also work in a card, so they must not be the same as a card's.
-            let is_near = |p: &&Problem| p.value("part").is_some_and(|its| its == *part || its == BAR);
-            taken.extend(out.iter().filter(is_near).filter_map(|p| Key::written(p.value("key")?)));
-            let own = self.known.part(part).and_then(|all| all.get(action).cloned()).unwrap_or_default();
-            let free = texts(&own)
+            let is_in_same_card = |p: &&Problem| {
+                p.text_value("part").is_some_and(|other_part| other_part == *part || other_part == BAR_PART)
+            };
+            taken_keys.extend(
+                suggestions
+                    .iter()
+                    .filter(is_in_same_card)
+                    .filter_map(|p| Key::from_text(p.text_value("key")?)),
+            );
+            let default_keys = self
+                .default_keys
+                .part_keys(part)
+                .and_then(|actions| actions.get(action).cloned())
+                .unwrap_or_default();
+            let free_key = key_texts(&default_keys)
                 .map(Into::into)
-                .chain(candidates(part))
-                .find(|key| Key::written(key).is_some_and(|key| !taken.contains(&key)));
-            if let Some(free) = free {
-                let values = vec![("part", (*part).into()), ("key", free.into()), ("action", action.into())];
-                out.push(Problem {
+                .chain(possible_keys(part))
+                .find(|key| Key::from_text(key).is_some_and(|key| !taken_keys.contains(&key)));
+            if let Some(free_key) = free_key {
+                let values =
+                    vec![("part", (*part).into()), ("key", free_key.into()), ("action", action.into())];
+                suggestions.push(Problem {
                     fixes: Vec::new(),
                     key: "problem.keys_free",
                     values,
@@ -581,24 +649,24 @@ impl Keys {
                 });
             }
         }
-        out
+        suggestions
     }
 
     /// Checks a request such as `{ "part": "bar", "action": "bar.left", "keys": ["Left", "a"] }`, and returns
     /// it as a change to the file: the part, and the action with its keys. An action or a key that the bar
     /// doesn't know is an error.
-    pub fn change(&self, data: &Json) -> Result<(String, Object), String> {
-        let text = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
+    pub fn read_change(&self, request: &Json) -> Result<(String, Object), String> {
+        let text = |key: &str| request.get(key).and_then(Json::as_str).unwrap_or_default();
         let (part, action) = (text("part"), text("action"));
-        if !self.known.part(part).is_some_and(|all| all.contains_key(action)) {
+        if !self.default_keys.part_keys(part).is_some_and(|actions| actions.contains_key(action)) {
             return Err(format!("\"{part}\" has no action \"{action}\""));
         }
-        let keys = data.get("keys").and_then(Json::as_array).ok_or("which keys? (\"keys\", a list)")?;
-        if let Some(bad) = keys.iter().find(|key| key.as_str().and_then(Key::written).is_none()) {
-            return Err(format!("{bad} isn't a key the bar knows"));
+        let keys = request.get("keys").and_then(Json::as_array).ok_or("which keys? (\"keys\", a list)")?;
+        if let Some(unknown_key) = keys.iter().find(|key| key.as_str().and_then(Key::from_text).is_none()) {
+            return Err(format!("{unknown_key} isn't a key the bar knows"));
         }
         // Without these keys, the bar couldn't be used from the keyboard.
-        if part == BAR && keys.is_empty() {
+        if part == BAR_PART && keys.is_empty() {
             return Err(format!("\"{action}\" has to have a key"));
         }
         Ok((part.into(), [(action.to_owned(), json!(keys))].into_iter().collect()))
@@ -608,45 +676,45 @@ impl Keys {
 /// Adds vim's h, j, k and l to the arrow keys in the user's file, or removes them. Only the actions that the
 /// file has are changed, because the preset takes care of the others. Returns `None` if there is nothing to
 /// change.
-pub fn with_vim(src: &str, on: bool) -> Option<String> {
-    let yours = config::object(src).ok()?;
-    let bar = yours.get(BAR)?.as_object()?;
+pub fn with_vim_keys(src: &str, is_on: bool) -> Option<String> {
+    let user_keys = config::read_object(src).ok()?;
+    let bar_part = user_keys.get(BAR_PART)?.as_object()?;
     let mut changes = Object::new();
-    for (action, vim) in [("bar.left", "h"), ("bar.down", "j"), ("bar.up", "k"), ("bar.right", "l")] {
-        let Some(now) = bar.get(action) else { continue };
-        let mut keys: Vec<_> = texts(now).collect();
-        if on == keys.contains(&vim) {
+    for (action, vim_key) in [("bar.left", "h"), ("bar.down", "j"), ("bar.up", "k"), ("bar.right", "l")] {
+        let Some(current_keys) = bar_part.get(action) else { continue };
+        let mut keys: Vec<_> = key_texts(current_keys).collect();
+        if is_on == keys.contains(&vim_key) {
             continue;
         }
-        if on {
-            keys.push(vim);
+        if is_on {
+            keys.push(vim_key);
         } else if keys.len() > 1 {
-            keys.retain(|key| *key != vim);
+            keys.retain(|key| *key != vim_key);
         }
         changes.insert(action.into(), json!(keys));
     }
-    if changes.is_empty() { None } else { edit::members(src, BAR, &changes) }
+    if changes.is_empty() { None } else { edit::change_object(src, BAR_PART, &changes) }
 }
 
 /// Returns the keys to try when looking for a free one. For the bar's own keys, letters are left out, because
 /// they are typed into text fields in a card.
-fn candidates(part: &str) -> impl Iterator<Item = String> {
-    let functions = part == BAR;
-    let before = if part == DESKTOP { "Super+" } else { "" };
+fn possible_keys(part: &str) -> impl Iterator<Item = String> {
+    let uses_function_keys = part == BAR_PART;
+    let modifier = if part == DESKTOP_PART { "Super+" } else { "" };
     let keys = move || -> Box<dyn Iterator<Item = String>> {
-        if functions {
+        if uses_function_keys {
             Box::new((1..=12).map(|n| format!("F{n}")))
         } else {
             Box::new(('a'..='z').map(Into::into))
         }
     };
     keys()
-        .map(move |key| format!("{before}{key}"))
-        .chain(keys().map(move |key| format!("{before}Shift+{key}")))
+        .map(move |key| format!("{modifier}{key}"))
+        .chain(keys().map(move |key| format!("{modifier}Shift+{key}")))
 }
 
 /// Reads a single key or a list of keys.
-fn texts(keys: &Json) -> impl Iterator<Item = &str> {
+fn key_texts(keys: &Json) -> impl Iterator<Item = &str> {
     let list = keys.as_array().map(Vec::as_slice).unwrap_or(std::slice::from_ref(keys));
     list.iter().filter_map(Json::as_str)
 }

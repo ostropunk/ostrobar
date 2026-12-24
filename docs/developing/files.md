@@ -56,7 +56,7 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `rows` | Adds, moves and removes pills in the settings |
 | `place` | Where boxes go |
 | `card` | Where cards and panels go |
-| `give` | What gives way when there is little room |
+| `give_way` | What gives way when there is little room |
 | `side` | Text on a side bar |
 | `theme` | Colours, icons and sizes |
 | `own_theme` | A theme made in ⚙ |
@@ -69,12 +69,12 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `share` | What pills send each other |
 | `location`, `keyring` | The bar's place, and what is kept in the keyring |
 | `automations`, `sun` | When automations are active, and when the sun rises and sets |
-| `steady` | Pauses between restarts, and limits on how much a pill may send |
+| `limits` | Pauses between restarts, and limits on how much a pill may send |
 | `spoken` | What a screen reader says about a tab |
 | `changelog` | What is new after an update |
 | `terminal` | Questions in the terminal |
 | `problem` | What is wrong with the user's files |
-| `programs`, `keep` | Running other programs, and keeping one running |
+| `programs`, `keep_running` | Running other programs, and keeping one running |
 
 ### `crates/bar`
 
@@ -218,11 +218,11 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `calendar` | `agenda` (events from khal), `calendars` (folders and colours), `change` (changing events), `month` (which days are shown), `place` (where an event is), `share` (events from other pills), `setup` |
 | `capture` | `recorder` (recording), `shot` (screenshots), `shared` (whether another app is recording) |
 | `cava` | `sound` (running cava) |
-| `clock` | `timer`, `alarms`, `ring` (when time is up), `backup` (ringing when the bar isn't running) |
-| `departures` | `board` (the departures), `source` (the services, with a file each in `source/`, and the user's own in `source/own.rs`), `timetable` (when to fetch), `trip`, `search`, `reminder`, `kept` (what the user has chosen) |
+| `clock` | `timer`, `alarms`, `ring` (when time is up), `systemd_timers` (ringing when the bar isn't running) |
+| `departures` | `board` (the departures), `provider` (the services, with a file each in `provider/`, and the user's own in `provider/own.rs`), `timetable` (when to fetch), `trip`, `search`, `reminder`, `choices` (what the user has chosen) |
 | `launcher` | `apps`, `maths`, `web`, `symbols` (emoji and symbols), `clips` (clipboard history) |
 | `lockKey` | `keys` (the lights, and pressing the key) |
-| `mail` | `account`, `office` (talking to the server), `imap`, `wire` (encryption), `letters` (writing and sending), `model` (reading a mail), `html`, `contacts`, `outside` (mail from other pills) |
+| `mail` | `account`, `mail_thread` (talking to the server), `imap`, `connection` (encryption), `draft` (writing and sending), `model` (reading a mail), `html`, `contacts`, `other_programs` (mail from other pills, and the mail program) |
 | `music` | `mpd` (queue and playlists), `covers` |
 | `notification` | `server` (receiving them), `note` (one notification), `list`, `popups`, `streams`, `mode` (what a mode holds back), `window` (the app's window) |
 | `phone` | `connect` (KDE Connect), `sms`, `share` (things from other pills), `setup` |

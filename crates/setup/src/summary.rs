@@ -4,12 +4,12 @@
 use crate::{apps, run::Run};
 use ostrobar_core::{
     Object,
-    catalogue::Kind,
+    catalogue::AvailablePill,
     config::{self, Config},
     layout::{self, Bar},
     pills::{self, Instances},
-    problem::Say,
-    rows::Names,
+    problem::TextValue,
+    rows::PillNames,
 };
 use serde_json::Value as Json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,166 +22,203 @@ const SWITCHES: [(&str, &str, &str); 4] = [
     ("reduceMotion", "less_motion", "more_motion"),
 ];
 /// The settings that say where the pills are.
-const PILLS: [&str; 4] = ["bar", "monitors", "modes", "services"];
+const PILL_SETTINGS: [&str; 4] = ["bar", "monitors", "modes", "services"];
 
-/// Describes the changes from the current config, `text`, to `new`. The result is empty if they can't be
+/// Describes the changes from the current config, `current_text`, to `new`. The result is empty if they can't be
 /// described, for example because the current config has a mistake in it.
-pub fn of(run: &Run, text: &str, new: &str) -> Vec<String> {
-    if !text.trim().is_empty() && config::object(text).is_err() {
+pub fn describe_changes(run: &Run, current_text: &str, new_text: &str) -> Vec<String> {
+    if !current_text.trim().is_empty() && config::read_object(current_text).is_err() {
         return Vec::new();
     }
-    let new = &run.config_of(new);
-    let mut its = Summary { run, old: run.config(), new, kinds: run.kinds(), out: Vec::new() };
-    its.all();
-    its.out
+    let new_config = &run.parse_config(new_text);
+    let mut summary = Summary {
+        run,
+        old_config: run.config(),
+        new_config,
+        kinds: run.available_kinds(),
+        lines: Vec::new(),
+    };
+    summary.describe_all();
+    summary.lines
 }
 
 struct Summary<'a> {
     run: &'a Run,
-    old: &'a Config,
-    new: &'a Config,
-    kinds: Vec<Kind>,
-    out: Vec<String>,
+    old_config: &'a Config,
+    new_config: &'a Config,
+    kinds: Vec<AvailablePill>,
+    lines: Vec<String>,
 }
 
 impl Summary<'_> {
-    fn all(&mut self) {
-        let (old, new) = (self.old, self.new);
-        let mut left = differing(old.data(), new.data());
-        left.remove("language");
+    fn describe_all(&mut self) {
+        let (old_config, new_config) = (self.old_config, self.new_config);
+        let mut keys_left = differing_keys(old_config.all_settings(), new_config.all_settings());
+        keys_left.remove("language");
         // The user's own configs are compared here, because the language is written even if it is the
         // default, when the system has another.
-        if old.own().get("language") != new.own().get("language") {
-            let name = self.run.name_of(new.text("language"));
-            self.out.push(format!("{}: {name}", self.run.t("the_language", &[])));
+        if old_config.user_settings().get("language") != new_config.user_settings().get("language") {
+            let name = self.run.language_name(new_config.text_setting("language"));
+            self.lines.push(format!("{}: {name}", self.run.t("the_language", &[])));
         }
-        if left.remove("theme") {
-            self.out.push(format!("{}: {}", self.run.t("the_theme", &[]), new.text("theme")));
+        if keys_left.remove("theme") {
+            self.lines.push(format!(
+                "{}: {}",
+                self.run.t("the_theme", &[]),
+                new_config.text_setting("theme")
+            ));
         }
-        for (key, on, off) in SWITCHES {
-            if left.remove(key) {
-                self.say(if new.is_on(key) { on } else { off }, &[]);
+        for (key, on_text, off_text) in SWITCHES {
+            if keys_left.remove(key) {
+                self.add_line(if new_config.is_on(key) { on_text } else { off_text }, &[]);
             }
         }
-        let of_pills: Vec<_> = PILLS.into_iter().filter(|key| left.contains(key)).collect();
-        if !of_pills.is_empty() && self.pills() {
-            of_pills.iter().for_each(|key| _ = left.remove(key));
+        let pill_keys: Vec<_> = PILL_SETTINGS.into_iter().filter(|key| keys_left.contains(key)).collect();
+        if !pill_keys.is_empty() && self.describe_pills() {
+            pill_keys.iter().for_each(|key| _ = keys_left.remove(key));
         }
-        if left.remove("extras") {
-            self.extras();
+        if keys_left.remove("extras") {
+            self.describe_extras();
         }
-        if left.remove("themeApps") {
-            self.apps();
+        if keys_left.remove("themeApps") {
+            self.describe_apps();
         }
-        if left.remove("look") {
-            self.look();
+        if keys_left.remove("look") {
+            self.describe_look();
         }
-        left.into_iter().for_each(|key| self.other(key));
+        keys_left.into_iter().for_each(|key| self.add_other_setting(key));
     }
 
-    fn say(&mut self, key: &str, values: &[(&str, Say)]) {
-        self.out.push(self.run.t(key, values));
+    fn add_line(&mut self, key: &str, values: &[(&str, TextValue)]) {
+        self.lines.push(self.run.t(key, values));
     }
 
-    fn other(&mut self, name: &str) {
-        self.say("other_setting", &[("name", name.into())]);
+    fn add_other_setting(&mut self, name: &str) {
+        self.add_line("other_setting", &[("name", name.into())]);
     }
 
     /// Describes the pills that were added or removed, on a bar or in the background, those with changed
     /// settings, and whether pills have moved. Returns false if there is nothing to say.
-    fn pills(&mut self) -> bool {
-        let said = self.out.len();
-        let (was, is) = (every_bar(self.old.data()), every_bar(self.new.data()));
-        let there =
-            |bars: &[(String, Bar)]| places(bars).into_iter().map(|place| place.pill).collect::<Names>();
-        let (before, after) = (there(&was), there(&is));
-        self.both_ways(&before, &after, "new_on_the_bar", "no_longer_on_the_bar");
-        let kept = |config: &Config| config.services().into_iter().map(|pill| pill.name).collect::<Names>();
-        self.both_ways(
-            &kept(self.old),
-            &kept(self.new),
+    fn describe_pills(&mut self) -> bool {
+        let count_before = self.lines.len();
+        let (old_bars, new_bars) =
+            (every_bar(self.old_config.all_settings()), every_bar(self.new_config.all_settings()));
+        let pills_on_bars = |bars: &[(String, Bar)]| {
+            pill_places(bars).into_iter().map(|place| place.pill).collect::<PillNames>()
+        };
+        let (pills_before, pills_after) = (pills_on_bars(&old_bars), pills_on_bars(&new_bars));
+        self.describe_added_and_removed(
+            &pills_before,
+            &pills_after,
+            "new_on_the_bar",
+            "no_longer_on_the_bar",
+        );
+        let service_names =
+            |config: &Config| config.services().into_iter().map(|pill| pill.name).collect::<PillNames>();
+        self.describe_added_and_removed(
+            &service_names(self.old_config),
+            &service_names(self.new_config),
             "run_in_the_background",
             "no_longer_in_the_background",
         );
 
-        let (old, new) = (settings(self.old), settings(self.new));
-        let is_other = |name: &&String| match (old.get(*name), new.get(*name)) {
-            (Some(old), Some(new)) => {
-                old.len() != new.len() || !old.values().all(|its| pills::instance(new, its).is_some())
+        let (old_settings, new_settings) =
+            (settings_by_pill(self.old_config), settings_by_pill(self.new_config));
+        let is_changed = |name: &&String| match (old_settings.get(*name), new_settings.get(*name)) {
+            (Some(old_instances), Some(new_instances)) => {
+                old_instances.len() != new_instances.len()
+                    || !old_instances
+                        .values()
+                        .all(|instance| pills::instance_name(new_instances, instance).is_some())
             }
             _ => false,
         };
-        let set: Names = old.keys().filter(is_other).cloned().collect();
-        if !set.is_empty() {
-            self.say("settings_for", &[("names", self.titles(&set))]);
+        let changed_pills: PillNames = old_settings.keys().filter(is_changed).cloned().collect();
+        if !changed_pills.is_empty() {
+            self.add_line("settings_for", &[("names", self.pill_titles(&changed_pills))]);
         }
 
-        let stay = |bars| {
-            let mut all = places(bars);
-            all.retain(|place| before.contains(&place.pill) && after.contains(&place.pill));
-            all
+        let remaining_places = |bars| {
+            let mut remaining = pill_places(bars);
+            remaining.retain(|place| pills_before.contains(&place.pill) && pills_after.contains(&place.pill));
+            remaining
         };
-        if stay(&was) != stay(&is) {
-            self.say("places_on_the_bar", &[]);
+        if remaining_places(&old_bars) != remaining_places(&new_bars) {
+            self.add_line("places_on_the_bar", &[]);
         }
-        self.out.len() > said
+        self.lines.len() > count_before
     }
 
-    fn extras(&mut self) {
-        for id in members(self.old, self.new, "extras") {
-            let of = self.kinds.iter().flat_map(|kind| &kind.extras).find(|(its, _)| *its == id);
-            match of.map(|(_, says)| says.clone()) {
-                Some(says) => {
-                    let is_on = self.new.get("extras", &id) == Some(&Json::Bool(true));
-                    self.say(if is_on { "turned_on" } else { "turned_off" }, &[("what", says.into())]);
+    fn describe_extras(&mut self) {
+        for id in differing_members(self.old_config, self.new_config, "extras") {
+            let extra = self.kinds.iter().flat_map(|kind| &kind.extras).find(|(extra_id, _)| *extra_id == id);
+            match extra.map(|(_, description)| description.clone()) {
+                Some(description) => {
+                    let is_on = self.new_config.get("extras", &id) == Some(&Json::Bool(true));
+                    self.add_line(
+                        if is_on { "turned_on" } else { "turned_off" },
+                        &[("what", description.into())],
+                    );
                 }
-                None => self.other(&format!("extras.{id}")),
+                None => self.add_other_setting(&format!("extras.{id}")),
             }
         }
     }
 
-    fn apps(&mut self) {
-        let titles = apps::titles(self.run);
-        let (mut came, mut went) = (Vec::new(), Vec::new());
-        for app in members(self.old, self.new, "themeApps") {
+    fn describe_apps(&mut self) {
+        let titles = apps::app_titles(self.run);
+        let (mut added_titles, mut removed_titles) = (Vec::new(), Vec::new());
+        for app in differing_members(self.old_config, self.new_config, "themeApps") {
             let title = titles.iter().find(|(name, _)| *name == app);
-            match (title, apps::follows(self.old, &app), apps::follows(self.new, &app)) {
-                (Some((_, title)), false, true) => came.push(title.as_str()),
-                (Some((_, title)), true, false) => went.push(title.as_str()),
+            match (
+                title,
+                apps::is_app_themed(self.old_config, &app),
+                apps::is_app_themed(self.new_config, &app),
+            ) {
+                (Some((_, title)), false, true) => added_titles.push(title.as_str()),
+                (Some((_, title)), true, false) => removed_titles.push(title.as_str()),
                 // The app is only written out in the config now, or no longer is, and follows the theme or
                 // not as before.
-                (_, old, new) if old == new => {}
-                _ => self.other(&format!("themeApps.{app}")),
+                (_, was_themed, is_themed) if was_themed == is_themed => {}
+                _ => self.add_other_setting(&format!("themeApps.{app}")),
             }
         }
-        for (key, names) in [("follow_the_theme", came), ("no_longer_follow_the_theme", went)] {
-            if !names.is_empty() {
-                self.say(key, &[("names", names.join(", ").into())]);
+        for (key, changed_titles) in
+            [("follow_the_theme", added_titles), ("no_longer_follow_the_theme", removed_titles)]
+        {
+            if !changed_titles.is_empty() {
+                self.add_line(key, &[("names", changed_titles.join(", ").into())]);
             }
         }
     }
 
     /// Describes the bar's size in words, and the other settings of its look by name.
-    fn look(&mut self) {
-        for key in members(self.old, self.new, "look") {
-            match self.new.get("look", &key).filter(|_| key == "scale") {
-                Some(scale) => self.say("size_of_the_bar", &[("n", scale.to_string().into())]),
-                None => self.other(&format!("look.{key}")),
+    fn describe_look(&mut self) {
+        for key in differing_members(self.old_config, self.new_config, "look") {
+            match self.new_config.get("look", &key).filter(|_| key == "scale") {
+                Some(scale) => self.add_line("size_of_the_bar", &[("n", scale.to_string().into())]),
+                None => self.add_other_setting(&format!("look.{key}")),
             }
         }
     }
 
     /// Describes what was added and what was removed.
-    fn both_ways(&mut self, old: &Names, new: &Names, came: &str, went: &str) {
-        for (key, names) in [(came, new - old), (went, old - new)] {
+    fn describe_added_and_removed(
+        &mut self,
+        old_names: &PillNames,
+        new_names: &PillNames,
+        added_text: &str,
+        removed_text: &str,
+    ) {
+        for (key, names) in [(added_text, new_names - old_names), (removed_text, old_names - new_names)] {
             if !names.is_empty() {
-                self.say(key, &[("names", self.titles(&names))]);
+                self.add_line(key, &[("names", self.pill_titles(&names))]);
             }
         }
     }
 
     /// Returns the titles of the pills. A pill that isn't found is given by its name.
-    fn titles(&self, names: &Names) -> Say {
+    fn pill_titles(&self, names: &PillNames) -> TextValue {
         let title = |name: &String| {
             let kind = self.kinds.iter().find(|kind| kind.name == *name);
             kind.map_or(name, |kind| &kind.title).clone()
@@ -191,60 +228,67 @@ impl Summary<'_> {
 }
 
 /// Returns the keys whose values differ between the two objects.
-fn differing<'a>(old: &'a Object, new: &'a Object) -> BTreeSet<&'a str> {
+fn differing_keys<'a>(old: &'a Object, new: &'a Object) -> BTreeSet<&'a str> {
     old.keys().chain(new.keys()).filter(|key| old.get(*key) != new.get(*key)).map(String::as_str).collect()
 }
 
 /// Returns the keys that differ inside one of the config's objects, such as "look".
-fn members(old: &Config, new: &Config, key: &str) -> Vec<String> {
-    let its = |config: &Config| config.data().get(key).and_then(Json::as_object).cloned().unwrap_or_default();
-    differing(&its(old), &its(new)).into_iter().map(str::to_owned).collect()
+fn differing_members(old_config: &Config, new_config: &Config, key: &str) -> Vec<String> {
+    let object_at = |config: &Config| {
+        config.all_settings().get(key).and_then(Json::as_object).cloned().unwrap_or_default()
+    };
+    differing_keys(&object_at(old_config), &object_at(new_config)).into_iter().map(str::to_owned).collect()
 }
 
 /// Returns every bar in the config, including those of particular screens and of the modes. The text with
 /// each says where it is in the config, such as "monitors/DP-1", and is empty for the usual bar.
 fn every_bar(data: &Object) -> Vec<(String, Bar)> {
-    let named = |key: &str| data.get(key).and_then(Json::as_object).into_iter().flatten();
-    let itself = layout::bars(data, "", None).into_iter().map(|bar| (String::new(), bar));
-    let screens = named("monitors").flat_map(|(screen, _)| {
-        layout::bars(data, screen, None).into_iter().map(move |bar| (format!("monitors/{screen}"), bar))
+    let named_entries = |key: &str| data.get(key).and_then(Json::as_object).into_iter().flatten();
+    let usual_bars = layout::bars_on_screen(data, "", None).into_iter().map(|bar| (String::new(), bar));
+    let screens = named_entries("monitors").flat_map(|(screen, _)| {
+        layout::bars_on_screen(data, screen, None)
+            .into_iter()
+            .map(move |bar| (format!("monitors/{screen}"), bar))
     });
-    let modes = named("modes").filter_map(|(mode, its)| Some((mode, its.get("bar")?)));
+    let modes =
+        named_entries("modes").filter_map(|(mode, mode_settings)| Some((mode, mode_settings.get("bar")?)));
     let modes = modes.flat_map(|(mode, rows)| {
-        layout::bars(data, "", Some(rows)).into_iter().map(move |bar| (format!("modes/{mode}"), bar))
+        layout::bars_on_screen(data, "", Some(rows))
+            .into_iter()
+            .map(move |bar| (format!("modes/{mode}"), bar))
     });
-    itself.chain(screens).chain(modes).collect()
+    usual_bars.chain(screens).chain(modes).collect()
 }
 
-/// Where a pill is: the bar and the row in `at`, and the name of its box.
+/// Where a pill is: the bar and the row in `row_path`, and the name of its box.
 #[derive(PartialEq)]
 struct Place {
-    at: String,
-    of_box: String,
+    row_path: String,
+    box_name: String,
     pill: String,
 }
 
-fn places(bars: &[(String, Bar)]) -> Vec<Place> {
-    let mut all = Vec::new();
-    for (at, bar) in bars {
+fn pill_places(bars: &[(String, Bar)]) -> Vec<Place> {
+    let mut all_places = Vec::new();
+    for (bar_path, bar) in bars {
         for (row, boxes) in [("start", &bar.start), ("center", &bar.center), ("end", &bar.end)] {
-            for one in boxes {
-                all.extend(one.pills.iter().map(|pill| Place {
-                    at: format!("{at}/{}/{row}", bar.edge.name()),
-                    of_box: one.name.clone(),
+            for pill_box in boxes {
+                all_places.extend(pill_box.pills.iter().map(|pill| Place {
+                    row_path: format!("{bar_path}/{}/{row}", bar.edge.name()),
+                    box_name: pill_box.name.clone(),
                     pill: pill.name.clone(),
                 }));
             }
         }
     }
-    all
+    all_places
 }
 
 /// Returns every pill in the config, wherever it is, with the settings of each instance. Those on the usual
 /// bar come first.
-pub fn settings(config: &Config) -> BTreeMap<String, Instances> {
-    let bars: Vec<_> = every_bar(config.data()).into_iter().map(|(_, bar)| bar).collect();
-    let mut all = pills::wanted(&bars);
-    pills::add_services(&mut all, &config.services());
-    all
+pub fn settings_by_pill(config: &Config) -> BTreeMap<String, Instances> {
+    let bars: Vec<_> = every_bar(config.all_settings()).into_iter().map(|(_, bar)| bar).collect();
+    let mut instances = pills::instances_on_bars(&bars);
+    pills::add_service_pills(&mut instances, &config.services());
+    instances
 }

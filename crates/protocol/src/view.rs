@@ -45,14 +45,14 @@ pub enum Style {
 impl View {
     /// Replaces the elements that have the same ids as the new ones. If one of the ids isn't in the view,
     /// nothing is replaced, and the error says which id it was.
-    pub fn update(&mut self, nodes: Vec<Node>) -> Result<(), String> {
-        let mut next = self.root.clone();
+    pub fn replace_nodes(&mut self, nodes: Vec<Node>) -> Result<(), String> {
+        let mut new_root = self.root.clone();
         for node in nodes {
             let id = node.id.clone().ok_or("an update without an id")?;
-            let place = next.find_mut(&id).ok_or_else(|| format!("no \"{id}\" in the view"))?;
-            *place = node;
+            let old_node = new_root.find_mut(&id).ok_or_else(|| format!("no \"{id}\" in the view"))?;
+            *old_node = node;
         }
-        self.root = next;
+        self.root = new_root;
         Ok(())
     }
 }

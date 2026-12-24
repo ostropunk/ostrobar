@@ -2,7 +2,7 @@
 //! seen.
 
 use crate::{
-    elements::{Kit, Live, Says},
+    elements::{CardContext, Element, FormatSettings},
     timer::Timer,
 };
 use gtk::{cairo, gdk, prelude::*};
@@ -17,19 +17,19 @@ use std::rc::Rc;
 
 pub struct Indicator {
     window: gtk::Window,
-    live: Live,
+    content: Element,
     monitor: gdk::Monitor,
     /// The timer that removes the indicator.
-    pub goes: Timer,
+    pub removal_timer: Timer,
 }
 
 impl Indicator {
-    /// Shows a new indicator, along the bottom of the screen if `below` is set and otherwise along the top.
+    /// Shows a new indicator, along the bottom of the screen if `is_at_bottom` is set and otherwise along the top.
     pub fn new(
         app: &gtk::Application,
         monitor: &gdk::Monitor,
-        below: bool,
-        (theme, says): (Rc<Theme>, Says),
+        is_at_bottom: bool,
+        (theme, formats): (Rc<Theme>, FormatSettings),
         node: &Node,
     ) -> Self {
         let window = gtk::Window::builder().application(app).build();
@@ -40,26 +40,26 @@ impl Indicator {
         window.set_monitor(Some(monitor));
         window.set_keyboard_mode(KeyboardMode::None);
         window.set_exclusive_zone(-1);
-        let edge = if below { Edge::Bottom } else { Edge::Top };
+        let edge = if is_at_bottom { Edge::Bottom } else { Edge::Top };
         window.set_anchor(edge, true);
-        window.set_margin(edge, theme.px(24.0));
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        content.add_css_class("indicator");
-        content.set_size_request(theme.px(260.0), theme.px(48.0));
-        let group = || gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
-        let kit = Kit {
+        window.set_margin(edge, theme.scaled_px(24.0));
+        let container = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        container.add_css_class("indicator");
+        container.set_size_request(theme.scaled_px(260.0), theme.scaled_px(48.0));
+        let new_size_group = || gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+        let context = CardContext {
             theme,
-            says,
-            names: group(),
-            values: group(),
-            used: Box::new(|_, _| {}),
-            laid: Box::new(|_, _| {}),
-            tips: Default::default(),
+            formats,
+            label_widths: new_size_group(),
+            value_widths: new_size_group(),
+            on_used: Box::new(|_, _| {}),
+            on_resized: Box::new(|_, _| {}),
+            key_tips: Default::default(),
         };
-        let live = Live::new(node, &Rc::new(kit));
-        live.widget.set_hexpand(true);
-        content.append(&live.widget);
-        window.set_child(Some(&content));
+        let content = Element::new(node, &Rc::new(context));
+        content.widget.set_hexpand(true);
+        container.append(&content.widget);
+        window.set_child(Some(&container));
         // Clicks go through the indicator, to what is under it.
         window.connect_map(|window| {
             if let Some(surface) = window.surface() {
@@ -67,30 +67,30 @@ impl Indicator {
             }
         });
         window.present();
-        Self { window, live, monitor: monitor.clone(), goes: Timer::default() }
+        Self { window, content, monitor: monitor.clone(), removal_timer: Timer::default() }
     }
 
     /// Shows another level in this indicator. Returns false if the indicator is on another screen, and then
     /// nothing changes.
-    pub fn set(&mut self, monitor: &gdk::Monitor, node: &Node) -> bool {
-        let here = self.monitor == *monitor;
-        if here {
-            self.live.set(node);
+    pub fn update_level(&mut self, monitor: &gdk::Monitor, node: &Node) -> bool {
+        let is_same_monitor = self.monitor == *monitor;
+        if is_same_monitor {
+            self.content.update(node);
         }
-        here
+        is_same_monitor
     }
 }
 
 impl Drop for Indicator {
     fn drop(&mut self) {
-        self.goes.stop();
+        self.removal_timer.stop();
         self.window.destroy();
     }
 }
 
-/// Makes what the indicator shows: an icon, a meter and a text. `off` makes them faint.
-pub fn node(icon: String, level: f64, text: String, off: bool) -> Node {
-    let color = |on| Some(Color::theme(if off { "textFaint" } else { on }));
+/// Makes what the indicator shows: an icon, a meter and a text. `is_off` makes them faint.
+pub fn indicator_node(icon: String, level: f64, text: String, is_off: bool) -> Node {
+    let color = |color_role| Some(Color::theme(if is_off { "textFaint" } else { color_role }));
     let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };
     let meter = Kind::Meter { label: String::new(), value: level, text: None, color: color("accent") };
     let children = vec![

@@ -1,13 +1,13 @@
 //! The Swedish service, which covers the Nordic countries.
 
-use super::{Source, number, time};
-use crate::{forecast::Step, symbol::Symbol};
+use super::{BuiltInProvider, number_or_zero, time_ms};
+use crate::{forecast::ForecastStep, symbol::Symbol};
 use jiff::Timestamp;
 use serde_json::Value as Json;
 
 pub struct Smhi;
 
-impl Source for Smhi {
+impl BuiltInProvider for Smhi {
     fn id(&self) -> &'static str {
         "smhi"
     }
@@ -23,24 +23,24 @@ impl Source for Smhi {
         )
     }
 
-    fn read(&self, answer: &str) -> Option<Vec<Step>> {
+    fn read(&self, answer: &str) -> Option<Vec<ForecastStep>> {
         let answer: Json = serde_json::from_str(answer).ok()?;
-        Some(answer["timeSeries"].as_array()?.iter().filter_map(step).collect())
+        Some(answer["timeSeries"].as_array()?.iter().filter_map(read_step).collect())
     }
 }
 
-fn step(step: &Json) -> Option<Step> {
-    let data = &step["data"];
-    let wind = number(data, "wind_speed");
-    Some(Step {
-        at: time(&step["time"])?,
+fn read_step(json: &Json) -> Option<ForecastStep> {
+    let data = &json["data"];
+    let wind = number_or_zero(data, "wind_speed");
+    Some(ForecastStep {
+        at: time_ms(&json["time"])?,
         temperature: data["air_temperature"].as_f64()?,
         wind,
         gust: data["wind_speed_of_gust"].as_f64().unwrap_or(wind),
-        from: number(data, "wind_from_direction"),
-        rain: number(data, "precipitation_amount_mean"),
-        chance: number(data, "probability_of_precipitation"),
-        humidity: number(data, "relative_humidity"),
-        symbol: Symbol::new(number(data, "symbol_code")),
+        from: number_or_zero(data, "wind_from_direction"),
+        rain: number_or_zero(data, "precipitation_amount_mean"),
+        chance: number_or_zero(data, "probability_of_precipitation"),
+        humidity: number_or_zero(data, "relative_humidity"),
+        symbol: Symbol::new(number_or_zero(data, "symbol_code")),
     })
 }

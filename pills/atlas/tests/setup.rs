@@ -12,49 +12,51 @@ use std::{
 };
 
 #[test]
-fn places_open_in_the_map_until_thats_taken_back() {
+fn places_open_in_the_map_until_the_setup_is_undone() {
     let home = std::env::temp_dir().join(format!("ostrobar-atlas-{}", std::process::id()));
     _ = fs::remove_dir_all(&home);
     fs::create_dir_all(home.join("bin")).unwrap();
     let handler = home.join("handler");
     fs::write(&handler, "other.desktop\n").unwrap();
-    let program = |name: &str, does: &str| {
+    let make_program = |name: &str, script: &str| {
         let file = home.join("bin").join(name);
-        fs::write(&file, format!("#!/bin/sh\n{does}\n")).unwrap();
+        fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
         fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
     };
-    let at = handler.display();
-    program(
+    let handler_path = handler.display();
+    make_program(
         "xdg-mime",
-        &format!("if [ $1 = query ]; then read -r it <'{at}'; echo \"$it\"; else echo \"$2\" >'{at}'; fi"),
+        &format!(
+            "if [ $1 = query ]; then read -r it <'{handler_path}'; echo \"$it\"; else echo \"$2\" >'{handler_path}'; fi"
+        ),
     );
-    program("sudo", "exit 1");
+    make_program("sudo", "exit 1");
     symlink("/usr/bin/timeout", home.join("bin/timeout")).unwrap();
-    let run = |given: &[&str], answers: &str| {
+    let run_setup = |arguments: &[&str], answers: &str| {
         let pill = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let mut program = Command::new(env!("CARGO_BIN_EXE_ostrobar-atlas"));
-        program.arg("setup").args(given).current_dir(pill).env_clear();
-        program.env("HOME", &home).env("PATH", home.join("bin"));
-        program.env("OSTROBAR_SHIPPED", pill.join("../..")).env("OSTROBAR_LANG", "en");
-        let mut program = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
-        _ = program.stdin.take().unwrap().write_all(answers.as_bytes());
-        let said = program.wait_with_output().unwrap();
-        (said.status.success(), String::from_utf8(said.stdout).unwrap())
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ostrobar-atlas"));
+        command.arg("setup").args(arguments).current_dir(pill).env_clear();
+        command.env("HOME", &home).env("PATH", home.join("bin"));
+        command.env("OSTROBAR_SHIPPED", pill.join("../..")).env("OSTROBAR_LANG", "en");
+        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        _ = child.stdin.take().unwrap().write_all(answers.as_bytes());
+        let output = child.wait_with_output().unwrap();
+        (output.status.success(), String::from_utf8(output.stdout).unwrap())
     };
-    let file = home.join(".local/share/applications/ostrobar-atlas.desktop");
+    let desktop_file = home.join(".local/share/applications/ostrobar-atlas.desktop");
 
-    assert!(!run(&["--status"], "").0);
-    run(&["--dry-run"], "y\nn\n");
-    assert!(!file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
-    let (_, said) = run(&[], "y\nn\n");
-    assert!(said.contains("now open in other.desktop"), "{said}");
+    assert!(!run_setup(&["--status"], "").0);
+    run_setup(&["--dry-run"], "y\nn\n");
+    assert!(!desktop_file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
+    let (_, output) = run_setup(&[], "y\nn\n");
+    assert!(output.contains("now open in other.desktop"), "{output}");
     assert!(
-        fs::read_to_string(&file)
+        fs::read_to_string(&desktop_file)
             .unwrap()
             .contains("ostrobar\" atlas open %u\nMimeType=x-scheme-handler/geo;")
     );
-    assert_eq!(run(&["--status"], ""), (true, "links to places open in the map\n".into()));
-    run(&["--undo"], "");
-    assert!(!file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
+    assert_eq!(run_setup(&["--status"], ""), (true, "links to places open in the map\n".into()));
+    run_setup(&["--undo"], "");
+    assert!(!desktop_file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
     fs::remove_dir_all(&home).unwrap();
 }

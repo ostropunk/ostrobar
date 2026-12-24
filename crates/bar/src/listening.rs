@@ -5,55 +5,63 @@ use gtk4 as gtk;
 use ostrobar_core::keys::Key;
 use std::cell::RefCell;
 
-struct Listening {
+struct ListeningButton {
     button: glib::WeakRef<gtk::Button>,
     /// What the button shows when it isn't listening.
-    child: Option<gtk::Widget>,
-    then: Box<dyn Fn(String)>,
+    original_child: Option<gtk::Widget>,
+    on_key: Box<dyn Fn(String)>,
 }
 
 thread_local! {
-    static NOW: RefCell<Option<Listening>> = const { RefCell::new(None) };
+    static LISTENING_BUTTON: RefCell<Option<ListeningButton>> = const { RefCell::new(None) };
 }
 
-/// Starts to listen for a key. The button shows `says` until a key comes, and `then` gets the key.
-pub fn start(button: &gtk::Button, says: &gtk::Widget, then: impl Fn(String) + 'static) {
-    end();
+/// Starts to listen for a key. The button shows `prompt` until a key comes, and `on_key` gets the key.
+pub fn start(button: &gtk::Button, prompt: &gtk::Widget, on_key: impl Fn(String) + 'static) {
+    stop_current();
     button.grab_focus();
-    let child = button.child();
-    button.set_child(Some(says));
+    let original_child = button.child();
+    button.set_child(Some(prompt));
     button.add_css_class("accent");
-    let new = Listening { button: button.downgrade(), child, then: Box::new(then) };
-    NOW.replace(Some(new));
+    let listening_button =
+        ListeningButton { button: button.downgrade(), original_child, on_key: Box::new(on_key) };
+    LISTENING_BUTTON.replace(Some(listening_button));
 }
 
 /// Stops listening, if this is the button that listens.
 pub fn stop(button: &gtk::Button) {
-    if NOW.with_borrow(|now| now.as_ref().is_some_and(|now| now.button.upgrade().as_ref() == Some(button))) {
-        end();
+    if LISTENING_BUTTON.with_borrow(|listening_button| {
+        listening_button
+            .as_ref()
+            .is_some_and(|listening_button| listening_button.button.upgrade().as_ref() == Some(button))
+    }) {
+        stop_current();
     }
 }
 
-fn end() -> Option<Listening> {
-    let was = NOW.take()?;
-    if let Some(button) = was.button.upgrade() {
-        button.set_child(was.child.as_ref());
+fn stop_current() -> Option<ListeningButton> {
+    let listening_button = LISTENING_BUTTON.take()?;
+    if let Some(button) = listening_button.button.upgrade() {
+        button.set_child(listening_button.original_child.as_ref());
         button.remove_css_class("accent");
     }
-    Some(was)
+    Some(listening_button)
 }
 
 /// Takes a key before anything else gets it. Returns true if a button was listening, and the key was for
 /// that.
-pub fn heard(
+pub fn take_key(
     window: &impl IsA<gtk::Root>,
     key: gdk::Key,
     is_modifier: bool,
     pressed: &Key,
-    spelt: Option<String>,
+    config_name: Option<String>,
 ) -> bool {
-    let its = NOW.with_borrow(|now| now.as_ref().and_then(|now| now.button.upgrade()));
-    let Some(button) = its.filter(|button| button.root().as_ref() == Some(window.upcast_ref())) else {
+    let current_button = LISTENING_BUTTON.with_borrow(|listening_button| {
+        listening_button.as_ref().and_then(|listening_button| listening_button.button.upgrade())
+    });
+    let Some(button) = current_button.filter(|button| button.root().as_ref() == Some(window.upcast_ref()))
+    else {
         return false;
     };
     if !button.has_focus() {
@@ -65,11 +73,13 @@ pub fn heard(
         return true;
     }
     if key == gdk::Key::Escape && pressed.name() == "escape" {
-        end();
+        stop_current();
         return true;
     }
-    if let (Some(key), Some(was)) = (spelt.clone(), spelt.and_then(|_| end())) {
-        (was.then)(key);
+    if let (Some(config_name), Some(listening_button)) =
+        (config_name.clone(), config_name.and_then(|_| stop_current()))
+    {
+        (listening_button.on_key)(config_name);
     }
     true
 }

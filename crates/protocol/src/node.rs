@@ -37,7 +37,7 @@ pub struct Node {
     pub extra: bool,
     /// On a tab, the element is only shown on this kind of bar.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub only: Option<Only>,
+    pub only: Option<BarKind>,
     /// In a card, the action that the mouse wheel sends over the element. Its value is the number of steps,
     /// where up is positive. There must be another way to do the same thing with the keyboard. On a slider, ←
     /// and → send it too, so they can go past the slider's end.
@@ -54,7 +54,7 @@ pub struct Node {
 /// The kinds of bar that a tab can be on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Only {
+pub enum BarKind {
     /// A bar at the top or bottom of the screen.
     Across,
     /// A bar at the side of the screen.
@@ -85,12 +85,12 @@ impl Node {
         self.id = Some(id.into());
         self
     }
-    pub fn spoken(mut self, words: impl Into<String>) -> Self {
-        self.spoken = Some(words.into());
+    pub fn spoken(mut self, text: impl Into<String>) -> Self {
+        self.spoken = Some(text.into());
         self
     }
-    pub fn details(mut self, words: impl Into<String>) -> Self {
-        self.details = Some(words.into()).filter(|words| !words.is_empty());
+    pub fn details(mut self, text: impl Into<String>) -> Self {
+        self.details = Some(text.into()).filter(|text| !text.is_empty());
         self
     }
     pub fn announce(mut self) -> Self {
@@ -107,8 +107,8 @@ impl Node {
         self
     }
 
-    pub fn only(mut self, at: Only) -> Self {
-        self.only = Some(at);
+    pub fn only(mut self, bar_kind: BarKind) -> Self {
+        self.only = Some(bar_kind);
         self
     }
 
@@ -122,7 +122,7 @@ impl Node {
     }
 
     /// Whether the user can do something with the element, and not only read it.
-    pub fn is_used(&self) -> bool {
+    pub fn is_interactive(&self) -> bool {
         match &self.kind {
             Kind::Button { .. }
             | Kind::Chip { .. }
@@ -146,23 +146,28 @@ impl Node {
 
     /// Whether there is a text field in it that wants the keyboard at once, with `ready` in
     /// [`Kind::TextField`].
-    pub fn is_ready(&self) -> bool {
-        matches!(self.kind, Kind::TextField { ready: true, .. }) || self.children().iter().any(Self::is_ready)
+    pub fn has_ready_field(&self) -> bool {
+        matches!(self.kind, Kind::TextField { ready: true, .. })
+            || self.children().iter().any(Self::has_ready_field)
     }
 
     /// Whether a screen reader reads the container as one thing. That is so when it has a `spoken` text and
     /// nothing in it can be used.
-    pub fn is_whole(&self) -> bool {
-        fn used(node: &Node) -> bool {
+    pub fn is_read_as_one(&self) -> bool {
+        fn has_interactive_part(node: &Node) -> bool {
             // The keyboard can also stop at a list that scrolls.
-            node.is_used() || matches!(node.kind, Kind::Scroll { .. }) || node.children().iter().any(used)
+            node.is_interactive()
+                || matches!(node.kind, Kind::Scroll { .. })
+                || node.children().iter().any(has_interactive_part)
         }
-        !self.children().is_empty() && self.spoken.as_ref().is_some_and(|s| !s.is_empty()) && !used(self)
+        !self.children().is_empty()
+            && self.spoken.as_ref().is_some_and(|s| !s.is_empty())
+            && !has_interactive_part(self)
     }
 
     /// Whether any part of it can be left out when space is short.
-    pub fn has_extra(&self) -> bool {
-        self.extra || self.children().iter().any(Self::has_extra)
+    pub fn has_extra_part(&self) -> bool {
+        self.extra || self.children().iter().any(Self::has_extra_part)
     }
 
     /// Finds the element with this id, in this element or anywhere inside it.
@@ -217,7 +222,7 @@ impl Node {
 /// middle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Grow {
+pub enum BarsDirection {
     #[default]
     Up,
     Down,
@@ -226,7 +231,7 @@ pub enum Grow {
 
 /// A piece of the text in [`Kind::Rich`].
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct Run {
+pub struct TextRun {
     pub text: String,
     #[serde(default, skip_serializing_if = "is_false")]
     pub bold: bool,
@@ -278,7 +283,7 @@ pub enum Kind {
     /// Text on several lines, in several styles and with links. There must be another way to do what a link
     /// does, for the keyboard.
     Rich {
-        runs: Vec<Run>,
+        runs: Vec<TextRun>,
         #[serde(default)]
         size: TextSize,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -371,9 +376,9 @@ pub enum Kind {
         value: f64,
         #[serde(default)]
         min: f64,
-        #[serde(default = "hundred")]
+        #[serde(default = "default_max")]
         max: f64,
-        #[serde(default = "one")]
+        #[serde(default = "default_step")]
         step: f64,
         /// The text on the right. Without it, the value is shown.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -438,7 +443,7 @@ pub enum Kind {
     },
     DropDown {
         label: String,
-        options: Vec<Choice>,
+        options: Vec<DropDownOption>,
         value: String,
         action: String,
     },
@@ -446,7 +451,7 @@ pub enum Kind {
     /// visible part is drawn. The keyboard is usually in a text field that `picks` from it. A click chooses
     /// too.
     Choices {
-        items: Vec<Item>,
+        items: Vec<ChoiceItem>,
         /// The id of the item that is marked when the choices are first shown, and when the items change.
         /// After that, the bar moves the mark.
         #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -500,7 +505,7 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         path: String,
         icon: String,
-        #[serde(default = "row")]
+        #[serde(default = "default_rows")]
         rows: u16,
     },
     /// Upright bars next to each other, such as those of a sound. On a tab, they are as high as the tab.
@@ -512,7 +517,7 @@ pub enum Kind {
         /// The height of each bar, from 0 to 1.
         values: Vec<f32>,
         #[serde(default)]
-        direction: Grow,
+        direction: BarsDirection,
         /// The colours from the start of a bar to its tip, spread evenly.
         colors: Vec<Color>,
     },
@@ -524,7 +529,7 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         runs: bool,
         /// How many seconds ← and → move it.
-        #[serde(default = "five")]
+        #[serde(default = "default_seek_step")]
         step: f64,
         action: String,
     },
@@ -533,7 +538,7 @@ pub enum Kind {
     // ── containers ──
     /// Puts its elements below each other.
     Column {
-        #[serde(default = "gap")]
+        #[serde(default = "default_gap")]
         gap: f32,
         #[serde(default)]
         align: Align,
@@ -541,7 +546,7 @@ pub enum Kind {
     },
     /// Puts its elements side by side.
     Line {
-        #[serde(default = "gap")]
+        #[serde(default = "default_gap")]
         gap: f32,
         #[serde(default)]
         align: Align,
@@ -554,13 +559,13 @@ pub enum Kind {
     /// takes the columns that are left.
     Grid {
         columns: u16,
-        #[serde(default = "gap")]
+        #[serde(default = "default_gap")]
         gap: f32,
         children: Vec<Node>,
     },
     /// Several lines below each other, where the elements of each line are aligned in columns.
     Table {
-        #[serde(default = "gap")]
+        #[serde(default = "default_gap")]
         gap: f32,
         children: Vec<Node>,
     },
@@ -580,7 +585,7 @@ pub enum Kind {
     Frame {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<Color>,
-        #[serde(default = "gap")]
+        #[serde(default = "default_gap")]
         padding: f32,
         child: Box<Node>,
     },
@@ -640,7 +645,7 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         y: Option<f32>,
         /// How far an arrow key moves the point.
-        #[serde(default = "fiftieth")]
+        #[serde(default = "default_pad_step")]
         step: f32,
         action: String,
     },
@@ -679,7 +684,7 @@ pub enum Kind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Choice {
+pub struct DropDownOption {
     pub value: String,
     pub label: String,
 }
@@ -687,7 +692,7 @@ pub struct Choice {
 /// One of the items in [`Kind::Choices`].
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Item {
+pub struct ChoiceItem {
     pub id: String,
     pub label: String,
     /// Faint text before the label, such as a number.
@@ -722,9 +727,9 @@ pub struct Item {
     pub spoken: Option<String>,
 }
 
-impl Item {
+impl ChoiceItem {
     /// Returns what a screen reader says for the item.
-    pub fn said(&self) -> String {
+    pub fn spoken_text(&self) -> String {
         self.spoken.clone().unwrap_or_else(|| {
             let parts = [&self.label, &self.detail, &self.value].into_iter().filter(|part| !part.is_empty());
             parts.map(String::as_str).collect::<Vec<_>>().join(", ")
@@ -732,24 +737,24 @@ impl Item {
     }
 }
 
-pub(crate) fn is_false(b: &bool) -> bool {
-    !*b
+pub(crate) fn is_false(value: &bool) -> bool {
+    !*value
 }
-fn hundred() -> f64 {
+fn default_max() -> f64 {
     100.0
 }
-fn one() -> f64 {
+fn default_step() -> f64 {
     1.0
 }
-fn five() -> f64 {
+fn default_seek_step() -> f64 {
     5.0
 }
-fn fiftieth() -> f32 {
+fn default_pad_step() -> f32 {
     0.02
 }
-fn row() -> u16 {
+fn default_rows() -> u16 {
     1
 }
-fn gap() -> f32 {
+fn default_gap() -> f32 {
     2.0
 }

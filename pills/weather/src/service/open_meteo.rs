@@ -1,14 +1,14 @@
 //! Covers the whole world. It can also use the model of a national weather service.
 
-use super::Source;
-use crate::{forecast::Step, symbol::Symbol};
+use super::BuiltInProvider;
+use crate::{forecast::ForecastStep, symbol::Symbol};
 use jiff::Timestamp;
 use ostrobar_pill::web;
 use serde_json::Value as Json;
 
 pub struct OpenMeteo;
 
-impl Source for OpenMeteo {
+impl BuiltInProvider for OpenMeteo {
     fn id(&self) -> &'static str {
         "openmeteo"
     }
@@ -32,35 +32,35 @@ impl Source for OpenMeteo {
         )
     }
 
-    fn read(&self, answer: &str) -> Option<Vec<Step>> {
+    fn read(&self, answer: &str) -> Option<Vec<ForecastStep>> {
         let answer: Json = serde_json::from_str(answer).ok()?;
-        steps(&answer["hourly"])
+        read_steps(&answer["hourly"])
     }
 }
 
 /// Reads the forecast. It has one list for each kind of value, and not one object for each time.
-fn steps(hourly: &Json) -> Option<Vec<Step>> {
-    let one = |(i, at): (usize, &Json)| {
-        let get = |key: &str| hourly[key].get(i).and_then(Json::as_f64);
-        let number = |key: &str| get(key).unwrap_or(0.0);
-        let wind = number("wind_speed_10m");
-        Some(Step {
-            at: at.as_i64()? * 1000,
-            temperature: get("temperature_2m")?,
+fn read_steps(hourly: &Json) -> Option<Vec<ForecastStep>> {
+    let read_step = |(i, time): (usize, &Json)| {
+        let value = |key: &str| hourly[key].get(i).and_then(Json::as_f64);
+        let number_or_zero = |key: &str| value(key).unwrap_or(0.0);
+        let wind = number_or_zero("wind_speed_10m");
+        Some(ForecastStep {
+            at: time.as_i64()? * 1000,
+            temperature: value("temperature_2m")?,
             wind,
-            gust: get("wind_gusts_10m").unwrap_or(wind),
-            from: number("wind_direction_10m"),
-            rain: number("precipitation"),
-            chance: number("precipitation_probability"),
-            humidity: number("relative_humidity_2m"),
-            symbol: Symbol::new(wmo(get("weather_code"))),
+            gust: value("wind_gusts_10m").unwrap_or(wind),
+            from: number_or_zero("wind_direction_10m"),
+            rain: number_or_zero("precipitation"),
+            chance: number_or_zero("precipitation_probability"),
+            humidity: number_or_zero("relative_humidity_2m"),
+            symbol: Symbol::new(symbol_number(value("weather_code"))),
         })
     };
-    Some(hourly["time"].as_array()?.iter().enumerate().filter_map(one).collect())
+    Some(hourly["time"].as_array()?.iter().enumerate().filter_map(read_step).collect())
 }
 
 /// Converts a weather code from the World Meteorological Organization to SMHI's symbol number.
-fn wmo(code: Option<f64>) -> f64 {
+fn symbol_number(code: Option<f64>) -> f64 {
     let symbol = match code.map_or(-1, |c| c as i32) {
         0 => 1,
         1 => 2,

@@ -3,7 +3,7 @@
 
 use crate::{
     hyprland, lua,
-    packages::{has_program, succeeds},
+    packages::{has_program, run_succeeds},
     run::Run,
 };
 use ostrobar_core::folders;
@@ -16,13 +16,13 @@ use std::{
 
 /// The program that keeps the clipboard history. Its package has the same name.
 pub const CLIPBOARD: &str = "cliphist";
-const KEEPS: &str = "cliphist store";
-const WATCHERS: [&str; 2] =
+const RECORD_COMMAND: &str = "cliphist store";
+const RECORDERS: [&str; 2] =
     ["wl-paste --type text --watch cliphist store", "wl-paste --type image --watch cliphist store"];
 /// The setting in cliphist's config that says where the history is stored.
-const PLACE: &str = "db-path";
+const PLACE_SETTING: &str = "db-path";
 /// The name on the session bus that belongs to the program that shows the notifications.
-pub const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
+pub const NOTIFICATIONS_NAME: &str = "org.freedesktop.Notifications";
 
 pub struct InputMethod {
     program: &'static str,
@@ -30,113 +30,118 @@ pub struct InputMethod {
     /// The command that starts it at login.
     command: &'static str,
     /// Its name in the environment variables that Qt and X11 apps read.
-    module: &'static str,
+    module_name: &'static str,
 }
 
-const METHODS: [InputMethod; 2] = [
-    InputMethod { program: "fcitx5", title: "fcitx5", command: "fcitx5 -d", module: "fcitx" },
-    InputMethod { program: "ibus-daemon", title: "IBus", command: "ibus-daemon -drx", module: "ibus" },
+const INPUT_METHODS: [InputMethod; 2] = [
+    InputMethod { program: "fcitx5", title: "fcitx5", command: "fcitx5 -d", module_name: "fcitx" },
+    InputMethod { program: "ibus-daemon", title: "IBus", command: "ibus-daemon -drx", module_name: "ibus" },
 ];
 
 /// Offers to record the clipboard from login on, and to keep the history in memory. By default cliphist
 /// stores it for good in a file that isn't encrypted.
-pub fn clipboard(run: &mut Run) -> Result<(), String> {
+pub fn set_up_clipboard(run: &mut Run) -> Result<(), String> {
     if !has_program(CLIPBOARD) {
         return Ok(());
     }
-    println!("\n{}: {}", run.bold("the_clipboard_history"), run.t("the_launcher_s_clipboard_tab_shows", &[]));
-    let file = hyprland::file(run);
+    println!(
+        "\n{}: {}",
+        run.t_bold("the_clipboard_history"),
+        run.t("the_launcher_s_clipboard_tab_shows", &[])
+    );
+    let file = hyprland::config_file(run);
     if file.exists() {
-        if lua::says(&hyprland::text(run), KEEPS) {
+        if lua::has_code(&hyprland::config_text(run), RECORD_COMMAND) {
             println!("  ✓ {}", run.t("starts_recording_it_already", &[("name", "hyprland.lua".into())]));
         } else {
-            let block = lua::at_login("the clipboard's history", &WATCHERS);
-            let is_added = run.offer("the_clipboard_history", &file, &block)?;
-            if is_added && !succeeds(&["pgrep", "-f", KEEPS]) {
-                WATCHERS.iter().for_each(|one| run.start_in_hyprland(one));
+            let block = lua::login_block("the clipboard's history", &RECORDERS);
+            let is_added = run.offer_addition("the_clipboard_history", &file, &block)?;
+            if is_added && !run_succeeds(&["pgrep", "-f", RECORD_COMMAND]) {
+                RECORDERS.iter().for_each(|command| run.start_in_hyprland(command));
             }
         }
     }
-    let Some(runtime) = folder("XDG_RUNTIME_DIR") else { return Ok(()) };
-    let (ram, config) = (runtime.join("cliphist/db"), run.config_folder().join("cliphist/config"));
-    let text = folders::read(&config).ok().flatten().unwrap_or_default();
-    if let Some(place) = place(&text) {
-        let group = ("group", place.into());
-        if !Path::new(place).starts_with(&runtime) {
-            let values = [("home_path", run.short(&config).into()), group];
+    let Some(runtime_folder) = folder_from_environment("XDG_RUNTIME_DIR") else { return Ok(()) };
+    let (memory_file, config_file) =
+        (runtime_folder.join("cliphist/db"), run.config_folder().join("cliphist/config"));
+    let text = folders::read_file(&config_file).ok().flatten().unwrap_or_default();
+    if let Some(place) = history_place(&text) {
+        let place_value = ("group", place.into());
+        if !Path::new(place).starts_with(&runtime_folder) {
+            let values = [("home_path", run.short_path(&config_file).into()), place_value];
             println!("  {}", run.t("your_keeps_it_at_left_as", &values));
             return Ok(());
         }
-        println!("  ✓ {}", run.t("it_s_kept_in_ram_already", &[group]));
+        println!("  ✓ {}", run.t("it_s_kept_in_ram_already", &[place_value]));
     } else {
-        let disk = ("get", run.short(&on_disk(run)).into());
-        println!("\n{}", run.t("cliphist_keeps_everything_you_copy_in", &[disk]));
-        let line = format!("{PLACE} {}", ram.display());
-        run.shown(&line);
-        if !run.may(&run.t("keep_it_in_ram", &[]), true) {
+        let disk_value = ("get", run.short_path(&history_on_disk(run)).into());
+        println!("\n{}", run.t("cliphist_keeps_everything_you_copy_in", &[disk_value]));
+        let line = format!("{PLACE_SETTING} {}", memory_file.display());
+        run.show_added_line(&line);
+        if !run.confirm_change(&run.t("keep_it_in_ram", &[]), true) {
             return Ok(());
         }
         let block = format!("\n# in memory, emptied when you log out (ostrobar setup)\n{line}\n");
-        run.add(&run.t("the_clipboard_history_in_ram", &[]), &config, &block)?;
+        run.add_to_file(&run.t("the_clipboard_history_in_ram", &[]), &config_file, &block)?;
     }
-    let disk = on_disk(run);
-    if run.dry || !disk.exists() {
+    let disk_file = history_on_disk(run);
+    if run.is_dry_run || !disk_file.exists() {
         return Ok(());
     }
-    println!("\n{}", run.t("there_s_a_history_on_disk", &[("home_path", run.short(&disk).into())]));
+    println!("\n{}", run.t("there_s_a_history_on_disk", &[("home_path", run.short_path(&disk_file).into())]));
     // If a history has already been started in memory, it isn't overwritten.
-    if !ram.exists() && run.ask(&run.t("move_it_into_ram_and_delete", &[]), false) {
-        into_memory(&disk, &ram).map_err(|e| format!("{}: {e}", disk.display()))?;
+    if !memory_file.exists() && run.ask_yes_no(&run.t("move_it_into_ram_and_delete", &[]), false) {
+        move_into_memory(&disk_file, &memory_file).map_err(|e| format!("{}: {e}", disk_file.display()))?;
         println!("  {}", run.t("moved_into_ram_the_copy_on", &[]));
     }
     Ok(())
 }
 
 /// Returns where the history is stored, if cliphist's config says so.
-fn place(config: &str) -> Option<&str> {
+fn history_place(config: &str) -> Option<&str> {
     let mut lines = config.lines().map(str::split_whitespace);
-    lines.find_map(|mut words| (words.next() == Some(PLACE)).then(|| words.next())?)
+    lines.find_map(|mut words| (words.next() == Some(PLACE_SETTING)).then(|| words.next())?)
 }
 
-fn folder(name: &str) -> Option<PathBuf> {
+fn folder_from_environment(name: &str) -> Option<PathBuf> {
     env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute())
 }
 
-fn on_disk(run: &Run) -> PathBuf {
-    folder("XDG_CACHE_HOME").unwrap_or_else(|| run.home().join(".cache")).join("cliphist/db")
+fn history_on_disk(run: &Run) -> PathBuf {
+    folder_from_environment("XDG_CACHE_HOME").unwrap_or_else(|| run.home().join(".cache")).join("cliphist/db")
 }
 
 /// Moves the history from the disk into memory, where only the user can read it. The file on the disk is
 /// deleted only after the copy is complete.
-fn into_memory(disk: &Path, ram: &Path) -> io::Result<()> {
-    if let Some(folder) = ram.parent() {
+fn move_into_memory(disk_file: &Path, memory_file: &Path) -> io::Result<()> {
+    if let Some(folder) = memory_file.parent() {
         fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
     }
-    fs::copy(disk, ram)?;
-    fs::set_permissions(ram, fs::Permissions::from_mode(0o600))?;
-    let shredded = Command::new("shred").arg("-u").arg(disk).stderr(Stdio::null()).status();
-    if !shredded.is_ok_and(|done| done.success()) {
-        fs::remove_file(disk)?;
+    fs::copy(disk_file, memory_file)?;
+    fs::set_permissions(memory_file, fs::Permissions::from_mode(0o600))?;
+    let result = Command::new("shred").arg("-u").arg(disk_file).stderr(Stdio::null()).status();
+    if !result.is_ok_and(|status| status.success()) {
+        fs::remove_file(disk_file)?;
     }
     // This deletes cliphist's folder too, but only if it is empty.
-    _ = disk.parent().map(fs::remove_dir);
+    _ = disk_file.parent().map(fs::remove_dir);
     Ok(())
 }
 
-pub fn installed_method() -> Option<InputMethod> {
-    METHODS.into_iter().find(|method| has_program(method.program))
+pub fn installed_input_method() -> Option<InputMethod> {
+    INPUT_METHODS.into_iter().find(|method| has_program(method.program))
 }
 
 /// Sets up the installed input method for every app. Qt apps only use it if environment variables tell them
 /// to.
-pub fn input_method(run: &mut Run) -> Result<(), String> {
-    let file = hyprland::file(run);
-    let method = installed_method().filter(|_| file.exists());
-    let Some(InputMethod { program, command, module, .. }) = method else { return Ok(()) };
-    let installed = run.t("is_installed_for_typing_japanese_chinese", &[("im", program.into())]);
-    println!("\n{}: {installed}", run.bold("input_method"));
-    let text = hyprland::text(run);
-    if lua::says(&text, "QT_IM_MODULE") {
+pub fn set_up_input_method(run: &mut Run) -> Result<(), String> {
+    let file = hyprland::config_file(run);
+    let method = installed_input_method().filter(|_| file.exists());
+    let Some(InputMethod { program, command, module_name: module, .. }) = method else { return Ok(()) };
+    let installed_text = run.t("is_installed_for_typing_japanese_chinese", &[("im", program.into())]);
+    println!("\n{}: {installed_text}", run.t_bold("input_method"));
+    let text = hyprland::config_text(run);
+    if lua::has_code(&text, "QT_IM_MODULE") {
         println!("  ✓ {}", run.t("sets_it_up_already", &[("name", "hyprland.lua".into())]));
         return Ok(());
     }
@@ -144,45 +149,49 @@ pub fn input_method(run: &mut Run) -> Result<(), String> {
         "\n-- the input method for every app (ostrobar setup)\n\
          hl.env(\"QT_IM_MODULES\", \"wayland;{module}\")\nhl.env(\"XMODIFIERS\", \"@im={module}\")\n"
     );
-    if !lua::starts(&text, program) {
-        block += &lua::at_login("it", &[command]);
+    if !lua::starts_program(&text, program) {
+        block += &lua::login_block("it", &[command]);
     }
-    if run.offer("input_method", &file, &block)? {
+    if run.offer_addition("input_method", &file, &block)? {
         println!("  {}", run.t("it_takes_effect_when_you_log", &[]));
     }
     Ok(())
 }
 
 /// Offers to stop another program that shows the notifications, because only one program can do that.
-pub fn other_notifier(run: &Run) {
-    let Some(process) = who_has(NOTIFICATIONS) else { return };
+pub fn offer_to_stop_other_notifier(run: &Run) {
+    let Some(process) = bus_name_owner(NOTIFICATIONS_NAME) else { return };
     let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
     let name = name.trim();
     // A Quickshell shell is left out, because the user is told about it together with the other bars.
     if name.is_empty() || name.starts_with("ostrobar-") || ["qs", "quickshell"].contains(&name) {
         return;
     }
-    let off = format!("systemctl --user disable --now {name}");
+    let disable_command = format!("systemctl --user disable --now {name}");
     let values = [
         ("bold", run.bold_text(name).into()),
         ("pid", process.as_str().into()),
         ("name", name.into()),
-        ("command", off.into()),
+        ("command", disable_command.into()),
     ];
     println!("\n{}", run.t("handles_notifications_now_process_ostrobar_does", &values));
-    if run.may(&run.t("stop_now", &[("name", name.into())]), false) {
-        run.command(&["kill", &process]);
+    if run.confirm_change(&run.t("stop_now", &[("name", name.into())]), false) {
+        run.run_command(&["kill", &process]);
     }
 }
 
 /// Returns the id of the process that owns a name on the session bus.
-fn who_has(name: &str) -> Option<String> {
+fn bus_name_owner(name: &str) -> Option<String> {
     const BUS: [&str; 3] = ["org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"];
-    let mut ask = Command::new("busctl");
-    ask.args(["--user", "--timeout=5", "call"]).args(BUS).args(["GetConnectionUnixProcessID", "s", name]);
-    let said = ask.stderr(Stdio::null()).output().ok().filter(|out| out.status.success())?;
-    let said = String::from_utf8_lossy(&said.stdout).into_owned();
-    said.split_whitespace().nth(1).filter(|id| id.bytes().all(|b| b.is_ascii_digit())).map(Into::into)
+    let mut command = Command::new("busctl");
+    command.args(["--user", "--timeout=5", "call"]).args(BUS).args(["GetConnectionUnixProcessID", "s", name]);
+    let answer = command.stderr(Stdio::null()).output().ok().filter(|output| output.status.success())?;
+    let answer_text = String::from_utf8_lossy(&answer.stdout).into_owned();
+    answer_text
+        .split_whitespace()
+        .nth(1)
+        .filter(|id| id.bytes().all(|byte| byte.is_ascii_digit()))
+        .map(Into::into)
 }
 
 #[cfg(test)]
@@ -190,8 +199,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn where_the_history_is() {
-        assert_eq!(place("# db-path /no\nmax-items 5\n  db-path  /run/user/1/db\n"), Some("/run/user/1/db"));
-        assert_eq!(place("db-path-x /no\n"), None);
+    fn the_history_place_is_read() {
+        assert_eq!(
+            history_place("# db-path /no\nmax-items 5\n  db-path  /run/user/1/db\n"),
+            Some("/run/user/1/db")
+        );
+        assert_eq!(history_place("db-path-x /no\n"), None);
     }
 }

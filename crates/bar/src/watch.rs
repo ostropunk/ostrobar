@@ -11,16 +11,16 @@ use std::{
 
 /// How long to wait after a change. A program may empty a file before it writes to it, or remove it before it
 /// puts a new one there. A file that is read right away may be only half written.
-const SETTLED: Duration = Duration::from_millis(400);
+const SETTLE_TIME: Duration = Duration::from_millis(400);
 
 #[derive(Debug, Default)]
-pub struct Watch {
-    all: Vec<Watched>,
+pub struct FileWatcher {
+    watched_paths: Vec<WatchedPath>,
     monitors: Vec<gio::FileMonitor>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum Watched {
+enum WatchedPath {
     /// A file whose folder exists. The file itself may be missing.
     File(PathBuf),
     /// The first missing folder on the way to a file. The bar waits for that folder, because GIO would
@@ -28,7 +28,7 @@ enum Watched {
     Folder(PathBuf),
 }
 
-impl Watched {
+impl WatchedPath {
     fn new(path: &Path) -> Option<Self> {
         if path.parent()?.is_dir() {
             return Some(Self::File(path.into()));
@@ -38,55 +38,56 @@ impl Watched {
     }
 
     fn monitor(&self) -> Result<gio::FileMonitor, glib::Error> {
-        let none = gio::Cancellable::NONE;
+        let no_cancellable = gio::Cancellable::NONE;
         match self {
             Self::File(path) => {
-                gio::File::for_path(path).monitor_file(gio::FileMonitorFlags::WATCH_MOVES, none)
+                gio::File::for_path(path).monitor_file(gio::FileMonitorFlags::WATCH_MOVES, no_cancellable)
             }
             Self::Folder(path) => {
-                let within = path.parent().unwrap_or(path);
-                gio::File::for_path(within).monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, none)
+                let parent_folder = path.parent().unwrap_or(path);
+                gio::File::for_path(parent_folder)
+                    .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, no_cancellable)
             }
         }
     }
 }
 
-impl Watch {
-    /// Watches these files from now on, instead of those before. `changed` is called once for changes that
+impl FileWatcher {
+    /// Watches these files from now on, instead of those before. `on_change` is called once for changes that
     /// come close together.
-    pub fn set(&mut self, mut paths: Vec<PathBuf>, changed: &Rc<dyn Fn()>) {
+    pub fn watch(&mut self, mut paths: Vec<PathBuf>, on_change: &Rc<dyn Fn()>) {
         // If a file is a link, the file it leads to is watched too, because a change there isn't noticed in
         // the link's own folder.
         paths.extend(paths.clone().iter().filter_map(|p| Path::new(p).canonicalize().ok()));
-        let mut all: Vec<_> = paths.iter().filter_map(|path| Watched::new(path)).collect();
-        all.sort();
-        all.dedup();
-        if all == self.all {
+        let mut watched_paths: Vec<_> = paths.iter().filter_map(|path| WatchedPath::new(path)).collect();
+        watched_paths.sort();
+        watched_paths.dedup();
+        if watched_paths == self.watched_paths {
             return;
         }
-        let waiting = Timer::default();
-        self.monitors = all
+        let timer = Timer::default();
+        self.monitors = watched_paths
             .iter()
             .filter_map(|watched| {
                 let monitor = watched.monitor();
                 let monitor = monitor.map_err(|e| log::warn!("{watched:?}: can't be watched: {e}")).ok()?;
-                let (waiting, changed, watched) = (waiting.clone(), changed.clone(), watched.clone());
+                let (timer, on_change, watched) = (timer.clone(), on_change.clone(), watched.clone());
                 monitor.connect_changed(move |_, _, _, _| {
                     // Changes to other things in that folder don't matter.
-                    if matches!(&watched, Watched::Folder(path) if !path.exists()) {
+                    if matches!(&watched, WatchedPath::Folder(path) if !path.exists()) {
                         return;
                     }
-                    let changed = changed.clone();
-                    waiting.start(SETTLED, move || changed());
+                    let on_change = on_change.clone();
+                    timer.start(SETTLE_TIME, move || on_change());
                 });
                 Some(monitor)
             })
             .collect();
-        self.all = all;
+        self.watched_paths = watched_paths;
     }
 }
 
-impl Drop for Watch {
+impl Drop for FileWatcher {
     fn drop(&mut self) {
         for monitor in &self.monitors {
             monitor.cancel();

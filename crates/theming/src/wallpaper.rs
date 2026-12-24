@@ -3,7 +3,7 @@
 //! hyprpaper.conf uses that link, so the right picture is shown from login.
 
 use crate::{
-    desk::{Desk, Done, is_installed, read, remove, write},
+    desk::{ChangeResult, Desk, is_installed, read_or_empty, remove_file, write_if_changed},
     order::Order,
 };
 use ostrobar_core::home::expand;
@@ -16,11 +16,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const LINK: &str = "wallpaper";
+const LINK_NAME: &str = "wallpaper";
 /// The file extensions of pictures, and the bytes that a picture starts with. The bytes are checked because a
 /// server may send a page with an error message instead of a picture.
-const KINDS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "jxl", "bmp", "avif"];
-const BEGINS: [(usize, &[u8]); 7] = [
+const PICTURE_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "jxl", "bmp", "avif"];
+const PICTURE_STARTS: [(usize, &[u8]); 7] = [
     (0, b"\x89PNG"),
     (0, b"\xff\xd8\xff"),
     (8, b"WEBP"),
@@ -30,98 +30,104 @@ const BEGINS: [(usize, &[u8]); 7] = [
     (4, b"ftypavif"),
 ];
 /// The size of a gradient when the size of the screens isn't known.
-const USUAL_SCREEN: (u32, u32) = (2560, 1600);
+const DEFAULT_SCREEN_SIZE: (u32, u32) = (2560, 1600);
 /// How much of the accent colour there is in the middle of a gradient, from 0 to 1.
-const GLOW: f64 = 0.27;
+const GLOW_SHARE: f64 = 0.27;
 
 /// Sets the wallpaper. This always gets the order. If the wallpaper is left out of the theme, the user's
 /// "default" picture is used.
-pub fn files(desk: &Desk, order: Option<&Order>) -> Done {
-    let Some(order) = order.filter(|_| is_installed("hyprpaper") || !desk.live) else { return Ok(false) };
-    let mut wrong = Vec::new();
-    let Some(picture) = choose(desk, order, &mut wrong)? else {
-        return if wrong.is_empty() { Ok(false) } else { Err(wrong.join("; ")) };
+pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+    let Some(order) = order.filter(|_| is_installed("hyprpaper") || !desk.is_live) else { return Ok(false) };
+    let mut problems = Vec::new();
+    let Some(picture) = choose_picture(desk, order, &mut problems)? else {
+        return if problems.is_empty() { Ok(false) } else { Err(problems.join("; ")) };
     };
     let picture = fs::canonicalize(&picture).map_err(|e| format!("{}: {e}", picture.display()))?;
-    let link = desk.out.join(LINK);
+    let link = desk.output.join(LINK_NAME);
     let mut changed = false;
     if fs::read_link(&link).ok().as_ref() != Some(&picture) {
-        desk.link_anew_to(&link, &picture)?;
+        desk.replace_link_to(&link, &picture)?;
         changed = true;
     }
-    tidy(&desk.out, &picture)?;
+    remove_old_gradients(&desk.output, &picture)?;
     // hyprpaper may have started with another picture, or with none.
-    if let Some(shown) = desk.ask(&["hyprctl", "hyprpaper", "listactive"]) {
-        let shown = shown.lines().filter_map(|line| line.split_once(": ")).map(|(_, path)| path.trim());
-        let shown: Vec<_> = shown.filter(|path| path.starts_with('/')).collect();
-        changed |= shown.is_empty() || shown.iter().any(|path| Path::new(path) != picture);
+    if let Some(active_output) = desk.command_output(&["hyprctl", "hyprpaper", "listactive"]) {
+        let active_lines =
+            active_output.lines().filter_map(|line| line.split_once(": ")).map(|(_, path)| path.trim());
+        let active_pictures: Vec<_> = active_lines.filter(|path| path.starts_with('/')).collect();
+        changed |=
+            active_pictures.is_empty() || active_pictures.iter().any(|path| Path::new(path) != picture);
     }
-    if wrong.is_empty() {
+    if problems.is_empty() {
         return Ok(changed);
     }
     if changed {
-        tell(desk, Some(order));
+        reload(desk, Some(order));
     }
-    Err(wrong.join("; "))
+    Err(problems.join("; "))
 }
 
-pub fn tell(desk: &Desk, _: Option<&Order>) {
-    if let Ok(picture) = fs::read_link(desk.out.join(LINK)) {
-        desk.run(&["hyprctl", "hyprpaper", "wallpaper", &format!(",{}", picture.display())]);
+pub fn reload(desk: &Desk, _: Option<&Order>) {
+    if let Ok(picture) = fs::read_link(desk.output.join(LINK_NAME)) {
+        desk.run_command(&["hyprctl", "hyprpaper", "wallpaper", &format!(",{}", picture.display())]);
     }
 }
 
-/// Chooses the picture. If one that is named doesn't exist, that is added to `wrong`, and the next one is
+/// Chooses the picture. If one that is named doesn't exist, that is added to `problems`, and the next one is
 /// tried.
-fn choose(desk: &Desk, order: &Order, wrong: &mut Vec<String>) -> Result<Option<PathBuf>, String> {
-    let own = &order.wallpaper.pictures;
-    let follows = order.follows("wallpaper");
+fn choose_picture(desk: &Desk, order: &Order, problems: &mut Vec<String>) -> Result<Option<PathBuf>, String> {
+    let own_pictures = &order.wallpaper.pictures;
+    let is_themed = order.is_app_themed("wallpaper");
     let scheme = order.theme.split('/').next().unwrap_or_default();
     let keys = [order.theme.as_str(), scheme, order.scheme(), "default"];
-    let keys = keys.into_iter().filter(|key| follows || *key == "default");
-    let named = keys.filter_map(|key| Some((key, own.get(key)?.as_str()?)));
-    let now = order.wallpaper.now.as_deref().filter(|_| follows).map(|path| ("automations", path));
-    for (key, path) in now.into_iter().chain(named).filter(|(_, path)| !path.trim().is_empty()) {
-        match pick(&desk.home, path.trim(), &order.theme) {
+    let keys = keys.into_iter().filter(|key| is_themed || *key == "default");
+    let named_paths = keys.filter_map(|key| Some((key, own_pictures.get(key)?.as_str()?)));
+    let automation_path =
+        order.wallpaper.now.as_deref().filter(|_| is_themed).map(|path| ("automations", path));
+    for (key, path) in
+        automation_path.into_iter().chain(named_paths).filter(|(_, path)| !path.trim().is_empty())
+    {
+        match picture_at(&desk.home, path.trim(), &order.theme) {
             Some(picture) => return Ok(Some(picture)),
-            None => wrong.push(format!("no picture at {path} ({key})")),
+            None => problems.push(format!("no picture at {path} ({key})")),
         }
     }
-    if !follows {
+    if !is_themed {
         return Ok(None);
     }
-    match themes(desk, order) {
+    match theme_picture(desk, order) {
         Ok(Some(picture)) => return Ok(Some(picture)),
         Ok(None) => {}
-        Err(e) => wrong.push(e),
+        Err(e) => problems.push(e),
     }
-    gradient(desk, order).map(Some)
+    make_gradient(desk, order).map(Some)
 }
 
 /// Returns the picture at a path. If the path is a folder, it is one of the pictures in it, and always the
 /// same one for the same theme.
-fn pick(home: &Path, path: &str, theme: &str) -> Option<PathBuf> {
+fn picture_at(home: &Path, path: &str, theme: &str) -> Option<PathBuf> {
     let path = expand(path, home);
     if !path.is_dir() {
         return path.is_file().then_some(path);
     }
-    let mut all: Vec<_> = path.read_dir().ok()?.flatten().map(|file| file.path()).collect();
-    all.retain(|file| file.is_file() && file.extension().is_some_and(is_kind));
-    all.sort();
-    let at = theme.chars().map(|c| c as usize).sum::<usize>().checked_rem(all.len())?;
-    Some(all.swap_remove(at))
+    let mut pictures: Vec<_> = path.read_dir().ok()?.flatten().map(|file| file.path()).collect();
+    pictures.retain(|file| file.is_file() && file.extension().is_some_and(is_picture_extension));
+    pictures.sort();
+    let index =
+        theme.chars().map(|character| character as usize).sum::<usize>().checked_rem(pictures.len())?;
+    Some(pictures.swap_remove(index))
 }
 
-fn is_kind(end: &OsStr) -> bool {
-    KINDS.iter().any(|kind| end.eq_ignore_ascii_case(kind))
+fn is_picture_extension(extension: &OsStr) -> bool {
+    PICTURE_EXTENSIONS.iter().any(|known_extension| extension.eq_ignore_ascii_case(known_extension))
 }
 
 /// Returns the theme's own picture. It is downloaded the first time, and again if the theme gets another
 /// address.
-fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
+fn theme_picture(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
     let url = match &order.wallpaper.theme {
         Json::String(url) => url.as_str(),
-        more => more["url"].as_str().unwrap_or_default(),
+        details => details["url"].as_str().unwrap_or_default(),
     };
     if url.is_empty() {
         return Ok(None);
@@ -129,24 +135,29 @@ fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
     if !url.starts_with("https://") {
         return Err(format!("the theme's \"{url}\" isn't an https:// address"));
     }
-    let end = Path::new(url.split(['?', '#']).next().unwrap_or_default()).extension();
-    let end = end.filter(|end| is_kind(end)).and_then(OsStr::to_str).unwrap_or("jpg").to_lowercase();
-    let file = desk.data.join("ostrobar/wallpapers").join(format!("{}.{end}", order.theme.replace('/', "-")));
-    let from = file.with_extension(format!("{end}.url"));
-    if file.is_file() && read(&from)?.trim() == url {
+    let url_extension = Path::new(url.split(['?', '#']).next().unwrap_or_default()).extension();
+    let extension = url_extension
+        .filter(|candidate| is_picture_extension(candidate))
+        .and_then(OsStr::to_str)
+        .unwrap_or("jpg")
+        .to_lowercase();
+    let file =
+        desk.data.join("ostrobar/wallpapers").join(format!("{}.{extension}", order.theme.replace('/', "-")));
+    let url_file = file.with_extension(format!("{extension}.url"));
+    if file.is_file() && read_or_empty(&url_file)?.trim() == url {
         return Ok(Some(file));
     }
-    if !desk.live {
+    if !desk.is_live {
         return Ok(None);
     }
-    let new = file.with_extension("new");
-    let fetched = fs::create_dir_all(file.parent().unwrap_or(&desk.data))
+    let new_file = file.with_extension("new");
+    let result = fs::create_dir_all(file.parent().unwrap_or(&desk.data))
         .map_err(|e| e.to_string())
-        .and_then(|()| web::download(url, &web::user_agent("theme"), &new).map_err(|e| e.to_string()))
-        .and_then(|()| if is_picture(&new) { Ok(()) } else { Err("it isn't a picture".into()) })
-        .and_then(|()| fs::rename(&new, &file).map_err(|e| e.to_string()));
-    if let Err(e) = fetched {
-        _ = remove(&new);
+        .and_then(|()| web::download(url, &web::user_agent("theme"), &new_file).map_err(|e| e.to_string()))
+        .and_then(|()| if is_picture(&new_file) { Ok(()) } else { Err("it isn't a picture".into()) })
+        .and_then(|()| fs::rename(&new_file, &file).map_err(|e| e.to_string()));
+    if let Err(e) = result {
+        _ = remove_file(&new_file);
         // The picture that was downloaded before is used, if there is one.
         return if file.is_file() {
             Ok(Some(file))
@@ -154,70 +165,74 @@ fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
             Err(format!("the theme's picture can't be fetched: {e}"))
         };
     }
-    write(&from, &format!("{url}\n"))?;
+    write_if_changed(&url_file, &format!("{url}\n"))?;
     Ok(Some(file))
 }
 
 fn is_picture(file: &Path) -> bool {
     let mut start = [0; 16];
-    let read = fs::File::open(file).and_then(|mut file| file.read_exact(&mut start));
-    read.is_ok() && BEGINS.iter().any(|(at, is)| start[*at..].starts_with(is))
+    let result = fs::File::open(file).and_then(|mut file| file.read_exact(&mut start));
+    result.is_ok() && PICTURE_STARTS.iter().any(|(offset, signature)| start[*offset..].starts_with(signature))
 }
 
 /// Makes a gradient from one corner to the other, from the colour of raised surfaces to the background
 /// colour, with a glow of the accent colour in the middle.
-fn gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
-    let (wide, high) = screen(desk);
+fn make_gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
+    let (width, height) = largest_screen_size(desk);
     let [top, bottom, glow] = [order.rgb("bgHigh")?, order.rgb("bg")?, order.rgb("accent")?];
-    let name = [top, bottom, glow].concat().iter().map(|part| format!("{part:02x}")).collect::<String>();
-    let file = desk.out.join(format!("{LINK}-{wide}x{high}-{name}.png"));
+    let name =
+        [top, bottom, glow].concat().iter().map(|channel| format!("{channel:02x}")).collect::<String>();
+    let file = desk.output.join(format!("{LINK_NAME}-{width}x{height}-{name}.png"));
     if file.is_file() {
         return Ok(file);
     }
-    let mut dots = Vec::with_capacity(wide as usize * high as usize * 3);
-    for y in 0..high {
-        for x in 0..wide {
-            let (right, down) = (f64::from(x) / f64::from(wide), f64::from(y) / f64::from(high));
-            let along = f64::midpoint(right, down);
-            let far = ((right - 0.5).hypot(down - 0.5) / 0.5_f64.hypot(0.5)).min(1.0);
+    let mut pixels = Vec::with_capacity(width as usize * height as usize * 3);
+    for y in 0..height {
+        for x in 0..width {
+            let (x_share, y_share) = (f64::from(x) / f64::from(width), f64::from(y) / f64::from(height));
+            let blend = f64::midpoint(x_share, y_share);
+            let distance = ((x_share - 0.5).hypot(y_share - 0.5) / 0.5_f64.hypot(0.5)).min(1.0);
             // The colours are made slightly uneven, so that there are no visible bands.
-            let uneven = f64::from((x * 5 + y * 3) % 8 * 8 + (x * 3 + y * 7) % 8) / 64.0;
+            let noise = f64::from((x * 5 + y * 3) % 8 * 8 + (x * 3 + y * 7) % 8) / 64.0;
             for i in 0..3 {
-                let plain = f64::from(top[i]) * (1.0 - along) + f64::from(bottom[i]) * along;
-                let lit = plain + (f64::from(glow[i]) - plain) * GLOW * (1.0 - far);
-                dots.push((lit + uneven).min(255.0) as u8);
+                let base = f64::from(top[i]) * (1.0 - blend) + f64::from(bottom[i]) * blend;
+                let color = base + (f64::from(glow[i]) - base) * GLOW_SHARE * (1.0 - distance);
+                pixels.push((color + noise).min(255.0) as u8);
             }
         }
     }
-    let wrong = |e: io::Error| format!("{}: {e}", file.display());
-    fs::create_dir_all(&desk.out).map_err(wrong)?;
-    let new = file.with_extension("new");
-    let mut picture =
-        png::Encoder::new(io::BufWriter::new(fs::File::create(&new).map_err(wrong)?), wide, high);
-    picture.set_color(png::ColorType::Rgb);
-    let written = picture.write_header().and_then(|mut picture| {
-        picture.write_image_data(&dots)?;
-        picture.finish()
+    let to_message = |e: io::Error| format!("{}: {e}", file.display());
+    fs::create_dir_all(&desk.output).map_err(to_message)?;
+    let new_file = file.with_extension("new");
+    let mut encoder = png::Encoder::new(
+        io::BufWriter::new(fs::File::create(&new_file).map_err(to_message)?),
+        width,
+        height,
+    );
+    encoder.set_color(png::ColorType::Rgb);
+    let result = encoder.write_header().and_then(|mut writer| {
+        writer.write_image_data(&pixels)?;
+        writer.finish()
     });
-    written.map_err(|e| format!("{}: {e}", file.display()))?;
-    fs::rename(&new, &file).map_err(wrong)?;
+    result.map_err(|e| format!("{}: {e}", file.display()))?;
+    fs::rename(&new_file, &file).map_err(to_message)?;
     Ok(file)
 }
 
 /// Returns the largest width and the largest height among the screens.
-fn screen(desk: &Desk) -> (u32, u32) {
-    let said = desk.ask(&["hyprctl", "monitors", "-j"]).unwrap_or_default();
-    let all: Vec<Json> = serde_json::from_str(&said).unwrap_or_default();
-    let most = |key: &str| all.iter().filter_map(|one| one[key].as_u64()?.try_into().ok()).max();
-    most("width").zip(most("height")).filter(|(w, h)| *w > 0 && *h > 0).unwrap_or(USUAL_SCREEN)
+fn largest_screen_size(desk: &Desk) -> (u32, u32) {
+    let output = desk.command_output(&["hyprctl", "monitors", "-j"]).unwrap_or_default();
+    let screens: Vec<Json> = serde_json::from_str(&output).unwrap_or_default();
+    let largest = |key: &str| screens.iter().filter_map(|screen| screen[key].as_u64()?.try_into().ok()).max();
+    largest("width").zip(largest("height")).filter(|(w, h)| *w > 0 && *h > 0).unwrap_or(DEFAULT_SCREEN_SIZE)
 }
 
 /// Removes the gradients that aren't shown any more.
-fn tidy(out: &Path, keep: &Path) -> Result<(), String> {
-    for file in out.read_dir().into_iter().flatten().flatten() {
-        let is_one = file.file_name().to_string_lossy().starts_with(&format!("{LINK}-"));
-        if is_one && Some(file.file_name().as_os_str()) != keep.file_name() {
-            remove(&file.path())?;
+fn remove_old_gradients(folder: &Path, kept_picture: &Path) -> Result<(), String> {
+    for file in folder.read_dir().into_iter().flatten().flatten() {
+        let is_gradient = file.file_name().to_string_lossy().starts_with(&format!("{LINK_NAME}-"));
+        if is_gradient && Some(file.file_name().as_os_str()) != kept_picture.file_name() {
+            remove_file(&file.path())?;
         }
     }
     Ok(())
@@ -227,75 +242,84 @@ fn tidy(out: &Path, keep: &Path) -> Result<(), String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::Home, order::tests::order};
+    use crate::{desk::tests::TestHome, order::tests::sample_order};
     use serde_json::json;
 
-    fn shown(home: &Home) -> PathBuf {
-        fs::read_link(home.0.out.join(LINK)).unwrap()
+    fn linked_picture(home: &TestHome) -> PathBuf {
+        fs::read_link(home.0.output.join(LINK_NAME)).unwrap()
     }
 
     #[test]
-    fn the_first_there_is() {
-        let home = Home::new("wallpaper");
-        let file = |name: &str| {
-            write(&home.1.join(name), "x").unwrap();
+    fn the_first_existing_picture_is_used() {
+        let home = TestHome::new("wallpaper");
+        let make_file = |name: &str| {
+            write_if_changed(&home.1.join(name), "x").unwrap();
             fs::canonicalize(home.1.join(name)).unwrap()
         };
-        let (snow, nord, light) = (file("snow.png"), file("walls/b.PNG"), file("light.jpg"));
-        file("walls/notes.txt");
-        let mut order = order("nord/dark", false, "#ff8000");
+        let (snow, nord, light) = (make_file("snow.png"), make_file("walls/b.PNG"), make_file("light.jpg"));
+        make_file("walls/notes.txt");
+        let mut order = sample_order("nord/dark", false, "#ff8000");
         order.wallpaper.pictures =
             serde_json::from_value(json!({ "nord": "~/walls/", "light": light, "default": light })).unwrap();
-        let set = |order: &Order| files(&home.0, Some(order));
-        assert_eq!((set(&order), set(&order)), (Ok(true), Ok(false)));
-        assert_eq!(shown(&home), nord);
+        let update = |order: &Order| update_files(&home.0, Some(order));
+        assert_eq!((update(&order), update(&order)), (Ok(true), Ok(false)));
+        assert_eq!(linked_picture(&home), nord);
         order.wallpaper.now = Some("~/snow.png".into());
-        assert_eq!((set(&order), shown(&home)), (Ok(true), snow));
+        assert_eq!((update(&order), linked_picture(&home)), (Ok(true), snow));
         // A picture that doesn't exist is reported, and the next one is used.
         order.wallpaper.now = Some("~/gone.png".into());
-        assert!(set(&order).is_err_and(|e| e.contains("gone.png (automations)")));
-        assert_eq!(shown(&home), nord);
+        assert!(update(&order).is_err_and(|e| e.contains("gone.png (automations)")));
+        assert_eq!(linked_picture(&home), nord);
         // When the wallpaper is left out of the theme, the user's default picture is used, whatever else
         // there is.
         order.apps.insert("wallpaper".into(), json!(false));
-        assert_eq!((set(&order), shown(&home)), (Ok(true), light));
+        assert_eq!((update(&order), linked_picture(&home)), (Ok(true), light));
     }
 
     #[test]
-    fn the_themes_own_or_a_gradient() {
-        let home = Home::new("gradient");
-        let mut order = order("nord/dark", false, "#ff8000");
+    fn the_theme_picture_or_a_gradient_is_used() {
+        let home = TestHome::new("gradient");
+        let mut order = sample_order("nord/dark", false, "#ff8000");
         order.wallpaper.theme = json!({ "url": "https://example.org/full/default.jpg" });
-        assert_eq!(files(&home.0, Some(&order)), Ok(true), "a test fetches nothing");
-        let first = shown(&home);
-        let picture =
-            png::Decoder::new(io::BufReader::new(fs::File::open(&first).unwrap())).read_info().unwrap();
-        assert_eq!((picture.info().width, picture.info().height), USUAL_SCREEN);
+        assert_eq!(update_files(&home.0, Some(&order)), Ok(true), "a test fetches nothing");
+        let first_picture = linked_picture(&home);
+        let picture = png::Decoder::new(io::BufReader::new(fs::File::open(&first_picture).unwrap()))
+            .read_info()
+            .unwrap();
+        assert_eq!((picture.info().width, picture.info().height), DEFAULT_SCREEN_SIZE);
         order.colors.insert("accent".into(), "#00ff00".into());
-        assert_eq!(files(&home.0, Some(&order)), Ok(true));
-        assert!(!first.exists() && shown(&home).exists());
+        assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+        assert!(!first_picture.exists() && linked_picture(&home).exists());
         // The picture that was downloaded earlier.
-        let kept = home.0.data.join("ostrobar/wallpapers/nord-dark.jpg");
-        write(&kept, "x").unwrap();
-        write(&kept.with_extension("jpg.url"), "https://example.org/full/default.jpg\n").unwrap();
-        assert_eq!(files(&home.0, Some(&order)), Ok(true));
-        assert_eq!(shown(&home), fs::canonicalize(kept).unwrap());
+        let downloaded_picture = home.0.data.join("ostrobar/wallpapers/nord-dark.jpg");
+        write_if_changed(&downloaded_picture, "x").unwrap();
+        write_if_changed(
+            &downloaded_picture.with_extension("jpg.url"),
+            "https://example.org/full/default.jpg\n",
+        )
+        .unwrap();
+        assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+        assert_eq!(linked_picture(&home), fs::canonicalize(downloaded_picture).unwrap());
         order.wallpaper.theme = json!("http://example.org/a.jpg");
-        assert!(files(&home.0, Some(&order)).is_err());
+        assert!(update_files(&home.0, Some(&order)).is_err());
     }
 
     #[test]
-    fn a_page_is_no_picture() {
-        let home = Home::new("picture");
-        let is = |bytes: &[u8]| {
+    fn a_web_page_is_not_a_picture() {
+        let home = TestHome::new("picture");
+        let is_picture_data = |bytes: &[u8]| {
             fs::write(home.1.join("a"), bytes).unwrap();
             is_picture(&home.1.join("a"))
         };
         assert!(
-            is(b"\x89PNG\r\n\x1a\n0123456789")
-                && is(b"RIFF0000WEBPVP8 0000")
-                && is(b"\xff\xd8\xff0123456789abcdef")
+            is_picture_data(b"\x89PNG\r\n\x1a\n0123456789")
+                && is_picture_data(b"RIFF0000WEBPVP8 0000")
+                && is_picture_data(b"\xff\xd8\xff0123456789abcdef")
         );
-        assert!(!is(b"<!DOCTYPE html><html>") && !is(b"") && !is_picture(&home.1.join("none")));
+        assert!(
+            !is_picture_data(b"<!DOCTYPE html><html>")
+                && !is_picture_data(b"")
+                && !is_picture(&home.1.join("none"))
+        );
     }
 }

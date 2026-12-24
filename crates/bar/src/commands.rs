@@ -4,18 +4,18 @@
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 
-const NAME: &str = "io.github.ostropunk.Ostrobar";
-const PATH: &str = "/io/github/ostropunk/Ostrobar/Bar";
-const INTERFACE: &str = "<node><interface name='io.github.ostropunk.Ostrobar.Bar'><method name='Call'>
+const BUS_NAME: &str = "io.github.ostropunk.Ostrobar";
+const OBJECT_PATH: &str = "/io/github/ostropunk/Ostrobar/Bar";
+const INTERFACE_XML: &str = "<node><interface name='io.github.ostropunk.Ostrobar.Bar'><method name='Call'>
     <arg name='words' type='as' direction='in'/><arg name='ok' type='b' direction='out'/>
     <arg name='text' type='s' direction='out'/></method></interface></node>";
 /// How long to wait for the bar's answer, in ms. This is longer than a pill has to answer.
-const PATIENCE: i32 = 15_000;
+const ANSWER_TIME_LIMIT_MS: i32 = 15_000;
 /// The same for commands where the user may have to unlock the keyring, perhaps more than once.
-const LONG_PATIENCE: i32 = 400_000;
+const KEYRING_TIME_LIMIT_MS: i32 = 400_000;
 
 /// The bar's own commands: the target, the function, and the arguments it takes.
-pub const OWN: [(&str, &str, &str); 34] = [
+pub const BAR_COMMANDS: [(&str, &str, &str); 34] = [
     ("bar", "nav", ""),
     ("bar", "navTo", "<pill>"),
     ("bar", "pills", ""),
@@ -53,51 +53,56 @@ pub const OWN: [(&str, &str, &str); 34] = [
 ];
 
 /// What a command returns: a text, or why it failed.
-pub type Given = Result<String, String>;
+pub type CommandResult = Result<String, String>;
 /// Called with the result of a command once it is there.
-pub type Answer = Box<dyn FnOnce(Given)>;
+pub type ResultHandler = Box<dyn FnOnce(CommandResult)>;
 
-/// Takes commands for as long as the bar runs, and passes them to `heard`.
-pub fn serve(
+/// Takes commands for as long as the bar runs, and passes them to `run_command`.
+pub fn serve_commands(
     bus: &gio::DBusConnection,
-    heard: impl Fn(Vec<String>, Answer) + 'static,
+    run_command: impl Fn(Vec<String>, ResultHandler) + 'static,
 ) -> Result<(), glib::Error> {
-    let node = gio::DBusNodeInfo::for_xml(INTERFACE)?;
+    let node = gio::DBusNodeInfo::for_xml(INTERFACE_XML)?;
     let Some(interface) = node.lookup_interface("io.github.ostropunk.Ostrobar.Bar") else { return Ok(()) };
-    let taken = bus.register_object(PATH, &interface).method_call(move |_, _, _, _, _, words, invocation| {
-        let words = words.child_value(0).get::<Vec<String>>().unwrap_or_default();
-        let answer = move |given: Given| {
-            let (ok, text) = match given {
-                Ok(text) => (true, text),
-                Err(text) => (false, text),
+    let registration =
+        bus.register_object(OBJECT_PATH, &interface).method_call(move |_, _, _, _, _, words, invocation| {
+            let words = words.child_value(0).get::<Vec<String>>().unwrap_or_default();
+            let send_result = move |result: CommandResult| {
+                let (ok, text) = match result {
+                    Ok(text) => (true, text),
+                    Err(text) => (false, text),
+                };
+                invocation.return_value(Some(&(ok, text).to_variant()));
             };
-            invocation.return_value(Some(&(ok, text).to_variant()));
-        };
-        heard(words, Box::new(answer));
-    });
-    taken.build().map(|_| ())
+            run_command(words, Box::new(send_result));
+        });
+    registration.build().map(|_| ())
 }
 
 /// Sends a command to the bar that is running, and prints its answer.
-pub fn give(words: &[String]) -> glib::ExitCode {
-    let none = gio::Cancellable::NONE;
-    let patience = if words.first().is_some_and(|w| w == "location") { LONG_PATIENCE } else { PATIENCE };
-    let given = gio::bus_get_sync(gio::BusType::Session, none).and_then(|bus| {
+pub fn send_command(words: &[String]) -> glib::ExitCode {
+    let no_cancellable = gio::Cancellable::NONE;
+    let time_limit_ms = if words.first().is_some_and(|w| w == "location") {
+        KEYRING_TIME_LIMIT_MS
+    } else {
+        ANSWER_TIME_LIMIT_MS
+    };
+    let answer = gio::bus_get_sync(gio::BusType::Session, no_cancellable).and_then(|bus| {
         let interface = "io.github.ostropunk.Ostrobar.Bar";
         let flags = gio::DBusCallFlags::NO_AUTO_START;
         bus.call_sync(
-            Some(NAME),
-            PATH,
+            Some(BUS_NAME),
+            OBJECT_PATH,
             interface,
             "Call",
             Some(&(words,).to_variant()),
             None,
             flags,
-            patience,
-            none,
+            time_limit_ms,
+            no_cancellable,
         )
     });
-    match given.map(|v| v.get::<(bool, String)>()) {
+    match answer.map(|v| v.get::<(bool, String)>()) {
         Ok(Some((ok, text))) => {
             match ok {
                 true if text.is_empty() => {}

@@ -2,8 +2,8 @@
 //! place and the route.
 
 use crate::{
-    services::{FoundPlace, Mode, Route, Step},
-    tiles::{Credit, Layer, THEMED},
+    services::{FoundPlace, Route, RouteStep, TravelMode},
+    tiles::{Credit, Layer, THEMED_CREDITS},
 };
 use ostrobar_pill::{
     Clock, Texts,
@@ -14,44 +14,44 @@ use ostrobar_pill::{
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
     message::Receiver,
-    node::{Item, Kind, Node, Run},
+    node::{ChoiceItem, Kind, Node, TextRun},
     view::{Style, View},
 };
 
 /// The most rows that the map gets in its panel. All of these heights are in rows of text.
-const ROWS: u16 = 26;
+const MAX_MAP_ROWS: u16 = 26;
 /// The height of the map in the small card.
-const SMALL: u16 = 12;
+const SMALL_MAP_ROWS: u16 = 12;
 /// What the card needs above and under the map when it fills the screen.
-const AROUND: u16 = 4;
+const ROWS_AROUND_MAP: u16 = 4;
 /// The least height of the map and of a route's steps.
-const FEWEST: u16 = 8;
+const MIN_ROWS: u16 = 8;
 /// The most rows in the list of places that were found.
-const FOUND: u16 = 14;
+const MAX_RESULT_ROWS: u16 = 14;
 /// What the other things beside the map take up, so the steps can't have it.
-const BESIDE_STEPS: u16 = 14;
+const ROWS_BESIDE_STEPS: u16 = 14;
 /// How many letters a search needs before it starts.
-pub const LEAST: usize = 3;
+pub const MIN_SEARCH_CHARS: usize = 3;
 /// In metres. Shorter distances are shown in tens of metres.
-const KILOMETRE: f64 = 1000.0;
+const METRES_PER_KILOMETRE: f64 = 1000.0;
 
 /// The picture of a map. The path is empty until the map has been drawn.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Frame {
+pub struct MapPicture {
     pub path: String,
     pub size: (u32, u32),
     /// Goes up with each drawing, so that the bar knows when to read the file again.
-    pub number: u64,
+    pub version: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Scheme {
+pub enum ColorScheme {
     Auto,
     Light,
     Dark,
 }
 
-impl Scheme {
+impl ColorScheme {
     const ALL: [Self; 3] = [Self::Auto, Self::Light, Self::Dark];
 
     pub fn id(self) -> &'static str {
@@ -62,71 +62,71 @@ impl Scheme {
         }
     }
 
-    pub fn named(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|one| one.id() == id)
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|scheme| scheme.id() == id)
     }
 }
 
 /// A search: the typed text and what was found.
 #[derive(Debug, Default)]
-pub struct Search {
+pub struct SearchState {
     pub text: String,
     /// None until the search has been answered.
     pub found: Option<Result<Vec<FoundPlace>, String>>,
     /// Part of the search field's id. A new number gives the card a new, empty field.
-    pub round: u64,
+    pub field_number: u64,
 }
 
-impl Search {
-    pub fn is_on(&self) -> bool {
-        self.text.trim().chars().count() >= LEAST
+impl SearchState {
+    pub fn is_long_enough(&self) -> bool {
+        self.text.trim().chars().count() >= MIN_SEARCH_CHARS
     }
 }
 
 /// Everything that the views depend on.
-pub struct Shown<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     pub clock: &'a Clock,
-    pub search: &'a Search,
-    pub place: Option<&'a FoundPlace>,
+    pub search: &'a SearchState,
+    pub chosen_place: Option<&'a FoundPlace>,
     /// Where routes start, if the user has chosen another place than where they are.
-    pub from: Option<&'a FoundPlace>,
+    pub route_start: Option<&'a FoundPlace>,
     /// Where the user is, as far as that is known.
-    pub you: &'a FoundPlace,
+    pub user_place: &'a FoundPlace,
     /// The place is the bar's place.
-    pub is_yours: bool,
+    pub is_bar_location: bool,
     /// The place is the user's home. Its coordinates are then not shown.
     pub is_home: bool,
     /// The place can be made the bar's place.
-    pub can_move: bool,
+    pub can_move_bar: bool,
     /// The pills that can receive the place, and those that can receive the route.
-    pub takers: &'a [Receiver],
-    pub route_takers: &'a [Receiver],
-    pub mode: Mode,
+    pub place_receivers: &'a [Receiver],
+    pub route_receivers: &'a [Receiver],
+    pub travel_mode: TravelMode,
     /// None if no route has been asked for.
     pub route: Option<&'a Result<Route, String>>,
-    pub routing: bool,
+    pub is_finding_route: bool,
     /// A message about finding where the user is.
-    pub note: &'a str,
+    pub location_note: &'a str,
     pub layers: &'a [&'static Layer],
     pub layer: &'static Layer,
     /// The layer is drawn here in the theme's colours.
     pub is_themed: bool,
-    pub scheme: Scheme,
-    pub whole: bool,
+    pub scheme: ColorScheme,
+    pub is_full_screen: bool,
     /// How many rows of text there is room for on the screen.
-    pub rows: u16,
+    pub screen_rows: u16,
     pub zoom: f64,
-    pub focus: &'a str,
+    pub focus_id: &'a str,
 }
 
-impl Shown<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn with(&self, key: &str, name: &str, value: &str) -> String {
-        self.words.t(key, &[(name, value.into())])
+    fn text_with(&self, key: &str, name: &str, value: &str) -> String {
+        self.texts.t(key, &[(name, value.into())])
     }
 
     fn view(&self, root: Node, width: CardWidth, focus: Option<String>) -> View {
@@ -139,142 +139,159 @@ impl Shown<'_> {
 
     // ── in words ──
 
-    fn duration(&self, seconds: i64) -> String {
+    fn duration_text(&self, seconds: i64) -> String {
         let minutes = (seconds + 30) / 60;
-        let (hours, left) = ((minutes / 60).to_string(), (minutes % 60).to_string());
+        let (hours, minutes_left) = ((minutes / 60).to_string(), (minutes % 60).to_string());
         match minutes {
-            ..60 => self.with("minutes", "minutes", &left),
-            _ => self.words.t("hours_minutes", &[("hours", hours.into()), ("minutes", left.into())]),
+            ..60 => self.text_with("minutes", "minutes", &minutes_left),
+            _ => self.texts.t("hours_minutes", &[("hours", hours.into()), ("minutes", minutes_left.into())]),
         }
     }
 
-    fn distance(&self, metres: f64) -> String {
-        if metres < KILOMETRE {
-            return self.with("m", "metres", &format!("{:.0}", (metres / 10.0).round() * 10.0));
+    fn distance_text(&self, metres: f64) -> String {
+        if metres < METRES_PER_KILOMETRE {
+            return self.text_with("m", "metres", &format!("{:.0}", (metres / 10.0).round() * 10.0));
         }
-        let far = metres / KILOMETRE;
+        let kilometres = metres / METRES_PER_KILOMETRE;
         // Only distances below 10 km get a decimal.
-        let tenths = if far < 10.0 { (far * 10.0).round() / 10.0 } else { far.round() };
-        self.words.t("km", &[("km", tenths.into())])
+        let rounded = if kilometres < 10.0 { (kilometres * 10.0).round() / 10.0 } else { kilometres.round() };
+        self.texts.t("km", &[("km", rounded.into())])
     }
 
-    fn length(&self, route: &Route) -> String {
-        let time = self.duration(route.duration);
-        if route.distance > 0.0 { format!("{time}  ·  {}", self.distance(route.distance)) } else { time }
+    fn route_summary(&self, route: &Route) -> String {
+        let duration = self.duration_text(route.duration);
+        if route.distance > 0.0 {
+            format!("{duration}  ·  {}", self.distance_text(route.distance))
+        } else {
+            duration
+        }
     }
 
     /// Returns where a step begins.
-    fn start(&self, name: &str) -> String {
+    fn start_name(&self, name: &str) -> String {
         if name.is_empty() { self.t("the_start") } else { name.to_owned() }
     }
 
     /// Returns where a step ends.
-    fn goal(&self, name: &str) -> String {
-        match self.place {
+    fn destination_name(&self, name: &str) -> String {
+        match self.chosen_place {
             _ if !name.is_empty() => name.to_owned(),
             Some(place) => place.name.clone(),
             None => self.t("the_place"),
         }
     }
 
-    fn step(&self, step: &Step) -> String {
-        let time = |at: &Option<i64>| at.map(|at| format!("  {}", self.clock.time(at))).unwrap_or_default();
+    fn step_text(&self, step: &RouteStep) -> String {
+        let time_text = |starts_at: &Option<i64>| {
+            starts_at.map(|time| format!("  {}", self.clock.time(time))).unwrap_or_default()
+        };
         match step {
-            Step::Turn(text, far) if *far > 0.0 => format!("{text}  ({})", self.distance(*far)),
-            Step::Turn(text, _) => text.clone(),
-            Step::Walk(to, at) => self.with("walk_to", "to", &self.goal(to)) + &time(at),
-            Step::Ride { line, headsign, from, to, at } => {
-                let towards = if headsign.is_empty() { String::new() } else { format!(" → {headsign}") };
-                format!("{line}{towards}: {} → {}{}", self.start(from), self.goal(to), time(at))
+            RouteStep::Turn(text, metres) if *metres > 0.0 => {
+                format!("{text}  ({})", self.distance_text(*metres))
+            }
+            RouteStep::Turn(text, _) => text.clone(),
+            RouteStep::Walk(to, starts_at) => {
+                self.text_with("walk_to", "to", &self.destination_name(to)) + &time_text(starts_at)
+            }
+            RouteStep::Ride { line, headsign, from, to, starts_at } => {
+                let direction = if headsign.is_empty() { String::new() } else { format!(" → {headsign}") };
+                format!(
+                    "{line}{direction}: {} → {}{}",
+                    self.start_name(from),
+                    self.destination_name(to),
+                    time_text(starts_at)
+                )
             }
         }
     }
 
     /// Returns a step for a screen reader, which would read the arrows aloud.
-    fn step_in_words(&self, step: &Step) -> String {
-        let Step::Ride { line, headsign, from, to, at } = step else { return self.step(step) };
+    fn spoken_step(&self, step: &RouteStep) -> String {
+        let RouteStep::Ride { line, headsign, from, to, starts_at } = step else {
+            return self.step_text(step);
+        };
         let key = if headsign.is_empty() { "ride" } else { "ride_towards" };
-        let (from, to) = (self.start(from), self.goal(to));
-        let about = [
+        let (from, to) = (self.start_name(from), self.destination_name(to));
+        let values = [
             ("line", line.as_str().into()),
             ("headsign", headsign.as_str().into()),
             ("from", from.as_str().into()),
             ("to", to.as_str().into()),
         ];
-        let time = at.map(|at| format!(", {}", self.clock.time(at))).unwrap_or_default();
-        self.words.t(key, &about).trim_start().to_owned() + &time
+        let time = starts_at.map(|time| format!(", {}", self.clock.time(time))).unwrap_or_default();
+        self.texts.t(key, &values).trim_start().to_owned() + &time
     }
 
     // ── the map ──
 
-    pub fn surface(&self, frame: &Frame, small: bool) -> Node {
-        let (rows, action) = if small { (SMALL, "look") } else { (self.rows(), "map") };
+    pub fn map_surface(&self, picture: &MapPicture, is_small: bool) -> Node {
+        let (rows, action) = if is_small { (SMALL_MAP_ROWS, "look") } else { (self.map_rows(), "map") };
         let surface = Kind::Surface {
-            path: frame.path.clone(),
-            width: frame.size.0,
-            height: frame.size.1,
-            frame: frame.number,
+            path: picture.path.clone(),
+            width: picture.size.0,
+            height: picture.size.1,
+            frame: picture.version,
             rows,
-            still: small,
+            still: is_small,
             action: action.into(),
         };
-        let zoom = self.with("map_zoom", "zoom", &format!("{:.0}", self.zoom));
+        let zoom = self.text_with("map_zoom", "zoom", &format!("{:.0}", self.zoom));
         let surface = Node::from(surface).id(action).spoken(zoom);
-        if small { surface } else { surface.details(self.t("arrows_move_it_page_up_and")) }
+        if is_small { surface } else { surface.details(self.t("arrows_move_it_page_up_and")) }
     }
 
-    fn rows(&self) -> u16 {
-        let room = self.rows.saturating_sub(AROUND).max(FEWEST);
-        if self.whole { room } else { room.min(ROWS) }
+    fn map_rows(&self) -> u16 {
+        let available_rows = self.screen_rows.saturating_sub(ROWS_AROUND_MAP).max(MIN_ROWS);
+        if self.is_full_screen { available_rows } else { available_rows.min(MAX_MAP_ROWS) }
     }
 
     /// Returns the line that says who made the map and the route. Their terms require it, so it is always
     /// shown.
-    fn credits(&self) -> Node {
-        let mut all: Vec<&Credit> = Vec::new();
+    fn credits_line(&self) -> Node {
+        let mut credits: Vec<&Credit> = Vec::new();
         let route = self.route.and_then(|route| route.as_ref().ok());
-        let its = if self.is_themed { &THEMED } else { self.layer.credits };
-        for credit in its.iter().chain(route.into_iter().flat_map(|route| &route.credits)) {
-            if !all.contains(&credit) {
-                all.push(credit);
+        let shown_credits = if self.is_themed { &THEMED_CREDITS } else { self.layer.credits };
+        for credit in shown_credits.iter().chain(route.into_iter().flat_map(|route| &route.credits)) {
+            if !credits.contains(&credit) {
+                credits.push(credit);
             }
         }
         let mut runs = Vec::new();
-        for (text, page) in all {
+        for (text, page) in credits {
             if !runs.is_empty() {
-                runs.push(Run { text: "  ·  ".into(), ..Run::default() });
+                runs.push(TextRun { text: "  ·  ".into(), ..TextRun::default() });
             }
             let action = Some(format!("credit:{page}"));
-            runs.push(Run { text: (*text).into(), action, hint: (*page).into(), ..Run::default() });
+            runs.push(TextRun { text: (*text).into(), action, hint: (*page).into(), ..TextRun::default() });
         }
         let color = Some(Color::theme("textSoft"));
         Node::from(Kind::Rich { runs, size: TextSize::Tiny, color, lines: None }).id("credits")
     }
 
-    pub fn peek(&self, frame: &Frame) -> View {
-        let name = match self.place.unwrap_or(self.you).name.as_str() {
+    pub fn peek(&self, picture: &MapPicture) -> View {
+        let name = match self.chosen_place.unwrap_or(self.user_place).name.as_str() {
             "" => self.t("map"),
             name => name.into(),
         };
         let route = self.route.and_then(|route| route.as_ref().ok());
-        let (says, color) = match route {
-            Some(route) => (self.length(route), "accent"),
+        let (summary, color) = match route {
+            Some(route) => (self.route_summary(route), "accent"),
             None => (self.t("click_for_the_map"), "textFaint"),
         };
-        let search = self.field(true);
+        let search_field = self.search_field(true);
         let children = vec![
             bold_text(name, TextSize::Small, "textSoft"),
-            search,
-            self.surface(frame, true),
-            small_text(says, color),
-            self.credits(),
+            search_field,
+            self.map_surface(picture, true),
+            small_text(summary, color),
+            self.credits_line(),
         ];
         self.view(column(1.5, children), CardWidth::S, Some(self.search_id()))
     }
 
     /// Returns the search field. It is the same in both cards, so that what is typed in the small card
     /// continues in the full one.
-    fn field(&self, ready: bool) -> Node {
+    fn search_field(&self, is_ready: bool) -> Node {
         // The field keeps what is typed by itself. If the text were sent back from here, it would arrive too
         // late.
         let field = TextField {
@@ -282,137 +299,141 @@ impl Shown<'_> {
             action: "first".into(),
             edited: Some("search".into()),
             icon: "search".into(),
-            ready,
+            ready: is_ready,
             ..TextField::default()
         };
         Node::from(field).id(self.search_id())
     }
 
-    pub fn card(&self, frame: &Frame) -> View {
-        let left = column(1.5, self.side()).id("side");
-        let mut right = vec![self.choices(), self.surface(frame, false), self.credits()];
-        right.retain(|one| !matches!(&one.kind, Kind::Line { children, .. } if children.is_empty()));
-        let children = vec![left, column(1.5, right).grow()];
+    pub fn full_card(&self, picture: &MapPicture) -> View {
+        let side_column = column(1.5, self.side_rows()).id("side");
+        let mut map_column = vec![self.map_controls(), self.map_surface(picture, false), self.credits_line()];
+        map_column.retain(|node| !matches!(&node.kind, Kind::Line { children, .. } if children.is_empty()));
+        let children = vec![side_column, column(1.5, map_column).grow()];
         let body = Kind::Grid { columns: 3, gap: 3.0, children };
-        let width = if self.whole { CardWidth::Full } else { CardWidth::XL };
-        let focus = match self.focus {
+        let width = if self.is_full_screen { CardWidth::Full } else { CardWidth::XL };
+        let focus = match self.focus_id {
             "search" => self.search_id(),
-            other => other.into(),
+            id => id.into(),
         };
         self.view(body.into(), width, Some(focus))
     }
 
     fn search_id(&self) -> String {
-        format!("search:{}", self.search.round)
+        format!("search:{}", self.search.field_number)
     }
 
     /// Returns the row above the map: its layers, its colour scheme, and the buttons to start over and for
     /// full screen.
-    fn choices(&self) -> Node {
-        let mut all = Vec::new();
+    fn map_controls(&self) -> Node {
+        let mut nodes = Vec::new();
         if self.layers.len() > 1 {
-            all.extend(self.layers.iter().map(|layer| {
-                let (name, on) = (self.t(layer.name), layer.id == self.layer.id);
+            nodes.extend(self.layers.iter().map(|layer| {
+                let (name, is_chosen) = (self.t(layer.name_key), layer.id == self.layer.id);
                 let action = format!("layer:{}", layer.id);
                 let chip = Kind::Chip {
                     plain: false,
                     label: name.clone(),
                     icon: layer.icon.into(),
-                    on,
+                    on: is_chosen,
                     action: action.clone(),
                 };
-                Node::from(chip).id(action).spoken(self.with("map_layer", "name", &name))
+                Node::from(chip).id(action).spoken(self.text_with("map_layer", "name", &name))
             }));
         }
         let icons = ["brightness.50", "weatherClear", "weatherClearNight"];
-        let mut short: Vec<_> = Scheme::ALL
+        let mut small_chips: Vec<_> = ColorScheme::ALL
             .into_iter()
             .zip(icons)
             .map(|(scheme, icon)| {
-                let (name, on) = (self.t(scheme.id()), scheme == self.scheme);
+                let (name, is_chosen) = (self.t(scheme.id()), scheme == self.scheme);
                 let action = format!("scheme:{}", scheme.id());
-                icon_chip(icon, self.with("map_colours", "name", &name), on, action)
+                icon_chip(icon, self.text_with("map_colours", "name", &name), is_chosen, action)
             })
             .collect();
-        let does =
-            |icon: &str, action: &str, says: &str| button("", icon, action).id(action).spoken(self.t(says));
-        short.push(does("myLocation", "reset", "start_over_where_you_are"));
-        let icon = if self.whole { "fullscreenExit" } else { "fullscreen" };
-        short.push(does(icon, "whole", "full_screen"));
+        let icon_button = |icon: &str, action: &str, spoken_key: &str| {
+            button("", icon, action).id(action).spoken(self.t(spoken_key))
+        };
+        small_chips.push(icon_button("myLocation", "reset", "start_over_where_you_are"));
+        let icon = if self.is_full_screen { "fullscreenExit" } else { "fullscreen" };
+        small_chips.push(icon_button(icon, "whole", "full_screen"));
         // These chips are in a line of their own, so that they move to the next row together.
-        all.push(line(1.0, short));
-        Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: all }.into()
+        nodes.push(line(1.0, small_chips));
+        Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: nodes }.into()
     }
 
-    fn side(&self) -> Vec<Node> {
-        let field = self.field(false);
-        let mut all = vec![field];
-        if !self.note.is_empty() {
-            all.push(small_text(self.note, "textFaint").id("note").announce());
+    fn side_rows(&self) -> Vec<Node> {
+        let search_field = self.search_field(false);
+        let mut rows = vec![search_field];
+        if !self.location_note.is_empty() {
+            rows.push(small_text(self.location_note, "textFaint").id("note").announce());
         }
-        if self.search.is_on() {
+        if self.search.is_long_enough() {
             match &self.search.found {
-                Some(Ok(found)) if !found.is_empty() => all.push(self.found(found)),
+                Some(Ok(found)) if !found.is_empty() => rows.push(self.result_list(found)),
                 Some(Ok(_)) => {
-                    all.push(small_text(self.t("nothing_found"), "textFaint").id("none").announce());
+                    rows.push(small_text(self.t("nothing_found"), "textFaint").id("none").announce());
                 }
-                Some(Err(e)) => all.push(small_text(e, "error").id("none").announce()),
-                None => all.push(small_text(self.t("searching"), "textFaint").id("none")),
+                Some(Err(e)) => rows.push(small_text(e, "error").id("none").announce()),
+                None => rows.push(small_text(self.t("searching"), "textFaint").id("none")),
             }
             if matches!(&self.search.found, Some(Ok(found)) if !found.is_empty()) {
-                return all;
+                return rows;
             }
         }
-        if let Some(place) = self.place {
-            all.extend(self.about(place));
+        if let Some(place) = self.chosen_place {
+            rows.extend(self.place_rows(place));
         }
         match self.route {
-            _ if self.routing => {
-                all.push(small_text(self.t("finding_a_route"), "textFaint").id("route").announce());
+            _ if self.is_finding_route => {
+                rows.push(small_text(self.t("finding_a_route"), "textFaint").id("route").announce());
             }
-            Some(Err(e)) => all.push(small_text(e, "error").id("route").announce()),
+            Some(Err(e)) => rows.push(small_text(e, "error").id("route").announce()),
             Some(Ok(route)) => {
-                let length = self.length(route);
-                let said = length.replace("  ·  ", ", ");
-                all.push(bold_text(length, TextSize::Medium, "accent").id("route").spoken(said).announce());
-                let step = |step| small_text(self.step(step), "textSoft").spoken(self.step_in_words(step));
-                let steps = route.steps.iter().map(step).collect();
-                let rows = self.rows().saturating_sub(BESIDE_STEPS).max(FEWEST);
-                all.push(scroll(rows, column(1.0, steps)).id("steps"));
+                let length = self.route_summary(route);
+                let spoken_text = length.replace("  ·  ", ", ");
+                rows.push(
+                    bold_text(length, TextSize::Medium, "accent").id("route").spoken(spoken_text).announce(),
+                );
+                let step_row =
+                    |step| small_text(self.step_text(step), "textSoft").spoken(self.spoken_step(step));
+                let steps = route.steps.iter().map(step_row).collect();
+                let visible_rows = self.map_rows().saturating_sub(ROWS_BESIDE_STEPS).max(MIN_ROWS);
+                rows.push(scroll(visible_rows, column(1.0, steps)).id("steps"));
             }
             None => {}
         }
-        all
+        rows
     }
 
-    fn found(&self, found: &[FoundPlace]) -> Node {
-        let item = |(i, spot): (usize, &FoundPlace)| Item {
-            id: i.to_string(),
-            label: spot.name.clone(),
-            detail: spot.detail.clone(),
+    fn result_list(&self, found: &[FoundPlace]) -> Node {
+        let item = |(index, place): (usize, &FoundPlace)| ChoiceItem {
+            id: index.to_string(),
+            label: place.name.clone(),
+            detail: place.detail.clone(),
             icon: "mapMarker".into(),
-            ..Item::default()
+            ..ChoiceItem::default()
         };
         let items = found.iter().enumerate().map(item).collect();
-        let first = found.first().map_or("", |spot| spot.name.as_str());
-        let said = [("count", (found.len() as f64).into()), ("first", first.into())];
+        let first = found.first().map_or("", |place| place.name.as_str());
+        let values = [("count", (found.len() as f64).into()), ("first", first.into())];
         Node::from(Kind::Choices {
             items,
             current: "0".into(),
             action: "found".into(),
             at: None,
             tiles: false,
-            rows: FOUND.min(self.rows()),
+            rows: MAX_RESULT_ROWS.min(self.map_rows()),
             empty: String::new(),
             alone: true,
         })
         .id("found")
-        .spoken(self.words.t("places_found", &said))
+        .spoken(self.texts.t("places_found", &values))
         .announce()
     }
 
-    fn about(&self, place: &FoundPlace) -> Vec<Node> {
-        let said = [place.name.as_str(), &place.detail].into_iter().filter(|text| !text.is_empty());
+    fn place_rows(&self, place: &FoundPlace) -> Vec<Node> {
+        let spoken_parts = [place.name.as_str(), &place.detail].into_iter().filter(|text| !text.is_empty());
         let name = Kind::Text {
             text: place.name.clone(),
             size: TextSize::Medium,
@@ -420,54 +441,56 @@ impl Shown<'_> {
             bold: true,
             wrap: true,
         };
-        let name = Node::from(name).id("place").spoken(said.collect::<Vec<_>>().join(", ")).grow();
-        let mut top = vec![name];
-        if self.can_move {
-            let says = self.t(if self.is_yours { "the_bars_place" } else { "make_this_the_bars_place" });
-            top.push(icon_chip("home", says, self.is_yours, "home"));
+        let name = Node::from(name).id("place").spoken(spoken_parts.collect::<Vec<_>>().join(", ")).grow();
+        let mut top_parts = vec![name];
+        if self.can_move_bar {
+            let spoken_text =
+                self.t(if self.is_bar_location { "the_bars_place" } else { "make_this_the_bars_place" });
+            top_parts.push(icon_chip("home", spoken_text, self.is_bar_location, "home"));
         }
-        let mut all = vec![line(1.0, top)];
+        let mut rows = vec![line(1.0, top_parts)];
         if !place.detail.is_empty() {
-            all.push(small_text(&place.detail, "textSoft"));
+            rows.push(small_text(&place.detail, "textSoft"));
         }
         if !self.is_home {
             let (lat, lon) = place.point;
-            all.push(small_text(format!("{lat:.5}, {lon:.5}"), "textFaint"));
+            rows.push(small_text(format!("{lat:.5}, {lon:.5}"), "textFaint"));
         }
 
-        let start = match self.from.unwrap_or(self.you).name.as_str() {
+        let start_name = match self.route_start.unwrap_or(self.user_place).name.as_str() {
             "" => self.t("your_place"),
             name => name.into(),
         };
-        let mut from = vec![small_text(self.with("route_here_from", "place", &start), "textDim").grow()];
-        if self.from.is_some() {
-            let says = self.t("start_from_your_place_again");
-            from.push(chip("✕", false, "unstart").spoken(says));
+        let mut start_parts =
+            vec![small_text(self.text_with("route_here_from", "place", &start_name), "textDim").grow()];
+        if self.route_start.is_some() {
+            let spoken_text = self.t("start_from_your_place_again");
+            start_parts.push(chip("✕", false, "unstart").spoken(spoken_text));
         }
-        all.push(line(1.0, from));
-        let ways = Mode::ALL.into_iter().map(|mode| {
-            let (icon, says) = match mode {
-                Mode::Car => ("car", "by_car"),
-                Mode::Bike => ("bike", "by_bike"),
-                Mode::Walk => ("walk", "on_foot"),
-                Mode::Transit => ("bus", "public_transport"),
+        rows.push(line(1.0, start_parts));
+        let mode_chips = TravelMode::ALL.into_iter().map(|mode| {
+            let (icon, name_key) = match mode {
+                TravelMode::Car => ("car", "by_car"),
+                TravelMode::Bike => ("bike", "by_bike"),
+                TravelMode::Walk => ("walk", "on_foot"),
+                TravelMode::Transit => ("bus", "public_transport"),
             };
-            let on = self.route.is_some() && mode == self.mode;
-            icon_chip(icon, self.t(says), on, format!("way:{}", mode.id()))
+            let is_chosen = self.route.is_some() && mode == self.travel_mode;
+            icon_chip(icon, self.t(name_key), is_chosen, format!("way:{}", mode.id()))
         });
-        all.push(line(1.0, ways.collect()));
-        if self.from.is_none_or(|from| from.point != place.point) {
+        rows.push(line(1.0, mode_chips.collect()));
+        if self.route_start.is_none_or(|start| start.point != place.point) {
             let (label, action) = (self.t("start_here"), "start".to_owned());
             let chip = Kind::Chip { plain: false, label, icon: "route".into(), on: false, action };
             let chip = Node::from(chip).id("start").spoken(self.t("start_the_route_here"));
-            all.push(line(1.0, vec![chip]));
+            rows.push(line(1.0, vec![chip]));
         }
-        if !self.takers.is_empty() {
-            all.push(send_to_line(self.t("send_to"), "send", self.takers));
+        if !self.place_receivers.is_empty() {
+            rows.push(send_to_line(self.t("send_to"), "send", self.place_receivers));
         }
-        if matches!(self.route, Some(Ok(_))) && !self.route_takers.is_empty() {
-            all.push(send_to_line(self.t("send_the_route_to"), "send_route", self.route_takers));
+        if matches!(self.route, Some(Ok(_))) && !self.route_receivers.is_empty() {
+            rows.push(send_to_line(self.t("send_the_route_to"), "send_route", self.route_receivers));
         }
-        all
+        rows
     }
 }

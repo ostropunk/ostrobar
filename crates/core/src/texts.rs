@@ -20,14 +20,14 @@ pub fn first_filled<'a>(texts: impl IntoIterator<Item = &'a str>) -> &'a str {
 
 /// Writes a length of time as "4:05", or as "1:02:05" if it is an hour or more.
 pub fn minutes_and_seconds(seconds: i64) -> String {
-    let (hours, minutes, seconds) = split(seconds);
+    let (hours, minutes, seconds) = hours_minutes_seconds(seconds);
     if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
 }
 
 /// Writes a length of time as "04:05", or as "1:02:05" if it is an hour or more. The text is as wide after ten
 /// minutes as before, so what is beside it doesn't move.
 pub fn padded_minutes_and_seconds(seconds: i64) -> String {
-    let (hours, minutes, seconds) = split(seconds);
+    let (hours, minutes, seconds) = hours_minutes_seconds(seconds);
     if hours > 0 {
         format!("{hours}:{minutes:02}:{seconds:02}")
     } else {
@@ -36,7 +36,7 @@ pub fn padded_minutes_and_seconds(seconds: i64) -> String {
 }
 
 /// Splits a length of time into hours, minutes and seconds. A negative length counts as nothing.
-fn split(seconds: i64) -> (i64, i64, i64) {
+fn hours_minutes_seconds(seconds: i64) -> (i64, i64, i64) {
     let seconds = seconds.max(0);
     (seconds / 3600, seconds / 60 % 60, seconds % 60)
 }

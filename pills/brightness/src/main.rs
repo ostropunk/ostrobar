@@ -4,7 +4,7 @@
 
 mod light;
 
-use light::{Light, Lights, Which};
+use light::{Light, LightKind, Lights};
 use ostrobar_pill::{
     Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Texts, Work, first_settings,
     is_on, load_texts, now, number_setting,
@@ -13,7 +13,7 @@ use ostrobar_pill::{
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
-    message::{FromPill, Parcel, Place, Receiver, ToPill, Value},
+    message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
     node::{Kind, Node},
     view::{Part, View},
 };
@@ -21,35 +21,35 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How often the lights are read again while the pill is visible, in milliseconds. Another program may have
 /// changed them.
-const AGAIN: i64 = 5_000;
+const READ_INTERVAL_MS: i64 = 5_000;
 /// How long it takes until a light has reached the level it was set to, in milliseconds.
-const SETTLES: i64 = 500;
+const CHANGE_TIME_MS: i64 = 500;
 /// How long the tab shows the keyboard's light after its key was pressed, in milliseconds.
-const MOMENT: i64 = 1_500;
+const KEYBOARD_LIGHT_SHOWN_MS: i64 = 1_500;
 /// The type of what other pills send here. The data is a whole number of percent.
-const KIND: &str = "brightness";
+const PARCEL_KIND: &str = "brightness";
 
 struct Pill {
-    words: Texts,
+    texts: Texts,
     /// Each entry, and whether a change is also shown on the screen when the bar can't be seen.
-    entries: BTreeMap<String, bool>,
+    shows_indicator: BTreeMap<String, bool>,
     /// How much one step changes the brightness, in percent.
-    step: f64,
+    step_percent: f64,
     lights: Lights,
-    changer: LatestCommandRunner<Which>,
+    command_runner: LatestCommandRunner<LightKind>,
     /// Readings of the lights. Each result includes the time when the reading began.
-    reading: Work<(i64, Lights)>,
-    reads: bool,
+    read_work: Work<(i64, Lights)>,
+    is_reading: bool,
     read_at: i64,
     set_at: i64,
-    seen: bool,
+    is_seen: bool,
     /// The tab shows the keyboard's light until this time. None if it shows the screen's brightness as usual.
-    moment: Option<i64>,
+    keyboard_light_until: Option<i64>,
     /// Other pills have been told that there is a screen whose brightness they can set.
-    offered: bool,
+    is_offered: bool,
     /// The screen's brightness that other pills have set, in percent.
-    held: SharedValues<f64>,
-    sent: SentViews,
+    shared_values: SharedValues<f64>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -58,69 +58,70 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let (entries, step) = entries(&instances);
+        let (shows_indicator, step_percent) = read_settings(&instances);
         let mut pill = Self {
-            words: load_texts(&surroundings),
-            entries,
-            step,
+            texts: load_texts(&surroundings),
+            shows_indicator,
+            step_percent,
             lights: Lights::default(),
-            changer: LatestCommandRunner::start(),
-            reading: Work::new(waker),
-            reads: false,
+            command_runner: LatestCommandRunner::start(),
+            read_work: Work::new(waker),
+            is_reading: false,
             read_at: 0,
             set_at: 0,
-            seen: false,
-            moment: None,
-            offered: false,
-            held: SharedValues::read(folder.join("brightness.json")),
-            sent: SentViews::default(),
+            is_seen: false,
+            keyboard_light_until: None,
+            is_offered: false,
+            shared_values: SharedValues::read(folder.join("brightness.json")),
+            sent_views: SentViews::default(),
         };
-        pill.greet(bar)?;
-        pill.read();
+        pill.send_hello(bar)?;
+        pill.start_reading();
         Ok(pill)
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                (self.entries, self.step) = entries(&instances);
-                self.sent.retain_entries(&instances);
+                (self.shows_indicator, self.step_percent) = read_settings(&instances);
+                self.sent_views.retain_entries(&instances);
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = load_texts(&surroundings);
-                self.greet(bar)?;
+                self.texts = load_texts(&surroundings);
+                self.send_hello(bar)?;
             }
-            ToPill::Seen { seen } => self.seen = seen,
-            ToPill::Opened { .. } => self.read(),
-            ToPill::Action { action, value: Some(Value::Number(number)), .. } => {
-                let (what, which) = action.split_once(':').unwrap_or((&action, ""));
-                let which = match which {
-                    "keyboard" => Which::Keyboard,
-                    "" if self.lights.screen.is_none() => Which::Keyboard,
-                    _ => Which::Screen,
+            ToPill::Seen { seen } => self.is_seen = seen,
+            ToPill::Opened { .. } => self.start_reading(),
+            ToPill::Action { action, value: Some(ElementValue::Number(number)), .. } => {
+                let (name, light_name) = action.split_once(':').unwrap_or((&action, ""));
+                let kind = match light_name {
+                    "keyboard" => LightKind::Keyboard,
+                    "" if self.lights.screen.is_none() => LightKind::Keyboard,
+                    _ => LightKind::Screen,
                 };
-                let step = self.step;
-                self.change(
-                    which,
-                    |light| {
-                        if what == "step" { light.step(number, step) } else { light.set(number) }
-                    },
-                );
+                let step_percent = self.step_percent;
+                self.change_light(kind, |light| {
+                    if name == "step" {
+                        light.change_by_steps(number, step_percent)
+                    } else {
+                        light.set_percent(number)
+                    }
+                });
                 // The bar leaves the slider where the user let go of it, even if the light can't go that far.
                 // Send the card again to correct it.
-                self.sent.forget(Part::Peek);
+                self.sent_views.forget(Part::Peek);
             }
             ToPill::Call { request, command, args } => {
-                let (known, said) = self.call(bar, &command, &args)?;
-                bar.reply(request, known, said)?;
+                let (is_valid, answer) = self.run_command(bar, &command, &args)?;
+                bar.reply(request, is_valid, answer)?;
             }
             ToPill::Parcel { request, id, parcel, .. } => {
-                let info = self.receive(id, &parcel);
+                let info = self.apply_parcel(id, &parcel);
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(before) = self.held.withdraw(&id) {
-                    self.change(Which::Screen, |light| light.set(before));
+                if let Some(old_percent) = self.shared_values.withdraw(&id) {
+                    self.change_light(LightKind::Screen, |light| light.set_percent(old_percent));
                 }
             }
             _ => {}
@@ -129,55 +130,55 @@ impl Program for Pill {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        self.moment.take_if(|until| *until <= now());
-        while let Some((began, read)) = self.reading.take_result() {
-            self.reads = false;
+        self.keyboard_light_until.take_if(|until| *until <= now());
+        while let Some((started_at, lights)) = self.read_work.take_result() {
+            self.is_reading = false;
             // A light that was set in the meantime is newer than what was read, so such a reading is ignored.
-            if began >= self.set_at + SETTLES || self.set_at == 0 {
-                self.lights = read;
+            if started_at >= self.set_at + CHANGE_TIME_MS || self.set_at == 0 {
+                self.lights = lights;
             }
         }
-        if self.read_due().is_some_and(|due| due <= now()) {
-            self.read();
+        if self.next_read_at().is_some_and(|read_at| read_at <= now()) {
+            self.start_reading();
         }
-        if self.offered != self.lights.screen.is_some() {
-            self.offered = !self.offered;
-            self.greet(bar)?;
+        if self.is_offered != self.lights.screen.is_some() {
+            self.is_offered = !self.is_offered;
+            self.send_hello(bar)?;
         }
-        self.show(bar)
+        self.send_views(bar)
     }
 
     fn next_wake(&self) -> Option<i64> {
-        [self.read_due(), self.moment].into_iter().flatten().min()
+        [self.next_read_at(), self.keyboard_light_until].into_iter().flatten().min()
     }
 }
 
 /// Returns each entry with whether a change is also shown when the bar can't be seen, and the step from the
 /// first entry.
-fn entries(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
-    let osd = instances.iter().map(|(name, settings)| (name.clone(), is_on(settings, "osd")));
-    (osd.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
+fn read_settings(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
+    let shows_indicator = instances.iter().map(|(name, settings)| (name.clone(), is_on(settings, "osd")));
+    (shows_indicator.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
 }
 
 impl Pill {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn percent(&self, light: &Light) -> String {
-        self.words.t("percent", &[("n", light.percent().into())])
+    fn percent_text(&self, light: &Light) -> String {
+        self.texts.t("percent", &[("n", light.percent().into())])
     }
 
-    fn greet(&self, bar: &Bar) -> io::Result<()> {
+    fn send_hello(&self, bar: &Bar) -> io::Result<()> {
         let screen = Receiver {
             id: "brightness.screen".into(),
-            types: vec![KIND.into()],
+            types: vec![PARCEL_KIND.into()],
             questions: Vec::new(),
             label: self.t("brightness"),
             icon: "monitor".into(),
             shows: false,
         };
-        let receivers = if self.offered { vec![screen] } else { Vec::new() };
+        let receivers = if self.is_offered { vec![screen] } else { Vec::new() };
         bar.hello(&["up", "down", "keyboardUp", "keyboardDown", "set", "get"], receivers)
     }
 
@@ -185,27 +186,28 @@ impl Pill {
 
     /// Returns when to read the lights again. Returns None while the pill can't be seen, while a reading is
     /// under way, or if the computer has no lights.
-    fn read_due(&self) -> Option<i64> {
-        let there = self.lights != Lights::default();
-        (self.seen && there && !self.reads).then(|| (self.read_at + AGAIN).max(self.set_at + SETTLES))
+    fn next_read_at(&self) -> Option<i64> {
+        let has_lights = self.lights != Lights::default();
+        (self.is_seen && has_lights && !self.is_reading)
+            .then(|| (self.read_at + READ_INTERVAL_MS).max(self.set_at + CHANGE_TIME_MS))
     }
 
-    fn read(&mut self) {
-        if !self.reads {
-            self.reads = true;
+    fn start_reading(&mut self) {
+        if !self.is_reading {
+            self.is_reading = true;
             self.read_at = now();
-            let began = self.read_at;
-            self.reading.start(move || (began, light::read()));
+            let started_at = self.read_at;
+            self.read_work.start(move || (started_at, light::read_lights()));
         }
     }
 
     // ── changing the lights ──
 
     /// Changes a light. Returns false if the computer doesn't have it.
-    fn change(&mut self, which: Which, how: impl FnOnce(&mut Light)) -> bool {
-        let Some(light) = self.lights.get_mut(which) else { return false };
-        how(light);
-        self.changer.run(which, light.program());
+    fn change_light(&mut self, kind: LightKind, change: impl FnOnce(&mut Light)) -> bool {
+        let Some(light) = self.lights.light_mut(kind) else { return false };
+        change(light);
+        self.command_runner.run(kind, light.command());
         self.set_at = now();
         true
     }
@@ -213,61 +215,73 @@ impl Pill {
     /// Runs a command, which is usually bound to a key. The new level is also shown on the screen, for when
     /// the bar can't be seen, if an entry asks for that. Returns whether the command worked, and the answer
     /// to it.
-    fn call(&mut self, bar: &Bar, command: &str, args: &[String]) -> io::Result<(bool, String)> {
-        let (which, steps) = match command {
-            "up" => (Which::Screen, 1.0),
-            "down" => (Which::Screen, -1.0),
-            "keyboardUp" => (Which::Keyboard, 1.0),
-            "keyboardDown" => (Which::Keyboard, -1.0),
-            "set" => (Which::Screen, 0.0),
-            "get" => return Ok((true, self.said())),
+    fn run_command(&mut self, bar: &Bar, command: &str, args: &[String]) -> io::Result<(bool, String)> {
+        let (kind, steps) = match command {
+            "up" => (LightKind::Screen, 1.0),
+            "down" => (LightKind::Screen, -1.0),
+            "keyboardUp" => (LightKind::Keyboard, 1.0),
+            "keyboardDown" => (LightKind::Keyboard, -1.0),
+            "set" => (LightKind::Screen, 0.0),
+            "get" => return Ok((true, self.status_text())),
             _ => return Ok((false, String::new())),
         };
-        let to = args.first().and_then(|to| to.parse().ok()).filter(|to| (0.0..=100.0).contains(to));
-        if command == "set" && to.is_none() {
+        let percent =
+            args.first().and_then(|text| text.parse().ok()).filter(|percent| (0.0..=100.0).contains(percent));
+        if command == "set" && percent.is_none() {
             return Ok((false, "0 to 100".into()));
         }
-        if which == Which::Keyboard {
-            self.moment = Some(now() + MOMENT);
+        if kind == LightKind::Keyboard {
+            self.keyboard_light_until = Some(now() + KEYBOARD_LIGHT_SHOWN_MS);
         }
-        let step = self.step;
-        let there = self.change(which, |light| match to {
-            Some(to) if command == "set" => light.set(to),
-            _ => light.step(steps, step),
+        let step_percent = self.step_percent;
+        let has_light = self.change_light(kind, |light| match percent {
+            Some(percent) if command == "set" => light.set_percent(percent),
+            _ => light.change_by_steps(steps, step_percent),
         });
-        if let Some(light) = self.lights.get(which).filter(|_| self.entries.values().any(|osd| *osd)) {
-            let (icon, text) = (icon(which, light), self.percent(light));
+        if let Some(light) = self
+            .lights
+            .light(kind)
+            .filter(|_| self.shows_indicator.values().any(|shows_indicator| *shows_indicator))
+        {
+            let (icon, text) = (icon_name(kind, light), self.percent_text(light));
             bar.send(&FromPill::Indicate { icon, level: light.percent() / 100.0, text, off: false })?;
         }
-        Ok((there, if there { String::new() } else { "no light".into() }))
+        Ok((has_light, if has_light { String::new() } else { "no light".into() }))
     }
 
     /// The answer to the command `brightness get`.
-    fn said(&self) -> String {
-        let one = |(which, name)| Some(format!("{name} {}", self.percent(self.lights.get(which)?)));
-        let all = [(Which::Screen, "screen"), (Which::Keyboard, "keyboard")];
-        let all: Vec<_> = all.into_iter().filter_map(one).collect();
-        if all.is_empty() { "no light".into() } else { all.join(" · ") }
+    fn status_text(&self) -> String {
+        let light_text =
+            |(kind, name)| Some(format!("{name} {}", self.percent_text(self.lights.light(kind)?)));
+        let kinds = [(LightKind::Screen, "screen"), (LightKind::Keyboard, "keyboard")];
+        let light_texts: Vec<_> = kinds.into_iter().filter_map(light_text).collect();
+        if light_texts.is_empty() { "no light".into() } else { light_texts.join(" · ") }
     }
 
     /// Sets the screen's brightness for another pill. The old brightness is kept, and comes back when that
     /// pill withdraws what it sent.
-    fn receive(&mut self, id: String, parcel: &Parcel) -> Option<String> {
-        let to = parcel.data.parse::<u8>().ok().filter(|to| parcel.kind == KIND && (1..=100).contains(to))?;
-        let now = self.lights.screen.as_ref().map(Light::percent)?;
-        self.held.set(id, now, to.into());
-        self.change(Which::Screen, |light| light.set(to.into()));
-        self.lights.screen.as_ref().map(|light| self.percent(light))
+    fn apply_parcel(&mut self, id: String, parcel: &Parcel) -> Option<String> {
+        let percent = parcel
+            .data
+            .parse::<u8>()
+            .ok()
+            .filter(|percent| parcel.kind == PARCEL_KIND && (1..=100).contains(percent))?;
+        let old_percent = self.lights.screen.as_ref().map(Light::percent)?;
+        self.shared_values.set(id, old_percent, percent.into());
+        self.change_light(LightKind::Screen, |light| light.set_percent(percent.into()));
+        self.lights.screen.as_ref().map(|light| self.percent_text(light))
     }
 
     // ── showing the lights ──
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        for instance in self.entries.keys() {
-            let place = Place::of(instance.clone());
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
+        for instance in self.shows_indicator.keys() {
+            let place = Place::for_instance(instance.clone());
             match self.tab() {
-                Some(tab) => self.sent.show(bar, &place, [(Part::Tab, tab), (Part::Peek, self.card())])?,
-                None => self.sent.hide(bar, &place)?,
+                Some(tab) => {
+                    self.sent_views.show(bar, &place, [(Part::Tab, tab), (Part::Peek, self.card())])?
+                }
+                None => self.sent_views.hide(bar, &place)?,
             }
         }
         Ok(())
@@ -275,47 +289,50 @@ impl Pill {
 
     /// Returns None if the computer has no lights.
     fn tab(&self) -> Option<View> {
-        let first = if self.moment.is_some() { Which::Keyboard } else { Which::Screen };
-        let (which, light) = [first, Which::Screen, Which::Keyboard]
+        let preferred_kind =
+            if self.keyboard_light_until.is_some() { LightKind::Keyboard } else { LightKind::Screen };
+        let (kind, light) = [preferred_kind, LightKind::Screen, LightKind::Keyboard]
             .into_iter()
-            .find_map(|one| Some((one, self.lights.get(one)?)))?;
-        let percent = self.percent(light);
-        let name = match which {
-            Which::Screen => format!("{}, {percent}", self.t("brightness")),
-            Which::Keyboard => format!("{}, {}, {percent}", self.t("brightness"), self.t("keyboard")),
+            .find_map(|kind| Some((kind, self.lights.light(kind)?)))?;
+        let percent = self.percent_text(light);
+        let name = match kind {
+            LightKind::Screen => format!("{}, {percent}", self.t("brightness")),
+            LightKind::Keyboard => format!("{}, {}, {percent}", self.t("brightness"), self.t("keyboard")),
         };
-        let parts =
-            vec![glyph(&icon(which, light), TextSize::Body, "text"), text(percent, TextSize::Body, "text")];
+        let parts = vec![
+            glyph(&icon_name(kind, light), TextSize::Body, "text"),
+            text(percent, TextSize::Body, "text"),
+        ];
         Some(view(line(1.5, parts).wheel("step"), name, CardWidth::S))
     }
 
     fn card(&self) -> View {
-        let row = |(which, key, label)| {
-            let light = self.lights.get(which)?;
+        let slider_row = |(kind, key, label)| {
+            let light = self.lights.light(kind)?;
             let slider = Kind::Slider {
                 label: self.t(label),
                 value: light.percent(),
-                min: light.least(),
+                min: light.min_percent(),
                 max: 100.0,
                 step: 1.0,
-                text: Some(self.percent(light)),
+                text: Some(self.percent_text(light)),
                 color: None,
                 live: true,
                 action: format!("set:{key}"),
             };
             let slider = Node::from(slider).id(key).wheel(format!("step:{key}")).grow();
-            Some(line(1.5, vec![glyph(&icon(which, light), TextSize::Medium, "text"), slider]))
+            Some(line(1.5, vec![glyph(&icon_name(kind, light), TextSize::Medium, "text"), slider]))
         };
-        let all = [(Which::Screen, "screen", "screen"), (Which::Keyboard, "keyboard", "keyboard")];
+        let lights = [(LightKind::Screen, "screen", "screen"), (LightKind::Keyboard, "keyboard", "keyboard")];
         // In a table, the sliders start at the same place even if the icons have different widths.
-        let children = all.into_iter().filter_map(row).collect();
+        let children = lights.into_iter().filter_map(slider_row).collect();
         view(Kind::Table { gap: 1.5, children }.into(), self.t("brightness"), CardWidth::S)
     }
 }
 
-fn icon(which: Which, light: &Light) -> String {
-    match which {
-        Which::Screen => format!("brightness.{}", light.percent()),
-        Which::Keyboard => "keyboardLight".into(),
+fn icon_name(kind: LightKind, light: &Light) -> String {
+    match kind {
+        LightKind::Screen => format!("brightness.{}", light.percent()),
+        LightKind::Keyboard => "keyboardLight".into(),
     }
 }

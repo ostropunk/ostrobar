@@ -4,7 +4,7 @@
 #![allow(clippy::panic)] // the helpers here are test code too
 
 use ostrobar_protocol::{
-    API, check,
+    API_VERSION, check,
     line::{self, Line},
     message::FromPill,
     node::{Kind, Node},
@@ -13,30 +13,34 @@ use ostrobar_protocol::{
 use std::{collections::HashMap, fs::File, io::BufReader, path::Path};
 
 /// Plays a recording as the bar would, and returns the views as they are at the end.
-fn play(pill: &str) -> HashMap<Part, View> {
+fn play_recording(pill: &str) -> HashMap<Part, View> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../recordings/trial/{pill}.jsonl"));
-    let mut from = BufReader::new(File::open(path).expect("the recording"));
+    let mut reader = BufReader::new(File::open(path).expect("the recording"));
     let mut views = HashMap::new();
-    let mut first = true;
+    let mut is_first = true;
     loop {
-        let line = match line::read(&mut from, check::LINE).expect("read") {
+        let line = match line::read_line(&mut reader, check::MAX_LINE_BYTES).expect("read") {
             Line::Text(line) => line,
             Line::Refused(why) => panic!("{pill}: {why}"),
             Line::End => return views,
         };
         let message = serde_json::from_str(&line).unwrap_or_else(|e| panic!("{pill}: {e}: {line}"));
-        assert_eq!(first, matches!(message, FromPill::Hello { api: API, .. }), "{pill}: hello comes first");
-        first = false;
+        assert_eq!(
+            is_first,
+            matches!(message, FromPill::Hello { api: API_VERSION, .. }),
+            "{pill}: hello comes first"
+        );
+        is_first = false;
         let report = match message {
             FromPill::Hello { .. } => continue,
             FromPill::Show { place, part, view } => {
                 assert_eq!(place.instance, pill);
-                let report = check::view(&view);
+                let report = check::check_view(&view);
                 views.insert(part, view);
                 report
             }
             FromPill::Update { part, nodes, .. } => {
-                check::update(views.get_mut(&part).expect("shown before it's updated"), nodes)
+                check::update_view(views.get_mut(&part).expect("shown before it's updated"), nodes)
             }
             other => panic!("{pill}: {other:?}"),
         };
@@ -44,26 +48,32 @@ fn play(pill: &str) -> HashMap<Part, View> {
     }
 }
 
-fn any(node: &Node, is: &dyn Fn(&Kind) -> bool) -> bool {
-    !matches!(node.kind, Kind::Unknown) && (is(&node.kind) || node.children().iter().any(|n| any(n, is)))
+fn has_kind(node: &Node, is_match: &dyn Fn(&Kind) -> bool) -> bool {
+    !matches!(node.kind, Kind::Unknown)
+        && (is_match(&node.kind) || node.children().iter().any(|child| has_kind(child, is_match)))
 }
-fn known(node: &Node) -> bool {
-    !matches!(node.kind, Kind::Unknown) && node.children().iter().all(known)
+fn has_only_known_kinds(node: &Node) -> bool {
+    !matches!(node.kind, Kind::Unknown) && node.children().iter().all(has_only_known_kinds)
 }
 
 #[test]
 fn they_hold_what_the_bar_is_tested_by() {
-    let [list, drawing, fields] = ["list", "drawing", "fields"].map(play);
+    let [list, drawing, fields] = ["list", "drawing", "fields"].map(play_recording);
     for views in [&list, &drawing, &fields] {
         assert_eq!(views.len(), 3, "a tab, a peek and a full view");
-        assert!(views.values().all(|view| known(&view.root)));
+        assert!(views.values().all(|view| has_only_known_kinds(&view.root)));
     }
-    let has = |views: &HashMap<Part, View>, is: &dyn Fn(&Kind) -> bool| any(&views[&Part::Full].root, is);
-    assert!(has(&list, &|k| matches!(k, Kind::Scroll { .. })));
-    assert!(has(&list, &|k| matches!(k, Kind::Row { value, .. } if value == "now")), "the update took");
-    assert!(has(&drawing, &|k| matches!(k, Kind::Drawing { areas, .. } if !areas.is_empty())));
-    assert!(has(&fields, &|k| matches!(k, Kind::TextField { .. })));
-    assert!(has(&fields, &|k| matches!(k, Kind::SecretField { .. })));
+    let has_in_full = |views: &HashMap<Part, View>, is_match: &dyn Fn(&Kind) -> bool| {
+        has_kind(&views[&Part::Full].root, is_match)
+    };
+    assert!(has_in_full(&list, &|kind| matches!(kind, Kind::Scroll { .. })));
+    assert!(
+        has_in_full(&list, &|kind| matches!(kind, Kind::Row { value, .. } if value == "now")),
+        "the update took"
+    );
+    assert!(has_in_full(&drawing, &|kind| matches!(kind, Kind::Drawing { areas, .. } if !areas.is_empty())));
+    assert!(has_in_full(&fields, &|kind| matches!(kind, Kind::TextField { .. })));
+    assert!(has_in_full(&fields, &|kind| matches!(kind, Kind::SecretField { .. })));
     assert_eq!(list[&Part::Full].style, Style::Card);
     assert_eq!(fields[&Part::Full].style, Style::Panel);
 }

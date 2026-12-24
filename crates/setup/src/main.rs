@@ -30,7 +30,7 @@ use ostrobar_core::folders::Folders;
 use run::Run;
 use std::process::ExitCode;
 
-const HOW: &str = "ostrobar setup [--access | --capture | --lens] [--dry-run]
+const USAGE: &str = "ostrobar setup [--access | --capture | --lens] [--dry-run]
 ostrobar setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
 ostrobar setup --pill PILL [--dry-run | --undo]
 ostrobar setup --undo | --status
@@ -48,51 +48,53 @@ ostrobar setup --undo | --status
   --status    which of those three are set up, as JSON
   --report    what a report of a fault needs (ostrobar report)";
 
-type Step<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
+type RunStep<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;
 
 fn main() -> ExitCode {
-    let given: Vec<_> = std::env::args().skip(1).collect();
-    let given: Vec<_> = given.iter().map(String::as_str).collect();
+    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     // `--undo` and `--status` don't accept `--dry-run`. Undoing has no dry run, and showing the status
     // changes nothing anyway.
-    let (dry, rest) = match &given[..] {
-        [rest @ .., "--dry-run"] if !matches!(rest, [.., "--undo"] | ["--status"]) => (true, rest),
-        all => (false, all),
+    let (is_dry_run, other_arguments) = match &arguments[..] {
+        [other_arguments @ .., "--dry-run"] if !matches!(other_arguments, [.., "--undo"] | ["--status"]) => {
+            (true, other_arguments)
+        }
+        arguments => (false, arguments),
     };
-    let step: Step = match *rest {
-        [] => Box::new(Run::all),
-        ["--access"] => Box::new(Run::access_alone),
-        ["--capture"] => Box::new(|run| plugins::capture(run, true)),
-        ["--lens"] => Box::new(|run| plugins::lens(run, true)),
-        ["--add", pill] => Box::new(move |run| pills::add(run, pill, None)),
-        ["--add", pill, row] => Box::new(move |run| pills::add(run, pill, Some(row))),
+    let step: RunStep = match *other_arguments {
+        [] => Box::new(Run::run_all_steps),
+        ["--access"] => Box::new(Run::set_up_access),
+        ["--capture"] => Box::new(|run| plugins::offer_capture(run, true)),
+        ["--lens"] => Box::new(|run| plugins::offer_lens(run, true)),
+        ["--add", pill] => Box::new(move |run| pills::add_pill(run, pill, None)),
+        ["--add", pill, row] => Box::new(move |run| pills::add_pill(run, pill, Some(row))),
         ["--add-services", pill] => Box::new(move |run| pills::add_services(run, pill)),
-        ["--remove", pill] => Box::new(move |run| pills::remove(run, pill)),
-        ["--pill", pill] => Box::new(move |run| pills::set_up_alone(run, pill, false)),
-        ["--pill", pill, "--undo"] => Box::new(move |run| pills::set_up_alone(run, pill, true)),
-        ["--undo"] => Box::new(Run::undo),
-        ["--status"] => Box::new(Run::status),
-        ["--report"] => Box::new(report::print),
+        ["--remove", pill] => Box::new(move |run| pills::remove_pill(run, pill)),
+        ["--pill", pill] => Box::new(move |run| pills::run_pill_set_up(run, pill, false)),
+        ["--pill", pill, "--undo"] => Box::new(move |run| pills::run_pill_set_up(run, pill, true)),
+        ["--undo"] => Box::new(Run::undo_run),
+        ["--status"] => Box::new(Run::print_status),
+        ["--report"] => Box::new(report::print_report),
         ["--help" | "-h"] => {
-            println!("{HOW}");
+            println!("{USAGE}");
             return ExitCode::SUCCESS;
         }
         _ => {
-            eprintln!("{HOW}");
+            eprintln!("{USAGE}");
             return ExitCode::FAILURE;
         }
     };
-    let done = Folders::of_this_program().and_then(|folders| {
-        let mut run = Run::new(folders, dry);
+    let result = Folders::of_this_program().and_then(|folders| {
+        let mut run = Run::new(folders, is_dry_run);
         if rustix::process::geteuid().is_root() {
             return Err(run.t("setup.not_as_root", &[]));
         }
         step(&mut run)
     });
-    match done {
+    match result {
         Ok(()) => ExitCode::SUCCESS,
-        Err(why) => {
-            eprintln!("{why}");
+        Err(problem) => {
+            eprintln!("{problem}");
             ExitCode::FAILURE
         }
     }

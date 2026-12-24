@@ -3,17 +3,17 @@
 //! command that a key runs can only be found in `hyprland.lua`.
 
 use crate::{Bind, Shortcut};
-use ostrobar_core::keys::{Held, Key};
+use ostrobar_core::keys::{Key, Modifiers};
 use serde_json::Value as Json;
 use std::{collections::HashMap, path::Path};
 
 /// The start of the description of the bar's own shortcuts. The name of the action comes after it.
-const OURS: &str = "ostrobar ";
+const OUR_DESCRIPTION_PREFIX: &str = "ostrobar ";
 /// The bits for the modifier keys in Hyprland's list.
-const HELD: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
+const MODIFIER_BITS: [(u64, &str); 4] = [(64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")];
 /// The bar's names for keys, and xkb's names where they are different. Of the signs, only those that have a
 /// key of their own on some keyboards are here.
-const XKB: [(&str, &str); 17] = [
+const XKB_KEY_NAMES: [(&str, &str); 17] = [
     ("Space", "space"),
     ("Enter", "KP_Enter"),
     ("PageUp", "Prior"),
@@ -33,79 +33,87 @@ const XKB: [(&str, &str); 17] = [
     ("<", "less"),
 ];
 /// How many digits must have the same action for them to be shown on one line.
-const RUN: usize = 3;
+const MIN_RUN_LENGTH: usize = 3;
 
-/// Returns all shortcuts in Hyprland. `list` is the answer to `binds`, and `lua` is the text of the user's
+/// Returns all shortcuts in Hyprland. `listed_binds` is the answer to `binds`, and `lua` is the text of the user's
 /// `hyprland.lua`.
-pub fn read(list: &Json, lua: &str) -> Vec<Bind> {
-    let written: HashMap<_, _> =
-        written(lua).into_iter().map(|one| ((one.held, one.key.to_lowercase()), one)).collect();
-    let text = |one: &Json, key: &str| one[key].as_str().unwrap_or_default().to_owned();
-    let mut all = Vec::new();
-    for one in list.as_array().into_iter().flatten() {
-        let name = text(one, "key");
-        if one["mouse"] == Json::Bool(true) || name.is_empty() || name.starts_with("mouse") {
+pub fn read_binds(listed_binds: &Json, lua: &str) -> Vec<Bind> {
+    let config_binds: HashMap<_, _> = written_binds(lua)
+        .into_iter()
+        .map(|bind| ((bind.modifiers, bind.key.to_lowercase()), bind))
+        .collect();
+    let text_field = |entry: &Json, key: &str| entry[key].as_str().unwrap_or_default().to_owned();
+    let mut binds = Vec::new();
+    for entry in listed_binds.as_array().into_iter().flatten() {
+        let name = text_field(entry, "key");
+        if entry["mouse"] == Json::Bool(true) || name.is_empty() || name.starts_with("mouse") {
             continue;
         }
-        let held = one["modmask"].as_u64().unwrap_or_default();
-        let description = text(one, "description");
-        let its = written.get(&(held, name.to_lowercase()));
-        let kind = text(one, "dispatcher");
-        let kind =
-            kind.strip_prefix("HL.Dispatcher(").and_then(|rest| rest.strip_suffix(')')).unwrap_or(&kind);
-        let does = its.map_or(kind, |its| its.does.as_str()).to_owned();
-        all.push(Bind {
-            key: spelt(held, &name).filter(|_| text(one, "submap").is_empty()),
-            shown: shown(held, &name),
-            command: command(&does),
-            ours: description.starts_with(OURS),
-            note: if description.is_empty() {
-                its.map(|i| i.note.clone()).unwrap_or_default()
+        let modifiers = entry["modmask"].as_u64().unwrap_or_default();
+        let description = text_field(entry, "description");
+        let config_bind = config_binds.get(&(modifiers, name.to_lowercase()));
+        let action_kind = text_field(entry, "dispatcher");
+        let action_kind = action_kind
+            .strip_prefix("HL.Dispatcher(")
+            .and_then(|rest| rest.strip_suffix(')'))
+            .unwrap_or(&action_kind);
+        let action = config_bind.map_or(action_kind, |config_bind| config_bind.action.as_str()).to_owned();
+        binds.push(Bind {
+            key: bar_key(modifiers, &name).filter(|_| text_field(entry, "submap").is_empty()),
+            key_label: key_label(modifiers, &name),
+            command: bar_command(&action),
+            is_ours: description.starts_with(OUR_DESCRIPTION_PREFIX),
+            description: if description.is_empty() {
+                config_bind.map(|config_bind| config_bind.description.clone()).unwrap_or_default()
             } else {
                 description
             },
-            does,
-            digits: None,
+            action,
+            digit_range: None,
         });
     }
-    all
+    binds
 }
 
 /// A shortcut in `hyprland.lua` itself, for a program that changes that file.
-pub struct InFile {
+pub struct FileBind {
     /// The key in the bar's spelling.
     pub key: String,
     /// The key in a form for people to read.
-    pub shown: String,
+    pub key_label: String,
     /// The line number, counted from 0.
     pub line: usize,
-    pub does: String,
+    pub action: String,
     pub command: Option<String>,
 }
 
 /// Returns the shortcuts in `hyprland.lua` with keys that the bar knows. Shortcuts from other files, or made
 /// in a loop, aren't included.
-pub fn in_file(lua: &str) -> Vec<InFile> {
-    let one = |Written { held, key, line, does, .. }| {
-        Some(InFile {
-            key: spelt(held, &key)?,
-            shown: shown(held, &key),
+pub fn file_binds(lua: &str) -> Vec<FileBind> {
+    let to_file_bind = |WrittenBind { modifiers, key, line, action, .. }| {
+        Some(FileBind {
+            key: bar_key(modifiers, &key)?,
+            key_label: key_label(modifiers, &key),
             line,
-            command: command(&does),
-            does,
+            command: bar_command(&action),
+            action,
         })
     };
-    written(lua).into_iter().filter_map(one).collect()
+    written_binds(lua).into_iter().filter_map(to_file_bind).collect()
 }
 
 /// Returns the key in the bar's spelling, or None if the bar doesn't know it.
-fn spelt(held: u64, name: &str) -> Option<String> {
-    let name = &own_name(name);
-    let is = |bit: u64| held & bit != 0;
-    Key::spelling(name, None, Held { logo: is(64), control: is(4), alt: is(8), shift: is(1) })
+fn bar_key(modifiers: u64, xkb_name: &str) -> Option<String> {
+    let bar_name = &bar_key_name(xkb_name);
+    let is_held = |bit: u64| modifiers & bit != 0;
+    Key::text_of_press(
+        bar_name,
+        None,
+        Modifiers { logo: is_held(64), control: is_held(4), alt: is_held(8), shift: is_held(1) },
+    )
 }
 
-fn shown(held: u64, name: &str) -> String {
+fn key_label(modifiers: u64, name: &str) -> String {
     let name = match name.to_lowercase().as_str() {
         "return" => "Enter".into(),
         "escape" => "Esc".into(),
@@ -116,146 +124,158 @@ fn shown(held: u64, name: &str) -> String {
         lower if lower.chars().count() == 1 => lower.to_uppercase(),
         _ => name.chars().take(1).flat_map(char::to_uppercase).chain(name.chars().skip(1)).collect(),
     };
-    let held = HELD.iter().filter(|(bit, _)| held & bit != 0).map(|(_, name)| *name);
-    held.chain([name.as_str()]).collect::<Vec<_>>().join("+")
+    let modifier_names = MODIFIER_BITS.iter().filter(|(bit, _)| modifiers & bit != 0).map(|(_, name)| *name);
+    modifier_names.chain([name.as_str()]).collect::<Vec<_>>().join("+")
 }
 
 /// Returns the bar's command that the shortcut runs, such as "music toggle", or None if it runs something
 /// else.
-fn command(does: &str) -> Option<String> {
-    let after =
-        |sign: &str| does.split_once(sign).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned());
-    after("ostrobar ").filter(|command| !command.is_empty())
+fn bar_command(action: &str) -> Option<String> {
+    let text_after = |prefix: &str| {
+        action.split_once(prefix).map(|(_, rest)| rest.trim_matches(['"', '\'', ' ']).to_owned())
+    };
+    text_after("ostrobar ").filter(|command| !command.is_empty())
 }
 
 /// Returns the shortcuts in a form for people to read. Shortcuts that only differ in their digit, such as one
 /// for each workspace, are combined into one where the first of them was.
-pub fn runs(binds: &[Bind]) -> Vec<Bind> {
-    let digit = |one: &Bind| {
-        let (before, last) = one.shown.rsplit_once('+').unwrap_or(("", &one.shown));
+pub fn combine_digits(binds: &[Bind]) -> Vec<Bind> {
+    let digit_of = |bind: &Bind| {
+        let (before, last) = bind.key_label.rsplit_once('+').unwrap_or(("", &bind.key_label));
         // On the keyboard, 0 comes after 9, and it means 10.
         let digit = last.parse::<u8>().ok().filter(|_| last.len() == 1).map(|n| if n == 0 { 10 } else { n });
-        digit.map(|n| (before.to_owned(), one.does.clone(), n))
+        digit.map(|n| (before.to_owned(), bind.action.clone(), n))
     };
-    let mut out: Vec<Bind> = Vec::new();
-    let mut done = Vec::new();
-    for one in binds {
-        let Some((before, does, _)) = digit(one) else {
-            out.push(one.clone());
+    let mut combined: Vec<Bind> = Vec::new();
+    let mut combined_groups = Vec::new();
+    for bind in binds {
+        let Some((before, action, _)) = digit_of(bind) else {
+            combined.push(bind.clone());
             continue;
         };
-        let same = |d: &(String, String, u8)| (&d.0, &d.1) == (&before, &does);
-        let mut all: Vec<_> = binds.iter().filter_map(digit).filter(same).map(|(.., n)| n).collect();
-        if all.len() < RUN {
-            out.push(one.clone());
-        } else if !done.contains(&(before.clone(), does.clone())) {
-            all.sort_unstable();
-            let (first, last) = (all[0], all[all.len() - 1]);
-            let plus = if before.is_empty() { "" } else { "+" };
-            let shown = format!("{before}{plus}{first}…{}", last % 10);
-            out.push(Bind { shown, digits: Some((first, last)), key: None, ..one.clone() });
-            done.push((before, does));
+        let is_same_group = |other: &(String, String, u8)| (&other.0, &other.1) == (&before, &action);
+        let mut digits: Vec<_> =
+            binds.iter().filter_map(digit_of).filter(is_same_group).map(|(.., n)| n).collect();
+        if digits.len() < MIN_RUN_LENGTH {
+            combined.push(bind.clone());
+        } else if !combined_groups.contains(&(before.clone(), action.clone())) {
+            digits.sort_unstable();
+            let (first, last) = (digits[0], digits[digits.len() - 1]);
+            let separator = if before.is_empty() { "" } else { "+" };
+            let label = format!("{before}{separator}{first}…{}", last % 10);
+            combined.push(Bind {
+                key_label: label,
+                digit_range: Some((first, last)),
+                key: None,
+                ..bind.clone()
+            });
+            combined_groups.push((before, action));
         }
     }
-    out
+    combined
 }
 
 /// Returns a key from the bar's spelling, such as "Super+Alt+=", in the spelling of Hyprland's config: "SUPER
 /// + ALT + equal".
-pub fn in_lua(key: &str) -> String {
-    let (held, name) = match key.strip_suffix('+') {
+pub fn key_in_lua(key: &str) -> String {
+    let (modifiers, name) = match key.strip_suffix('+') {
         Some(before) => (before.trim_end_matches('+'), "+"),
         None => key.rsplit_once('+').unwrap_or(("", key)),
     };
-    let held = held.split('+').filter(|h| !h.is_empty()).map(str::to_uppercase);
-    held.chain([xkb_name(name)]).collect::<Vec<_>>().join(" + ")
+    let modifiers = modifiers.split('+').filter(|modifier| !modifier.is_empty()).map(str::to_uppercase);
+    modifiers.chain([xkb_name(name)]).collect::<Vec<_>>().join(" + ")
 }
 
 /// Returns xkb's name for a key. Hyprland doesn't accept signs, or letters other than a–z, as they are. Those
 /// that have no name in the list are given by their Unicode number.
-fn xkb_name(own: &str) -> String {
-    if let Some((_, xkb)) = XKB.iter().find(|(name, _)| *name == own) {
-        return (*xkb).into();
+fn xkb_name(bar_name: &str) -> String {
+    if let Some((_, key_name)) = XKB_KEY_NAMES.iter().find(|(name, _)| *name == bar_name) {
+        return (*key_name).into();
     }
-    let mut letters = own.chars();
+    let mut letters = bar_name.chars();
     match (letters.next(), letters.next()) {
-        (Some(one), None) if one.is_ascii_alphanumeric() => one.to_uppercase().collect(),
-        (Some(one), None) => format!("U{:04X}", u32::from(one)),
-        _ => own.into(),
+        (Some(letter), None) if letter.is_ascii_alphanumeric() => letter.to_uppercase().collect(),
+        (Some(letter), None) => format!("U{:04X}", u32::from(letter)),
+        _ => bar_name.into(),
     }
 }
 
 /// Returns the bar's name for a key from xkb's name.
-fn own_name(xkb: &str) -> String {
-    if let Some((own, _)) = XKB.iter().find(|(_, name)| name.eq_ignore_ascii_case(xkb)) {
-        return (*own).into();
+fn bar_key_name(key_name: &str) -> String {
+    if let Some((bar_name, _)) = XKB_KEY_NAMES.iter().find(|(_, name)| name.eq_ignore_ascii_case(key_name)) {
+        return (*bar_name).into();
     }
-    let number = xkb.strip_prefix('U').filter(|number| number.len() >= 4);
-    let sign = number.and_then(|number| char::from_u32(u32::from_str_radix(number, 16).ok()?));
-    sign.map_or_else(|| xkb.into(), Into::into)
+    let number = key_name.strip_prefix('U').filter(|number| number.len() >= 4);
+    let letter = number.and_then(|number| char::from_u32(u32::from_str_radix(number, 16).ok()?));
+    letter.map_or_else(|| key_name.into(), Into::into)
 }
 
 /// Returns the text of the file with the bar's own shortcuts, which Hyprland's config loads.
-pub fn file(program: &Path, all: &[Shortcut]) -> String {
+pub fn shortcuts_file_text(program: &Path, shortcuts: &[Shortcut]) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
     let program = format!("'{}'", program.display().to_string().replace('\'', r"'\''"));
-    let mut out = String::from(
+    let mut file_text = String::from(
         "-- The bar's shortcuts, written by it from your keys.json (\"hyprland\"): change them there or in ⚙, not here.\n\
          -- A key that Hyprland has for something else is left out.\n",
     );
-    for one in all {
-        for key in &one.keys {
-            let keys = in_lua(key);
-            let mut how = format!("description = {}", quoted(&format!("{OURS}{}", one.action)));
-            for (on, flag) in [(one.locked, "locked"), (one.repeating, "repeating")] {
-                if on {
-                    how += &format!(", {flag} = true");
+    for shortcut in shortcuts {
+        for key in &shortcut.keys {
+            let lua_key = key_in_lua(key);
+            let mut options =
+                format!("description = {}", quoted(&format!("{OUR_DESCRIPTION_PREFIX}{}", shortcut.action)));
+            for (is_set, flag) in [(shortcut.locked, "locked"), (shortcut.repeating, "repeating")] {
+                if is_set {
+                    options += &format!(", {flag} = true");
                 }
             }
-            let run = quoted(&format!("{program} {}", one.command));
-            out += &format!("hl.bind({}, hl.dsp.exec_cmd({run}), {{ {how} }})\n", quoted(&keys));
+            let quoted_command = quoted(&format!("{program} {}", shortcut.command));
+            file_text += &format!(
+                "hl.bind({}, hl.dsp.exec_cmd({quoted_command}), {{ {options} }})\n",
+                quoted(&lua_key)
+            );
         }
     }
-    out
+    file_text
 }
 
 /// Returns a path as it is written in Hyprland's config. A path in the home folder is written so that it
 /// works for any user.
 pub fn path_in_lua(file: &Path, home: &Path) -> String {
     match file.strip_prefix(home) {
-        Ok(under) => format!("os.getenv(\"HOME\") .. \"/{}\"", under.display()),
+        Ok(relative_path) => format!("os.getenv(\"HOME\") .. \"/{}\"", relative_path.display()),
         Err(_) => format!("\"{}\"", file.display()),
     }
 }
 
 /// Returns the line that Hyprland's config needs to load the file, or None if it already has one.
-pub fn line(lua: &str, file: &Path, home: &Path) -> Option<String> {
-    let written = path_in_lua(file, home);
-    let end: std::path::PathBuf =
+pub fn missing_load_line(lua: &str, file: &Path, home: &Path) -> Option<String> {
+    let lua_path = path_in_lua(file, home);
+    let path_end: std::path::PathBuf =
         file.components().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
-    let end = end.display().to_string();
-    let is_there = lua.lines().any(|line| line.contains(&end) && !line.trim_start().starts_with("--"));
-    (!is_there).then(|| format!("pcall(dofile, {written})"))
+    let path_end = path_end.display().to_string();
+    let is_there = lua.lines().any(|line| line.contains(&path_end) && !line.trim_start().starts_with("--"));
+    (!is_there).then(|| format!("pcall(dofile, {lua_path})"))
 }
 
 // ── hyprland.lua ──
 
 /// A shortcut as it is written in `hyprland.lua`.
-struct Written {
-    held: u64,
+struct WrittenBind {
+    modifiers: u64,
     key: String,
     /// The line number, counted from 0.
     line: usize,
-    does: String,
-    note: String,
+    action: String,
+    description: String,
 }
 
 /// Returns every `hl.bind(keys, action)` in the file. Shortcuts that are made in a loop are skipped, because
 /// their keys can't be known here.
-fn written(src: &str) -> Vec<Written> {
+fn written_binds(lua: &str) -> Vec<WrittenBind> {
     let mut strings = HashMap::new();
-    for line in src.lines() {
-        let Some((name, value)) = line.trim_start().strip_prefix("local ").and_then(|l| l.split_once('='))
+    for line in lua.lines() {
+        let Some((name, value)) =
+            line.trim_start().strip_prefix("local ").and_then(|declaration| declaration.split_once('='))
         else {
             continue;
         };
@@ -264,23 +284,23 @@ fn written(src: &str) -> Vec<Written> {
             strings.insert(name.trim(), value);
         }
     }
-    let lines: Vec<_> = src.lines().collect();
-    let mut out = Vec::new();
-    for (at, _) in src.match_indices("hl.bind") {
-        let number = src[..at].matches('\n').count();
-        let begins = src[..at].rfind('\n').map_or(0, |n| n + 1);
-        let after = src[at + "hl.bind".len()..].trim_start();
-        if src[begins..at].contains("--") || !after.starts_with('(') {
+    let lines: Vec<_> = lua.lines().collect();
+    let mut binds = Vec::new();
+    for (index, _) in lua.match_indices("hl.bind") {
+        let line_number = lua[..index].matches('\n').count();
+        let line_start = lua[..index].rfind('\n').map_or(0, |n| n + 1);
+        let after_name = lua[index + "hl.bind".len()..].trim_start();
+        if lua[line_start..index].contains("--") || !after_name.starts_with('(') {
             continue;
         }
-        let args = split(inside(after), ',');
-        let [keys, action, ..] = args.as_slice() else { continue };
-        let Some(keys) = value(keys, &strings) else { continue };
-        let mut held = 0;
-        let mut all: Vec<_> = keys.split('+').map(str::trim).filter(|key| !key.is_empty()).collect();
-        let Some(key) = all.pop() else { continue };
-        for one in all {
-            held |= match one.to_uppercase().as_str() {
+        let arguments = split_outside_brackets(bracket_contents(after_name), ',');
+        let [keys, action, ..] = arguments.as_slice() else { continue };
+        let Some(keys) = evaluate_text(keys, &strings) else { continue };
+        let mut modifiers = 0;
+        let mut key_parts: Vec<_> = keys.split('+').map(str::trim).filter(|key| !key.is_empty()).collect();
+        let Some(key) = key_parts.pop() else { continue };
+        for modifier in key_parts {
+            modifiers |= match modifier.to_uppercase().as_str() {
                 "SUPER" | "WIN" | "LOGO" => 64,
                 "CTRL" | "CONTROL" => 4,
                 "ALT" => 8,
@@ -288,31 +308,42 @@ fn written(src: &str) -> Vec<Written> {
                 _ => 0,
             };
         }
-        let does = match action.strip_prefix("hl.dsp.exec_cmd") {
-            Some(run) => {
-                let run = split(inside(run.trim_start()), ',').first().copied().unwrap_or_default();
-                value(run, &strings).unwrap_or_else(|| run.into())
+        let action_text = match action.strip_prefix("hl.dsp.exec_cmd") {
+            Some(call_arguments) => {
+                let command = split_outside_brackets(bracket_contents(call_arguments.trim_start()), ',')
+                    .first()
+                    .copied()
+                    .unwrap_or_default();
+                evaluate_text(command, &strings).unwrap_or_else(|| command.into())
             }
             None => action.strip_prefix("hl.dsp.").unwrap_or(action).into(),
         };
-        let own = split_comment(lines[number]);
-        let over = number.checked_sub(1).and_then(|n| lines[n].trim_start().strip_prefix("--"));
-        let note = own.or(over).unwrap_or_default().trim().trim_start_matches('-').trim();
+        let comment_on_line = comment_after_code(lines[line_number]);
+        let comment_above = line_number.checked_sub(1).and_then(|n| lines[n].trim_start().strip_prefix("--"));
+        let description =
+            comment_on_line.or(comment_above).unwrap_or_default().trim().trim_start_matches('-').trim();
         // A comment with code that is commented out, or a heading with a link, doesn't describe the shortcut.
-        let is_code = ["://", "=", "hl."].iter().any(|sign| note.contains(sign)) || note.ends_with(')');
-        let note = if is_code { String::new() } else { note.into() };
-        out.push(Written { held, key: key.into(), line: number, does, note });
+        let is_code =
+            ["://", "=", "hl."].iter().any(|sign| description.contains(sign)) || description.ends_with(')');
+        let description = if is_code { String::new() } else { description.into() };
+        binds.push(WrittenBind {
+            modifiers,
+            key: key.into(),
+            line: line_number,
+            action: action_text,
+            description,
+        });
     }
-    out
+    binds
 }
 
 /// Returns the comment after the code on a line.
-fn split_comment(line: &str) -> Option<&str> {
+fn comment_after_code(line: &str) -> Option<&str> {
     let mut quote = None;
-    for (i, c) in line.char_indices() {
-        match (quote, c) {
-            (Some(q), c) if q == c => quote = None,
-            (None, '"' | '\'') => quote = Some(c),
+    for (i, character) in line.char_indices() {
+        match (quote, character) {
+            (Some(open_quote), character) if open_quote == character => quote = None,
+            (None, '"' | '\'') => quote = Some(character),
             (None, '-') if line[i..].starts_with("--") => return Some(&line[i + 2..]),
             _ => {}
         }
@@ -321,58 +352,58 @@ fn split_comment(line: &str) -> Option<&str> {
 }
 
 /// Returns what is between the bracket at the start and the one that closes it.
-fn inside(src: &str) -> &str {
+fn bracket_contents(code: &str) -> &str {
     let (mut depth, mut quote, mut escaped) = (0_usize, None, false);
-    for (i, c) in src.char_indices() {
-        match (quote, c) {
+    for (i, character) in code.char_indices() {
+        match (quote, character) {
             _ if escaped => escaped = false,
             (Some(_), '\\') => escaped = true,
-            (Some(q), c) if q == c => quote = None,
+            (Some(open_quote), character) if open_quote == character => quote = None,
             (Some(_), _) => {}
-            (None, '"' | '\'') => quote = Some(c),
+            (None, '"' | '\'') => quote = Some(character),
             (None, '(') => depth += 1,
-            (None, ')') if depth <= 1 => return src.get(1..i).unwrap_or_default(),
+            (None, ')') if depth <= 1 => return code.get(1..i).unwrap_or_default(),
             (None, ')') => depth -= 1,
             _ => {}
         }
     }
-    src.get(1..).unwrap_or_default()
+    code.get(1..).unwrap_or_default()
 }
 
-/// Splits a text at every `sign` that isn't inside brackets or a string.
-fn split(src: &str, sign: char) -> Vec<&str> {
-    let (mut depth, mut quote, mut from, mut out) = (0_i32, None, 0, Vec::new());
-    for (i, c) in src.char_indices() {
-        match (quote, c) {
-            (Some(q), c) if q == c => quote = None,
+/// Splits a text at every `separator` that isn't inside brackets or a string.
+fn split_outside_brackets(code: &str, separator: char) -> Vec<&str> {
+    let (mut depth, mut quote, mut part_start, mut parts) = (0_i32, None, 0, Vec::new());
+    for (i, character) in code.char_indices() {
+        match (quote, character) {
+            (Some(open_quote), character) if open_quote == character => quote = None,
             (Some(_), _) => {}
-            (None, '"' | '\'') => quote = Some(c),
+            (None, '"' | '\'') => quote = Some(character),
             (None, '(' | '{' | '[') => depth += 1,
             (None, ')' | '}' | ']') => depth -= 1,
-            (None, c) if c == sign && depth == 0 => {
-                out.push(src[from..i].trim());
-                from = i + c.len_utf8();
+            (None, character) if character == separator && depth == 0 => {
+                parts.push(code[part_start..i].trim());
+                part_start = i + character.len_utf8();
             }
             _ => {}
         }
     }
-    out.push(src[from..].trim());
-    out.retain(|part| !part.is_empty());
-    out
+    parts.push(code[part_start..].trim());
+    parts.retain(|part| !part.is_empty());
+    parts
 }
 
 /// Returns the text that an expression results in. The expression can join strings and the file's own
 /// variables with `..`. Returns None if there is anything else in it.
-fn value(expression: &str, strings: &HashMap<&str, &str>) -> Option<String> {
-    let parts = split(expression, '.');
+fn evaluate_text(expression: &str, strings: &HashMap<&str, &str>) -> Option<String> {
+    let parts = split_outside_brackets(expression, '.');
     if parts.is_empty() {
         return None;
     }
-    let one = |part: &str| -> Option<String> {
-        let text = ['"', '\''].iter().find_map(|q| part.strip_prefix(*q)?.strip_suffix(*q));
+    let evaluate_part = |part: &str| -> Option<String> {
+        let text = ['"', '\''].iter().find_map(|quote| part.strip_prefix(*quote)?.strip_suffix(*quote));
         text.or_else(|| strings.get(part).copied()).map(Into::into)
     };
-    parts.into_iter().map(one).collect()
+    parts.into_iter().map(evaluate_part).collect()
 }
 
 #[cfg(test)]
@@ -382,12 +413,12 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn signs_have_names_there() {
+    fn signs_have_names_in_lua() {
         let lua = "hl.bind(\"SUPER + ALT + equal\", f)\nhl.bind(\"SUPER + plus\", f)\nhl.bind(\"SUPER + minus\", f)\n";
         let lua = &format!("{lua}hl.bind(\"SUPER + U00F6\", f)\n");
-        let keys: Vec<_> = in_file(lua).into_iter().map(|bind| bind.key).collect();
+        let keys: Vec<_> = file_binds(lua).into_iter().map(|bind| bind.key).collect();
         assert_eq!(keys, ["Super+Alt+=", "Super++", "Super+-", "Super+ö"]);
-        for (key, there) in [
+        for (key, lua_key) in [
             ("Super++", "SUPER + plus"),
             ("Super+Alt+-", "SUPER + ALT + minus"),
             ("Ctrl+,", "CTRL + comma"),
@@ -396,7 +427,7 @@ mod tests {
             ("Super+b", "SUPER + B"),
             ("Shift+PageUp", "SHIFT + Prior"),
         ] {
-            assert_eq!(in_lua(key), there);
+            assert_eq!(key_in_lua(key), lua_key);
         }
     }
 
@@ -414,60 +445,66 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("ostrobar music playPause"), { locked =
 hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle"))
 "#;
 
-    fn bind(held: u64, key: &str, kind: &str, description: &str) -> Json {
-        json!({ "mouse": false, "modmask": held, "submap": "", "key": key, "description": description,
+    fn listed_bind(modifiers: u64, key: &str, kind: &str, description: &str) -> Json {
+        json!({ "mouse": false, "modmask": modifiers, "submap": "", "key": key, "description": description,
                 "dispatcher": format!("HL.Dispatcher({kind})") })
     }
 
     #[test]
     fn what_each_key_does() {
-        let mut list = vec![
-            bind(64, "Q", "exec_cmd", ""),
-            bind(64, "J", "layout", ""),
-            bind(0, "XF86AudioPlay", "exec_cmd", ""),
-            bind(65, "space", "exec_cmd", ""),
-            bind(64, "B", "exec_cmd", "ostrobar bar.nav"),
-            bind(64, "mouse_down", "focus", ""),
-            bind(64, "left", "focus", ""),
+        let mut entries = vec![
+            listed_bind(64, "Q", "exec_cmd", ""),
+            listed_bind(64, "J", "layout", ""),
+            listed_bind(0, "XF86AudioPlay", "exec_cmd", ""),
+            listed_bind(65, "space", "exec_cmd", ""),
+            listed_bind(64, "B", "exec_cmd", "ostrobar bar.nav"),
+            listed_bind(64, "mouse_down", "focus", ""),
+            listed_bind(64, "left", "focus", ""),
         ];
-        list.extend((0..10).map(|n| bind(64, &n.to_string(), "focus", "")));
-        let all = read(&json!(list), LUA);
-        let of = |shown: &str| all.iter().find(|one| one.shown == shown).unwrap();
-        assert_eq!((of("Super+Q").does.as_str(), of("Super+Q").key.as_deref()), ("kitty", Some("Super+q")));
+        entries.extend((0..10).map(|n| listed_bind(64, &n.to_string(), "focus", "")));
+        let binds = read_binds(&json!(entries), LUA);
+        let bind_labeled = |key_label: &str| binds.iter().find(|bind| bind.key_label == key_label).unwrap();
         assert_eq!(
-            (of("Super+J").does.as_str(), of("Super+J").note.as_str()),
+            (bind_labeled("Super+Q").action.as_str(), bind_labeled("Super+Q").key.as_deref()),
+            ("kitty", Some("Super+q"))
+        );
+        assert_eq!(
+            (bind_labeled("Super+J").action.as_str(), bind_labeled("Super+J").description.as_str()),
             (r#"layout("togglesplit")"#, "dwindle only")
         );
-        let play = of("XF86AudioPlay");
-        assert_eq!((play.command.as_deref(), play.note.as_str()), (Some("music playPause"), "the player"));
-        let space = of("Super+Shift+Space");
+        let play_bind = bind_labeled("XF86AudioPlay");
         assert_eq!(
-            (space.command.as_deref(), space.key.as_deref()),
+            (play_bind.command.as_deref(), play_bind.description.as_str()),
+            (Some("music playPause"), "the player")
+        );
+        let space_bind = bind_labeled("Super+Shift+Space");
+        assert_eq!(
+            (space_bind.command.as_deref(), space_bind.key.as_deref()),
             (Some("launcher toggle"), Some("Super+Shift+Space"))
         );
-        assert!(of("Super+B").ours && !of("Super+←").ours);
-        let runs = runs(&all);
-        let digits = runs.iter().find(|one| one.digits.is_some()).unwrap();
+        assert!(bind_labeled("Super+B").is_ours && !bind_labeled("Super+←").is_ours);
+        let combined = combine_digits(&binds);
+        let digit_bind = combined.iter().find(|bind| bind.digit_range.is_some()).unwrap();
         assert_eq!(
-            (digits.shown.as_str(), digits.digits, digits.does.as_str()),
+            (digit_bind.key_label.as_str(), digit_bind.digit_range, digit_bind.action.as_str()),
             ("Super+1…0", Some((1, 10)), "focus")
         );
-        assert_eq!(runs.len(), all.len() - 9);
+        assert_eq!(combined.len(), binds.len() - 9);
     }
 
     #[test]
-    fn what_the_file_binds() {
-        let all = in_file(LUA);
-        let of = |key: &str| all.iter().find(|one| one.key == key).unwrap();
-        assert_eq!((of("Super+q").line, of("Super+q").does.as_str()), (3, "kitty"));
-        assert_eq!(of("XF86AudioPlay").command.as_deref(), Some("music playPause"));
-        assert_eq!(of("Super+Shift+Space").command.as_deref(), Some("launcher toggle"));
-        assert_eq!(all.len(), 4, "not a comment's, or a loop's");
+    fn binds_in_the_file_are_found() {
+        let binds = file_binds(LUA);
+        let bind_with_key = |key: &str| binds.iter().find(|bind| bind.key == key).unwrap();
+        assert_eq!((bind_with_key("Super+q").line, bind_with_key("Super+q").action.as_str()), (3, "kitty"));
+        assert_eq!(bind_with_key("XF86AudioPlay").command.as_deref(), Some("music playPause"));
+        assert_eq!(bind_with_key("Super+Shift+Space").command.as_deref(), Some("launcher toggle"));
+        assert_eq!(binds.len(), 4, "not a comment's, or a loop's");
     }
 
     #[test]
-    fn the_bars_own_file() {
-        let one = |action: &str, keys: &[&str], command: &str, locked| Shortcut {
+    fn shortcuts_file_is_written() {
+        let shortcut = |action: &str, keys: &[&str], command: &str, locked| Shortcut {
             action: action.into(),
             pill: String::new(),
             keys: keys.iter().map(|key| (*key).into()).collect(),
@@ -476,12 +513,12 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
             repeating: false,
             menu: false,
         };
-        let all = [
-            one("bar.nav", &["Super+b"], "bar nav", false),
-            one("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
+        let shortcuts = [
+            shortcut("bar.nav", &["Super+b"], "bar nav", false),
+            shortcut("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
         ];
-        let file = file(Path::new("/opt/o's/ostrobar"), &all);
-        let lines: Vec<_> = file.lines().skip(2).collect();
+        let file_text = shortcuts_file_text(Path::new("/opt/o's/ostrobar"), &shortcuts);
+        let lines: Vec<_> = file_text.lines().skip(2).collect();
         assert_eq!(
             lines[0],
             r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar' bar nav"), { description = "ostrobar bar.nav" })"#
@@ -495,12 +532,12 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
 
         let (home, path) =
             (Path::new("/home/x"), Path::new("/home/x/.local/state/ostrobar/keys/hyprland.lua"));
-        let needed = line("", path, home).unwrap();
+        let load_line = missing_load_line("", path, home).unwrap();
         assert_eq!(
-            needed,
+            load_line,
             r#"pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/keys/hyprland.lua")"#
         );
-        assert_eq!(line(&needed, path, home), None);
-        assert!(line(&format!("-- {needed}"), path, home).is_some());
+        assert_eq!(missing_load_line(&load_line, path, home), None);
+        assert!(missing_load_line(&format!("-- {load_line}"), path, home).is_some());
     }
 }

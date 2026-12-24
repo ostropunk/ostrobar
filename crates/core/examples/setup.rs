@@ -13,13 +13,13 @@ fn main() {
     };
     let setup = Setup::read(folders);
     let screens: Vec<_> = std::env::args().skip(1).collect();
-    println!("config    {} ({:?})", setup.config.path().display(), setup.config.source());
+    println!("config    {} ({:?})", setup.config.user_path().display(), setup.config.source());
     println!("language  {} ({})", setup.language.code, setup.language.locale);
-    println!("theme     {}{}", setup.theme.name, if setup.theme.light { ", light" } else { "" });
-    println!("font      {}, {} px", setup.theme.font, setup.theme.tab_text());
+    println!("theme     {}{}", setup.theme.name, if setup.theme.is_light { ", light" } else { "" });
+    println!("font      {}, {} px", setup.theme.font, setup.theme.tab_text_size());
     for problem in &setup.problems {
         let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
-        println!("problem   {} ({}{line})", setup.language.problem(problem), problem.file.display());
+        println!("problem   {} ({}{line})", setup.language.describe_problem(problem), problem.file.display());
     }
     for screen in screens {
         let bars = setup.config.bars(&screen);
@@ -38,6 +38,6 @@ fn main() {
 fn show(b: &PillBox) -> String {
     let pills =
         b.pills.iter().map(|p| if p.settings.is_empty() { p.name.clone() } else { format!("{}*", p.name) });
-    let middle = if b.anchor { "⌖" } else { "" };
+    let middle = if b.is_anchor { "⌖" } else { "" };
     format!("{middle}[{}]", pills.collect::<Vec<_>>().join(" "))
 }

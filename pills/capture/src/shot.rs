@@ -1,6 +1,6 @@
 //! Takes screenshots, and finds the folders where captures are saved.
 
-use ostrobar_pill::{asked, clipboard, compositor};
+use ostrobar_pill::{clipboard, compositor, output_of};
 use std::{
     env, fs,
     io::{self, Write},
@@ -11,15 +11,15 @@ use std::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Of {
+pub enum ScreenshotTarget {
     Area,
     Window,
     Screen,
 }
 
-impl Of {
-    pub fn read(word: &str) -> Option<Self> {
-        Some(match word {
+impl ScreenshotTarget {
+    pub fn from_name(name: &str) -> Option<Self> {
+        Some(match name {
             "area" => Self::Area,
             "window" => Self::Window,
             "screen" => Self::Screen,
@@ -29,78 +29,79 @@ impl Of {
 }
 
 /// The time that hyprpicker needs to freeze the screen.
-const FREEZES: Duration = Duration::from_millis(200);
+const FREEZE_TIME: Duration = Duration::from_millis(200);
 
 /// Takes a screenshot, saves it in `file` and copies it to the clipboard. Returns false if the user
 /// cancelled.
-pub fn take(of: Of, file: &Path) -> Result<bool, String> {
+pub fn take_screenshot(target: ScreenshotTarget, file: &Path) -> Result<bool, String> {
     let compositor = || compositor::current().ok_or("there is no compositor to ask");
     // The screen is frozen while the user draws the area, and until the picture has been taken.
-    let _frozen = (of == Of::Area).then(Frozen::new);
-    let what = match of {
-        Of::Area => select(&["-d"], "")?.map(|area| ["-g".to_owned(), area]),
-        Of::Window => {
-            let windows = compositor()?.seen_windows().map_err(|e| e.to_string())?;
-            let areas =
-                windows.iter().map(|one| format!("{},{} {}x{}\n", one.x, one.y, one.width, one.height));
-            select(&["-r"], &areas.collect::<String>())?.map(|area| ["-g".to_owned(), area])
+    let _frozen = (target == ScreenshotTarget::Area).then(FrozenScreen::new);
+    let target_arguments = match target {
+        ScreenshotTarget::Area => select_area(&["-d"], "")?.map(|area| ["-g".to_owned(), area]),
+        ScreenshotTarget::Window => {
+            let windows = compositor()?.visible_window_areas().map_err(|e| e.to_string())?;
+            let areas = windows
+                .iter()
+                .map(|window| format!("{},{} {}x{}\n", window.x, window.y, window.width, window.height));
+            select_area(&["-r"], &areas.collect::<String>())?.map(|area| ["-g".to_owned(), area])
         }
-        Of::Screen => {
+        ScreenshotTarget::Screen => {
             let name =
                 compositor()?.focused_screen().ok_or("the compositor doesn't say which screen is used")?;
             Some(["-o".to_owned(), name])
         }
     };
-    let Some(what) = what else { return Ok(false) };
-    let shot = Command::new("grim").args(what).arg("-").stdin(Stdio::null()).output();
-    let shot = shot.map_err(|e| format!("grim: {e}"))?;
-    if !shot.status.success() || shot.stdout.is_empty() {
-        return Err(format!("grim: {}", String::from_utf8_lossy(&shot.stderr).trim()));
+    let Some(target_arguments) = target_arguments else { return Ok(false) };
+    let output = Command::new("grim").args(target_arguments).arg("-").stdin(Stdio::null()).output();
+    let output = output.map_err(|e| format!("grim: {e}"))?;
+    if !output.status.success() || output.stdout.is_empty() {
+        return Err(format!("grim: {}", String::from_utf8_lossy(&output.stderr).trim()));
     }
-    fs::write(file, &shot.stdout).map_err(|e| e.to_string())?;
-    if let Err(e) = clipboard::copy(&["--type", "image/png"], &shot.stdout) {
+    fs::write(file, &output.stdout).map_err(|e| e.to_string())?;
+    if let Err(e) = clipboard::copy(&["--type", "image/png"], &output.stdout) {
         eprintln!("the screenshot isn't copied: {e}");
     }
     Ok(true)
 }
 
-/// Lets the user choose an area with slurp. `among` has the areas to choose from, one per line. Returns the
+/// Lets the user choose an area with slurp. `choices` has the areas to choose from, one per line. Returns the
 /// area as slurp and grim write it, such as "10,20 800x600", or None if the user pressed Esc.
-pub fn select(how: &[&str], among: &str) -> Result<Option<String>, String> {
-    let run = || {
+pub fn select_area(options: &[&str], choices: &str) -> Result<Option<String>, String> {
+    let run_slurp = || {
         let mut slurp = Command::new("slurp");
-        slurp.args(how).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        slurp.args(options).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         let mut slurp = slurp.spawn()?;
-        if let Some(mut to) = slurp.stdin.take()
-            && let Err(e) = to.write_all(among.as_bytes())
+        if let Some(mut stdin) = slurp.stdin.take()
+            && let Err(e) = stdin.write_all(choices.as_bytes())
             && e.kind() != io::ErrorKind::BrokenPipe
         {
             return Err(e);
         }
         slurp.wait_with_output()
     };
-    let chosen = run().map_err(|e| format!("slurp: {e}"))?;
-    let area = String::from_utf8_lossy(&chosen.stdout).trim().to_owned();
-    Ok(Some(area).filter(|area| chosen.status.success() && !area.is_empty()))
+    let output = run_slurp().map_err(|e| format!("slurp: {e}"))?;
+    let area = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    Ok(Some(area).filter(|area| output.status.success() && !area.is_empty()))
 }
 
 /// Keeps the screen still for as long as it lives. hyprpicker does that by showing a picture of the screen.
 /// Without hyprpicker, the screen just goes on moving.
-struct Frozen(Option<Child>);
+struct FrozenScreen(Option<Child>);
 
-impl Frozen {
+impl FrozenScreen {
     fn new() -> Self {
         let mut picker = Command::new("hyprpicker");
         picker.args(["-r", "-z"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         let picker = picker.spawn();
         if picker.is_ok() {
-            thread::sleep(FREEZES);
+            thread::sleep(FREEZE_TIME);
         }
         Self(picker.ok())
     }
 }
 
-impl Drop for Frozen {
+impl Drop for FrozenScreen {
     fn drop(&mut self) {
         if let Some(picker) = &mut self.0 {
             _ = picker.kill();
@@ -110,31 +111,31 @@ impl Drop for Frozen {
 }
 
 /// Returns the folder that a setting names, and creates it if it isn't there. If the setting is empty, it is
-/// the folder `within` in one of the desktop's own folders, such as "PICTURES". If nothing can be written
+/// the folder `subfolder` in one of the desktop's own folders, such as "PICTURES". If nothing can be written
 /// there, the folder is returned as the error.
-pub fn folder(setting: &str, desktops: &str, within: &str) -> Result<PathBuf, PathBuf> {
+pub fn capture_folder(setting: &str, folder_name: &str, subfolder: &str) -> Result<PathBuf, PathBuf> {
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let folder = match setting.trim() {
-        "" => desktop(desktops).unwrap_or_else(|| home.clone()).join(within),
+        "" => desktop_folder(folder_name).unwrap_or_else(|| home.clone()).join(subfolder),
         setting => match setting.strip_prefix('~') {
             Some(rest) => home.join(rest.trim_start_matches('/')),
             None => setting.into(),
         },
     };
-    let can = fs::create_dir_all(&folder).is_ok()
+    let is_writable = fs::create_dir_all(&folder).is_ok()
         && rustix::fs::access(&folder, rustix::fs::Access::WRITE_OK).is_ok();
-    if can { Ok(folder) } else { Err(folder) }
+    if is_writable { Ok(folder) } else { Err(folder) }
 }
 
-fn desktop(name: &str) -> Option<PathBuf> {
-    let path = PathBuf::from(asked(&["xdg-user-dir", name])?);
+fn desktop_folder(name: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(output_of(&["xdg-user-dir", name])?);
     path.is_absolute().then_some(path)
 }
 
 /// Returns a file name that isn't used yet, made from the time: "2026-12-19_03-20-05.png", or
 /// "2026-12-19_03-20-05-2.png" if that is taken.
-pub fn fresh(folder: &Path, stamp: &str, kind: &str) -> PathBuf {
-    let more = std::iter::once(String::new()).chain((2_u32..).map(|n| format!("-{n}")));
-    let mut all = more.map(|more| folder.join(format!("{stamp}{more}.{kind}")));
-    all.find(|path| !path.exists()).unwrap_or_else(|| folder.join(format!("{stamp}.{kind}")))
+pub fn unused_file(folder: &Path, stamp: &str, extension: &str) -> PathBuf {
+    let suffixes = std::iter::once(String::new()).chain((2_u32..).map(|n| format!("-{n}")));
+    let mut paths = suffixes.map(|suffix| folder.join(format!("{stamp}{suffix}.{extension}")));
+    paths.find(|path| !path.exists()).unwrap_or_else(|| folder.join(format!("{stamp}.{extension}")))
 }

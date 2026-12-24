@@ -15,88 +15,91 @@ use std::{
 
 /// How long to wait for the window of a program that a mode's key started. If the window comes in that time,
 /// it gets the focus.
-const STARTS: Duration = Duration::from_secs(30);
+const WINDOW_TIME_LIMIT: Duration = Duration::from_secs(30);
 
 /// A game that Steam started has this in its environment, whatever app its window belongs to.
-const STEAMS: &[u8] = b"SteamGameId=";
+const STEAM_GAME_VARIABLE: &[u8] = b"SteamGameId=";
 
 #[derive(Default)]
 pub struct Modes {
-    all: Vec<Mode>,
-    by_hand: Option<ByHand>,
+    modes: Vec<Mode>,
+    user_choice: Option<UserChoice>,
     /// The windows as they are now. None until they are known.
-    state: Option<State>,
+    window_state: Option<State>,
     /// Whether Steam started a window's program, by the window's id and the program's process id.
-    steam: HashMap<(String, u32), bool>,
+    steam_windows: HashMap<(String, u32), bool>,
     /// The mode that is on because of its windows.
-    by_windows: Option<String>,
+    window_mode: Option<String>,
     /// The mode of an automation, for as long as that holds.
-    automated: Option<String>,
+    automation_mode: Option<String>,
     /// The mode whose program was started with its key. Its window gets the focus if it is there before
     /// this time.
-    awaited: Option<(String, Instant)>,
+    awaited_mode: Option<(String, Instant)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum ByHand {
+enum UserChoice {
     Off,
     On(String),
 }
 
 struct Mode {
     name: String,
-    what: Object,
-    apps: Vec<glib::Regex>,
-    titles: Vec<glib::Regex>,
-    steam: bool,
-    background: bool,
+    settings: Object,
+    app_patterns: Vec<glib::Regex>,
+    title_patterns: Vec<glib::Regex>,
+    matches_steam: bool,
+    counts_in_background: bool,
 }
 
 impl Mode {
-    fn new(name: &str, what: &Object) -> Self {
-        let when = |key: &str| what.get("when").and_then(|when| when.get(key));
-        let is = |key| when(key).and_then(Json::as_bool) == Some(true);
-        let of = |key| {
-            patterns(name, when(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str))
+    fn new(name: &str, settings: &Object) -> Self {
+        let condition = |key: &str| settings.get("when").and_then(|when| when.get(key));
+        let is_true = |key| condition(key).and_then(Json::as_bool) == Some(true);
+        let patterns_of = |key| {
+            compile_patterns(
+                name,
+                condition(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str),
+            )
         };
         Self {
             name: name.into(),
-            what: what.clone(),
-            apps: of("apps"),
-            titles: of("titles"),
-            steam: is("steam"),
-            background: is("background"),
+            settings: settings.clone(),
+            app_patterns: patterns_of("apps"),
+            title_patterns: patterns_of("titles"),
+            matches_steam: is_true("steam"),
+            counts_in_background: is_true("background"),
         }
     }
 
     /// Whether windows can turn the mode on. If not, only its key, a command or an automation does.
-    fn has_windows(&self) -> bool {
-        self.steam || !self.apps.is_empty() || !self.titles.is_empty()
+    fn has_window_rules(&self) -> bool {
+        self.matches_steam || !self.app_patterns.is_empty() || !self.title_patterns.is_empty()
     }
 
-    fn open(&self) -> Option<&str> {
-        self.what.get("open").and_then(Json::as_str).filter(|open| !open.is_empty())
+    fn open_command(&self) -> Option<&str> {
+        self.settings.get("open").and_then(Json::as_str).filter(|command| !command.is_empty())
     }
 }
 
-/// Compiles patterns for apps or titles, which ignore case. `whose` is for the log, when something isn't a
+/// Compiles patterns for apps or titles, which ignore case. `owner` is for the log, when something isn't a
 /// valid pattern.
-pub fn patterns<'a>(whose: &str, all: impl Iterator<Item = &'a str>) -> Vec<glib::Regex> {
-    all.filter_map(|pattern| compiled(whose, pattern)).collect()
+pub fn compile_patterns<'a>(owner: &str, patterns: impl Iterator<Item = &'a str>) -> Vec<glib::Regex> {
+    patterns.filter_map(|pattern| compile_pattern(owner, pattern)).collect()
 }
 
-fn compiled(whose: &str, pattern: &str) -> Option<glib::Regex> {
+fn compile_pattern(owner: &str, pattern: &str) -> Option<glib::Regex> {
     let flags = (glib::RegexCompileFlags::CASELESS, glib::RegexMatchFlags::DEFAULT);
     match glib::Regex::new(pattern, flags.0, flags.1) {
         Ok(regex) => regex,
         Err(e) => {
-            log::warn!("config: \"{whose}\": \"{pattern}\" isn't a pattern: {}", e.message());
+            log::warn!("config: \"{owner}\": \"{pattern}\" isn't a pattern: {}", e.message());
             None
         }
     }
 }
 
-pub fn is_one(patterns: &[glib::Regex], text: &str) -> bool {
+pub fn matches_any(patterns: &[glib::Regex], text: &str) -> bool {
     let text = glib::GString::from(text);
     let flags = glib::RegexMatchFlags::DEFAULT;
     patterns.iter().any(|p| p.match_(text.as_gstr(), flags).is_ok_and(|found| found.matches()))
@@ -104,161 +107,170 @@ pub fn is_one(patterns: &[glib::Regex], text: &str) -> bool {
 
 /// What the bar should do when a mode's key is pressed.
 #[derive(Debug, PartialEq)]
-pub enum Go {
-    Nowhere,
+pub enum KeyAction {
+    Nothing,
     /// Give the focus to the window with this id.
-    To(String),
+    FocusWindow(String),
     /// Start this command line.
-    Start(String),
+    StartCommand(String),
 }
 
 impl Modes {
     /// Takes the modes from the config. A mode that the user turned on by hand stays on if it is still in the
     /// config.
-    pub fn read(&mut self, data: &Object) {
-        let modes = data.get("modes").and_then(Json::as_object).into_iter().flatten();
-        self.all = modes.filter_map(|(name, what)| Some(Mode::new(name, what.as_object()?))).collect();
-        if let Some(ByHand::On(name)) = &self.by_hand
-            && self.named(name).is_none()
+    pub fn read_config(&mut self, config: &Object) {
+        let modes = config.get("modes").and_then(Json::as_object).into_iter().flatten();
+        self.modes =
+            modes.filter_map(|(name, settings)| Some(Mode::new(name, settings.as_object()?))).collect();
+        if let Some(UserChoice::On(name)) = &self.user_choice
+            && self.find_mode(name).is_none()
         {
-            self.by_hand = None;
+            self.user_choice = None;
         }
-        self.look();
+        self.update_window_mode();
     }
 
     /// Whether any mode depends on the windows, so that they must be followed.
-    pub fn need_windows(&self) -> bool {
-        self.all.iter().any(Mode::has_windows)
+    pub fn needs_windows(&self) -> bool {
+        self.modes.iter().any(Mode::has_window_rules)
     }
 
     /// Takes the new state of the windows. Returns the id of the window that should get the focus, if a
     /// mode's key started a program and its window is there now.
-    pub fn take(&mut self, state: State) -> Option<String> {
-        self.state = Some(state);
-        self.look();
-        let (awaited, until) =
-            self.awaited.take_if(|(awaited, _)| Some(&*awaited) == self.by_windows.as_ref())?;
-        if until < Instant::now() { None } else { self.window_of(self.named(&awaited)?) }
+    pub fn update_windows(&mut self, state: State) -> Option<String> {
+        self.window_state = Some(state);
+        self.update_window_mode();
+        let (mode_name, deadline) =
+            self.awaited_mode.take_if(|(name, _)| Some(&*name) == self.window_mode.as_ref())?;
+        if deadline < Instant::now() { None } else { self.window_id_of(self.find_mode(&mode_name)?) }
     }
 
-    fn look(&mut self) {
-        if self.all.iter().any(|mode| mode.steam) {
-            let mut before = std::mem::take(&mut self.steam);
-            let known = |window: &Window| (window.id.clone(), window.process);
-            let windows =
-                self.state.iter().flat_map(|state| &state.windows).filter(|window| window.process != 0);
-            self.steam = windows
+    fn update_window_mode(&mut self) {
+        if self.modes.iter().any(|mode| mode.matches_steam) {
+            let mut old_steam_windows = std::mem::take(&mut self.steam_windows);
+            let window_key = |window: &Window| (window.id.clone(), window.process_id);
+            let windows = self
+                .window_state
+                .iter()
+                .flat_map(|state| &state.windows)
+                .filter(|window| window.process_id != 0);
+            self.steam_windows = windows
                 .map(|window| {
-                    let key = known(window);
-                    let is = before.remove(&key).unwrap_or_else(|| is_steams(window.process));
-                    (key, is)
+                    let key = window_key(window);
+                    let is_steam = old_steam_windows
+                        .remove(&key)
+                        .unwrap_or_else(|| is_started_by_steam(window.process_id));
+                    (key, is_steam)
                 })
                 .collect();
         }
-        let on = |mode: &&Mode| {
-            mode.has_windows() && self.windows_of(mode).any(|window| mode.background || self.is_shown(window))
+        let is_on = |mode: &&Mode| {
+            mode.has_window_rules()
+                && self.windows_of(mode).any(|window| mode.counts_in_background || self.is_on_screen(window))
         };
-        self.by_windows = self.all.iter().find(on).map(|mode| mode.name.clone());
+        self.window_mode = self.modes.iter().find(is_on).map(|mode| mode.name.clone());
         // The user turned the mode off with its key while its windows were there. They are gone now, so
         // windows decide again.
-        if self.by_windows.is_none() && self.by_hand == Some(ByHand::Off) {
-            self.by_hand = None;
+        if self.window_mode.is_none() && self.user_choice == Some(UserChoice::Off) {
+            self.user_choice = None;
         }
     }
 
-    fn is_shown(&self, window: &Window) -> bool {
-        let here = Some(&window.workspace);
-        self.state
-            .iter()
-            .flat_map(|state| &state.screens)
-            .any(|s| Some(&s.shown) == here || s.special.as_ref() == here)
+    fn is_on_screen(&self, window: &Window) -> bool {
+        let workspace = Some(&window.workspace_id);
+        self.window_state.iter().flat_map(|state| &state.screens).any(|screen| {
+            Some(&screen.shown_workspace) == workspace || screen.special_workspace.as_ref() == workspace
+        })
     }
 
     /// Returns a mode's windows on any workspace. Windows that match by their app come before those that
     /// match by their title, so that a game comes before Steam's Big Picture.
     fn windows_of<'a>(&'a self, mode: &'a Mode) -> impl Iterator<Item = &'a Window> {
-        let by_app = move |window: &&Window| {
-            is_one(&mode.apps, &window.app)
-                || mode.steam && self.steam.get(&(window.id.clone(), window.process)) == Some(&true)
+        let matches_app = move |window: &&Window| {
+            matches_any(&mode.app_patterns, &window.app_id)
+                || mode.matches_steam
+                    && self.steam_windows.get(&(window.id.clone(), window.process_id)) == Some(&true)
         };
-        let windows = self.state.iter().flat_map(|state| &state.windows);
-        let titled =
-            windows.clone().filter(move |window| !by_app(window) && is_one(&mode.titles, &window.title));
-        windows.filter(by_app).chain(titled)
+        let windows = self.window_state.iter().flat_map(|state| &state.windows);
+        let windows_by_title = windows
+            .clone()
+            .filter(move |window| !matches_app(window) && matches_any(&mode.title_patterns, &window.title));
+        windows.filter(matches_app).chain(windows_by_title)
     }
 
-    fn window_of(&self, mode: &Mode) -> Option<String> {
+    fn window_id_of(&self, mode: &Mode) -> Option<String> {
         self.windows_of(mode).next().map(|window| window.id.clone())
     }
 
-    fn named(&self, name: &str) -> Option<&Mode> {
-        self.all.iter().find(|mode| mode.name == name)
+    fn find_mode(&self, name: &str) -> Option<&Mode> {
+        self.modes.iter().find(|mode| mode.name == name)
     }
 
-    fn on(&self) -> Option<&Mode> {
-        match &self.by_hand {
-            Some(ByHand::Off) => None,
-            Some(ByHand::On(name)) => self.named(name),
-            None => self.named(self.by_windows.as_ref().or(self.automated.as_ref())?),
+    fn current_mode(&self) -> Option<&Mode> {
+        match &self.user_choice {
+            Some(UserChoice::Off) => None,
+            Some(UserChoice::On(name)) => self.find_mode(name),
+            None => self.find_mode(self.window_mode.as_ref().or(self.automation_mode.as_ref())?),
         }
     }
 
     /// Returns every window, or None if they aren't known yet.
     pub fn windows(&self) -> Option<&[Window]> {
-        self.state.as_ref().map(|state| state.windows.as_slice())
+        self.window_state.as_ref().map(|state| state.windows.as_slice())
     }
 
     /// Returns the windows that are on a screen now.
-    pub fn shown(&self) -> impl Iterator<Item = &Window> {
-        self.windows().unwrap_or_default().iter().filter(|window| self.is_shown(window))
+    pub fn windows_on_screen(&self) -> impl Iterator<Item = &Window> {
+        self.windows().unwrap_or_default().iter().filter(|window| self.is_on_screen(window))
     }
 
-    pub fn has(&self, name: &str) -> bool {
-        self.named(name).is_some()
+    pub fn has_mode(&self, name: &str) -> bool {
+        self.find_mode(name).is_some()
     }
 
     /// Sets the mode of an automation when it starts, or None when it ends. What the user set by hand gives
     /// way.
-    pub fn automate(&mut self, name: Option<String>) {
-        (self.automated, self.by_hand) = (name, None);
+    pub fn set_automation_mode(&mut self, name: Option<String>) {
+        (self.automation_mode, self.user_choice) = (name, None);
     }
 
     /// Returns what the config says about a mode.
-    pub fn what(&self, name: &str) -> Option<&Object> {
-        self.named(name).map(|mode| &mode.what)
+    pub fn settings_of(&self, name: &str) -> Option<&Object> {
+        self.find_mode(name).map(|mode| &mode.settings)
     }
 
     /// Returns the name of the mode that is on.
-    pub fn name(&self) -> Option<&str> {
-        self.on().map(|mode| mode.name.as_str())
+    pub fn current_name(&self) -> Option<&str> {
+        self.current_mode().map(|mode| mode.name.as_str())
     }
 
     /// Returns what the config says about the mode that is on.
-    pub fn now(&self) -> Option<&Object> {
-        self.on().map(|mode| &mode.what)
+    pub fn current_settings(&self) -> Option<&Object> {
+        self.current_mode().map(|mode| &mode.settings)
     }
 
     /// Whether the bar should also be on top of fullscreen windows.
-    pub fn is_over(&self) -> bool {
-        self.now().and_then(|what| what.get("overlay")).and_then(Json::as_bool) == Some(true)
+    pub fn is_over_fullscreen(&self) -> bool {
+        self.current_settings().and_then(|settings| settings.get("overlay")).and_then(Json::as_bool)
+            == Some(true)
     }
 
     /// Returns the answer to `ostrobar mode get`.
-    pub fn said(&self) -> String {
-        let by_hand = if self.by_hand.is_some() { " (by hand)" } else { "" };
-        format!("{}{by_hand}", self.name().unwrap_or("none"))
+    pub fn status_text(&self) -> String {
+        let hand_note = if self.user_choice.is_some() { " (by hand)" } else { "" };
+        format!("{}{hand_note}", self.current_name().unwrap_or("none"))
     }
 
     /// Sets the mode by hand. "off" means no mode, whatever windows there are, and "auto" lets the windows
     /// decide.
-    pub fn set(&mut self, name: &str) -> Result<(), String> {
-        self.by_hand = match name {
+    pub fn set_by_hand(&mut self, name: &str) -> Result<(), String> {
+        self.user_choice = match name {
             "auto" => None,
-            "off" => Some(ByHand::Off),
-            name if self.named(name).is_some() => Some(ByHand::On(name.into())),
+            "off" => Some(UserChoice::Off),
+            name if self.find_mode(name).is_some() => Some(UserChoice::On(name.into())),
             _ => {
-                let all: Vec<_> = self.all.iter().map(|mode| mode.name.as_str()).collect();
-                return Err(format!("no mode \"{name}\" ({})", all.join(", ")));
+                let mode_names: Vec<_> = self.modes.iter().map(|mode| mode.name.as_str()).collect();
+                return Err(format!("no mode \"{name}\" ({})", mode_names.join(", ")));
             }
         };
         Ok(())
@@ -268,34 +280,35 @@ impl Modes {
     ///
     /// If the mode is on, it is turned off until its windows are gone. If it isn't on, its window gets the
     /// focus, or what the mode opens is started.
-    pub fn toggle(&mut self, name: Option<&str>) -> Result<Go, String> {
-        let first = || self.all.iter().find(|mode| mode.open().is_some()).or(self.all.first());
+    pub fn toggle(&mut self, name: Option<&str>) -> Result<KeyAction, String> {
+        let default_mode =
+            || self.modes.iter().find(|mode| mode.open_command().is_some()).or(self.modes.first());
         let mode = match name {
-            Some(name) => self.named(name).ok_or_else(|| format!("no mode \"{name}\""))?,
-            None => first().ok_or("no modes in the config")?,
+            Some(name) => self.find_mode(name).ok_or_else(|| format!("no mode \"{name}\""))?,
+            None => default_mode().ok_or("no modes in the config")?,
         };
-        let (name, by_windows) = (mode.name.clone(), mode.has_windows());
-        if self.name() == Some(&name) {
-            self.by_hand = by_windows.then_some(ByHand::Off);
-            self.awaited = None;
-            return Ok(Go::Nowhere);
+        let (name, has_window_rules) = (mode.name.clone(), mode.has_window_rules());
+        if self.current_name() == Some(&name) {
+            self.user_choice = has_window_rules.then_some(UserChoice::Off);
+            self.awaited_mode = None;
+            return Ok(KeyAction::Nothing);
         }
-        let (window, open) = (self.window_of(mode), mode.open().map(str::to_owned));
-        self.by_hand = (!by_windows).then(|| ByHand::On(name.clone()));
-        Ok(match (window, open) {
-            (Some(window), _) => Go::To(window),
+        let (window_id, open_command) = (self.window_id_of(mode), mode.open_command().map(str::to_owned));
+        self.user_choice = (!has_window_rules).then(|| UserChoice::On(name.clone()));
+        Ok(match (window_id, open_command) {
+            (Some(window), _) => KeyAction::FocusWindow(window),
             (None, Some(open)) => {
-                self.awaited = by_windows.then(|| (name, Instant::now() + STARTS));
-                Go::Start(open)
+                self.awaited_mode = has_window_rules.then(|| (name, Instant::now() + WINDOW_TIME_LIMIT));
+                KeyAction::StartCommand(open)
             }
-            (None, None) => Go::Nowhere,
+            (None, None) => KeyAction::Nothing,
         })
     }
 }
 
-fn is_steams(process: u32) -> bool {
-    let all = fs::read(format!("/proc/{process}/environ")).unwrap_or_default();
-    all.split(|byte| *byte == 0).any(|one| one.starts_with(STEAMS))
+fn is_started_by_steam(process: u32) -> bool {
+    let environment = fs::read(format!("/proc/{process}/environ")).unwrap_or_default();
+    environment.split(|byte| *byte == 0).any(|variable| variable.starts_with(STEAM_GAME_VARIABLE))
 }
 
 #[cfg(test)]
@@ -305,74 +318,78 @@ mod tests {
     use serde_json::json;
 
     fn modes() -> Modes {
-        let data = json!({ "modes": {
+        let config = json!({ "modes": {
             "game": { "when": { "apps": ["^steam_app_"], "titles": ["Big.?Picture"], "background": true }, "open": "steam" },
             "film": { "when": { "apps": ["^mpv$", "("] } },
             "quiet": { "bar": false },
         } });
         let mut modes = Modes::default();
-        modes.read(data.as_object().unwrap());
+        modes.read_config(config.as_object().unwrap());
         modes
     }
 
-    fn windows(all: &[(&str, &str, &str)]) -> State {
+    fn state_with_windows(windows: &[(&str, &str, &str)]) -> State {
         let window = |(app, title, workspace): &(&str, &str, &str)| Window {
             id: format!("{app}{title}"),
-            app: (*app).into(),
+            app_id: (*app).into(),
             title: (*title).into(),
-            workspace: (*workspace).into(),
+            workspace_id: (*workspace).into(),
             ..Window::default()
         };
-        let screen = Screen { shown: "1".into(), ..Screen::default() };
-        State { screens: vec![screen], windows: all.iter().map(window).collect(), ..State::default() }
+        let screen = Screen { shown_workspace: "1".into(), ..Screen::default() };
+        State { screens: vec![screen], windows: windows.iter().map(window).collect(), ..State::default() }
     }
 
     #[test]
     fn the_windows_decide() {
         let mut modes = modes();
-        assert_eq!(modes.name(), None);
-        modes.take(windows(&[("mpv", "a", "2")]));
-        assert_eq!(modes.name(), None, "on no screen");
-        modes.take(windows(&[("MPV", "a", "1")]));
-        assert_eq!(modes.name(), Some("film"));
-        modes.take(windows(&[("mpv", "a", "1"), ("steam", "Big Picture", "2")]));
-        assert_eq!(modes.name(), Some("game"), "the first in the config, wherever its window is");
+        assert_eq!(modes.current_name(), None);
+        modes.update_windows(state_with_windows(&[("mpv", "a", "2")]));
+        assert_eq!(modes.current_name(), None, "on no screen");
+        modes.update_windows(state_with_windows(&[("MPV", "a", "1")]));
+        assert_eq!(modes.current_name(), Some("film"));
+        modes.update_windows(state_with_windows(&[("mpv", "a", "1"), ("steam", "Big Picture", "2")]));
+        assert_eq!(modes.current_name(), Some("game"), "the first in the config, wherever its window is");
     }
 
     #[test]
-    fn by_hand() {
+    fn a_choice_by_hand_wins() {
         let mut modes = modes();
-        assert!(modes.set("nope").is_err());
-        assert_eq!(modes.set("quiet"), Ok(()));
-        modes.take(windows(&[("mpv", "a", "1")]));
-        assert_eq!(modes.said(), "quiet (by hand)");
-        assert_eq!(modes.set("off"), Ok(()));
-        assert_eq!(modes.said(), "none (by hand)");
-        modes.take(windows(&[]));
-        assert_eq!(modes.said(), "none", "its windows are gone: they decide again");
+        assert!(modes.set_by_hand("nope").is_err());
+        assert_eq!(modes.set_by_hand("quiet"), Ok(()));
+        modes.update_windows(state_with_windows(&[("mpv", "a", "1")]));
+        assert_eq!(modes.status_text(), "quiet (by hand)");
+        assert_eq!(modes.set_by_hand("off"), Ok(()));
+        assert_eq!(modes.status_text(), "none (by hand)");
+        modes.update_windows(state_with_windows(&[]));
+        assert_eq!(modes.status_text(), "none", "its windows are gone: they decide again");
     }
 
     #[test]
-    fn its_key() {
+    fn the_key_of_a_mode() {
         let mut modes = modes();
-        assert_eq!(modes.toggle(None), Ok(Go::Start("steam".into())));
-        assert_eq!(modes.take(windows(&[])), None);
-        let both = windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]);
-        assert_eq!(modes.take(both.clone()), Some("steam_app_1x".into()), "the game before Big Picture");
-        assert_eq!(modes.take(both), None, "once");
-        modes.take(windows(&[]));
-        assert_eq!(modes.toggle(Some("game")), Ok(Go::Start("steam".into())));
-        modes.awaited.as_mut().unwrap().1 = Instant::now().checked_sub(STARTS).unwrap();
-        assert_eq!(modes.take(windows(&[("steam_app_1", "x", "2")])), None, "too late");
-        modes.take(windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]));
-        assert_eq!(modes.toggle(Some("game")), Ok(Go::Nowhere));
-        assert_eq!(modes.said(), "none (by hand)");
-        assert_eq!(modes.toggle(Some("game")), Ok(Go::To("steam_app_1x".into())));
-        assert_eq!(modes.said(), "game");
+        assert_eq!(modes.toggle(None), Ok(KeyAction::StartCommand("steam".into())));
+        assert_eq!(modes.update_windows(state_with_windows(&[])), None);
+        let both_windows = state_with_windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]);
+        assert_eq!(
+            modes.update_windows(both_windows.clone()),
+            Some("steam_app_1x".into()),
+            "the game before Big Picture"
+        );
+        assert_eq!(modes.update_windows(both_windows), None, "once");
+        modes.update_windows(state_with_windows(&[]));
+        assert_eq!(modes.toggle(Some("game")), Ok(KeyAction::StartCommand("steam".into())));
+        modes.awaited_mode.as_mut().unwrap().1 = Instant::now().checked_sub(WINDOW_TIME_LIMIT).unwrap();
+        assert_eq!(modes.update_windows(state_with_windows(&[("steam_app_1", "x", "2")])), None, "too late");
+        modes.update_windows(state_with_windows(&[("steam", "Big Picture", "2"), ("steam_app_1", "x", "2")]));
+        assert_eq!(modes.toggle(Some("game")), Ok(KeyAction::Nothing));
+        assert_eq!(modes.status_text(), "none (by hand)");
+        assert_eq!(modes.toggle(Some("game")), Ok(KeyAction::FocusWindow("steam_app_1x".into())));
+        assert_eq!(modes.status_text(), "game");
         // A mode without windows.
-        assert_eq!(modes.toggle(Some("quiet")), Ok(Go::Nowhere));
-        assert_eq!(modes.said(), "quiet (by hand)");
-        assert_eq!(modes.toggle(Some("quiet")), Ok(Go::Nowhere));
-        assert_eq!(modes.said(), "game");
+        assert_eq!(modes.toggle(Some("quiet")), Ok(KeyAction::Nothing));
+        assert_eq!(modes.status_text(), "quiet (by hand)");
+        assert_eq!(modes.toggle(Some("quiet")), Ok(KeyAction::Nothing));
+        assert_eq!(modes.status_text(), "game");
     }
 }

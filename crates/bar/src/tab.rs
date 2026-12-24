@@ -1,11 +1,11 @@
 //! A pill's tab on the bar: a button with the pill's view in it.
 
 use crate::{
-    bars::{Bars, Room},
-    elements::Says,
-    nodes::{self, Look},
-    pane::{Form, Pane},
-    playhead::Tint,
+    bars::{Bars, CardRoom},
+    elements::FormatSettings,
+    nodes::{self, TabLook},
+    pane::{Pane, PaneForm},
+    playhead::TintedTab,
 };
 use gtk::{
     accessible::{Property, State},
@@ -16,7 +16,7 @@ use gtk4 as gtk;
 use ostrobar_core::{keys::Key, side, spoken};
 use ostrobar_protocol::{
     look::Color,
-    message::{Place, PointerButton, Value},
+    message::{ElementValue, Place, PointerButton},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -28,7 +28,7 @@ use std::{
 
 /// What the user or the bar does with a pill, which the pill is told.
 #[derive(Debug, Clone)]
-pub enum Use {
+pub enum TabEvent {
     /// A click on a tab that has no card to open.
     Click(PointerButton),
     /// The pointer has come to the tab, so a card may open soon.
@@ -37,12 +37,12 @@ pub enum Use {
     Opened(Part, u16),
     Closed {
         /// Whether a click on the tab closed the card.
-        by_tab: bool,
+        is_by_tab: bool,
     },
-    Action(String, Option<Value>),
+    Action(String, Option<ElementValue>),
     /// A drawing that the pill makes itself has got its space. The texts are the drawing's action and the
     /// size.
-    Laid(String, String),
+    DrawingSized(String, String),
     /// A key that nothing else in the card used, and the id of the element with the keyboard focus.
     Key(Key, Option<String>),
 }
@@ -77,68 +77,74 @@ pub struct Tab {
     pub id: Option<String>,
     /// Whether the middle of this tab is at the middle of the screen, when its box is the one that is centred
     /// there.
-    pub anchor: bool,
+    pub is_centered: bool,
     cards: Rc<RefCell<Cards>>,
     /// Whether the user has opened the card.
-    open: Rc<Cell<bool>>,
+    is_card_open: Rc<Cell<bool>>,
     /// Whether this tab is hidden before others when there is too little room.
-    pub optional: bool,
+    pub is_optional: bool,
     /// Whether this tab is hidden while a card from another box in its row is pinned.
-    pub yields: bool,
+    pub hides_for_pinned_card: bool,
     /// How the user wants times and percentages to be written in the cards.
-    pub says: Says,
+    pub formats: FormatSettings,
     /// The pill's own shortcuts, from "keys" in what the pill says about itself.
-    pub keys: Option<Json>,
+    pub shortcuts: Option<Json>,
     /// Holds the full and the short form of the content, if the tab has both.
-    forms: Rc<RefCell<Option<Pane>>>,
+    form_pane: Rc<RefCell<Option<Pane>>>,
     /// The name that a screen reader says.
-    named: Rc<RefCell<String>>,
-    look: Look,
-    used: Rc<dyn Fn(Use)>,
+    accessible_name: Rc<RefCell<String>>,
+    look: TabLook,
+    on_event: Rc<dyn Fn(TabEvent)>,
     /// What the tab shows now, so that nothing is done when the same thing is shown again.
-    shown: Rc<RefCell<Option<Shown>>>,
+    shown_content: Rc<RefCell<Option<TabContent>>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum Shown {
+enum TabContent {
     View(Option<Box<View>>, Option<String>),
-    Trouble(String),
+    NotRunning(String),
     Problems(usize, String),
 }
 
 impl Tab {
-    pub fn new(pill: &str, instance: &str, anchor: bool, look: Look, used: impl Fn(Use) + 'static) -> Self {
+    pub fn new(
+        pill: &str,
+        instance: &str,
+        is_centered: bool,
+        look: TabLook,
+        on_event: impl Fn(TabEvent) + 'static,
+    ) -> Self {
         let button = gtk::Button::new();
         button.add_css_class("tab");
         button.set_visible(false);
-        let used: Rc<dyn Fn(Use)> = Rc::new(used);
-        let others = gtk::GestureClick::builder().button(0).build();
-        others.connect_released({
-            let used = used.clone();
+        let on_event: Rc<dyn Fn(TabEvent)> = Rc::new(on_event);
+        let other_buttons = gtk::GestureClick::builder().button(0).build();
+        other_buttons.connect_released({
+            let on_event = on_event.clone();
             move |gesture, _, x, y| {
-                let which = match gesture.current_button() {
+                let pointer_button = match gesture.current_button() {
                     gdk::BUTTON_MIDDLE => PointerButton::Middle,
                     gdk::BUTTON_SECONDARY => PointerButton::Right,
                     _ => return,
                 };
                 // If the button is let go outside the tab, the user has changed their mind.
                 if gesture.widget().is_some_and(|w| w.contains(x, y)) {
-                    used(Use::Click(which));
+                    on_event(TabEvent::Click(pointer_button));
                 }
             }
         });
-        button.add_controller(others);
+        button.add_controller(other_buttons);
         // The mouse wheel over the tab, if the root of the view has an action for it.
-        let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
+        let shown_content: Rc<RefCell<Option<TabContent>>> = Rc::default();
         let wheel = gtk::EventControllerScroll::new(
             gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
         );
         wheel.connect_scroll({
-            let (used, shown) = (used.clone(), shown.clone());
-            move |_, _, down| match wheel_of(&shown.borrow()) {
+            let (on_event, shown_content) = (on_event.clone(), shown_content.clone());
+            move |_, _, scroll_delta| match wheel_action(&shown_content.borrow()) {
                 Some(action) => {
-                    if down != 0.0 {
-                        used(Use::Action(action, Some(Value::Number(-down))));
+                    if scroll_delta != 0.0 {
+                        on_event(TabEvent::Action(action, Some(ElementValue::Number(-scroll_delta))));
                     }
                     gtk::glib::Propagation::Stop
                 }
@@ -148,42 +154,42 @@ impl Tab {
         button.add_controller(wheel);
         // If the name changes before the button is on the screen, GTK tells a screen reader that it is empty.
         // So the name is set again after that.
-        let named: Rc<RefCell<String>> = Rc::default();
+        let accessible_name: Rc<RefCell<String>> = Rc::default();
         button.connect_map({
-            let named = named.clone();
+            let accessible_name = accessible_name.clone();
             move |button| {
-                let (button, named) = (button.clone(), named.clone());
+                let (button, accessible_name) = (button.clone(), accessible_name.clone());
                 gtk::glib::idle_add_local_once(move || {
-                    button.update_property(&[Property::Label(&named.borrow())]);
+                    button.update_property(&[Property::Label(&accessible_name.borrow())]);
                 });
             }
         });
-        let (cards, open) = Default::default();
+        let (cards, is_card_open) = Default::default();
         Self {
             button,
             pill: pill.into(),
             instance: instance.into(),
             id: None,
-            anchor,
+            is_centered,
             cards,
-            open,
-            optional: false,
-            yields: false,
-            says: Says::default(),
-            keys: None,
-            forms: Rc::default(),
-            named,
+            is_card_open,
+            is_optional: false,
+            hides_for_pinned_card: false,
+            formats: FormatSettings::default(),
+            shortcuts: None,
+            form_pane: Rc::default(),
+            accessible_name,
             look,
-            used,
-            shown,
+            on_event,
+            shown_content,
         }
     }
 
     /// Returns the action of a click, if the root of the view is a `Press`. A click then doesn't open the
     /// card.
-    pub fn press(&self) -> Option<String> {
-        match self.shown.borrow().as_ref()? {
-            Shown::View(Some(view), None) => match &view.root.kind {
+    pub fn click_action(&self) -> Option<String> {
+        match self.shown_content.borrow().as_ref()? {
+            TabContent::View(Some(view), None) => match &view.root.kind {
                 Kind::Press { action, .. } => Some(action.clone()),
                 _ => None,
             },
@@ -196,253 +202,267 @@ impl Tab {
     }
 
     pub fn set_cards(&self, cards: Cards) {
-        let had = self.cards.replace(cards).view(Part::Full).is_some();
-        if had != self.cards().view(Part::Full).is_some() {
-            self.tell_reader();
+        let had_full_card = self.cards.replace(cards).view(Part::Full).is_some();
+        if had_full_card != self.cards().view(Part::Full).is_some() {
+            self.update_accessible_state();
         }
     }
 
-    pub fn set_open(&self, open: bool) {
-        if self.open.replace(open) != open {
-            self.tell_reader();
+    pub fn set_card_open(&self, is_open: bool) {
+        if self.is_card_open.replace(is_open) != is_open {
+            self.update_accessible_state();
         }
     }
 
     /// Lets a screen reader say that the tab opens a card, and whether the card is open.
-    fn tell_reader(&self) {
-        let opens = self.cards().view(Part::Full).is_some();
-        self.button.update_property(&[Property::HasPopup(opens)]);
-        self.button.update_state(&[State::Expanded(opens.then(|| self.open.get()))]);
+    fn update_accessible_state(&self) {
+        let opens_card = self.cards().view(Part::Full).is_some();
+        self.button.update_property(&[Property::HasPopup(opens_card)]);
+        self.button.update_state(&[State::Expanded(opens_card.then(|| self.is_card_open.get()))]);
     }
 
     /// Whether this is the pill's tab at that place. If the place doesn't name a tab, any tab of the entry
     /// matches.
-    pub fn at(&self, pill: &str, place: &Place) -> bool {
+    pub fn is_at(&self, pill: &str, place: &Place) -> bool {
         self.pill == pill && self.instance == place.instance && (place.tab.is_none() || place.tab == self.id)
     }
 
     /// Tells the pill what has been done with it. This happens a moment later, because the pill's answer may
     /// change the very bar that this comes from.
-    pub fn tell(&self, what: Use) {
-        let used = self.used.clone();
-        gtk::glib::idle_add_local_once(move || used(what));
+    pub fn send_event(&self, event: TabEvent) {
+        let on_event = self.on_event.clone();
+        gtk::glib::idle_add_local_once(move || on_event(event));
     }
 
-    /// Shows the pill's view, or hides the tab if the view is None. `wrong` says in words what is wrong, for
+    /// Shows the pill's view, or hides the tab if the view is None. `problem` says in words what is wrong, for
     /// a pill that doesn't answer but still shows its old view.
-    pub fn show(&self, view: Option<&View>, wrong: Option<&str>) {
-        let moved = view.filter(|_| wrong.is_none()).is_some_and(|view| self.only_moves(view));
-        if self.is(Shown::View(view.cloned().map(Box::new), wrong.map(Into::into))) || moved {
+    pub fn show_view(&self, view: Option<&View>, problem: Option<&str>) {
+        let have_only_bars_moved =
+            view.filter(|_| problem.is_none()).is_some_and(|view| self.update_if_only_bars_moved(view));
+        if self.was_already_shown(TabContent::View(view.cloned().map(Box::new), problem.map(Into::into)))
+            || have_only_bars_moved
+        {
             return;
         }
         let Some(view) = view else {
             self.button.set_visible(false);
             return;
         };
-        let content = nodes::whole(&view.root, &self.look, false);
-        let short = view.root.has_extra().then(|| nodes::whole(&view.root, &self.look, true));
-        let way = way(self.look.side.is_some());
+        let content = nodes::whole_tab(&view.root, &self.look, false);
+        let short_content =
+            view.root.has_extra_part().then(|| nodes::whole_tab(&view.root, &self.look, true));
+        let orientation = bar_orientation(self.look.side.is_some());
         // If nothing of the content fits on a side bar, the first letter of the pill's name is shown instead.
-        let bare = self.look.side.is_some() && content.measure(way, -1).1 == 0;
-        let content = if bare { self.look.glyph(&side::letter(&view.name), None) } else { content };
-        let said = spoken::tab(view);
-        match wrong {
+        let is_bare = self.look.side.is_some() && content.measure(orientation, -1).1 == 0;
+        let content = if is_bare { self.look.glyph(&side::first_letter(&view.name), None) } else { content };
+        let accessible_text = spoken::tab_description(view);
+        match problem {
             None => {
                 // The short form is only used if something is left in it.
-                let short = short.filter(|s| !bare && s.measure(way, -1).1 > 0);
-                self.put(&content, &said, true);
-                if let Some(short) = short {
-                    self.put_both(&content, &short);
+                let short_content = short_content.filter(|s| !is_bare && s.measure(orientation, -1).1 > 0);
+                self.set_content(&content, &accessible_text, true);
+                if let Some(short_content) = short_content {
+                    self.set_both_forms(&content, &short_content);
                 }
             }
-            Some(wrong) => {
+            Some(problem) => {
                 content.set_opacity(0.5);
-                let both = gtk::Box::new(way, self.look.theme.space(1.5));
-                both.append(&self.warning());
-                both.append(&content);
-                self.put(both.upcast_ref(), &format!("{wrong}. {said}"), true);
+                let warning_and_content = gtk::Box::new(orientation, self.look.theme.spacing(1.5));
+                warning_and_content.append(&self.warning_icon());
+                warning_and_content.append(&content);
+                self.set_content(
+                    warning_and_content.upcast_ref(),
+                    &format!("{problem}. {accessible_text}"),
+                    true,
+                );
             }
         }
     }
 
     /// If only the values of its bars have changed, moves those bars, leaves everything else alone and
     /// returns true. This can happen many times a second.
-    fn only_moves(&self, view: &View) -> bool {
-        let mut now = Vec::new();
-        let new = still(view, &mut now);
-        let same = match self.shown.borrow().as_ref() {
-            Some(Shown::View(Some(old), None)) if !now.is_empty() => still(old, &mut Vec::new()) == new,
+    fn update_if_only_bars_moved(&self, view: &View) -> bool {
+        let mut bar_values = Vec::new();
+        let new_view = take_bar_values(view, &mut bar_values);
+        let have_only_bars_moved = match self.shown_content.borrow().as_ref() {
+            Some(TabContent::View(Some(old_view), None)) if !bar_values.is_empty() => {
+                take_bar_values(old_view, &mut Vec::new()) == new_view
+            }
             _ => false,
         };
-        if same {
+        if have_only_bars_moved {
             for form in self.forms() {
-                nodes::all_in::<Bars>(&form).iter().zip(&now).for_each(|(bars, now)| bars.set_values(now));
+                nodes::find_all::<Bars>(&form)
+                    .iter()
+                    .zip(&bar_values)
+                    .for_each(|(bars, bar_values)| bars.set_values(bar_values));
             }
         }
-        same
+        have_only_bars_moved
     }
 
-    /// Shows a ⚠ for a pill that isn't running. `wrong` says why, for screen readers.
-    pub fn trouble(&self, wrong: &str) {
-        if !self.is(Shown::Trouble(wrong.into())) {
-            self.put(&self.warning(), wrong, true);
+    /// Shows a ⚠ for a pill that isn't running. `problem` says why, for screen readers.
+    pub fn show_not_running(&self, problem: &str) {
+        if !self.was_already_shown(TabContent::NotRunning(problem.into())) {
+            self.set_content(&self.warning_icon(), problem, true);
         }
     }
 
     /// Shows the ⚠ of the box for problems, with the number of problems if there are several.
-    pub fn problems(&self, count: usize, said: &str) {
-        if self.is(Shown::Problems(count, said.into())) {
+    pub fn show_problems(&self, count: usize, accessible_text: &str) {
+        if self.was_already_shown(TabContent::Problems(count, accessible_text.into())) {
             return;
         }
-        let way = way(self.look.side.is_some());
-        let both = gtk::Box::new(way, self.look.theme.space(1.5));
-        both.append(&self.warning());
+        let orientation = bar_orientation(self.look.side.is_some());
+        let icon_and_count = gtk::Box::new(orientation, self.look.theme.spacing(1.5));
+        icon_and_count.append(&self.warning_icon());
         if count > 1 {
-            both.append(&self.look.text(&count.to_string(), None));
+            icon_and_count.append(&self.look.text_widget(&count.to_string(), None));
         }
-        self.put(both.upcast_ref(), said, true);
+        self.set_content(icon_and_count.upcast_ref(), accessible_text, true);
     }
 
     /// Returns whether the tab already shows this, and remembers it as what is shown now.
-    fn is(&self, shown: Shown) -> bool {
-        self.shown.borrow().as_ref() == Some(&shown) || {
-            self.shown.replace(Some(shown));
+    fn was_already_shown(&self, content: TabContent) -> bool {
+        self.shown_content.borrow().as_ref() == Some(&content) || {
+            self.shown_content.replace(Some(content));
             false
         }
     }
 
-    fn warning(&self) -> gtk::Widget {
+    fn warning_icon(&self) -> gtk::Widget {
         let icon = self.look.theme.icon("warning").unwrap_or("!");
         self.look.glyph(icon, Some(&Color::theme("warning")))
     }
 
     /// Returns the length along the bar of the full and the short form, in pixels. They are 0 if the tab
     /// shows nothing.
-    pub fn lengths(&self) -> (i32, i32) {
+    pub fn form_lengths(&self) -> (i32, i32) {
         if !self.button.is_visible() {
             return (0, 0);
         }
-        let way = way(self.look.side.is_some());
-        let ends = 2 * self.look.theme.tab_inset();
-        let long = |w: &gtk::Widget| w.measure(way, -1).1 + ends;
-        match self.forms.borrow().as_ref().map(Pane::all).as_deref() {
-            Some([full, short]) => (long(full), long(short)),
-            _ => self.button.child().map_or((0, 0), |c| (long(&c), long(&c))),
+        let orientation = bar_orientation(self.look.side.is_some());
+        let insets = 2 * self.look.theme.tab_padding();
+        let length_of = |w: &gtk::Widget| w.measure(orientation, -1).1 + insets;
+        match self.form_pane.borrow().as_ref().map(Pane::all_children).as_deref() {
+            Some([full, short]) => (length_of(full), length_of(short)),
+            _ => self.button.child().map_or((0, 0), |c| (length_of(&c), length_of(&c))),
         }
     }
 
-    fn tints(&self) -> Vec<Tint> {
-        self.forms().into_iter().filter_map(|one| one.downcast().ok()).collect()
+    fn tints(&self) -> Vec<TintedTab> {
+        self.forms().into_iter().filter_map(|form| form.downcast().ok()).collect()
     }
 
     /// Returns the whole content, as the full and the short form if there are two.
     fn forms(&self) -> Vec<gtk::Widget> {
-        match self.forms.borrow().as_ref() {
-            Some(both) => both.all(),
+        match self.form_pane.borrow().as_ref() {
+            Some(form_pane) => form_pane.all_children(),
             None => self.button.child().into_iter().collect(),
         }
     }
 
     /// Tells the bars on the tab how much room they have beside a card. None makes them as high as the tab
     /// again.
-    pub fn set_room(&self, room: Option<Room>) {
+    pub fn set_room(&self, room: Option<CardRoom>) {
         for form in self.forms() {
-            nodes::all_in::<Bars>(&form).iter().for_each(|bars| bars.set_room(room));
+            nodes::find_all::<Bars>(&form).iter().for_each(|bars| bars.set_room(room));
         }
     }
 
     /// Sets whether the tab is rounded at its start and at its end. A tab in the middle of its box isn't.
-    pub fn set_ends(&self, ends: (bool, bool)) {
-        let (inset, radius) = (self.look.theme.tab_inset(), self.look.theme.sizes.radius as f32);
-        self.tints().iter().for_each(|tint| tint.fit(inset, radius, ends));
+    pub fn set_rounded_ends(&self, rounded_ends: (bool, bool)) {
+        let (inset, radius) = (self.look.theme.tab_padding(), self.look.theme.sizes.radius as f32);
+        self.tints().iter().for_each(|tint| tint.set_tab_shape(inset, radius, rounded_ends));
     }
 
-    pub fn shorten(&self, short: bool) {
-        if let Some(forms) = self.forms.borrow().as_ref() {
-            forms.choose(short);
+    pub fn show_short_form(&self, is_short: bool) {
+        if let Some(form_pane) = self.form_pane.borrow().as_ref() {
+            form_pane.show_child(is_short);
         }
     }
 
     /// Makes the content as it would look on a bar at the top, for folding it out from a side bar.
-    pub fn unfolded(&self) -> Option<gtk::Widget> {
-        let look = Look { theme: self.look.theme.clone(), side: None, folded: true, ink: None };
-        match self.shown.borrow().as_ref()? {
-            Shown::View(Some(view), None) => Some(nodes::whole(&view.root, &look, false)),
+    pub fn unfolded_content(&self) -> Option<gtk::Widget> {
+        let look =
+            TabLook { theme: self.look.theme.clone(), side: None, is_folded_out: true, text_color: None };
+        match self.shown_content.borrow().as_ref()? {
+            TabContent::View(Some(view), None) => Some(nodes::whole_tab(&view.root, &look, false)),
             _ => None,
         }
     }
 
     /// Shows ⋯, the button for the second row.
-    pub fn more(&self, said: &str) {
+    pub fn show_more_button(&self, accessible_text: &str) {
         let icon = self.look.theme.icon("more").unwrap_or("…");
-        self.put(&self.look.glyph(icon, None), said, true);
+        self.set_content(&self.look.glyph(icon, None), accessible_text, true);
     }
 
-    fn put_both(&self, full: &gtk::Widget, short: &gtk::Widget) {
+    fn set_both_forms(&self, full: &gtk::Widget, short: &gtk::Widget) {
         self.button.set_child(gtk::Widget::NONE);
-        let both = Pane::new(Form::Either { second: false }, gtk::AccessibleRole::Generic);
-        for one in [full, short] {
-            one.set_halign(self.across(one));
-            one.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
-            one.set_parent(&both);
+        let form_pane = Pane::new(PaneForm::OneOfTwo { shows_second: false }, gtk::AccessibleRole::Generic);
+        for form in [full, short] {
+            form.set_halign(self.cross_alignment(form));
+            form.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
+            form.set_parent(&form_pane);
         }
-        both.choose(false);
-        self.button.set_child(Some(&both));
-        self.forms.replace(Some(both));
+        form_pane.show_child(false);
+        self.button.set_child(Some(&form_pane));
+        self.form_pane.replace(Some(form_pane));
     }
 
     /// Returns how the content is placed across the tab: in the middle, except on a side bar, where a
     /// background or bars fill the whole width.
-    fn across(&self, content: &gtk::Widget) -> gtk::Align {
-        if self.look.side.is_some() && (content.is::<Tint>() || content.is::<Bars>()) {
+    fn cross_alignment(&self, content: &gtk::Widget) -> gtk::Align {
+        if self.look.side.is_some() && (content.is::<TintedTab>() || content.is::<Bars>()) {
             gtk::Align::Fill
         } else {
             gtk::Align::Center
         }
     }
 
-    fn put(&self, content: &gtk::Widget, said: &str, usable: bool) {
-        self.forms.take();
-        content.set_halign(self.across(content));
+    fn set_content(&self, content: &gtk::Widget, accessible_text: &str, is_usable: bool) {
+        self.form_pane.take();
+        content.set_halign(self.cross_alignment(content));
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));
-        if usable {
+        if is_usable {
             self.button.remove_css_class("nothing");
         } else {
             self.button.add_css_class("nothing");
         }
-        self.button.set_sensitive(usable);
+        self.button.set_sensitive(is_usable);
         self.button.set_visible(true);
-        self.named.replace(said.into());
+        self.accessible_name.replace(accessible_text.into());
         if self.button.is_mapped() {
-            self.button.update_property(&[Property::Label(said)]);
+            self.button.update_property(&[Property::Label(accessible_text)]);
         }
     }
 }
 
 /// Returns the action for the mouse wheel over the tab, if the view has one.
-fn wheel_of(shown: &Option<Shown>) -> Option<String> {
-    match shown.as_ref()? {
-        Shown::View(Some(view), None) => view.root.wheel.clone(),
+fn wheel_action(content: &Option<TabContent>) -> Option<String> {
+    match content.as_ref()? {
+        TabContent::View(Some(view), None) => view.root.wheel.clone(),
         _ => None,
     }
 }
 
 /// Returns the direction in which things follow each other on a bar.
-fn way(side: bool) -> gtk::Orientation {
-    if side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }
+fn bar_orientation(is_side: bool) -> gtk::Orientation {
+    if is_side { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }
 }
 
-/// Returns the view with all its bars at 0, and puts their real values in `at`.
-fn still(view: &View, at: &mut Vec<Vec<f32>>) -> View {
-    fn rest(node: &mut Node, at: &mut Vec<Vec<f32>>) {
+/// Returns the view with all its bars at 0, and puts their real values in `bar_values`.
+fn take_bar_values(view: &View, bar_values: &mut Vec<Vec<f32>>) -> View {
+    fn zero_bars(node: &mut Node, bar_values: &mut Vec<Vec<f32>>) {
         if let Kind::Bars { values, .. } = &mut node.kind {
             let zeros = vec![0.0; values.len()];
-            at.push(std::mem::replace(values, zeros));
+            bar_values.push(std::mem::replace(values, zeros));
         }
-        node.children_mut().iter_mut().for_each(|child| rest(child, at));
+        node.children_mut().iter_mut().for_each(|child| zero_bars(child, bar_values));
     }
     let mut view = view.clone();
-    rest(&mut view.root, at);
+    zero_bars(&mut view.root, bar_values);
     view
 }

@@ -2,7 +2,7 @@
 //! every file as it was before. That way exactly those changes can be undone, whatever else has been written
 //! to the files since.
 
-use ostrobar_core::{files, folders, programs::asked};
+use ostrobar_core::{files, folders, programs::output_of};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -11,8 +11,8 @@ use std::{
     process::Command,
 };
 
-const LIST: &str = "changes.json";
-const UNDONE: &str = "undone";
+const LIST_FILE: &str = "changes.json";
+const UNDONE_EXTENSION: &str = "undone";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Change {
@@ -21,12 +21,12 @@ pub struct Change {
     pub file: PathBuf,
     /// The copy of the file from before this run. None if the file didn't exist.
     pub copy: Option<PathBuf>,
-    pub how: How,
+    pub how: ChangeKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum How {
+pub enum ChangeKind {
     /// The whole file was written, with this text.
     Written(String),
     /// This text was added at the end of the file.
@@ -40,208 +40,235 @@ pub enum How {
 
 /// The result of undoing a change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Taken {
+pub enum UndoResult {
     /// The file was deleted, because the run had made it.
     Removed,
-    Back,
+    Restored,
     /// The added text was removed from the file.
-    Out,
+    TextRemoved,
     /// The file or the setting no longer exists.
-    Gone,
+    Missing,
     /// The file or the setting has been changed since, so it was left as it is.
-    Changed,
+    ChangedSince,
 }
 
 pub struct Changes {
     /// The folder that holds a folder for each run.
-    all: PathBuf,
+    runs_folder: PathBuf,
     /// The folder of this run. None until the first change.
-    own: Option<PathBuf>,
-    list: Vec<Change>,
+    run_folder: Option<PathBuf>,
+    changes: Vec<Change>,
 }
 
 impl Changes {
     pub fn new(state: &Path) -> Self {
-        Self { all: state.join("setup"), own: None, list: Vec::new() }
+        Self { runs_folder: state.join("setup"), run_folder: None, changes: Vec::new() }
     }
 
     /// Writes a whole file, and returns the copy of the old one. If the file is a link, as in a dotfiles
     /// folder, the link stays and the file it points to is written.
-    pub fn write(&mut self, what: &str, file: &Path, text: &str) -> io::Result<Option<PathBuf>> {
+    pub fn write_file(&mut self, title: &str, file: &Path, text: &str) -> io::Result<Option<PathBuf>> {
         let file = file.canonicalize().unwrap_or_else(|_| file.into());
-        let copy = self.copy_of(&file)?;
-        self.keep(Change {
-            what: what.into(),
+        let copy = self.copy_before_change(&file)?;
+        self.record(Change {
+            what: title.into(),
             file: file.clone(),
             copy: copy.clone(),
-            how: How::Written(text.into()),
+            how: ChangeKind::Written(text.into()),
         })?;
         files::save(&file, text)?;
         Ok(copy)
     }
 
     /// Adds text at the end of a file, or makes the file if it doesn't exist.
-    pub fn add(&mut self, what: &str, file: &Path, block: &str) -> io::Result<()> {
-        let Some(old) = folders::read(file)? else {
-            return self.write(what, file, block.trim_start_matches('\n')).map(|_| ());
+    pub fn append(&mut self, title: &str, file: &Path, block: &str) -> io::Result<()> {
+        let Some(old_text) = folders::read_file(file)? else {
+            return self.write_file(title, file, block.trim_start_matches('\n')).map(|_| ());
         };
-        let copy = self.copy_of(file)?;
-        let block = if old.is_empty() || old.ends_with('\n') { block.into() } else { format!("\n{block}") };
-        self.keep(Change { what: what.into(), file: file.into(), copy, how: How::Added(block.clone()) })?;
+        let copy = self.copy_before_change(file)?;
+        let block =
+            if old_text.is_empty() || old_text.ends_with('\n') { block.into() } else { format!("\n{block}") };
+        self.record(Change {
+            what: title.into(),
+            file: file.into(),
+            copy,
+            how: ChangeKind::Added(block.clone()),
+        })?;
         // The text is appended, and the file isn't rewritten, so that a program that watches the file never
         // sees it empty.
         fs::OpenOptions::new().append(true).open(file)?.write_all(block.as_bytes())
     }
 
     /// Replaces some of the lines in a file.
-    pub fn replace(&mut self, what: &str, file: &Path, lines: Vec<(String, String)>) -> io::Result<()> {
-        let old = folders::read(file)?.unwrap_or_default();
-        let new = with_lines(&old, lines.iter().map(|(before, after)| (before, after)));
-        let new =
-            new.ok_or_else(|| io::Error::other(format!("{}: it has changed meanwhile", file.display())))?;
-        let copy = self.copy_of(file)?;
-        self.keep(Change { what: what.into(), file: file.into(), copy, how: How::Lines(lines) })?;
-        files::save(&file.canonicalize()?, &new)
+    pub fn replace_lines(
+        &mut self,
+        title: &str,
+        file: &Path,
+        lines: Vec<(String, String)>,
+    ) -> io::Result<()> {
+        let old_text = folders::read_file(file)?.unwrap_or_default();
+        let new_text = replace_lines_in(&old_text, lines.iter().map(|(before, after)| (before, after)));
+        let new_text = new_text
+            .ok_or_else(|| io::Error::other(format!("{}: it has changed meanwhile", file.display())))?;
+        let copy = self.copy_before_change(file)?;
+        self.record(Change { what: title.into(), file: file.into(), copy, how: ChangeKind::Lines(lines) })?;
+        files::save(&file.canonicalize()?, &new_text)
     }
 
     /// Changes one of the desktop's settings.
-    pub fn set(&mut self, what: &str, schema: &str, key: &str, value: &str) -> io::Result<()> {
-        let before = setting(schema, key).unwrap_or_default();
-        let how = How::Setting { schema: schema.into(), key: key.into(), before, after: value.into() };
-        let file = format!("{schema} {key}").into();
-        self.keep(Change { what: what.into(), file, copy: None, how })?;
-        put_setting(schema, key, value)
+    pub fn set_desktop_setting(
+        &mut self,
+        title: &str,
+        schema: &str,
+        key: &str,
+        value: &str,
+    ) -> io::Result<()> {
+        let before = desktop_setting(schema, key).unwrap_or_default();
+        let kind =
+            ChangeKind::Setting { schema: schema.into(), key: key.into(), before, after: value.into() };
+        let setting_name = format!("{schema} {key}").into();
+        self.record(Change { what: title.into(), file: setting_name, copy: None, how: kind })?;
+        write_desktop_setting(schema, key, value)
     }
 
-    fn copy_of(&mut self, file: &Path) -> io::Result<Option<PathBuf>> {
-        if let Some(earlier) = self.list.iter().find(|change| change.file == file) {
+    fn copy_before_change(&mut self, file: &Path) -> io::Result<Option<PathBuf>> {
+        if let Some(earlier) = self.changes.iter().find(|change| change.file == file) {
             return Ok(earlier.copy.clone());
         }
         if !file.exists() {
             return Ok(None);
         }
         let name = file.file_name().unwrap_or_default().to_string_lossy();
-        let copy = self.folder()?.join(format!("{}-{name}", self.list.len() + 1));
+        let copy = self.make_run_folder()?.join(format!("{}-{name}", self.changes.len() + 1));
         fs::copy(file, &copy)?;
         Ok(Some(copy))
     }
 
     /// Records a change. This happens before the change is made, so that a run that is interrupted can be
     /// undone too.
-    fn keep(&mut self, change: Change) -> io::Result<()> {
-        self.list.push(change);
-        let list = serde_json::to_string_pretty(&self.list)?;
-        files::save(&self.folder()?.join(LIST), &list)
+    fn record(&mut self, change: Change) -> io::Result<()> {
+        self.changes.push(change);
+        let changes_json = serde_json::to_string_pretty(&self.changes)?;
+        files::save(&self.make_run_folder()?.join(LIST_FILE), &changes_json)
     }
 
-    fn folder(&mut self) -> io::Result<PathBuf> {
-        if let Some(own) = &self.own {
-            return Ok(own.clone());
+    fn make_run_folder(&mut self) -> io::Result<PathBuf> {
+        if let Some(existing) = &self.run_folder {
+            return Ok(existing.clone());
         }
-        let now = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S").to_string();
+        let timestamp = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S").to_string();
         // Two runs in the same second get a folder each, even if the first of them has already been undone.
-        let own = (0..).map(|n| self.all.join(if n == 0 { now.clone() } else { format!("{now}-{n}") }));
-        let own = own
+        let candidates = (0..).map(|number| {
+            self.runs_folder.join(if number == 0 {
+                timestamp.clone()
+            } else {
+                format!("{timestamp}-{number}")
+            })
+        });
+        let new_folder = candidates
             .into_iter()
-            .find(|folder| !folder.exists() && !folder.with_extension(UNDONE).exists())
-            .unwrap_or_else(|| self.all.join(&now));
-        fs::create_dir_all(&own)?;
-        Ok(self.own.insert(own).clone())
+            .find(|folder| !folder.exists() && !folder.with_extension(UNDONE_EXTENSION).exists())
+            .unwrap_or_else(|| self.runs_folder.join(&timestamp));
+        fs::create_dir_all(&new_folder)?;
+        Ok(self.run_folder.insert(new_folder).clone())
     }
 
     /// Returns the runs that can be undone, newest first: the folder, the time and the changes of each.
     pub fn runs(&self) -> Vec<(PathBuf, String, Vec<Change>)> {
-        let folders = fs::read_dir(&self.all).into_iter().flatten().flatten().map(|f| f.path());
-        let one = |folder: PathBuf| {
-            if folder.extension().is_some_and(|e| e == UNDONE) {
+        let folders =
+            fs::read_dir(&self.runs_folder).into_iter().flatten().flatten().map(|entry| entry.path());
+        let read_run = |folder: PathBuf| {
+            if folder.extension().is_some_and(|extension| extension == UNDONE_EXTENSION) {
                 return None;
             }
-            let list = serde_json::from_str(&fs::read_to_string(folder.join(LIST)).ok()?).ok()?;
+            let changes = serde_json::from_str(&fs::read_to_string(folder.join(LIST_FILE)).ok()?).ok()?;
             let name = folder.file_name()?.to_str()?;
-            let when = jiff::civil::DateTime::strptime("%Y%m%d-%H%M%S", name.get(..15)?).ok()?;
-            let when = when.strftime("%Y-%m-%d %H:%M").to_string();
-            Some((folder, when, list))
+            let time = jiff::civil::DateTime::strptime("%Y%m%d-%H%M%S", name.get(..15)?).ok()?;
+            let time_text = time.strftime("%Y-%m-%d %H:%M").to_string();
+            Some((folder, time_text, changes))
         };
-        let mut all: Vec<_> = folders.filter_map(one).collect();
-        all.sort_by(|a, b| b.0.cmp(&a.0));
-        all
+        let mut runs: Vec<_> = folders.filter_map(read_run).collect();
+        runs.sort_by(|a, b| b.0.cmp(&a.0));
+        runs
     }
 }
 
 /// Marks a run as undone, so that it isn't offered again. Its copies are kept.
-pub fn close(run: &Path) -> io::Result<PathBuf> {
-    let closed = run.with_extension(UNDONE);
-    fs::rename(run, &closed)?;
-    Ok(closed)
+pub fn mark_undone(run_folder: &Path) -> io::Result<PathBuf> {
+    let undone_folder = run_folder.with_extension(UNDONE_EXTENSION);
+    fs::rename(run_folder, &undone_folder)?;
+    Ok(undone_folder)
 }
 
 /// Undoes a change, if what it did is still there.
-pub fn take_back(change: &Change) -> io::Result<Taken> {
-    let Change { file, how, copy, .. } = change;
-    if let How::Setting { schema, key, before, after } = how {
-        return take_back_setting(schema, key, before, after);
+pub fn undo_change(change: &Change) -> io::Result<UndoResult> {
+    let Change { file, how: kind, copy, .. } = change;
+    if let ChangeKind::Setting { schema, key, before, after } = kind {
+        return undo_setting(schema, key, before, after);
     }
-    let Some(text) = folders::read(file)? else { return Ok(Taken::Gone) };
-    let new = match how {
-        How::Written(written) if *written != text => return Ok(Taken::Changed),
-        How::Written(_) => match copy {
+    let Some(text) = folders::read_file(file)? else { return Ok(UndoResult::Missing) };
+    let new_text = match kind {
+        ChangeKind::Written(written_text) if *written_text != text => return Ok(UndoResult::ChangedSince),
+        ChangeKind::Written(_) => match copy {
             None => {
                 fs::remove_file(file)?;
                 // Its folder is deleted too, in case it was made for the file. A folder that isn't empty
                 // stays, because it can't be deleted this way.
                 _ = file.parent().map(fs::remove_dir);
-                return Ok(Taken::Removed);
+                return Ok(UndoResult::Removed);
             }
             Some(copy) => fs::read_to_string(copy)?,
         },
-        How::Added(block) => match text.rfind(block) {
-            Some(at) => {
-                let (before, after) = (&text[..at], &text[at + block.len()..]);
+        ChangeKind::Added(block) => match text.rfind(block) {
+            Some(index) => {
+                let (before, after) = (&text[..index], &text[index + block.len()..]);
                 // The file's last line may not have ended with a line break before the text was added.
                 // Without one here, what comes after the added text would continue on that line.
-                let end =
+                let separator =
                     if before.is_empty() || before.ends_with('\n') || after.is_empty() { "" } else { "\n" };
-                format!("{before}{end}{after}")
+                format!("{before}{separator}{after}")
             }
-            None => return Ok(Taken::Changed),
+            None => return Ok(UndoResult::ChangedSince),
         },
-        How::Lines(lines) => match with_lines(&text, lines.iter().map(|(before, after)| (after, before))) {
-            Some(new) => new,
-            None => return Ok(Taken::Changed),
-        },
-        How::Setting { .. } => return Ok(Taken::Changed),
+        ChangeKind::Lines(lines) => {
+            match replace_lines_in(&text, lines.iter().map(|(before, after)| (after, before))) {
+                Some(new_text) => new_text,
+                None => return Ok(UndoResult::ChangedSince),
+            }
+        }
+        ChangeKind::Setting { .. } => return Ok(UndoResult::ChangedSince),
     };
-    files::save(&file.canonicalize()?, &new)?;
-    Ok(if matches!(how, How::Added(_)) { Taken::Out } else { Taken::Back })
+    files::save(&file.canonicalize()?, &new_text)?;
+    Ok(if matches!(kind, ChangeKind::Added(_)) { UndoResult::TextRemoved } else { UndoResult::Restored })
 }
 
-fn take_back_setting(schema: &str, key: &str, before: &str, after: &str) -> io::Result<Taken> {
-    match setting(schema, key) {
-        None => Ok(Taken::Gone),
-        Some(now) if now != after => Ok(Taken::Changed),
-        Some(_) => put_setting(schema, key, before).map(|()| Taken::Back),
+fn undo_setting(schema: &str, key: &str, before: &str, after: &str) -> io::Result<UndoResult> {
+    match desktop_setting(schema, key) {
+        None => Ok(UndoResult::Missing),
+        Some(current) if current != after => Ok(UndoResult::ChangedSince),
+        Some(_) => write_desktop_setting(schema, key, before).map(|()| UndoResult::Restored),
     }
 }
 
 /// Returns the value of one of the desktop's settings, or None if there is no such setting.
-pub fn setting(schema: &str, key: &str) -> Option<String> {
-    asked(&["gsettings", "get", schema, key])
+pub fn desktop_setting(schema: &str, key: &str) -> Option<String> {
+    output_of(&["gsettings", "get", schema, key])
 }
 
-fn put_setting(schema: &str, key: &str, value: &str) -> io::Result<()> {
-    let done = Command::new("gsettings").args(["set", schema, key, value]).status()?;
-    if done.success() { Ok(()) } else { Err(io::Error::other(format!("gsettings: {schema} {key}"))) }
+fn write_desktop_setting(schema: &str, key: &str, value: &str) -> io::Result<()> {
+    let status = Command::new("gsettings").args(["set", schema, key, value]).status()?;
+    if status.success() { Ok(()) } else { Err(io::Error::other(format!("gsettings: {schema} {key}"))) }
 }
 
 /// Replaces lines in a text. Each pair replaces the first line that matches exactly. Returns None if one of
 /// the lines isn't there.
-fn with_lines<'a>(text: &str, lines: impl Iterator<Item = (&'a String, &'a String)>) -> Option<String> {
-    let mut all: Vec<&str> = text.split('\n').collect();
-    for (from, to) in lines {
-        let at = all.iter().position(|line| line == from)?;
-        all[at] = to;
+fn replace_lines_in<'a>(text: &str, lines: impl Iterator<Item = (&'a String, &'a String)>) -> Option<String> {
+    let mut all_lines: Vec<&str> = text.split('\n').collect();
+    for (old_line, new_line) in lines {
+        let index = all_lines.iter().position(|line| line == old_line)?;
+        all_lines[index] = new_line;
     }
-    Some(all.join("\n"))
+    Some(all_lines.join("\n"))
 }
 
 #[cfg(test)]
@@ -249,44 +276,48 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    struct Folder(PathBuf);
-    impl Folder {
+    struct TestFolder(PathBuf);
+    impl TestFolder {
         fn new(name: &str) -> Self {
             let folder = std::env::temp_dir().join(format!("ostrobar-setup-{name}-{}", std::process::id()));
             _ = fs::remove_dir_all(&folder);
             fs::create_dir_all(&folder).unwrap();
             Self(folder)
         }
-        fn text(&self, file: &str) -> String {
+        fn read_text(&self, file: &str) -> String {
             fs::read_to_string(self.0.join(file)).unwrap()
         }
     }
-    impl Drop for Folder {
+    impl Drop for TestFolder {
         fn drop(&mut self) {
             _ = fs::remove_dir_all(&self.0);
         }
     }
 
-    fn undo(changes: &Changes) -> Vec<Taken> {
-        let (folder, _, list) = changes.runs().remove(0);
-        let taken = list.iter().rev().map(|change| take_back(change).unwrap()).collect();
-        close(&folder).unwrap();
-        taken
+    fn undo_last_run(changes: &Changes) -> Vec<UndoResult> {
+        let (folder, _, run_changes) = changes.runs().remove(0);
+        let results = run_changes.iter().rev().map(|change| undo_change(change).unwrap()).collect();
+        mark_undone(&folder).unwrap();
+        results
     }
 
     #[test]
-    fn a_run_is_taken_back_and_what_came_after_it_stays() {
-        let home = Folder::new("back");
-        let (conf, new) = (home.0.join("hypr.lua"), home.0.join("new/config.json"));
-        fs::write(&conf, "start(\"waybar\")\nlast").unwrap();
+    fn undoing_a_run_keeps_later_text() {
+        let home = TestFolder::new("back");
+        let (existing_file, new_file) = (home.0.join("hypr.lua"), home.0.join("new/config.json"));
+        fs::write(&existing_file, "start(\"waybar\")\nlast").unwrap();
         let mut changes = Changes::new(&home.0.join("state"));
         assert!(changes.runs().is_empty());
-        changes.add("the bar", &conf, "\n-- the bar\nstart()\n").unwrap();
+        changes.append("the bar", &existing_file, "\n-- the bar\nstart()\n").unwrap();
         changes
-            .replace("another", &conf, vec![("start(\"waybar\")".into(), "-- start(\"waybar\")".into())])
+            .replace_lines(
+                "another",
+                &existing_file,
+                vec![("start(\"waybar\")".into(), "-- start(\"waybar\")".into())],
+            )
             .unwrap();
-        changes.write("config", &new, "{}\n").unwrap();
-        assert_eq!(home.text("hypr.lua"), "-- start(\"waybar\")\nlast\n\n-- the bar\nstart()\n");
+        changes.write_file("config", &new_file, "{}\n").unwrap();
+        assert_eq!(home.read_text("hypr.lua"), "-- start(\"waybar\")\nlast\n\n-- the bar\nstart()\n");
         let run = changes.runs().remove(0);
         assert_eq!(run.2.len(), 3);
         assert_eq!(
@@ -295,42 +326,48 @@ mod tests {
             "as before the run"
         );
 
-        fs::write(&conf, format!("{}mine()\n", home.text("hypr.lua"))).unwrap();
-        assert_eq!(undo(&changes), [Taken::Removed, Taken::Back, Taken::Out]);
-        assert_eq!(home.text("hypr.lua"), "start(\"waybar\")\nlast\nmine()\n");
-        assert!(!new.parent().unwrap().exists() && changes.runs().is_empty());
+        fs::write(&existing_file, format!("{}mine()\n", home.read_text("hypr.lua"))).unwrap();
+        assert_eq!(
+            undo_last_run(&changes),
+            [UndoResult::Removed, UndoResult::Restored, UndoResult::TextRemoved]
+        );
+        assert_eq!(home.read_text("hypr.lua"), "start(\"waybar\")\nlast\nmine()\n");
+        assert!(!new_file.parent().unwrap().exists() && changes.runs().is_empty());
     }
 
     #[test]
-    fn whats_been_changed_since_is_left() {
-        let home = Folder::new("left");
+    fn later_changes_are_not_undone() {
+        let home = TestFolder::new("left");
         let (a, b, c) = (home.0.join("a"), home.0.join("b"), home.0.join("c"));
         for file in [&a, &b, &c] {
             fs::write(file, "one\ntwo\n").unwrap();
         }
         let mut changes = Changes::new(&home.0.join("state"));
-        changes.write("a", &a, "three\n").unwrap();
-        changes.add("b", &b, "more\n").unwrap();
-        changes.replace("c", &c, vec![("two".into(), "-- two".into())]).unwrap();
-        assert!(changes.replace("c", &c, vec![("two".into(), "x".into())]).is_err());
+        changes.write_file("a", &a, "three\n").unwrap();
+        changes.append("b", &b, "more\n").unwrap();
+        changes.replace_lines("c", &c, vec![("two".into(), "-- two".into())]).unwrap();
+        assert!(changes.replace_lines("c", &c, vec![("two".into(), "x".into())]).is_err());
         fs::write(&a, "four\n").unwrap();
         fs::write(&b, "one\n").unwrap();
         fs::remove_file(&c).unwrap();
-        assert_eq!(undo(&changes), [Taken::Gone, Taken::Changed, Taken::Changed]);
-        assert_eq!((home.text("a"), home.text("b")), ("four\n".into(), "one\n".into()));
+        assert_eq!(
+            undo_last_run(&changes),
+            [UndoResult::Missing, UndoResult::ChangedSince, UndoResult::ChangedSince]
+        );
+        assert_eq!((home.read_text("a"), home.read_text("b")), ("four\n".into(), "one\n".into()));
     }
 
     #[test]
-    fn a_link_stays_one() {
-        let home = Folder::new("link");
-        let (real, link) = (home.0.join("dotfiles.json"), home.0.join("config.json"));
-        fs::write(&real, "old").unwrap();
-        std::os::unix::fs::symlink(&real, &link).unwrap();
+    fn a_link_stays_a_link() {
+        let home = TestFolder::new("link");
+        let (real_file, link) = (home.0.join("dotfiles.json"), home.0.join("config.json"));
+        fs::write(&real_file, "old").unwrap();
+        std::os::unix::fs::symlink(&real_file, &link).unwrap();
         let mut changes = Changes::new(&home.0.join("state"));
-        changes.write("config", &link, "new").unwrap();
+        changes.write_file("config", &link, "new").unwrap();
         assert!(link.is_symlink());
-        assert_eq!(home.text("dotfiles.json"), "new");
-        assert_eq!(undo(&changes), [Taken::Back]);
-        assert!(link.is_symlink() && home.text("dotfiles.json") == "old");
+        assert_eq!(home.read_text("dotfiles.json"), "new");
+        assert_eq!(undo_last_run(&changes), [UndoResult::Restored]);
+        assert!(link.is_symlink() && home.read_text("dotfiles.json") == "old");
     }
 }

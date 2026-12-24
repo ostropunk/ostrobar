@@ -12,48 +12,49 @@ use wayland_protocols::ext::idle_notify::v1::client::{
     ext_idle_notifier_v1::ExtIdleNotifierV1,
 };
 
-pub struct Idle {
+pub struct IdleWatcher {
     connection: Connection,
-    queue: QueueHandle<Told>,
+    queue_handle: QueueHandle<IdleEventHandler>,
     notifier: ExtIdleNotifierV1,
     seat: WlSeat,
-    notice: RefCell<Option<(Duration, ExtIdleNotificationV1)>>,
-    away: async_channel::Sender<bool>,
+    notification: RefCell<Option<(Duration, ExtIdleNotificationV1)>>,
+    away_sender: async_channel::Sender<bool>,
 }
 
 /// Gets the compositor's events. It sends true when the user leaves and false when they come back.
-struct Told(async_channel::Sender<bool>);
+struct IdleEventHandler(async_channel::Sender<bool>);
 
-impl Idle {
+impl IdleWatcher {
     /// Returns None if the compositor can't tell whether the user is away.
-    pub fn new(away: async_channel::Sender<bool>) -> Option<Self> {
-        Self::connect(away).map_err(|e| log::warn!("being away isn't noticed: {e}")).ok()
+    pub fn new(away_sender: async_channel::Sender<bool>) -> Option<Self> {
+        Self::connect(away_sender).map_err(|e| log::warn!("being away isn't noticed: {e}")).ok()
     }
 
-    fn connect(away: async_channel::Sender<bool>) -> Result<Self, Box<dyn std::error::Error>> {
+    fn connect(away_sender: async_channel::Sender<bool>) -> Result<Self, Box<dyn std::error::Error>> {
         let connection = Connection::connect_to_env()?;
-        let (globals, events) = registry_queue_init::<Told>(&connection)?;
-        let queue = events.handle();
-        let (notifier, seat) = (globals.bind(&queue, 1..=1, ())?, globals.bind(&queue, 1..=1, ())?);
-        let told = Told(away.clone());
-        thread::Builder::new().name("idle".into()).spawn(move || listen(events, told))?;
-        Ok(Self { connection, queue, notifier, seat, notice: RefCell::default(), away })
+        let (globals, events) = registry_queue_init::<IdleEventHandler>(&connection)?;
+        let queue_handle = events.handle();
+        let (notifier, seat) =
+            (globals.bind(&queue_handle, 1..=1, ())?, globals.bind(&queue_handle, 1..=1, ())?);
+        let event_handler = IdleEventHandler(away_sender.clone());
+        thread::Builder::new().name("idle".into()).spawn(move || dispatch_events(events, event_handler))?;
+        Ok(Self { connection, queue_handle, notifier, seat, notification: RefCell::default(), away_sender })
     }
 
     /// Sets how long there must be no input before the user counts as away. None means never.
-    pub fn set(&self, after: Option<Duration>) {
-        let mut notice = self.notice.borrow_mut();
-        if notice.as_ref().map(|(after, _)| *after) == after {
+    pub fn set_delay(&self, delay: Option<Duration>) {
+        let mut notification = self.notification.borrow_mut();
+        if notification.as_ref().map(|(old_delay, _)| *old_delay) == delay {
             return;
         }
-        if let Some((_, old)) = notice.take() {
-            old.destroy();
+        if let Some((_, old_notification)) = notification.take() {
+            old_notification.destroy();
             // The old notice can no longer tell that the user is back, so that is done here.
-            _ = self.away.try_send(false);
+            _ = self.away_sender.try_send(false);
         }
-        *notice = after.map(|after| {
-            let ms = u32::try_from(after.as_millis()).unwrap_or(u32::MAX);
-            (after, self.notifier.get_idle_notification(ms, &self.seat, &self.queue, ()))
+        *notification = delay.map(|delay| {
+            let ms = u32::try_from(delay.as_millis()).unwrap_or(u32::MAX);
+            (delay, self.notifier.get_idle_notification(ms, &self.seat, &self.queue_handle, ()))
         });
         if let Err(e) = self.connection.flush() {
             log::warn!("being away isn't noticed: {e}");
@@ -61,13 +62,13 @@ impl Idle {
     }
 }
 
-fn listen(mut events: EventQueue<Told>, mut told: Told) {
-    while events.blocking_dispatch(&mut told).is_ok() {}
+fn dispatch_events(mut events: EventQueue<IdleEventHandler>, mut event_handler: IdleEventHandler) {
+    while events.blocking_dispatch(&mut event_handler).is_ok() {}
 }
 
-impl Dispatch<ExtIdleNotificationV1, ()> for Told {
+impl Dispatch<ExtIdleNotificationV1, ()> for IdleEventHandler {
     fn event(
-        told: &mut Self,
+        handler: &mut Self,
         _: &ExtIdleNotificationV1,
         event: Event,
         (): &(),
@@ -75,14 +76,14 @@ impl Dispatch<ExtIdleNotificationV1, ()> for Told {
         _: &QueueHandle<Self>,
     ) {
         match event {
-            Event::Idled => _ = told.0.try_send(true),
-            Event::Resumed => _ = told.0.try_send(false),
+            Event::Idled => _ = handler.0.try_send(true),
+            Event::Resumed => _ = handler.0.try_send(false),
             _ => {}
         }
     }
 }
 
-impl Dispatch<WlRegistry, GlobalListContents> for Told {
+impl Dispatch<WlRegistry, GlobalListContents> for IdleEventHandler {
     fn event(
         _: &mut Self,
         _: &WlRegistry,
@@ -94,5 +95,5 @@ impl Dispatch<WlRegistry, GlobalListContents> for Told {
     }
 }
 
-delegate_noop!(Told: ExtIdleNotifierV1);
-delegate_noop!(Told: ignore WlSeat);
+delegate_noop!(IdleEventHandler: ExtIdleNotifierV1);
+delegate_noop!(IdleEventHandler: ignore WlSeat);

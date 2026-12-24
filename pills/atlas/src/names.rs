@@ -3,9 +3,9 @@
 //! is left out.
 
 use crate::{
-    chart::{self, Ink, Look, Pane},
-    mvt::{Feature, Shape, Sheet},
-    themed::{Data, Theme, ink, mix},
+    chart::{self, MapColor, Pane, Viewpoint},
+    mvt::{DataLayer, Feature, Shape},
+    themed::{DataTile, Theme, mix_colors, to_map_color},
     tiles::Tiles,
 };
 use cairo::{Context, Format, ImageSurface, LineCap, LineJoin, PathSegment};
@@ -14,11 +14,11 @@ use pangocairo::{functions as text, pango};
 use std::{collections::HashMap, f64::consts::PI, sync::Arc};
 
 /// A point on a flat map of the whole world, from 0 to 1 in both directions.
-type Flat = (f64, f64);
+type WorldPoint = (f64, f64);
 
 /// What a name belongs to, which decides how it looks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Kind {
+enum NameKind {
     Country,
     City,
     Town,
@@ -32,9 +32,9 @@ enum Kind {
     Number,
 }
 
-impl Kind {
+impl NameKind {
     /// Returns the size of the text in pixels at a screen scale of 100 %, and whether it is bold.
-    fn size(self) -> (f64, bool) {
+    fn font_size(self) -> (f64, bool) {
         match self {
             Self::Country => (15.0, true),
             Self::City => (17.0, true),
@@ -46,14 +46,14 @@ impl Kind {
         }
     }
 
-    fn ink(self, theme: &Theme) -> Ink {
-        let text = ink(theme.text);
+    fn text_color(self, theme: &Theme) -> MapColor {
+        let theme_text = to_map_color(theme.text);
         match self {
-            Self::Country | Self::City | Self::Town | Self::Village => text,
-            Self::Water => mix(ink(theme.blue), text, 0.45),
-            Self::Park => mix(ink(theme.green), text, 0.45),
-            Self::Quarter | Self::Road => mix(theme.ground(), text, 0.85),
-            Self::Stop | Self::Sight | Self::Number => mix(theme.ground(), text, 0.75),
+            Self::Country | Self::City | Self::Town | Self::Village => theme_text,
+            Self::Water => mix_colors(to_map_color(theme.blue), theme_text, 0.45),
+            Self::Park => mix_colors(to_map_color(theme.green), theme_text, 0.45),
+            Self::Quarter | Self::Road => mix_colors(theme.ground_color(), theme_text, 0.85),
+            Self::Stop | Self::Sight | Self::Number => mix_colors(theme.ground_color(), theme_text, 0.75),
         }
     }
 
@@ -64,127 +64,127 @@ impl Kind {
 }
 
 #[derive(Debug, Clone)]
-pub struct Name {
+pub struct MapName {
     text: Arc<str>,
-    kind: Kind,
+    kind: NameKind,
     /// How important the name is. The smallest number is the most important.
-    order: i32,
+    priority: i32,
     /// The lowest zoom that the name is shown at.
-    from: f64,
+    min_zoom: f64,
     /// A single point, or the line that the name follows.
-    at: Vec<Flat>,
+    points: Vec<WorldPoint>,
 }
 
 /// Whether the names need this key from the map data.
-pub fn is_read(key: &str, language: &str) -> bool {
+pub fn is_needed_key(key: &str, language: &str) -> bool {
     ["name", "name:latin", "ref", "housenumber", "rank", "class"].contains(&key)
         || key.strip_prefix("name:") == Some(language)
 }
 
 /// Returns the names in a data tile. They are in `language` where the data has that.
-pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> {
-    let count = f64::from(1_u32 << z);
-    let flat = |(px, py): (f32, f32)| {
-        ((f64::from(x) + f64::from(px)) / count, (f64::from(y) + f64::from(py)) / count)
+pub fn read_names(layers: &[DataLayer], &(z, x, y): &DataTile, language: &str) -> Vec<MapName> {
+    let tiles_across = f64::from(1_u32 << z);
+    let to_world = |(px, py): (f32, f32)| {
+        ((f64::from(x) + f64::from(px)) / tiles_across, (f64::from(y) + f64::from(py)) / tiles_across)
     };
     let keys = [format!("name:{language}"), "name".into(), "name:latin".into()];
-    let mut all = Vec::new();
-    for sheet in sheets {
-        for one in &sheet.features {
-            let Some((kind, order, from)) = sort(&sheet.name, one) else { continue };
-            let its = match sheet.name.as_str() {
-                "housenumber" => one.text("housenumber"),
+    let mut names = Vec::new();
+    for layer in layers {
+        for feature in &layer.features {
+            let Some((kind, priority, min_zoom)) = classify(&layer.name, feature) else { continue };
+            let name = match layer.name.as_str() {
+                "housenumber" => feature.text("housenumber"),
                 // A street's name is written as on its signs, not in the user's language.
-                "transportation_name" => first_filled([one.text("name"), one.text("ref")]),
-                _ => first_filled(keys.iter().map(|key| one.text(key))),
+                "transportation_name" => first_filled([feature.text("name"), feature.text("ref")]),
+                _ => first_filled(keys.iter().map(|key| feature.text(key))),
             };
-            if its.is_empty() || its.chars().count() > 80 {
+            if name.is_empty() || name.chars().count() > 80 {
                 continue;
             }
-            let text: Arc<str> = its.into();
-            for part in &one.parts {
+            let text: Arc<str> = name.into();
+            for part in &feature.parts {
                 // A point outside the tile belongs to the tile beside it, and comes with that one.
-                let here = |(x, y): (f32, f32)| (0.0..1.0).contains(&x) && (0.0..1.0).contains(&y);
-                if one.shape == Shape::Points && !part.first().is_some_and(|at| here(*at)) {
+                let is_inside = |(x, y): (f32, f32)| (0.0..1.0).contains(&x) && (0.0..1.0).contains(&y);
+                if feature.shape == Shape::Points && !part.first().is_some_and(|point| is_inside(*point)) {
                     continue;
                 }
-                let at = part.iter().map(|at| flat(*at)).collect();
-                all.push(Name { text: text.clone(), kind, order, from, at });
+                let points = part.iter().map(|point| to_world(*point)).collect();
+                names.push(MapName { text: text.clone(), kind, priority, min_zoom, points });
             }
         }
     }
-    all
+    names
 }
 
 /// Returns what kind a name is, how important it is, and the lowest zoom it is shown at. Returns None for
 /// what gets no name on the map.
-fn sort(sheet: &str, one: &Feature) -> Option<(Kind, i32, f64)> {
-    let rank = one.number("rank").map_or(30, |rank| rank as i32);
-    let class = one.text("class");
-    Some(match sheet {
+fn classify(layer: &str, feature: &Feature) -> Option<(NameKind, i32, f64)> {
+    let rank = feature.number("rank").map_or(30, |rank| rank as i32);
+    let class = feature.text("class");
+    Some(match layer {
         "place" => match class {
             "continent" => return None,
-            "country" => (Kind::Country, rank, 0.0),
-            "state" | "province" => (Kind::Quarter, 300 + rank, 5.0),
-            "city" => (Kind::City, 10 + rank, 0.0),
-            "town" => (Kind::Town, 100 + rank, 8.0),
-            "village" => (Kind::Village, 200 + rank, 10.5),
-            "suburb" | "island" => (Kind::Quarter, 250 + rank, 11.5),
-            _ => (Kind::Quarter, 400 + rank, 13.5),
+            "country" => (NameKind::Country, rank, 0.0),
+            "state" | "province" => (NameKind::Quarter, 300 + rank, 5.0),
+            "city" => (NameKind::City, 10 + rank, 0.0),
+            "town" => (NameKind::Town, 100 + rank, 8.0),
+            "village" => (NameKind::Village, 200 + rank, 10.5),
+            "suburb" | "island" => (NameKind::Quarter, 250 + rank, 11.5),
+            _ => (NameKind::Quarter, 400 + rank, 13.5),
         },
-        "water_name" => (Kind::Water, if class == "ocean" || class == "sea" { 50 } else { 450 }, 0.0),
-        "waterway" => (Kind::Water, 480, 12.0),
-        "aerodrome_label" => (Kind::Sight, 350, 10.0),
+        "water_name" => (NameKind::Water, if class == "ocean" || class == "sea" { 50 } else { 450 }, 0.0),
+        "waterway" => (NameKind::Water, 480, 12.0),
+        "aerodrome_label" => (NameKind::Sight, 350, 10.0),
         "transportation_name" => match class {
-            "motorway" | "trunk" => (Kind::Road, 500, 11.0),
-            "primary" => (Kind::Road, 510, 12.5),
-            "secondary" => (Kind::Road, 520, 13.5),
-            "tertiary" => (Kind::Road, 530, 14.0),
-            "minor" => (Kind::Road, 600, 15.0),
+            "motorway" | "trunk" => (NameKind::Road, 500, 11.0),
+            "primary" => (NameKind::Road, 510, 12.5),
+            "secondary" => (NameKind::Road, 520, 13.5),
+            "tertiary" => (NameKind::Road, 530, 14.0),
+            "minor" => (NameKind::Road, 600, 15.0),
             "ferry" | "rail" | "transit" => return None,
-            _ => (Kind::Road, 700, 16.5),
+            _ => (NameKind::Road, 700, 16.5),
         },
-        "park" => (Kind::Park, 540 + rank, 12.5),
-        "mountain_peak" => (Kind::Sight, 560 + rank, 11.0),
-        "poi" if class == "railway" => (Kind::Stop, 490 + rank, 13.5),
-        "poi" if class == "bus" => (Kind::Stop, 800 + rank, 16.5),
-        "poi" if class == "park" => (Kind::Park, 560 + rank, 14.0),
-        "poi" => (Kind::Sight, 620 + rank, 15.5 + f64::from(rank.min(40)) / 20.0),
-        "housenumber" => (Kind::Number, 900, 18.0),
+        "park" => (NameKind::Park, 540 + rank, 12.5),
+        "mountain_peak" => (NameKind::Sight, 560 + rank, 11.0),
+        "poi" if class == "railway" => (NameKind::Stop, 490 + rank, 13.5),
+        "poi" if class == "bus" => (NameKind::Stop, 800 + rank, 16.5),
+        "poi" if class == "park" => (NameKind::Park, 560 + rank, 14.0),
+        "poi" => (NameKind::Sight, 620 + rank, 15.5 + f64::from(rank.min(40)) / 20.0),
+        "housenumber" => (NameKind::Number, 900, 18.0),
         _ => return None,
     })
 }
 
 /// How far apart a street's name is repeated along the street, in pixels at 100 %.
-const APART: f64 = 420.0;
+const REPEAT_DISTANCE: f64 = 420.0;
 /// The shortest distance between two places with the same name, in pixels at 100 %.
-const AGAIN: f64 = 220.0;
+const MIN_SAME_NAME_DISTANCE: f64 = 220.0;
 /// The sharpest bend that is allowed between two pieces of the line under a name, in radians.
-const BEND: f64 = 0.45;
+const MAX_BEND: f64 = 0.45;
 /// How wide a name at a point may be before it continues on the next line, in pixels at 100 %.
-const WIDEST: f64 = 130.0;
-const DOT: f64 = 2.6;
-const HALO: f64 = 3.0;
+const MAX_NAME_WIDTH: f64 = 130.0;
+const DOT_RADIUS: f64 = 2.6;
+const HALO_WIDTH: f64 = 3.0;
 /// How many texts' sizes are remembered.
-const MEASURED: usize = 20_000;
+const MAX_CACHED_SIZES: usize = 20_000;
 
 /// What the names were placed for. If any of it changes, they are placed again.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Basis {
+pub struct PlacementBasis {
     pub zoom: f64,
     pub scale: f64,
     pub theme: Theme,
-    pub data: Vec<Data>,
-    pub near: Near,
+    pub data_tiles: Vec<DataTile>,
+    pub nearby_area: NearbyArea,
 }
 
-impl Basis {
+impl PlacementBasis {
     /// Whether a name's picture for one of them can be used for the other.
-    fn has_its_pictures(&self, other: &Self) -> bool {
-        self.has_its_looks(other) && self.zoom.to_bits() == other.zoom.to_bits()
+    fn can_share_pictures(&self, other: &Self) -> bool {
+        self.has_same_look(other) && self.zoom.to_bits() == other.zoom.to_bits()
     }
 
-    fn has_its_looks(&self, other: &Self) -> bool {
+    fn has_same_look(&self, other: &Self) -> bool {
         self.theme == other.theme && self.scale.to_bits() == other.scale.to_bits()
     }
 }
@@ -192,48 +192,55 @@ impl Basis {
 /// The part of the map in and around the pane, in pixels of the whole world's map, rounded out to whole
 /// squares. Only names in this part are placed, because a data tile can be many times as large.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Near {
+pub struct NearbyArea {
     left: f64,
     top: f64,
     right: f64,
     bottom: f64,
 }
 
-impl Near {
+impl NearbyArea {
     /// The side of a square, in pixels at 100 %.
-    const SIDE: f64 = 1024.0;
+    const SQUARE_SIDE: f64 = 1024.0;
     /// How far outside the pane names are placed too, because they can reach into it.
-    const OUTSIDE: f64 = 256.0;
+    const OUTSIDE_MARGIN: f64 = 256.0;
 
-    pub fn of(look: &Look, pane: &Pane) -> Self {
-        let (world, (x, y)) = (chart::world(look.zoom, pane.scale), chart::flat(look.at));
-        let (side, outside) = (Self::SIDE * pane.scale, Self::OUTSIDE * pane.scale);
-        let low = |at: f64, long: f64| ((at * world - long / 2.0 - outside) / side).floor() * side;
-        let high = |at: f64, long: f64| ((at * world + long / 2.0 + outside) / side).ceil() * side;
+    pub fn around(viewpoint: &Viewpoint, pane: &Pane) -> Self {
+        let (world_side, (x, y)) =
+            (chart::world_side(viewpoint.zoom, pane.scale), chart::to_world_point(viewpoint.center));
+        let (side, outside_margin) = (Self::SQUARE_SIDE * pane.scale, Self::OUTSIDE_MARGIN * pane.scale);
+        let lower_edge = |center: f64, length: f64| {
+            ((center * world_side - length / 2.0 - outside_margin) / side).floor() * side
+        };
+        let upper_edge = |center: f64, length: f64| {
+            ((center * world_side + length / 2.0 + outside_margin) / side).ceil() * side
+        };
         Self {
-            left: low(x, pane.width),
-            top: low(y, pane.height),
-            right: high(x, pane.width),
-            bottom: high(y, pane.height),
+            left: lower_edge(x, pane.width),
+            top: lower_edge(y, pane.height),
+            right: upper_edge(x, pane.width),
+            bottom: upper_edge(y, pane.height),
         }
     }
 
     /// Whether any of the room is in this part of the map. The world repeats sideways, so its copies count
     /// too.
-    fn has(&self, [left, top, right, bottom]: Room, world: f64) -> bool {
-        let across = |by: f64| left + by < self.right && right + by >= self.left;
-        top < self.bottom && bottom >= self.top && [0.0, world, -world].into_iter().any(across)
+    fn overlaps(&self, [left, top, right, bottom]: Rectangle, world_side: f64) -> bool {
+        let overlaps_sideways = |shift: f64| left + shift < self.right && right + shift >= self.left;
+        top < self.bottom
+            && bottom >= self.top
+            && [0.0, world_side, -world_side].into_iter().any(overlaps_sideways)
     }
 }
 
 /// Identifies a name at one place. The numbers are the position in pixels, so keys can only be compared at
 /// the same zoom and look.
-type Key = (Arc<str>, Kind, [u64; 2]);
+type NameKey = (Arc<str>, NameKind, [u64; 2]);
 
 /// A name that has been given a place on the map.
-struct Placed {
-    key: Key,
-    at: Flat,
+struct PlacedName {
+    key: NameKey,
+    point: WorldPoint,
     /// The way from that point to the top left corner of the picture, in pixels.
     corner: (f64, f64),
     picture: ImageSurface,
@@ -242,57 +249,64 @@ struct Placed {
 /// The names on the map. They are placed once for each zoom, by their position in the world and not by what
 /// is visible, so that names don't come and go while the map is moved.
 #[derive(Default)]
-pub struct Board {
-    basis: Option<Basis>,
-    placed: Vec<Placed>,
+pub struct NamePlacement {
+    basis: Option<PlacementBasis>,
+    placed_names: Vec<PlacedName>,
     /// The sizes of the texts. They are kept for as long as the colours and the scale stay the same.
-    sizes: Sizes,
+    text_sizes: TextSizes,
 }
 
-type Sizes = HashMap<(Arc<str>, Kind), (f64, f64)>;
+type TextSizes = HashMap<(Arc<str>, NameKind), (f64, f64)>;
 
-impl Board {
-    pub fn is_for(&self, basis: &Basis) -> bool {
+impl NamePlacement {
+    pub fn is_placed_for(&self, basis: &PlacementBasis) -> bool {
         self.basis.as_ref() == Some(basis)
     }
 
     /// Whether the current names have the same colours and scale, even if they were placed for another part
     /// of the map or another zoom. They can then stand in for the new ones.
-    pub fn is_like(&self, basis: &Basis) -> bool {
-        self.basis.as_ref().is_some_and(|its| its.has_its_looks(basis)) && !self.placed.is_empty()
+    pub fn has_look_of(&self, basis: &PlacementBasis) -> bool {
+        self.basis.as_ref().is_some_and(|previous_basis| previous_basis.has_same_look(basis))
+            && !self.placed_names.is_empty()
     }
 
-    pub fn place(&mut self, basis: Basis, tiles: &Tiles) -> Result<(), cairo::Error> {
-        let (before, placed) = (self.basis.take(), std::mem::take(&mut self.placed));
-        let is_same = |same: fn(&Basis, &Basis) -> bool| before.as_ref().is_some_and(|its| same(its, &basis));
-        let drawn = if is_same(Basis::has_its_pictures) { placed } else { Vec::new() };
-        if !is_same(Basis::has_its_looks) || self.sizes.len() > MEASURED {
-            self.sizes.clear();
+    pub fn place_names(&mut self, basis: PlacementBasis, tiles: &Tiles) -> Result<(), cairo::Error> {
+        let (previous_basis, previous_names) = (self.basis.take(), std::mem::take(&mut self.placed_names));
+        let is_unchanged = |compare: fn(&PlacementBasis, &PlacementBasis) -> bool| {
+            previous_basis.as_ref().is_some_and(|previous| compare(previous, &basis))
+        };
+        let reusable_names =
+            if is_unchanged(PlacementBasis::can_share_pictures) { previous_names } else { Vec::new() };
+        if !is_unchanged(PlacementBasis::has_same_look) || self.text_sizes.len() > MAX_CACHED_SIZES {
+            self.text_sizes.clear();
         }
-        let world = chart::world(basis.zoom, basis.scale);
-        let mut placing = Placing::new(&basis, world, drawn, std::mem::take(&mut self.sizes))?;
-        let is_wanted =
-            |name: &&Name| basis.zoom >= name.from && basis.near.has(room_of(&name.at, world), world);
-        let mut wanted: Vec<_> = tiles.names(&basis.data).filter(is_wanted).collect();
-        wanted.sort_by(|a, b| {
-            (a.order, &a.text).cmp(&(b.order, &b.text)).then(a.at[0].0.total_cmp(&b.at[0].0))
+        let world_side = chart::world_side(basis.zoom, basis.scale);
+        let mut placer =
+            NamePlacer::new(&basis, world_side, reusable_names, std::mem::take(&mut self.text_sizes))?;
+        let is_wanted = |name: &&MapName| {
+            basis.zoom >= name.min_zoom
+                && basis.nearby_area.overlaps(bounding_rectangle(&name.points, world_side), world_side)
+        };
+        let mut wanted_names: Vec<_> = tiles.names_in(&basis.data_tiles).filter(is_wanted).collect();
+        wanted_names.sort_by(|a, b| {
+            (a.priority, &a.text).cmp(&(b.priority, &b.text)).then(a.points[0].0.total_cmp(&b.points[0].0))
         });
-        for name in wanted {
-            placing.add(name)?;
+        for name in wanted_names {
+            placer.add_name(name)?;
         }
-        (self.placed, self.sizes) = (placing.placed, placing.sizes);
+        (self.placed_names, self.text_sizes) = (placer.placed_names, placer.text_sizes);
         self.basis = Some(basis);
         Ok(())
     }
 
-    pub fn draw(&self, to: &Context, look: &Look, pane: &Pane) -> Result<(), cairo::Error> {
-        for name in &self.placed {
-            let (x, y) = look.place_flat(pane, name.at);
+    pub fn draw(&self, context: &Context, viewpoint: &Viewpoint, pane: &Pane) -> Result<(), cairo::Error> {
+        for name in &self.placed_names {
+            let (x, y) = viewpoint.position_of_world_point(pane, name.point);
             let (left, top) = ((x + name.corner.0).round(), (y + name.corner.1).round());
-            let (wide, high) = (f64::from(name.picture.width()), f64::from(name.picture.height()));
-            if left < pane.width && top < pane.height && left + wide > 0.0 && top + high > 0.0 {
-                to.set_source_surface(&name.picture, left, top)?;
-                to.paint()?;
+            let (width, height) = (f64::from(name.picture.width()), f64::from(name.picture.height()));
+            if left < pane.width && top < pane.height && left + width > 0.0 && top + height > 0.0 {
+                context.set_source_surface(&name.picture, left, top)?;
+                context.paint()?;
             }
         }
         Ok(())
@@ -300,77 +314,86 @@ impl Board {
 }
 
 /// A rectangle: left, top, right and bottom.
-type Room = [f64; 4];
+type Rectangle = [f64; 4];
 
 /// Returns the rectangle around a line or a point, in pixels.
-fn room_of(line: &[Flat], world: f64) -> Room {
-    let nothing = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-    line.iter().fold(nothing, |[left, top, right, bottom], (x, y)| {
-        let (x, y) = (x * world, y * world);
+fn bounding_rectangle(points: &[WorldPoint], world_side: f64) -> Rectangle {
+    let empty = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    points.iter().fold(empty, |[left, top, right, bottom], (x, y)| {
+        let (x, y) = (x * world_side, y * world_side);
         [left.min(x), top.min(y), right.max(x), bottom.max(y)]
     })
 }
 
 /// The side of the squares that taken room is sorted into, in pixels. Only the squares that a new name
 /// touches have to be checked.
-const SQUARE: f64 = 128.0;
+const OCCUPIED_SQUARE_SIDE: f64 = 128.0;
 
-struct Placing {
+struct NamePlacer {
     scale: f64,
     theme: Theme,
-    near: Near,
+    nearby_area: NearbyArea,
     /// The side of the whole world's map, in pixels.
-    world: f64,
+    world_side: f64,
     /// The names from before whose pictures can be used again.
-    drawn: HashMap<Key, Placed>,
-    sizes: Sizes,
+    reusable_names: HashMap<NameKey, PlacedName>,
+    text_sizes: TextSizes,
     /// Used to make the paths of the texts. Nothing is drawn on it.
-    pen: Context,
-    taken: HashMap<(i64, i64), Vec<Room>>,
-    said: HashMap<Arc<str>, Vec<(f64, f64)>>,
-    placed: Vec<Placed>,
+    path_context: Context,
+    occupied: HashMap<(i64, i64), Vec<Rectangle>>,
+    name_points: HashMap<Arc<str>, Vec<(f64, f64)>>,
+    placed_names: Vec<PlacedName>,
 }
 
-impl Placing {
-    fn new(basis: &Basis, world: f64, drawn: Vec<Placed>, sizes: Sizes) -> Result<Self, cairo::Error> {
+impl NamePlacer {
+    fn new(
+        basis: &PlacementBasis,
+        world_side: f64,
+        reusable_names: Vec<PlacedName>,
+        text_sizes: TextSizes,
+    ) -> Result<Self, cairo::Error> {
         Ok(Self {
             scale: basis.scale,
             theme: basis.theme,
-            near: basis.near,
-            world,
-            drawn: drawn.into_iter().map(|one| (one.key.clone(), one)).collect(),
-            sizes,
-            pen: Context::new(ImageSurface::create(Format::ARgb32, 1, 1)?)?,
-            taken: HashMap::new(),
-            said: HashMap::new(),
-            placed: Vec::new(),
+            nearby_area: basis.nearby_area,
+            world_side,
+            reusable_names: reusable_names
+                .into_iter()
+                .map(|placed_name| (placed_name.key.clone(), placed_name))
+                .collect(),
+            text_sizes,
+            path_context: Context::new(ImageSurface::create(Format::ARgb32, 1, 1)?)?,
+            occupied: HashMap::new(),
+            name_points: HashMap::new(),
+            placed_names: Vec::new(),
         })
     }
 
-    fn add(&mut self, name: &Name) -> Result<(), cairo::Error> {
-        let line: Vec<_> = name.at.iter().map(|(x, y)| (x * self.world, y * self.world)).collect();
-        match line[..] {
-            [at] => self.add_at(name, at),
-            _ => self.add_along(name, &line),
+    fn add_name(&mut self, name: &MapName) -> Result<(), cairo::Error> {
+        let points: Vec<_> =
+            name.points.iter().map(|(x, y)| (x * self.world_side, y * self.world_side)).collect();
+        match points[..] {
+            [point] => self.add_at_point(name, point),
+            _ => self.add_along_line(name, &points),
         }
     }
 
     /// Whether the same name is already nearby.
-    fn is_said(&self, text: &Arc<str>, middle: (f64, f64)) -> bool {
-        let again = AGAIN * self.scale;
-        let is_near = |at: &(f64, f64)| (at.0 - middle.0).hypot(at.1 - middle.1) < again;
-        self.said.get(text).is_some_and(|said| said.iter().any(is_near))
+    fn is_name_nearby(&self, text: &Arc<str>, middle: (f64, f64)) -> bool {
+        let min_distance = MIN_SAME_NAME_DISTANCE * self.scale;
+        let is_near = |point: &(f64, f64)| (point.0 - middle.0).hypot(point.1 - middle.1) < min_distance;
+        self.name_points.get(text).is_some_and(|points| points.iter().any(is_near))
     }
 
     /// Returns the width and height of a name.
-    fn size(&mut self, name: &Name, widest: Option<f64>) -> (f64, f64) {
+    fn text_size(&mut self, name: &MapName, max_width: Option<f64>) -> (f64, f64) {
         let key = (name.text.clone(), name.kind);
-        if let Some(size) = self.sizes.get(&key) {
+        if let Some(size) = self.text_sizes.get(&key) {
             return *size;
         }
-        let (_, its) = self.lay(name, widest).pixel_extents();
-        let size = (f64::from(its.width()), f64::from(its.height()));
-        self.sizes.insert(key, size);
+        let (_, extents) = self.layout_text(name, max_width).pixel_extents();
+        let size = (f64::from(extents.width()), f64::from(extents.height()));
+        self.text_sizes.insert(key, size);
         size
     }
 
@@ -379,54 +402,60 @@ impl Placing {
     ///
     /// The outline is relative to the name's place, not to the corner of the world. Cairo's coordinates end
     /// at about 8 million, and the world is wider than that from zoom 15 on.
-    fn put(
+    fn add_picture(
         &mut self,
-        name: &Name,
-        at: (f64, f64),
-        path: impl FnOnce(&Self) -> Result<(), cairo::Error>,
+        name: &MapName,
+        point: (f64, f64),
+        make_path: impl FnOnce(&Self) -> Result<(), cairo::Error>,
     ) -> Result<(), cairo::Error> {
-        let key = (name.text.clone(), name.kind, [at.0.to_bits(), at.1.to_bits()]);
-        let its = match self.drawn.remove(&key) {
-            Some(its) => its,
+        let key = (name.text.clone(), name.kind, [point.0.to_bits(), point.1.to_bits()]);
+        let placed_name = match self.reusable_names.remove(&key) {
+            Some(placed_name) => placed_name,
             None => {
-                path(self)?;
-                self.finish(key, at)?
+                make_path(self)?;
+                self.draw_picture(key, point)?
             }
         };
-        self.placed.push(its);
+        self.placed_names.push(placed_name);
         Ok(())
     }
 
     /// Reserves the rooms if they are all free. Returns whether they were.
-    fn take(&mut self, text: &Arc<str>, middle: (f64, f64), rooms: &[Room]) -> bool {
-        let meets = |a: &Room, b: &Room| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-        let squares = |room: &Room| {
-            let [left, top, right, bottom] = room.map(|at| (at / SQUARE).floor() as i64);
+    fn reserve(&mut self, text: &Arc<str>, middle: (f64, f64), rectangles: &[Rectangle]) -> bool {
+        let overlap = |a: &Rectangle, b: &Rectangle| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+        let squares_under = |rectangle: &Rectangle| {
+            let [left, top, right, bottom] =
+                rectangle.map(|edge| (edge / OCCUPIED_SQUARE_SIDE).floor() as i64);
             (left..=right).flat_map(move |x| (top..=bottom).map(move |y| (x, y)))
         };
-        let is_taken = |room: &Room| {
-            squares(room).any(|at| self.taken.get(&at).is_some_and(|all| all.iter().any(|b| meets(room, b))))
+        let is_occupied = |rectangle: &Rectangle| {
+            squares_under(rectangle).any(|square| {
+                self.occupied
+                    .get(&square)
+                    .is_some_and(|rectangles| rectangles.iter().any(|other| overlap(rectangle, other)))
+            })
         };
-        if rooms.iter().any(is_taken) {
+        if rectangles.iter().any(is_occupied) {
             return false;
         }
-        for room in rooms {
-            squares(room).for_each(|at| self.taken.entry(at).or_default().push(*room));
+        for rectangle in rectangles {
+            squares_under(rectangle)
+                .for_each(|square| self.occupied.entry(square).or_default().push(*rectangle));
         }
-        self.said.entry(text.clone()).or_default().push(middle);
+        self.name_points.entry(text.clone()).or_default().push(middle);
         true
     }
 
-    fn lay(&self, name: &Name, widest: Option<f64>) -> pango::Layout {
-        let (size, bold) = name.kind.size();
+    fn layout_text(&self, name: &MapName, max_width: Option<f64>) -> pango::Layout {
+        let (size, is_bold) = name.kind.font_size();
         let mut font = pango::FontDescription::from_string("sans-serif");
         font.set_absolute_size(size * self.scale * f64::from(pango::SCALE));
-        font.set_weight(if bold { pango::Weight::Bold } else { pango::Weight::Medium });
-        let layout = text::create_layout(&self.pen);
+        font.set_weight(if is_bold { pango::Weight::Bold } else { pango::Weight::Medium });
+        let layout = text::create_layout(&self.path_context);
         layout.set_font_description(Some(&font));
         layout.set_alignment(pango::Alignment::Center);
-        if let Some(widest) = widest {
-            layout.set_width((widest * self.scale) as i32 * pango::SCALE);
+        if let Some(max_width) = max_width {
+            layout.set_width((max_width * self.scale) as i32 * pango::SCALE);
             layout.set_wrap(pango::WrapMode::Word);
         }
         layout.set_text(&name.text);
@@ -434,90 +463,97 @@ impl Placing {
     }
 
     /// Draws the current path as a picture, in the name's colour, with a halo in the colour of the ground.
-    fn finish(&self, key: Key, at: (f64, f64)) -> Result<Placed, cairo::Error> {
-        let halo = HALO * self.scale;
-        let (left, top, right, bottom) = self.pen.path_extents()?;
+    fn draw_picture(&self, key: NameKey, point: (f64, f64)) -> Result<PlacedName, cairo::Error> {
+        let halo = HALO_WIDTH * self.scale;
+        let (left, top, right, bottom) = self.path_context.path_extents()?;
         let (left, top) = ((left - halo).floor(), (top - halo).floor());
-        let (wide, high) = ((right + halo - left).ceil(), (bottom + halo - top).ceil());
-        let path = self.pen.copy_path()?;
-        self.pen.new_path();
-        let picture = ImageSurface::create(Format::ARgb32, wide as i32, high as i32)?;
-        let to = Context::new(&picture)?;
-        to.translate(-left, -top);
-        to.append_path(&path);
-        to.set_line_join(LineJoin::Round);
-        to.set_line_cap(LineCap::Round);
-        let ((r, g, b), ink) = (self.theme.ground(), key.1.ink(&self.theme));
-        to.set_source_rgba(r, g, b, 0.9);
-        to.set_line_width(halo);
-        to.stroke_preserve()?;
-        to.set_source_rgb(ink.0, ink.1, ink.2);
-        to.fill()?;
-        let flat = (at.0 / self.world, at.1 / self.world);
-        Ok(Placed { key, at: flat, corner: (left, top), picture })
+        let (width, height) = ((right + halo - left).ceil(), (bottom + halo - top).ceil());
+        let path = self.path_context.copy_path()?;
+        self.path_context.new_path();
+        let picture = ImageSurface::create(Format::ARgb32, width as i32, height as i32)?;
+        let context = Context::new(&picture)?;
+        context.translate(-left, -top);
+        context.append_path(&path);
+        context.set_line_join(LineJoin::Round);
+        context.set_line_cap(LineCap::Round);
+        let ((r, g, b), text_color) = (self.theme.ground_color(), key.1.text_color(&self.theme));
+        context.set_source_rgba(r, g, b, 0.9);
+        context.set_line_width(halo);
+        context.stroke_preserve()?;
+        context.set_source_rgb(text_color.0, text_color.1, text_color.2);
+        context.fill()?;
+        let world_point = (point.0 / self.world_side, point.1 / self.world_side);
+        Ok(PlacedName { key, point: world_point, corner: (left, top), picture })
     }
 
-    fn add_at(&mut self, name: &Name, (x, y): (f64, f64)) -> Result<(), cairo::Error> {
+    fn add_at_point(&mut self, name: &MapName, (x, y): (f64, f64)) -> Result<(), cairo::Error> {
         // Whole pixels, so that the letters are sharp.
         let (x, y) = (x.round(), y.round());
-        if self.is_said(&name.text, (x, y)) {
+        if self.is_name_nearby(&name.text, (x, y)) {
             return Ok(());
         }
-        let (wide, high) = self.size(name, Some(WIDEST));
+        let (width, height) = self.text_size(name, Some(MAX_NAME_WIDTH));
         let has_dot = name.kind.has_dot();
-        let top = y + if has_dot { 5.0 * self.scale } else { (-high / 2.0).round() };
-        let edge = HALO * self.scale;
-        let room = [x - wide / 2.0 - edge, top.min(y - edge), x + wide / 2.0 + edge, top + high + edge];
-        if !self.take(&name.text, (x, y), &[room]) {
+        let top = y + if has_dot { 5.0 * self.scale } else { (-height / 2.0).round() };
+        let margin = HALO_WIDTH * self.scale;
+        let rectangle =
+            [x - width / 2.0 - margin, top.min(y - margin), x + width / 2.0 + margin, top + height + margin];
+        if !self.reserve(&name.text, (x, y), &[rectangle]) {
             return Ok(());
         }
-        self.put(name, (x, y), |its| {
+        self.add_picture(name, (x, y), |placer| {
             if has_dot {
-                its.pen.arc(0.0, 0.0, DOT * its.scale, 0.0, 2.0 * PI);
-                its.pen.close_path();
+                placer.path_context.arc(0.0, 0.0, DOT_RADIUS * placer.scale, 0.0, 2.0 * PI);
+                placer.path_context.close_path();
             }
-            let layout = its.lay(name, Some(WIDEST));
+            let layout = placer.layout_text(name, Some(MAX_NAME_WIDTH));
             // The layout is as wide as a name may be, with the text in its middle.
-            its.pen.move_to(-f64::from(layout.width() / pango::SCALE / 2), top - y);
-            text::layout_path(&its.pen, &layout);
+            placer.path_context.move_to(-f64::from(layout.width() / pango::SCALE / 2), top - y);
+            text::layout_path(&placer.path_context, &layout);
             Ok(())
         })
     }
 
     /// Adds a street's name along the street, as many times as there is room for.
-    fn add_along(&mut self, name: &Name, line: &[(f64, f64)]) -> Result<(), cairo::Error> {
-        let track = Track::new(line);
+    fn add_along_line(&mut self, name: &MapName, points: &[(f64, f64)]) -> Result<(), cairo::Error> {
+        let track = Track::new(points);
         // A letter is about half as wide as it is high. This skips most names that are too long for their
         // street, without laying out the text.
-        let least = name.text.chars().count() as f64 * name.kind.size().0 * self.scale * 0.3;
-        if track.long < least {
+        let min_length = name.text.chars().count() as f64 * name.kind.font_size().0 * self.scale * 0.3;
+        if track.length < min_length {
             return Ok(());
         }
-        let (wide, high) = self.size(name, None);
-        let half = high / 2.0;
-        if track.long < wide * 1.05 {
+        let (width, height) = self.text_size(name, None);
+        let half_height = height / 2.0;
+        if track.length < width * 1.05 {
             return Ok(());
         }
-        let times = (track.long / (APART * self.scale)).floor().max(1.0);
-        for i in 0..times as u32 {
-            let middle = track.long * (f64::from(i) + 0.5) / times;
-            let (start, end) = (middle - wide / 2.0, middle + wide / 2.0);
-            let (x, y, _) = track.at(middle);
-            if !self.near.has([x, y, x, y], self.world)
-                || self.is_said(&name.text, (x, y))
-                || track.bends(start, end)
+        let repeat_count = (track.length / (REPEAT_DISTANCE * self.scale)).floor().max(1.0);
+        for i in 0..repeat_count as u32 {
+            let middle = track.length * (f64::from(i) + 0.5) / repeat_count;
+            let (start, end) = (middle - width / 2.0, middle + width / 2.0);
+            let (x, y, _) = track.point_at(middle);
+            if !self.nearby_area.overlaps([x, y, x, y], self.world_side)
+                || self.is_name_nearby(&name.text, (x, y))
+                || track.bends_too_much(start, end)
             {
                 continue;
             }
-            let rooms: Vec<_> = (0..=(wide / half).ceil() as u32)
+            let rectangles: Vec<_> = (0..=(width / half_height).ceil() as u32)
                 .map(|i| {
-                    let (x, y, _) = track.at((start + f64::from(i) * half).min(end));
-                    [x - half, y - half, x + half, y + half]
+                    let (x, y, _) = track.point_at((start + f64::from(i) * half_height).min(end));
+                    [x - half_height, y - half_height, x + half_height, y + half_height]
                 })
                 .collect();
-            if self.take(&name.text, (x, y), &rooms) {
-                self.put(name, (x, y), |its| {
-                    its.bend(&its.lay(name, None), &track, (start, end), (x, y), half)
+            if self.reserve(&name.text, (x, y), &rectangles) {
+                self.add_picture(name, (x, y), |placer| {
+                    placer.bend_text(
+                        &placer.layout_text(name, None),
+                        &track,
+                        (start, end),
+                        (x, y),
+                        half_height,
+                    )
                 })?;
             }
         }
@@ -527,40 +563,41 @@ impl Placing {
     /// Makes the text's path follow the track, by moving each of its points. The result is relative to
     /// `middle`. If the track goes from right to left, the text is turned so that it still reads from the
     /// left.
-    fn bend(
+    fn bend_text(
         &self,
         layout: &pango::Layout,
         track: &Track,
         (start, end): (f64, f64),
         middle: (f64, f64),
-        half: f64,
+        half_height: f64,
     ) -> Result<(), cairo::Error> {
-        let pen = &self.pen;
-        let turned = track.at(end).0 < track.at(start).0;
-        pen.move_to(0.0, 0.0);
-        text::layout_path(pen, layout);
-        let letters = pen.copy_path()?;
-        pen.new_path();
-        let to = |(x, y): (f64, f64)| {
-            let (along, beside) = if turned { (end - x, half - y) } else { (start + x, y - half) };
-            let (px, py, angle) = track.at(along);
-            (px - middle.0 - angle.sin() * beside, py - middle.1 + angle.cos() * beside)
+        let context = &self.path_context;
+        let is_turned = track.point_at(end).0 < track.point_at(start).0;
+        context.move_to(0.0, 0.0);
+        text::layout_path(context, layout);
+        let letters = context.copy_path()?;
+        context.new_path();
+        let bend_point = |(x, y): (f64, f64)| {
+            let (distance, offset) =
+                if is_turned { (end - x, half_height - y) } else { (start + x, y - half_height) };
+            let (px, py, angle) = track.point_at(distance);
+            (px - middle.0 - angle.sin() * offset, py - middle.1 + angle.cos() * offset)
         };
         for piece in letters.iter() {
             match piece {
-                PathSegment::MoveTo(at) => {
-                    let (x, y) = to(at);
-                    pen.move_to(x, y);
+                PathSegment::MoveTo(point) => {
+                    let (x, y) = bend_point(point);
+                    context.move_to(x, y);
                 }
-                PathSegment::LineTo(at) => {
-                    let (x, y) = to(at);
-                    pen.line_to(x, y);
+                PathSegment::LineTo(point) => {
+                    let (x, y) = bend_point(point);
+                    context.line_to(x, y);
                 }
                 PathSegment::CurveTo(a, b, c) => {
-                    let (a, b, c) = (to(a), to(b), to(c));
-                    pen.curve_to(a.0, a.1, b.0, b.1, c.0, c.1);
+                    let (a, b, c) = (bend_point(a), bend_point(b), bend_point(c));
+                    context.curve_to(a.0, a.1, b.0, b.1, c.0, c.1);
                 }
-                PathSegment::ClosePath => pen.close_path(),
+                PathSegment::ClosePath => context.close_path(),
             }
         }
         Ok(())
@@ -569,46 +606,50 @@ impl Placing {
 
 /// A line on which a point is found by its distance from the start.
 struct Track<'a> {
-    line: &'a [(f64, f64)],
+    points: &'a [(f64, f64)],
     /// The distance from the start to each point of the line.
-    far: Vec<f64>,
-    long: f64,
+    point_distances: Vec<f64>,
+    length: f64,
 }
 
 impl<'a> Track<'a> {
-    fn new(line: &'a [(f64, f64)]) -> Self {
-        let mut far = vec![0.0];
-        let mut long = 0.0;
-        for pair in line.windows(2) {
-            long += (pair[1].0 - pair[0].0).hypot(pair[1].1 - pair[0].1);
-            far.push(long);
+    fn new(points: &'a [(f64, f64)]) -> Self {
+        let mut point_distances = vec![0.0];
+        let mut length = 0.0;
+        for pair in points.windows(2) {
+            length += (pair[1].0 - pair[0].0).hypot(pair[1].1 - pair[0].1);
+            point_distances.push(length);
         }
-        Self { line, far, long }
+        Self { points, point_distances, length }
     }
 
     /// Returns the point at that distance from the start, and the line's direction there, in radians.
-    fn at(&self, along: f64) -> (f64, f64, f64) {
-        let last = self.line.len().saturating_sub(2);
-        let i = self.far.partition_point(|far| *far <= along).saturating_sub(1).min(last);
-        let (a, b) = (self.line[i], self.line[i + 1]);
+    fn point_at(&self, distance: f64) -> (f64, f64, f64) {
+        let last = self.points.len().saturating_sub(2);
+        let i = self
+            .point_distances
+            .partition_point(|point_distance| *point_distance <= distance)
+            .saturating_sub(1)
+            .min(last);
+        let (a, b) = (self.points[i], self.points[i + 1]);
         let angle = (b.1 - a.1).atan2(b.0 - a.0);
-        let on = along - self.far[i];
-        (a.0 + angle.cos() * on, a.1 + angle.sin() * on, angle)
+        let distance_after_point = distance - self.point_distances[i];
+        (a.0 + angle.cos() * distance_after_point, a.1 + angle.sin() * distance_after_point, angle)
     }
 
     /// Whether the line bends too much between the two distances for letters to stand on it.
-    fn bends(&self, start: f64, end: f64) -> bool {
-        let inside = |i: &usize| self.far[*i] > start && self.far[*i] < end;
+    fn bends_too_much(&self, start: f64, end: f64) -> bool {
+        let is_inside = |i: &usize| self.point_distances[*i] > start && self.point_distances[*i] < end;
         let angle = |i: usize| {
-            let (a, b) = (self.line[i], self.line[i + 1]);
+            let (a, b) = (self.points[i], self.points[i + 1]);
             (b.1 - a.1).atan2(b.0 - a.0)
         };
         let turn = |a: f64, b: f64| ((b - a + PI).rem_euclid(2.0 * PI) - PI).abs();
-        let mut all = 0.0;
-        (1..self.line.len().saturating_sub(1)).filter(inside).any(|i| {
-            let its = turn(angle(i - 1), angle(i));
-            all += its;
-            its > BEND || all > 3.0 * BEND
+        let mut total_turn = 0.0;
+        (1..self.points.len().saturating_sub(1)).filter(is_inside).any(|i| {
+            let turn_here = turn(angle(i - 1), angle(i));
+            total_turn += turn_here;
+            turn_here > MAX_BEND || total_turn > 3.0 * MAX_BEND
         })
     }
 }
@@ -620,27 +661,44 @@ mod tests {
 
     /// Cairo's coordinates end at about 8 million, and the world is wider than that from zoom 15 on.
     #[test]
-    fn names_are_drawn_as_close_as_it_gets() {
-        let (pane, at) = (Pane { width: 800.0, height: 600.0, scale: 2.0 }, (-40.0, 175.0));
-        let theme = Theme::named(|_| None);
+    fn names_are_drawn_at_the_closest_zoom() {
+        let (pane, center) = (Pane { width: 800.0, height: 600.0, scale: 2.0 }, (-40.0, 175.0));
+        let theme = Theme::from_colors(|_| None);
         for zoom in [12.0, 16.0, 19.0] {
-            let look = Look { at, zoom };
-            let (world, (x, y)) = (chart::world(zoom, pane.scale), chart::flat(at));
-            let basis =
-                Basis { zoom, scale: pane.scale, theme, data: Vec::new(), near: Near::of(&look, &pane) };
-            let name = |text: &str, kind, at| Name { text: text.into(), kind, order: 0, from: 0.0, at };
-            let street = vec![(x - 400.0 / world, y - 90.0 / world), (x + 400.0 / world, y - 80.0 / world)];
-            let mut placing = Placing::new(&basis, world, Vec::new(), Sizes::new()).unwrap();
-            placing.add(&name("Long Street", Kind::Road, street)).unwrap();
-            placing.add(&name("A sight", Kind::Sight, vec![(x, y)])).unwrap();
-            let [street, sight] = &placing.placed[..] else { panic!("{} of them", placing.placed.len()) };
-            for one in [street, sight] {
-                let (wide, high) = (f64::from(one.picture.width()), f64::from(one.picture.height()));
+            let viewpoint = Viewpoint { center, zoom };
+            let (world_side, (x, y)) = (chart::world_side(zoom, pane.scale), chart::to_world_point(center));
+            let basis = PlacementBasis {
+                zoom,
+                scale: pane.scale,
+                theme,
+                data_tiles: Vec::new(),
+                nearby_area: NearbyArea::around(&viewpoint, &pane),
+            };
+            let make_name = |text: &str, kind, points| MapName {
+                text: text.into(),
+                kind,
+                priority: 0,
+                min_zoom: 0.0,
+                points,
+            };
+            let street_points = vec![
+                (x - 400.0 / world_side, y - 90.0 / world_side),
+                (x + 400.0 / world_side, y - 80.0 / world_side),
+            ];
+            let mut placer = NamePlacer::new(&basis, world_side, Vec::new(), TextSizes::new()).unwrap();
+            placer.add_name(&make_name("Long Street", NameKind::Road, street_points)).unwrap();
+            placer.add_name(&make_name("A sight", NameKind::Sight, vec![(x, y)])).unwrap();
+            let [street, sight] = &placer.placed_names[..] else {
+                panic!("{} of them", placer.placed_names.len())
+            };
+            for placed_name in [street, sight] {
+                let (width, height) =
+                    (f64::from(placed_name.picture.width()), f64::from(placed_name.picture.height()));
                 assert!(
-                    (20.0..400.0).contains(&wide) && (10.0..100.0).contains(&high),
-                    "{zoom}: {wide} x {high}"
+                    (20.0..400.0).contains(&width) && (10.0..100.0).contains(&height),
+                    "{zoom}: {width} x {height}"
                 );
-                assert!((one.corner.0 + wide / 2.0).abs() < 4.0, "{zoom}: {:?}", one.corner);
+                assert!((placed_name.corner.0 + width / 2.0).abs() < 4.0, "{zoom}: {:?}", placed_name.corner);
             }
         }
     }

@@ -11,7 +11,7 @@ use std::{
 
 /// The number of bytes for each pixel: blue, green, red and alpha. The colours are already multiplied by the
 /// alpha.
-const PIXEL: usize = 4;
+const BYTES_PER_PIXEL: usize = 4;
 
 /// A picture to show. The file has one row of pixels after the other, and `size` is the width and height in
 /// pixels.
@@ -26,20 +26,20 @@ pub struct Frame {
 mod imp {
     use super::*;
 
-    type Tell = Box<dyn Fn(String, bool)>;
+    type SendHandler = Box<dyn Fn(String, bool)>;
 
     #[derive(Default)]
     pub struct Surface {
-        pub tell: OnceCell<Tell>,
-        pub high: Cell<i32>,
+        pub on_input: OnceCell<SendHandler>,
+        pub height: Cell<i32>,
         pub radius: Cell<f32>,
         pub picture: RefCell<Option<gdk::Texture>>,
         /// The number of the frame that was asked for last.
-        pub asked: Cell<u64>,
+        pub requested_number: Cell<u64>,
         /// The number of the frame that is shown.
-        pub shown: Cell<u64>,
+        pub shown_number: Cell<u64>,
         /// The size in physical pixels that the pill was last told.
-        pub told: Cell<(i32, i32)>,
+        pub sent_size: Cell<(i32, i32)>,
     }
 
     #[glib::object_subclass]
@@ -55,19 +55,20 @@ mod imp {
     impl ObjectImpl for Surface {}
 
     impl WidgetImpl for Surface {
-        fn measure(&self, way: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
-            let long = if way == gtk::Orientation::Vertical { self.high.get() } else { 0 };
-            (long, long, -1, -1)
+        fn measure(&self, orientation: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
+            let length = if orientation == gtk::Orientation::Vertical { self.height.get() } else { 0 };
+            (length, length, -1, -1)
         }
         fn size_allocate(&self, width: i32, height: i32, _: i32) {
             let scale = self.obj().scale();
-            let now = ((f64::from(width) * scale).round() as i32, (f64::from(height) * scale).round() as i32);
-            if width > 0 && height > 0 && self.told.replace(now) != now {
+            let new_size =
+                ((f64::from(width) * scale).round() as i32, (f64::from(height) * scale).round() as i32);
+            if width > 0 && height > 0 && self.sent_size.replace(new_size) != new_size {
                 // This is done afterwards, because the widget is being laid out now.
                 let surface = self.obj().downgrade();
                 glib::idle_add_local_once(move || {
                     if let Some(surface) = surface.upgrade() {
-                        surface.say(format!("size {} {} {scale}", now.0, now.1), true);
+                        surface.send_text(format!("size {} {} {scale}", new_size.0, new_size.1), true);
                     }
                 });
             }
@@ -77,12 +78,18 @@ mod imp {
             let (w, h) = (obj.width() as f32, obj.height() as f32);
             let Some(picture) = self.picture.borrow().clone() else { return };
             let scale = obj.scale() as f32;
-            let (pw, ph) = (picture.width() as f32 / scale, picture.height() as f32 / scale);
+            let (picture_width, picture_height) =
+                (picture.width() as f32 / scale, picture.height() as f32 / scale);
             // Until a picture of the right size comes, the old one is shown in the middle.
-            let at = graphene::Rect::new((w - pw) / 2.0, (h - ph) / 2.0, pw, ph);
-            let all = graphene::Rect::new(0.0, 0.0, w, h);
-            snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(all, self.radius.get()));
-            snapshot.append_texture(&picture, &at);
+            let picture_area = graphene::Rect::new(
+                (w - picture_width) / 2.0,
+                (h - picture_height) / 2.0,
+                picture_width,
+                picture_height,
+            );
+            let area = graphene::Rect::new(0.0, 0.0, w, h);
+            snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(area, self.radius.get()));
+            snapshot.append_texture(&picture, &picture_area);
             snapshot.pop();
         }
     }
@@ -94,21 +101,21 @@ glib::wrapper! {
 }
 
 impl Surface {
-    /// `tell` is called with what the user does, and with true if the text is about the size instead. All
-    /// numbers are in physical pixels. If `still` is true, the pill is only told the size.
-    pub fn new(high: i32, radius: f32, still: bool, tell: impl Fn(String, bool) + 'static) -> Self {
-        let new: Self = glib::Object::new();
-        let imp = new.imp();
-        imp.high.set(high);
+    /// `on_input` is called with what the user does, and with true if the text is about the size instead. All
+    /// numbers are in physical pixels. If `is_still` is true, the pill is only told the size.
+    pub fn new(height: i32, radius: f32, is_still: bool, on_input: impl Fn(String, bool) + 'static) -> Self {
+        let surface: Self = glib::Object::new();
+        let imp = surface.imp();
+        imp.height.set(height);
         imp.radius.set(radius);
         // This can't fail, since the widget is new and nothing has been set yet.
-        let _ = imp.tell.set(Box::new(tell));
-        if !still {
-            new.set_focusable(true);
-            new.add_css_class("stop");
-            new.hear_pointer();
+        let _ = imp.on_input.set(Box::new(on_input));
+        if !is_still {
+            surface.set_focusable(true);
+            surface.add_css_class("stop");
+            surface.add_pointer_controllers();
         }
-        new
+        surface
     }
 
     /// Returns how many physical pixels there are for each pixel of the layout.
@@ -117,29 +124,29 @@ impl Surface {
     }
 
     /// Tells the pill what the user did. The text is one of "drag -4 10", "zoom 1 300 200" with the wheel's
-    /// steps and the place, "press 300 200" for the right button, and "key left". `say` also sends the size,
+    /// steps and the place, "press 300 200" for the right button, and "key left". `send_text` also sends the size,
     /// as "size 800 600 1".
-    pub fn tell(&self, what: String) {
-        self.say(what, false);
+    pub fn send(&self, text: String) {
+        self.send_text(text, false);
     }
 
-    fn say(&self, what: String, is_room: bool) {
-        if let Some(tell) = self.imp().tell.get() {
-            tell(what, is_room);
+    fn send_text(&self, text: String, is_size: bool) {
+        if let Some(on_input) = self.imp().on_input.get() {
+            on_input(text, is_size);
         }
     }
 
-    fn hear_pointer(&self) {
+    fn add_pointer_controllers(&self) {
         let drag = gtk::GestureDrag::new();
         // How far the drag has come, as far as the pill knows.
-        let before = Rc::new(Cell::new((0.0, 0.0)));
+        let sent_offset = Rc::new(Cell::new((0.0, 0.0)));
         drag.connect_drag_begin(glib::clone!(
             #[weak(rename_to = surface)]
             self,
             #[strong]
-            before,
+            sent_offset,
             move |drag, _, _| {
-                before.set((0.0, 0.0));
+                sent_offset.set((0.0, 0.0));
                 // Otherwise the card would take this for a click on itself.
                 drag.set_state(gtk::EventSequenceState::Claimed);
                 surface.grab_focus();
@@ -149,32 +156,32 @@ impl Surface {
             #[weak(rename_to = surface)]
             self,
             move |_, x, y| {
-                let (bx, by) = before.replace((x, y));
+                let (old_x, old_y) = sent_offset.replace((x, y));
                 let scale = surface.scale();
-                surface.tell(format!("drag {} {}", (x - bx) * scale, (y - by) * scale));
+                surface.send(format!("drag {} {}", (x - old_x) * scale, (y - old_y) * scale));
             }
         ));
         self.add_controller(drag);
 
-        let right = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
-        right.connect_pressed(glib::clone!(
+        let right_click = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+        right_click.connect_pressed(glib::clone!(
             #[weak(rename_to = surface)]
             self,
             move |click, _, x, y| {
                 click.set_state(gtk::EventSequenceState::Claimed);
-                surface.tell_at("press", x, y);
+                surface.send_at("press", x, y);
             }
         ));
-        self.add_controller(right);
+        self.add_controller(right_click);
 
-        let at = Rc::new(Cell::new((0.0, 0.0)));
-        let moved = gtk::EventControllerMotion::new();
-        moved.connect_motion(glib::clone!(
+        let pointer = Rc::new(Cell::new((0.0, 0.0)));
+        let motion = gtk::EventControllerMotion::new();
+        motion.connect_motion(glib::clone!(
             #[strong]
-            at,
-            move |_, x, y| at.set((x, y))
+            pointer,
+            move |_, x, y| pointer.set((x, y))
         ));
-        self.add_controller(moved);
+        self.add_controller(motion);
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
         wheel.connect_scroll(glib::clone!(
             #[weak(rename_to = surface)]
@@ -182,40 +189,43 @@ impl Surface {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_, _, steps| {
-                let (x, y) = at.get();
-                surface.tell_at(&format!("zoom {}", -steps), x, y);
+                let (x, y) = pointer.get();
+                surface.send_at(&format!("zoom {}", -steps), x, y);
                 glib::Propagation::Stop
             }
         ));
         self.add_controller(wheel);
     }
 
-    fn tell_at(&self, what: &str, x: f64, y: f64) {
+    fn send_at(&self, action: &str, x: f64, y: f64) {
         let scale = self.scale();
-        self.tell(format!("{what} {} {}", x * scale, y * scale));
+        self.send(format!("{action} {} {}", x * scale, y * scale));
     }
 
     /// Shows the picture that is in the file now. The old one stays until the new one is read.
-    pub fn show(&self, frame: Frame) {
+    pub fn load_frame(&self, frame: Frame) {
         let number = frame.number;
-        if frame.path.is_empty() || self.imp().asked.replace(number) == number {
+        if frame.path.is_empty() || self.imp().requested_number.replace(number) == number {
             return;
         }
         let surface = self.downgrade();
         glib::spawn_future_local(async move {
             let (path, (width, height)) = (frame.path, frame.size);
-            let Ok(read) = gio::spawn_blocking(move || read(&path, (width, height))).await else { return };
+            let Ok(result) = gio::spawn_blocking(move || read_pixels(&path, (width, height))).await else {
+                return;
+            };
             let Some(surface) = surface.upgrade() else { return };
-            match read {
+            match result {
                 // This is an older picture that took longer to read than a newer one.
-                Ok(_) if surface.imp().shown.get() > number => {}
+                Ok(_) if surface.imp().shown_number.get() > number => {}
                 Ok(pixels) => {
                     let format = gdk::MemoryFormat::B8g8r8a8Premultiplied;
                     let pixels = glib::Bytes::from_owned(pixels);
-                    let row = width as usize * PIXEL;
-                    let picture = gdk::MemoryTexture::new(width as i32, height as i32, format, &pixels, row);
+                    let row_bytes = width as usize * BYTES_PER_PIXEL;
+                    let picture =
+                        gdk::MemoryTexture::new(width as i32, height as i32, format, &pixels, row_bytes);
                     surface.imp().picture.replace(Some(picture.upcast()));
-                    surface.imp().shown.set(number);
+                    surface.imp().shown_number.set(number);
                     surface.queue_draw();
                 }
                 Err(e) => log::info!("a surface can't be read: {e}"),
@@ -225,14 +235,18 @@ impl Surface {
 }
 
 /// Returns the pixels in the file, if the file has the size that the pill said.
-fn read(path: &str, (width, height): (u32, u32)) -> io::Result<Vec<u8>> {
-    let about = fs::metadata(path)?;
-    let size = width as usize * height as usize * PIXEL;
-    if !about.is_file() || about.len() != size as u64 || size == 0 {
-        return Err(io::Error::other(format!("{} bytes, not {size}", about.len())));
+fn read_pixels(path: &str, (width, height): (u32, u32)) -> io::Result<Vec<u8>> {
+    let metadata = fs::metadata(path)?;
+    let byte_count = width as usize * height as usize * BYTES_PER_PIXEL;
+    if !metadata.is_file() || metadata.len() != byte_count as u64 || byte_count == 0 {
+        return Err(io::Error::other(format!("{} bytes, not {byte_count}", metadata.len())));
     }
     let pixels = fs::read(path)?;
-    if pixels.len() == size { Ok(pixels) } else { Err(io::Error::other("it changed while it was read")) }
+    if pixels.len() == byte_count {
+        Ok(pixels)
+    } else {
+        Err(io::Error::other("it changed while it was read"))
+    }
 }
 
 #[cfg(test)]
@@ -244,8 +258,12 @@ mod tests {
         let path = std::env::temp_dir().join(format!("ostrobar-surface-{}", std::process::id()));
         fs::write(&path, [0; 24]).expect("a file");
         let name = path.to_string_lossy();
-        assert_eq!(read(&name, (3, 2)).expect("read").len(), 24);
-        assert!(read(&name, (3, 3)).is_err() && read(&name, (0, 0)).is_err() && read("/", (1, 1)).is_err());
+        assert_eq!(read_pixels(&name, (3, 2)).expect("read").len(), 24);
+        assert!(
+            read_pixels(&name, (3, 3)).is_err()
+                && read_pixels(&name, (0, 0)).is_err()
+                && read_pixels("/", (1, 1)).is_err()
+        );
         fs::remove_file(&path).expect("gone");
     }
 }

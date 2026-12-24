@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 pub struct Symbol(u8);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
+pub enum WeatherKind {
     Unknown,
     Clear,
-    Partly,
+    PartlyCloudy,
     Cloudy,
     Fog,
     Rain,
@@ -29,17 +29,17 @@ impl Symbol {
         self.0
     }
 
-    pub fn kind(self) -> Kind {
+    pub fn kind(self) -> WeatherKind {
         match self.0 {
-            1 | 2 => Kind::Clear,
-            3 | 4 => Kind::Partly,
-            5 | 6 => Kind::Cloudy,
-            7 => Kind::Fog,
-            8..=10 | 18..=20 => Kind::Rain,
-            11 | 21 => Kind::Thunder,
-            12..=14 | 22..=24 => Kind::Sleet,
-            15..=17 | 25..=27 => Kind::Snow,
-            _ => Kind::Unknown,
+            1 | 2 => WeatherKind::Clear,
+            3 | 4 => WeatherKind::PartlyCloudy,
+            5 | 6 => WeatherKind::Cloudy,
+            7 => WeatherKind::Fog,
+            8..=10 | 18..=20 => WeatherKind::Rain,
+            11 | 21 => WeatherKind::Thunder,
+            12..=14 | 22..=24 => WeatherKind::Sleet,
+            15..=17 | 25..=27 => WeatherKind::Snow,
+            _ => WeatherKind::Unknown,
         }
     }
 
@@ -57,20 +57,20 @@ impl Symbol {
     /// then snow and sleet, rain, fog and clouds. Heavy rain or snow counts for more than light.
     pub fn weight(self) -> u8 {
         match self.kind() {
-            Kind::Unknown => 0,
-            Kind::Clear => self.0 - 1,
-            Kind::Partly => 2,
-            Kind::Cloudy => 3,
-            Kind::Fog => 4,
-            Kind::Rain => 5 + self.strength(),
-            Kind::Sleet | Kind::Snow => 6 + self.strength(),
-            Kind::Thunder => 9,
+            WeatherKind::Unknown => 0,
+            WeatherKind::Clear => self.0 - 1,
+            WeatherKind::PartlyCloudy => 2,
+            WeatherKind::Cloudy => 3,
+            WeatherKind::Fog => 4,
+            WeatherKind::Rain => 5 + self.strength(),
+            WeatherKind::Sleet | WeatherKind::Snow => 6 + self.strength(),
+            WeatherKind::Thunder => 9,
         }
     }
 
     /// Returns the name of the theme's icon.
-    pub fn icon(self, night: bool) -> &'static str {
-        match (self.0, night) {
+    pub fn icon(self, is_night: bool) -> &'static str {
+        match (self.0, is_night) {
             (1, false) => "weatherClear",
             (1, true) => "weatherClearNight",
             (2..=4, false) => "weatherPartlyCloudy",
@@ -90,19 +90,19 @@ impl Symbol {
     }
 
     /// Returns the name of the theme's colour.
-    pub fn color(self, night: bool) -> &'static str {
+    pub fn color(self, is_night: bool) -> &'static str {
         match self.kind() {
-            Kind::Clear | Kind::Partly => {
-                if night {
+            WeatherKind::Clear | WeatherKind::PartlyCloudy => {
+                if is_night {
                     "blue"
                 } else {
                     "yellow"
                 }
             }
-            Kind::Thunder => "purple",
-            Kind::Snow => "text",
-            Kind::Rain => "blue",
-            Kind::Sleet => "aqua",
+            WeatherKind::Thunder => "purple",
+            WeatherKind::Snow => "text",
+            WeatherKind::Rain => "blue",
+            WeatherKind::Sleet => "aqua",
             _ => "textSoft",
         }
     }
@@ -110,15 +110,15 @@ impl Symbol {
     /// Returns the word that other pills get. It is empty if the weather isn't known.
     pub fn word(self) -> &'static str {
         match self.kind() {
-            Kind::Unknown => "",
-            Kind::Clear => "clear",
-            Kind::Partly => "partly",
-            Kind::Cloudy => "cloudy",
-            Kind::Fog => "fog",
-            Kind::Rain => "rain",
-            Kind::Sleet => "sleet",
-            Kind::Snow => "snow",
-            Kind::Thunder => "thunder",
+            WeatherKind::Unknown => "",
+            WeatherKind::Clear => "clear",
+            WeatherKind::PartlyCloudy => "partly",
+            WeatherKind::Cloudy => "cloudy",
+            WeatherKind::Fog => "fog",
+            WeatherKind::Rain => "rain",
+            WeatherKind::Sleet => "sleet",
+            WeatherKind::Snow => "snow",
+            WeatherKind::Thunder => "thunder",
         }
     }
 }
@@ -130,8 +130,9 @@ mod tests {
     #[test]
     fn the_worst_weather_weighs_the_most() {
         let weights: Vec<_> = (0..=28).map(|n| Symbol::new(f64::from(n)).weight()).collect();
-        let right = [0, 0, 1, 2, 2, 3, 3, 4, 5, 6, 7, 9, 6, 7, 8, 6, 7, 8, 5, 6, 7, 9, 6, 7, 8, 6, 7, 8, 0];
-        assert_eq!(weights, right);
+        let expected =
+            [0, 0, 1, 2, 2, 3, 3, 4, 5, 6, 7, 9, 6, 7, 8, 6, 7, 8, 5, 6, 7, 9, 6, 7, 8, 6, 7, 8, 0];
+        assert_eq!(weights, expected);
     }
 
     #[test]

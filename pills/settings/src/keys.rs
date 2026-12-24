@@ -1,8 +1,8 @@
 //! The page for the keyboard shortcuts. The user changes the bar's keys by pressing new ones. The
 //! compositor's other keys are listed below them.
 
-use crate::pages::parts;
-use crate::parts::{button, column, copy_button, faint, heading, line, named};
+use crate::pages::page_sections;
+use crate::parts::{button, column, copy_button, heading, help_text, label_text, line};
 use ostrobar_pill::{Texts, parts::small_text};
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
@@ -11,20 +11,20 @@ use serde_json::{Value as Json, json};
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Keys {
-    parts: Vec<Part>,
-    others: Vec<Other>,
-    needs: Option<Needs>,
+    parts: Vec<KeyGroup>,
+    others: Vec<OtherKey>,
+    needs: Option<MissingLine>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Part {
+struct KeyGroup {
     part: String,
     title: String,
-    actions: Vec<Action>,
+    actions: Vec<KeyAction>,
 }
 
 #[derive(Debug, Deserialize)]
-struct Action {
+struct KeyAction {
     action: String,
     label: String,
     keys: Vec<String>,
@@ -33,7 +33,7 @@ struct Action {
 
 /// One of the compositor's own keys.
 #[derive(Debug, Deserialize)]
-struct Other {
+struct OtherKey {
     keys: String,
     does: String,
     /// The title of the action if the key runs one of the bar's commands, otherwise empty.
@@ -44,130 +44,139 @@ struct Other {
 
 /// The line that is missing in the compositor's config, without which the bar's keys don't work.
 #[derive(Debug, Deserialize)]
-struct Needs {
+struct MissingLine {
     file: String,
     line: String,
 }
 
 /// The names in keys.json of the parts that don't belong to a pill.
-const BAR: &str = "bar";
-const DESKTOP: &str = "hyprland";
-/// What `copied` in [`crate::Settings`] is after the line for the compositor's config has been copied.
-pub const LINE: &str = "keys";
+const BAR_GROUP: &str = "bar";
+const DESKTOP_GROUP: &str = "hyprland";
+/// What `copied_line_id` in [`crate::SettingsPill`] is after the line for the compositor's config has been copied.
+pub const COPIED_LINE_ID: &str = "keys";
 
 impl Keys {
-    pub fn line(&self) -> Option<&str> {
+    pub fn missing_line(&self) -> Option<&str> {
         self.needs.as_ref().map(|needs| needs.line.as_str())
     }
 
-    fn find(&self, name: &str) -> Option<(&Part, &Action)> {
-        let (part, action) = name.split_once('/')?;
-        let part = self.parts.iter().find(|one| one.part == part)?;
-        Some((part, part.actions.iter().find(|one| one.action == action)?))
+    fn find_action(&self, name: &str) -> Option<(&KeyGroup, &KeyAction)> {
+        let (group_name, action_name) = name.split_once('/')?;
+        let group = self.parts.iter().find(|group| group.part == group_name)?;
+        Some((group, group.actions.iter().find(|candidate| candidate.action == action_name)?))
     }
 
     /// Returns the change that adds a key to an action, or None if the action already has the key. `name` is
     /// the part and the action, such as "bar/bar.left".
-    pub fn with(&self, name: &str, key: &str) -> Option<Json> {
-        let (part, action) = self.find(name).filter(|(_, action)| !action.keys.iter().any(|k| k == key))?;
+    pub fn with_key(&self, name: &str, key: &str) -> Option<Json> {
+        let (group, action) = self
+            .find_action(name)
+            .filter(|(_, action)| !action.keys.iter().any(|existing_key| existing_key == key))?;
         let keys: Vec<_> = action.keys.iter().map(String::as_str).chain([key]).collect();
-        Some(json!({ "part": part.part, "action": action.action, "keys": keys }))
+        Some(json!({ "part": group.part, "action": action.action, "keys": keys }))
     }
 
     /// Returns the change that removes a key from an action, or None if the key has to stay. `name` is the
     /// part, the action and the key, such as "bar/bar.left/Left".
-    pub fn without(&self, name: &str) -> Option<Json> {
-        let mut parts = name.splitn(3, '/');
-        let (part, action, key) = (parts.next()?, parts.next()?, parts.next()?);
-        let (part, action) = self.find(&format!("{part}/{action}"))?;
-        if stays(&part.part, action) {
+    pub fn without_key(&self, name: &str) -> Option<Json> {
+        let mut name_parts = name.splitn(3, '/');
+        let (group_name, action_name, key) = (name_parts.next()?, name_parts.next()?, name_parts.next()?);
+        let (group, action) = self.find_action(&format!("{group_name}/{action_name}"))?;
+        if is_required_key(&group.part, action) {
             return None;
         }
-        let keys: Vec<_> = action.keys.iter().filter(|k| *k != key).collect();
-        Some(json!({ "part": part.part, "action": action.action, "keys": keys }))
+        let keys: Vec<_> = action.keys.iter().filter(|existing_key| *existing_key != key).collect();
+        Some(json!({ "part": group.part, "action": action.action, "keys": keys }))
     }
 
-    /// Builds the page. `copied` is whether the line has just been copied. `new` is the action that was last
+    /// Builds the page. `is_copied` is whether the line has just been copied. `new` is the action that was last
     /// given a key, and a screen reader says what is wrong with it.
-    pub fn page(&self, words: &Texts, copied: bool, new: Option<&str>) -> Node {
-        let t = |key: &str| words.t(key, &[]);
-        let mut groups = vec![vec![faint(t("keys_intro"))]];
-        for part in &self.parts {
-            let mut all = Vec::new();
-            all.push(heading(match part.part.as_str() {
-                DESKTOP => t("anywhere_on_the_desktop"),
-                BAR => t("in_the_bar_while_the_keyboard"),
-                _ => words.t("a_card_s_keys", &[("pill", part.title.as_str().into())]),
+    pub fn page(&self, texts: &Texts, is_copied: bool, new_key_action: Option<&str>) -> Node {
+        let t = |key: &str| texts.t(key, &[]);
+        let mut groups = vec![vec![help_text(t("keys_intro"))]];
+        for group in &self.parts {
+            let mut nodes = Vec::new();
+            nodes.push(heading(match group.part.as_str() {
+                DESKTOP_GROUP => t("anywhere_on_the_desktop"),
+                BAR_GROUP => t("in_the_bar_while_the_keyboard"),
+                _ => texts.t("a_card_s_keys", &[("pill", group.title.as_str().into())]),
             }));
-            if let Some(needs) = self.needs.as_ref().filter(|_| part.part == DESKTOP) {
-                let copy = copy_button(words, None, copied, "copyLine");
-                all.push(faint(words.t("add_to_file", &[("file", needs.file.as_str().into())])));
-                all.push(line(1.0, vec![small_text(needs.line.clone(), "textSoft").grow(), copy]));
+            if let Some(needs) = self.needs.as_ref().filter(|_| group.part == DESKTOP_GROUP) {
+                let line_copy_button = copy_button(texts, None, is_copied, "copyLine");
+                nodes.push(help_text(texts.t("add_to_file", &[("file", needs.file.as_str().into())])));
+                nodes.push(line(
+                    1.0,
+                    vec![small_text(needs.line.clone(), "textSoft").grow(), line_copy_button],
+                ));
             }
-            all.extend(part.actions.iter().map(|action| row(&part.part, action, words, new)));
-            groups.push(all);
+            nodes.extend(
+                group.actions.iter().map(|action| action_node(&group.part, action, texts, new_key_action)),
+            );
+            groups.push(nodes);
         }
         if !self.others.is_empty() {
-            let mut all = vec![heading(t("hyprland_s_other_keys"))];
-            all.extend(self.others.iter().map(|one| other(one, words)));
-            groups.push(all);
+            let mut nodes = vec![heading(t("hyprland_s_other_keys"))];
+            nodes.extend(self.others.iter().map(|other_key| other_key_node(other_key, texts)));
+            groups.push(nodes);
         }
-        parts(groups)
+        page_sections(groups)
     }
 }
 
 /// Whether the action's only key has to stay. Without the keys for the bar itself, the bar can't be used with
 /// the keyboard.
-fn stays(part: &str, action: &Action) -> bool {
-    part == BAR && action.keys.len() == 1
+fn is_required_key(group_name: &str, action: &KeyAction) -> bool {
+    group_name == BAR_GROUP && action.keys.len() == 1
 }
 
-fn row(part: &str, action: &Action, words: &Texts, new: Option<&str>) -> Node {
-    let name = format!("{part}/{}", action.action);
-    let mut its = vec![named(action.label.clone()).grow()];
+fn action_node(group_name: &str, action: &KeyAction, texts: &Texts, new_key_action: Option<&str>) -> Node {
+    let name = format!("{group_name}/{}", action.action);
+    let mut children = vec![label_text(action.label.clone()).grow()];
     if action.keys.is_empty() {
-        its.push(small_text(words.t("no_key", &[]), "textFaint"));
+        children.push(small_text(texts.t("no_key", &[]), "textFaint"));
     }
-    its.extend(action.keys.iter().map(|key| {
-        let said = if stays(part, action) { "the_only_key" } else { "remove_the_key" };
-        let said = words.t(said, &[("key", key.as_str().into()), ("action", action.label.as_str().into())]);
-        let take = format!("unkey:{name}/{key}");
-        button(key.clone(), "", &take).spoken(said).id(take)
+    children.extend(action.keys.iter().map(|key| {
+        let spoken_key = if is_required_key(group_name, action) { "the_only_key" } else { "remove_the_key" };
+        let spoken =
+            texts.t(spoken_key, &[("key", key.as_str().into()), ("action", action.label.as_str().into())]);
+        let remove_action = format!("unkey:{name}/{key}");
+        button(key.clone(), "", &remove_action).spoken(spoken).id(remove_action)
     }));
-    let add = format!("key:{name}");
-    let listens = Kind::Button {
+    let add_action = format!("key:{name}");
+    let add_button = Kind::Button {
         label: "+".into(),
         icon: String::new(),
-        action: add.clone(),
+        action: add_action.clone(),
         accent: false,
-        listens: words.t("press_a_key", &[]),
+        listens: texts.t("press_a_key", &[]),
     };
-    let said = words.t("add_a_key_to", &[("action", action.label.as_str().into())]);
-    its.push(Node::from(listens).spoken(said).id(add));
-    let mut all = vec![line(1.0, its).id(format!("keys {name}"))];
-    all.extend(action.wrong.iter().map(|wrong| {
-        let mut why = small_text(format!("⚠ {wrong}"), "warning").spoken(wrong.as_str());
-        why.announce = new == Some(name.as_str());
-        why
+    let spoken = texts.t("add_a_key_to", &[("action", action.label.as_str().into())]);
+    children.push(Node::from(add_button).spoken(spoken).id(add_action));
+    let mut nodes = vec![line(1.0, children).id(format!("keys {name}"))];
+    nodes.extend(action.wrong.iter().map(|problem| {
+        let mut problem_node = small_text(format!("⚠ {problem}"), "warning").spoken(problem.as_str());
+        problem_node.announce = new_key_action == Some(name.as_str());
+        problem_node
     }));
-    column(0.5, all).id(format!("action {name}"))
+    column(0.5, nodes).id(format!("action {name}"))
 }
 
-fn other(one: &Other, words: &Texts) -> Node {
-    let does = match (one.does.as_str(), one.digits) {
-        _ if !one.label.is_empty() => one.label.clone(),
-        (does @ ("focus" | "move"), Some((first, last))) => {
-            let key = if does == "focus" { "to_workspace" } else { "move_the_window_to_workspace" };
-            words.t(key, &[("range", format!("{first}–{last}").into())])
+fn other_key_node(other_key: &OtherKey, texts: &Texts) -> Node {
+    let effect = match (other_key.does.as_str(), other_key.digits) {
+        _ if !other_key.label.is_empty() => other_key.label.clone(),
+        (effect @ ("focus" | "move"), Some((first, last))) => {
+            let text_key = if effect == "focus" { "to_workspace" } else { "move_the_window_to_workspace" };
+            texts.t(text_key, &[("range", format!("{first}–{last}").into())])
         }
-        (does, Some((first, last))) => format!("{does} {first}–{last}"),
-        (does, None) => does.into(),
+        (effect, Some((first, last))) => format!("{effect} {first}–{last}"),
+        (effect, None) => effect.into(),
     };
-    let said = if one.note.is_empty() { does } else { format!("{does}  ·  {}", one.note) };
-    let keys = small_text(one.keys.clone(), "accent");
-    line(2.0, vec![small_text(said.clone(), "textSoft").grow(), keys])
-        .spoken(format!("{}: {said}", one.keys))
-        .id(format!("other {}", one.keys))
+    let description =
+        if other_key.note.is_empty() { effect } else { format!("{effect}  ·  {}", other_key.note) };
+    let keys = small_text(other_key.keys.clone(), "accent");
+    line(2.0, vec![small_text(description.clone(), "textSoft").grow(), keys])
+        .spoken(format!("{}: {description}", other_key.keys))
+        .id(format!("other {}", other_key.keys))
 }
 
 #[cfg(test)]
@@ -176,18 +185,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_key_more_or_less() {
+    fn keys_are_added_and_removed() {
         let action = |action: &str, keys: &[&str]| json!({ "action": action, "label": "x", "keys": keys, "wrong": [] });
         let keys: Keys = serde_json::from_value(json!({ "parts": [
             { "part": "bar", "title": "", "actions": [action("bar.left", &["Left"]), action("bar.use", &["Return", "Space"])] },
             { "part": "mail", "title": "Mail", "actions": [action("mail.search", &["/"])] },
         ] }))
         .unwrap();
-        let of = |change: Option<Json>| change.map(|change| change["keys"].clone());
-        assert_eq!(of(keys.with("bar/bar.left", "a")), Some(json!(["Left", "a"])));
-        assert_eq!(of(keys.with("bar/bar.left", "Left")), None, "it has it");
-        assert_eq!(of(keys.without("bar/bar.left/Left")), None, "the only one");
-        assert_eq!(of(keys.without("bar/bar.use/Space")), Some(json!(["Return"])));
-        assert_eq!(of(keys.without("mail/mail.search//")), Some(json!([])));
+        let keys_of = |change: Option<Json>| change.map(|change| change["keys"].clone());
+        assert_eq!(keys_of(keys.with_key("bar/bar.left", "a")), Some(json!(["Left", "a"])));
+        assert_eq!(keys_of(keys.with_key("bar/bar.left", "Left")), None, "it has it");
+        assert_eq!(keys_of(keys.without_key("bar/bar.left/Left")), None, "the only one");
+        assert_eq!(keys_of(keys.without_key("bar/bar.use/Space")), Some(json!(["Return"])));
+        assert_eq!(keys_of(keys.without_key("mail/mail.search//")), Some(json!([])));
     }
 }

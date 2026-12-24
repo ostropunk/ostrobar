@@ -1,7 +1,7 @@
 //! Does what the user's automations ask for when their time comes, and takes it back when the time ends. The
 //! core's `automations` module decides when that is.
 
-use super::{App, Given, read_json};
+use super::{App, CommandResult, read_json};
 use crate::modes;
 use gtk::{gio, glib};
 use gtk4 as gtk;
@@ -9,10 +9,10 @@ use jiff::{Timestamp, tz::TimeZone};
 use ostrobar_compositor::Window;
 use ostrobar_core::{
     Object,
-    automations::{self, Event, Holds, Now, Weather},
+    automations::{self, ActiveAutomation, Conditions, Event, Weather},
     clock, files, formats,
-    problem::Say,
-    share::hash,
+    problem::TextValue,
+    share::hash_key,
 };
 use ostrobar_protocol::message::{FromPill, Location, Parcel, ToPill};
 use serde::{Deserialize, Serialize};
@@ -24,42 +24,43 @@ use std::{
 };
 
 /// The name that the automations use when they send something to a pill.
-pub const WHO: &str = "automations";
-const QUIET: &str = "do-not-disturb";
+pub const SENDER_NAME: &str = "automations";
+const DO_NOT_DISTURB: &str = "do-not-disturb";
 /// The numbers of the automations' two questions to the pills.
-const WEATHER: u64 = 1;
-const EVENTS: u64 = 2;
+const WEATHER_REQUEST: u64 = 1;
+const EVENTS_REQUEST: u64 = 2;
 /// How often the automations are checked, in seconds, and how soon they are checked after something has
 /// changed.
-const EVERY: u32 = 30;
-const SOON: Duration = Duration::from_millis(300);
+const CHECK_INTERVAL_SECONDS: u32 = 30;
+const CHECK_DELAY: Duration = Duration::from_millis(300);
 /// The colour temperature for `"nightLight": true`, and the lowest and highest that the screen can have, in
 /// kelvin.
-const WARM: u32 = 4_000;
-const KELVIN: (f64, f64) = (1_000.0, 20_000.0);
-const BY_HAND: &str = "by hand";
+const DEFAULT_KELVIN: u32 = 4_000;
+const KELVIN_RANGE: (f64, f64) = (1_000.0, 20_000.0);
+const PAUSED_BY_HAND: &str = "by hand";
 /// The settings that make an automation do something.
-const DOES: [&str; 8] = ["variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"];
+const ACTION_KEYS: [&str; 8] =
+    ["variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"];
 
 #[derive(Default)]
 pub struct Automations {
-    applied: Applied,
-    read: bool,
+    applied: AppliedActions,
+    is_loaded: bool,
     /// The bar's place. None until it is known.
-    place: Option<Location>,
+    location: Option<Location>,
     weather: Weather,
     events: Vec<Event>,
     /// The numbers of the questions that have been answered since they were last asked.
-    answered: BTreeSet<u64>,
+    answered_requests: BTreeSet<u64>,
     /// The stamp of the automation whose mode was turned on last. Empty if none holds.
-    mode: String,
-    night: Night,
+    mode_stamp: String,
+    night_light: NightLight,
     /// The mistakes that have already been written to the log.
-    said: BTreeSet<String>,
+    logged_problems: BTreeSet<String>,
     /// What the automations do now, for `automations now` and for ⚙.
-    now: Vec<Doing>,
+    active_effects: Vec<ActiveEffect>,
     /// Whether a check is about to run.
-    due: bool,
+    is_check_due: bool,
 }
 
 impl Automations {
@@ -70,12 +71,12 @@ impl Automations {
 
 /// One thing that an automation does now.
 #[derive(Debug, Clone)]
-struct Doing {
-    what: String,
+struct ActiveEffect {
+    description: String,
     /// The same in the user's language, and until when. None for something that the user can see without
     /// being told.
-    words: Option<String>,
-    holds: Holds,
+    user_text: Option<String>,
+    holds: ActiveAutomation,
 }
 
 /// What the automations did last, each with the stamp of the start that it was done for. It is saved, so it
@@ -83,12 +84,12 @@ struct Doing {
 /// hand after it stays.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-struct Applied {
+struct AppliedActions {
     theme: String,
     /// By the type of what was sent to the pills.
     sets: BTreeMap<String, String>,
     /// By the automation's index in the list.
-    launches: BTreeMap<usize, Launched>,
+    launches: BTreeMap<usize, LaunchedProgram>,
     /// Since when the windows of an app have been open.
     apps: BTreeMap<String, i64>,
     /// The wallpaper of the automation that holds now. It is saved so that another one isn't shown for a
@@ -97,59 +98,64 @@ struct Applied {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct Launched {
+struct LaunchedProgram {
     stamp: String,
     /// The systemd unit to stop when the automation ends.
     stop: Option<String>,
 }
 
 #[derive(Default)]
-struct Night {
+struct NightLight {
     /// The colour temperature that the screen was given last. None means the normal colours.
-    is: Option<u32>,
-    /// Whether `is` is right. At the start, the bar doesn't know what the screen is like.
-    known: bool,
-    busy: bool,
+    kelvin: Option<u32>,
+    /// Whether `kelvin` is right. At the start, the bar doesn't know what the screen is like.
+    is_known: bool,
+    is_changing: bool,
     /// The stamp of the start for which the user paused the night light.
-    paused: Option<String>,
+    paused_stamp: Option<String>,
     /// The stamp of the automation whose night light holds now, even while it is paused.
-    stamp: Option<String>,
+    current_stamp: Option<String>,
     /// Why the night light is paused. Empty if it isn't.
-    why: String,
+    pause_reason: String,
 }
 
-fn are_on(data: &Object) -> bool {
+fn are_automations_on(data: &Object) -> bool {
     data.get("automationsOn") != Some(&Json::Bool(false))
 }
 
-fn time(ms: i64, twelve: bool) -> String {
-    let at = Timestamp::from_millisecond(ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
-    clock::said(at.hour() as u16 * 60 + at.minute() as u16, twelve)
+fn time_text(timestamp_ms: i64, is_12_hour: bool) -> String {
+    let date_time =
+        Timestamp::from_millisecond(timestamp_ms).unwrap_or_default().to_zoned_datetime(TimeZone::system());
+    clock::format_time(date_time.hour() as u16 * 60 + date_time.minute() as u16, is_12_hour)
 }
 
 /// Returns the automations in the config, or none if they are turned off.
-fn all(data: &Object) -> Vec<Object> {
-    let on = are_on(data);
-    let all = data.get("automations").and_then(Json::as_array).into_iter().flatten().filter(|_| on);
-    all.filter_map(Json::as_object).cloned().collect()
+fn enabled_automations(data: &Object) -> Vec<Object> {
+    let is_enabled = are_automations_on(data);
+    let automation_list =
+        data.get("automations").and_then(Json::as_array).into_iter().flatten().filter(|_| is_enabled);
+    automation_list.filter_map(Json::as_object).cloned().collect()
 }
 
-fn need_windows(all: &[Object]) -> bool {
-    all.iter().any(|one| one.contains_key("app") || one.contains_key("nightLight"))
+fn need_windows(automation_list: &[Object]) -> bool {
+    automation_list
+        .iter()
+        .any(|automation| automation.contains_key("app") || automation.contains_key("nightLight"))
 }
 
-fn need_place(all: &[Object]) -> bool {
-    let sun =
-        |one: &Object, key: &str| one.get(key).and_then(Json::as_str).is_some_and(|at| at.contains("sun"));
-    all.iter().any(|one| sun(one, "from") || sun(one, "to"))
+fn need_location(automation_list: &[Object]) -> bool {
+    let uses_sun = |automation: &Object, key: &str| {
+        automation.get(key).and_then(Json::as_str).is_some_and(|time| time.contains("sun"))
+    };
+    automation_list.iter().any(|automation| uses_sun(automation, "from") || uses_sun(automation, "to"))
 }
 
 /// Returns what an automation sends for a type, as the text that is sent.
-fn sends(one: &Object, kind: &str) -> Option<String> {
-    if kind == QUIET {
-        return one.get("dnd")?.as_bool().map(|on| if on { "on" } else { "off" }.into());
+fn value_to_send(automation: &Object, kind: &str) -> Option<String> {
+    if kind == DO_NOT_DISTURB {
+        return automation.get("dnd")?.as_bool().map(|is_on| if is_on { "on" } else { "off" }.into());
     }
-    match one.get("set")?.get(kind)? {
+    match automation.get("set")?.get(kind)? {
         Json::Null => None,
         Json::String(text) => Some(text.clone()),
         other => Some(other.to_string()),
@@ -157,146 +163,150 @@ fn sends(one: &Object, kind: &str) -> Option<String> {
 }
 
 /// Returns the path of an automation's wallpaper: a picture, or a folder of pictures.
-fn wallpaper(one: &Object) -> Option<String> {
-    let path = one.get("wallpaper")?.as_str()?.trim();
+fn wallpaper_path(automation: &Object) -> Option<String> {
+    let path = automation.get("wallpaper")?.as_str()?.trim();
     (!path.is_empty()).then(|| path.to_owned())
 }
 
 /// Returns the colour temperature that an automation gives the screen. 0 means that the screen stays normal.
-fn kelvin(one: &Object) -> Option<u32> {
-    match one.get("nightLight")? {
-        Json::Bool(on) => Some(if *on { WARM } else { 0 }),
-        warm => {
-            let warm = warm.as_f64().filter(|warm| *warm > 0.0);
-            Some(warm.map_or(0, |warm| warm.round().clamp(KELVIN.0, KELVIN.1) as u32))
+fn night_light_kelvin(automation: &Object) -> Option<u32> {
+    match automation.get("nightLight")? {
+        Json::Bool(is_on) => Some(if *is_on { DEFAULT_KELVIN } else { 0 }),
+        value => {
+            let kelvin = value.as_f64().filter(|kelvin| *kelvin > 0.0);
+            Some(kelvin.map_or(0, |kelvin| kelvin.round().clamp(KELVIN_RANGE.0, KELVIN_RANGE.1) as u32))
         }
     }
 }
 
 impl App {
     pub(super) fn start_automations(self: &Rc<Self>) {
-        let path = self.setup.borrow().folders.automations();
+        let path = self.setup.borrow().folders.automations_file();
         self.automations.borrow_mut().applied = read_json(&path).unwrap_or_default();
-        self.automations.borrow_mut().read = true;
+        self.automations.borrow_mut().is_loaded = true;
         let this = Rc::downgrade(self);
-        glib::timeout_add_seconds_local(EVERY, move || {
+        glib::timeout_add_seconds_local(CHECK_INTERVAL_SECONDS, move || {
             let Some(this) = this.upgrade() else { return glib::ControlFlow::Break };
-            this.check_automations();
+            this.apply_automations();
             glib::ControlFlow::Continue
         });
-        self.automations_soon();
+        self.schedule_automations();
     }
 
     /// Checks the automations in a moment, because something that they depend on may have changed.
-    pub(super) fn automations_soon(self: &Rc<Self>) {
-        if std::mem::replace(&mut self.automations.borrow_mut().due, true) {
+    pub(super) fn schedule_automations(self: &Rc<Self>) {
+        if std::mem::replace(&mut self.automations.borrow_mut().is_check_due, true) {
             return;
         }
         let this = Rc::downgrade(self);
-        glib::timeout_add_local_once(SOON, move || {
+        glib::timeout_add_local_once(CHECK_DELAY, move || {
             if let Some(this) = this.upgrade() {
-                this.check_automations();
+                this.apply_automations();
             }
         });
     }
 
     fn all_automations(&self) -> Vec<Object> {
-        all(self.setup.borrow().config.data())
+        enabled_automations(self.setup.borrow().config.all_settings())
     }
 
     pub(super) fn automations_need_windows(&self) -> bool {
         need_windows(&self.all_automations())
     }
 
-    pub(super) fn automations_need_place(&self) -> bool {
-        need_place(&self.all_automations())
+    pub(super) fn automations_need_location(&self) -> bool {
+        need_location(&self.all_automations())
     }
 
-    pub(super) fn automations_are_at(self: &Rc<Self>, place: Option<Location>) {
-        if self.automations.borrow().place != place {
-            self.automations.borrow_mut().place = place;
-            self.automations_soon();
+    pub(super) fn set_automations_location(self: &Rc<Self>, location: Option<Location>) {
+        if self.automations.borrow().location != location {
+            self.automations.borrow_mut().location = location;
+            self.schedule_automations();
         }
     }
 
-    fn check_automations(self: &Rc<Self>) {
-        self.automations.borrow_mut().due = false;
-        if !self.automations.borrow().read {
+    fn apply_automations(self: &Rc<Self>) {
+        self.automations.borrow_mut().is_check_due = false;
+        if !self.automations.borrow().is_loaded {
             return;
         }
-        let all = self.all_automations();
+        let automation_list = self.all_automations();
         let before = self.automations.borrow().applied.clone();
-        self.ask_for_automations(&all);
-        let now = self.automations_now(&all);
-        self.say_mistakes(&all, &now);
-        let words = self.automations_in_words();
-        self.automations.borrow_mut().now.clear();
-        self.automate_theme(&all, &now);
-        self.automate_mode(&all, &now);
-        self.automate_wallpaper(&all, &now);
-        self.automate_sets(&all, &now);
-        self.automate_launches(&all, &now);
-        self.automate_night(&all, &now);
+        self.request_weather_and_events(&automation_list);
+        let conditions = self.automation_conditions(&automation_list);
+        self.log_mistakes(&automation_list, &conditions);
+        let text_before = self.active_effects_text();
+        self.automations.borrow_mut().active_effects.clear();
+        self.apply_automated_theme(&automation_list, &conditions);
+        self.apply_automated_mode(&automation_list, &conditions);
+        self.apply_automated_wallpaper(&automation_list, &conditions);
+        self.apply_automated_settings(&automation_list, &conditions);
+        self.apply_automated_launches(&automation_list, &conditions);
+        self.apply_automated_night_light(&automation_list, &conditions);
         let after = self.automations.borrow().applied.clone();
         if after != before {
-            let path = self.setup.borrow().folders.automations();
+            let path = self.setup.borrow().folders.automations_file();
             if let Err(e) = files::save(&path, json!(after).to_string()) {
                 log::warn!("{}: can't be written: {e}", path.display());
             }
         }
-        if words != self.automations_in_words() {
-            self.tell_managers();
+        if text_before != self.active_effects_text() {
+            self.tell_managers_of_change();
         }
     }
 
     /// Asks the pills for the weather and today's events, if an automation depends on them. The answers are
     /// kept for a while, so asking often costs nothing.
-    fn ask_for_automations(self: &Rc<Self>, all: &[Object]) {
-        let has = |keys: &[&str]| all.iter().any(|one| keys.iter().any(|key| one.contains_key(*key)));
-        if has(&["weather", "forecast", "temperature"]) {
-            self.ask_as_automations(WEATHER, "weather", json!({}));
+    fn request_weather_and_events(self: &Rc<Self>, automation_list: &[Object]) {
+        let has_any = |keys: &[&str]| {
+            automation_list.iter().any(|automation| keys.iter().any(|key| automation.contains_key(*key)))
+        };
+        if has_any(&["weather", "forecast", "temperature"]) {
+            self.ask_pills_as_automations(WEATHER_REQUEST, "weather", json!({}));
         }
-        if has(&["event"]) {
+        if has_any(&["event"]) {
             let today = Timestamp::now().to_zoned_datetime(TimeZone::system()).date();
             let midnight = |day: jiff::civil::Date| {
-                day.to_zoned_datetime(TimeZone::system()).map_or(0, |at| at.timestamp().as_millisecond())
+                day.to_zoned_datetime(TimeZone::system()).map_or(0, |time| time.timestamp().as_millisecond())
             };
             let data = json!({ "from": midnight(today), "to": midnight(today.tomorrow().unwrap_or(today)) });
-            self.ask_as_automations(EVENTS, "events", data);
+            self.ask_pills_as_automations(EVENTS_REQUEST, "events", data);
         }
     }
 
-    fn ask_as_automations(self: &Rc<Self>, request: u64, question: &str, data: Json) {
-        self.automations.borrow_mut().answered.remove(&request);
-        self.tell_as_automations(FromPill::Ask { request, question: question.into(), data });
+    fn ask_pills_as_automations(self: &Rc<Self>, request: u64, question: &str, data: Json) {
+        self.automations.borrow_mut().answered_requests.remove(&request);
+        self.send_message_as_automations(FromPill::Ask { request, question: question.into(), data });
     }
 
-    fn tell_as_automations(self: &Rc<Self>, message: FromPill) {
-        let out = self.share.borrow_mut().heard(WHO, message, Instant::now());
-        self.pass(out);
+    fn send_message_as_automations(self: &Rc<Self>, message: FromPill) {
+        let messages = self.broker.borrow_mut().handle_message(SENDER_NAME, message, Instant::now());
+        self.send_broker_messages(messages);
     }
 
     /// Takes a message that is meant for the automations.
-    pub(super) fn automations_hear(self: &Rc<Self>, message: ToPill) {
+    pub(super) fn handle_automations_message(self: &Rc<Self>, message: ToPill) {
         match message {
             ToPill::Answer { request, answer, last, .. } => {
                 let mut automations = self.automations.borrow_mut();
                 let before = (automations.weather.clone(), automations.events.clone());
-                let given = !answer.is_null();
-                if given {
-                    automations.answered.insert(request);
+                let has_answer = !answer.is_null();
+                if has_answer {
+                    automations.answered_requests.insert(request);
                 }
                 // If nobody answers, what was known before no longer counts.
-                if given || last && !automations.answered.contains(&request) {
+                if has_answer || last && !automations.answered_requests.contains(&request) {
                     match request {
-                        WEATHER => automations.weather = serde_json::from_value(answer).unwrap_or_default(),
+                        WEATHER_REQUEST => {
+                            automations.weather = serde_json::from_value(answer).unwrap_or_default()
+                        }
                         _ => automations.events = serde_json::from_value(answer).unwrap_or_default(),
                     }
                 }
-                let changed = before != (automations.weather.clone(), automations.events.clone());
+                let has_changed = before != (automations.weather.clone(), automations.events.clone());
                 drop(automations);
-                if changed {
-                    self.automations_soon();
+                if has_changed {
+                    self.schedule_automations();
                 }
             }
             ToPill::Sent { id: None, info, .. } => log::warn!("an automation's setting wasn't taken: {info}"),
@@ -304,174 +314,224 @@ impl App {
         }
     }
 
-    fn automations_now(&self, all: &[Object]) -> Now {
-        let at = Timestamp::now().as_millisecond();
+    fn automation_conditions(&self, automation_list: &[Object]) -> Conditions {
+        let now_ms = Timestamp::now().as_millisecond();
         let modes = self.modes.borrow();
         let mut automations = self.automations.borrow_mut();
         // Until the windows are known, every app would seem to be closed.
         if let Some(windows) = modes.windows() {
-            let wanted = all.iter().map(automations::apps).filter(|apps| !apps.is_empty());
-            let open = wanted.filter(|apps| {
-                let apps = modes::patterns("automations", apps.iter().map(String::as_str));
-                windows.iter().any(|window| modes::is_one(&apps, &window.app))
+            let app_lists =
+                automation_list.iter().map(automations::app_patterns).filter(|apps| !apps.is_empty());
+            let open_app_lists = app_lists.filter(|apps| {
+                let patterns = modes::compile_patterns("automations", apps.iter().map(String::as_str));
+                windows.iter().any(|window| modes::matches_any(&patterns, &window.app_id))
             });
-            let before = std::mem::take(&mut automations.applied.apps);
-            let since = |key: String| (key.clone(), before.get(&key).copied().unwrap_or(at));
-            automations.applied.apps = open.map(|apps| since(automations::app_key(&apps))).collect();
+            let old_open_times = std::mem::take(&mut automations.applied.apps);
+            let with_open_time =
+                |key: String| (key.clone(), old_open_times.get(&key).copied().unwrap_or(now_ms));
+            automations.applied.apps =
+                open_app_lists.map(|apps| with_open_time(automations::app_key(&apps))).collect();
         }
-        Now {
-            at,
-            zone: TimeZone::system(),
-            place: automations.place.as_ref().map(|place| (place.lat, place.lon)),
+        Conditions {
+            time: now_ms,
+            time_zone: TimeZone::system(),
+            location: automations.location.as_ref().map(|place| (place.lat, place.lon)),
             weather: automations.weather.clone(),
             events: automations.events.clone(),
-            apps: automations.applied.apps.clone(),
+            open_apps: automations.applied.apps.clone(),
         }
     }
 
     /// Writes the mistakes in the automations to the log, each one once.
-    fn say_mistakes(&self, all: &[Object], now: &Now) {
-        let mut wrong = automations::mistakes(all, now);
-        for (i, one) in all.iter().enumerate() {
-            if !DOES.iter().any(|does| one.contains_key(*does)) {
-                wrong.push(format!("{}: it does nothing: it has none of {}", i + 1, DOES.join(", ")));
+    fn log_mistakes(&self, automation_list: &[Object], conditions: &Conditions) {
+        let mut mistakes = automations::problems(automation_list, conditions);
+        for (i, automation) in automation_list.iter().enumerate() {
+            if !ACTION_KEYS.iter().any(|key| automation.contains_key(*key)) {
+                mistakes.push(format!(
+                    "{}: it does nothing: it has none of {}",
+                    i + 1,
+                    ACTION_KEYS.join(", ")
+                ));
             }
-            let mode = one.get("mode").and_then(Json::as_str);
-            if let Some(mode) = mode.filter(|mode| !self.modes.borrow().has(mode)) {
-                wrong.push(format!("{}: no mode \"{mode}\"", i + 1));
+            let mode = automation.get("mode").and_then(Json::as_str);
+            if let Some(mode) = mode.filter(|mode| !self.modes.borrow().has_mode(mode)) {
+                mistakes.push(format!("{}: no mode \"{mode}\"", i + 1));
             }
         }
         let mut automations = self.automations.borrow_mut();
-        for one in wrong {
-            if !automations.said.contains(&one) {
-                log::warn!("config: automation {one}");
-                automations.said.insert(one);
+        for mistake in mistakes {
+            if !automations.logged_problems.contains(&mistake) {
+                log::warn!("config: automation {mistake}");
+                automations.logged_problems.insert(mistake);
             }
         }
     }
 
-    fn says_now(&self, what: String, words: Option<String>, holds: &Holds) {
-        self.automations.borrow_mut().now.push(Doing { what, words, holds: holds.clone() });
+    fn add_active_effect(&self, description: String, user_text: Option<String>, current: &ActiveAutomation) {
+        self.automations.borrow_mut().active_effects.push(ActiveEffect {
+            description,
+            user_text,
+            holds: current.clone(),
+        });
     }
 
-    fn until(&self, what: &str, holds: &Holds) -> String {
+    fn until_text(&self, name: &str, current: &ActiveAutomation) -> String {
         let setup = self.setup.borrow();
-        let time = time(holds.end, super::twelve(&setup, None));
-        format!("{what} {}", setup.language.t("until", &[("time", Say::from(time.as_str()))]))
+        let time = time_text(current.end, super::is_12_hour(&setup, None));
+        format!("{name} {}", setup.language.t("until", &[("time", TextValue::from(time.as_str()))]))
     }
 
-    fn automations_in_words(&self) -> String {
+    fn active_effects_text(&self) -> String {
         let automations = self.automations.borrow();
-        automations.now.iter().filter_map(|doing| doing.words.as_deref()).collect::<Vec<_>>().join(" · ")
+        automations
+            .active_effects
+            .iter()
+            .filter_map(|effect| effect.user_text.as_deref())
+            .collect::<Vec<_>>()
+            .join(" · ")
     }
 
     /// Returns what ⚙ shows: whether there are automations, whether they are turned on, and what they do now.
     pub(super) fn automations_for_managers(&self) -> Json {
         let setup = self.setup.borrow();
-        let data = setup.config.data();
-        let some = data.get("automations").and_then(Json::as_array).is_some_and(|all| !all.is_empty());
-        json!({ "some": some, "on": are_on(data), "now": self.automations_in_words() })
+        let data = setup.config.all_settings();
+        let has_automations = data
+            .get("automations")
+            .and_then(Json::as_array)
+            .is_some_and(|automation_list| !automation_list.is_empty());
+        json!({ "some": has_automations, "on": are_automations_on(data), "now": self.active_effects_text() })
     }
 
     /// Sets the theme when an automation's time starts. Nothing happens when it ends: the next automation
     /// says what the theme should be.
-    fn automate_theme(self: &Rc<Self>, all: &[Object], now: &Now) {
-        let text = |one: &Object, key: &str| one.get(key).and_then(Json::as_str).map(str::to_owned);
-        let wants = |one: &Object| text(one, "theme").or_else(|| text(one, "variant"));
-        let Some(holds) = automations::first(all, now, |one| wants(one).is_some()) else { return };
-        let one = &all[holds.index];
-        let what = wants(one).unwrap_or_default();
-        let name = match text(one, "theme") {
-            Some(theme) => theme,
-            None => self.setup.borrow().language.t(&format!("variant.{what}"), &[]),
+    fn apply_automated_theme(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+        let text_setting =
+            |automation: &Object, key: &str| automation.get(key).and_then(Json::as_str).map(str::to_owned);
+        let theme_or_variant = |automation: &Object| {
+            text_setting(automation, "theme").or_else(|| text_setting(automation, "variant"))
         };
-        self.says_now(what, Some(self.until(&name, &holds)), &holds);
-        if self.automations.borrow().applied.theme == holds.stamp() {
+        let Some(current) = automations::first_active(automation_list, conditions, |automation| {
+            theme_or_variant(automation).is_some()
+        }) else {
+            return;
+        };
+        let automation = &automation_list[current.index];
+        let wanted_theme = theme_or_variant(automation).unwrap_or_default();
+        let name = match text_setting(automation, "theme") {
+            Some(theme) => theme,
+            None => self.setup.borrow().language.t(&format!("variant.{wanted_theme}"), &[]),
+        };
+        self.add_active_effect(wanted_theme, Some(self.until_text(&name, &current)), &current);
+        if self.automations.borrow().applied.theme == current.start_id() {
             return;
         }
-        let worn = match (text(one, "theme"), text(one, "variant").as_deref()) {
-            (Some(theme), _) => self.change(|setup| setup.wear(&theme), |_| String::new()),
+        let result = match (text_setting(automation, "theme"), text_setting(automation, "variant").as_deref())
+        {
+            (Some(theme), _) => {
+                self.change_setup(|setup| setup.choose_theme_for_now(&theme), |_| String::new())
+            }
             (None, Some(variant @ ("light" | "dark"))) => {
-                self.change(|setup| setup.wear_light(variant == "light"), |_| String::new())
+                self.change_setup(|setup| setup.choose_variant_for_now(variant == "light"), |_| String::new())
             }
             _ => Err("\"variant\" is \"light\" or \"dark\"".into()),
         };
-        if let Err(e) = worn {
-            log::warn!("config: automation {}: {e}", holds.index + 1);
+        if let Err(e) = result {
+            log::warn!("config: automation {}: {e}", current.index + 1);
         }
-        self.automations.borrow_mut().applied.theme = holds.stamp();
+        self.automations.borrow_mut().applied.theme = current.start_id();
     }
 
     /// Turns on an automation's mode for as long as it holds. A mode whose own windows are there goes first,
     /// and a mode that the user set by hand stays until the next start or end.
-    fn automate_mode(self: &Rc<Self>, all: &[Object], now: &Now) {
-        let mode = |one: &Object| one.get("mode").and_then(Json::as_str).map(str::to_owned);
-        let holds = automations::first(all, now, |one| mode(one).is_some());
-        let name = holds.as_ref().and_then(|holds| mode(&all[holds.index]));
-        if let (Some(holds), Some(name)) = (&holds, &name) {
-            self.says_now(format!("mode {name}"), None, holds);
+    fn apply_automated_mode(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+        let mode_of = |automation: &Object| automation.get("mode").and_then(Json::as_str).map(str::to_owned);
+        let current = automations::first_active(automation_list, conditions, |automation| {
+            mode_of(automation).is_some()
+        });
+        let name = current.as_ref().and_then(|current| mode_of(&automation_list[current.index]));
+        if let (Some(current), Some(name)) = (&current, &name) {
+            self.add_active_effect(format!("mode {name}"), None, current);
         }
-        let stamp = holds.map(|holds| holds.stamp()).unwrap_or_default();
-        let before = std::mem::replace(&mut self.automations.borrow_mut().mode, stamp.clone());
-        if before != stamp {
-            self.in_mode(|modes| modes.automate(name));
+        let stamp = current.map(|current| current.start_id()).unwrap_or_default();
+        let old_stamp = std::mem::replace(&mut self.automations.borrow_mut().mode_stamp, stamp.clone());
+        if old_stamp != stamp {
+            self.update_modes(|modes| modes.set_automation_mode(name));
         }
     }
 
     /// Shows an automation's wallpaper instead of the theme's, for as long as it holds.
-    fn automate_wallpaper(self: &Rc<Self>, all: &[Object], now: &Now) {
-        let holds = automations::first(all, now, |one| wallpaper(one).is_some());
-        let picture = holds.as_ref().and_then(|holds| wallpaper(&all[holds.index]));
-        if let (Some(holds), Some(picture)) = (&holds, &picture) {
-            self.says_now(format!("wallpaper {picture}"), None, holds);
+    fn apply_automated_wallpaper(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+        let current = automations::first_active(automation_list, conditions, |automation| {
+            wallpaper_path(automation).is_some()
+        });
+        let picture = current.as_ref().and_then(|current| wallpaper_path(&automation_list[current.index]));
+        if let (Some(current), Some(picture)) = (&current, &picture) {
+            self.add_active_effect(format!("wallpaper {picture}"), None, current);
         }
-        let before = std::mem::replace(&mut self.automations.borrow_mut().applied.wallpaper, picture.clone());
-        if before != picture {
-            self.theme_apps_soon();
+        let old_picture =
+            std::mem::replace(&mut self.automations.borrow_mut().applied.wallpaper, picture.clone());
+        if old_picture != picture {
+            self.schedule_app_theming();
         }
     }
 
     /// Sends settings such as do not disturb and the brightness to the pills that take them, and takes them
     /// back when the time ends.
-    fn automate_sets(self: &Rc<Self>, all: &[Object], now: &Now) {
-        let of = |one: &Object| one.get("set").and_then(Json::as_object).cloned().unwrap_or_default();
-        let mut kinds: BTreeSet<String> =
-            all.iter().flat_map(|one| of(one).into_iter().map(|(k, _)| k)).collect();
-        kinds.extend(all.iter().any(|one| one.contains_key("dnd")).then(|| QUIET.into()));
+    fn apply_automated_settings(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+        let settings_of = |automation: &Object| {
+            automation.get("set").and_then(Json::as_object).cloned().unwrap_or_default()
+        };
+        let mut kinds: BTreeSet<String> = automation_list
+            .iter()
+            .flat_map(|automation| settings_of(automation).into_iter().map(|(k, _)| k))
+            .collect();
+        kinds.extend(
+            automation_list
+                .iter()
+                .any(|automation| automation.contains_key("dnd"))
+                .then(|| DO_NOT_DISTURB.into()),
+        );
         // Include what was set earlier by an automation that is gone now.
         kinds.extend(self.automations.borrow().applied.sets.keys().cloned());
         for kind in kinds {
-            let holds = automations::first(all, now, |one| sends(one, &kind).is_some());
-            let value = holds.as_ref().and_then(|holds| sends(&all[holds.index], &kind));
-            let stamp = holds.as_ref().map(Holds::stamp);
-            let takers = self.share.borrow().targets(WHO, &kind);
-            if let (Some(holds), Some(value), false) = (&holds, &value, takers.is_empty()) {
+            let current = automations::first_active(automation_list, conditions, |automation| {
+                value_to_send(automation, &kind).is_some()
+            });
+            let value =
+                current.as_ref().and_then(|current| value_to_send(&automation_list[current.index], &kind));
+            let stamp = current.as_ref().map(ActiveAutomation::start_id);
+            let receivers = self.broker.borrow().receivers_for(SENDER_NAME, &kind);
+            if let (Some(current), Some(value), false) = (&current, &value, receivers.is_empty()) {
                 let name = match (kind.as_str(), value.as_str()) {
-                    (QUIET, "on") => Some(self.setup.borrow().language.t("do_not_disturb", &[])),
-                    (QUIET, _) => None,
-                    _ => takers.first().map(|taker| format!("{} {value}", taker.label)),
+                    (DO_NOT_DISTURB, "on") => Some(self.setup.borrow().language.t("do_not_disturb", &[])),
+                    (DO_NOT_DISTURB, _) => None,
+                    _ => receivers.first().map(|receiver| format!("{} {value}", receiver.label)),
                 };
-                self.says_now(format!("{kind} {value}"), name.map(|name| self.until(&name, holds)), holds);
+                self.add_active_effect(
+                    format!("{kind} {value}"),
+                    name.map(|name| self.until_text(&name, current)),
+                    current,
+                );
             }
-            let before = self.automations.borrow().applied.sets.get(&kind).cloned();
+            let old_stamp = self.automations.borrow().applied.sets.get(&kind).cloned();
             // If no pill takes it now, try again at the next check.
-            if before == stamp || takers.is_empty() {
+            if old_stamp == stamp || receivers.is_empty() {
                 continue;
             }
-            for taker in takers {
-                let key = |stamp: &str| format!("{kind}|{stamp}");
-                let parcel =
+            for receiver in receivers {
+                let parcel_key = |stamp: &str| format!("{kind}|{stamp}");
+                let make_parcel =
                     |data: String, key| Parcel { kind: kind.clone(), data, label: String::new(), key };
-                if let Some(before) = before.as_deref().filter(|_| kind != QUIET) {
-                    let id = format!("{WHO}:{}", hash(&key(before)));
-                    self.tell_as_automations(FromPill::Withdraw { to: taker.id.clone(), id });
+                if let Some(old_stamp) = old_stamp.as_deref().filter(|_| kind != DO_NOT_DISTURB) {
+                    let id = format!("{SENDER_NAME}:{}", hash_key(&parcel_key(old_stamp)));
+                    self.send_message_as_automations(FromPill::Withdraw { to: receiver.id.clone(), id });
                 }
                 let parcel = match (&value, &stamp) {
-                    (Some(value), Some(stamp)) => parcel(value.clone(), Some(key(stamp))),
-                    _ if kind == QUIET => parcel("off".into(), None),
+                    (Some(value), Some(stamp)) => make_parcel(value.clone(), Some(parcel_key(stamp))),
+                    _ if kind == DO_NOT_DISTURB => make_parcel("off".into(), None),
                     _ => continue,
                 };
-                self.tell_as_automations(FromPill::Send { request: 0, to: taker.id, parcel });
+                self.send_message_as_automations(FromPill::Send { request: 0, to: receiver.id, parcel });
             }
             let sets = &mut self.automations.borrow_mut().applied.sets;
             match stamp {
@@ -483,185 +543,207 @@ impl App {
 
     /// Starts each automation's program, once for each time the automation starts. It isn't started again
     /// when the bar restarts.
-    fn automate_launches(&self, all: &[Object], now: &Now) {
-        let line = |one: &Object| one.get("launch").and_then(Json::as_str).map(str::to_owned);
+    fn apply_automated_launches(&self, automation_list: &[Object], conditions: &Conditions) {
+        let command_of =
+            |automation: &Object| automation.get("launch").and_then(Json::as_str).map(str::to_owned);
         let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
-        for index in 0..all.len().max(launches.keys().last().map_or(0, |last| last + 1)) {
-            let command = all.get(index).and_then(line).filter(|line| !line.trim().is_empty());
-            let holds = all.get(index).filter(|_| command.is_some());
-            let holds = holds.and_then(|one| automations::holds(index, one, now).ok().flatten());
-            if let (Some(holds), Some(command)) = (&holds, &command) {
-                self.says_now(format!("launched {command}"), None, holds);
+        for index in 0..automation_list.len().max(launches.keys().last().map_or(0, |last| last + 1)) {
+            let command =
+                automation_list.get(index).and_then(command_of).filter(|line| !line.trim().is_empty());
+            let automation = automation_list.get(index).filter(|_| command.is_some());
+            let current = automation.and_then(|automation| {
+                automations::active_automation(index, automation, conditions).ok().flatten()
+            });
+            if let (Some(current), Some(command)) = (&current, &command) {
+                self.add_active_effect(format!("launched {command}"), None, current);
             }
-            let stamp = holds.map(|holds| holds.stamp());
+            let stamp = current.map(|current| current.start_id());
             if launches.get(&index).map(|launched| &launched.stamp) == stamp.as_ref() {
                 continue;
             }
             if let Some(unit) = launches.remove(&index).and_then(|launched| launched.stop) {
-                super::run(&["systemctl", "--user", "stop", &unit]);
+                super::start_program(&["systemctl", "--user", "stop", &unit]);
             }
             if let (Some(stamp), Some(command)) = (stamp, command) {
-                let unit = format!("ostrobar-automation-{}-{}", index + 1, now.at / 1_000);
-                let name = format!("--unit={unit}");
-                super::run(&[
+                let unit = format!("ostrobar-automation-{}-{}", index + 1, conditions.time / 1_000);
+                let unit_argument = format!("--unit={unit}");
+                super::start_program(&[
                     "systemd-run",
                     "--user",
                     // A `${…}` in the line is for the shell, not for systemd.
                     "--expand-environment=no",
                     "--quiet",
                     "--collect",
-                    &name,
+                    &unit_argument,
                     "--",
                     "sh",
                     "-c",
                     &command,
                 ]);
-                let stop = all[index].get("close").is_some_and(|close| *close == true).then_some(unit);
-                launches.insert(index, Launched { stamp, stop });
+                let stop =
+                    automation_list[index].get("close").is_some_and(|close| *close == true).then_some(unit);
+                launches.insert(index, LaunchedProgram { stamp, stop });
             }
         }
         self.automations.borrow_mut().applied.launches = launches;
     }
 
     /// Makes the screen warmer with hyprsunset, but not while a window is shown whose colours matter.
-    fn automate_night(self: &Rc<Self>, all: &[Object], now: &Now) {
-        let holds = automations::first(all, now, |one| kelvin(one).is_some());
-        let warm = holds.as_ref().and_then(|holds| kelvin(&all[holds.index])).filter(|warm| *warm > 0);
-        let holds = holds.filter(|_| warm.is_some());
+    fn apply_automated_night_light(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+        let current = automations::first_active(automation_list, conditions, |automation| {
+            night_light_kelvin(automation).is_some()
+        });
+        let kelvin = current
+            .as_ref()
+            .and_then(|current| night_light_kelvin(&automation_list[current.index]))
+            .filter(|kelvin| *kelvin > 0);
+        let current = current.filter(|_| kelvin.is_some());
         // Wait until the windows are known. Otherwise the screen could turn warm for a moment before the
         // night light is paused.
-        if warm.is_some() && self.follows.get() && self.modes.borrow().windows().is_none() {
+        if kelvin.is_some() && self.follows_windows.get() && self.modes.borrow().windows().is_none() {
             return;
         }
-        let why = self.why_paused(holds.as_ref());
-        if let (Some(holds), Some(warm)) = (&holds, warm) {
-            let paused = why.as_ref().map(|why| format!(" paused ({why})")).unwrap_or_default();
-            let t = |key: &str, values: &[_]| self.setup.borrow().language.t(key, values);
-            let name = t("night_light", &[]);
-            let words = match why.as_deref() {
-                None => self.until(&name, holds),
-                Some(why) => {
-                    let why = if why == BY_HAND { t("by_hand", &[]) } else { why.into() };
-                    format!("{name} {}", t("paused", &[("reason", Say::from(why.as_str()))]))
+        let pause_reason = self.find_pause_reason(current.as_ref());
+        if let (Some(current), Some(kelvin)) = (&current, kelvin) {
+            let paused_text =
+                pause_reason.as_ref().map(|reason| format!(" paused ({reason})")).unwrap_or_default();
+            let translate = |key: &str, values: &[_]| self.setup.borrow().language.t(key, values);
+            let name = translate("night_light", &[]);
+            let user_text = match pause_reason.as_deref() {
+                None => self.until_text(&name, current),
+                Some(reason) => {
+                    let reason =
+                        if reason == PAUSED_BY_HAND { translate("by_hand", &[]) } else { reason.into() };
+                    format!("{name} {}", translate("paused", &[("reason", TextValue::from(reason.as_str()))]))
                 }
             };
-            self.says_now(format!("night light {warm}{paused}"), Some(words), holds);
+            self.add_active_effect(format!("night light {kelvin}{paused_text}"), Some(user_text), current);
         }
         let mut automations = self.automations.borrow_mut();
-        let night = &mut automations.night;
-        night.stamp = holds.map(|holds| holds.stamp());
-        night.why = why.unwrap_or_default();
-        let warm = warm.filter(|_| night.why.is_empty());
+        let night_light = &mut automations.night_light;
+        night_light.current_stamp = current.map(|current| current.start_id());
+        night_light.pause_reason = pause_reason.unwrap_or_default();
+        let kelvin = kelvin.filter(|_| night_light.pause_reason.is_empty());
         // At the start, the screen may still be warm from before. That only matters if the user has an
         // automation with a night light.
-        let uses = all.iter().any(|one| one.contains_key("nightLight"));
-        if night.busy || night.is == warm && (night.known || !uses) {
+        let uses_night_light = automation_list.iter().any(|automation| automation.contains_key("nightLight"));
+        if night_light.is_changing
+            || night_light.kelvin == kelvin && (night_light.is_known || !uses_night_light)
+        {
             return;
         }
-        night.busy = true;
+        night_light.is_changing = true;
         drop(automations);
         let this = self.clone();
         glib::spawn_future_local(async move {
-            let done = warm_the_screen(warm).await;
+            let result = set_screen_kelvin(kelvin).await;
             {
                 let mut automations = this.automations.borrow_mut();
-                automations.night.busy = false;
-                if let Err(e) = &done {
-                    let said = format!("the night light needs hyprsunset running: {e}");
-                    if automations.said.insert(said.clone()) {
-                        log::warn!("{said}");
+                automations.night_light.is_changing = false;
+                if let Err(e) = &result {
+                    let problem = format!("the night light needs hyprsunset running: {e}");
+                    if automations.logged_problems.insert(problem.clone()) {
+                        log::warn!("{problem}");
                     }
                     return;
                 }
-                (automations.night.is, automations.night.known) = (warm, true);
+                (automations.night_light.kelvin, automations.night_light.is_known) = (kelvin, true);
             }
             // What the screen should be may have changed in the meantime.
-            this.automations_soon();
+            this.schedule_automations();
         });
     }
 
-    fn why_paused(&self, holds: Option<&Holds>) -> Option<String> {
-        let stamp = holds?.stamp();
-        if self.automations.borrow().night.paused.as_ref() == Some(&stamp) {
-            return Some(BY_HAND.into());
+    fn find_pause_reason(&self, current: Option<&ActiveAutomation>) -> Option<String> {
+        let stamp = current?.start_id();
+        if self.automations.borrow().night_light.paused_stamp.as_ref() == Some(&stamp) {
+            return Some(PAUSED_BY_HAND.into());
         }
         let setup = self.setup.borrow();
-        let exceptions = setup.config.data().get("nightLightExceptions");
-        let apps = exceptions.and_then(|all| all.get("apps")).and_then(Json::as_array);
+        let exceptions = setup.config.all_settings().get("nightLightExceptions");
+        let apps = exceptions.and_then(|exceptions| exceptions.get("apps")).and_then(Json::as_array);
         let apps = apps.into_iter().flatten().filter_map(Json::as_str);
-        let apps = modes::patterns("nightLightExceptions", apps);
-        let covers = exceptions.and_then(|all| all.get("fullscreen")) != Some(&Json::Bool(false));
+        let patterns = modes::compile_patterns("nightLightExceptions", apps);
+        let pauses_for_fullscreen =
+            exceptions.and_then(|exceptions| exceptions.get("fullscreen")) != Some(&Json::Bool(false));
         let modes = self.modes.borrow();
-        let matters = |window: &&Window| covers && window.fullscreen || modes::is_one(&apps, &window.app);
-        modes.shown().find(matters).map(|window| window.app.clone())
+        let pauses_night_light = |window: &&Window| {
+            pauses_for_fullscreen && window.is_fullscreen || modes::matches_any(&patterns, &window.app_id)
+        };
+        modes.windows_on_screen().find(pauses_night_light).map(|window| window.app_id.clone())
     }
 
     /// Answers the commands `ostrobar automations …`.
-    pub(super) fn automations_told(self: &Rc<Self>, what: &str, on: Option<bool>) -> Given {
-        let stamp = self.automations.borrow().night.stamp.clone();
-        let paused = self.automations.borrow().night.paused.is_some() && stamp.is_some();
-        let on = match (what, on) {
-            ("now", _) => return Ok(self.automations_say()),
+    pub(super) fn run_automations_command(
+        self: &Rc<Self>,
+        command: &str,
+        wants_pause: Option<bool>,
+    ) -> CommandResult {
+        let stamp = self.automations.borrow().night_light.current_stamp.clone();
+        let is_paused = self.automations.borrow().night_light.paused_stamp.is_some() && stamp.is_some();
+        let should_pause = match (command, wants_pause) {
+            ("now", _) => return Ok(self.automations_text()),
             _ if stamp.is_none() => return Ok("no night light now".into()),
-            ("pause", _) => !paused,
-            ("setPause", Some(on)) => on,
-            _ => paused,
+            ("pause", _) => !is_paused,
+            ("setPause", Some(wants_pause)) => wants_pause,
+            _ => is_paused,
         };
-        if on != paused {
-            self.automations.borrow_mut().night.paused = stamp.filter(|_| on);
-            self.check_automations();
+        if should_pause != is_paused {
+            self.automations.borrow_mut().night_light.paused_stamp = stamp.filter(|_| should_pause);
+            self.apply_automations();
         }
-        Ok(if on { "paused" } else { "back" }.into())
+        Ok(if should_pause { "paused" } else { "back" }.into())
     }
 
-    fn automations_say(self: &Rc<Self>) -> String {
-        let setup = self.setup.borrow().config.data().clone();
-        if setup.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
+    fn automations_text(self: &Rc<Self>) -> String {
+        let config = self.setup.borrow().config.all_settings().clone();
+        if config.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
             return "no automations".into();
         }
-        if !are_on(&setup) {
+        if !are_automations_on(&config) {
             return "off".into();
         }
-        self.check_automations();
-        let twelve = super::twelve(&self.setup.borrow(), None);
+        self.apply_automations();
+        let is_12_hour = super::is_12_hour(&self.setup.borrow(), None);
         let automations = self.automations.borrow();
-        let one = |Doing { what, holds, .. }: &Doing| {
-            format!("{what} until {} (automation {})", time(holds.end, twelve), holds.index + 1)
+        let describe_effect = |ActiveEffect { description: what, holds, .. }: &ActiveEffect| {
+            format!("{what} until {} (automation {})", time_text(holds.end, is_12_hour), holds.index + 1)
         };
-        let mut all: Vec<_> = automations.now.iter().map(one).collect();
-        if all.is_empty() {
-            all.push("no automation now".into());
+        let mut lines: Vec<_> = automations.active_effects.iter().map(describe_effect).collect();
+        if lines.is_empty() {
+            lines.push("no automation now".into());
         }
-        let temp = automations.weather.temperature.map(|celsius| {
+        let temperature = automations.weather.temperature.map(|celsius| {
             let setup = self.setup.borrow();
             let units: Vec<_> =
-                setup.config.data().get("units").and_then(Json::as_object).into_iter().collect();
+                setup.config.all_settings().get("units").and_then(Json::as_object).into_iter().collect();
             let fahrenheit = formats::is_fahrenheit(&units, &setup.language.locale);
-            let shown = (formats::degrees(celsius, fahrenheit) * 10.0).round() / 10.0;
-            format!("{shown} °{}", if fahrenheit { "F" } else { "C" })
+            let degrees = (formats::convert_celsius(celsius, fahrenheit) * 10.0).round() / 10.0;
+            format!("{degrees} °{}", if fahrenheit { "F" } else { "C" })
         });
-        let weather = Some(automations.weather.condition.clone()).filter(|weather| !weather.is_empty());
-        let weather: Vec<_> = weather.into_iter().chain(temp).collect();
-        let weather = if weather.is_empty() { String::new() } else { format!(" ({})", weather.join(", ")) };
-        all.join(" · ") + &weather
+        let condition = Some(automations.weather.condition.clone()).filter(|condition| !condition.is_empty());
+        let weather_parts: Vec<_> = condition.into_iter().chain(temperature).collect();
+        let weather_text =
+            if weather_parts.is_empty() { String::new() } else { format!(" ({})", weather_parts.join(", ")) };
+        lines.join(" · ") + &weather_text
     }
 }
 
 /// Sets the colour temperature of the screen, in kelvin. None gives it back its normal colours.
-async fn warm_the_screen(warm: Option<u32>) -> Result<(), String> {
-    let warm = warm.map(|warm| warm.to_string());
+async fn set_screen_kelvin(kelvin: Option<u32>) -> Result<(), String> {
+    let kelvin_text = kelvin.map(|kelvin| kelvin.to_string());
     let mut command = vec!["hyprctl", "hyprsunset"];
-    match &warm {
-        Some(warm) => command.extend(["temperature", warm]),
+    match &kelvin_text {
+        Some(kelvin_text) => command.extend(["temperature", kelvin_text]),
         None => command.push("identity"),
     }
     let command: Vec<_> = command.into_iter().map(std::ffi::OsStr::new).collect();
     let flags = gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_MERGE;
-    let asked = gio::Subprocess::newv(&command, flags).map_err(|e| e.message().to_owned())?;
-    let (said, _) = asked.communicate_utf8_future(None).await.map_err(|e| e.message().to_owned())?;
-    match said.as_deref().map(str::trim) {
+    let process = gio::Subprocess::newv(&command, flags).map_err(|e| e.message().to_owned())?;
+    let (output, _) = process.communicate_utf8_future(None).await.map_err(|e| e.message().to_owned())?;
+    match output.as_deref().map(str::trim) {
         Some("ok") => Ok(()),
-        said => Err(said.unwrap_or_default().to_owned()),
+        output => Err(output.unwrap_or_default().to_owned()),
     }
 }
 
@@ -671,19 +753,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_one_sends_and_how_warm_it_is() {
-        let one = |one: Json| one.as_object().cloned().unwrap();
-        let both = one(json!({ "dnd": true, "set": { "brightness": 30, "map-scheme": "dark", "x": null } }));
-        assert_eq!(sends(&both, QUIET).as_deref(), Some("on"));
-        assert_eq!(sends(&both, "brightness").as_deref(), Some("30"));
-        assert_eq!(sends(&both, "map-scheme").as_deref(), Some("dark"));
-        assert_eq!((sends(&both, "x"), sends(&one(json!({})), QUIET)), (None, None));
-        let warm = |value: Json| kelvin(&one(json!({ "nightLight": value })));
-        assert_eq!(warm(json!(true)), Some(WARM));
+    fn an_automation_has_values_and_a_color_temperature() {
+        let object = |value: Json| value.as_object().cloned().unwrap();
+        let automation =
+            object(json!({ "dnd": true, "set": { "brightness": 30, "map-scheme": "dark", "x": null } }));
+        assert_eq!(value_to_send(&automation, DO_NOT_DISTURB).as_deref(), Some("on"));
+        assert_eq!(value_to_send(&automation, "brightness").as_deref(), Some("30"));
+        assert_eq!(value_to_send(&automation, "map-scheme").as_deref(), Some("dark"));
         assert_eq!(
-            [json!(3500), json!(200), json!(false), json!(0)].map(warm),
+            (value_to_send(&automation, "x"), value_to_send(&object(json!({})), DO_NOT_DISTURB)),
+            (None, None)
+        );
+        let kelvin_for = |value: Json| night_light_kelvin(&object(json!({ "nightLight": value })));
+        assert_eq!(kelvin_for(json!(true)), Some(DEFAULT_KELVIN));
+        assert_eq!(
+            [json!(3500), json!(200), json!(false), json!(0)].map(kelvin_for),
             [Some(3500), Some(1000), Some(0), Some(0)]
         );
-        assert_eq!(kelvin(&one(json!({}))), None);
+        assert_eq!(night_light_kelvin(&object(json!({}))), None);
     }
 }

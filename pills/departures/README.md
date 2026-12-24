@@ -74,4 +74,4 @@ The services' terms are in [THIRD-PARTY.md](../../THIRD-PARTY.md#departures). [P
 
 ## Add another service
 
-This is for developers. Add a file in `src/source/`, with `sl.rs` as the model, and a line in `ALL` in `src/source.rs`.
+This is for developers. Add a file in `src/provider/`, with `sl.rs` as the model, and a line in `BUILT_IN_PROVIDERS` in `src/provider.rs`.

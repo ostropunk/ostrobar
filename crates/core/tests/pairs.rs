@@ -2,44 +2,46 @@
 
 use ostrobar_core::pairs::{
     Step::{self, Insert, Keep, Remove},
-    steps,
+    steps_between,
 };
 
 /// Each letter is the id of an element, and "." is an element without one.
-fn from(old: &str, new: &str) -> Vec<Step> {
-    let ids = |all: &str| all.chars().map(|c| (c != '.').then(|| c.to_string())).collect::<Vec<_>>();
-    let (old, new) = (ids(old), ids(new));
+fn steps_from(old: &str, new: &str) -> Vec<Step> {
+    let ids_in =
+        |letters: &str| letters.chars().map(|c| (c != '.').then(|| c.to_string())).collect::<Vec<_>>();
+    let (old, new) = (ids_in(old), ids_in(new));
     let old: Vec<_> = old.iter().map(Option::as_deref).collect();
     let new: Vec<_> = new.iter().map(Option::as_deref).collect();
-    steps(&old, &new)
+    steps_between(&old, &new)
 }
 
 #[test]
 fn others_come_and_go() {
-    assert_eq!(from("abc", "abc"), [Keep, Keep, Keep]);
-    assert_eq!(from("abc", "ac"), [Keep, Remove, Keep]);
-    assert_eq!(from("ac", "abc"), [Keep, Insert, Keep]);
-    assert_eq!(from("a.c", "ac"), [Keep, Remove, Keep]);
-    assert_eq!(from("ac", "a.c"), [Keep, Insert, Keep]);
-    assert_eq!(from("", "ab"), [Insert, Insert]);
-    assert_eq!(from("ab", ""), [Remove, Remove]);
+    assert_eq!(steps_from("abc", "abc"), [Keep, Keep, Keep]);
+    assert_eq!(steps_from("abc", "ac"), [Keep, Remove, Keep]);
+    assert_eq!(steps_from("ac", "abc"), [Keep, Insert, Keep]);
+    assert_eq!(steps_from("a.c", "ac"), [Keep, Remove, Keep]);
+    assert_eq!(steps_from("ac", "a.c"), [Keep, Insert, Keep]);
+    assert_eq!(steps_from("", "ab"), [Insert, Insert]);
+    assert_eq!(steps_from("ab", ""), [Remove, Remove]);
 }
 
 #[test]
 fn matched_by_place() {
     // One is replaced by another.
-    assert_eq!(from("abc", "axc"), [Keep, Keep, Keep]);
-    assert_eq!(from("...", ".."), [Keep, Keep, Remove]);
+    assert_eq!(steps_from("abc", "axc"), [Keep, Keep, Keep]);
+    assert_eq!(steps_from("...", ".."), [Keep, Keep, Remove]);
     // Two have changed places.
-    assert_eq!(from("ab", "ba"), [Keep, Keep]);
+    assert_eq!(steps_from("ab", "ba"), [Keep, Keep]);
 }
 
 #[test]
 fn every_element_is_used_once() {
-    let all = ["", "a", "ab", "ba", "abc", "cab", ".a.b", "b..a", "aab", "xaybz", "zybxa", "abcdef", "fbd."];
-    for (old, new) in all.iter().flat_map(|old| all.iter().map(move |new| (old, new))) {
-        let steps = from(old, new);
-        let without = |step: Step| steps.iter().filter(|s| **s != step).count();
-        assert_eq!((without(Insert), without(Remove)), (old.len(), new.len()), "{old} -> {new}");
+    let id_lists =
+        ["", "a", "ab", "ba", "abc", "cab", ".a.b", "b..a", "aab", "xaybz", "zybxa", "abcdef", "fbd."];
+    for (old, new) in id_lists.iter().flat_map(|old| id_lists.iter().map(move |new| (old, new))) {
+        let steps = steps_from(old, new);
+        let count_without = |step: Step| steps.iter().filter(|other| **other != step).count();
+        assert_eq!((count_without(Insert), count_without(Remove)), (old.len(), new.len()), "{old} -> {new}");
     }
 }

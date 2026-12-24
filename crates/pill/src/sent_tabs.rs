@@ -20,7 +20,7 @@ impl SentTabs {
         let before = self.0.insert(instance.into(), tabs.clone());
         let ids = |tabs: &[Tab]| tabs.iter().map(|tab| tab.0.clone()).collect::<Vec<_>>();
         if before.as_deref().map(ids).as_ref() != Some(&ids(&tabs)) {
-            bar.send(&FromPill::Tabs { place: Place::of(instance), tabs: ids(&tabs) })?;
+            bar.send(&FromPill::Tabs { place: Place::for_instance(instance), tabs: ids(&tabs) })?;
         }
         for tab in tabs {
             let old_tab = before.iter().flatten().find(|one| one.0 == tab.0);
@@ -28,7 +28,7 @@ impl SentTabs {
                 continue;
             }
             let (id, view, peek, full) = tab;
-            let place = Place { tab: Some(id), ..Place::of(instance) };
+            let place = Place { tab: Some(id), ..Place::for_instance(instance) };
             // A card can't be removed by itself. The tab is hidden and then shown again without it.
             if old_tab
                 .is_some_and(|had| had.2.is_some() && peek.is_none() || had.3.is_some() && full.is_none())

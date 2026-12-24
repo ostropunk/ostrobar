@@ -2,16 +2,16 @@
 
 use ostrobar_core::{
     folders::Folders,
-    providers::{all, read},
+    providers::{list_providers, read_provider},
 };
 use std::{fs, path::PathBuf};
 
 #[test]
 fn the_users_providers() {
     let home = std::env::temp_dir().join(format!("ostrobar-providers-{}", std::process::id()));
-    let base = home.join(".config/ostrobar/providers");
+    let providers_folder = home.join(".config/ostrobar/providers");
     let write = |file: &str, text: &str| {
-        let file = base.join(file);
+        let file = providers_folder.join(file);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
     };
@@ -19,7 +19,7 @@ fn the_users_providers() {
         (name == "HOME").then(|| home.display().to_string())
     });
     let folders = folders.unwrap();
-    assert!(all(&folders, "sky").is_empty());
+    assert!(list_providers(&folders, "sky").is_empty());
 
     write(
         "roof/Provider.json",
@@ -33,15 +33,16 @@ fn the_users_providers() {
     write("bus/Provider.json", r#"{ "api": 1, "pill": "board", "trips": true }"#);
     write("bus/provider", "");
     write("broken/Provider.json", "{");
-    let there = all(&folders, "sky");
-    let [roof] = there.as_slice() else { panic!("{there:?}") };
+    let providers = list_providers(&folders, "sky");
+    let [roof] = providers.as_slice() else { panic!("{providers:?}") };
     assert_eq!((roof.id.as_str(), roof.name.as_str()), ("roof", "My roof"));
-    let credits = [("Me", ""), ("You", "https://example.org")].map(|(a, b)| (a.to_owned(), b.to_owned()));
+    let credits = [("Me", ""), ("You", "https://example.org")]
+        .map(|(source, address)| (source.to_owned(), address.to_owned()));
     assert_eq!(roof.credits, credits, "a link must be to a page");
-    assert_eq!(roof.program, [PathBuf::from("python3"), base.join("roof/provider.py")]);
-    let bus = read(&folders, "board", "bus").unwrap();
+    assert_eq!(roof.program, [PathBuf::from("python3"), providers_folder.join("roof/provider.py")]);
+    let bus = read_provider(&folders, "board", "bus").unwrap();
     assert_eq!((bus.name.as_str(), bus.plans_trips, bus.program.len()), ("bus", true, 1));
-    for (id, why) in [
+    for (id, expected_problem) in [
         ("later", "isn't 1"),
         ("empty", "has no"),
         ("bus", "is for \"board\""),
@@ -49,8 +50,8 @@ fn the_users_providers() {
         ("gone", "isn't there"),
         ("../roof", "can't be the name"),
     ] {
-        let said = read(&folders, "sky", id).unwrap_err();
-        assert!(said.contains(why), "{id}: {said}");
+        let problem = read_provider(&folders, "sky", id).unwrap_err();
+        assert!(problem.contains(expected_problem), "{id}: {problem}");
     }
     fs::remove_dir_all(home).unwrap();
 }

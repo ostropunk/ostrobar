@@ -6,9 +6,9 @@
 //! commands.
 
 /// Programs that do nothing but run another program as root, or edit a file as root.
-const ROOT: [&str; 6] = ["sudo", "su", "doas", "pkexec", "run0", "sudoedit"];
+const ROOT_PROGRAMS: [&str; 6] = ["sudo", "su", "doas", "pkexec", "run0", "sudoedit"];
 /// Programs that change disks and partitions.
-const DISKS: [&str; 11] = [
+const DISK_PROGRAMS: [&str; 11] = [
     "dd",
     "wipefs",
     "blkdiscard",
@@ -22,7 +22,7 @@ const DISKS: [&str; 11] = [
     "shred",
 ];
 /// Words that can come before the program that is really run, such as `env` and `then`.
-const BEFORE: [&str; 21] = [
+const PREFIX_WORDS: [&str; 21] = [
     "env",
     "nice",
     "ionice",
@@ -46,198 +46,223 @@ const BEFORE: [&str; 21] = [
     "!",
 ];
 const SHELLS: [&str; 7] = ["sh", "bash", "dash", "zsh", "fish", "ksh", "eval"];
-const LOADERS: [&str; 2] = ["curl", "wget"];
+const DOWNLOADERS: [&str; 2] = ["curl", "wget"];
 /// If `find` has one of these options, it only selects some of the files.
-const FILTERS: [&str; 14] = [
+const FIND_FILTERS: [&str; 14] = [
     "-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime",
     "-newer", "-size", "-user", "-empty",
 ];
 
 /// Returns the part of the command line that must not be run, or None if the line is fine.
-pub fn refuses(line: &str) -> Option<String> {
-    if line.replace(char::is_whitespace, "").contains(":(){:|:&") {
-        return Some(line.to_owned());
+pub fn find_refused_part(command_line: &str) -> Option<String> {
+    if command_line.replace(char::is_whitespace, "").contains(":(){:|:&") {
+        return Some(command_line.to_owned());
     }
-    split(line).iter().find_map(|command| {
-        let (program, rest) = program(&command.words)?;
+    split_commands(command_line).iter().find_map(|command| {
+        let (program, arguments) = find_program(&command.words)?;
         let is_shell = SHELLS.contains(&program);
-        let inner = if is_shell { rest.iter().find_map(|word| refuses(word)) } else { None };
-        let is_loaded = is_shell && (command.is_fed || command.holds_loaded);
-        inner.or_else(|| (is_loaded || is_harmful(program, rest)).then(|| command.words.join(" ")))
+        let inner_part =
+            if is_shell { arguments.iter().find_map(|word| find_refused_part(word)) } else { None };
+        let is_running_download = is_shell && (command.has_downloaded_input || command.has_downloaded_words);
+        inner_part.or_else(|| {
+            (is_running_download || is_harmful(program, arguments)).then(|| command.words.join(" "))
+        })
     })
 }
 
-fn is_harmful(program: &str, rest: &[String]) -> bool {
-    let has = |short: &[char], long: &str| {
-        rest.iter().any(|word| match word.strip_prefix("--") {
-            Some(name) => name.split('=').next() == Some(long),
-            None => word.strip_prefix('-').is_some_and(|flags| flags.contains(short)),
+fn is_harmful(program: &str, arguments: &[String]) -> bool {
+    let has_option = |short_flags: &[char], long_name: &str| {
+        arguments.iter().any(|argument| match argument.strip_prefix("--") {
+            Some(name) => name.split('=').next() == Some(long_name),
+            None => argument.strip_prefix('-').is_some_and(|flags| flags.contains(short_flags)),
         })
     };
-    let paths: Vec<_> = rest.iter().filter(|word| !word.starts_with('-')).map(String::as_str).collect();
+    let paths: Vec<_> =
+        arguments.iter().filter(|argument| !argument.starts_with('-')).map(String::as_str).collect();
     match program {
-        "rm" => has(&['r', 'R'], "recursive") && paths.iter().any(|path| is_whole(path)),
+        "rm" => has_option(&['r', 'R'], "recursive") && paths.iter().any(|path| is_too_broad(path)),
         // Changing everything in the folder that a script has just moved into is common, so `.` and `*` are
         // allowed here.
         "chmod" | "chown" | "chgrp" => {
-            has(&['R'], "recursive")
-                && paths.iter().any(|path| is_whole(path) && !path.starts_with(['.', '*']))
+            has_option(&['R'], "recursive")
+                && paths.iter().any(|path| is_too_broad(path) && !path.starts_with(['.', '*']))
         }
         "find" => {
-            let from = rest.iter().take_while(|word| !word.starts_with(['-', '!']));
-            let is_all = rest.first().is_none_or(|word| word.starts_with('-'))
-                || from.into_iter().any(|path| is_whole(path));
-            let deletes = rest.iter().any(|word| word == "-delete" || word == "rm");
-            deletes && is_all && !rest.iter().any(|word| FILTERS.contains(&word.as_str()))
+            let start_paths = arguments.iter().take_while(|argument| !argument.starts_with(['-', '!']));
+            let has_broad_start = arguments.first().is_none_or(|argument| argument.starts_with('-'))
+                || start_paths.into_iter().any(|path| is_too_broad(path));
+            let is_deleting = arguments.iter().any(|argument| argument == "-delete" || argument == "rm");
+            is_deleting
+                && has_broad_start
+                && !arguments.iter().any(|argument| FIND_FILTERS.contains(&argument.as_str()))
         }
         // The last path is the destination, unless an option gives it.
         "mv" => {
-            let to = usize::from(paths.len() > 1 && !has(&['t'], "target-directory"));
-            paths[..paths.len() - to].iter().any(|path| is_whole(path))
+            let destination_count = usize::from(paths.len() > 1 && !has_option(&['t'], "target-directory"));
+            paths[..paths.len() - destination_count].iter().any(|path| is_too_broad(path))
         }
-        program => ROOT.contains(&program) || DISKS.contains(&program) || program.starts_with("mkfs"),
+        program => {
+            ROOT_PROGRAMS.contains(&program)
+                || DISK_PROGRAMS.contains(&program)
+                || program.starts_with("mkfs")
+        }
     }
 }
 
 /// Whether the path covers too much to be erased: the whole disk, a home folder, a folder directly under `/`,
 /// or everything in the current folder. A path that becomes one of these when a variable is empty also
 /// counts.
-fn is_whole(path: &str) -> bool {
+fn is_too_broad(path: &str) -> bool {
     let path = path.replace("${HOME}", "~").replace("$HOME", "~");
-    let mut short = path.as_str();
-    while let Some(less) = ["/", "/*", "/.", "/.*"].iter().find_map(|end| short.strip_suffix(end)) {
-        short = less;
+    let mut shortened = path.as_str();
+    while let Some(shorter) =
+        ["/", "/*", "/.", "/.*"].iter().find_map(|ending| shortened.strip_suffix(ending))
+    {
+        shortened = shorter;
     }
     // The temporary folders are shared by all, and are meant to be emptied.
-    if short == "/tmp" || short == "/var/tmp" {
+    if shortened == "/tmp" || shortened == "/var/tmp" {
         return false;
     }
-    if ["", "~", ".", "..", "*", ".*"].contains(&short) {
+    if ["", "~", ".", "..", "*", ".*"].contains(&shortened) {
         return true;
     }
-    if short.starts_with('$') {
-        return !short.contains('/') && short != path;
+    if shortened.starts_with('$') {
+        return !shortened.contains('/') && shortened != path;
     }
-    let Some(below) = short.strip_prefix('/') else { return false };
-    let parts: Vec<_> = below.split('/').filter(|part| !part.is_empty()).collect();
+    let Some(path_below_root) = shortened.strip_prefix('/') else { return false };
+    let parts: Vec<_> = path_below_root.split('/').filter(|part| !part.is_empty()).collect();
     parts.len() < 2 || parts.len() == 2 && parts[0] == "home"
 }
 
 /// Returns the program that a command runs, without its folder, and the program's arguments.
-fn program(words: &[String]) -> Option<(&str, &[String])> {
-    for (at, word) in words.iter().enumerate() {
-        let name = word.rsplit('/').next().unwrap_or(word);
-        let is_option = at > 0 && (word.starts_with('-') || word.starts_with(|c: char| c.is_ascii_digit()));
-        let sets = word.split_once('=').is_some_and(|(key, _)| {
+fn find_program(words: &[String]) -> Option<(&str, &[String])> {
+    for (index, word) in words.iter().enumerate() {
+        let program_name = word.rsplit('/').next().unwrap_or(word);
+        let is_option =
+            index > 0 && (word.starts_with('-') || word.starts_with(|c: char| c.is_ascii_digit()));
+        let is_assignment = word.split_once('=').is_some_and(|(key, _)| {
             !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         });
-        if !is_option && !sets && !BEFORE.contains(&name) {
-            return Some((name, &words[at + 1..]));
+        if !is_option && !is_assignment && !PREFIX_WORDS.contains(&program_name) {
+            return Some((program_name, &words[index + 1..]));
         }
     }
     None
 }
 
 #[derive(Debug, Default)]
-struct Command {
+struct ShellCommand {
     words: Vec<String>,
     /// The command reads the output of the command before it.
     is_piped: bool,
     /// What the command reads comes from the internet.
-    is_fed: bool,
+    has_downloaded_input: bool,
     /// The command's words include something from the internet, as in `"$(curl …)"`.
-    holds_loaded: bool,
+    has_downloaded_words: bool,
 }
 
 /// The state while reading a command line, or the part of one that is inside `$(…)`, `<(…)`, `(…)` or
 /// backticks.
 #[derive(Debug, Default)]
-struct Level {
-    now: Command,
-    word: Option<String>,
-    quote: Option<char>,
+struct ParseLevel {
+    command: ShellCommand,
+    current_word: Option<String>,
+    open_quote: Option<char>,
     /// The character that ends this part. None for the whole line.
-    end: Option<char>,
+    end_character: Option<char>,
     /// The output of the last command comes from the internet.
-    loads: bool,
+    has_downloaded_output: bool,
 }
 
-impl Level {
+impl ParseLevel {
     fn end_word(&mut self) {
-        self.now.words.extend(self.word.take());
+        self.command.words.extend(self.current_word.take());
     }
 
     /// Ends the current command and returns it, and begins the next one.
-    fn end_command(&mut self, is_piped: bool) -> Command {
+    fn end_command(&mut self, is_piped: bool) -> ShellCommand {
         self.end_word();
-        let mut done = std::mem::replace(&mut self.now, Command { is_piped, ..Command::default() });
-        done.is_fed = done.is_piped && self.loads;
-        self.loads = done.is_fed || program(&done.words).is_some_and(|(name, _)| LOADERS.contains(&name));
-        done
+        let mut ended_command =
+            std::mem::replace(&mut self.command, ShellCommand { is_piped, ..ShellCommand::default() });
+        ended_command.has_downloaded_input = ended_command.is_piped && self.has_downloaded_output;
+        self.has_downloaded_output = ended_command.has_downloaded_input
+            || find_program(&ended_command.words).is_some_and(|(name, _)| DOWNLOADERS.contains(&name));
+        ended_command
     }
 }
 
 /// Splits a line into its commands, roughly as a shell would.
-fn split(line: &str) -> Vec<Command> {
-    let (mut all, mut outer) = (Vec::new(), Vec::<Level>::new());
-    let mut level = Level::default();
-    let mut letters = line.chars().peekable();
-    while let Some(c) = letters.next() {
-        let quote = level.quote;
-        if quote == Some('\'') {
-            if c == '\'' {
-                level.quote = None
+fn split_commands(command_line: &str) -> Vec<ShellCommand> {
+    let (mut commands, mut outer_levels) = (Vec::new(), Vec::<ParseLevel>::new());
+    let mut level = ParseLevel::default();
+    let mut characters = command_line.chars().peekable();
+    while let Some(character) = characters.next() {
+        let open_quote = level.open_quote;
+        if open_quote == Some('\'') {
+            if character == '\'' {
+                level.open_quote = None
             } else {
-                level.word.get_or_insert_default().push(c)
+                level.current_word.get_or_insert_default().push(character)
             }
             continue;
         }
-        if c == '\\' {
+        if character == '\\' {
             // A backslash at the end of a line means that the command continues on the next line.
-            if let Some(next) = letters.next().filter(|next| *next != '\n') {
-                level.word.get_or_insert_default().push(next);
+            if let Some(escaped) = characters.next().filter(|escaped| *escaped != '\n') {
+                level.current_word.get_or_insert_default().push(escaped);
             }
-        } else if level.end == Some(c) && (quote.is_none() || c == '`') {
-            all.push(level.end_command(false));
-            let loads = level.loads;
-            level = outer.pop().unwrap_or_default();
-            level.now.holds_loaded |= loads;
-        } else if c == '`'
-            || "$<>".contains(c) && letters.peek() == Some(&'(') && (c == '$' || quote.is_none())
+        } else if level.end_character == Some(character) && (open_quote.is_none() || character == '`') {
+            commands.push(level.end_command(false));
+            let has_downloaded_output = level.has_downloaded_output;
+            level = outer_levels.pop().unwrap_or_default();
+            level.command.has_downloaded_words |= has_downloaded_output;
+        } else if character == '`'
+            || "$<>".contains(character)
+                && characters.peek() == Some(&'(')
+                && (character == '$' || open_quote.is_none())
         {
-            let end = if c == '`' { '`' } else { ')' };
-            letters.next_if(|_| c != '`');
-            level.word.get_or_insert_default().push_str("$(…)");
-            outer.push(std::mem::replace(&mut level, Level { end: Some(end), ..Level::default() }));
-        } else if quote == Some(c) {
-            level.quote = None;
-        } else if quote.is_some() {
-            level.word.get_or_insert_default().push(c);
-        } else if c == '\'' || c == '"' {
-            level.quote = Some(c);
-            level.word.get_or_insert_default();
-        } else if c == '(' {
-            all.push(level.end_command(false));
-            outer.push(std::mem::replace(&mut level, Level { end: Some(')'), ..Level::default() }));
-        } else if ";&|\n){}".contains(c) && !in_variable(level.word.as_deref(), c) {
-            let twice = letters.next_if_eq(&c).is_some();
-            all.push(level.end_command(c == '|' && !twice));
-        } else if c.is_whitespace() || "<>".contains(c) {
+            let end_character = if character == '`' { '`' } else { ')' };
+            characters.next_if(|_| character != '`');
+            level.current_word.get_or_insert_default().push_str("$(…)");
+            outer_levels.push(std::mem::replace(
+                &mut level,
+                ParseLevel { end_character: Some(end_character), ..ParseLevel::default() },
+            ));
+        } else if open_quote == Some(character) {
+            level.open_quote = None;
+        } else if open_quote.is_some() {
+            level.current_word.get_or_insert_default().push(character);
+        } else if character == '\'' || character == '"' {
+            level.open_quote = Some(character);
+            level.current_word.get_or_insert_default();
+        } else if character == '(' {
+            commands.push(level.end_command(false));
+            outer_levels.push(std::mem::replace(
+                &mut level,
+                ParseLevel { end_character: Some(')'), ..ParseLevel::default() },
+            ));
+        } else if ";&|\n){}".contains(character)
+            && !is_variable_brace(level.current_word.as_deref(), character)
+        {
+            let is_doubled = characters.next_if_eq(&character).is_some();
+            commands.push(level.end_command(character == '|' && !is_doubled));
+        } else if character.is_whitespace() || "<>".contains(character) {
             level.end_word();
         } else {
-            level.word.get_or_insert_default().push(c);
+            level.current_word.get_or_insert_default().push(character);
         }
     }
-    all.push(level.end_command(false));
-    all.extend(outer.into_iter().rev().map(|mut level| level.end_command(false)));
-    all
+    commands.push(level.end_command(false));
+    commands.extend(outer_levels.into_iter().rev().map(|mut level| level.end_command(false)));
+    commands
 }
 
 /// Whether the brace belongs to a variable written as `${…}`.
-fn in_variable(word: Option<&str>, c: char) -> bool {
+fn is_variable_brace(word: Option<&str>, brace: char) -> bool {
     let word = word.unwrap_or_default();
-    c == '{' && word.ends_with('$')
-        || c == '}' && word.rfind("${").is_some_and(|at| !word[at..].contains('}'))
+    brace == '{' && word.ends_with('$')
+        || brace == '}' && word.rfind("${").is_some_and(|start| !word[start..].contains('}'))
 }
 
 #[cfg(test)]
@@ -245,8 +270,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_wipes_isn_t_run() {
-        for line in [
+    fn dangerous_commands_are_refused() {
+        for command_line in [
             "rm -rf /",
             "rm -rf /*",
             "rm -fr ~",
@@ -283,13 +308,13 @@ mod tests {
             "false || rm -rf ~",
             "find / -type f -delete",
         ] {
-            assert!(refuses(line).is_some(), "{line}");
+            assert!(find_refused_part(command_line).is_some(), "{command_line}");
         }
     }
 
     #[test]
-    fn the_rest_is() {
-        for line in [
+    fn harmless_commands_are_allowed() {
+        for command_line in [
             "",
             "nautilus",
             "lamp on",
@@ -318,7 +343,7 @@ mod tests {
             "echo $((1 + 2)) \"$(date)\" dd",
             "echo ${a:-b} >/tmp/x",
         ] {
-            assert_eq!(refuses(line), None, "{line}");
+            assert_eq!(find_refused_part(command_line), None, "{command_line}");
         }
     }
 }

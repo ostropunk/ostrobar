@@ -24,27 +24,27 @@ pub enum Layout {
 
 /// A part of a card.
 #[derive(Debug, Clone, Default)]
-pub struct Spot {
+pub struct CardPart {
     pub layout: Layout,
     /// The part can have the keyboard focus.
-    pub stop: bool,
+    pub can_focus: bool,
     /// The whole part counts as one stop. The focus enters it at the child that is marked with
-    /// [`Self::here`].
-    pub group: bool,
-    pub here: bool,
-    pub at: Rect,
-    pub children: Vec<Spot>,
+    /// [`Self::is_current`].
+    pub is_group: bool,
+    pub is_current: bool,
+    pub rect: Rect,
+    pub children: Vec<CardPart>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Way {
+pub enum Direction {
     Left,
     Right,
     Up,
     Down,
 }
 
-impl Way {
+impl Direction {
     /// Returns the name that pills are told.
     pub fn name(self) -> &'static str {
         match self {
@@ -55,188 +55,203 @@ impl Way {
         }
     }
 
-    fn is_across(self) -> bool {
+    fn is_horizontal(self) -> bool {
         matches!(self, Self::Left | Self::Right)
     }
 
-    fn step(self) -> isize {
+    fn index_change(self) -> isize {
         if matches!(self, Self::Right | Self::Down) { 1 } else { -1 }
     }
 }
 
 /// Returns the stop that an arrow leads to from another stop, or None if there is nothing more in that
 /// direction. Both stops are given as paths from `root`, with the index of the child at each level.
-pub fn step(root: &Spot, from: &[usize], way: Way) -> Option<Vec<usize>> {
-    let origin = root.down(from)?.at;
-    for depth in (0..from.len()).rev() {
-        let holder = root.down(&from[..depth])?;
-        let mut i = from[depth];
-        while let Some(next) = beside(holder, i, way) {
-            let cell = &holder.children[next];
-            if cell.has_stop() {
-                let mut path = from[..depth].to_vec();
-                path.push(next);
-                let old = &holder.children[from[depth]];
+pub fn next_stop(root: &CardPart, from_path: &[usize], direction: Direction) -> Option<Vec<usize>> {
+    let origin_rect = root.part_at(from_path)?.rect;
+    for depth in (0..from_path.len()).rev() {
+        let container = root.part_at(&from_path[..depth])?;
+        let mut index = from_path[depth];
+        while let Some(next_index) = sibling_index(container, index, direction) {
+            let child = &container.children[next_index];
+            if child.has_stop() {
+                let mut path = from_path[..depth].to_vec();
+                path.push(next_index);
+                let old_child = &container.children[from_path[depth]];
                 // When the focus moves up or down to another list, it doesn't keep its position from the list
                 // before.
-                let table = way.is_across() || cell.layout != Layout::List;
-                let same_place =
-                    (table && alike(old, cell)).then(|| cell.follow(&from[depth + 1..])).flatten();
-                path.extend(match same_place {
-                    Some(rest) => rest,
-                    None if holder.layout == Layout::Panes => level_with(cell, origin),
-                    None => cell.enter(way, origin),
+                let can_keep_position = direction.is_horizontal() || child.layout != Layout::List;
+                let same_position = (can_keep_position && is_same_structure(old_child, child))
+                    .then(|| child.same_path_to_stop(&from_path[depth + 1..]))
+                    .flatten();
+                path.extend(match same_position {
+                    Some(rest_of_path) => rest_of_path,
+                    None if container.layout == Layout::Panes => stop_at_same_height(child, origin_rect),
+                    None => child.path_to_entry(direction, origin_rect),
                 });
                 return Some(path);
             }
-            i = next;
+            index = next_index;
         }
     }
     None
 }
 
 /// Returns the stop nearest to where a stop was that no longer exists. It looks in the part that the stop was
-/// in, then in the part around that one, and so on. `there` is how much of the start of the path is still the
+/// in, then in the part around that one, and so on. `kept_depth` is how much of the start of the path is still the
 /// same. Returns None if none of it is, which means that this is another card.
-pub fn left(root: &Spot, gone: &[usize], there: usize) -> Option<Vec<usize>> {
-    for depth in (1..=there.min(gone.len().saturating_sub(1))).rev() {
-        let Some(holder) = root.down(&gone[..depth]) else { continue };
-        let cells = holder.children.iter().enumerate().filter(|(_, cell)| cell.has_stop());
+pub fn nearest_remaining_stop(root: &CardPart, gone_path: &[usize], kept_depth: usize) -> Option<Vec<usize>> {
+    for depth in (1..=kept_depth.min(gone_path.len().saturating_sub(1))).rev() {
+        let Some(container) = root.part_at(&gone_path[..depth]) else { continue };
+        let candidates = container.children.iter().enumerate().filter(|(_, child)| child.has_stop());
         // If two are equally near, the one before is chosen.
-        if let Some((i, cell)) = cells.min_by_key(|(i, _)| i.abs_diff(gone[depth])) {
-            let way = if i < gone[depth] { Way::Up } else { Way::Down };
-            let mut path = gone[..depth].to_vec();
-            path.push(i);
-            path.extend(cell.enter(way, cell.at));
+        if let Some((index, child)) = candidates.min_by_key(|(index, _)| index.abs_diff(gone_path[depth])) {
+            let direction = if index < gone_path[depth] { Direction::Up } else { Direction::Down };
+            let mut path = gone_path[..depth].to_vec();
+            path.push(index);
+            path.extend(child.path_to_entry(direction, child.rect));
             return Some(path);
         }
     }
     None
 }
 
-/// Returns the child next to child `i` in that direction, according to the layout of `holder`.
-fn beside(holder: &Spot, i: usize, way: Way) -> Option<usize> {
-    let cells = &holder.children;
-    let by = |n: isize| i.checked_add_signed(n).filter(|j| *j < cells.len());
-    match holder.layout {
-        Layout::List if !way.is_across() => by(way.step()),
-        Layout::Row | Layout::Panes | Layout::Flow if way.is_across() => by(way.step()),
-        Layout::Flow => line_beside(cells, i, way),
-        Layout::Grid(columns) if way.is_across() => by(way.step()).filter(|j| j / columns == i / columns),
-        Layout::Grid(columns) => by(way.step() * columns as isize),
+/// Returns the child next to child `i` in that direction, according to the layout of `container`.
+fn sibling_index(container: &CardPart, index: usize, direction: Direction) -> Option<usize> {
+    let children = &container.children;
+    let index_after =
+        |change: isize| index.checked_add_signed(change).filter(|new_index| *new_index < children.len());
+    match container.layout {
+        Layout::List if !direction.is_horizontal() => index_after(direction.index_change()),
+        Layout::Row | Layout::Panes | Layout::Flow if direction.is_horizontal() => {
+            index_after(direction.index_change())
+        }
+        Layout::Flow => index_on_next_line(children, index, direction),
+        Layout::Grid(columns) if direction.is_horizontal() => {
+            index_after(direction.index_change()).filter(|new_index| new_index / columns == index / columns)
+        }
+        Layout::Grid(columns) => index_after(direction.index_change() * columns as isize),
         _ => None,
     }
 }
 
 /// Returns the child on the line above or below that is nearest sideways.
-fn line_beside(cells: &[Spot], i: usize, way: Way) -> Option<usize> {
-    let middle = |s: &Spot| (s.at.x + s.at.w / 2.0, s.at.y + s.at.h / 2.0);
-    let (x, y) = middle(&cells[i]);
-    let ahead = |s: &&Spot| (middle(s).1 - y) * way.step() as f32 > 4.0;
-    let line = cells
+fn index_on_next_line(children: &[CardPart], index: usize, direction: Direction) -> Option<usize> {
+    let middle_of = |part: &CardPart| (part.rect.x + part.rect.w / 2.0, part.rect.y + part.rect.h / 2.0);
+    let (x, y) = middle_of(&children[index]);
+    let is_ahead = |part: &&CardPart| (middle_of(part).1 - y) * direction.index_change() as f32 > 4.0;
+    let line_y = children
         .iter()
-        .filter(ahead)
-        .map(|s| middle(s).1)
+        .filter(is_ahead)
+        .map(|part| middle_of(part).1)
         .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))?;
-    let on_it = cells.iter().enumerate().filter(|(_, s)| (middle(s).1 - line).abs() <= 4.0);
-    on_it.min_by(|(_, a), (_, b)| (middle(a).0 - x).abs().total_cmp(&(middle(b).0 - x).abs())).map(|(j, _)| j)
+    let on_line = children.iter().enumerate().filter(|(_, part)| (middle_of(part).1 - line_y).abs() <= 4.0);
+    on_line
+        .min_by(|(_, a), (_, b)| (middle_of(a).0 - x).abs().total_cmp(&(middle_of(b).0 - x).abs()))
+        .map(|(index, _)| index)
 }
 
 /// Whether two parts are built the same way, such as two rows of a table.
-fn alike(a: &Spot, b: &Spot) -> bool {
+fn is_same_structure(a: &CardPart, b: &CardPart) -> bool {
     !a.children.is_empty()
         && a.layout == b.layout
         && a.children.len() == b.children.len()
-        && !b.stop
-        && !b.group
+        && !b.can_focus
+        && !b.is_group
 }
 
 /// Returns the path to the stop in the pane whose height on the screen is closest to where the focus came
 /// from.
-fn level_with(pane: &Spot, origin: Rect) -> Vec<usize> {
-    let middle = |r: Rect| r.y + r.h / 2.0;
-    let mut all = Vec::new();
-    pane.stops(&mut Vec::new(), &mut all);
-    let off = |r: &Rect| (middle(*r) - middle(origin)).abs();
-    let nearest = all.into_iter().min_by(|(_, a), (_, b)| off(a).total_cmp(&off(b)));
+fn stop_at_same_height(pane: &CardPart, origin_rect: Rect) -> Vec<usize> {
+    let middle_y = |rect: Rect| rect.y + rect.h / 2.0;
+    let mut stops = Vec::new();
+    pane.collect_stops(&mut Vec::new(), &mut stops);
+    let distance = |rect: &Rect| (middle_y(*rect) - middle_y(origin_rect)).abs();
+    let nearest = stops.into_iter().min_by(|(_, a), (_, b)| distance(a).total_cmp(&distance(b)));
     nearest.map(|(path, _)| path).unwrap_or_default()
 }
 
-impl Spot {
-    pub fn down(&self, path: &[usize]) -> Option<&Self> {
-        path.iter().try_fold(self, |spot, i| spot.children.get(*i))
+impl CardPart {
+    pub fn part_at(&self, path: &[usize]) -> Option<&Self> {
+        path.iter().try_fold(self, |part, i| part.children.get(*i))
     }
 
     fn has_stop(&self) -> bool {
-        self.stop || self.children.iter().any(Self::has_stop)
+        self.can_focus || self.children.iter().any(Self::has_stop)
     }
 
     /// Returns the same path if it leads to a stop in this part as well. The path comes from a part that is
     /// built the same way.
-    fn follow(&self, path: &[usize]) -> Option<Vec<usize>> {
-        self.down(path).filter(|s| s.stop).map(|_| path.to_vec())
+    fn same_path_to_stop(&self, path: &[usize]) -> Option<Vec<usize>> {
+        self.part_at(path).filter(|part| part.can_focus).map(|_| path.to_vec())
     }
 
     /// Collects every stop in the part, with its position. A group counts as one stop.
-    fn stops(&self, path: &mut Vec<usize>, into: &mut Vec<(Vec<usize>, Rect)>) {
-        if self.group {
-            let mut found = path.clone();
-            found.extend(self.current().unwrap_or_default());
-            return into.push((found, self.at));
+    fn collect_stops(&self, path: &mut Vec<usize>, stops: &mut Vec<(Vec<usize>, Rect)>) {
+        if self.is_group {
+            let mut stop_path = path.clone();
+            stop_path.extend(self.current_stop().unwrap_or_default());
+            return stops.push((stop_path, self.rect));
         }
-        if self.stop {
-            return into.push((path.clone(), self.at));
+        if self.can_focus {
+            return stops.push((path.clone(), self.rect));
         }
         for (i, child) in self.children.iter().enumerate() {
             path.push(i);
-            child.stops(path, into);
+            child.collect_stops(path, stops);
             path.pop();
         }
     }
 
     /// Returns the path to the current stop of a group, or to its first stop if none is current.
-    fn current(&self) -> Option<Vec<usize>> {
-        self.way_to(&|s| s.stop && s.here).or_else(|| self.way_to(&|s| s.stop))
+    fn current_stop(&self) -> Option<Vec<usize>> {
+        self.path_to_match(&|part| part.can_focus && part.is_current)
+            .or_else(|| self.path_to_match(&|part| part.can_focus))
     }
 
-    fn way_to(&self, is: &impl Fn(&Self) -> bool) -> Option<Vec<usize>> {
-        if is(self) {
+    fn path_to_match(&self, is_match: &impl Fn(&Self) -> bool) -> Option<Vec<usize>> {
+        if is_match(self) {
             return Some(Vec::new());
         }
         self.children.iter().enumerate().find_map(|(i, child)| {
             let mut path = vec![i];
-            path.extend(child.way_to(is)?);
+            path.extend(child.path_to_match(is_match)?);
             Some(path)
         })
     }
 
     /// Returns the path to the stop where the focus enters the part. From below, that is in the last row, and
     /// otherwise at the start.
-    fn enter(&self, way: Way, origin: Rect) -> Vec<usize> {
-        if self.stop {
+    fn path_to_entry(&self, direction: Direction, origin_rect: Rect) -> Vec<usize> {
+        if self.can_focus {
             return Vec::new();
         }
-        if self.group {
-            return self.current().unwrap_or_default();
+        if self.is_group {
+            return self.current_stop().unwrap_or_default();
         }
-        let cells: Vec<_> = self.children.iter().enumerate().filter(|(_, c)| c.has_stop()).collect();
-        let (Some(first), Some(last)) = (cells.first(), cells.last()) else { return Vec::new() };
-        let up = way == Way::Up;
-        let (i, cell) = match self.layout {
-            Layout::List | Layout::Plain if up => last,
-            Layout::Grid(columns) if up => {
-                cells.iter().find(|(i, _)| i / columns == last.0 / columns).unwrap_or(last)
+        let children: Vec<_> =
+            self.children.iter().enumerate().filter(|(_, child)| child.has_stop()).collect();
+        let (Some(first), Some(last)) = (children.first(), children.last()) else { return Vec::new() };
+        let is_moving_up = direction == Direction::Up;
+        let (index, child) = match self.layout {
+            Layout::List | Layout::Plain if is_moving_up => last,
+            Layout::Grid(columns) if is_moving_up => children
+                .iter()
+                .find(|(child_index, _)| child_index / columns == last.0 / columns)
+                .unwrap_or(last),
+            Layout::Flow if is_moving_up => {
+                children.iter().find(|(_, child)| child.rect.bottom() > last.1.rect.y).unwrap_or(last)
             }
-            Layout::Flow if up => cells.iter().find(|(_, c)| c.at.bottom() > last.1.at.y).unwrap_or(last),
             Layout::Panes => {
                 // The pane that is right above or below where the focus came from.
-                let off = |c: &Spot| (c.at.x - origin.x).max(origin.x - c.at.right()).max(0.0);
-                cells.iter().min_by(|(_, a), (_, b)| off(a).total_cmp(&off(b))).unwrap_or(first)
+                let distance = |child: &CardPart| {
+                    (child.rect.x - origin_rect.x).max(origin_rect.x - child.rect.right()).max(0.0)
+                };
+                children.iter().min_by(|(_, a), (_, b)| distance(a).total_cmp(&distance(b))).unwrap_or(first)
             }
             _ => first,
         };
-        let mut path = vec![*i];
-        path.extend(cell.enter(way, origin));
+        let mut path = vec![*index];
+        path.extend(child.path_to_entry(direction, origin_rect));
         path
     }
 }

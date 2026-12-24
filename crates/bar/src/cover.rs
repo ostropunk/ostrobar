@@ -2,7 +2,7 @@
 //! thread than the bar's own, and then kept for the next widget that shows it, since a tab and its cards show
 //! the same picture.
 
-use crate::centred::Centred;
+use crate::centred::CenteredText;
 use gtk::{gdk, gio, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::card::Rect;
@@ -13,12 +13,12 @@ use std::{
 };
 
 /// How many pictures are kept.
-const KEPT: usize = 4;
+const MAX_CACHED_PICTURES: usize = 4;
 
-type Key = (String, Option<SystemTime>);
+type PictureKey = (String, Option<SystemTime>);
 
 thread_local! {
-    static READ: RefCell<Vec<(Key, gdk::Texture)>> = const { RefCell::new(Vec::new()) };
+    static PICTURE_CACHE: RefCell<Vec<(PictureKey, gdk::Texture)>> = const { RefCell::new(Vec::new()) };
 }
 
 mod imp {
@@ -28,12 +28,12 @@ mod imp {
     pub struct Cover {
         pub path: RefCell<String>,
         pub picture: RefCell<Option<gdk::Texture>>,
-        pub icon: RefCell<Option<Centred>>,
+        pub icon: RefCell<Option<CenteredText>>,
         pub side: Cell<i32>,
         pub radius: Cell<f32>,
-        pub ground: Cell<Option<gdk::RGBA>>,
+        pub background_color: Cell<Option<gdk::RGBA>>,
         /// Whether the bar draws the picture itself, while it moves from one place to another.
-        pub away: Cell<bool>,
+        pub is_drawn_by_bar: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -65,11 +65,11 @@ mod imp {
             }
         }
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
-            if !self.away.get() {
+            if !self.is_drawn_by_bar.get() {
                 let (w, h) = (self.obj().width() as f32, self.obj().height() as f32);
                 let side = self.side.get() as f32;
-                let at = Rect::new(((w - side) / 2.0).floor(), ((h - side) / 2.0).floor(), side, side);
-                self.obj().draw(snapshot, at, self.radius.get());
+                let area = Rect::new(((w - side) / 2.0).floor(), ((h - side) / 2.0).floor(), side, side);
+                self.obj().draw(snapshot, area, self.radius.get());
             }
         }
     }
@@ -83,25 +83,32 @@ glib::wrapper! {
 impl Cover {
     /// `id` is the name that tells which picture on another card this one takes over from. `icon` is shown in
     /// the middle when there is no picture.
-    pub fn new(id: &str, path: &str, icon: Centred, side: i32, radius: f32, ground: gdk::RGBA) -> Self {
-        let new: Self = glib::Object::new();
-        new.set_widget_name(id);
-        let imp = new.imp();
+    pub fn new(
+        id: &str,
+        path: &str,
+        icon: CenteredText,
+        side: i32,
+        radius: f32,
+        background_color: gdk::RGBA,
+    ) -> Self {
+        let cover: Self = glib::Object::new();
+        cover.set_widget_name(id);
+        let imp = cover.imp();
         imp.side.set(side);
         imp.radius.set(radius);
-        imp.ground.set(Some(ground));
-        icon.set_parent(&new);
+        imp.background_color.set(Some(background_color));
+        icon.set_parent(&cover);
         imp.icon.replace(Some(icon));
-        new.set_path(path);
-        new
+        cover.set_path(path);
+        cover
     }
 
     pub fn radius(&self) -> f32 {
         self.imp().radius.get()
     }
 
-    pub fn set_away(&self, away: bool) {
-        if self.imp().away.replace(away) != away {
+    pub fn set_drawn_by_bar(&self, is_drawn_by_bar: bool) {
+        if self.imp().is_drawn_by_bar.replace(is_drawn_by_bar) != is_drawn_by_bar {
             self.queue_draw();
         }
     }
@@ -114,20 +121,20 @@ impl Cover {
         }
         imp.path.replace(path.into());
         if path.is_empty() {
-            return self.show(None);
+            return self.set_picture(None);
         }
-        let time = fs::metadata(path).and_then(|about| about.modified()).ok();
-        let key = (path.to_owned(), time);
-        let kept =
-            READ.with_borrow(|all| all.iter().find(|(k, _)| *k == key).map(|(_, picture)| picture.clone()));
-        if kept.is_some() {
-            return self.show(kept);
+        let modified_at = fs::metadata(path).and_then(|metadata| metadata.modified()).ok();
+        let key = (path.to_owned(), modified_at);
+        let cached_picture = PICTURE_CACHE
+            .with_borrow(|cache| cache.iter().find(|(k, _)| *k == key).map(|(_, picture)| picture.clone()));
+        if cached_picture.is_some() {
+            return self.set_picture(cached_picture);
         }
         let cover = self.downgrade();
         glib::spawn_future_local(async move {
             let file = key.0.clone();
-            let read = gio::spawn_blocking(move || gdk::Texture::from_filename(file)).await;
-            let picture = match read {
+            let result = gio::spawn_blocking(move || gdk::Texture::from_filename(file)).await;
+            let picture = match result {
                 Ok(Ok(picture)) => Some(picture),
                 Ok(Err(e)) => {
                     log::info!("a cover can't be read: {e}");
@@ -136,48 +143,52 @@ impl Cover {
                 Err(_) => None,
             };
             if let Some(picture) = &picture {
-                READ.with_borrow_mut(|all| {
-                    all.retain(|(k, _)| *k != key);
-                    all.insert(0, (key.clone(), picture.clone()));
-                    all.truncate(KEPT);
+                PICTURE_CACHE.with_borrow_mut(|cache| {
+                    cache.retain(|(k, _)| *k != key);
+                    cache.insert(0, (key.clone(), picture.clone()));
+                    cache.truncate(MAX_CACHED_PICTURES);
                 });
             }
             // The widget may have been given another picture in the meantime.
             if let Some(cover) = cover.upgrade().filter(|cover| *cover.imp().path.borrow() == key.0) {
-                cover.show(picture);
+                cover.set_picture(picture);
             }
         });
     }
 
-    fn show(&self, picture: Option<gdk::Texture>) {
+    fn set_picture(&self, picture: Option<gdk::Texture>) {
         self.imp().picture.replace(picture);
         self.queue_draw();
     }
 
     /// Draws the picture in this area, whatever the widget's own size is.
-    pub fn draw(&self, snapshot: &gtk::Snapshot, at: Rect, radius: f32) {
+    pub fn draw(&self, snapshot: &gtk::Snapshot, area: Rect, radius: f32) {
         let imp = self.imp();
-        let rect = graphene::Rect::new(at.x, at.y, at.w, at.h);
+        let rect = graphene::Rect::new(area.x, area.y, area.w, area.h);
         snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(rect, radius));
         if let Some(picture) = imp.picture.borrow().as_ref() {
             // The picture fills the whole square, and what is left over on its longer side is cut off.
             let (w, h) = (picture.width() as f32, picture.height() as f32);
-            let by = (at.w / w).max(at.h / h);
-            let (w, h) = (w * by, h * by);
-            let all = graphene::Rect::new(at.x + (at.w - w) / 2.0, at.y + (at.h - h) / 2.0, w, h);
-            snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &all);
+            let scale = (area.w / w).max(area.h / h);
+            let (w, h) = (w * scale, h * scale);
+            let picture_area =
+                graphene::Rect::new(area.x + (area.w - w) / 2.0, area.y + (area.h - h) / 2.0, w, h);
+            snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &picture_area);
         } else {
-            if let Some(ground) = imp.ground.get() {
-                snapshot.append_color(&ground, &rect);
+            if let Some(background_color) = imp.background_color.get() {
+                snapshot.append_color(&background_color, &rect);
             }
             if let Some(icon) = imp.icon.borrow().as_ref().filter(|icon| icon.width() > 0) {
                 // The icon is laid out for the widget's own size, so it is scaled from that.
-                let by = at.w / imp.side.get().max(1) as f32;
-                let (x, y) = (icon.width() as f32 * by, icon.height() as f32 * by);
+                let scale = area.w / imp.side.get().max(1) as f32;
+                let (icon_width, icon_height) = (icon.width() as f32 * scale, icon.height() as f32 * scale);
                 snapshot.save();
-                let to = graphene::Point::new(at.x + (at.w - x) / 2.0, at.y + (at.h - y) / 2.0);
-                snapshot.translate(&to);
-                snapshot.scale(by, by);
+                let icon_corner = graphene::Point::new(
+                    area.x + (area.w - icon_width) / 2.0,
+                    area.y + (area.h - icon_height) / 2.0,
+                );
+                snapshot.translate(&icon_corner);
+                snapshot.scale(scale, scale);
                 icon.paint(snapshot);
                 snapshot.restore();
             }

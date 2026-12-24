@@ -10,86 +10,92 @@ use std::{
 };
 
 pub struct Covers {
-    shelf: RuntimeFolder,
+    runtime_folder: RuntimeFolder,
     work: Work<(String, Option<PathBuf>)>,
     /// The web address that was last asked for.
-    asked: String,
-    file: Option<PathBuf>,
+    requested_address: String,
+    cover_file: Option<PathBuf>,
 }
 
 impl Covers {
     pub fn new(waker: Waker) -> Self {
-        Self { shelf: RuntimeFolder::new("music"), work: Work::new(waker), asked: String::new(), file: None }
+        Self {
+            runtime_folder: RuntimeFolder::new("music"),
+            work: Work::new(waker),
+            requested_address: String::new(),
+            cover_file: None,
+        }
     }
 
     /// Returns the path of the cover at this address, or an empty text while there is none.
-    pub fn get(&mut self, address: &str) -> String {
-        if let Some(path) = local(address) {
+    pub fn find_or_download(&mut self, address: &str) -> String {
+        if let Some(path) = local_path(address) {
             return path;
         }
         if !address.starts_with("https://") {
             return String::new();
         }
-        if self.asked != address {
-            self.asked = address.into();
-            self.shelf.clear();
-            self.file = None;
-            let (shelf, address) = (self.shelf.clone(), self.asked.clone());
+        if self.requested_address != address {
+            self.requested_address = address.into();
+            self.runtime_folder.clear();
+            self.cover_file = None;
+            let (runtime_folder, address) = (self.runtime_folder.clone(), self.requested_address.clone());
             self.work.start(move || {
-                let save = |path: &Path| {
+                let download = |path: &Path| {
                     web::download(&address, &web::user_agent("music"), path)
                         .map_err(|e| io::Error::other(e.to_string()))
                 };
-                let file = shelf.save(&name(&address), save);
-                let file = file.inspect_err(|e| eprintln!("the cover: {e}")).ok();
-                (address, file)
+                let saved_file = runtime_folder.save(&file_name(&address), download);
+                let saved_file = saved_file.inspect_err(|e| eprintln!("the cover: {e}")).ok();
+                (address, saved_file)
             });
         }
-        self.file.as_ref().map(|file| file.to_string_lossy().into_owned()).unwrap_or_default()
+        self.cover_file.as_ref().map(|file| file.to_string_lossy().into_owned()).unwrap_or_default()
     }
 
     /// Returns true if a download has finished since the last call.
-    pub fn take(&mut self) -> bool {
-        let mut came = false;
-        while let Some((address, file)) = self.work.take_result() {
-            if address == self.asked {
-                self.file = file;
-                came = true;
+    pub fn take_downloads(&mut self) -> bool {
+        let mut has_new_cover = false;
+        while let Some((address, cover_file)) = self.work.take_result() {
+            if address == self.requested_address {
+                self.cover_file = cover_file;
+                has_new_cover = true;
             }
         }
-        came
+        has_new_cover
     }
 }
 
 /// Returns a file name of its own for each address, because the bar remembers a picture by its file name.
-fn name(address: &str) -> String {
-    let mut hash = DefaultHasher::new();
-    address.hash(&mut hash);
-    format!("{:016x}", hash.finish())
+fn file_name(address: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    address.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 /// Turns the address of a file into its path: "file:///a%20b.jpg" becomes "/a b.jpg".
-fn local(address: &str) -> Option<String> {
+fn local_path(address: &str) -> Option<String> {
     let path = address.strip_prefix("file://")?;
     let bytes = &path.as_bytes()[path.find('/')?..];
-    let digit = |at: usize| char::from(*bytes.get(at)?).to_digit(16);
-    let (mut out, mut at) = (Vec::new(), 0);
-    while let Some(byte) = bytes.get(at) {
-        let code = (*byte == b'%').then(|| Some(digit(at + 1)? * 16 + digit(at + 2)?)).flatten();
-        out.push(code.map_or(*byte, |code| code as u8));
-        at += if code.is_some() { 3 } else { 1 };
+    let hex_digit = |index: usize| char::from(*bytes.get(index)?).to_digit(16);
+    let (mut decoded, mut index) = (Vec::new(), 0);
+    while let Some(byte) = bytes.get(index) {
+        let escaped_byte =
+            (*byte == b'%').then(|| Some(hex_digit(index + 1)? * 16 + hex_digit(index + 2)?)).flatten();
+        decoded.push(escaped_byte.map_or(*byte, |escaped| escaped as u8));
+        index += if escaped_byte.is_some() { 3 } else { 1 };
     }
-    String::from_utf8(out).ok()
+    String::from_utf8(decoded).ok()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::local;
+    use super::local_path;
 
     #[test]
-    fn files() {
-        assert_eq!(local("file:///a%20b/%C3%A5.jpg").as_deref(), Some("/a b/å.jpg"));
-        assert_eq!(local("file://here/100%.png").as_deref(), Some("/100%.png"));
-        assert_eq!(local("https://x/a.jpg"), None);
+    fn a_file_address_becomes_a_path() {
+        assert_eq!(local_path("file:///a%20b/%C3%A5.jpg").as_deref(), Some("/a b/å.jpg"));
+        assert_eq!(local_path("file://here/100%.png").as_deref(), Some("/100%.png"));
+        assert_eq!(local_path("https://x/a.jpg"), None);
     }
 }

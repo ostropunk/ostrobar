@@ -10,7 +10,7 @@ use std::{
 };
 
 /// The names that the two use, in different versions.
-const NAMES: [&str; 4] = [
+const BUS_NAMES: [&str; 4] = [
     "org.gnome.Orca1.Service",
     "org.gnome.Orca.Service",
     "org.stormux.Cthulhu1.Service",
@@ -18,42 +18,42 @@ const NAMES: [&str; 4] = [
 ];
 
 thread_local! {
-    static RUNS: Cell<bool> = const { Cell::new(false) };
+    static IS_RUNNING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Whether a screen reader is running now.
-pub fn runs() -> bool {
-    RUNS.get()
+pub fn is_running() -> bool {
+    IS_RUNNING.get()
 }
 
-/// Calls `tell` when a screen reader starts, or if one is running already, and when the last one ends.
-pub fn follow(tell: impl Fn(bool) + 'static) {
-    let there = RefCell::new(BTreeSet::new());
-    let change = Rc::new(move |name: &str, runs: bool| {
-        let (before, now) = {
-            let mut there = there.borrow_mut();
-            let before = there.is_empty();
-            if runs {
-                there.insert(name.to_owned())
+/// Calls `on_change` when a screen reader starts, or if one is running already, and when the last one ends.
+pub fn watch(on_change: impl Fn(bool) + 'static) {
+    let running_names = RefCell::new(BTreeSet::new());
+    let update = Rc::new(move |name: &str, has_started: bool| {
+        let (was_running, is_running_now) = {
+            let mut running_names = running_names.borrow_mut();
+            let was_empty = running_names.is_empty();
+            if has_started {
+                running_names.insert(name.to_owned())
             } else {
-                there.remove(name)
+                running_names.remove(name)
             };
-            (!before, !there.is_empty())
+            (!was_empty, !running_names.is_empty())
         };
-        RUNS.set(now);
-        if now != before {
-            tell(now);
+        IS_RUNNING.set(is_running_now);
+        if is_running_now != was_running {
+            on_change(is_running_now);
         }
     });
-    for name in NAMES {
-        let (comes, goes) = (change.clone(), change.clone());
+    for name in BUS_NAMES {
+        let (on_appeared, on_vanished) = (update.clone(), update.clone());
         // The names are watched for as long as the bar runs.
         let _ = gio::bus_watch_name(
             BusType::Session,
             name,
             BusNameWatcherFlags::NONE,
-            move |_, name, _| comes(name, true),
-            move |_, name| goes(name, false),
+            move |_, name, _| on_appeared(name, true),
+            move |_, name| on_vanished(name, false),
         );
     }
 }

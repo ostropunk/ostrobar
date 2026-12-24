@@ -16,29 +16,32 @@ pub enum Step {
 /// Returns the steps from the old elements to the new ones, which are given by their ids. Elements around one
 /// that has come or gone are kept, so that a text field doesn't lose what is typed in it. Elements without an
 /// id, and those that have changed places, are matched by where they are.
-pub fn steps(old: &[Option<&str>], new: &[Option<&str>]) -> Vec<Step> {
-    let last = |all: &[Option<&str>]| -> HashMap<String, usize> {
-        all.iter().enumerate().filter_map(|(i, id)| Some(((*id)?.to_owned(), i))).collect()
+pub fn steps_between(old: &[Option<&str>], new: &[Option<&str>]) -> Vec<Step> {
+    let last_index_by_id = |ids: &[Option<&str>]| -> HashMap<String, usize> {
+        ids.iter().enumerate().filter_map(|(i, id)| Some(((*id)?.to_owned(), i))).collect()
     };
-    let (last_old, last_new) = (last(old), last(new));
-    let comes = |id: Option<&str>, all: &HashMap<String, usize>, after: usize| {
-        id.and_then(|id| all.get(id)).is_some_and(|i| *i > after)
+    let (last_old_indexes, last_new_indexes) = (last_index_by_id(old), last_index_by_id(new));
+    let is_later = |id: Option<&str>, last_indexes: &HashMap<String, usize>, index: usize| {
+        id.and_then(|id| last_indexes.get(id)).is_some_and(|last_index| *last_index > index)
     };
-    let (mut i, mut j) = (0, 0);
+    let (mut old_index, mut new_index) = (0, 0);
     let mut steps = Vec::with_capacity(old.len().max(new.len()));
-    while i < old.len() || j < new.len() {
-        let step = match (old.get(i), new.get(j)) {
+    while old_index < old.len() || new_index < new.len() {
+        let step = match (old.get(old_index), new.get(new_index)) {
             (None, _) => Step::Insert,
             (_, None) => Step::Remove,
-            (Some(was), Some(is)) if was == is => Step::Keep,
-            (Some(was), Some(is)) => match (comes(*is, &last_old, i), comes(*was, &last_new, j)) {
+            (Some(old_id), Some(new_id)) if old_id == new_id => Step::Keep,
+            (Some(old_id), Some(new_id)) => match (
+                is_later(*new_id, &last_old_indexes, old_index),
+                is_later(*old_id, &last_new_indexes, new_index),
+            ) {
                 (true, false) => Step::Remove,
                 (false, true) => Step::Insert,
                 _ => Step::Keep,
             },
         };
-        i += usize::from(step != Step::Insert);
-        j += usize::from(step != Step::Remove);
+        old_index += usize::from(step != Step::Insert);
+        new_index += usize::from(step != Step::Remove);
         steps.push(step);
     }
     steps

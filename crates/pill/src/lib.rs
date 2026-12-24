@@ -61,10 +61,10 @@ pub use latest_command::LatestCommandRunner;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
 /// The compositor's screens, workspaces and windows. [`compositor::Watch`] tells when they change.
 pub use ostrobar_compositor as compositor;
-pub use ostrobar_core::programs::{asked, is_installed, succeeds};
-pub use ostrobar_core::sun::Sun;
-pub use ostrobar_core::{files, home, keep, keyring, texts};
-pub use ostrobar_protocol::geo::Geo;
+pub use ostrobar_core::programs::{is_installed, output_of, run_succeeds};
+pub use ostrobar_core::sun::SunTimes;
+pub use ostrobar_core::{files, home, keep_running, keyring, texts};
+pub use ostrobar_protocol::geo::GeoAddress;
 pub use program::{Program, Start, run};
 pub use provider::Provider;
 pub use runtime_folder::RuntimeFolder;
@@ -81,7 +81,7 @@ pub use work::Work;
 
 use ostrobar_core::{folders, language::Language, text};
 use ostrobar_protocol::{
-    API,
+    API_VERSION,
     message::{FromPill, Place, Receiver, Surroundings, ToPill},
     view::Part,
 };
@@ -100,7 +100,7 @@ use std::{
 };
 
 /// The texts in one language, which [`load_texts`] reads, and the values that are put into them.
-pub use ostrobar_core::{language::Language as Texts, problem::Say};
+pub use ostrobar_core::{language::Language as Texts, problem::TextValue};
 
 /// The connection to the bar, over the pill's own stdin and stdout. The pill must not print anything else to
 /// stdout. What it writes to stderr ends up in the bar's log.
@@ -283,7 +283,7 @@ impl Bar {
     pub fn toggle(&self, open: Option<&Place>, first_instance: Option<&String>) -> io::Result<()> {
         match (open, first_instance) {
             (Some(place), _) => self.close(place),
-            (None, Some(instance)) => self.open(Place::of(instance.clone()), Part::Full),
+            (None, Some(instance)) => self.open(Place::for_instance(instance.clone()), Part::Full),
             (None, None) => Ok(()),
         }
     }
@@ -306,7 +306,7 @@ impl Bar {
         let Hello { commands, receivers, manages, location } = hello;
         let commands = commands.iter().map(|c| (*c).to_owned()).collect();
         let needs = if location { vec!["location".to_owned()] } else { Vec::new() };
-        self.send(&FromPill::Hello { api: API, commands, receivers, manages, needs })
+        self.send(&FromPill::Hello { api: API_VERSION, commands, receivers, manages, needs })
     }
 
     /// Answers a command.
@@ -335,8 +335,8 @@ pub fn load_texts(surroundings: &Surroundings) -> Language {
 fn load_texts_in(folder: &Path, code: &str) -> Language {
     let file = |code: &str| {
         let path = folder.join(format!("{code}.json"));
-        let text = folders::read(&path).ok().flatten()?;
-        let file = text::read(&text).ok().and_then(|v| v.as_object().cloned());
+        let text = folders::read_file(&path).ok().flatten()?;
+        let file = text::read_json(&text).ok().and_then(|v| v.as_object().cloned());
         if file.is_none() {
             eprintln!("{}: can't be read", path.display());
         }

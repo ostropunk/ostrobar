@@ -15,7 +15,7 @@ pub fn save(path: &Path, content: impl AsRef<[u8]>) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
-    let unfinished = unfinished(&path);
+    let unfinished = unfinished_path(&path);
     let saved = write_and_rename(&unfinished, &path, content.as_ref());
     if saved.is_err() {
         // It may not have been created, so this can fail too.
@@ -42,7 +42,7 @@ fn write_and_rename(unfinished: &Path, path: &Path, content: &[u8]) -> io::Resul
 }
 
 /// Returns the path of the file that is written before it takes the place of the real one.
-fn unfinished(path: &Path) -> PathBuf {
+fn unfinished_path(path: &Path) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_owned();
     name.push(".ostrobar-new");
     path.with_file_name(name)

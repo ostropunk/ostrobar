@@ -26,9 +26,9 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How often the lights are read while the pill can be seen, in milliseconds.
-const EVERY: i64 = 1000;
+const READ_INTERVAL_MS: i64 = 1000;
 /// If there are no lights, because no keyboard is connected, they are looked for again after this many reads.
-const LOOK_AGAIN: u32 = 10;
+const READS_BETWEEN_CHECKS: u32 = 10;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Key {
@@ -37,20 +37,20 @@ enum Key {
 }
 
 struct LockKey {
-    words: Texts,
+    texts: Texts,
     /// The key that each entry in config.json shows.
     keys: BTreeMap<String, Key>,
     compositor: Option<Box<dyn Compositor>>,
-    seen: bool,
+    is_seen: bool,
     /// When the lights are read next, if the pill can be seen.
-    next: i64,
+    next_read_at: i64,
     lights: keys::Lights,
     /// Which locks are on: [num, caps].
-    on: [bool; 2],
+    locks_on: [bool; 2],
     /// Which locks the pill may switch: [num, caps].
-    can: [bool; 2],
-    reads: u32,
-    sent: SentViews,
+    can_switch: [bool; 2],
+    read_count: u32,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -63,33 +63,35 @@ impl Program for LockKey {
         let compositor = compositor::current();
         let lights = keys::Lights::find();
         Ok(Self {
-            words: load_texts(&surroundings),
-            keys: keys_of(&instances),
-            seen: true,
-            next: now() + EVERY,
-            on: lights.read().unwrap_or_default(),
+            texts: load_texts(&surroundings),
+            keys: read_keys(&instances),
+            is_seen: true,
+            next_read_at: now() + READ_INTERVAL_MS,
+            locks_on: lights.read().unwrap_or_default(),
             lights,
-            can: keys::can_switch(compositor.as_deref()),
+            can_switch: keys::can_switch(compositor.as_deref()),
             compositor,
-            reads: 0,
-            sent: SentViews::default(),
+            read_count: 0,
+            sent_views: SentViews::default(),
         })
     }
 
     fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.keys = keys_of(&instances);
-                self.sent.retain_entries(&instances);
+                self.keys = read_keys(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
-            ToPill::Seen { seen } => self.seen = seen,
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
+            ToPill::Seen { seen } => self.is_seen = seen,
             ToPill::Click { place, .. } => {
-                if let Some(&key) = self.keys.get(&place.instance).filter(|key| self.can[**key as usize]) {
-                    if let Err(e) = keys::switch(self.compositor.as_deref(), key == Key::Caps) {
+                if let Some(&key) =
+                    self.keys.get(&place.instance).filter(|key| self.can_switch[**key as usize])
+                {
+                    if let Err(e) = keys::switch_lock(self.compositor.as_deref(), key == Key::Caps) {
                         eprintln!("the key can't be pressed: {e}");
                     }
-                    self.on = self.lights.read().unwrap_or(self.on);
+                    self.locks_on = self.lights.read().unwrap_or(self.locks_on);
                 }
             }
             _ => {}
@@ -98,61 +100,61 @@ impl Program for LockKey {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        if self.next_wake().is_some_and(|next| next <= now()) {
-            self.next = now() + EVERY;
-            self.look();
+        if self.next_wake().is_some_and(|next_read_at| next_read_at <= now()) {
+            self.next_read_at = now() + READ_INTERVAL_MS;
+            self.read_lights();
         }
         for (instance, &key) in &self.keys {
-            let name = self.words.t(if key == Key::Caps { "name.caps" } else { "name.num" }, &[]);
-            let on = self.on[key as usize];
-            let state = if on { "spoken.on" } else { "spoken.off" };
-            let spoken = self.words.t(state, &[("name", name.as_str().into())]);
+            let name = self.texts.t(if key == Key::Caps { "name.caps" } else { "name.num" }, &[]);
+            let is_on = self.locks_on[key as usize];
+            let state_key = if is_on { "spoken.on" } else { "spoken.off" };
+            let spoken = self.texts.t(state_key, &[("name", name.as_str().into())]);
             // The tab's name already says everything, as in "Caps Lock, on".
-            let root = line(0.0, vec![keycap(key, on)]).spoken("");
+            let root = line(0.0, vec![keycap(key, is_on)]).spoken("");
             let tab = view(root, spoken, CardWidth::S);
-            self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), [(Part::Tab, tab)])?;
         }
         Ok(())
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.seen.then_some(self.next)
+        self.is_seen.then_some(self.next_read_at)
     }
 }
 
-fn keys_of(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
-    let key = |settings| if text_setting(settings, "key") == "caps" { Key::Caps } else { Key::Num };
-    instances.iter().map(|(name, settings)| (name.clone(), key(settings))).collect()
+fn read_keys(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
+    let read_key = |settings| if text_setting(settings, "key") == "caps" { Key::Caps } else { Key::Num };
+    instances.iter().map(|(name, settings)| (name.clone(), read_key(settings))).collect()
 }
 
 impl LockKey {
     /// Reads the lights. If a keyboard was connected or unplugged, it also finds the lights again and checks
     /// what the pill may switch.
-    fn look(&mut self) {
+    fn read_lights(&mut self) {
         let compositor = self.compositor.as_deref();
-        self.reads += 1;
+        self.read_count += 1;
         match self.lights.read() {
-            Some(on) => self.on = on,
-            None if self.lights.none() && !self.reads.is_multiple_of(LOOK_AGAIN) => {}
+            Some(locks_on) => self.locks_on = locks_on,
+            None if self.lights.is_empty() && !self.read_count.is_multiple_of(READS_BETWEEN_CHECKS) => {}
             None => {
                 self.lights = keys::Lights::find();
-                self.can = keys::can_switch(compositor);
-                self.on = self.lights.read().unwrap_or_default();
+                self.can_switch = keys::can_switch(compositor);
+                self.locks_on = self.lights.read().unwrap_or_default();
             }
         }
         // The keyboard options change if the compositor's config is changed.
-        if self.reads.is_multiple_of(LOOK_AGAIN) {
-            self.can = keys::can_switch(compositor);
+        if self.read_count.is_multiple_of(READS_BETWEEN_CHECKS) {
+            self.can_switch = keys::can_switch(compositor);
         }
     }
 }
 
 /// Draws a square around what the key types. While the lock is on, it has a tiny lock in the corner.
-fn keycap(key: Key, on: bool) -> Node {
-    let color = Color::theme(if on { "buttonText" } else { "textFaint" });
-    let left = if on { 0.5 } else { 2.5 };
+fn keycap(key: Key, is_on: bool) -> Node {
+    let color = Color::theme(if is_on { "buttonText" } else { "textFaint" });
+    let left = if is_on { 0.5 } else { 2.5 };
     let paint = Paint { stroke: Some(color.clone()), stroke_width: Some(1.0), ..Paint::default() };
-    let types = match (key, on) {
+    let typed_text = match (key, is_on) {
         (Key::Num, _) => "1",
         (Key::Caps, false) => "a",
         (Key::Caps, true) => "A",
@@ -162,20 +164,21 @@ fn keycap(key: Key, on: bool) -> Node {
         Shape::Text {
             x: left + 7.5,
             y: 11.5,
-            text: types.into(),
+            text: typed_text.into(),
             size: TextSize::Small,
             color: Some(color),
             anchor: Anchor::Middle,
         },
     ];
-    if on {
+    if is_on {
         // A padlock: first the shackle, then the body.
-        let lock = Paint { opacity: Some(0.8), ..Paint::default() };
-        let ink = Some(Color::theme("buttonText"));
-        let shackle = Paint { stroke: ink.clone(), stroke_width: Some(1.0), ..lock.clone() };
-        shapes.push(Shape::Path { d: "M15.5 4V2.5a1.5 1.5 0 0 1 3 0V4".into(), paint: shackle });
-        let body = Paint { fill: ink.map(Fill::Color), ..lock };
-        shapes.push(Shape::Rect { x: 14.5, y: 4.0, width: 5.0, height: 4.0, radius: 0.5, paint: body });
+        let padlock_paint = Paint { opacity: Some(0.8), ..Paint::default() };
+        let padlock_color = Some(Color::theme("buttonText"));
+        let shackle_paint =
+            Paint { stroke: padlock_color.clone(), stroke_width: Some(1.0), ..padlock_paint.clone() };
+        shapes.push(Shape::Path { d: "M15.5 4V2.5a1.5 1.5 0 0 1 3 0V4".into(), paint: shackle_paint });
+        let body_paint = Paint { fill: padlock_color.map(Fill::Color), ..padlock_paint };
+        shapes.push(Shape::Rect { x: 14.5, y: 4.0, width: 5.0, height: 4.0, radius: 0.5, paint: body_paint });
     }
     Node::from(Kind::Drawing { width: 20.0, height: 16.0, shapes, areas: Vec::new() })
 }

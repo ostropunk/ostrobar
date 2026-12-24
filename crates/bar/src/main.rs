@@ -42,40 +42,40 @@ use gtk4 as gtk;
 use ostrobar_core::folders::Folders;
 use std::{os::unix::process::CommandExt, process::Command};
 
-const ID: &str = "io.github.ostropunk.Ostrobar";
+const APP_ID: &str = "io.github.ostropunk.Ostrobar";
 
 fn main() -> glib::ExitCode {
-    let words: Vec<_> = std::env::args().skip(1).collect();
-    match words.first().map(String::as_str) {
-        Some("setup") => return instead("ostrobar-setup", &words[1..]),
-        Some("report") => return instead("ostrobar-setup", &["--report".into()]),
-        Some("log") => return its_log(&words[1..]),
-        Some("restart") => return commands::give(&["bar".into(), "restart".into()]),
-        Some("fetch") => return instead("ostrobar-theming", &words),
+    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    match arguments.first().map(String::as_str) {
+        Some("setup") => return replace_with("ostrobar-setup", &arguments[1..]),
+        Some("report") => return replace_with("ostrobar-setup", &["--report".into()]),
+        Some("log") => return show_log(&arguments[1..]),
+        Some("restart") => return commands::send_command(&["bar".into(), "restart".into()]),
+        Some("fetch") => return replace_with("ostrobar-theming", &arguments),
         _ => {}
     }
-    if !words.is_empty() {
-        return commands::give(&words);
+    if !arguments.is_empty() {
+        return commands::send_command(&arguments);
     }
     log::start();
     let folders = match Folders::of_this_program() {
         Ok(folders) => folders,
-        Err(why) => {
-            ::log::error!("{why}");
+        Err(error) => {
+            ::log::error!("{error}");
             return glib::ExitCode::FAILURE;
         }
     };
     // There is only one bar. If the bar is started a second time, the first one only logs that it is already
     // running.
-    let app = gtk::Application::new(Some(ID), gio::ApplicationFlags::default());
-    let running = std::cell::OnceCell::new();
+    let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::default());
+    let running_bar = std::cell::OnceCell::new();
     app.connect_activate(move |app| {
-        if running.get().is_some() {
+        if running_bar.get().is_some() {
             ::log::info!("already running");
             return;
         }
         match app::App::start(app, folders.clone()) {
-            Some(bar) => _ = running.set(bar),
+            Some(bar) => _ = running_bar.set(bar),
             None => ::log::error!("no display"),
         }
     });
@@ -86,30 +86,32 @@ fn main() -> glib::ExitCode {
             glib::ControlFlow::Break
         });
     }
-    let done = app.run_with_args::<&str>(&[]);
-    if let Some(why) = app::updated::go_on() {
-        ::log::error!("the new bar can't be started: {why}");
+    let exit_code = app.run_with_args::<&str>(&[]);
+    if let Some(error) = app::updated::start_next_bar() {
+        ::log::error!("the new bar can't be started: {error}");
         return glib::ExitCode::FAILURE;
     }
-    done
+    exit_code
 }
 
 /// Replaces this program with another of the bar's programs, which doesn't need a desktop.
-fn instead(name: &str, words: &[String]) -> glib::ExitCode {
+fn replace_with(name: &str, arguments: &[String]) -> glib::ExitCode {
     let program = std::env::current_exe().unwrap_or_default().with_file_name(name);
-    become_it(Command::new(program).args(words))
+    replace_process(Command::new(program).args(arguments))
 }
 
-/// Shows the log since the computer started. `more` are extra arguments for journalctl, such as "-f" to
+/// Shows the log since the computer started. `extra_arguments` are extra arguments for journalctl, such as "-f" to
 /// follow it.
-fn its_log(more: &[String]) -> glib::ExitCode {
-    become_it(Command::new("journalctl").args(["--user", "-b", "-t", log::NAME]).args(more))
+fn show_log(extra_arguments: &[String]) -> glib::ExitCode {
+    replace_process(
+        Command::new("journalctl").args(["--user", "-b", "-t", log::LOG_NAME]).args(extra_arguments),
+    )
 }
 
-fn become_it(program: &mut Command) -> glib::ExitCode {
+fn replace_process(program: &mut Command) -> glib::ExitCode {
     // The code after `exec` runs only if the program couldn't be started.
-    let why = program.exec();
-    eprintln!("ostrobar: {} can't be started: {why}", program.get_program().display());
+    let error = program.exec();
+    eprintln!("ostrobar: {} can't be started: {error}", program.get_program().display());
     glib::ExitCode::FAILURE
 }
 

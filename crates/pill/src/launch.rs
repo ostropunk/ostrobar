@@ -1,6 +1,6 @@
 //! Starts other programs for the user. They continue to run when the pill ends.
 
-use ostrobar_core::programs::{is_installed, succeeds};
+use ostrobar_core::programs::{is_installed, run_succeeds};
 use std::{
     env,
     io::Write,
@@ -114,7 +114,7 @@ const WAIT_FOR_ENTER: &str = r#"done=$1; shift; "$@"; printf "\n%s " "$done"; re
 pub fn launch_in_terminal(program: &[&str], window: &TerminalWindow) {
     let from_settings = Some(window.terminal.to_owned()).filter(|name| !name.is_empty());
     let wanted = from_settings.or_else(|| env::var("TERMINAL").ok()).filter(|name| !name.is_empty());
-    let uses_screen_reader = wanted.is_none() && succeeds(&["pgrep", "-x", "orca"]);
+    let uses_screen_reader = wanted.is_none() && run_succeeds(&["pgrep", "-x", "orca"]);
     let Some(command) = terminal_command(wanted.as_deref(), uses_screen_reader, window, is_installed) else {
         return eprintln!("no terminal is there: set $TERMINAL");
     };

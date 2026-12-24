@@ -3,73 +3,73 @@
 use crate::board::Stop;
 
 /// How many letters are needed before the search starts.
-const SHORTEST: usize = 2;
+const MIN_CHARACTERS: usize = 2;
 /// The most letters that are searched for.
-const LONGEST: usize = 100;
+const MAX_CHARACTERS: usize = 100;
 /// How long after the last letter the search starts, in milliseconds.
-const PAUSE: i64 = 350;
+const SEARCH_DELAY_MS: i64 = 350;
 
 #[derive(Debug, Default, PartialEq)]
-pub enum Found {
+pub enum SearchState {
     /// Not enough has been typed.
     #[default]
-    Nothing,
-    Coming,
-    Stops(Vec<Stop>),
-    Away,
+    TooShort,
+    Searching,
+    Found(Vec<Stop>),
+    Failed,
 }
 
 #[derive(Debug, Default)]
 pub struct Search {
-    typed: String,
+    typed_text: String,
     /// When to ask the provider.
-    pub due: Option<i64>,
+    pub due_at: Option<i64>,
     /// The number of the current search. Answers to earlier ones are ignored.
-    number: u64,
+    search_number: u64,
     /// How many times the search has been cleared. It is part of the field's id, so each time gives the card
     /// a new, empty field.
-    pub round: u64,
-    pub found: Found,
+    pub clear_count: u64,
+    pub state: SearchState,
 }
 
 impl Search {
-    pub fn typed(&mut self, text: &str, now: i64) {
-        let text: String = text.trim().chars().take(LONGEST).collect();
-        if text == self.typed {
+    pub fn update_text(&mut self, text: &str, now: i64) {
+        let text: String = text.trim().chars().take(MAX_CHARACTERS).collect();
+        if text == self.typed_text {
             return;
         }
-        self.typed = text;
-        self.number += 1;
-        let enough = self.typed.chars().count() >= SHORTEST;
-        self.due = enough.then_some(now + PAUSE);
-        self.found = if enough { Found::Coming } else { Found::Nothing };
+        self.typed_text = text;
+        self.search_number += 1;
+        let is_long_enough = self.typed_text.chars().count() >= MIN_CHARACTERS;
+        self.due_at = is_long_enough.then_some(now + SEARCH_DELAY_MS);
+        self.state = if is_long_enough { SearchState::Searching } else { SearchState::TooShort };
     }
 
     /// Returns what to ask for if it is time: the number that the answer must have, and the name.
-    pub fn start(&mut self, now: i64) -> Option<(u64, String)> {
-        self.due.take_if(|due| *due <= now)?;
-        Some((self.number, self.typed.clone()))
+    pub fn take_due_search(&mut self, now: i64) -> Option<(u64, String)> {
+        self.due_at.take_if(|due_at| *due_at <= now)?;
+        Some((self.search_number, self.typed_text.clone()))
     }
 
-    pub fn came(&mut self, number: u64, stops: Option<Vec<Stop>>) {
-        if number == self.number {
-            self.found = stops.map_or(Found::Away, Found::Stops);
+    pub fn handle_result(&mut self, search_number: u64, stops: Option<Vec<Stop>>) {
+        if search_number == self.search_number {
+            self.state = stops.map_or(SearchState::Failed, SearchState::Found);
         }
     }
 
     pub fn clear(&mut self) {
-        let (number, round) = (self.number + 1, self.round + 1);
-        *self = Self { number, round, ..Self::default() };
+        let (search_number, clear_count) = (self.search_number + 1, self.clear_count + 1);
+        *self = Self { search_number, clear_count, ..Self::default() };
     }
 
-    /// Returns the first stop that fits, starting from number `i`.
-    pub fn stop(&self, i: usize, fits: impl Fn(&Stop) -> bool) -> Option<&Stop> {
-        let Found::Stops(stops) = &self.found else { return None };
-        stops.iter().skip(i).find(|stop| fits(stop))
+    /// Returns the first stop that fits, starting from number `first_index`.
+    pub fn find_stop(&self, first_index: usize, is_match: impl Fn(&Stop) -> bool) -> Option<&Stop> {
+        let SearchState::Found(stops) = &self.state else { return None };
+        stops.iter().skip(first_index).find(|stop| is_match(stop))
     }
 
     pub fn is_empty(&self) -> bool {
-        self.typed.is_empty()
+        self.typed_text.is_empty()
     }
 }
 
@@ -80,19 +80,19 @@ mod tests {
     #[test]
     fn it_asks_once_after_the_last_letter_and_takes_only_its_answer() {
         let mut search = Search::default();
-        search.typed("s", 0);
-        assert_eq!((search.due, &search.found), (None, &Found::Nothing));
-        search.typed("sl", 0);
-        search.typed("slu", 100);
-        assert_eq!(search.start(400), None);
-        assert_eq!(search.start(450), Some((3, "slu".into())));
-        assert_eq!(search.start(900), None);
-        search.typed("slus ", 1000);
-        search.came(3, Some(vec![Stop::default()]));
-        assert_eq!(search.found, Found::Coming);
-        search.came(4, Some(vec![Stop::default()]));
-        assert!(search.stop(0, |_| true).is_some());
-        search.typed("slus", 2000);
-        assert!(search.stop(0, |_| true).is_some(), "a space isn't another name");
+        search.update_text("s", 0);
+        assert_eq!((search.due_at, &search.state), (None, &SearchState::TooShort));
+        search.update_text("sl", 0);
+        search.update_text("slu", 100);
+        assert_eq!(search.take_due_search(400), None);
+        assert_eq!(search.take_due_search(450), Some((3, "slu".into())));
+        assert_eq!(search.take_due_search(900), None);
+        search.update_text("slus ", 1000);
+        search.handle_result(3, Some(vec![Stop::default()]));
+        assert_eq!(search.state, SearchState::Searching);
+        search.handle_result(4, Some(vec![Stop::default()]));
+        assert!(search.find_stop(0, |_| true).is_some());
+        search.update_text("slus", 2000);
+        assert!(search.find_stop(0, |_| true).is_some(), "a space isn't another name");
     }
 }

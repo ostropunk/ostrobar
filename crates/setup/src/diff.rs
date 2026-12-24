@@ -2,45 +2,54 @@
 
 /// The most lines to compare, not counting the lines that are the same at the start and at the end. In a
 /// longer text, all the lines between those are shown as changed.
-const MOST: usize = 4000;
+const MAX_COMPARED_LINES: usize = 4000;
 
 /// Returns the changed lines in order. A removed line begins with "- ", an added line with "+ ".
-pub fn changed(old: &str, new: &str) -> Vec<String> {
-    let (old, new): (Vec<_>, Vec<_>) = (old.lines().collect(), new.lines().collect());
-    let start = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-    let (old, new) = (&old[start..], &new[start..]);
-    let end = old.iter().rev().zip(new.iter().rev()).take_while(|(a, b)| a == b).count();
-    let (old, new) = (&old[..old.len() - end], &new[..new.len() - end]);
-    let (gone, come) = (|line: &&str| format!("- {line}"), |line: &&str| format!("+ {line}"));
-    if old.len().max(new.len()) > MOST {
-        return old.iter().map(gone).chain(new.iter().map(come)).collect();
+pub fn changed_lines(old_text: &str, new_text: &str) -> Vec<String> {
+    let (old_lines, new_lines): (Vec<_>, Vec<_>) = (old_text.lines().collect(), new_text.lines().collect());
+    let same_at_start =
+        old_lines.iter().zip(&new_lines).take_while(|(old_line, new_line)| old_line == new_line).count();
+    let (old_lines, new_lines) = (&old_lines[same_at_start..], &new_lines[same_at_start..]);
+    let same_at_end = old_lines
+        .iter()
+        .rev()
+        .zip(new_lines.iter().rev())
+        .take_while(|(old_line, new_line)| old_line == new_line)
+        .count();
+    let (old_lines, new_lines) =
+        (&old_lines[..old_lines.len() - same_at_end], &new_lines[..new_lines.len() - same_at_end]);
+    let (removed, added) = (|line: &&str| format!("- {line}"), |line: &&str| format!("+ {line}"));
+    if old_lines.len().max(new_lines.len()) > MAX_COMPARED_LINES {
+        return old_lines.iter().map(removed).chain(new_lines.iter().map(added)).collect();
     }
     // How many lines the two texts have in common from line `i` of the old one and line `j` of the new one to
     // the end.
-    let width = new.len() + 1;
-    let mut same = vec![0_u32; (old.len() + 1) * width];
-    for i in (0..old.len()).rev() {
-        for j in (0..new.len()).rev() {
-            same[i * width + j] = if old[i] == new[j] {
-                same[(i + 1) * width + j + 1] + 1
+    let width = new_lines.len() + 1;
+    let mut common_counts = vec![0_u32; (old_lines.len() + 1) * width];
+    for i in (0..old_lines.len()).rev() {
+        for j in (0..new_lines.len()).rev() {
+            common_counts[i * width + j] = if old_lines[i] == new_lines[j] {
+                common_counts[(i + 1) * width + j + 1] + 1
             } else {
-                same[(i + 1) * width + j].max(same[i * width + j + 1])
+                common_counts[(i + 1) * width + j].max(common_counts[i * width + j + 1])
             };
         }
     }
-    let (mut i, mut j, mut out) = (0, 0, Vec::new());
-    while i < old.len() || j < new.len() {
-        if i < old.len() && j < new.len() && old[i] == new[j] {
+    let (mut i, mut j, mut changes) = (0, 0, Vec::new());
+    while i < old_lines.len() || j < new_lines.len() {
+        if i < old_lines.len() && j < new_lines.len() && old_lines[i] == new_lines[j] {
             (i, j) = (i + 1, j + 1);
-        } else if j == new.len() || i < old.len() && same[(i + 1) * width + j] >= same[i * width + j + 1] {
-            out.push(gone(&old[i]));
+        } else if j == new_lines.len()
+            || i < old_lines.len() && common_counts[(i + 1) * width + j] >= common_counts[i * width + j + 1]
+        {
+            changes.push(removed(&old_lines[i]));
             i += 1;
         } else {
-            out.push(come(&new[j]));
+            changes.push(added(&new_lines[j]));
             j += 1;
         }
     }
-    out
+    changes
 }
 
 #[cfg(test)]
@@ -49,9 +58,9 @@ mod tests {
 
     #[test]
     fn only_what_changed() {
-        assert!(changed("a\nb\n", "a\nb\n").is_empty());
-        assert_eq!(changed("a\nb\nc\nd\n", "a\nx\nc\ny\nd\n"), ["- b", "+ x", "+ y"]);
-        assert_eq!(changed("", "a\n"), ["+ a"]);
-        assert_eq!(changed("a\nb", ""), ["- a", "- b"]);
+        assert!(changed_lines("a\nb\n", "a\nb\n").is_empty());
+        assert_eq!(changed_lines("a\nb\nc\nd\n", "a\nx\nc\ny\nd\n"), ["- b", "+ x", "+ y"]);
+        assert_eq!(changed_lines("", "a\n"), ["+ a"]);
+        assert_eq!(changed_lines("a\nb", ""), ["- a", "- b"]);
     }
 }

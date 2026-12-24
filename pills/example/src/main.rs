@@ -18,8 +18,8 @@ struct Example {
     surroundings: Surroundings,
     /// Each entry in config.json, with its settings.
     instances: BTreeMap<String, Settings>,
-    clicks: BTreeMap<String, u32>,
-    sent: SentViews,
+    click_counts: BTreeMap<String, u32>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -29,23 +29,23 @@ fn main() -> ExitCode {
 impl Program for Example {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.hello(&["count", "reset"], Vec::new())?;
-        Ok(Self { surroundings, instances, clicks: BTreeMap::new(), sent: SentViews::default() })
+        Ok(Self { surroundings, instances, click_counts: BTreeMap::new(), sent_views: SentViews::default() })
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent.retain_entries(&instances);
+                self.sent_views.retain_entries(&instances);
                 self.instances = instances;
             }
             ToPill::Surroundings { surroundings } => self.surroundings = surroundings,
-            ToPill::Click { place, .. } => *self.clicks.entry(place.instance).or_default() += 1,
+            ToPill::Click { place, .. } => *self.click_counts.entry(place.instance).or_default() += 1,
             // Answers `ostrobar example count` and `ostrobar example reset`.
             ToPill::Call { request, command, .. } => {
                 if command == "reset" {
-                    self.clicks.clear();
+                    self.click_counts.clear();
                 }
-                bar.reply(request, true, self.clicks.values().sum::<u32>().to_string())?;
+                bar.reply(request, true, self.click_counts.values().sum::<u32>().to_string())?;
             }
             _ => {}
         }
@@ -54,24 +54,24 @@ impl Program for Example {
 
     /// Called after the start and after each message. It shows whatever has changed.
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        let name = load_texts(&self.surroundings).t("pill_name", &[]);
+        let pill_name = load_texts(&self.surroundings).t("pill_name", &[]);
         for (instance, settings) in &self.instances {
-            let said = match text_setting(settings, "text") {
-                "" => &name,
-                said => said,
+            let shown_text = match text_setting(settings, "text") {
+                "" => &pill_name,
+                setting_text => setting_text,
             };
-            let count = self.clicks.get(instance).map(u32::to_string).unwrap_or_default();
+            let count = self.click_counts.get(instance).map(u32::to_string).unwrap_or_default();
             let icon = Kind::Glyph { icon: "app".into(), size: TextSize::Body, color: None, breathes: false };
             // If there is too little room on the bar, the word is left out, and the icon and the count stay.
-            let parts = vec![icon.into(), plain(said).extra(), plain(&count).id("count")];
-            let tab = view(line(1.0, parts), name.clone(), CardWidth::default());
-            self.sent.show(bar, &Place::of(instance.clone()), [(Part::Tab, tab)])?;
+            let parts = vec![icon.into(), body_text(shown_text).extra(), body_text(&count).id("count")];
+            let tab = view(line(1.0, parts), pill_name.clone(), CardWidth::default());
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), [(Part::Tab, tab)])?;
         }
         Ok(())
     }
 }
 
 /// Returns text in the bar's own colour.
-fn plain(said: &str) -> Node {
-    Kind::Text { text: said.into(), size: TextSize::Body, color: None, bold: false, wrap: false }.into()
+fn body_text(text: &str) -> Node {
+    Kind::Text { text: text.into(), size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }

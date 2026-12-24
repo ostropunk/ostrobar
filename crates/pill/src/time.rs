@@ -4,7 +4,7 @@ use crate::Settings;
 use jiff::{Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
 use ostrobar_core::{
     clock,
-    dates::{self, Dates, Day},
+    dates::{self, DateFormat, Day},
     formats,
 };
 use ostrobar_protocol::message::Surroundings;
@@ -12,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Reads a time of day that the user has typed, such as "7:40", "0740" or "7:40 pm". Returns minutes after
 /// midnight.
-pub use ostrobar_core::clock::read as read_time;
+pub use ostrobar_core::clock::read_time;
 
 /// The time now, in milliseconds since 1970.
 pub fn now() -> i64 {
@@ -71,7 +71,7 @@ pub struct Clock {
     pub week_start: u8,
     /// Whether to show week numbers.
     pub week_numbers: bool,
-    dates: Dates,
+    dates: DateFormat,
 }
 
 /// How long something is described by its weekday, in milliseconds. After a whole week, the same weekday
@@ -80,12 +80,12 @@ const WEEK: i64 = 6 * 24 * 3_600_000;
 
 impl Clock {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
-        let formats = formats::own_first(settings, "dateTime", &surroundings.date_time);
+        let formats = formats::pill_choice_first(settings, "dateTime", &surroundings.date_time);
         Self {
-            twelve_hour: clock::is_twelve(&formats, &surroundings.locale),
+            twelve_hour: clock::is_twelve_hour(&formats, &surroundings.locale),
             week_start: dates::week_start(&formats, &surroundings.locale),
-            week_numbers: dates::week_numbers(&formats),
-            dates: Dates::new(&formats, &surroundings.locale),
+            week_numbers: dates::has_week_numbers(&formats),
+            dates: DateFormat::new(&formats, &surroundings.locale),
         }
     }
 
@@ -95,19 +95,19 @@ impl Clock {
     }
 
     pub fn time_of_day(&self, minutes: u16) -> String {
-        clock::said(minutes, self.twelve_hour)
+        clock::format_time(minutes, self.twelve_hour)
     }
 
     /// Only the hour, such as "18" or "6", for a row of hours. With a 12-hour clock, the first one in the row
     /// and those at noon and midnight also say AM or PM, such as "6PM".
     pub fn hour(&self, ms: i64, is_first: bool) -> String {
         let hour = minutes_of_day(ms) / 60;
-        clock::hour(hour, self.twelve_hour, is_first || hour.is_multiple_of(12))
+        clock::format_hour(hour, self.twelve_hour, is_first || hour.is_multiple_of(12))
     }
 
     /// The weekday and the day of the month, such as "Thu 17".
     pub fn weekday_and_day(&self, ms: i64) -> String {
-        self.dates.weekday_and_day(day_of(ms))
+        self.dates.format_weekday_and_day(day_of(ms))
     }
 
     /// When something arrived, for a list. If it was today, it is the time. In the past week, it is the
@@ -126,33 +126,33 @@ impl Clock {
     }
 
     pub fn date(&self, ms: i64) -> String {
-        self.dates.said(day_of(ms))
+        self.dates.format(day_of(ms))
     }
 
     /// The date without the year.
     pub fn short_date(&self, ms: i64) -> String {
-        self.dates.short(day_of(ms))
+        self.dates.format_short(day_of(ms))
     }
 
     /// Writes a date in a certain pattern, such as "dddd d MMMM", whatever the user's own format is. "LLLL"
     /// is the name of a month that stands alone.
     pub fn format_date(&self, date: Date, pattern: &str) -> String {
-        self.dates.filled(pattern, to_day(date))
+        self.dates.format_with(pattern, to_day(date))
     }
 
     /// The date in the user's format, with the year.
     pub fn date_with_year(&self, date: Date) -> String {
-        self.dates.said(to_day(date))
+        self.dates.format(to_day(date))
     }
 
     /// The date in the user's format, without the year.
     pub fn date_without_year(&self, date: Date) -> String {
-        self.dates.short(to_day(date))
+        self.dates.format_short(to_day(date))
     }
 
     /// The name of a weekday, where 0 is Sunday.
     pub fn weekday_name(&self, day: u8) -> String {
-        self.dates.weekday(day)
+        self.dates.weekday_name(day)
     }
 }
 

@@ -2,7 +2,7 @@
 
 use crate::{
     Object,
-    problem::{Problem, Say},
+    problem::{Problem, TextValue},
 };
 use pure_rust_locales::{Locale, locale_match};
 use serde_json::Value as Json;
@@ -15,11 +15,11 @@ pub struct Language {
     pub locale: String,
     /// The pattern for a complete date, such as "dddd d MMMM yyyy".
     pub long_date: String,
-    decimal: String,
-    here: Object,
-    english: Object,
+    decimal_mark: String,
+    texts: Object,
+    english_texts: Object,
     /// The missing keys that have been logged, so that each one is only logged once.
-    missing: RefCell<HashSet<String>>,
+    logged_missing_keys: RefCell<HashSet<String>>,
 }
 
 /// Whether the code can be the name of a file in `languages/`. Only letters, `-` and `_` are allowed, so that
@@ -32,25 +32,26 @@ pub fn is_code(code: &str) -> bool {
 impl Language {
     /// Builds a language from its own file and the English one.
     pub fn new(code: &str, file: &Object, english: &Object) -> Self {
-        let text = |file: &Object| file.get("text").and_then(Json::as_object).cloned().unwrap_or_default();
-        let word =
-            |key, otherwise: &str| file.get(key).and_then(Json::as_str).unwrap_or(otherwise).to_owned();
+        let texts_of =
+            |file: &Object| file.get("text").and_then(Json::as_object).cloned().unwrap_or_default();
+        let text_or =
+            |key, fallback: &str| file.get(key).and_then(Json::as_str).unwrap_or(fallback).to_owned();
         Self {
             code: code.into(),
-            locale: word("locale", "en_GB"),
-            long_date: word("longDate", "dddd, d MMMM yyyy"),
-            decimal: word("decimal", "."),
-            here: text(file),
-            english: text(english),
-            missing: RefCell::default(),
+            locale: text_or("locale", "en_GB"),
+            long_date: text_or("longDate", "dddd, d MMMM yyyy"),
+            decimal_mark: text_or("decimal", "."),
+            texts: texts_of(file),
+            english_texts: texts_of(english),
+            logged_missing_keys: RefCell::default(),
         }
     }
 
     /// Uses the way that a locale writes numbers. This is for a pill's language files, which don't say it
     /// themselves.
     pub fn with_locale(mut self, locale: &str) -> Self {
-        if let Ok(found) = Locale::try_from(locale) {
-            self.decimal = locale_match!(found => LC_NUMERIC::DECIMAL_POINT).into();
+        if let Ok(known_locale) = Locale::try_from(locale) {
+            self.decimal_mark = locale_match!(known_locale => LC_NUMERIC::DECIMAL_POINT).into();
             self.locale = locale.into();
         }
         self
@@ -58,91 +59,93 @@ impl Language {
 
     /// Returns the text for a key, such as `t("close", &[])`. If the text has a form for each number, the
     /// value called "count" chooses the form. If there is no text, the key itself is returned.
-    pub fn t(&self, key: &str, values: &[(&str, Say)]) -> String {
-        let filled = |v: &&Json| match v {
+    pub fn t(&self, key: &str, values: &[(&str, TextValue)]) -> String {
+        let has_text = |value: &&Json| match value {
             Json::String(s) => !s.is_empty(),
             Json::Object(forms) => !forms.is_empty(),
             _ => false,
         };
-        let here = self.here.get(key).filter(filled).map(|v| (v, self.code.as_str()));
-        let Some((text, code)) = here.or_else(|| Some((self.english.get(key).filter(filled)?, "en"))) else {
-            if self.missing.borrow_mut().insert(key.into()) {
+        let own_text = self.texts.get(key).filter(has_text).map(|value| (value, self.code.as_str()));
+        let Some((text, code)) =
+            own_text.or_else(|| Some((self.english_texts.get(key).filter(has_text)?, "en")))
+        else {
+            if self.logged_missing_keys.borrow_mut().insert(key.into()) {
                 log::warn!("text: \"{key}\" isn't in languages/en.json");
             }
             return key.into();
         };
-        let form = match text {
+        let chosen_form = match text {
             Json::Object(forms) => {
-                let count = values.iter().find_map(|(name, v)| match v {
-                    Say::Number(n) if *name == "count" => Some(*n),
+                let count = values.iter().find_map(|(name, value)| match value {
+                    TextValue::Number(n) if *name == "count" => Some(*n),
                     _ => None,
                 });
-                forms.get(plural(code, count.unwrap_or(0.0))).or_else(|| forms.get("other"))
+                forms.get(plural_form(code, count.unwrap_or(0.0))).or_else(|| forms.get("other"))
             }
-            whole => Some(whole),
+            single_text => Some(single_text),
         };
-        self.fill(form.and_then(Json::as_str).unwrap_or(key), values)
+        self.fill_values(chosen_form.and_then(Json::as_str).unwrap_or(key), values)
     }
 
     /// Describes a problem in words.
-    pub fn problem(&self, problem: &Problem) -> String {
+    pub fn describe_problem(&self, problem: &Problem) -> String {
         self.t(problem.key, &problem.values)
     }
 
     /// Describes a problem in words, followed by the file and the line where it is.
-    pub fn problem_at(&self, problem: &Problem) -> String {
+    pub fn describe_problem_with_place(&self, problem: &Problem) -> String {
         let line = problem.line.map(|line| format!(":{line}")).unwrap_or_default();
-        format!("{} ({}{line})", self.problem(problem), problem.file.display())
+        format!("{} ({}{line})", self.describe_problem(problem), problem.file.display())
     }
 
     /// Replaces each `{name}` with its value. Braces inside a value are left as they are.
-    fn fill(&self, text: &str, values: &[(&str, Say)]) -> String {
-        let mut out = String::with_capacity(text.len());
-        let mut rest = text;
-        while let Some((before, after)) = rest.split_once('{') {
-            out.push_str(before);
-            let value = after
-                .split_once('}')
-                .and_then(|(name, rest)| Some((values.iter().find(|v| v.0 == name)?, rest)));
-            rest = if let Some(((_, value), rest)) = value {
-                out.push_str(&self.say(value));
+    fn fill_values(&self, text: &str, values: &[(&str, TextValue)]) -> String {
+        let mut filled = String::with_capacity(text.len());
+        let mut after_name = text;
+        while let Some((before, after)) = after_name.split_once('{') {
+            filled.push_str(before);
+            let value = after.split_once('}').and_then(|(name, after_name)| {
+                Some((values.iter().find(|pair| pair.0 == name)?, after_name))
+            });
+            after_name = if let Some(((_, value), rest)) = value {
+                filled.push_str(&self.write_value(value));
                 rest
             } else {
-                out.push('{');
+                filled.push('{');
                 after
             };
         }
-        out + rest
+        filled + after_name
     }
 
-    fn say(&self, value: &Say) -> String {
+    fn write_value(&self, value: &TextValue) -> String {
         match value {
-            Say::Text(s) => s.clone(),
-            Say::Number(n) if n.fract() == 0.0 => format!("{n:.0}"),
-            Say::Number(n) => self.number(*n, 1),
-            Say::Key(key, values) => self.t(key, values),
+            TextValue::Text(s) => s.clone(),
+            TextValue::Number(number) if number.fract() == 0.0 => format!("{number:.0}"),
+            TextValue::Number(number) => self.format_number(*number, 1),
+            TextValue::Key(key, values) => self.t(key, values),
         }
     }
 
     /// Writes a number with a fixed number of decimals and the decimal mark of the language.
-    pub fn number(&self, number: f64, decimals: usize) -> String {
-        format!("{number:.decimals$}").replace('.', &self.decimal)
+    pub fn format_number(&self, number: f64, decimals: usize) -> String {
+        format!("{number:.decimals$}").replace('.', &self.decimal_mark)
     }
 }
 
 /// Returns which form of a text goes with a number, by CLDR's rules for whole numbers.
-pub fn plural(code: &str, count: f64) -> &'static str {
-    let n = count.abs().floor() as u64;
-    let (ten, hundred) = (n % 10, n % 100);
+pub fn plural_form(code: &str, count: f64) -> &'static str {
+    let whole_number = count.abs().floor() as u64;
+    let (last_digit, last_two_digits) = (whole_number % 10, whole_number % 100);
     match code.split(['-', '_']).next().unwrap_or_default() {
         "ja" => "other",
-        "fr" if n <= 1 => "one",
-        "is" if ten == 1 && hundred != 11 => "one",
+        "fr" if whole_number <= 1 => "one",
+        "is" if last_digit == 1 && last_two_digits != 11 => "one",
         "fr" | "is" => "other",
-        _ if n == 1 => "one",
-        "pl" if (2..=4).contains(&ten) && !(12..=14).contains(&hundred) => "few",
+        _ if whole_number == 1 => "one",
+        "pl" if (2..=4).contains(&last_digit) && !(12..=14).contains(&last_two_digits) => "few",
         "pl" => "many",
-        "ro" if n == 0 || (2..=19).contains(&hundred) => "few",
+        "ro" if whole_number == 0 || (2..=19).contains(&last_two_digits) => "few",
         _ => "other",
     }
 }

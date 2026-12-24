@@ -5,360 +5,382 @@
 use crate::{
     ask::Item,
     hyprland,
-    lua::{self, Pair},
-    packages::{Needed, has_program, succeeds},
+    lua::{self, LineChange},
+    packages::{NeededPackages, has_program, run_succeeds},
     run::Run,
     session,
 };
 use ostrobar_compositor::binds;
-use ostrobar_core::{folders, keys::Key, rows::Names};
+use ostrobar_core::{folders, keys::Key, rows::PillNames};
 use serde_json::{Value as Json, json};
 use std::env;
 
-pub const READER: &str = "screenReader";
+pub const SCREEN_READER: &str = "screenReader";
 const ZOOM: &str = "zoom";
 const LARGE_TEXT: &str = "largeText";
 const CONTRAST: &str = "highContrast";
-const STILL: &str = "reduceMotion";
-const CURSOR: &str = "bigCursor";
-const KEYBOARD: &str = "osk";
+const REDUCED_MOTION: &str = "reduceMotion";
+const BIG_CURSOR: &str = "bigCursor";
+const ON_SCREEN_KEYBOARD: &str = "osk";
 /// Every aid with the group it belongs to. The groups are those of GNOME's accessibility settings. Hyprland
 /// has no tools for the other aids that GNOME has.
-const NEEDS: [(&str, &str); 7] = [
-    (READER, "seeing"),
+const AIDS: [(&str, &str); 7] = [
+    (SCREEN_READER, "seeing"),
     (ZOOM, "seeing"),
     (LARGE_TEXT, "seeing"),
     (CONTRAST, "seeing"),
-    (STILL, "seeing"),
-    (CURSOR, "seeing"),
-    (KEYBOARD, "typing"),
+    (REDUCED_MOTION, "seeing"),
+    (BIG_CURSOR, "seeing"),
+    (ON_SCREEN_KEYBOARD, "typing"),
 ];
 /// The terminals that a screen reader can read. Terminals that use GTK 4 or draw their text themselves tell a
 /// screen reader nothing.
-const TERMINALS: [(&str, &str); 2] =
+const READABLE_TERMINALS: [(&str, &str); 2] =
     [("gnome-terminal", "GNOME Terminal"), ("xfce4-terminal", "Xfce Terminal")];
 const BROWSER: &str = "firefox";
 const ORCA: &str = "orca";
-const ON_SCREEN: &str = "squeekboard";
+const KEYBOARD_PROGRAM: &str = "squeekboard";
 /// Reads the text console aloud.
-const CONSOLE: &str = "espeakup";
-const CONSOLE_READERS: [&str; 2] = [CONSOLE, "brltty"];
-const READER_PACKAGES: [&str; 5] = [ORCA, "speech-dispatcher", "espeak-ng", "at-spi2-core", CONSOLE];
+const CONSOLE_READER: &str = "espeakup";
+const CONSOLE_READERS: [&str; 2] = [CONSOLE_READER, "brltty"];
+const READER_PACKAGES: [&str; 5] = [ORCA, "speech-dispatcher", "espeak-ng", "at-spi2-core", CONSOLE_READER];
 /// The size of large text in percent, which is the same as GNOME's. The size of a large cursor below is in
 /// pixels.
-const SCALE: i64 = 125;
-const CURSOR_SIZE: u32 = 48;
-const CURSOR_SIZES: [&str; 2] = ["XCURSOR_SIZE", "HYPRCURSOR_SIZE"];
+const LARGE_TEXT_PERCENT: i64 = 125;
+const LARGE_CURSOR_SIZE: u32 = 48;
+const CURSOR_SIZE_VARIABLES: [&str; 2] = ["XCURSOR_SIZE", "HYPRCURSOR_SIZE"];
 /// The name of Hyprland's setting for the zoom.
-const ZOOMS: &str = "zoom_factor";
+const ZOOM_SETTING: &str = "zoom_factor";
 const ORCA_KEY: &str = "Super+Alt+S";
 const ZOOM_KEY: &str = "Super+Alt+8";
 /// The variable in Hyprland's example config that holds the terminal its key opens.
-const TERMINAL_NAME: &str = "local terminal";
-const CONTRAST_THEME: &str = "highcontrast/";
-const CHROMIUM: (&str, &str, &str) = ("chromium", "chromium-flags.conf", "--force-renderer-accessibility");
-const APPLICATIONS: &str = "org.gnome.desktop.a11y.applications";
-const INTERFACE: &str = "org.gnome.desktop.interface";
+const TERMINAL_VARIABLE: &str = "local terminal";
+const CONTRAST_SCHEME_PREFIX: &str = "highcontrast/";
+const CHROMIUM_FLAG: (&str, &str, &str) =
+    ("chromium", "chromium-flags.conf", "--force-renderer-accessibility");
+const APPLICATIONS_SCHEMA: &str = "org.gnome.desktop.a11y.applications";
+const INTERFACE_SCHEMA: &str = "org.gnome.desktop.interface";
 
 #[derive(Default)]
 pub struct Access {
-    needs: Names,
+    aids: PillNames,
     /// The aids that were set up before this run.
-    before: Names,
+    earlier_aids: PillNames,
     /// The terminal that the bar is to open. None if the user didn't choose the screen reader.
     terminal: Option<String>,
     wants_browser: bool,
 }
 
 impl Access {
-    pub fn has(&self, need: &str) -> bool {
-        self.needs.contains(need)
+    pub fn has_aid(&self, aid: &str) -> bool {
+        self.aids.contains(aid)
     }
 
     /// Returns the bar's settings that the chosen aids need, without the large text if the bar is that large
     /// already.
-    pub fn settings(&self, run: &Run) -> Vec<(&'static str, Json)> {
-        let mut all = Vec::new();
-        if self.has(LARGE_TEXT) && scale(run) < SCALE {
-            let mut look = run.own("look");
-            look.insert("scale".into(), json!(SCALE));
-            all.push(("look", Json::Object(look)));
+    pub fn bar_settings(&self, run: &Run) -> Vec<(&'static str, Json)> {
+        let mut settings = Vec::new();
+        if self.has_aid(LARGE_TEXT) && text_scale(run) < LARGE_TEXT_PERCENT {
+            let mut look = run.own_object("look");
+            look.insert("scale".into(), json!(LARGE_TEXT_PERCENT));
+            settings.push(("look", Json::Object(look)));
         }
-        if self.has(STILL) {
-            all.push(("reduceMotion", json!(true)));
+        if self.has_aid(REDUCED_MOTION) {
+            settings.push(("reduceMotion", json!(true)));
         }
-        if self.has(READER) {
+        if self.has_aid(SCREEN_READER) {
             // With the keyboard on the bar, the screen reader reads out the pill that has the focus. A card
             // that opens by itself would be in the way.
-            all.push(("keyboardPeek", json!(false)));
+            settings.push(("keyboardPeek", json!(false)));
         }
-        all
+        settings
     }
 
-    /// Returns the theme to suggest when `now` is the current theme. With high contrast chosen, that is a
+    /// Returns the theme to suggest when `current_theme` is the current theme. With high contrast chosen, that is a
     /// high-contrast theme, light or dark like the current one.
-    pub fn theme(&self, now: &str) -> String {
-        if !self.has(CONTRAST) || now.starts_with(CONTRAST_THEME) {
-            return now.into();
+    pub fn suggested_theme(&self, current_theme: &str) -> String {
+        if !self.has_aid(CONTRAST) || current_theme.starts_with(CONTRAST_SCHEME_PREFIX) {
+            return current_theme.into();
         }
-        format!("{CONTRAST_THEME}{}", if now.ends_with("/light") { "light" } else { "dark" })
+        format!(
+            "{CONTRAST_SCHEME_PREFIX}{}",
+            if current_theme.ends_with("/light") { "light" } else { "dark" }
+        )
     }
 
-    pub fn packages(&self, run: &Run, needed: &mut Needed) {
-        let mut all = Vec::new();
-        if self.has(READER) {
-            all.extend(READER_PACKAGES);
-            all.extend(self.terminal.as_deref());
-            all.extend(self.wants_browser.then_some(BROWSER));
+    pub fn add_packages(&self, run: &Run, needed: &mut NeededPackages) {
+        let mut packages = Vec::new();
+        if self.has_aid(SCREEN_READER) {
+            packages.extend(READER_PACKAGES);
+            packages.extend(self.terminal.as_deref());
+            packages.extend(self.wants_browser.then_some(BROWSER));
         }
-        if self.has(KEYBOARD) {
-            all.push(ON_SCREEN);
+        if self.has_aid(ON_SCREEN_KEYBOARD) {
+            packages.push(KEYBOARD_PROGRAM);
         }
-        for package in all {
+        for package in packages {
             needed.entry(package.into()).or_default().push(run.t("accessibility_3", &[]));
         }
     }
 }
 
-fn scale(run: &Run) -> i64 {
-    run.own("look").get("scale").and_then(Json::as_i64).unwrap_or(100)
+fn text_scale(run: &Run) -> i64 {
+    run.own_object("look").get("scale").and_then(Json::as_i64).unwrap_or(100)
 }
 
 /// Asks which aids the user needs. A single question comes first, with "no" as the usual answer. It is "yes"
 /// if some aids are set up already, or if a screen reader is reading the console.
-pub fn ask(run: &Run) -> Access {
-    let before = set_up_already(run, &hyprland::text(run));
-    println!("\n{}: {}", run.bold("accessibility_3"), run.t("a_screen_reader_zoom_large_text", &[]));
-    let reader = CONSOLE_READERS.into_iter().find(|service| succeeds(&["systemctl", "is-active", service]));
-    if let Some(reader) = reader {
-        println!("  {}", run.t("is_reading_the_console_a_screen", &[("reader", reader.into())]));
+pub fn ask_for_aids(run: &Run) -> Access {
+    let earlier_aids = aids_in_use(run, &hyprland::config_text(run));
+    println!("\n{}: {}", run.t_bold("accessibility_3"), run.t("a_screen_reader_zoom_large_text", &[]));
+    let console_reader =
+        CONSOLE_READERS.into_iter().find(|service| run_succeeds(&["systemctl", "is-active", service]));
+    if let Some(console_reader) = console_reader {
+        println!("  {}", run.t("is_reading_the_console_a_screen", &[("reader", console_reader.into())]));
     }
-    let uses = !before.is_empty() || reader.is_some();
-    if !run.ask(&run.t("do_you_use_accessibility_aids", &[]), uses) {
-        return Access { before, ..Access::default() };
+    let uses_aids = !earlier_aids.is_empty() || console_reader.is_some();
+    if !run.ask_yes_no(&run.t("do_you_use_accessibility_aids", &[]), uses_aids) {
+        return Access { earlier_aids, ..Access::default() };
     }
     println!("{}\n", run.t("what_do_you_need_nothing_is", &[]));
-    let group = |key: &str| run.t(&format!("a11y_group.{key}"), &[]);
-    let items: Vec<_> =
-        NEEDS.iter().map(|(need, its)| Item::new(need, &name(run, need), &group(its))).collect();
-    let mut on = before.clone();
-    on.extend(reader.map(|_| READER.to_owned()));
-    let needs = run.many(&run.t("what_do_you_need", &[]), &items, on);
+    let group_name = |key: &str| run.t(&format!("a11y_group.{key}"), &[]);
+    let items: Vec<_> = AIDS
+        .iter()
+        .map(|(aid, group_key)| Item::new(aid, &aid_name(run, aid), &group_name(group_key)))
+        .collect();
+    let mut preselected = earlier_aids.clone();
+    preselected.extend(console_reader.map(|_| SCREEN_READER.to_owned()));
+    let chosen_aids = run.choose_many(&run.t("what_do_you_need", &[]), &items, preselected);
     println!("  {}", run.t("hearing_visual_alerts_sticky_or_slow", &[]));
-    let mut access = Access { needs, before, ..Access::default() };
-    if access.has(READER) {
-        access.terminal = Some(terminal(run));
+    let mut access = Access { aids: chosen_aids, earlier_aids, ..Access::default() };
+    if access.has_aid(SCREEN_READER) {
+        access.terminal = Some(choose_terminal(run));
         if has_program(BROWSER) {
             println!("  ✓ {}", run.t("firefox_is_installed_of_the_browsers", &[]));
         } else {
             access.wants_browser =
-                run.ask(&format!("  {}", run.t("firefox_is_the_browser_orca_reads", &[])), true);
+                run.ask_yes_no(&format!("  {}", run.t("firefox_is_the_browser_orca_reads", &[])), true);
         }
     }
     access
 }
 
-fn name(run: &Run, need: &str) -> String {
-    run.t(&format!("a11y.{need}"), &[])
+fn aid_name(run: &Run, aid: &str) -> String {
+    run.t(&format!("a11y.{aid}"), &[])
 }
 
 /// Returns every aid, in order, and whether it is set up.
-pub fn status(run: &Run) -> Vec<(&'static str, bool)> {
-    let on = set_up_already(run, &hyprland::text(run));
-    NEEDS.iter().map(|(need, _)| (*need, on.contains(*need))).collect()
+pub fn aid_states(run: &Run) -> Vec<(&'static str, bool)> {
+    let aids_in_use = aids_in_use(run, &hyprland::config_text(run));
+    AIDS.iter().map(|(aid, _)| (*aid, aids_in_use.contains(*aid))).collect()
 }
 
-fn set_up_already(run: &Run, lua: &str) -> Names {
-    let cursor = lua::variable(lua, CURSOR_SIZES[0]);
-    let is_on = [
-        (READER, lua::starts(lua, ORCA)),
-        (ZOOM, lua::says(lua, ZOOMS)),
-        (LARGE_TEXT, scale(run) >= SCALE),
-        (CONTRAST, run.text_of("theme").starts_with(CONTRAST_THEME)),
-        (STILL, run.is_on("reduceMotion")),
-        (CURSOR, cursor.is_some_and(|(_, size)| is_large(size))),
-        (KEYBOARD, lua::starts(lua, ON_SCREEN)),
+fn aids_in_use(run: &Run, lua: &str) -> PillNames {
+    let cursor_size = lua::environment_variable(lua, CURSOR_SIZE_VARIABLES[0]);
+    let states = [
+        (SCREEN_READER, lua::starts_program(lua, ORCA)),
+        (ZOOM, lua::has_code(lua, ZOOM_SETTING)),
+        (LARGE_TEXT, text_scale(run) >= LARGE_TEXT_PERCENT),
+        (CONTRAST, run.text_setting("theme").starts_with(CONTRAST_SCHEME_PREFIX)),
+        (REDUCED_MOTION, run.is_on("reduceMotion")),
+        (BIG_CURSOR, cursor_size.is_some_and(|(_, size)| is_large(size))),
+        (ON_SCREEN_KEYBOARD, lua::starts_program(lua, KEYBOARD_PROGRAM)),
     ];
-    is_on.into_iter().filter(|(_, on)| *on).map(|(need, _)| need.into()).collect()
+    states.into_iter().filter(|(_, is_on)| *is_on).map(|(aid, _)| aid.into()).collect()
 }
 
 fn is_large(size: &str) -> bool {
-    size.parse::<u32>().is_ok_and(|size| size >= CURSOR_SIZE)
+    size.parse::<u32>().is_ok_and(|size| size >= LARGE_CURSOR_SIZE)
 }
 
-fn program(command: &str) -> &str {
+fn program_name(command: &str) -> &str {
     command.split_whitespace().next().unwrap_or_default()
 }
 
-fn is_readable(command: &str) -> bool {
-    TERMINALS.iter().any(|(name, _)| *name == program(command))
+fn is_readable_terminal(command: &str) -> bool {
+    READABLE_TERMINALS.iter().any(|(name, _)| *name == program_name(command))
 }
 
 /// Returns a terminal that a screen reader can read: the one that is set as the user's terminal, otherwise
 /// one that is installed, otherwise one that the user chooses now.
-fn terminal(run: &Run) -> String {
-    let set = lua::variable(&hyprland::text(run), "TERMINAL").map(|(_, value)| value.to_owned());
-    let set = set.or_else(|| env::var("TERMINAL").ok()).unwrap_or_default();
-    if is_readable(&set) {
-        let name = program(&set).to_owned();
-        println!("  ✓ {}", run.t("the_terminal_works_with_a_screen", &[("current", set.into())]));
-        return name;
+fn choose_terminal(run: &Run) -> String {
+    let configured =
+        lua::environment_variable(&hyprland::config_text(run), "TERMINAL").map(|(_, value)| value.to_owned());
+    let configured = configured.or_else(|| env::var("TERMINAL").ok()).unwrap_or_default();
+    if is_readable_terminal(&configured) {
+        let program = program_name(&configured).to_owned();
+        println!("  ✓ {}", run.t("the_terminal_works_with_a_screen", &[("current", configured.into())]));
+        return program;
     }
-    if let Some((command, name)) = TERMINALS.into_iter().find(|(command, _)| has_program(command)) {
-        println!("  ✓ {}", run.t("is_installed_and_works_with_a", &[("readable", name.into())]));
+    if let Some((command, title)) = READABLE_TERMINALS.into_iter().find(|(command, _)| has_program(command)) {
+        println!("  ✓ {}", run.t("is_installed_and_works_with_a", &[("readable", title.into())]));
         return command.into();
     }
     println!("\n{}", run.t("a_terminal_that_works_with_a", &[]));
-    let all = TERMINALS.map(|(command, name)| Item::new(command, name, ""));
-    run.one(&run.t("which_terminal", &[]), &all, TERMINALS[0].0)
+    let items = READABLE_TERMINALS.map(|(command, title)| Item::new(command, title, ""));
+    run.choose_one(&run.t("which_terminal", &[]), &items, READABLE_TERMINALS[0].0)
 }
 
 /// Sets up what the chosen aids need outside the bar.
-pub fn set_up(run: &mut Run, access: &Access) -> Result<(), String> {
-    if !access.needs.is_empty() {
-        println!("\n{}:", run.bold("accessibility_3"));
-        in_hyprland(run, access)?;
-        if access.has(READER) {
-            on_the_console(run);
+pub fn set_up_aids(run: &mut Run, access: &Access) -> Result<(), String> {
+    if !access.aids.is_empty() {
+        println!("\n{}:", run.t_bold("accessibility_3"));
+        set_up_hyprland(run, access)?;
+        if access.has_aid(SCREEN_READER) {
+            offer_console_speech(run);
         }
-        in_the_desktop(run, access);
-        if access.has(READER) {
-            in_chromium(run)?;
+        set_up_desktop_settings(run, access);
+        if access.has_aid(SCREEN_READER) {
+            set_up_chromium(run)?;
         }
         println!("  {}", run.t("it_takes_effect_when_you_log", &[]));
     }
-    let left: Vec<_> = access.before.difference(&access.needs).map(|need| name(run, need)).collect();
-    if !left.is_empty() {
-        println!("\n{}", run.t("unticked_but_left_as_they_are", &[("needs", left.join("; ").into())]));
+    let unticked_aids: Vec<_> =
+        access.earlier_aids.difference(&access.aids).map(|aid| aid_name(run, aid)).collect();
+    if !unticked_aids.is_empty() {
+        println!(
+            "\n{}",
+            run.t("unticked_but_left_as_they_are", &[("needs", unticked_aids.join("; ").into())])
+        );
     }
     Ok(())
 }
 
-fn in_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
-    let file = hyprland::file(run);
-    let Some(lua) = folders::read(&file).ok().flatten() else { return Ok(()) };
-    let mut edits = Edits { run, lua: &lua, added: Vec::new(), changed: Vec::new() };
+fn set_up_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
+    let file = hyprland::config_file(run);
+    let Some(lua) = folders::read_file(&file).ok().flatten() else { return Ok(()) };
+    let mut edits = LuaEdits { run, lua: &lua, added_lines: Vec::new(), changed_lines: Vec::new() };
     if let Some(terminal) = &access.terminal {
-        edits.terminal(terminal);
-        edits.screen_reader();
+        edits.set_terminal(terminal);
+        edits.start_screen_reader();
     }
-    if access.has(ZOOM) {
-        edits.zoom();
+    if access.has_aid(ZOOM) {
+        edits.add_zoom_keys();
     }
-    if access.has(CURSOR) {
-        edits.cursor();
+    if access.has_aid(BIG_CURSOR) {
+        edits.enlarge_cursor();
     }
-    if access.has(STILL) {
-        edits.still();
+    if access.has_aid(REDUCED_MOTION) {
+        edits.turn_off_animations();
     }
-    if access.has(KEYBOARD) {
-        edits.on_screen_keyboard();
+    if access.has_aid(ON_SCREEN_KEYBOARD) {
+        edits.start_on_screen_keyboard();
     }
-    let Edits { added, changed, .. } = edits;
-    if !added.is_empty() {
-        let block = format!("\n-- accessibility (ostrobar setup)\n{}\n", added.join("\n"));
-        run.offer("accessibility_3", &file, &block)?;
+    let LuaEdits { added_lines, changed_lines, .. } = edits;
+    if !added_lines.is_empty() {
+        let block = format!("\n-- accessibility (ostrobar setup)\n{}\n", added_lines.join("\n"));
+        run.offer_addition("accessibility_3", &file, &block)?;
     }
-    run.offer_lines("accessibility_3", &file, changed, ("do_it", true))
+    run.offer_replacements("accessibility_3", &file, changed_lines, ("do_it", true))
 }
 
 /// The changes to `hyprland.lua`, collected one aid at a time. If something is there already, the user is
 /// told so.
-struct Edits<'a> {
+struct LuaEdits<'a> {
     run: &'a Run,
     lua: &'a str,
     /// The lines to add at the end of the file.
-    added: Vec<String>,
-    changed: Vec<Pair>,
+    added_lines: Vec<String>,
+    changed_lines: Vec<LineChange>,
 }
 
-impl Edits<'_> {
-    fn is_there(&self, key: &str) {
+impl LuaEdits<'_> {
+    fn report_existing(&self, key: &str) {
         println!("  ✓ {}", self.run.t(key, &[("name", "hyprland.lua".into())]));
     }
 
-    /// Sets an environment variable to `wanted`, unless `will_do` accepts the value it has.
-    fn variable(&mut self, name: &str, wanted: &str, will_do: impl Fn(&str) -> bool) {
-        match lua::variable(self.lua, name) {
-            None => self.added.push(format!("hl.env(\"{name}\", \"{wanted}\")")),
-            Some((_, now)) if will_do(now) => {}
-            Some((line, now)) => self.changed.push(lua::other_value(line, now, wanted)),
+    /// Sets an environment variable to `wanted`, unless `is_acceptable` accepts the value it has.
+    fn set_variable(&mut self, name: &str, wanted: &str, is_acceptable: impl Fn(&str) -> bool) {
+        match lua::environment_variable(self.lua, name) {
+            None => self.added_lines.push(format!("hl.env(\"{name}\", \"{wanted}\")")),
+            Some((_, current)) if is_acceptable(current) => {}
+            Some((line, current)) => self.changed_lines.push(lua::change_quoted_value(line, current, wanted)),
         }
     }
 
     /// Binds a key, using the config's own variable for the Super key if there is one. If the key is taken,
     /// the user is told and the key is left as it is.
-    fn bind(&mut self, key: &str, action: &str) {
-        if what_runs(self.lua, key).is_some() {
+    fn bind_key(&mut self, key: &str, action: &str) {
+        if key_action(self.lua, key).is_some() {
             let values = [("key", key.into()), ("name", "hyprland.lua".into())];
             println!("  {}", self.run.t("key_is_taken_in", &values));
             return;
         }
-        let keys = binds::in_lua(key);
-        let has_name = lua::code(self.lua).any(|line| line.trim_start().starts_with("local mainMod"));
-        let keys = match keys.strip_prefix("SUPER").filter(|_| has_name) {
-            Some(others) => format!("mainMod .. \"{others}\""),
-            None => format!("\"{keys}\""),
+        let lua_keys = binds::key_in_lua(key);
+        let has_super_variable =
+            lua::code_lines(self.lua).any(|line| line.trim_start().starts_with("local mainMod"));
+        let lua_keys = match lua_keys.strip_prefix("SUPER").filter(|_| has_super_variable) {
+            Some(rest) => format!("mainMod .. \"{rest}\""),
+            None => format!("\"{lua_keys}\""),
         };
-        self.added.push(format!("hl.bind({keys}, {action})"));
+        self.added_lines.push(format!("hl.bind({lua_keys}, {action})"));
     }
 
     /// Sets the terminal that programs open, and the terminal that the config's own key opens.
-    fn terminal(&mut self, wanted: &str) {
-        match lua::variable(self.lua, "TERMINAL") {
-            Some((_, now)) if program(now) == wanted => {
-                let values = [("name", "hyprland.lua".into()), ("cur", now.into())];
+    fn set_terminal(&mut self, wanted: &str) {
+        match lua::environment_variable(self.lua, "TERMINAL") {
+            Some((_, current)) if program_name(current) == wanted => {
+                let values = [("name", "hyprland.lua".into()), ("cur", current.into())];
                 println!("  ✓ {}", self.run.t("sets_the_terminal_already", &values));
             }
-            _ => self.variable("TERMINAL", wanted, |_| false),
+            _ => self.set_variable("TERMINAL", wanted, |_| false),
         }
-        if lua::setting(self.lua, TERMINAL_NAME).is_some_and(|(_, _, opened)| !is_readable(opened)) {
-            self.changed.extend(lua::with(self.lua, TERMINAL_NAME, &format!("\"{wanted}\"")));
+        if lua::find_setting(self.lua, TERMINAL_VARIABLE)
+            .is_some_and(|(_, _, command)| !is_readable_terminal(command))
+        {
+            self.changed_lines.extend(lua::change_setting(
+                self.lua,
+                TERMINAL_VARIABLE,
+                &format!("\"{wanted}\""),
+            ));
         }
     }
 
-    fn screen_reader(&mut self) {
-        if lua::starts(self.lua, ORCA) {
-            return self.is_there("starts_orca_already");
+    fn start_screen_reader(&mut self) {
+        if lua::starts_program(self.lua, ORCA) {
+            return self.report_existing("starts_orca_already");
         }
-        self.added.push(lua::at_login("the screen reader", &[ORCA]).trim().into());
-        self.bind(ORCA_KEY, &format!("hl.dsp.exec_cmd(\"pkill -x {ORCA} || {ORCA}\")"));
+        self.added_lines.push(lua::login_block("the screen reader", &[ORCA]).trim().into());
+        self.bind_key(ORCA_KEY, &format!("hl.dsp.exec_cmd(\"pkill -x {ORCA} || {ORCA}\")"));
     }
 
-    fn zoom(&mut self) {
-        if lua::says(self.lua, ZOOMS) {
-            return self.is_there("has_zoom_keys_already");
+    fn add_zoom_keys(&mut self) {
+        if lua::has_code(self.lua, ZOOM_SETTING) {
+            return self.report_existing("has_zoom_keys_already");
         }
-        self.added.push(format!(
-            "local function zoom(f) hl.config({{ cursor = {{ {ZOOMS} = math.max(1, math.min(10, f)) }} }}) end"
+        self.added_lines.push(format!(
+            "local function zoom(f) hl.config({{ cursor = {{ {ZOOM_SETTING} = math.max(1, math.min(10, f)) }} }}) end"
         ));
         // These are GNOME's keys for the zoom. On many keyboard layouts = needs Shift, so + is bound as well.
-        let now = format!("hl.get_config(\"cursor.{ZOOMS}\")");
-        self.bind(ZOOM_KEY, &format!("function () zoom({now} > 1 and 1 or 2) end"));
+        let current_zoom = format!("hl.get_config(\"cursor.{ZOOM_SETTING}\")");
+        self.bind_key(ZOOM_KEY, &format!("function () zoom({current_zoom} > 1 and 1 or 2) end"));
         for (key, sign) in [("Super+Alt+=", '+'), ("Super+Alt++", '+'), ("Super+Alt+-", '-')] {
-            self.bind(key, &format!("function () zoom({now} {sign} 0.5) end, {{ repeating = true }}"));
+            self.bind_key(
+                key,
+                &format!("function () zoom({current_zoom} {sign} 0.5) end, {{ repeating = true }}"),
+            );
         }
     }
 
-    fn cursor(&mut self) {
-        for size in CURSOR_SIZES {
-            self.variable(size, &CURSOR_SIZE.to_string(), is_large);
+    fn enlarge_cursor(&mut self) {
+        for variable in CURSOR_SIZE_VARIABLES {
+            self.set_variable(variable, &LARGE_CURSOR_SIZE.to_string(), is_large);
         }
     }
 
-    fn still(&mut self) {
-        if is_still(self.lua) {
-            return self.is_there("has_the_animations_off_already");
+    fn turn_off_animations(&mut self) {
+        if has_animations_off(self.lua) {
+            return self.report_existing("has_the_animations_off_already");
         }
-        self.added.push("hl.config({ animations = { enabled = false } })".into());
+        self.added_lines.push("hl.config({ animations = { enabled = false } })".into());
     }
 
-    fn on_screen_keyboard(&mut self) {
-        if lua::starts(self.lua, ON_SCREEN) {
-            return self.is_there("starts_the_on_screen_keyboard_already");
+    fn start_on_screen_keyboard(&mut self) {
+        if lua::starts_program(self.lua, KEYBOARD_PROGRAM) {
+            return self.report_existing("starts_the_on_screen_keyboard_already");
         }
-        self.added.push(lua::at_login("the on-screen keyboard", &[ON_SCREEN]).trim().into());
-        if let Some(method) = session::installed_method() {
+        self.added_lines.push(lua::login_block("the on-screen keyboard", &[KEYBOARD_PROGRAM]).trim().into());
+        if let Some(method) = session::installed_input_method() {
             println!(
                 "  {}",
                 self.run.t("is_installed_too_hyprland_lets_one", &[("im", method.title.into())])
@@ -368,121 +390,126 @@ impl Edits<'_> {
 }
 
 /// Whether the config turns the animations off, either on one line or in a block over several lines.
-fn is_still(lua: &str) -> bool {
-    let bare = lua::bare(lua);
-    let mut blocks = bare.split("animations={").skip(1);
+fn has_animations_off(lua: &str) -> bool {
+    let compact_code = lua::compact_code(lua);
+    let mut blocks = compact_code.split("animations={").skip(1);
     blocks.any(|block| block.split('}').next().is_some_and(|block| block.contains("enabled=false")))
 }
 
 /// Offers speech on the text console. The user logs in there, and this program may run there before a desktop
 /// is installed.
-fn on_the_console(run: &Run) {
+fn offer_console_speech(run: &Run) {
     if !has_program("systemctl") {
         return;
     }
-    if succeeds(&["systemctl", "is-enabled", CONSOLE]) {
+    if run_succeeds(&["systemctl", "is-enabled", CONSOLE_READER]) {
         println!("  ✓ {}", run.t("espeakup_reads_the_text_console_the", &[]));
-    } else if run.dry {
+    } else if run.is_dry_run {
         println!("  {}", run.t("the_text_console_espeakup_started_at", &[]));
-    } else if run.ask(&format!("\n  {}", run.t("speech_on_the_text_console_too", &[])), true)
-        && run.command(&["sudo", "systemctl", "enable", "--now", CONSOLE])
+    } else if run.ask_yes_no(&format!("\n  {}", run.t("speech_on_the_text_console_too", &[])), true)
+        && run.run_command(&["sudo", "systemctl", "enable", "--now", CONSOLE_READER])
     {
         println!("  {}", run.t("off_again_sudo_systemctl_disable_now", &[]));
     }
 }
 
 /// Changes GNOME's settings, which GTK, Qt, Orca and squeekboard read.
-fn in_the_desktop(run: &mut Run, access: &Access) {
+fn set_up_desktop_settings(run: &mut Run, access: &Access) {
     if !has_program("gsettings") {
         return;
     }
-    let size = CURSOR_SIZE.to_string();
-    let all = [
-        (READER, APPLICATIONS, "screen-reader-enabled", "true"),
-        (READER, INTERFACE, "toolkit-accessibility", "true"),
-        (KEYBOARD, APPLICATIONS, "screen-keyboard-enabled", "true"),
-        (LARGE_TEXT, INTERFACE, "text-scaling-factor", "1.25"),
+    let cursor_size = LARGE_CURSOR_SIZE.to_string();
+    let all_settings = [
+        (SCREEN_READER, APPLICATIONS_SCHEMA, "screen-reader-enabled", "true"),
+        (SCREEN_READER, INTERFACE_SCHEMA, "toolkit-accessibility", "true"),
+        (ON_SCREEN_KEYBOARD, APPLICATIONS_SCHEMA, "screen-keyboard-enabled", "true"),
+        (LARGE_TEXT, INTERFACE_SCHEMA, "text-scaling-factor", "1.25"),
         (CONTRAST, "org.gnome.desktop.a11y.interface", "high-contrast", "true"),
-        (STILL, INTERFACE, "enable-animations", "false"),
-        (CURSOR, INTERFACE, "cursor-size", size.as_str()),
+        (REDUCED_MOTION, INTERFACE_SCHEMA, "enable-animations", "false"),
+        (BIG_CURSOR, INTERFACE_SCHEMA, "cursor-size", cursor_size.as_str()),
     ];
-    let wanted = all.into_iter().filter(|(need, ..)| access.has(need));
-    let others: Vec<_> = wanted
+    let chosen_settings = all_settings.into_iter().filter(|(aid, ..)| access.has_aid(aid));
+    let changed_settings: Vec<_> = chosen_settings
         .filter_map(|(_, schema, key, value)| {
-            let now = crate::changes::setting(schema, key)?;
-            (now != value).then_some((schema, key, now, value))
+            let current = crate::changes::desktop_setting(schema, key)?;
+            (current != value).then_some((schema, key, current, value))
         })
         .collect();
-    if others.is_empty() {
+    if changed_settings.is_empty() {
         println!("  ✓ {}", run.t("the_gnome_accessibility_settings_are_set", &[]));
         return;
     }
     println!("\n  {}", run.t("the_settings_gtk_and_qt_apps", &[]));
-    for (schema, key, now, value) in &others {
-        println!("    {schema} {key}: {now} → {}", run.bold_text(value));
+    for (schema, key, current, value) in &changed_settings {
+        println!("    {schema} {key}: {current} → {}", run.bold_text(value));
     }
-    if run.may(&format!("  {}", run.t("set_them", &[])), true) {
-        for (schema, key, _, value) in others {
-            run.set("accessibility_3", schema, key, value);
+    if run.confirm_change(&format!("  {}", run.t("set_them", &[])), true) {
+        for (schema, key, _, value) in changed_settings {
+            run.set_desktop_setting("accessibility_3", schema, key, value);
         }
         println!("  {}", run.t("set", &[]));
     }
 }
 
 /// Adds the flag that Chromium needs to show its pages to a screen reader.
-fn in_chromium(run: &mut Run) -> Result<(), String> {
-    let (program, file, flag) = CHROMIUM;
+fn set_up_chromium(run: &mut Run) -> Result<(), String> {
+    let (program, flags_file, flag) = CHROMIUM_FLAG;
     if !has_program(program) {
         return Ok(());
     }
-    let file = run.config_folder().join(file);
-    if folders::read(&file).ok().flatten().is_some_and(|text| text.contains(flag)) {
+    let flags_path = run.config_folder().join(flags_file);
+    if folders::read_file(&flags_path).ok().flatten().is_some_and(|text| text.contains(flag)) {
         println!("  ✓ {}", run.t("chromium_shows_its_pages_to_the", &[]));
         return Ok(());
     }
-    let path = [("home_path", run.short(&file).into())];
-    if run.dry {
+    let path = [("home_path", run.short_path(&flags_path).into())];
+    if run.is_dry_run {
         println!("  {}", run.t("chromium_force_renderer_accessibility_in_dry", &path));
-    } else if run.ask(&format!("\n  {}", run.t("chromium_shows_its_pages_to_a", &path)), true) {
-        run.add("Chromium", &file, &format!("{flag}\n"))?;
+    } else if run.ask_yes_no(&format!("\n  {}", run.t("chromium_shows_its_pages_to_a", &path)), true) {
+        run.add_to_file("Chromium", &flags_path, &format!("{flag}\n"))?;
     }
     Ok(())
 }
 
 /// Tells the user which keys to begin with. This comes last because a screen reader on the console reads it
 /// just before the user enters the desktop.
-pub fn keys_to_begin_with(run: &Run, access: &Access) {
-    if !access.has(READER) {
+pub fn show_first_keys(run: &Run, access: &Access) {
+    if !access.has_aid(SCREEN_READER) {
         return;
     }
-    println!("\n{}: {}", run.bold("with_the_screen_reader"), run.t("in_hyprland_orca_starts_by_itself", &[]));
+    println!(
+        "\n{}: {}",
+        run.t_bold("with_the_screen_reader"),
+        run.t("in_hyprland_orca_starts_by_itself", &[])
+    );
     println!("  {}", run.t("super_b_the_bar_between_the", &[]));
-    let lua = hyprland::text(run);
+    let lua = hyprland::config_text(run);
     // A key that was taken does something else, so it isn't mentioned.
-    let is_its =
-        |key: &str, what: &str| run.dry || what_runs(&lua, key).is_some_and(|does| does.contains(what));
+    let does_key_run = |key: &str, action_part: &str| {
+        run.is_dry_run || key_action(&lua, key).is_some_and(|action| action.contains(action_part))
+    };
     if let Some(key) = terminal_key(&lua) {
         println!("  {}", run.t("a_terminal", &[("term", key.into())]));
     }
-    if is_its(ORCA_KEY, ORCA) {
+    if does_key_run(ORCA_KEY, ORCA) {
         println!("  {}", run.t("super_alt_s_orca_off_and", &[]));
     }
-    if access.has(ZOOM) && is_its(ZOOM_KEY, "zoom") {
+    if access.has_aid(ZOOM) && does_key_run(ZOOM_KEY, "zoom") {
         println!("  {}", run.t("super_alt_8_zoom_on_and", &[]));
     }
 }
 
 /// Returns what a key does in the config, or None if the key is free.
-fn what_runs(lua: &str, key: &str) -> Option<String> {
-    let key = Key::written(key)?;
-    let is_it = |bind: &binds::InFile| Key::written(&bind.key).as_ref() == Some(&key);
-    binds::in_file(lua).into_iter().find(is_it).map(|bind| bind.does)
+fn key_action(lua: &str, key: &str) -> Option<String> {
+    let key = Key::from_text(key)?;
+    let is_same_key = |bind: &binds::FileBind| Key::from_text(&bind.key).as_ref() == Some(&key);
+    binds::file_binds(lua).into_iter().find(is_same_key).map(|bind| bind.action)
 }
 
 /// Returns the key that opens the config's terminal, such as "Super+Q".
 fn terminal_key(lua: &str) -> Option<String> {
-    let (_, _, terminal) = lua::setting(lua, TERMINAL_NAME)?;
-    binds::in_file(lua).into_iter().find(|bind| bind.does == terminal).map(|bind| bind.shown)
+    let (_, _, terminal) = lua::find_setting(lua, TERMINAL_VARIABLE)?;
+    binds::file_binds(lua).into_iter().find(|bind| bind.action == terminal).map(|bind| bind.key_label)
 }
 
 #[cfg(test)]
@@ -490,36 +517,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_the_config_says() {
+    fn config_values_are_recognized() {
         assert!(!is_large("24") && is_large("64") && !is_large("big"));
-        assert!(is_readable("gnome-terminal --wait") && !is_readable("kitty") && !is_readable(""));
-        assert!(is_still("hl.config({\n  animations = {\n    enabled = false,\n  },\n})"));
-        assert!(!is_still("animations = { enabled = true }, blur = { enabled = false }"));
-        assert!(!is_still("-- animations = { enabled = false }"));
+        assert!(
+            is_readable_terminal("gnome-terminal --wait")
+                && !is_readable_terminal("kitty")
+                && !is_readable_terminal("")
+        );
+        assert!(has_animations_off("hl.config({\n  animations = {\n    enabled = false,\n  },\n})"));
+        assert!(!has_animations_off("animations = { enabled = true }, blur = { enabled = false }"));
+        assert!(!has_animations_off("-- animations = { enabled = false }"));
     }
 
     #[test]
-    fn the_key_that_opens_the_terminal() {
-        let its = |bind: &str| {
+    fn the_terminal_key_is_found() {
+        let key_with_bind = |bind: &str| {
             terminal_key(&format!("local mainMod = \"SUPER\"\nlocal terminal = \"kitty\"\n{bind}\n"))
         };
         assert_eq!(
-            its("hl.bind(mainMod .. \" + Q\", hl.dsp.exec_cmd(terminal))").as_deref(),
+            key_with_bind("hl.bind(mainMod .. \" + Q\", hl.dsp.exec_cmd(terminal))").as_deref(),
             Some("Super+Q")
         );
         assert_eq!(
-            its("hl.bind(\"SUPER + SHIFT + return\", hl.dsp.exec_cmd(terminal))").as_deref(),
+            key_with_bind("hl.bind(\"SUPER + SHIFT + return\", hl.dsp.exec_cmd(terminal))").as_deref(),
             Some("Super+Shift+Enter")
         );
-        assert_eq!(its("-- hl.bind(mainMod .. \" + Q\", hl.dsp.exec_cmd(terminal))"), None);
+        assert_eq!(key_with_bind("-- hl.bind(mainMod .. \" + Q\", hl.dsp.exec_cmd(terminal))"), None);
     }
 
     #[test]
-    fn the_theme_with_high_contrast() {
-        let access = Access { needs: [CONTRAST.to_owned()].into(), ..Access::default() };
-        assert_eq!(access.theme("nord/light"), "highcontrast/light");
-        assert_eq!(access.theme("nord/dark"), "highcontrast/dark");
-        assert_eq!(access.theme("highcontrast/light"), "highcontrast/light");
-        assert_eq!(Access::default().theme("nord/light"), "nord/light");
+    fn high_contrast_keeps_light_or_dark() {
+        let access = Access { aids: [CONTRAST.to_owned()].into(), ..Access::default() };
+        assert_eq!(access.suggested_theme("nord/light"), "highcontrast/light");
+        assert_eq!(access.suggested_theme("nord/dark"), "highcontrast/dark");
+        assert_eq!(access.suggested_theme("highcontrast/light"), "highcontrast/light");
+        assert_eq!(Access::default().suggested_theme("nord/light"), "nord/light");
     }
 }

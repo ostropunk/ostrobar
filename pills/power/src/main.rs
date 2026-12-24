@@ -14,7 +14,7 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 /// How long the user has to press a second time, in milliseconds.
-const AGAIN: i64 = 5_000;
+const SECOND_PRESS_TIME_LIMIT_MS: i64 = 5_000;
 
 struct Action {
     /// The action's id, which is also part of the key of its text.
@@ -22,26 +22,50 @@ struct Action {
     icon: &'static str,
     color: &'static str,
     /// The command for `systemctl`. None for the lock, which has a command of its own in the settings.
-    verb: Option<&'static str>,
+    systemctl_command: Option<&'static str>,
     /// The user must press twice, because open work is lost or the computer takes a while to come back.
-    twice: bool,
+    needs_two_presses: bool,
 }
 
 const ACTIONS: [Action; 5] = [
-    Action { name: "lock", icon: "locked", color: "aqua", verb: None, twice: false },
-    Action { name: "suspend", icon: "suspend", color: "blue", verb: Some("suspend"), twice: false },
-    Action { name: "hibernate", icon: "hibernate", color: "purple", verb: Some("hibernate"), twice: true },
-    Action { name: "reboot", icon: "reboot", color: "yellow", verb: Some("reboot"), twice: true },
-    Action { name: "shutdown", icon: "shutdown", color: "red", verb: Some("poweroff"), twice: true },
+    Action { name: "lock", icon: "locked", color: "aqua", systemctl_command: None, needs_two_presses: false },
+    Action {
+        name: "suspend",
+        icon: "suspend",
+        color: "blue",
+        systemctl_command: Some("suspend"),
+        needs_two_presses: false,
+    },
+    Action {
+        name: "hibernate",
+        icon: "hibernate",
+        color: "purple",
+        systemctl_command: Some("hibernate"),
+        needs_two_presses: true,
+    },
+    Action {
+        name: "reboot",
+        icon: "reboot",
+        color: "yellow",
+        systemctl_command: Some("reboot"),
+        needs_two_presses: true,
+    },
+    Action {
+        name: "shutdown",
+        icon: "shutdown",
+        color: "red",
+        systemctl_command: Some("poweroff"),
+        needs_two_presses: true,
+    },
 ];
 
 struct Pill {
-    words: Texts,
+    texts: Texts,
     /// The command that locks the screen, by entry.
-    entries: BTreeMap<String, String>,
+    lock_commands: BTreeMap<String, String>,
     /// The action that was pressed once: the entry, the action's name, and until when a second press counts.
-    armed: Option<(String, &'static str, i64)>,
-    sent: SentViews,
+    first_press: Option<(String, &'static str, i64)>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -51,35 +75,40 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
-        let words = load_texts(&surroundings);
-        Ok(Self { words, entries: locks(&instances), armed: None, sent: SentViews::default() })
+        let texts = load_texts(&surroundings);
+        Ok(Self {
+            texts,
+            lock_commands: read_lock_commands(&instances),
+            first_press: None,
+            sent_views: SentViews::default(),
+        })
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.entries = locks(&instances);
-                self.sent.retain_entries(&instances);
+                self.lock_commands = read_lock_commands(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
-            ToPill::Closed { .. } => self.armed = None,
-            ToPill::Action { place, action, .. } => self.act(bar, place, &action)?,
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
+            ToPill::Closed { .. } => self.first_press = None,
+            ToPill::Action { place, action, .. } => self.handle_action(bar, place, &action)?,
             _ => {}
         }
         Ok(())
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        self.armed.take_if(|(_, _, until)| *until <= now());
-        self.show(bar)
+        self.first_press.take_if(|(_, _, until)| *until <= now());
+        self.send_views(bar)
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.armed.as_ref().map(|(_, _, until)| *until)
+        self.first_press.as_ref().map(|(_, _, until)| *until)
     }
 }
 
-fn locks(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
+fn read_lock_commands(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
     instances
         .iter()
         .map(|(name, settings)| (name.clone(), text_setting(settings, "lock").to_owned()))
@@ -87,35 +116,43 @@ fn locks(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
 }
 
 impl Pill {
-    fn is_armed(&self, instance: &str, action: &Action) -> bool {
-        self.armed.as_ref().is_some_and(|(at, name, _)| at == instance && *name == action.name)
+    fn is_pressed_once(&self, instance: &str, action: &Action) -> bool {
+        self.first_press
+            .as_ref()
+            .is_some_and(|(pressed_instance, name, _)| pressed_instance == instance && *name == action.name)
     }
 
-    fn act(&mut self, bar: &Bar, place: Place, name: &str) -> io::Result<()> {
+    fn handle_action(&mut self, bar: &Bar, place: Place, name: &str) -> io::Result<()> {
         let action = ACTIONS.iter().find(|action| action.name == name);
-        let (Some(action), Some(lock)) = (action, self.entries.get(&place.instance)) else { return Ok(()) };
-        if action.twice && !self.is_armed(&place.instance, action) {
-            self.armed = Some((place.instance, action.name, now() + AGAIN));
+        let (Some(action), Some(lock_command)) = (action, self.lock_commands.get(&place.instance)) else {
+            return Ok(());
+        };
+        if action.needs_two_presses && !self.is_pressed_once(&place.instance, action) {
+            self.first_press = Some((place.instance, action.name, now() + SECOND_PRESS_TIME_LIMIT_MS));
             return Ok(());
         }
-        match action.verb {
-            Some(verb) => launch(&["systemctl", verb]),
-            None => launch(&["sh", "-c", lock]),
+        match action.systemctl_command {
+            Some(command) => launch(&["systemctl", command]),
+            None => launch(&["sh", "-c", lock_command]),
         }
-        self.armed = None;
-        self.show(bar)?;
+        self.first_press = None;
+        self.send_views(bar)?;
         bar.close(&place)
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let words = &self.words;
-        let name = words.t("power", &[]);
-        for instance in self.entries.keys() {
-            let row = |action: &Action| {
-                let label = capitalize(&words.t(&format!("action.{}", action.name), &[]));
-                let armed = self.is_armed(instance, action);
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
+        let texts = &self.texts;
+        let name = texts.t("power", &[]);
+        for instance in self.lock_commands.keys() {
+            let action_row = |action: &Action| {
+                let label = capitalize(&texts.t(&format!("action.{}", action.name), &[]));
+                let is_pressed_once = self.is_pressed_once(instance, action);
                 let row = Kind::Row {
-                    label: if armed { words.t("click_again", &[("action", label.into())]) } else { label },
+                    label: if is_pressed_once {
+                        texts.t("click_again", &[("action", label.into())])
+                    } else {
+                        label
+                    },
                     value: String::new(),
                     icon: action.icon.into(),
                     app: String::new(),
@@ -125,10 +162,10 @@ impl Pill {
                 Node::from(row).id(action.name)
             };
             let tab = glyph("power", TextSize::Body, "text");
-            let card = column(0.5, ACTIONS.iter().map(row).collect());
+            let card = column(0.5, ACTIONS.iter().map(action_row).collect());
             let views = [(Part::Tab, tab), (Part::Peek, card)];
             let views = views.map(|(part, root)| (part, view(root, name.clone(), CardWidth::XS)));
-            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
     }

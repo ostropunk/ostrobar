@@ -2,7 +2,7 @@
 //! of popups has its own window.
 
 use crate::{
-    elements::{Kit, Live, Says, Used},
+    elements::{CardContext, Element, FormatSettings, UsedHandler},
     timer::Timer,
 };
 use gtk::{AccessibleAnnouncementPriority as Priority, gdk, glib, prelude::*};
@@ -10,7 +10,7 @@ use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
 use ostrobar_core::{card::Rect, layout::Edge, theme::Theme};
 use ostrobar_protocol::{
-    message::{Corner, Popup, Spot},
+    message::{Corner, Popup, PopupSpot},
     node::Node,
 };
 use std::{
@@ -22,71 +22,71 @@ use std::{
 /// Where the popups are: under a tab, with the place given as if the bar was at the top, or at a corner of
 /// the screen.
 #[derive(Debug, Clone, PartialEq)]
-pub enum At {
+pub enum PopupPlace {
     Under(Edge, Rect),
-    Corner(Spot),
+    Corner(PopupSpot),
 }
 
 /// How long a popup stays.
-struct Time {
+struct PopupTimer {
     seconds: Cell<Option<f64>>,
     /// Whether the pointer is on the popup. The popup doesn't go away meanwhile.
-    held: Cell<bool>,
+    is_hovered: Cell<bool>,
     /// The timer that is running.
-    goes: Timer,
+    timer: Timer,
     /// Called when the time is up.
-    gone: Box<dyn Fn()>,
+    on_timeout: Box<dyn Fn()>,
 }
 
-impl Time {
+impl PopupTimer {
     /// Starts the time from the beginning.
-    fn begin(self: &Rc<Self>) {
+    fn restart(self: &Rc<Self>) {
         self.stop();
-        let seconds = self.seconds.get().filter(|s| s.is_finite() && *s >= 0.0 && !self.held.get());
-        let Some(time) = seconds.and_then(|s| Duration::try_from_secs_f64(s).ok()) else { return };
-        let this = Rc::downgrade(self);
-        self.goes.start(time, move || {
-            if let Some(this) = this.upgrade() {
-                (this.gone)();
+        let seconds = self.seconds.get().filter(|s| s.is_finite() && *s >= 0.0 && !self.is_hovered.get());
+        let Some(duration) = seconds.and_then(|s| Duration::try_from_secs_f64(s).ok()) else { return };
+        let weak_timer = Rc::downgrade(self);
+        self.timer.start(duration, move || {
+            if let Some(popup_timer) = weak_timer.upgrade() {
+                (popup_timer.on_timeout)();
             }
         });
     }
 
     fn stop(&self) {
-        self.goes.stop();
+        self.timer.stop();
     }
 }
 
-struct One {
+struct ShownPopup {
     popup: Popup,
-    live: Live,
+    content: Element,
     frame: gtk::Box,
-    time: Rc<Time>,
+    timer: Rc<PopupTimer>,
 }
 
-impl Drop for One {
+impl Drop for ShownPopup {
     fn drop(&mut self) {
-        self.time.stop();
+        self.timer.stop();
     }
 }
 
 pub struct Popups {
     window: gtk::Window,
     column: gtk::Box,
-    kit: Rc<Kit>,
-    all: Vec<One>,
-    more: Option<(Node, Live)>,
+    context: Rc<CardContext>,
+    shown_popups: Vec<ShownPopup>,
+    extra_content: Option<(Node, Element)>,
     /// The action that is sent when the user presses Esc or goes elsewhere. It is only set while one of the
     /// popups has the keyboard focus.
-    back: Rc<RefCell<Option<String>>>,
-    gone: Rc<dyn Fn(&str)>,
+    leave_action: Rc<RefCell<Option<String>>>,
+    on_timeout: Rc<dyn Fn(&str)>,
     /// Whether the popups are above fullscreen windows.
-    over: bool,
+    is_above_fullscreen: bool,
     monitor: gdk::Monitor,
     /// A window behind the popups that covers everything else on the screen while a popup has the keyboard
     /// focus. A click on it means that the user went elsewhere.
-    around: RefCell<Option<gtk::Window>>,
-    leave: Rc<dyn Fn() -> bool>,
+    click_catcher: RefCell<Option<gtk::Window>>,
+    send_leave_action: Rc<dyn Fn() -> bool>,
 }
 
 impl Popups {
@@ -94,278 +94,314 @@ impl Popups {
         app: &gtk::Application,
         monitor: &gdk::Monitor,
         group: &str,
-        over: bool,
-        (theme, says): (Rc<Theme>, Says),
-        used: Used,
-        gone: impl Fn(&str) + 'static,
+        is_above_fullscreen: bool,
+        (theme, formats): (Rc<Theme>, FormatSettings),
+        on_action: UsedHandler,
+        on_timeout: impl Fn(&str) + 'static,
     ) -> Self {
         let window = gtk::Window::builder().application(app).build();
         window.add_css_class("ostrobar");
         window.init_layer_shell();
-        window.set_namespace(Some(&crate::captures::popups(group)));
+        window.set_namespace(Some(&crate::captures::popups_layer(group)));
         window.set_monitor(Some(monitor));
-        let column = gtk::Box::new(gtk::Orientation::Vertical, theme.space(1.5));
+        let column = gtk::Box::new(gtk::Orientation::Vertical, theme.spacing(1.5));
         window.set_child(Some(&column));
-        let groups = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
-        let [names, values] = groups;
+        let size_groups = [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
+        let [label_widths, value_widths] = size_groups;
         // A pill can't draw its own pixels in a popup.
-        let laid = Box::new(|_: &str, _| {});
-        let kit = Rc::new(Kit { theme, says, names, values, used, laid, tips: Default::default() });
-        let back: Rc<RefCell<Option<String>>> = Rc::default();
-        let leave: Rc<dyn Fn() -> bool> = Rc::new({
-            let (kit, back) = (kit.clone(), back.clone());
+        let on_resized = Box::new(|_: &str, _| {});
+        let context = Rc::new(CardContext {
+            theme,
+            formats,
+            label_widths,
+            value_widths,
+            on_used: on_action,
+            on_resized,
+            key_tips: Default::default(),
+        });
+        let leave_action: Rc<RefCell<Option<String>>> = Rc::default();
+        let send_leave_action: Rc<dyn Fn() -> bool> = Rc::new({
+            let (context, leave_action) = (context.clone(), leave_action.clone());
             move || {
-                let action = back.take();
-                action.iter().for_each(|action| (kit.used)(action, None));
+                let action = leave_action.take();
+                action.iter().for_each(|action| (context.on_used)(action, None));
                 action.is_some()
             }
         });
-        let keys = gtk::EventControllerKey::new();
-        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let esc = leave.clone();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if key == gdk::Key::Escape && esc() {
+        let key_controller = gtk::EventControllerKey::new();
+        key_controller.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let leave_on_escape = send_leave_action.clone();
+        key_controller.connect_key_pressed(move |_, key, _, _| {
+            if key == gdk::Key::Escape && leave_on_escape() {
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
             }
         });
-        window.add_controller(keys);
-        let away = leave.clone();
+        window.add_controller(key_controller);
+        let leave_on_deactivate = send_leave_action.clone();
         window.connect_is_active_notify(move |window| {
             if !window.is_active() {
-                away();
+                leave_on_deactivate();
             }
         });
         let popups = Self {
             window,
             column,
-            kit,
-            all: Vec::new(),
-            more: None,
-            back,
-            gone: Rc::new(gone),
-            over,
+            context,
+            shown_popups: Vec::new(),
+            extra_content: None,
+            leave_action,
+            on_timeout: Rc::new(on_timeout),
+            is_above_fullscreen,
             monitor: monitor.clone(),
-            around: RefCell::default(),
-            leave,
+            click_catcher: RefCell::default(),
+            send_leave_action,
         };
-        popups.take(false);
+        popups.set_takes_keyboard(false);
         popups
     }
 
-    /// Shows these popups, and removes the others. `told` lists what a screen reader has already said: the id
+    /// Shows these popups, and removes the others. `announced` lists what a screen reader has already said: the id
     /// of each popup, and the text.
-    pub fn set(&mut self, popups: &[Popup], more: Option<&Node>, told: &mut Vec<(String, String)>) {
-        let mut before = std::mem::take(&mut self.all);
+    pub fn set_popups(
+        &mut self,
+        popups: &[Popup],
+        extra_node: Option<&Node>,
+        announced: &mut Vec<(String, String)>,
+    ) {
+        let mut old_popups = std::mem::take(&mut self.shown_popups);
         for popup in popups {
-            let had = before.iter().position(|one| one.popup.id == popup.id).map(|i| before.remove(i));
-            let one = match had {
-                Some(one) => Self::changed(one, popup),
-                None => self.made(popup),
+            let old_popup = old_popups
+                .iter()
+                .position(|shown_popup| shown_popup.popup.id == popup.id)
+                .map(|i| old_popups.remove(i));
+            let shown_popup = match old_popup {
+                Some(old_popup) => Self::update_popup(old_popup, popup),
+                None => self.build_popup(popup),
             };
-            self.all.push(one);
+            self.shown_popups.push(shown_popup);
         }
-        before.iter().for_each(|one| self.column.remove(&one.frame));
-        if self.more.as_ref().map(|(node, _)| node) != more {
-            if let Some((_, live)) = self.more.take() {
-                self.column.remove(&live.widget);
+        old_popups.iter().for_each(|shown_popup| self.column.remove(&shown_popup.frame));
+        if self.extra_content.as_ref().map(|(node, _)| node) != extra_node {
+            if let Some((_, content)) = self.extra_content.take() {
+                self.column.remove(&content.widget);
             }
-            self.more = more.map(|node| (node.clone(), Live::new(node, &self.kit)));
-            if let Some((_, live)) = &self.more {
-                live.widget.set_halign(gtk::Align::Center);
-                self.column.append(&live.widget);
+            self.extra_content = extra_node.map(|node| (node.clone(), Element::new(node, &self.context)));
+            if let Some((_, content)) = &self.extra_content {
+                content.widget.set_halign(gtk::Align::Center);
+                self.column.append(&content.widget);
             }
         }
-        told.retain(|(id, _)| popups.iter().any(|popup| popup.id == *id));
+        announced.retain(|(id, _)| popups.iter().any(|popup| popup.id == *id));
         self.window.present();
-        for one in &self.all {
-            let Popup { id, view, urgent, silent, .. } = &one.popup;
-            let said = (id.clone(), view.name.clone());
-            if !silent && !told.contains(&said) {
-                self.say(&view.name, if *urgent { Priority::High } else { Priority::Medium });
-                told.retain(|(told, _)| told != id);
-                told.push(said);
+        for shown_popup in &self.shown_popups {
+            let Popup { id, view, urgent, silent, .. } = &shown_popup.popup;
+            let announcement = (id.clone(), view.name.clone());
+            if !silent && !announced.contains(&announcement) {
+                self.announce(&view.name, if *urgent { Priority::High } else { Priority::Medium });
+                announced.retain(|(announced_id, _)| announced_id != id);
+                announced.push(announcement);
             }
         }
-        self.keyboard();
+        self.update_keyboard_focus();
     }
 
     /// Makes a screen reader say the text, as soon as the window is on the screen. The window says it,
     /// because nothing is heard from an element that the screen reader hasn't asked about.
-    fn say(&self, text: &str, how: Priority) {
+    fn announce(&self, text: &str, priority: Priority) {
         if self.window.is_mapped() {
-            return self.window.announce(text, how);
+            return self.window.announce(text, priority);
         }
-        let (text, waits) = (text.to_owned(), Rc::new(RefCell::new(None)));
-        let its = waits.clone();
-        waits.replace(Some(self.window.connect_map(move |window| {
-            its.take().into_iter().for_each(|id| window.disconnect(id));
-            let (window, text) = (window.downgrade(), text.clone());
+        let (text, map_handler) = (text.to_owned(), Rc::new(RefCell::new(None)));
+        let handler_to_remove = map_handler.clone();
+        map_handler.replace(Some(self.window.connect_map(move |window| {
+            handler_to_remove.take().into_iter().for_each(|handler_id| window.disconnect(handler_id));
+            let (weak_window, text) = (window.downgrade(), text.clone());
             glib::idle_add_local_once(move || {
-                if let Some(window) = window.upgrade() {
-                    window.announce(&text, how);
+                if let Some(window) = weak_window.upgrade() {
+                    window.announce(&text, priority);
                 }
             });
         })));
     }
 
-    fn made(&self, popup: &Popup) -> One {
-        let live = Live::new(&popup.view.root, &self.kit);
+    fn build_popup(&self, popup: &Popup) -> ShownPopup {
+        let content = Element::new(&popup.view.root, &self.context);
         let frame = gtk::Box::builder().accessible_role(gtk::AccessibleRole::Group).build();
         frame.add_css_class("popup");
-        live.widget.set_hexpand(true);
-        frame.append(&live.widget);
+        content.widget.set_hexpand(true);
+        frame.append(&content.widget);
         self.column.append(&frame);
-        let (id, gone) = (popup.id.clone(), self.gone.clone());
-        let time = Rc::new(Time {
+        let (id, on_timeout) = (popup.id.clone(), self.on_timeout.clone());
+        let timer = Rc::new(PopupTimer {
             seconds: Cell::new(popup.seconds),
-            held: Cell::new(false),
-            goes: Timer::default(),
-            gone: Box::new(move || gone(&id)),
+            is_hovered: Cell::new(false),
+            timer: Timer::default(),
+            on_timeout: Box::new(move || on_timeout(&id)),
         });
-        let pointer = gtk::EventControllerMotion::new();
-        let (enters, leaves) = (time.clone(), time.clone());
-        pointer.connect_enter(move |_, _, _| {
-            enters.held.set(true);
-            enters.stop();
+        let motion = gtk::EventControllerMotion::new();
+        let (enter_timer, leave_timer) = (timer.clone(), timer.clone());
+        motion.connect_enter(move |_, _, _| {
+            enter_timer.is_hovered.set(true);
+            enter_timer.stop();
         });
-        pointer.connect_leave(move |_| {
-            leaves.held.set(false);
-            leaves.begin();
+        motion.connect_leave(move |_| {
+            leave_timer.is_hovered.set(false);
+            leave_timer.restart();
         });
-        frame.add_controller(pointer);
-        time.begin();
-        let one = One { popup: popup.clone(), live, frame, time };
-        one.look();
-        one
+        frame.add_controller(motion);
+        timer.restart();
+        let shown_popup = ShownPopup { popup: popup.clone(), content, frame, timer };
+        shown_popup.update_style_and_label();
+        shown_popup
     }
 
-    fn changed(mut one: One, popup: &Popup) -> One {
-        if one.popup == *popup {
-            return one;
+    fn update_popup(mut shown_popup: ShownPopup, popup: &Popup) -> ShownPopup {
+        if shown_popup.popup == *popup {
+            return shown_popup;
         }
-        let before = one.live.widget.clone();
-        if one.live.set(&popup.view.root) {
-            one.frame.remove(&before);
-            one.live.widget.set_hexpand(true);
-            one.frame.append(&one.live.widget);
+        let old_widget = shown_popup.content.widget.clone();
+        if shown_popup.content.update(&popup.view.root) {
+            shown_popup.frame.remove(&old_widget);
+            shown_popup.content.widget.set_hexpand(true);
+            shown_popup.frame.append(&shown_popup.content.widget);
         }
-        one.popup = popup.clone();
-        one.time.seconds.set(popup.seconds);
-        one.time.begin();
-        one.look();
-        one
+        shown_popup.popup = popup.clone();
+        shown_popup.timer.seconds.set(popup.seconds);
+        shown_popup.timer.restart();
+        shown_popup.update_style_and_label();
+        shown_popup
     }
 
     /// Gives the keyboard focus to the popup that has a field to write in, but only once. If there is no such
     /// popup, the user's keyboard focus isn't touched.
-    fn keyboard(&self) {
-        let wants =
-            self.all.iter().find_map(|one| Some((one, one.live.find(one.popup.view.focus.as_ref()?)?)));
-        let had = self.back.borrow().is_some();
-        match wants {
-            Some((one, field)) if !had => {
-                self.back.replace(Some(one.live.back(field).unwrap_or_default().into()));
-                self.take(true);
+    fn update_keyboard_focus(&self) {
+        let wanted_focus = self.shown_popups.iter().find_map(|shown_popup| {
+            Some((
+                shown_popup,
+                shown_popup.content.find_focus_target(shown_popup.popup.view.focus.as_ref()?)?,
+            ))
+        });
+        let has_keyboard = self.leave_action.borrow().is_some();
+        match wanted_focus {
+            Some((shown_popup, field)) if !has_keyboard => {
+                self.leave_action
+                    .replace(Some(shown_popup.content.back_action(field).unwrap_or_default().into()));
+                self.set_takes_keyboard(true);
                 field.grab_focus();
             }
             Some(_) => {}
             None => {
-                self.back.take();
-                self.take(false);
+                self.leave_action.take();
+                self.set_takes_keyboard(false);
             }
         }
     }
 
     /// Takes or gives up the keyboard. While the popups have it, they are above the window that covers the
     /// rest of the screen and catches clicks elsewhere.
-    fn take(&self, takes: bool) {
-        self.window.set_layer(if takes || self.over { Layer::Overlay } else { Layer::Top });
-        self.window.set_keyboard_mode(if takes { KeyboardMode::Exclusive } else { KeyboardMode::None });
-        let around = takes.then(|| {
-            let around = gtk::Window::new();
-            around.set_child(Some(&gtk::Box::builder().css_classes(["around"]).build()));
-            around.add_css_class("ostrobar");
-            around.init_layer_shell();
-            around.set_namespace(Some("ostrobar-around"));
-            around.set_layer(Layer::Top);
-            around.set_monitor(Some(&self.monitor));
-            around.set_exclusive_zone(-1);
+    fn set_takes_keyboard(&self, takes_keyboard: bool) {
+        self.window.set_layer(if takes_keyboard || self.is_above_fullscreen {
+            Layer::Overlay
+        } else {
+            Layer::Top
+        });
+        self.window.set_keyboard_mode(if takes_keyboard {
+            KeyboardMode::Exclusive
+        } else {
+            KeyboardMode::None
+        });
+        let click_catcher = takes_keyboard.then(|| {
+            let click_catcher = gtk::Window::new();
+            click_catcher.set_child(Some(&gtk::Box::builder().css_classes(["around"]).build()));
+            click_catcher.add_css_class("ostrobar");
+            click_catcher.init_layer_shell();
+            click_catcher.set_namespace(Some("ostrobar-around"));
+            click_catcher.set_layer(Layer::Top);
+            click_catcher.set_monitor(Some(&self.monitor));
+            click_catcher.set_exclusive_zone(-1);
             [LayerEdge::Top, LayerEdge::Bottom, LayerEdge::Left, LayerEdge::Right]
                 .into_iter()
-                .for_each(|edge| around.set_anchor(edge, true));
-            let (click, leave) = (gtk::GestureClick::builder().button(0).build(), self.leave.clone());
+                .for_each(|edge| click_catcher.set_anchor(edge, true));
+            let (click, send_leave_action) =
+                (gtk::GestureClick::builder().button(0).build(), self.send_leave_action.clone());
             click.connect_pressed(move |_, _, _, _| {
-                leave();
+                send_leave_action();
             });
-            around.add_controller(click);
-            around.present();
-            around
+            click_catcher.add_controller(click);
+            click_catcher.present();
+            click_catcher
         });
-        if let Some(before) = self.around.replace(around) {
-            before.destroy();
+        if let Some(old_catcher) = self.click_catcher.replace(click_catcher) {
+            old_catcher.destroy();
         }
     }
 
     /// Returns the width that the first popup's view asks for, and the height that is needed at that width.
     pub fn size(&self) -> (i32, i32) {
-        let wide = self.all.first().map_or(1, |one| self.kit.theme.card(one.popup.view.width));
-        (wide, self.column.measure(gtk::Orientation::Vertical, wide).1.max(1))
+        let width = self
+            .shown_popups
+            .first()
+            .map_or(1, |shown_popup| self.context.theme.card_width(shown_popup.popup.view.width));
+        (width, self.column.measure(gtk::Orientation::Vertical, width).1.max(1))
     }
 
-    pub fn put(&self, at: &At) {
-        let (wide, high) = self.size();
-        self.window.set_default_size(wide, high);
-        let (sides, zone) = match at {
-            At::Under(edge, rect) => {
-                let (across, along) = if edge.is_side() {
+    pub fn place_window(&self, place: &PopupPlace) {
+        let (width, height) = self.size();
+        self.window.set_default_size(width, height);
+        let (margins, exclusive_zone) = match place {
+            PopupPlace::Under(edge, rect) => {
+                let (edge_side, start_side) = if edge.is_side() {
                     (if *edge == Edge::Left { LayerEdge::Left } else { LayerEdge::Right }, LayerEdge::Top)
                 } else {
                     (if *edge == Edge::Top { LayerEdge::Top } else { LayerEdge::Bottom }, LayerEdge::Left)
                 };
                 // The place is measured from the edge of the screen itself, not from the edge of the bar.
-                ([(across, rect.y as i32), (along, rect.x as i32)], -1)
+                ([(edge_side, rect.y as i32), (start_side, rect.x as i32)], -1)
             }
-            At::Corner(spot) => {
-                let margin = |said: Option<f64>| {
-                    said.filter(|n| *n >= 0.0).map_or(self.kit.theme.sizes.panel_margin, |n| n as i32)
+            PopupPlace::Corner(spot) => {
+                let margin_or_default = |chosen_margin: Option<f64>| {
+                    chosen_margin
+                        .filter(|n| *n >= 0.0)
+                        .map_or(self.context.theme.sizes.panel_margin, |n| n as i32)
                 };
-                let top = matches!(spot.corner, Corner::TopLeft | Corner::TopRight);
-                let left = matches!(spot.corner, Corner::TopLeft | Corner::BottomLeft);
-                let sides = [
-                    (if top { LayerEdge::Top } else { LayerEdge::Bottom }, margin(spot.y)),
-                    (if left { LayerEdge::Left } else { LayerEdge::Right }, margin(spot.x)),
+                let is_top = matches!(spot.corner, Corner::TopLeft | Corner::TopRight);
+                let is_left = matches!(spot.corner, Corner::TopLeft | Corner::BottomLeft);
+                let margins = [
+                    (if is_top { LayerEdge::Top } else { LayerEdge::Bottom }, margin_or_default(spot.y)),
+                    (if is_left { LayerEdge::Left } else { LayerEdge::Right }, margin_or_default(spot.x)),
                 ];
-                (sides, 0)
+                (margins, 0)
             }
         };
-        self.window.set_exclusive_zone(zone);
+        self.window.set_exclusive_zone(exclusive_zone);
         for edge in [LayerEdge::Top, LayerEdge::Bottom, LayerEdge::Left, LayerEdge::Right] {
-            let margin = sides.iter().find(|(side, _)| *side == edge).map(|(_, margin)| *margin);
+            let margin = margins.iter().find(|(side, _)| *side == edge).map(|(_, margin)| *margin);
             self.window.set_anchor(edge, margin.is_some());
             self.window.set_margin(edge, margin.unwrap_or(0));
         }
-        self.order(sides[0].0 == LayerEdge::Bottom);
+        self.order_popups(margins[0].0 == LayerEdge::Bottom);
     }
 
-    /// Puts the first popup nearest the edge of the screen that they are at, and `more` after the last one.
-    fn order(&self, upwards: bool) {
-        let mut all: Vec<gtk::Widget> = self.all.iter().map(|one| one.frame.clone().upcast()).collect();
-        all.extend(self.more.as_ref().map(|(_, live)| live.widget.clone()));
-        if upwards {
-            all.reverse();
+    /// Puts the first popup nearest the edge of the screen that they are at, and `extra_content` after the last one.
+    fn order_popups(&self, from_bottom: bool) {
+        let mut widgets: Vec<gtk::Widget> =
+            self.shown_popups.iter().map(|shown_popup| shown_popup.frame.clone().upcast()).collect();
+        widgets.extend(self.extra_content.as_ref().map(|(_, content)| content.widget.clone()));
+        if from_bottom {
+            widgets.reverse();
         }
-        let mut before: Option<&gtk::Widget> = None;
-        for widget in &all {
-            self.column.reorder_child_after(widget, before);
-            before = Some(widget);
+        let mut previous_widget: Option<&gtk::Widget> = None;
+        for widget in &widgets {
+            self.column.reorder_child_after(widget, previous_widget);
+            previous_widget = Some(widget);
         }
     }
 }
 
-impl One {
-    fn look(&self) {
+impl ShownPopup {
+    fn update_style_and_label(&self) {
         if self.popup.urgent {
             self.frame.add_css_class("urgent");
         } else {
@@ -378,9 +414,9 @@ impl One {
 impl Drop for Popups {
     fn drop(&mut self) {
         // The user didn't go elsewhere, so the action must not be sent.
-        self.back.take();
-        if let Some(around) = self.around.take() {
-            around.destroy();
+        self.leave_action.take();
+        if let Some(click_catcher) = self.click_catcher.take() {
+            click_catcher.destroy();
         }
         self.window.destroy();
     }

@@ -11,8 +11,8 @@ use std::{
 };
 
 /// The most symbols that are shown at once.
-const MOST: usize = 1500;
-const SYMBOLS: [&str; 16] = [
+const MAX_SHOWN: usize = 1500;
+const SYMBOL_FILES: [&str; 16] = [
     "arrows",
     "currency_symbols",
     "general_punctuation",
@@ -30,7 +30,7 @@ const SYMBOLS: [&str; 16] = [
     "box_drawing",
     "block_elements",
 ];
-const EMOJI_NAMES: &str = "/usr/share/gtk-3.0/emoji";
+const EMOJI_NAMES_FOLDER: &str = "/usr/share/gtk-3.0/emoji";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Group {
@@ -38,16 +38,16 @@ enum Group {
     Kaomoji,
     Symbol,
     /// A character from the icon font.
-    Nerd,
+    IconFont,
 }
 
 impl Group {
-    fn is_on(self, tab: Tab) -> bool {
+    fn is_in_tab(self, tab: Tab) -> bool {
         matches!(
             (self, tab),
             (Self::Emoji, Tab::Emoji)
                 | (Self::Kaomoji, Tab::Kaomoji)
-                | (Self::Symbol | Self::Nerd, Tab::Symbols)
+                | (Self::Symbol | Self::IconFont, Tab::Symbols)
         )
     }
 }
@@ -57,7 +57,7 @@ pub struct Symbol {
     pub text: String,
     pub name: String,
     /// All the names and words that the symbol can be found by, in small letters.
-    words: String,
+    search_words: String,
     group: Group,
 }
 
@@ -66,140 +66,152 @@ pub struct Symbols(Vec<Symbol>);
 
 impl Symbols {
     pub fn load(language: &str) -> Self {
-        let Some(folder) = folder() else {
+        let Some(data_folder) = find_data_folder() else {
             eprintln!("rofimoji's files aren't there: no emoji and symbols");
             return Self::default();
         };
-        let names = if language.starts_with("en") { HashMap::new() } else { local_names(language) };
-        Self::read(&folder, &names)
+        let local_names =
+            if language.starts_with("en") { HashMap::new() } else { read_local_names(language) };
+        Self::read(&data_folder, &local_names)
     }
 
-    fn read(folder: &Path, names: &HashMap<String, (String, String)>) -> Self {
-        let mut all = Vec::new();
-        let mut seen = HashSet::new();
-        let mut add = |text: &str, name: &str, words: &str, group| {
-            if text.trim().is_empty() || !seen.insert(text.to_owned()) {
+    fn read(data_folder: &Path, local_names: &HashMap<String, (String, String)>) -> Self {
+        let mut symbols = Vec::new();
+        let mut seen_texts = HashSet::new();
+        let mut add_symbol = |text: &str, name: &str, search_words: &str, group| {
+            if text.trim().is_empty() || !seen_texts.insert(text.to_owned()) {
                 return;
             }
-            let local = names.get(&text.replace('\u{fe0f}', "")).filter(|_| group == Group::Emoji);
-            let (shown, more) = local.map_or((name, ""), |(name, words)| (name, words));
-            let words = format!("{shown} {more} {name} {words}").to_lowercase();
-            all.push(Symbol { text: text.into(), name: shown.into(), words, group });
+            let local_name = local_names.get(&text.replace('\u{fe0f}', "")).filter(|_| group == Group::Emoji);
+            let (shown_name, local_words) =
+                local_name.map_or((name, ""), |(name, local_words)| (name, local_words));
+            let search_words = format!("{shown_name} {local_words} {name} {search_words}").to_lowercase();
+            symbols.push(Symbol { text: text.into(), name: shown_name.into(), search_words, group });
         };
-        let file = |name: &str| {
-            let path = folder.join(format!("{name}.csv"));
+        let read_file = |file_name: &str| {
+            let path = data_folder.join(format!("{file_name}.csv"));
             fs::read_to_string(&path)
                 .inspect_err(|e| eprintln!("{}: {e}", path.display()))
                 .unwrap_or_default()
         };
-        let files = fs::read_dir(folder).into_iter().flatten().flatten();
-        let mut emoji: Vec<String> = files
+        let files = fs::read_dir(data_folder).into_iter().flatten().flatten();
+        let mut emoji_files: Vec<String> = files
             .filter_map(|file| file.file_name().to_str()?.strip_suffix(".csv").map(ToOwned::to_owned))
-            .filter(|name| name.starts_with("emojis_") && name != "emojis_component")
+            .filter(|file_name| file_name.starts_with("emojis_") && file_name != "emojis_component")
             .collect();
-        emoji.sort();
-        for name in emoji {
+        emoji_files.sort();
+        for file_name in emoji_files {
             // A line looks like this: 😀 grinning face <small>(face, grin, …)</small>
-            for line in file(&name).lines() {
+            for line in read_file(&file_name).lines() {
                 let (text, rest) = line.split_once(' ').unwrap_or((line, ""));
                 let (name, words) = rest.split_once(" <small>(").unwrap_or((rest, ""));
-                add(text, name.trim(), words.trim_end_matches(")</small>").trim(), Group::Emoji);
+                add_symbol(text, name.trim(), words.trim_end_matches(")</small>").trim(), Group::Emoji);
             }
         }
-        for line in file("kaomoji").lines() {
-            if let Some((face, name)) = kaomoji(line) {
-                add(face, name, "", Group::Kaomoji);
+        for line in read_file("kaomoji").lines() {
+            if let Some((face, name)) = split_kaomoji(line) {
+                add_symbol(face, name, "", Group::Kaomoji);
             }
         }
-        for (name, group) in
-            SYMBOLS.iter().map(|name| (*name, Group::Symbol)).chain([("nerd_font", Group::Nerd)])
+        for (file_name, group) in SYMBOL_FILES
+            .iter()
+            .map(|file_name| (*file_name, Group::Symbol))
+            .chain([("nerd_font", Group::IconFont)])
         {
-            let words = name.replace(['_', '-'], " ");
-            for line in file(name).lines() {
+            let file_words = file_name.replace(['_', '-'], " ");
+            for line in read_file(file_name).lines() {
                 let (text, name) = line.split_once(' ').unwrap_or((line, ""));
-                add(text, name.trim(), &words, group);
+                add_symbol(text, name.trim(), &file_words, group);
             }
         }
-        Self(all)
+        Self(symbols)
     }
 
     /// Returns the symbols that match, with the best match first. If nothing is typed, it returns all of
     /// them, with the last copied first.
-    pub fn find(&self, tab: Tab, typed: &str, recent: &[String]) -> Vec<&Symbol> {
-        let words: Vec<String> = typed.to_lowercase().split_whitespace().map(Into::into).collect();
-        let here = self.0.iter().filter(|one| one.group.is_on(tab));
-        let mut found: Vec<(u32, &Symbol)>;
+    pub fn find_matches(&self, tab: Tab, typed_text: &str, recent: &[String]) -> Vec<&Symbol> {
+        let words: Vec<String> = typed_text.to_lowercase().split_whitespace().map(Into::into).collect();
+        let tab_symbols = self.0.iter().filter(|symbol| symbol.group.is_in_tab(tab));
+        let mut scored_symbols: Vec<(u32, &Symbol)>;
         if words.is_empty() {
-            let place = |one: &Symbol| recent.iter().position(|text| *text == one.text);
-            let before = |place: usize| (recent.len() - place) as u32;
-            found = here.map(|one| (place(one).map_or(0, before), one)).collect();
+            let recent_index = |symbol: &Symbol| recent.iter().position(|text| *text == symbol.text);
+            let recent_score = |index: usize| (recent.len() - index) as u32;
+            scored_symbols =
+                tab_symbols.map(|symbol| (recent_index(symbol).map_or(0, recent_score), symbol)).collect();
         } else {
-            let phrase = words.join(" ");
-            let score = |one: &Symbol| {
-                let name = one.name.to_lowercase();
-                let whole = words.iter().all(|word| starts_a_word(&name, word));
-                u32::from(name == phrase) * 8
-                    + u32::from(recent.contains(&one.text)) * 4
-                    + u32::from(whole) * 2
-                    + u32::from(one.group != Group::Nerd)
+            let typed_phrase = words.join(" ");
+            let match_score = |symbol: &Symbol| {
+                let name = symbol.name.to_lowercase();
+                let has_word_starts = words.iter().all(|word| has_word_start(&name, word));
+                u32::from(name == typed_phrase) * 8
+                    + u32::from(recent.contains(&symbol.text)) * 4
+                    + u32::from(has_word_starts) * 2
+                    + u32::from(symbol.group != Group::IconFont)
             };
-            let fits = here.filter(|one| words.iter().all(|word| one.words.contains(word.as_str())));
-            found = fits.map(|one| (score(one), one)).collect();
+            let matches = tab_symbols
+                .filter(|symbol| words.iter().all(|word| symbol.search_words.contains(word.as_str())));
+            scored_symbols = matches.map(|symbol| (match_score(symbol), symbol)).collect();
         }
-        found.sort_by_key(|(score, _)| Reverse(*score));
-        found.truncate(MOST);
-        found.into_iter().map(|(_, one)| one).collect()
+        scored_symbols.sort_by_key(|(score, _)| Reverse(*score));
+        scored_symbols.truncate(MAX_SHOWN);
+        scored_symbols.into_iter().map(|(_, symbol)| symbol).collect()
     }
 
     pub fn get(&self, text: &str) -> Option<&Symbol> {
-        self.0.iter().find(|one| one.text == text)
+        self.0.iter().find(|symbol| symbol.text == text)
     }
 }
 
-fn starts_a_word(name: &str, word: &str) -> bool {
-    let between = |c: char| c.is_whitespace() || c == '_' || c == '-';
-    name.match_indices(word).any(|(at, _)| name[..at].chars().next_back().is_none_or(between))
+fn has_word_start(name: &str, word: &str) -> bool {
+    let is_separator = |c: char| c.is_whitespace() || c == '_' || c == '-';
+    name.match_indices(word).any(|(index, _)| name[..index].chars().next_back().is_none_or(is_separator))
 }
 
 /// Splits a line into the face and its name. The face may contain spaces. The name is the words in small
 /// letters at the end of the line.
-fn kaomoji(line: &str) -> Option<(&str, &str)> {
-    let of_name = |c: char| c.is_ascii_lowercase() || " '-".contains(c);
-    let start =
-        line.rfind(|c| !of_name(c)).map_or(0, |at| at + line[at..].chars().next().map_or(0, char::len_utf8));
+fn split_kaomoji(line: &str) -> Option<(&str, &str)> {
+    let is_name_character = |c: char| c.is_ascii_lowercase() || " '-".contains(c);
+    let tail_start = line
+        .rfind(|c| !is_name_character(c))
+        .map_or(0, |index| index + line[index..].chars().next().map_or(0, char::len_utf8));
     // The name begins after a space. Anything before that space belongs to the face.
-    let tail = &line[start..];
-    let letters = tail
+    let tail = &line[tail_start..];
+    let name_start = tail
         .char_indices()
-        .find(|(at, c)| c.is_ascii_lowercase() && tail[..*at].ends_with(' '))
-        .map(|(at, _)| start + at)?;
-    let face = line[..letters].trim_end();
-    (!face.is_empty()).then(|| (face, line[letters..].trim_end()))
+        .find(|(index, c)| c.is_ascii_lowercase() && tail[..*index].ends_with(' '))
+        .map(|(index, _)| tail_start + index)?;
+    let face = line[..name_start].trim_end();
+    (!face.is_empty()).then(|| (face, line[name_start..].trim_end()))
 }
 
 /// Finds rofimoji's data folder, whichever version of Python it is installed for.
-fn folder() -> Option<PathBuf> {
-    let found = ["/usr/lib", "/usr/local/lib"].iter().flat_map(|lib| fs::read_dir(lib).into_iter().flatten());
-    let pythons = found.flatten().filter(|one| one.file_name().to_string_lossy().starts_with("python3"));
-    pythons
-        .flat_map(|python| {
-            ["site-packages", "dist-packages"].map(|all| python.path().join(all).join("picker/data"))
+fn find_data_folder() -> Option<PathBuf> {
+    let library_entries = ["/usr/lib", "/usr/local/lib"]
+        .iter()
+        .flat_map(|library_folder| fs::read_dir(library_folder).into_iter().flatten());
+    let python_folders =
+        library_entries.flatten().filter(|entry| entry.file_name().to_string_lossy().starts_with("python3"));
+    python_folders
+        .flat_map(|python_folder| {
+            ["site-packages", "dist-packages"]
+                .map(|packages_folder| python_folder.path().join(packages_folder).join("picker/data"))
         })
         .find(|folder| folder.is_dir())
 }
 
 /// Reads each emoji's name and search words from GTK 3's file for the language. Returns nothing if there is
 /// no such file.
-fn local_names(language: &str) -> HashMap<String, (String, String)> {
-    let short = language.split(['_', '-']).next().unwrap_or(language);
-    let read = |code: &str| {
-        let file = gio::Resource::load(format!("{EMOJI_NAMES}/{code}.gresource")).ok()?;
+fn read_local_names(language: &str) -> HashMap<String, (String, String)> {
+    let short_code = language.split(['_', '-']).next().unwrap_or(language);
+    let read_rows = |code: &str| {
+        let resource = gio::Resource::load(format!("{EMOJI_NAMES_FOLDER}/{code}.gresource")).ok()?;
         let path = format!("/org/gtk/libgtk/emoji/{code}.data");
-        let data = file.lookup_data(&path, gio::ResourceLookupFlags::NONE).ok()?;
-        let kind = glib::VariantTy::new("a(ausasu)").ok()?;
-        glib::Variant::from_bytes_with_type(&data, kind).get::<Vec<(Vec<u32>, String, Vec<String>, u32)>>()
+        let data = resource.lookup_data(&path, gio::ResourceLookupFlags::NONE).ok()?;
+        let row_type = glib::VariantTy::new("a(ausasu)").ok()?;
+        glib::Variant::from_bytes_with_type(&data, row_type)
+            .get::<Vec<(Vec<u32>, String, Vec<String>, u32)>>()
     };
-    let rows = [language, short].into_iter().filter(|code| !code.is_empty()).find_map(read);
+    let rows = [language, short_code].into_iter().filter(|code| !code.is_empty()).find_map(read_rows);
     let rows = rows.into_iter().flatten().filter(|(_, name, ..)| !name.is_empty());
     rows.map(|(text, name, words, _)| {
         let text: String = text.into_iter().filter_map(char::from_u32).filter(|c| *c != '\u{fe0f}').collect();
@@ -214,36 +226,40 @@ mod tests {
 
     #[test]
     fn faces_and_their_names() {
-        assert_eq!(kaomoji("(o_o) surprised cat"), Some(("(o_o)", "surprised cat")));
-        assert_eq!(kaomoji("¯\\_(ツ)_/¯ shrug"), Some(("¯\\_(ツ)_/¯", "shrug")));
-        assert_eq!(kaomoji("( ^ o ^ )  don't care"), Some(("( ^ o ^ )", "don't care")));
-        assert_eq!(kaomoji("(o_o)"), None);
+        assert_eq!(split_kaomoji("(o_o) surprised cat"), Some(("(o_o)", "surprised cat")));
+        assert_eq!(split_kaomoji("¯\\_(ツ)_/¯ shrug"), Some(("¯\\_(ツ)_/¯", "shrug")));
+        assert_eq!(split_kaomoji("( ^ o ^ )  don't care"), Some(("( ^ o ^ )", "don't care")));
+        assert_eq!(split_kaomoji("(o_o)"), None);
     }
 
     #[test]
-    fn found_by_name_and_those_copied_last_first() {
-        let one = |text: &str, name: &str, words: &str, group| Symbol {
+    fn symbols_are_found_by_name_with_recent_ones_first() {
+        let new_symbol = |text: &str, name: &str, words: &str, group| Symbol {
             text: text.into(),
             name: name.into(),
-            words: format!("{name} {words}"),
+            search_words: format!("{name} {words}"),
             group,
         };
-        let all = Symbols(vec![
-            one("💔", "broken heart", "break", Group::Emoji),
-            one("❤", "heart", "love", Group::Emoji),
-            one("😍", "smiling face with heart-eyes", "", Group::Emoji),
-            one("", "fa-heart", "nerd font", Group::Nerd),
-            one("♥", "black heart suit", "", Group::Symbol),
-            one("☙", "sweetheart", "", Group::Symbol),
+        let symbols = Symbols(vec![
+            new_symbol("💔", "broken heart", "break", Group::Emoji),
+            new_symbol("❤", "heart", "love", Group::Emoji),
+            new_symbol("😍", "smiling face with heart-eyes", "", Group::Emoji),
+            new_symbol("", "fa-heart", "nerd font", Group::IconFont),
+            new_symbol("♥", "black heart suit", "", Group::Symbol),
+            new_symbol("☙", "sweetheart", "", Group::Symbol),
         ]);
-        let find = |tab, typed: &str, recent: &[&str]| {
+        let find_texts = |tab, typed_text: &str, recent: &[&str]| {
             let recent: Vec<String> = recent.iter().map(|text| (*text).into()).collect();
-            all.find(tab, typed, &recent).iter().map(|one| one.text.as_str()).collect::<String>()
+            symbols
+                .find_matches(tab, typed_text, &recent)
+                .iter()
+                .map(|symbol| symbol.text.as_str())
+                .collect::<String>()
         };
-        assert_eq!(find(Tab::Emoji, "heart", &[]), "❤💔😍");
-        assert_eq!(find(Tab::Emoji, "love", &[]), "❤");
-        assert_eq!(find(Tab::Emoji, "", &["😍", "❤"]), "😍❤💔");
-        assert_eq!(find(Tab::Symbols, "heart", &[]), "♥☙");
-        assert_eq!(find(Tab::Kaomoji, "", &[]), "");
+        assert_eq!(find_texts(Tab::Emoji, "heart", &[]), "❤💔😍");
+        assert_eq!(find_texts(Tab::Emoji, "love", &[]), "❤");
+        assert_eq!(find_texts(Tab::Emoji, "", &["😍", "❤"]), "😍❤💔");
+        assert_eq!(find_texts(Tab::Symbols, "heart", &[]), "♥☙");
+        assert_eq!(find_texts(Tab::Kaomoji, "", &[]), "");
     }
 }

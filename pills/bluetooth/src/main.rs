@@ -1,7 +1,7 @@
 //! Shows Bluetooth: the paired devices and their batteries. The card connects and disconnects devices, and
 //! turns Bluetooth on and off. Pairing is left to another program, which the card can start.
 
-use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
+use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts, Work, keep_order, launch, load_texts, number_setting,
     parts::{self, button, capitalize, column, glyph, line, small_text, text},
@@ -21,56 +21,57 @@ use std::{
 };
 
 const SERVICE: &str = "org.bluez";
-const ADAPTER: &str = "org.bluez.Adapter1";
-const DEVICE: &str = "org.bluez.Device1";
-const BATTERY: &str = "org.bluez.Battery1";
-const WANTED: Wanted = Wanted::All("/", &[ADAPTER, DEVICE, BATTERY]);
+const ADAPTER_INTERFACE: &str = "org.bluez.Adapter1";
+const DEVICE_INTERFACE: &str = "org.bluez.Device1";
+const BATTERY_INTERFACE: &str = "org.bluez.Battery1";
+const WATCHED_OBJECTS: WatchedObjects =
+    WatchedObjects::Managed("/", &[ADAPTER_INTERFACE, DEVICE_INTERFACE, BATTERY_INTERFACE]);
 
 #[derive(Debug, PartialEq)]
 struct Device {
     path: String,
     name: String,
     icon: &'static str,
-    connected: bool,
+    is_connected: bool,
     battery: Option<u8>,
     /// The device is no longer paired. It is still listed because it was there when the open card was opened.
-    gone: bool,
+    is_gone: bool,
 }
 
 #[derive(Debug, Default, PartialEq)]
 struct Bluetooth {
     /// The D-Bus path of the Bluetooth adapter. None if the computer has none.
-    adapter: Option<String>,
-    on: bool,
+    adapter_path: Option<String>,
+    is_on: bool,
     /// The connected devices come first, and then they are sorted by name. While a card is open, they keep
     /// the order they had when it opened.
     devices: Vec<Device>,
 }
 
 /// Finished work.
-struct Done {
+struct WorkResult {
     /// The path of the device or adapter that it was for.
     path: String,
     /// The key of the text that says what went wrong, if something did.
-    failed: Option<&'static str>,
+    failure_key: Option<&'static str>,
 }
 
-struct Entry {
-    manager: String,
-    low: u8,
+struct InstanceSettings {
+    manager_command: String,
+    low_percent: u8,
 }
 
 struct Pill {
-    words: Texts,
-    entries: BTreeMap<String, Entry>,
-    watch: Watch,
+    texts: Texts,
+    settings: BTreeMap<String, InstanceSettings>,
+    watch: ServiceWatch,
     bluetooth: Bluetooth,
     /// The places where the pill's card is open.
-    open: Vec<Place>,
+    open_places: Vec<Place>,
     /// The paths of the devices that are being connected or disconnected.
-    busy: BTreeSet<String>,
-    work: Work<Done>,
-    sent: SentViews,
+    busy_devices: BTreeSet<String>,
+    work: Work<WorkResult>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -81,281 +82,294 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: load_texts(&surroundings),
-            entries: entries(&instances),
+            texts: load_texts(&surroundings),
+            settings: read_settings(&instances),
             work: Work::new(waker.clone()),
-            watch: Watch::start(SERVICE, WANTED, move || waker.wake()),
+            watch: ServiceWatch::start(SERVICE, WATCHED_OBJECTS, move || waker.wake()),
             bluetooth: Bluetooth::default(),
-            open: Vec::new(),
-            busy: BTreeSet::new(),
-            sent: SentViews::default(),
+            open_places: Vec::new(),
+            busy_devices: BTreeSet::new(),
+            sent_views: SentViews::default(),
         })
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.entries = entries(&instances);
-                self.sent.retain_entries(&instances);
+                self.settings = read_settings(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
-            ToPill::Opened { place, .. } if !self.open.contains(&place) => self.open.push(place),
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
+            ToPill::Opened { place, .. } if !self.open_places.contains(&place) => {
+                self.open_places.push(place)
+            }
             ToPill::Closed { place, .. } => {
-                self.open.retain(|one| *one != place);
-                if self.open.is_empty() {
-                    self.bluetooth.sort();
+                self.open_places.retain(|open_place| *open_place != place);
+                if self.open_places.is_empty() {
+                    self.bluetooth.sort_devices();
                 }
             }
-            ToPill::Action { place, action, .. } => self.act(bar, &place, &action)?,
+            ToPill::Action { place, action, .. } => self.handle_action(bar, &place, &action)?,
             _ => {}
         }
         Ok(())
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some(said) = self.watch.take() {
-            let mut now = Bluetooth::read(&said);
-            if !self.open.is_empty() {
+        if let Some(objects) = self.watch.take_latest() {
+            let mut new_state = Bluetooth::read(&objects);
+            if !self.open_places.is_empty() {
                 let before = std::mem::take(&mut self.bluetooth);
-                self.announce(bar, &before, &now)?;
-                now = now.on_open_card(before);
+                self.announce_new_devices(bar, &before, &new_state)?;
+                new_state = new_state.keep_device_order(before);
             }
-            self.bluetooth = now;
+            self.bluetooth = new_state;
         }
-        while let Some(done) = self.work.take_result() {
-            self.busy.remove(&done.path);
-            self.say_failed(bar, &done)?;
+        while let Some(result) = self.work.take_result() {
+            self.busy_devices.remove(&result.path);
+            self.announce_failure(bar, &result)?;
         }
-        for (instance, entry) in &self.entries {
-            let views = [(Part::Tab, self.tab(entry)), (Part::Peek, self.card(entry))];
-            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+        for (instance, settings) in &self.settings {
+            let views = [(Part::Tab, self.tab(settings)), (Part::Peek, self.card(settings))];
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
     }
 }
 
-fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
-    let entry = |settings| Entry {
-        manager: text_setting(settings, "manager").trim().into(),
-        low: number_setting(settings, "low", 0..=100) as u8,
+fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
+    let read_instance = |settings| InstanceSettings {
+        manager_command: text_setting(settings, "manager").trim().into(),
+        low_percent: number_setting(settings, "low", 0..=100) as u8,
     };
-    instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
+    instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }
 
 impl Bluetooth {
-    fn read(said: &Objects) -> Self {
-        let all = |interface| said.iter().filter(move |((_, its), _)| its == interface);
-        let is = |its: &Map<String, Json>, key| its.get(key) == Some(&Json::Bool(true));
-        let adapter = all(ADAPTER).next();
-        let device = |((path, _), its): (&(String, String), &Map<String, Json>)| {
-            let connected = is(its, "Connected");
-            let word = |key| its.get(key).and_then(Json::as_str).unwrap_or_default().to_owned();
-            let battery = said.get(&(path.clone(), BATTERY.into())).filter(|_| connected);
-            (connected || is(its, "Paired") || is(its, "Bonded")).then(|| Device {
+    fn read(objects: &Objects) -> Self {
+        let with_interface = |interface| {
+            objects.iter().filter(move |((_, object_interface), _)| object_interface == interface)
+        };
+        let is_true = |properties: &Map<String, Json>, key| properties.get(key) == Some(&Json::Bool(true));
+        let adapter = with_interface(ADAPTER_INTERFACE).next();
+        let read_device = |((path, _), properties): (&(String, String), &Map<String, Json>)| {
+            let is_connected = is_true(properties, "Connected");
+            let read_text = |key| properties.get(key).and_then(Json::as_str).unwrap_or_default().to_owned();
+            let battery = objects.get(&(path.clone(), BATTERY_INTERFACE.into())).filter(|_| is_connected);
+            (is_connected || is_true(properties, "Paired") || is_true(properties, "Bonded")).then(|| Device {
                 path: path.clone(),
-                name: word("Alias"),
-                icon: icon(&word("Icon")),
-                connected,
-                battery: battery.and_then(|its| its.get("Percentage")?.as_u64()?.try_into().ok()),
-                gone: false,
+                name: read_text("Alias"),
+                icon: icon_name(&read_text("Icon")),
+                is_connected,
+                battery: battery.and_then(|battery_properties| {
+                    battery_properties.get("Percentage")?.as_u64()?.try_into().ok()
+                }),
+                is_gone: false,
             })
         };
-        let mut new = Self {
-            adapter: adapter.map(|((path, _), _)| path.clone()),
-            on: adapter.is_some_and(|(_, its)| is(its, "Powered")),
-            devices: all(DEVICE).filter_map(device).collect(),
+        let mut bluetooth = Self {
+            adapter_path: adapter.map(|((path, _), _)| path.clone()),
+            is_on: adapter.is_some_and(|(_, adapter_properties)| is_true(adapter_properties, "Powered")),
+            devices: with_interface(DEVICE_INTERFACE).filter_map(read_device).collect(),
         };
-        new.sort();
-        new
+        bluetooth.sort_devices();
+        bluetooth
     }
 
-    fn sort(&mut self) {
-        self.devices.retain(|one| !one.gone);
-        self.devices.sort_by_key(|one| (!one.connected, one.name.to_lowercase()));
+    fn sort_devices(&mut self) {
+        self.devices.retain(|device| !device.is_gone);
+        self.devices.sort_by_key(|device| (!device.is_connected, device.name.to_lowercase()));
     }
 
     /// Returns the new state for a card that is already open. The devices from `before` stay where they are,
     /// those that are gone are marked, and new ones come last.
-    fn on_open_card(mut self, before: Self) -> Self {
-        let gone = |one: &mut Device| (one.connected, one.battery, one.gone) = (false, None, true);
-        self.devices = keep_order(before.devices, self.devices, |one| one.path.clone(), gone);
+    fn keep_device_order(mut self, before: Self) -> Self {
+        let mark_gone =
+            |device: &mut Device| (device.is_connected, device.battery, device.is_gone) = (false, None, true);
+        self.devices = keep_order(before.devices, self.devices, |device| device.path.clone(), mark_gone);
         self
     }
 }
 
 /// Turns BlueZ's name for a kind of device into the name of an icon in the theme.
-fn icon(kind: &str) -> &'static str {
-    let has = |words: &[&str]| words.iter().any(|word| kind.contains(word));
+fn icon_name(kind: &str) -> &'static str {
+    let contains_any = |words: &[&str]| words.iter().any(|word| kind.contains(word));
     match () {
-        () if has(&["headset"]) => "headset",
-        () if has(&["headphone", "audio"]) => "headphones",
-        () if has(&["gaming", "joystick"]) => "gamepad",
-        () if has(&["keyboard"]) => "keyboard",
-        () if has(&["mouse"]) => "mouse",
-        () if has(&["phone"]) => "phone",
+        () if contains_any(&["headset"]) => "headset",
+        () if contains_any(&["headphone", "audio"]) => "headphones",
+        () if contains_any(&["gaming", "joystick"]) => "gamepad",
+        () if contains_any(&["keyboard"]) => "keyboard",
+        () if contains_any(&["mouse"]) => "mouse",
+        () if contains_any(&["phone"]) => "phone",
         () => "bluetooth",
     }
 }
 
 impl Pill {
-    fn act(&mut self, bar: &Bar, place: &Place, action: &str) -> io::Result<()> {
+    fn handle_action(&mut self, bar: &Bar, place: &Place, action: &str) -> io::Result<()> {
         match action {
             "power" => {
-                let Some(adapter) = self.bluetooth.adapter.clone() else { return Ok(()) };
-                let on = !self.bluetooth.on;
+                let Some(adapter) = self.bluetooth.adapter_path.clone() else { return Ok(()) };
+                let turns_on = !self.bluetooth.is_on;
                 self.work.start(move || {
-                    tell(&adapter, bus::set(SERVICE, &adapter, ADAPTER, "Powered", on));
-                    Done { path: adapter, failed: None }
+                    log_error(
+                        &adapter,
+                        bus::set_property(SERVICE, &adapter, ADAPTER_INTERFACE, "Powered", turns_on),
+                    );
+                    WorkResult { path: adapter, failure_key: None }
                 });
             }
             "manager" => {
-                if let Some(entry) = self.entries.get(&place.instance) {
-                    launch(&entry.manager.split_whitespace().collect::<Vec<_>>());
+                if let Some(settings) = self.settings.get(&place.instance) {
+                    launch(&settings.manager_command.split_whitespace().collect::<Vec<_>>());
                     bar.close_for_window(place)?;
                 }
             }
             _ => {
                 let path = action.strip_prefix("device:").unwrap_or_default();
-                let Some(device) = self.bluetooth.devices.iter().find(|one| one.path == path) else {
+                let Some(device) = self.bluetooth.devices.iter().find(|device| device.path == path) else {
                     return Ok(());
                 };
-                let (method, wrong) = if device.connected {
+                let (method, failure_key) = if device.is_connected {
                     ("Disconnect", "couldn_t_disconnect")
                 } else {
                     ("Connect", "couldn_t_connect")
                 };
-                if self.busy.insert(path.into()) {
+                if self.busy_devices.insert(path.into()) {
                     let path = path.to_owned();
                     self.work.start(move || {
-                        let is_done = tell(&path, bus::call(SERVICE, &path, DEVICE, method));
-                        Done { path, failed: (!is_done).then_some(wrong) }
+                        let is_done = log_error(&path, bus::call(SERVICE, &path, DEVICE_INTERFACE, method));
+                        WorkResult { path, failure_key: (!is_done).then_some(failure_key) }
                     });
                 }
             }
         }
         // The chip has already changed in the bar because of the click, so the card must be sent again to
         // show the real state.
-        self.sent.forget(Part::Peek);
+        self.sent_views.forget(Part::Peek);
         Ok(())
     }
 
     /// Tells screen readers about devices that are new on an open card. New devices are added last, away from
     /// the keyboard focus, so they would otherwise go unnoticed.
-    fn announce(&self, bar: &Bar, before: &Bluetooth, now: &Bluetooth) -> io::Result<()> {
-        let new = |one: &&Device| !before.devices.iter().any(|was| was.path == one.path);
-        for one in now.devices.iter().filter(new) {
-            self.say(bar, "new", one)?;
+    fn announce_new_devices(&self, bar: &Bar, before: &Bluetooth, after: &Bluetooth) -> io::Result<()> {
+        let is_new =
+            |device: &&Device| !before.devices.iter().any(|old_device| old_device.path == device.path);
+        for device in after.devices.iter().filter(is_new) {
+            self.announce_device(bar, "new", device)?;
         }
         Ok(())
     }
 
     /// Tells screen readers that a device wasn't connected or disconnected. On the card, the device only goes
     /// back to what it was.
-    fn say_failed(&self, bar: &Bar, done: &Done) -> io::Result<()> {
-        let device = self.bluetooth.devices.iter().find(|one| one.path == done.path);
-        done.failed.zip(device).map_or(Ok(()), |(key, device)| self.say(bar, key, device))
+    fn announce_failure(&self, bar: &Bar, result: &WorkResult) -> io::Result<()> {
+        let device = self.bluetooth.devices.iter().find(|device| device.path == result.path);
+        result.failure_key.zip(device).map_or(Ok(()), |(key, device)| self.announce_device(bar, key, device))
     }
 
     /// Has screen readers say a text about a device, where the card is open.
-    fn say(&self, bar: &Bar, key: &str, device: &Device) -> io::Result<()> {
-        let text = self.words.t(key, &[("name", device.name.as_str().into())]);
-        let say = |place: &Place| FromPill::Announce { place: place.clone(), text: text.clone() };
-        self.open.iter().try_for_each(|place| bar.send(&say(place)))
+    fn announce_device(&self, bar: &Bar, key: &str, device: &Device) -> io::Result<()> {
+        let text = self.texts.t(key, &[("name", device.name.as_str().into())]);
+        let announcement = |place: &Place| FromPill::Announce { place: place.clone(), text: text.clone() };
+        self.open_places.iter().try_for_each(|place| bar.send(&announcement(place)))
     }
 
-    fn percent(&self, battery: u8) -> String {
-        self.words.t("percent", &[("n", f64::from(battery).into())])
+    fn percent_text(&self, battery: u8) -> String {
+        self.texts.t("percent", &[("n", f64::from(battery).into())])
     }
 
-    fn tab(&self, entry: &Entry) -> View {
-        let connected: Vec<_> = self.bluetooth.devices.iter().filter(|one| one.connected).collect();
+    fn tab(&self, settings: &InstanceSettings) -> View {
+        let connected: Vec<_> = self.bluetooth.devices.iter().filter(|device| device.is_connected).collect();
         let (icon, color) = match () {
-            () if !self.bluetooth.on => ("bluetoothOff", "textFaint"),
+            () if !self.bluetooth.is_on => ("bluetoothOff", "textFaint"),
             () if connected.is_empty() => ("bluetooth", "text"),
             () => ("bluetoothConnected", "blue"),
         };
         let mut parts = vec![glyph(icon, TextSize::Body, color)];
-        if let Some(battery) = connected.iter().find_map(|one| one.battery) {
-            let color = if battery <= entry.low { "error" } else { "text" };
-            parts.push(text(self.percent(battery), TextSize::Body, color));
+        if let Some(battery) = connected.iter().find_map(|device| device.battery) {
+            let color = if battery <= settings.low_percent { "error" } else { "text" };
+            parts.push(text(self.percent_text(battery), TextSize::Body, color));
         }
         let state = if connected.is_empty() {
-            self.words.t(if self.bluetooth.on { "on" } else { "off" }, &[])
+            self.texts.t(if self.bluetooth.is_on { "on" } else { "off" }, &[])
         } else {
-            connected.iter().map(|one| one.name.as_str()).collect::<Vec<_>>().join(", ")
+            connected.iter().map(|device| device.name.as_str()).collect::<Vec<_>>().join(", ")
         };
-        parts::view(line(1.5, parts), format!("{}, {state}", self.words.t("bluetooth", &[])), CardWidth::S)
+        parts::view(line(1.5, parts), format!("{}, {state}", self.texts.t("bluetooth", &[])), CardWidth::S)
     }
 
-    fn card(&self, entry: &Entry) -> View {
-        let name = self.words.t("bluetooth", &[]);
-        let mut top = Vec::new();
-        if self.bluetooth.adapter.is_some() {
-            let on = self.bluetooth.on;
-            let label = capitalize(&self.words.t(if on { "on" } else { "off" }, &[]));
+    fn card(&self, manager_button: &InstanceSettings) -> View {
+        let name = self.texts.t("bluetooth", &[]);
+        let mut controls = Vec::new();
+        if self.bluetooth.adapter_path.is_some() {
+            let on = self.bluetooth.is_on;
+            let label = capitalize(&self.texts.t(if on { "on" } else { "off" }, &[]));
             let chip = Kind::Chip { plain: false, label, icon: String::new(), on, action: "power".into() };
-            top.push(Node::from(chip).id("power").spoken(name.clone()));
+            controls.push(Node::from(chip).id("power").spoken(name.clone()));
         }
-        if !entry.manager.is_empty() {
-            let settings = button("", "settings", "manager").spoken(self.words.t("bluetooth_settings", &[]));
-            top.push(settings.id("manager"));
+        if !manager_button.manager_command.is_empty() {
+            let settings = button("", "settings", "manager").spoken(self.texts.t("bluetooth_settings", &[]));
+            controls.push(settings.id("manager"));
         }
-        let mut all = vec![line(1.5, top)];
+        let mut nodes = vec![line(1.5, controls)];
         if self.bluetooth.devices.is_empty() {
-            let key = if self.bluetooth.on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
-            all.push(small_text(self.words.t(key, &[]), "textFaint"));
+            let key = if self.bluetooth.is_on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
+            nodes.push(small_text(self.texts.t(key, &[]), "textFaint"));
         }
-        let devices = self.bluetooth.devices.iter().map(|one| self.device(entry, one)).collect();
-        all.push(column(2.0, devices));
-        parts::view(column(2.0, all), name, CardWidth::S)
+        let devices =
+            self.bluetooth.devices.iter().map(|device| self.device_row(manager_button, device)).collect();
+        nodes.push(column(2.0, devices));
+        parts::view(column(2.0, nodes), name, CardWidth::S)
     }
 
-    fn device(&self, entry: &Entry, one: &Device) -> Node {
-        let busy = self.busy.contains(&one.path);
-        let state = match (busy, one.connected) {
+    fn device_row(&self, settings: &InstanceSettings, device: &Device) -> Node {
+        let is_busy = self.busy_devices.contains(&device.path);
+        let state_key = match (is_busy, device.is_connected) {
             (true, true) => "disconnecting",
             (true, false) => "connecting",
             (false, true) => "connected",
             (false, false) => "not_connected",
         };
-        let color = if one.connected { "accent" } else { "textFaint" };
-        let state = self.words.t(state, &[]);
-        let mut said = format!("{}, {state}", one.name);
-        let mut under = vec![text(state, TextSize::Tiny, color)];
-        if let Some(battery) = one.battery {
-            let color = if battery <= entry.low { "error" } else { "textSoft" };
-            under.push(glyph(&format!("battery.{battery}"), TextSize::Small, color));
-            under.push(text(self.percent(battery), TextSize::Tiny, color));
-            said = format!("{said}, {}", self.percent(battery));
+        let color = if device.is_connected { "accent" } else { "textFaint" };
+        let state_text = self.texts.t(state_key, &[]);
+        let mut spoken = format!("{}, {state_text}", device.name);
+        let mut details = vec![text(state_text, TextSize::Tiny, color)];
+        if let Some(battery) = device.battery {
+            let color = if battery <= settings.low_percent { "error" } else { "textSoft" };
+            details.push(glyph(&format!("battery.{battery}"), TextSize::Small, color));
+            details.push(text(self.percent_text(battery), TextSize::Tiny, color));
+            spoken = format!("{spoken}, {}", self.percent_text(battery));
         }
-        let name = [
+        let name_column = [
             text(
-                one.name.clone(),
+                device.name.clone(),
                 TextSize::Medium,
                 match () {
-                    () if one.connected => "text",
-                    () if one.gone => "textFaint",
+                    () if device.is_connected => "text",
+                    () if device.is_gone => "textFaint",
                     () => "textSoft",
                 },
             ),
-            line(1.5, under),
+            line(1.5, details),
         ];
-        let icon = glyph(one.icon, TextSize::Title, if one.connected { "blue" } else { "textFaint" });
-        let mut parts = vec![icon, column(0.5, name.into()).spoken(said).grow()];
-        if self.bluetooth.on && !one.gone {
-            let does = self.words.t(if one.connected { "disconnect" } else { "connect" }, &[]);
-            let spoken = format!("{does}: {}", one.name);
-            let label = if busy { "…".into() } else { does };
-            let action = format!("device:{}", one.path);
+        let icon =
+            glyph(device.icon, TextSize::Title, if device.is_connected { "blue" } else { "textFaint" });
+        let mut parts = vec![icon, column(0.5, name_column.into()).spoken(spoken).grow()];
+        if self.bluetooth.is_on && !device.is_gone {
+            let action_text = self.texts.t(if device.is_connected { "disconnect" } else { "connect" }, &[]);
+            let spoken = format!("{action_text}: {}", device.name);
+            let label = if is_busy { "…".into() } else { action_text };
+            let action = format!("device:{}", device.path);
             parts.push(button(label, "", &action).id(action.clone()).spoken(spoken));
         }
-        line(3.0, parts).id(one.path.clone())
+        line(3.0, parts).id(device.path.clone())
     }
 }
 
 /// Writes in the log what went wrong, if something did. Returns whether it was done.
-fn tell<T>(what: &str, done: Result<T, String>) -> bool {
-    done.inspect_err(|e| eprintln!("{what}: {e}")).is_ok()
+fn log_error<T>(subject: &str, result: Result<T, String>) -> bool {
+    result.inspect_err(|e| eprintln!("{subject}: {e}")).is_ok()
 }
 
 #[cfg(test)]
@@ -365,32 +379,41 @@ mod tests {
 
     #[test]
     fn what_there_is() {
-        let one = |path: &str, interface: &str, its: Json| {
-            ((path.to_owned(), interface.to_owned()), its.as_object().cloned().unwrap_or_default())
+        let object = |path: &str, interface: &str, properties: Json| {
+            ((path.to_owned(), interface.to_owned()), properties.as_object().cloned().unwrap_or_default())
         };
-        let device = |name: &str, paired: bool, connected: bool| json!({ "Alias": name, "Paired": paired, "Connected": connected, "Icon": "audio-headset" });
-        let said = Objects::from([
-            one("/a", ADAPTER, json!({ "Powered": true })),
-            one("/a/1", DEVICE, device("alpha", true, false)),
-            one("/a/1", BATTERY, json!({ "Percentage": 3 })),
-            one("/a/2", DEVICE, device("Zeta", false, true)),
-            one("/a/2", BATTERY, json!({ "Percentage": 70 })),
-            one("/a/3", DEVICE, device("stranger", false, false)),
+        let device_properties = |name: &str, paired: bool, connected: bool| json!({ "Alias": name, "Paired": paired, "Connected": connected, "Icon": "audio-headset" });
+        let objects = Objects::from([
+            object("/a", ADAPTER_INTERFACE, json!({ "Powered": true })),
+            object("/a/1", DEVICE_INTERFACE, device_properties("alpha", true, false)),
+            object("/a/1", BATTERY_INTERFACE, json!({ "Percentage": 3 })),
+            object("/a/2", DEVICE_INTERFACE, device_properties("Zeta", false, true)),
+            object("/a/2", BATTERY_INTERFACE, json!({ "Percentage": 70 })),
+            object("/a/3", DEVICE_INTERFACE, device_properties("stranger", false, false)),
         ]);
-        let now = Bluetooth::read(&said);
-        assert_eq!((now.adapter.as_deref(), now.on), (Some("/a"), true));
-        let devices: Vec<_> =
-            now.devices.iter().map(|one| (one.name.as_str(), one.icon, one.battery)).collect();
+        let bluetooth = Bluetooth::read(&objects);
+        assert_eq!((bluetooth.adapter_path.as_deref(), bluetooth.is_on), (Some("/a"), true));
+        let devices: Vec<_> = bluetooth
+            .devices
+            .iter()
+            .map(|device| (device.name.as_str(), device.icon, device.battery))
+            .collect();
         assert_eq!(devices, [("Zeta", "headset", Some(70)), ("alpha", "headset", None)]);
-        let mut before = Bluetooth::read(&said);
+        let mut before = Bluetooth::read(&objects);
         before.devices.reverse();
         before.devices[1].path = "/a/9".into();
-        let mut open = now.on_open_card(before);
-        let devices: Vec<_> =
-            open.devices.iter().map(|one| (one.path.as_str(), one.connected, one.gone)).collect();
+        let mut updated = bluetooth.keep_device_order(before);
+        let devices: Vec<_> = updated
+            .devices
+            .iter()
+            .map(|device| (device.path.as_str(), device.is_connected, device.is_gone))
+            .collect();
         assert_eq!(devices, [("/a/1", false, false), ("/a/9", false, true), ("/a/2", true, false)]);
-        open.sort();
-        assert_eq!(open.devices.iter().map(|one| one.path.as_str()).collect::<Vec<_>>(), ["/a/2", "/a/1"]);
+        updated.sort_devices();
+        assert_eq!(
+            updated.devices.iter().map(|device| device.path.as_str()).collect::<Vec<_>>(),
+            ["/a/2", "/a/1"]
+        );
         assert_eq!(Bluetooth::read(&Objects::new()), Bluetooth::default());
     }
 }

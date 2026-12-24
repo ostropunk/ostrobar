@@ -14,13 +14,13 @@ use std::{
 
 /// Limits for searching a config, which can consist of several files: how many folders deep to look, the
 /// largest file to read in bytes, and how many files to read.
-const DEEP: usize = 4;
-const BIGGEST: u64 = 256 * 1024;
-const MOST: usize = 300;
+const MAX_DEPTH: usize = 4;
+const MAX_FILE_BYTES: u64 = 256 * 1024;
+const MAX_FILES: usize = 300;
 
 /// An installed app, for a program that shows a list of them.
 #[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Reached {
+pub struct InstalledApp {
     /// The app's name in `"themeApps"`.
     pub app: &'static str,
     /// The name to show, if the app is a program. It is empty for the others, because their names are in the
@@ -29,11 +29,11 @@ pub struct Reached {
     /// What is missing for the theme to reach the app: a line, and the file to add it to. If there is no
     /// file, the line is a command to run once.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub needs: Option<Needs>,
+    pub needs: Option<MissingLine>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Needs {
+pub struct MissingLine {
     pub file: String,
     pub line: String,
     /// The path of the file. It is empty for a command.
@@ -42,61 +42,61 @@ pub struct Needs {
 }
 
 /// How an app gets to read the theme.
-enum How {
+enum ThemeAccess {
     /// The bar takes care of it, so the user doesn't have to do anything.
-    Itself,
+    Automatic,
     /// A line in the app's own config is needed. The values are the file in the config folder, a text that
     /// such a line contains, and the line itself. `{}` in the line is the folder with the theme's files.
-    Line(&'static str, &'static str, &'static str),
+    ConfigLine(&'static str, &'static str, &'static str),
     /// A line is needed in a file that the shell reads. The values are a text that such a line contains, and
     /// the line itself.
-    Shell(&'static str, &'static str),
+    ShellLine(&'static str, &'static str),
     LoginScreen,
 }
-use How::{Itself, Line, LoginScreen, Shell};
+use ThemeAccess::{Automatic, ConfigLine, LoginScreen, ShellLine};
 
-const SHELLS: [&str; 5] = [".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile"];
-const HYPRLAND: &str = "hypr/hyprland.lua";
+const SHELL_FILES: [&str; 5] = [".bash_profile", ".bashrc", ".profile", ".zshrc", ".zprofile"];
+const HYPRLAND_CONFIG: &str = "hypr/hyprland.lua";
 
 /// An app: its name in the config, the name to show, the programs that show that it is installed, its
 /// packages, and how it gets to read the theme. One of the programs is enough. If there are none, the app
 /// always counts as installed.
-type Row = (&'static str, &'static str, &'static [&'static str], &'static [&'static str], How);
+type AppRow = (&'static str, &'static str, &'static [&'static str], &'static [&'static str], ThemeAccess);
 
-const ALL: [Row; 28] = [
-    ("gtk", "", &[], &["adw-gtk-theme", "papirus-icon-theme"], Itself),
+const ALL: [AppRow; 28] = [
+    ("gtk", "", &[], &["adw-gtk-theme", "papirus-icon-theme"], Automatic),
     (
         "qt",
         "",
         &["qt5ct", "qt6ct"],
         &["qt5ct", "qt6ct-kde", "papirus-icon-theme"],
-        Line(HYPRLAND, "QT_QPA_PLATFORMTHEME", r#"hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")"#),
+        ConfigLine(HYPRLAND_CONFIG, "QT_QPA_PLATFORMTHEME", r#"hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")"#),
     ),
     (
         "hyprland",
         "",
         &["hyprctl"],
         &["hyprland"],
-        Line(
-            HYPRLAND,
+        ConfigLine(
+            HYPRLAND_CONFIG,
             "ostrobar/theme/hyprland.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/hyprland.lua")"#,
         ),
     ),
-    ("hyprtoolkit", "", &["hyprctl"], &["hyprtoolkit"], Itself),
+    ("hyprtoolkit", "", &["hyprctl"], &["hyprtoolkit"], Automatic),
     (
         "hyprlock",
         "",
         &["hyprlock"],
         &["hyprlock"],
-        Line("hypr/hyprlock.conf", "ostrobar/theme/hyprlock.conf", "source = ~{}/hyprlock.conf"),
+        ConfigLine("hypr/hyprlock.conf", "ostrobar/theme/hyprlock.conf", "source = ~{}/hyprlock.conf"),
     ),
     (
         "wallpaper",
         "",
         &["hyprpaper"],
         &["hyprpaper"],
-        Line(
+        ConfigLine(
             "hypr/hyprpaper.conf",
             "ostrobar/theme/wallpaper",
             "wallpaper {\n    monitor =\n    path = ~{}/wallpaper\n}",
@@ -107,8 +107,8 @@ const ALL: [Row; 28] = [
         "",
         &["hyprctl"],
         &[],
-        Line(
-            HYPRLAND,
+        ConfigLine(
+            HYPRLAND_CONFIG,
             "\"ostrobar-cursor\"",
             "hl.env(\"XCURSOR_THEME\", \"ostrobar-cursor\")\nhl.env(\"HYPRCURSOR_THEME\", \"ostrobar-cursor\")",
         ),
@@ -119,42 +119,48 @@ const ALL: [Row; 28] = [
         "kitty",
         &["kitty"],
         &["kitty"],
-        Line("kitty/kitty.conf", "ostrobar/theme/kitty.conf", "include ${HOME}{}/kitty.conf"),
+        ConfigLine("kitty/kitty.conf", "ostrobar/theme/kitty.conf", "include ${HOME}{}/kitty.conf"),
     ),
     (
         "starship",
         "starship",
         &["starship"],
         &["starship"],
-        Shell("ostrobar/theme/starship.toml", "export STARSHIP_CONFIG=$HOME{}/starship.toml"),
+        ShellLine("ostrobar/theme/starship.toml", "export STARSHIP_CONFIG=$HOME{}/starship.toml"),
     ),
-    ("cava", "cava", &["cava"], &["cava"], Line("cava/config", "'ostrobar'", "[color]\ntheme = 'ostrobar'")),
-    ("fastfetch", "fastfetch", &["fastfetch"], &["fastfetch"], Itself),
+    (
+        "cava",
+        "cava",
+        &["cava"],
+        &["cava"],
+        ConfigLine("cava/config", "'ostrobar'", "[color]\ntheme = 'ostrobar'"),
+    ),
+    ("fastfetch", "fastfetch", &["fastfetch"], &["fastfetch"], Automatic),
     (
         "nvim",
         "Neovim",
         &["nvim"],
         &["neovim"],
-        Line(
+        ConfigLine(
             "nvim/init.lua",
             "ostrobar/theme/nvim.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/nvim.lua")"#,
         ),
     ),
-    ("yazi", "yazi", &["yazi"], &["yazi"], Itself),
+    ("yazi", "yazi", &["yazi"], &["yazi"], Automatic),
     (
         "mpv",
         "mpv",
         &["mpv"],
         &["mpv"],
-        Line("mpv/mpv.conf", "ostrobar/theme/mpv.conf", r#"include="~{}/mpv.conf""#),
+        ConfigLine("mpv/mpv.conf", "ostrobar/theme/mpv.conf", r#"include="~{}/mpv.conf""#),
     ),
     (
         "qutebrowser",
         "qutebrowser",
         &["qutebrowser"],
         &["qutebrowser"],
-        Line(
+        ConfigLine(
             "qutebrowser/config.py",
             "ostrobar/theme/qutebrowser.py",
             "import os\n_theme = os.path.expanduser(\"~{}/qutebrowser.py\")\nif os.path.exists(_theme):\n    config.source(_theme)",
@@ -165,93 +171,107 @@ const ALL: [Row; 28] = [
         "swayimg",
         &["swayimg"],
         &["swayimg"],
-        Line(
+        ConfigLine(
             "swayimg/init.lua",
             "ostrobar/theme/swayimg.lua",
             r#"pcall(dofile, os.getenv("HOME") .. "{}/swayimg.lua")"#,
         ),
     ),
-    ("snaps", "Snaps", &["snaps"], &["snaps"], Itself),
-    ("firefox", "Firefox", &["firefox"], &["firefox"], Itself),
-    ("zen", "Zen", &["zen-browser", "zen"], &["zen-browser-bin"], Itself),
-    ("librewolf", "LibreWolf", &["librewolf"], &["librewolf-bin"], Itself),
-    ("floorp", "Floorp", &["floorp"], &["floorp-bin"], Itself),
-    ("waterfox", "Waterfox", &["waterfox"], &["waterfox-bin"], Itself),
-    ("thunderbird", "Thunderbird", &["thunderbird"], &["thunderbird"], Itself),
-    ("chromium", "Chromium", &["chromium"], &["chromium"], Itself),
-    ("chrome", "Chrome", &["google-chrome-stable", "google-chrome"], &["google-chrome"], Itself),
-    ("brave", "Brave", &["brave", "brave-browser"], &["brave-bin"], Itself),
-    ("edge", "Edge", &["microsoft-edge-stable", "microsoft-edge"], &["microsoft-edge-stable-bin"], Itself),
+    ("snaps", "Snaps", &["snaps"], &["snaps"], Automatic),
+    ("firefox", "Firefox", &["firefox"], &["firefox"], Automatic),
+    ("zen", "Zen", &["zen-browser", "zen"], &["zen-browser-bin"], Automatic),
+    ("librewolf", "LibreWolf", &["librewolf"], &["librewolf-bin"], Automatic),
+    ("floorp", "Floorp", &["floorp"], &["floorp-bin"], Automatic),
+    ("waterfox", "Waterfox", &["waterfox"], &["waterfox-bin"], Automatic),
+    ("thunderbird", "Thunderbird", &["thunderbird"], &["thunderbird"], Automatic),
+    ("chromium", "Chromium", &["chromium"], &["chromium"], Automatic),
+    ("chrome", "Chrome", &["google-chrome-stable", "google-chrome"], &["google-chrome"], Automatic),
+    ("brave", "Brave", &["brave", "brave-browser"], &["brave-bin"], Automatic),
+    ("edge", "Edge", &["microsoft-edge-stable", "microsoft-edge"], &["microsoft-edge-stable-bin"], Automatic),
 ];
 
 /// An app, installed or not, for a program that lets the user choose among them.
-pub struct Known {
+pub struct KnownApp {
     pub app: &'static str,
     pub title: &'static str,
     pub packages: &'static [&'static str],
     pub is_installed: bool,
 }
 
-pub fn every() -> Vec<Known> {
-    let one = |&(app, title, programs, packages, _): &(_, _, &[&str], _, _)| Known {
+pub fn known_apps() -> Vec<KnownApp> {
+    let to_known_app = |&(app, title, programs, packages, _): &(_, _, &[&str], _, _)| KnownApp {
         app,
         title,
         packages,
-        is_installed: is_there(programs, is_installed),
+        is_installed: is_any_installed(programs, is_installed),
     };
-    ALL.iter().map(one).collect()
+    ALL.iter().map(to_known_app).collect()
 }
 
-fn is_there(programs: &[&str], is_installed: impl Fn(&str) -> bool) -> bool {
+fn is_any_installed(programs: &[&str], is_installed: impl Fn(&str) -> bool) -> bool {
     programs.is_empty() || programs.iter().any(|program| is_installed(program))
 }
 
 /// Whether the app has a place for the theme yet. Firefox and the apps that are based on it make theirs the
 /// first time they are started.
 pub fn was_started(desk: &Desk, app: &str) -> bool {
-    mozilla::ALL.iter().find(|one| one.name == app).is_none_or(|one| one.was_started(desk))
+    mozilla::ALL
+        .iter()
+        .find(|mozilla_app| mozilla_app.name == app)
+        .is_none_or(|mozilla_app| mozilla_app.was_started(desk))
 }
 
-pub fn installed(desk: &Desk) -> Vec<Reached> {
-    installed_by(desk, is_installed)
+pub fn installed_apps(desk: &Desk) -> Vec<InstalledApp> {
+    apps_installed_by(desk, is_installed)
 }
 
-fn installed_by(desk: &Desk, is_installed: impl Fn(&str) -> bool) -> Vec<Reached> {
-    let there = ALL.iter().filter(|(_, _, programs, ..)| is_there(programs, &is_installed));
-    there.map(|(app, title, .., how)| Reached { app, title, needs: needs(desk, how) }).collect()
+fn apps_installed_by(desk: &Desk, is_installed: impl Fn(&str) -> bool) -> Vec<InstalledApp> {
+    let installed = ALL.iter().filter(|(_, _, programs, ..)| is_any_installed(programs, &is_installed));
+    installed
+        .map(|(app, title, .., access)| InstalledApp { app, title, needs: missing_line(desk, access) })
+        .collect()
 }
 
-fn needs(desk: &Desk, how: &How) -> Option<Needs> {
+fn missing_line(desk: &Desk, access: &ThemeAccess) -> Option<MissingLine> {
     // If the theme's folder is in the home folder, the line is written relative to that. Otherwise it gets
     // the full path.
-    let written = |line: &str| match desk.out.strip_prefix(&desk.home) {
-        Ok(under) => line.replace("{}", &format!("/{}", under.display())),
+    let fill_folder = |line: &str| match desk.output.strip_prefix(&desk.home) {
+        Ok(relative_folder) => line.replace("{}", &format!("/{}", relative_folder.display())),
         Err(_) => {
             let line = line.replace(r#"os.getenv("HOME") .. "{}"#, "\"{}");
             let line =
                 ["~{}", "${HOME}{}", "$HOME{}"].iter().fold(line, |line, home| line.replace(home, "{}"));
-            line.replace("{}", &desk.out.to_string_lossy())
+            line.replace("{}", &desk.output.to_string_lossy())
         }
     };
-    let short = |path: &Path| home::shorten(path, &desk.home);
-    match how {
-        Itself => None,
-        Line(file, has, line) => {
+    let shorten = |path: &Path| home::shorten(path, &desk.home);
+    match access {
+        Automatic => None,
+        ConfigLine(file, marker, line) => {
             let file = desk.config.join(file);
             // The line can also be in another file in the same folder, which the main file reads.
             let folder = file.parent().unwrap_or(&file);
-            (!mentions(folder, has)).then(|| Needs { file: short(&file), line: written(line), path: file })
+            (!has_line_in_files(folder, marker)).then(|| MissingLine {
+                file: shorten(&file),
+                line: fill_folder(line),
+                path: file,
+            })
         }
-        Shell(has, line) => {
-            let files = SHELLS.iter().map(|file| desk.home.join(file));
-            let all: Vec<_> = files.chain([desk.config.join("fish"), desk.config.join("zsh")]).collect();
-            let file = all.iter().find(|file| file.is_file()).unwrap_or(&all[0]);
-            let has = all.iter().any(|path| mentions(path, has));
-            (!has).then(|| Needs { file: short(file), line: written(line), path: file.clone() })
+        ShellLine(marker, line) => {
+            let files = SHELL_FILES.iter().map(|file| desk.home.join(file));
+            let shell_files: Vec<_> =
+                files.chain([desk.config.join("fish"), desk.config.join("zsh")]).collect();
+            let file = shell_files.iter().find(|file| file.is_file()).unwrap_or(&shell_files[0]);
+            let is_mentioned = shell_files.iter().any(|path| has_line_in_files(path, marker));
+            (!is_mentioned).then(|| MissingLine {
+                file: shorten(file),
+                line: fill_folder(line),
+                path: file.clone(),
+            })
         }
         LoginScreen => (!sddm::is_set_up()).then(|| {
             let script = desk.templates.join("apps/sddm/install.sh");
-            Needs {
+            MissingLine {
                 file: String::new(),
                 line: format!("sudo sh '{}'", script.display()),
                 path: PathBuf::new(),
@@ -261,78 +281,88 @@ fn needs(desk: &Desk, how: &How) -> Option<Needs> {
 }
 
 /// Whether the text is on a line that isn't a comment, in this file or in any file in this folder.
-fn mentions(path: &Path, what: &str) -> bool {
-    let mut left = MOST;
-    let mut all: Vec<(PathBuf, usize)> = vec![(path.into(), 0)];
-    while let Some((path, deep)) = all.pop() {
-        let Ok(about) = fs::metadata(&path) else { continue };
-        if about.is_dir() {
-            if deep < DEEP {
-                let inside = path.read_dir().into_iter().flatten().flatten();
-                all.extend(inside.map(|one| (one.path(), deep + 1)));
+fn has_line_in_files(path: &Path, marker: &str) -> bool {
+    let mut files_left = MAX_FILES;
+    let mut waiting: Vec<(PathBuf, usize)> = vec![(path.into(), 0)];
+    while let Some((path, depth)) = waiting.pop() {
+        let Ok(metadata) = fs::metadata(&path) else { continue };
+        if metadata.is_dir() {
+            if depth < MAX_DEPTH {
+                let entries = path.read_dir().into_iter().flatten().flatten();
+                waiting.extend(entries.map(|entry| (entry.path(), depth + 1)));
             }
             continue;
         }
-        if left == 0 {
+        if files_left == 0 {
             return false;
         }
-        left -= 1;
-        if about.is_file() && about.len() <= BIGGEST && fs::read(&path).is_ok_and(|text| says(&text, what)) {
+        files_left -= 1;
+        if metadata.is_file()
+            && metadata.len() <= MAX_FILE_BYTES
+            && fs::read(&path).is_ok_and(|text| has_code_line(&text, marker))
+        {
             return true;
         }
     }
     false
 }
 
-fn says(text: &[u8], what: &str) -> bool {
-    let is_comment =
-        |line: &str| ["#", "--", "//", ";"].iter().any(|sign| line.trim_start().starts_with(sign));
-    String::from_utf8_lossy(text).lines().any(|line| line.contains(what) && !is_comment(line))
+fn has_code_line(text: &[u8], marker: &str) -> bool {
+    let is_comment = |line: &str| {
+        ["#", "--", "//", ";"].iter().any(|comment_sign| line.trim_start().starts_with(comment_sign))
+    };
+    String::from_utf8_lossy(text).lines().any(|line| line.contains(marker) && !is_comment(line))
 }
 
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{apps, desk::tests::Home};
+    use crate::{apps, desk::tests::TestHome};
 
     #[test]
-    fn every_app_is_there() {
-        let names = |mut all: Vec<&'static str>| {
-            all.sort_unstable();
-            all
+    fn both_app_lists_match() {
+        let sorted = |mut names: Vec<&'static str>| {
+            names.sort_unstable();
+            names
         };
-        let these = names(ALL.iter().map(|(name, ..)| *name).collect());
-        assert_eq!(these, names(apps::ALL.iter().map(|app| app.name).collect()));
+        let reach_names = sorted(ALL.iter().map(|(name, ..)| *name).collect());
+        assert_eq!(reach_names, sorted(apps::ALL.iter().map(|app| app.name).collect()));
     }
 
     #[test]
-    fn a_line_thats_missing() {
-        let home = Home::new("reach");
+    fn a_missing_line_is_reported() {
+        let home = TestHome::new("reach");
         let desk = &home.0;
-        let one =
-            |app: &str| installed_by(desk, |_| true).into_iter().find(|one| one.app == app).unwrap().needs;
-        assert!(one("gtk").is_none() && one("firefox").is_none());
-        assert!(one("kitty").unwrap().file.ends_with("kitty/kitty.conf"));
-        let write = |file: &str, text: &str| crate::desk::write(&desk.config.join(file), text).unwrap();
+        let missing_line_of = |app: &str| {
+            apps_installed_by(desk, |_| true)
+                .into_iter()
+                .find(|candidate| candidate.app == app)
+                .unwrap()
+                .needs
+        };
+        assert!(missing_line_of("gtk").is_none() && missing_line_of("firefox").is_none());
+        assert!(missing_line_of("kitty").unwrap().file.ends_with("kitty/kitty.conf"));
+        let write_config =
+            |file: &str, text: &str| crate::desk::write_if_changed(&desk.config.join(file), text).unwrap();
         // A line that is added as the user is told to add it is found.
         for app in ["kitty", "nvim", "mpv", "cava", "qt", "cursor", "hyprland", "wallpaper", "qutebrowser"] {
             let file = match ALL.iter().find(|(name, ..)| *name == app).unwrap().4 {
-                Line(file, ..) => file,
+                ConfigLine(file, ..) => file,
                 _ => unreachable!("{app}"),
             };
-            let line = one(app).unwrap().line;
+            let line = missing_line_of(app).unwrap().line;
             assert!(!line.contains("{}"), "{line}");
             let before = fs::read_to_string(desk.config.join(file)).unwrap_or_default();
             // The path is replaced by a shorter one that ends in the same way.
-            let line = line.replace(&*desk.out.to_string_lossy(), "/x/ostrobar/theme");
-            write(file, &format!("{before}{line}\n"));
-            assert_eq!(one(app), None, "{app}: {line}");
+            let line = line.replace(&*desk.output.to_string_lossy(), "/x/ostrobar/theme");
+            write_config(file, &format!("{before}{line}\n"));
+            assert_eq!(missing_line_of(app), None, "{app}: {line}");
         }
-        write("swayimg/init.lua", "-- pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
-        assert!(one("swayimg").is_some(), "a comment doesn't do it");
-        write("swayimg/lua/more.lua", "pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
-        assert!(one("swayimg").is_none(), "another of its files does");
-        assert_eq!(installed_by(desk, |_| false).len(), 1, "GTK is there as long as the bar is");
+        write_config("swayimg/init.lua", "-- pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
+        assert!(missing_line_of("swayimg").is_some(), "a comment doesn't do it");
+        write_config("swayimg/lua/more.lua", "pcall(dofile, \"/x/ostrobar/theme/swayimg.lua\")\n");
+        assert!(missing_line_of("swayimg").is_none(), "another of its files does");
+        assert_eq!(apps_installed_by(desk, |_| false).len(), 1, "GTK is there as long as the bar is");
     }
 }

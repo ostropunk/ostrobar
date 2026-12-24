@@ -20,14 +20,14 @@ mod share;
 
 use dates::Dates;
 use editor::Editor;
-use installs::Installs;
+use installs::SetupState;
 use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{
     Bar, Clock, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice, run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
-    message::{FromPill, Parcel, Place, Surroundings, ToPill, Value},
+    message::{ElementValue, FromPill, Parcel, Place, Surroundings, ToPill},
     node::{Kind, Node},
     view::{Part, Style, View},
 };
@@ -46,43 +46,43 @@ use std::{
 };
 
 /// The time after which a card that is closed has faded away.
-const FADES: Duration = Duration::from_millis(500);
-const PICKER: &str = "hyprpicker";
+const CARD_FADE_TIME: Duration = Duration::from_millis(500);
+const COLOR_PICKER: &str = "hyprpicker";
 
 /// What the bar has told the pill about itself, from the latest answer.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
-pub struct Got {
+pub struct BarState {
     settings: Map<String, Json>,
-    theme: Now,
+    theme: CurrentTheme,
     themes: Vec<Theme>,
     language: String,
-    languages: Vec<Tongue>,
-    sizes: Vec<Size>,
+    languages: Vec<LanguageName>,
+    sizes: Vec<SizeSetting>,
     pills: Vec<own::Pill>,
-    others: Vec<own::Other>,
+    others: Vec<own::UnusedPill>,
     /// The bars that a pill can be added to.
     bars: Vec<own::Bar>,
-    places: privacy::Places,
-    automations: Automations,
+    places: privacy::StoredPlaces,
+    automations: AutomationState,
     wallpaper: desktop::Wallpaper,
     keys: keys::Keys,
     /// None if the plugin for it isn't loaded.
-    lens: Option<lens::Lens>,
+    lens: Option<lens::LensState>,
 }
 
 #[derive(Debug, Default, Deserialize)]
-struct Automations {
+struct AutomationState {
     some: bool,
     on: bool,
     now: String,
 }
 
 #[derive(Debug, Default, Deserialize)]
-struct Now {
+struct CurrentTheme {
     name: String,
     light: bool,
-    made: Option<editor::Made>,
+    made: Option<editor::SavedRecipe>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -97,13 +97,13 @@ pub struct Theme {
 }
 
 #[derive(Debug, Deserialize)]
-struct Tongue {
+struct LanguageName {
     code: String,
     name: String,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Size {
+pub struct SizeSetting {
     key: String,
     least: f64,
     most: f64,
@@ -111,7 +111,7 @@ pub struct Size {
     own: bool,
 }
 
-const WHAT: [&str; 12] = [
+const STATE_PARTS: [&str; 12] = [
     "settings",
     "theme",
     "themes",
@@ -127,24 +127,29 @@ const WHAT: [&str; 12] = [
 ];
 /// The bar has to read these from every pill's files, so they are only asked for while the page with the
 /// pills is shown.
-const FOR_PILLS: [&str; 2] = ["others", "bars"];
+const PILL_PAGE_PARTS: [&str; 2] = ["others", "bars"];
 
-impl Got {
-    fn is_on(&self, key: &str) -> bool {
+impl BarState {
+    fn is_setting_on(&self, key: &str) -> bool {
         self.settings.get(key) == Some(&Json::Bool(true))
     }
 
     /// Whether `key` is true inside one of the config's objects.
-    fn has(&self, object: &str, key: &str) -> bool {
-        self.settings.get(object).and_then(|o| o.get(key)) == Some(&Json::Bool(true))
+    fn is_member_on(&self, object: &str, key: &str) -> bool {
+        self.settings.get(object).and_then(|object| object.get(key)) == Some(&Json::Bool(true))
     }
 
-    fn setting(&self, key: &str) -> String {
+    fn text_setting(&self, key: &str) -> String {
         self.settings.get(key).and_then(Json::as_str).unwrap_or_default().into()
     }
 
-    fn text(&self, object: &str, key: &str) -> String {
-        self.settings.get(object).and_then(|o| o.get(key)).and_then(Json::as_str).unwrap_or_default().into()
+    fn member_text(&self, object: &str, key: &str) -> String {
+        self.settings
+            .get(object)
+            .and_then(|object| object.get(key))
+            .and_then(Json::as_str)
+            .unwrap_or_default()
+            .into()
     }
 
     fn automation_list(&self) -> &[Json] {
@@ -152,7 +157,7 @@ impl Got {
     }
 
     /// Returns the names of the bar's modes.
-    fn modes(&self) -> Vec<String> {
+    fn mode_names(&self) -> Vec<String> {
         let modes = self.settings.get("modes").and_then(Json::as_object);
         modes.into_iter().flatten().map(|(name, _)| name.clone()).collect()
     }
@@ -160,644 +165,722 @@ impl Got {
 
 /// The font families that the user can choose.
 #[derive(Debug, Default)]
-pub struct Fonts {
+pub struct InstalledFonts {
     /// The fonts that also contain the bar's icons, which are some of the characters in a Nerd Font.
     bar: Vec<String>,
     all: Vec<String>,
     monospace: Vec<String>,
 }
 
-struct Settings {
-    words: Texts,
-    got: Got,
+struct SettingsPill {
+    texts: Texts,
+    bar_state: BarState,
     page: Page,
     /// The pill whose settings are shown: its instance, or the name of the pill if there can be several of
     /// it.
-    chosen: Option<String>,
-    adding: Option<own::Adding>,
+    open_pill: Option<String>,
+    addition: Option<own::PillAddition>,
     /// The instance that the user has been asked about removing, and the setting that tells it apart.
-    removing: Option<(String, Json)>,
+    pill_to_remove: Option<(String, Json)>,
     /// Whether the last change failed.
-    failed: bool,
-    wrong: own::Wrong,
+    has_failed: bool,
+    invalid_action: own::InvalidAction,
     dates: Dates,
     privacy: Privacy,
     /// The request about the user's places that is waiting for an answer, and the key of the text to show if
     /// it fails.
-    waited: Option<(u64, &'static str)>,
+    place_request: Option<(u64, &'static str)>,
     clock: Clock,
-    automations: automations::Draft,
+    automation_draft: automations::Draft,
     /// The theme editor, while its page is shown.
     editor: Option<Editor>,
     /// The request to save the edited theme, and whether the theme has a name.
-    keeping: Option<(u64, bool)>,
+    save_request: Option<(u64, bool)>,
     /// The theme was saved under a name. A screen reader says so when the page has been shown again, because
     /// it stops talking when the keyboard focus moves.
-    is_kept: bool,
+    is_theme_saved: bool,
     /// The action that was last given a key, such as "bar/bar.left".
-    new_key: Option<String>,
-    picking: Option<Picking>,
+    new_key_action: Option<String>,
+    color_pick: Option<ColorPick>,
     waker: Waker,
     /// The id of the node that gets the keyboard focus next time the card is shown, if the node that had it
     /// is gone.
-    back_to: Option<String>,
+    next_focus_id: Option<String>,
     /// The installed fonts, once they have been looked for.
-    fonts: Option<Fonts>,
-    cursors: Option<Vec<String>>,
-    /// The apps that can follow the theme, once the bar has answered. `apps_asked` is the request, and
-    /// `copied` further down is the app whose line was copied.
-    apps: Vec<apps::App>,
-    apps_asked: u64,
+    fonts: Option<InstalledFonts>,
+    cursor_themes: Option<Vec<String>>,
+    /// The apps that can follow the theme, once the bar has answered. `apps_request` is the request, and
+    /// `copied_line_id` further down is the app whose line was copied.
+    apps: Vec<apps::ThemedApp>,
+    apps_request: u64,
     /// What the set-up has set up, asked for in the same way as the apps.
-    installs: Installs,
-    installs_asked: u64,
-    copied: Option<String>,
+    setup_state: SetupState,
+    setup_request: u64,
+    copied_line_id: Option<String>,
     /// The name under which the pill is a receiver of pictures. None while the wallpaper doesn't follow the
     /// theme.
-    offered: Option<String>,
-    ledger: share::Ledger,
+    receiver_label: Option<String>,
+    received_pictures: share::ReceivedPictures,
     /// The accessibility aids that have a switch.
-    switches: aids::Switches,
+    aid_switches: aids::AidSwitches,
     /// The pictures that are being written to the config, by the request that writes them.
-    receiving: BTreeMap<u64, Receiving>,
-    request: u64,
+    pending_pictures: BTreeMap<u64, PendingPicture>,
+    last_request: u64,
     /// The latest request for the bar's state. The answer to an older one is ignored.
-    asked: u64,
+    state_request: u64,
 }
 
 /// A colour that the user is picking from the screen, while the card is closed.
-struct Picking {
-    name: String,
+struct ColorPick {
+    color_name: String,
     /// The colour, once the picker program has ended. It is empty if the user didn't pick one.
     color: Arc<Mutex<Option<String>>>,
 }
 
-struct Receiving {
+struct PendingPicture {
     /// The request from the sender, which the receipt answers.
-    request: u64,
-    id: String,
-    shared: share::Shared,
-    info: String,
+    sender_request: u64,
+    parcel_id: String,
+    picture: share::ReceivedPicture,
+    receipt_text: String,
 }
 
 fn main() -> ExitCode {
-    run::<Settings>()
+    run::<SettingsPill>()
 }
 
-impl Program for Settings {
+impl Program for SettingsPill {
     fn start(bar: &Bar, Start { surroundings, folder, waker, .. }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: load_texts(&surroundings),
-            got: Got::default(),
+            texts: load_texts(&surroundings),
+            bar_state: BarState::default(),
             page: Page::Theme,
-            chosen: None,
-            adding: None,
-            removing: None,
-            failed: false,
-            wrong: None,
+            open_pill: None,
+            addition: None,
+            pill_to_remove: None,
+            has_failed: false,
+            invalid_action: None,
             dates: Dates::default(),
             privacy: Privacy::default(),
-            waited: None,
+            place_request: None,
             clock: Clock::new(&surroundings, &Map::new()),
-            automations: automations::Draft::default(),
+            automation_draft: automations::Draft::default(),
             editor: None,
-            keeping: None,
-            is_kept: false,
-            new_key: None,
-            picking: None,
+            save_request: None,
+            is_theme_saved: false,
+            new_key_action: None,
+            color_pick: None,
             waker,
-            back_to: None,
+            next_focus_id: None,
             fonts: None,
-            cursors: None,
+            cursor_themes: None,
             apps: Vec::new(),
-            apps_asked: 0,
-            installs: Installs::default(),
-            installs_asked: 0,
-            copied: None,
-            offered: None,
-            ledger: share::Ledger::read(folder.join("wallpaper-share.json")),
-            switches: aids::Switches::read(folder.join("aids.json")),
-            receiving: BTreeMap::new(),
-            request: 0,
-            asked: 0,
+            apps_request: 0,
+            setup_state: SetupState::default(),
+            setup_request: 0,
+            copied_line_id: None,
+            receiver_label: None,
+            received_pictures: share::ReceivedPictures::read(folder.join("wallpaper-share.json")),
+            aid_switches: aids::AidSwitches::read(folder.join("aids.json")),
+            pending_pictures: BTreeMap::new(),
+            last_request: 0,
+            state_request: 0,
         };
-        pill.dates.set(&surroundings);
-        pill.hello(bar)?;
+        pill.dates.set_surroundings(&surroundings);
+        pill.send_hello(bar)?;
         pill.show_tab(bar)?;
-        pill.ask(bar)?;
+        pill.request_state(bar)?;
         Ok(pill)
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Surroundings { surroundings } => {
-                self.surrounded(&surroundings);
+                self.update_surroundings(&surroundings);
                 self.show_tab(bar)?;
             }
             // The bar doesn't say when a pill gets or loses its card, so everything is asked for again when
             // the card opens.
             ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
-                self.ask(bar)?;
-                self.ask_installed(bar)?;
+                self.request_state(bar)?;
+                self.request_page_data(bar)?;
             }
             // The card is only closed while the user picks a colour, so nothing is reset.
-            ToPill::Closed { .. } if self.picking.is_some() => {}
+            ToPill::Closed { .. } if self.color_pick.is_some() => {}
             ToPill::Closed { .. } => {
                 self.leave_editor(bar)?;
-                self.dates.forget();
+                self.dates.reset();
                 self.privacy = Privacy::default();
-                self.automations = automations::Draft::default();
-                (self.is_kept, self.new_key) = (false, None);
+                self.automation_draft = automations::Draft::default();
+                (self.is_theme_saved, self.new_key_action) = (false, None);
                 // More of them may be installed before the card is opened next time.
-                (self.fonts, self.cursors, self.copied) = (None, None, None);
-            }
-            ToPill::Managed { request, result } if self.waited.is_some_and(|(asked, _)| asked == request) => {
-                self.placed(bar, result.is_ok())?;
-            }
-            ToPill::Managed { request, result } if self.receiving.contains_key(&request) => {
-                self.received(bar, request, result.map(drop))?;
+                (self.fonts, self.cursor_themes, self.copied_line_id) = (None, None, None);
             }
             ToPill::Managed { request, result }
-                if self.keeping.is_some_and(|(asked, _)| asked == request) =>
+                if self.place_request.is_some_and(|(place_request, _)| place_request == request) =>
             {
-                self.kept(bar, result)?;
+                self.handle_place_result(bar, result.is_ok())?;
+            }
+            ToPill::Managed { request, result } if self.pending_pictures.contains_key(&request) => {
+                self.handle_picture_result(bar, request, result.map(drop))?;
+            }
+            ToPill::Managed { request, result }
+                if self.save_request.is_some_and(|(save_request, _)| save_request == request) =>
+            {
+                self.handle_theme_saved(bar, result)?;
             }
             ToPill::Managed { request, result } => match result {
-                Ok(got) if request == self.asked => {
-                    self.got = serde_json::from_value(got).unwrap_or_default();
+                Ok(answer) if request == self.state_request => {
+                    self.bar_state = serde_json::from_value(answer).unwrap_or_default();
                     // Another pill may have got the same instance name since, so the id has to match too.
-                    let pills = &self.got.pills;
-                    self.removing.take_if(|(instance, id)| {
-                        !pills.iter().any(|pill| pill.instance == *instance && pill.id() == *id)
+                    let pills = &self.bar_state.pills;
+                    self.pill_to_remove.take_if(|(instance, id)| {
+                        !pills
+                            .iter()
+                            .any(|pill| pill.instance == *instance && pill.identifying_setting() == *id)
                     });
-                    if self.editor.as_ref().is_some_and(|editor| editor.is_old(&self.got)) {
+                    if self.editor.as_ref().is_some_and(|editor| editor.is_outdated(&self.bar_state)) {
                         self.editor = None;
                     }
-                    self.offer(bar)?;
-                    self.show(bar)?;
-                    if std::mem::take(&mut self.is_kept) {
-                        self.say(bar, self.words.t("the_theme_is_saved", &[]))?;
+                    self.update_receiver(bar)?;
+                    self.show_card_and_peek(bar)?;
+                    if std::mem::take(&mut self.is_theme_saved) {
+                        self.announce(bar, self.texts.t("the_theme_is_saved", &[]))?;
                     }
                 }
-                Ok(apps) if request == self.apps_asked => {
-                    self.apps = serde_json::from_value(apps).unwrap_or_default();
-                    self.show(bar)?;
+                Ok(answer) if request == self.apps_request => {
+                    self.apps = serde_json::from_value(answer).unwrap_or_default();
+                    self.show_card_and_peek(bar)?;
                 }
-                Ok(its) if request == self.installs_asked => {
-                    self.installs = serde_json::from_value(its).unwrap_or_default();
-                    self.show(bar)?;
+                Ok(answer) if request == self.setup_request => {
+                    self.setup_state = serde_json::from_value(answer).unwrap_or_default();
+                    self.show_card_and_peek(bar)?;
                 }
                 Ok(_) => {}
-                Err(why) => {
-                    eprintln!("the bar didn't: {why}");
-                    if [self.asked, self.apps_asked, self.installs_asked].contains(&request) {
+                Err(problem) => {
+                    eprintln!("the bar didn't: {problem}");
+                    if [self.state_request, self.apps_request, self.setup_request].contains(&request) {
                         return Ok(());
                     }
                     if self.page == Page::Pills {
-                        self.failed = true;
-                        self.show(bar)?;
+                        self.has_failed = true;
+                        self.show_card_and_peek(bar)?;
                     }
                     // Only that page shows it, and there it may be out of sight.
-                    self.say(bar, self.words.t("it_wasn_t_saved", &[]))?;
+                    self.announce(bar, self.texts.t("it_wasn_t_saved", &[]))?;
                 }
             },
             ToPill::ShowSettings { pill, instance } => {
-                let is_one_of_several =
-                    self.got.pills.iter().any(|one| one.pill == pill && one.several.is_some());
-                self.chosen = Some(if is_one_of_several { pill } else { instance });
-                self.turn(bar, Page::Pills)?;
-                self.show(bar)?;
-                bar.open(place(), Part::Full)?;
+                let is_one_of_several = self
+                    .bar_state
+                    .pills
+                    .iter()
+                    .any(|candidate| candidate.pill == pill && candidate.several.is_some());
+                self.open_pill = Some(if is_one_of_several { pill } else { instance });
+                self.switch_page(bar, Page::Pills)?;
+                self.show_card_and_peek(bar)?;
+                bar.open(card_place(), Part::Full)?;
             }
-            ToPill::Action { action, value, .. } => self.act(bar, &action, value)?,
-            ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER => {
-                self.receive(bar, request, id, &parcel)?;
+            ToPill::Action { action, value, .. } => self.handle_action(bar, &action, value)?,
+            ToPill::Parcel { request, receiver, id, parcel, .. } if receiver == share::RECEIVER_ID => {
+                self.receive_picture(bar, request, id, &parcel)?;
             }
             ToPill::ParcelState { request, id, .. } => {
-                let state = self.ledger.state(&id, &self.got);
+                let state = self.received_pictures.parcel_state(&id, &self.bar_state);
                 bar.send(&FromPill::ParcelState { request, state })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(pictures) = self.ledger.take_back(&id, &self.got) {
-                    self.set_pictures(bar, pictures)?;
+                if let Some(theme_pictures) = self.received_pictures.take_back(&id, &self.bar_state) {
+                    self.send_pictures(bar, theme_pictures)?;
                 }
             }
-            ToPill::Call { request, command, args } => self.told(bar, request, &command, &args)?,
+            ToPill::Call { request, command, args } => self.run_command(bar, request, &command, &args)?,
             _ => {}
         }
         Ok(())
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        self.picked(bar)
+        self.handle_picked_color(bar)
     }
 }
 
-impl Settings {
-    fn surrounded(&mut self, surroundings: &Surroundings) {
-        self.words = load_texts(surroundings);
+impl SettingsPill {
+    fn update_surroundings(&mut self, surroundings: &Surroundings) {
+        self.texts = load_texts(surroundings);
         self.clock = Clock::new(surroundings, &Map::new());
-        self.dates.set(surroundings);
+        self.dates.set_surroundings(surroundings);
     }
 
     /// Has a screen reader say something that the card doesn't show where the keyboard is.
-    fn say(&self, bar: &Bar, text: String) -> io::Result<()> {
-        bar.send(&FromPill::Announce { place: place(), text })
+    fn announce(&self, bar: &Bar, text: String) -> io::Result<()> {
+        bar.send(&FromPill::Announce { place: card_place(), text })
     }
 
-    fn hello(&self, bar: &Bar) -> io::Result<()> {
+    fn send_hello(&self, bar: &Bar) -> io::Result<()> {
         bar.hello_with(Hello {
             commands: &["open", "close", "section"],
             manages: true,
-            receivers: self.offered.clone().map(share::receiver).into_iter().collect(),
+            receivers: self.receiver_label.clone().map(share::wallpaper_receiver).into_iter().collect(),
             ..Hello::default()
         })
     }
 
     /// Offers to receive pictures, but only while the wallpaper follows the theme.
-    fn offer(&mut self, bar: &Bar) -> io::Result<()> {
-        let offers = self.got.follows("wallpaper").then(|| self.words.t("wallpaper", &[]));
-        if offers == self.offered {
+    fn update_receiver(&mut self, bar: &Bar) -> io::Result<()> {
+        let receiver_label =
+            self.bar_state.is_app_themed("wallpaper").then(|| self.texts.t("wallpaper", &[]));
+        if receiver_label == self.receiver_label {
             return Ok(());
         }
-        self.offered = offers;
-        self.hello(bar)
+        self.receiver_label = receiver_label;
+        self.send_hello(bar)
     }
 
     /// Writes a picture that another pill has sent into the config. The sender gets its receipt when that is
-    /// done, in [`Self::received`].
-    fn receive(&mut self, bar: &Bar, request: u64, id: String, parcel: &Parcel) -> io::Result<()> {
-        let not = |why: &str| bar.send(&FromPill::Receipt { request, info: None, why: why.into() });
-        let path = match share::Sent::read(&parcel.data) {
-            share::Sent::One(path) if !self.got.theme.name.is_empty() => path,
-            share::Sent::Many => {
-                let why = self.words.t("wallpaper_one_picture", &[]);
-                notice::show("image-x-generic", false, &self.words.t("wallpaper", &[]), &why);
-                return not(&why);
+    /// done, in [`Self::handle_picture_result`].
+    fn receive_picture(
+        &mut self,
+        bar: &Bar,
+        request: u64,
+        parcel_id: String,
+        parcel: &Parcel,
+    ) -> io::Result<()> {
+        let refuse =
+            |problem: &str| bar.send(&FromPill::Receipt { request, info: None, why: problem.into() });
+        let path = match share::SentPictures::read(&parcel.data) {
+            share::SentPictures::One(path) if !self.bar_state.theme.name.is_empty() => path,
+            share::SentPictures::Many => {
+                let problem = self.texts.t("wallpaper_one_picture", &[]);
+                notice::show("image-x-generic", false, &self.texts.t("wallpaper", &[]), &problem);
+                return refuse(&problem);
             }
-            _ => return not("no picture there"),
+            _ => return refuse("no picture there"),
         };
-        let shared = self.ledger.new_one(&id, path, &self.got);
-        let worn = self.got.themes.iter().find(|theme| theme.name == self.got.theme.name);
-        let theme = worn.map_or_else(String::new, |theme| format!("{} {}", theme.title, theme.variant));
-        let info = self.words.t("wallpaper_for", &[("theme", theme.into())]);
-        let asked = self.set_pictures(bar, shared.pictures(&self.got))?;
-        self.receiving.insert(asked, Receiving { request, id, shared, info });
+        let picture = self.received_pictures.new_picture(&parcel_id, path, &self.bar_state);
+        let current_theme =
+            self.bar_state.themes.iter().find(|theme| theme.name == self.bar_state.theme.name);
+        let theme_name =
+            current_theme.map_or_else(String::new, |theme| format!("{} {}", theme.title, theme.variant));
+        let receipt_text = self.texts.t("wallpaper_for", &[("theme", theme_name.into())]);
+        let config_request = self.send_pictures(bar, picture.theme_pictures(&self.bar_state))?;
+        self.pending_pictures.insert(
+            config_request,
+            PendingPicture { sender_request: request, parcel_id, picture, receipt_text },
+        );
         Ok(())
     }
 
-    fn received(&mut self, bar: &Bar, asked: u64, done: Result<(), String>) -> io::Result<()> {
-        let Some(Receiving { request, id, shared, info }) = self.receiving.remove(&asked) else {
+    fn handle_picture_result(
+        &mut self,
+        bar: &Bar,
+        config_request: u64,
+        result: Result<(), String>,
+    ) -> io::Result<()> {
+        let Some(PendingPicture { sender_request, parcel_id, picture, receipt_text }) =
+            self.pending_pictures.remove(&config_request)
+        else {
             return Ok(());
         };
-        let (info, why) = match done {
+        let (info, problem) = match result {
             Ok(()) => {
-                self.ledger.put(id, shared, &self.got);
-                (Some(info), String::new())
+                self.received_pictures.add(parcel_id, picture, &self.bar_state);
+                (Some(receipt_text), String::new())
             }
-            Err(why) => (None, why),
+            Err(problem) => (None, problem),
         };
-        bar.send(&FromPill::Receipt { request, info, why })?;
+        bar.send(&FromPill::Receipt { request: sender_request, info, why: problem })?;
         // Whether it worked or not, this gets the wallpaper as it is now.
-        self.ask(bar)
+        self.request_state(bar)
     }
 
-    fn set_pictures(&mut self, bar: &Bar, pictures: Json) -> io::Result<u64> {
-        let change = json!({ "key": "wallpaper", "member": "pictures", "value": pictures });
-        let asked = self.manage(bar, "set", change)?;
+    fn send_pictures(&mut self, bar: &Bar, theme_pictures: Json) -> io::Result<u64> {
+        let change = json!({ "key": "wallpaper", "member": "pictures", "value": theme_pictures });
+        let request = self.send_request(bar, "set", change)?;
         // This is changed here at once, so that another change made before the bar answers starts from it.
-        let wallpaper = self.got.settings.entry("wallpaper").or_insert_with(|| json!({}));
+        let wallpaper = self.bar_state.settings.entry("wallpaper").or_insert_with(|| json!({}));
         if let Some(wallpaper) = wallpaper.as_object_mut() {
-            wallpaper.insert("pictures".into(), pictures);
+            wallpaper.insert("pictures".into(), theme_pictures);
         }
-        Ok(asked)
+        Ok(request)
     }
 
     /// Asks for the apps or for what is set up, while a page that shows them is open. An app may have been
     /// installed or its config changed.
-    fn ask_installed(&mut self, bar: &Bar) -> io::Result<()> {
+    fn request_page_data(&mut self, bar: &Bar) -> io::Result<()> {
         if self.page == Page::Apps {
-            self.apps_asked = self.manage(bar, "apps", Json::Null)?;
+            self.apps_request = self.send_request(bar, "apps", Json::Null)?;
         }
         // The page with the pills only needs the command that starts the set-up.
-        let is_told = self.page == Page::Pills && self.installs.is_told();
-        if matches!(self.page, Page::Access | Page::Captures | Page::Pills) && !is_told {
-            self.installs_asked = self.manage(bar, "setUp", Json::Null)?;
+        let has_command = self.page == Page::Pills && self.setup_state.has_command();
+        if matches!(self.page, Page::Access | Page::Captures | Page::Pills) && !has_command {
+            self.setup_request = self.send_request(bar, "setUp", Json::Null)?;
         }
         Ok(())
     }
 
     /// Carries out an action in one of the automations. The whole list is written to the config, with one
     /// automation per line.
-    fn automate(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
-        let mut all = self.got.automation_list().to_vec();
-        match automations::act(&mut all, action, &as_json(value), &mut self.automations, &self.got) {
-            Some(automations::Done::Changed) => {}
-            Some(automations::Done::Shown) => return self.show(bar),
+    fn change_automation(&mut self, bar: &Bar, action: &str, value: Option<ElementValue>) -> io::Result<()> {
+        let mut automations = self.bar_state.automation_list().to_vec();
+        match automations::handle_action(
+            &mut automations,
+            action,
+            &to_json(value),
+            &mut self.automation_draft,
+            &self.bar_state,
+        ) {
+            Some(automations::ActionResult::Changed) => {}
+            Some(automations::ActionResult::OnlyFormChanged) => return self.show_card_and_peek(bar),
             None => return Ok(()),
         }
-        let added = (action == "add").then(|| [("index", all.len().into())]);
-        let list = if all.is_empty() { Json::Null } else { Json::Array(all) };
-        if list.is_null() {
+        let text_values = (action == "add").then(|| [("index", automations.len().into())]);
+        let new_value = if automations.is_empty() { Json::Null } else { Json::Array(automations) };
+        if new_value.is_null() {
             // Without automations there is nothing to follow, so the setting for that is removed as well.
-            self.manage(bar, "set", json!({ "key": "automationsOn", "value": null }))?;
+            self.send_request(bar, "set", json!({ "key": "automationsOn", "value": null }))?;
         }
-        self.manage(bar, "set", json!({ "key": "automations", "value": list }))?;
+        self.send_request(bar, "set", json!({ "key": "automations", "value": new_value }))?;
         // This is changed here at once, so that another change made before the bar answers starts from it.
-        self.got.settings.insert("automations".into(), list);
-        self.show(bar)?;
-        added.map_or(Ok(()), |index| self.say(bar, self.words.t("automation_is_added", &index)))
+        self.bar_state.settings.insert("automations".into(), new_value);
+        self.show_card_and_peek(bar)?;
+        text_values.map_or(Ok(()), |text_values| {
+            self.announce(bar, self.texts.t("automation_is_added", &text_values))
+        })
     }
 
     /// Switches to another page.
-    fn turn(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
+    fn switch_page(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
         if page != self.page {
             self.leave_editor(bar)?;
-            self.new_key = None;
+            self.new_key_action = None;
         }
         if page == Page::Pills && self.page != page {
             self.page = page;
-            self.ask(bar)?;
+            self.request_state(bar)?;
         }
         self.page = page;
-        self.ask_installed(bar)
+        self.request_page_data(bar)
     }
 
     /// Carries out an action in the theme editor. The bar shows the result at once.
-    fn edit(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<()> {
+    fn handle_editor_action(
+        &mut self,
+        bar: &Bar,
+        action: &str,
+        value: Option<&ElementValue>,
+    ) -> io::Result<()> {
         let Some(editor) = &mut self.editor else { return Ok(()) };
-        let before = editor.preview();
-        match editor.act(action, value) {
+        let old_preview = editor.preview();
+        match editor.handle_action(action, value) {
             None => return Ok(()),
-            Some(editor::Done::Shown) => {}
-            Some(editor::Done::At(id)) => self.back_to = Some(id),
-            Some(editor::Done::Pick(name)) => return self.pick(bar, name),
-            Some(editor::Done::Keep { named }) => return self.keep(bar, named),
-            Some(editor::Done::Cancel(theme)) => {
+            Some(editor::ActionResult::Redraw) => {}
+            Some(editor::ActionResult::MoveFocus(node_id)) => self.next_focus_id = Some(node_id),
+            Some(editor::ActionResult::PickFromScreen(color_name)) => {
+                return self.pick_color(bar, color_name);
+            }
+            Some(editor::ActionResult::Save { is_named }) => return self.save_theme(bar, is_named),
+            Some(editor::ActionResult::Cancel(theme)) => {
                 self.editor = None;
-                self.manage(bar, "preview", Json::Null)?;
+                self.send_request(bar, "preview", Json::Null)?;
                 if let Some(theme) = theme {
-                    self.manage(bar, "set", json!({ "key": "theme", "value": theme }))?;
+                    self.send_request(bar, "set", json!({ "key": "theme", "value": theme }))?;
                 }
-                return self.show(bar);
+                return self.show_card_and_peek(bar);
             }
         }
         let preview = editor.preview();
-        if preview != before {
-            self.manage(bar, "preview", preview)?;
+        if preview != old_preview {
+            self.send_request(bar, "preview", preview)?;
         }
-        self.show(bar)
+        self.show_card_and_peek(bar)
     }
 
-    fn keep(&mut self, bar: &Bar, named: bool) -> io::Result<()> {
-        let Some(editor) = self.editor.as_mut().filter(|editor| editor.changed) else { return Ok(()) };
-        let theme = editor.theme(named);
+    fn save_theme(&mut self, bar: &Bar, is_named: bool) -> io::Result<()> {
+        let Some(editor) = self.editor.as_mut().filter(|editor| editor.has_changes) else { return Ok(()) };
+        let theme = editor.theme_to_save(is_named);
         // A name may be refused, and then the theme still has to be saved.
-        editor.changed = named;
-        self.keeping = Some((self.manage(bar, "saveTheme", theme)?, named));
+        editor.has_changes = is_named;
+        self.save_request = Some((self.send_request(bar, "saveTheme", theme)?, is_named));
         Ok(())
     }
 
-    fn kept(&mut self, bar: &Bar, result: Result<Json, String>) -> io::Result<()> {
-        let named = self.keeping.take().is_some_and(|(_, named)| named);
+    fn handle_theme_saved(&mut self, bar: &Bar, result: Result<Json, String>) -> io::Result<()> {
+        let is_named = self.save_request.take().is_some_and(|(_, is_named)| is_named);
         let Some(editor) = &mut self.editor else {
-            result.err().iter().for_each(|why| eprintln!("the theme isn't kept: {why}"));
+            result.err().iter().for_each(|problem| eprintln!("the theme isn't kept: {problem}"));
             return Ok(());
         };
-        let done = result.is_ok();
+        let is_saved = result.is_ok();
         match result {
             // The editor starts again from the saved theme, when the bar tells about it.
-            Ok(_) if named => (self.editor, self.is_kept) = (None, true),
-            Ok(theme) => editor.is_kept(theme.get("theme").and_then(Json::as_str).unwrap_or_default()),
-            Err(why) => (editor.why, editor.changed) = (why, true),
+            Ok(_) if is_named => (self.editor, self.is_theme_saved) = (None, true),
+            Ok(theme) => editor.handle_saved(theme.get("theme").and_then(Json::as_str).unwrap_or_default()),
+            Err(problem) => (editor.problem, editor.has_changes) = (problem, true),
         }
         // If the theme was saved under a name, the page is shown again when [`ToPill::Changed`] comes.
         if self.editor.is_none() {
             return Ok(());
         }
-        self.show(bar)?;
-        if done { self.say(bar, self.words.t("the_theme_is_saved", &[])) } else { Ok(()) }
+        self.show_card_and_peek(bar)?;
+        if is_saved { self.announce(bar, self.texts.t("the_theme_is_saved", &[])) } else { Ok(()) }
     }
 
     /// Saves the edited theme, but not a colour that is still in the picker.
     fn leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
-        self.keep(bar, false)?;
-        if self.editor.take().is_some_and(|editor| editor.is_worn()) {
-            self.manage(bar, "preview", Json::Null)?;
+        self.save_theme(bar, false)?;
+        if self.editor.take().is_some_and(|editor| editor.is_previewing()) {
+            self.send_request(bar, "preview", Json::Null)?;
         }
         Ok(())
     }
 
     /// Picks a colour from the screen. The card is closed first, so that the user can also pick from what is
     /// under it.
-    fn pick(&mut self, bar: &Bar, name: String) -> io::Result<()> {
-        if self.picking.is_some() {
+    fn pick_color(&mut self, bar: &Bar, color_name: String) -> io::Result<()> {
+        if self.color_pick.is_some() {
             return Ok(());
         }
         let color = Arc::new(Mutex::new(None));
-        let (there, waker) = (color.clone(), self.waker.clone());
+        let (shared_color, waker) = (color.clone(), self.waker.clone());
         thread::spawn(move || {
-            thread::sleep(FADES);
-            let out = Command::new(PICKER).args(["-f", "hex"]).output();
-            let out =
-                out.map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned()).unwrap_or_else(|e| {
-                    eprintln!("{PICKER} can't be started: {e}");
+            thread::sleep(CARD_FADE_TIME);
+            let output = Command::new(COLOR_PICKER).args(["-f", "hex"]).output();
+            let picked_color = output
+                .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+                .unwrap_or_else(|e| {
+                    eprintln!("{COLOR_PICKER} can't be started: {e}");
                     String::new()
                 });
-            if let Ok(mut there) = there.lock() {
-                *there = Some(out);
+            if let Ok(mut shared_color) = shared_color.lock() {
+                *shared_color = Some(picked_color);
             }
             waker.wake();
         });
-        self.picking = Some(Picking { name, color });
-        bar.close_for_window(&place())
+        self.color_pick = Some(ColorPick { color_name, color });
+        bar.close_for_window(&card_place())
     }
 
-    fn picked(&mut self, bar: &Bar) -> io::Result<()> {
-        let Some(color) = self.picking.as_ref().and_then(|picking| picking.color.lock().ok()?.take()) else {
+    fn handle_picked_color(&mut self, bar: &Bar) -> io::Result<()> {
+        let Some(color) = self.color_pick.as_ref().and_then(|picking| picking.color.lock().ok()?.take())
+        else {
             return Ok(());
         };
-        let (Some(Picking { name, .. }), Some(editor)) = (self.picking.take(), &mut self.editor) else {
+        let (Some(ColorPick { color_name, .. }), Some(editor)) = (self.color_pick.take(), &mut self.editor)
+        else {
             return Ok(());
         };
-        editor.got_color(&name, &color);
+        editor.use_color(&color_name, &color);
         let preview = editor.preview();
-        self.manage(bar, "preview", preview)?;
-        self.back_to = Some(format!("editor:screen:{name}"));
-        self.show(bar)?;
-        bar.open(place(), Part::Full)
+        self.send_request(bar, "preview", preview)?;
+        self.next_focus_id = Some(format!("editor:screen:{color_name}"));
+        self.show_card_and_peek(bar)?;
+        bar.open(card_place(), Part::Full)
     }
 
-    fn manage(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<u64> {
-        self.request += 1;
-        bar.send(&FromPill::Manage { request: self.request, command: command.into(), data })?;
-        Ok(self.request)
+    fn send_request(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<u64> {
+        self.last_request += 1;
+        bar.send(&FromPill::Manage { request: self.last_request, command: command.into(), data })?;
+        Ok(self.last_request)
     }
 
-    fn ask(&mut self, bar: &Bar) -> io::Result<()> {
-        let more = if self.page == Page::Pills { &FOR_PILLS[..] } else { &[] };
-        self.asked = self.manage(bar, "get", json!([&WHAT, more].concat()))?;
+    fn request_state(&mut self, bar: &Bar) -> io::Result<()> {
+        let extra_parts = if self.page == Page::Pills { &PILL_PAGE_PARTS[..] } else { &[] };
+        self.state_request = self.send_request(bar, "get", json!([&STATE_PARTS, extra_parts].concat()))?;
         Ok(())
     }
 
     /// Changes one of a pill's own settings to what the user chose or typed.
-    fn set_own(&mut self, bar: &Bar, action: &str, name: &str, said: &Json) -> io::Result<()> {
-        let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
-        let value = pill.read(key, said);
-        let value =
-            value.filter(|value| pill.may_be(key, value.as_str().unwrap_or_default(), &self.got.pills));
-        let change = value.map(|value| own::change(pill, key, value));
-        let wrong = change.is_none().then(|| action.to_owned());
-        if wrong != self.wrong {
-            self.wrong = wrong;
-            self.show(bar)?;
+    fn set_pill_setting(&mut self, bar: &Bar, action: &str, target: &str, input: &Json) -> io::Result<()> {
+        let Some((pill, key)) = own::find_setting(&self.bar_state.pills, target) else { return Ok(()) };
+        let value = pill.parse_value(key, input);
+        let value = value.filter(|value| {
+            pill.can_have_value(key, value.as_str().unwrap_or_default(), &self.bar_state.pills)
+        });
+        let change = value.map(|value| own::setting_change(pill, key, value));
+        let invalid_action = change.is_none().then(|| action.to_owned());
+        if invalid_action != self.invalid_action {
+            self.invalid_action = invalid_action;
+            self.show_card_and_peek(bar)?;
         }
         match change {
-            Some(change) => self.manage(bar, "setPill", change).map(drop),
+            Some(change) => self.send_request(bar, "setPill", change).map(drop),
             None => Ok(()),
         }
     }
 
     /// Moves one of a pill's entries from one row to another. If `row` is None, the entry is removed from the
     /// config.
-    fn place_pill(
+    fn move_pill(
         &mut self,
         bar: &Bar,
         instance: &str,
-        from: Option<&str>,
-        row: Option<&str>,
+        old_row: Option<&str>,
+        new_row: Option<&str>,
     ) -> io::Result<()> {
-        let Some(its) = self.got.pills.iter().find(|pill| pill.instance == instance) else { return Ok(()) };
-        let change =
-            json!({ "pill": its.pill, "instance": instance, "own": its.id(), "from": from, "row": row });
-        self.manage(bar, "placePill", change).map(drop)
+        let Some(pill) = self.bar_state.pills.iter().find(|candidate| candidate.instance == instance) else {
+            return Ok(());
+        };
+        let change = json!({ "pill": pill.pill, "instance": instance, "own": pill.identifying_setting(), "from": old_row, "row": new_row });
+        self.send_request(bar, "placePill", change).map(drop)
     }
 
     /// Sends a request about the user's places. The answer may take a while, because the user may have to
-    /// unlock the keyring. `otherwise` is the key of the text to show if it fails.
-    fn place(&mut self, bar: &Bar, command: &str, data: Json, otherwise: &'static str) -> io::Result<()> {
+    /// unlock the keyring. `failure_text_key` is the key of the text to show if it fails.
+    fn request_place_change(
+        &mut self,
+        bar: &Bar,
+        command: &str,
+        data: Json,
+        failure_text_key: &'static str,
+    ) -> io::Result<()> {
         self.privacy = Privacy::default();
-        self.waited = Some((self.manage(bar, command, data)?, otherwise));
-        self.show(bar)
+        self.place_request = Some((self.send_request(bar, command, data)?, failure_text_key));
+        self.show_card_and_peek(bar)
     }
 
     /// Shows the result of a request about the places.
-    fn placed(&mut self, bar: &Bar, done: bool) -> io::Result<()> {
-        let Some((_, otherwise)) = self.waited.take() else { return Ok(()) };
-        let forgotten = otherwise == privacy::NOT_PLACES;
-        self.privacy.said = if done { forgotten.then_some(privacy::FORGOTTEN) } else { Some(otherwise) };
-        self.show(bar)?;
-        self.ask(bar)
+    fn handle_place_result(&mut self, bar: &Bar, has_succeeded: bool) -> io::Result<()> {
+        let Some((_, failure_text_key)) = self.place_request.take() else { return Ok(()) };
+        let is_forget_request = failure_text_key == privacy::PLACES_NOT_FORGOTTEN;
+        self.privacy.result_text_key = if has_succeeded {
+            is_forget_request.then_some(privacy::FORGOTTEN)
+        } else {
+            Some(failure_text_key)
+        };
+        self.show_card_and_peek(bar)?;
+        self.request_state(bar)
     }
 
-    fn act(&mut self, bar: &Bar, action: &str, value: Option<Value>) -> io::Result<()> {
-        self.failed = false;
-        if let Some(name) = action.strip_prefix("own:") {
-            let said = match value {
-                Some(Value::Bool(on)) => json!(on),
-                Some(Value::Text(text)) => json!(text),
+    fn handle_action(&mut self, bar: &Bar, action: &str, value: Option<ElementValue>) -> io::Result<()> {
+        self.has_failed = false;
+        if let Some(target) = action.strip_prefix("own:") {
+            let input = match value {
+                Some(ElementValue::Bool(is_on)) => json!(is_on),
+                Some(ElementValue::Text(text)) => json!(text),
                 _ => return Ok(()),
             };
-            return self.set_own(bar, action, name, &said);
+            return self.set_pill_setting(bar, action, target, &input);
         }
         if let Some(action) = action.strip_prefix("auto:") {
-            return self.automate(bar, action, value);
+            return self.change_automation(bar, action, value);
         }
         if let Some(action) = action.strip_prefix("editor:") {
-            return self.edit(bar, action, value.as_ref());
+            return self.handle_editor_action(bar, action, value.as_ref());
         }
-        if let Some(aid) = action.strip_prefix("aid:").and_then(aids::Aid::named) {
-            let change = self.switches.turn(aid, value == Some(Value::Bool(true)), &self.got);
-            return self.manage(bar, "set", change).map(drop);
+        if let Some(aid) = action.strip_prefix("aid:").and_then(aids::Aid::from_name) {
+            let change =
+                self.aid_switches.switch_aid(aid, value == Some(ElementValue::Bool(true)), &self.bar_state);
+            return self.send_request(bar, "set", change).map(drop);
         }
-        if let Some(name) = action.strip_prefix("default:") {
-            let Some((pill, key)) = own::find(&self.got.pills, name) else { return Ok(()) };
-            let change = own::change(pill, key, Json::Null);
-            return self.manage(bar, "setPill", change).map(drop);
+        if let Some(target) = action.strip_prefix("default:") {
+            let Some((pill, key)) = own::find_setting(&self.bar_state.pills, target) else { return Ok(()) };
+            let change = own::setting_change(pill, key, Json::Null);
+            return self.send_request(bar, "setPill", change).map(drop);
         }
-        if self.act_by_its_whole_name(bar, action, value.as_ref())? {
+        if self.handle_exact_action(bar, action, value.as_ref())? {
             return Ok(());
         }
         // A key is used exactly as it is written, so this comes before texts such as "true" are converted
         // below.
-        if let Some((what @ ("key" | "unkey"), name)) = action.split_once(':') {
-            self.new_key = (what == "key").then(|| name.to_owned());
+        if let Some((command @ ("key" | "unkey"), target)) = action.split_once(':') {
+            self.new_key_action = (command == "key").then(|| target.to_owned());
             let change = match &value {
-                Some(Value::Text(key)) if what == "key" => self.got.keys.with(name, key),
-                _ => self.got.keys.without(name),
+                Some(ElementValue::Text(key)) if command == "key" => {
+                    self.bar_state.keys.with_key(target, key)
+                }
+                _ => self.bar_state.keys.without_key(target),
             };
-            return change.map_or(Ok(()), |change| self.manage(bar, "setKeys", change).map(drop));
+            return change.map_or(Ok(()), |change| self.send_request(bar, "setKeys", change).map(drop));
         }
         // The value of a choice is always a text, also for on and off.
-        let value = match as_json(value) {
-            Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |on| json!(on)),
+        let value = match to_json(value) {
+            Json::String(text) => text.parse::<bool>().map_or_else(|_| json!(text), |is_on| json!(is_on)),
             value => value,
         };
-        let (what, name) = action.split_once(':').unwrap_or((action, ""));
-        self.act_by_sort(bar, what, name, value)
+        let (kind, target) = action.split_once(':').unwrap_or((action, ""));
+        self.handle_prefixed_action(bar, kind, target, value)
     }
 
     /// Carries out the actions that are identified by their whole name. Returns false if the action is one
-    /// for `act_by_sort`.
-    fn act_by_its_whole_name(&mut self, bar: &Bar, action: &str, value: Option<&Value>) -> io::Result<bool> {
+    /// for `handle_prefixed_action`.
+    fn handle_exact_action(
+        &mut self,
+        bar: &Bar,
+        action: &str,
+        value: Option<&ElementValue>,
+    ) -> io::Result<bool> {
         match (action, value) {
-            ("typing", Some(Value::Text(text))) => {
-                self.dates.typed = Some(text.clone());
-                self.show(bar)?;
+            ("typing", Some(ElementValue::Text(text))) => {
+                self.dates.typed_pattern = Some(text.clone());
+                self.show_card_and_peek(bar)?;
             }
-            ("pattern", Some(Value::Text(text))) => {
-                let Some(pattern) = dates::pattern(text) else { return Ok(true) };
+            ("pattern", Some(ElementValue::Text(text))) => {
+                let Some(pattern) = dates::clean_pattern(text) else { return Ok(true) };
                 let change = json!({ "key": "dateTime", "member": "date", "value": pattern });
-                self.manage(bar, "set", change)?;
+                self.send_request(bar, "set", change)?;
             }
-            ("set:dateTime.date", Some(Value::Text(chosen))) => {
-                self.dates.forget();
-                self.dates.own = chosen == dates::OWN;
-                if !self.dates.own {
+            ("set:dateTime.date", Some(ElementValue::Text(format))) => {
+                self.dates.reset();
+                self.dates.is_own_chosen = format == dates::OWN_PATTERN;
+                if !self.dates.is_own_chosen {
                     // The other formats are saved like any other setting.
                     return Ok(false);
                 }
-                self.show(bar)?;
+                self.show_card_and_peek(bar)?;
             }
-            ("atHome", Some(Value::Text(on))) => {
-                self.place(bar, "place", json!({ "atHome": on == "true" }), privacy::LOCKED)?;
+            ("atHome", Some(ElementValue::Text(is_home))) => {
+                self.request_place_change(
+                    bar,
+                    "place",
+                    json!({ "atHome": is_home == "true" }),
+                    privacy::KEYRING_LOCKED,
+                )?;
             }
-            ("intoKeyring", _) => self.place(bar, "place", json!(action), privacy::LOCKED)?,
-            ("forget", _) => self.place(bar, "forget", Json::Null, privacy::NOT_PLACES)?,
-            ("lens:on", Some(Value::Bool(on))) => {
-                self.manage(bar, "lens", json!(if *on { "on" } else { "off" }))?;
+            ("intoKeyring", _) => {
+                self.request_place_change(bar, "place", json!(action), privacy::KEYRING_LOCKED)?
+            }
+            ("forget", _) => {
+                self.request_place_change(bar, "forget", Json::Null, privacy::PLACES_NOT_FORGOTTEN)?
+            }
+            ("lens:on", Some(ElementValue::Bool(is_on))) => {
+                self.send_request(bar, "lens", json!(if *is_on { "on" } else { "off" }))?;
             }
             ("askForget" | "keepIt", _) => {
-                self.privacy = Privacy { asking: action == "askForget", said: None };
-                self.show(bar)?;
+                self.privacy = Privacy { is_confirming: action == "askForget", result_text_key: None };
+                self.show_card_and_peek(bar)?;
             }
-            ("set:automationsOn", Some(Value::Bool(true))) => {
+            ("set:automationsOn", Some(ElementValue::Bool(true))) => {
                 let change = json!({ "key": "automationsOn", "value": null });
-                self.manage(bar, "set", change)?;
+                self.send_request(bar, "set", change)?;
             }
             // On is the default for these, so the setting is removed from the config.
-            ("set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen", Some(Value::Bool(true))) => {
+            (
+                "set:dateTime.weekNumbers" | "set:nightLightExceptions.fullscreen",
+                Some(ElementValue::Bool(true)),
+            ) => {
                 let (key, member) = action.trim_start_matches("set:").split_once('.').unwrap_or_default();
                 let change = json!({ "key": key, "member": member, "value": null });
-                self.manage(bar, "set", change)?;
+                self.send_request(bar, "set", change)?;
             }
-            ("pausedBy", Some(Value::Text(typed))) => {
-                let apps: Vec<_> = typed.split(',').map(str::trim).filter(|app| !app.is_empty()).collect();
+            ("pausedBy", Some(ElementValue::Text(typed_apps))) => {
+                let apps: Vec<_> =
+                    typed_apps.split(',').map(str::trim).filter(|app| !app.is_empty()).collect();
                 let apps = if apps.is_empty() { Json::Null } else { json!(apps) };
                 let change = json!({ "key": "nightLightExceptions", "member": "apps", "value": apps });
-                self.manage(bar, "set", change)?;
+                self.send_request(bar, "set", change)?;
             }
             ("picture" | "restore:picture", _) => {
                 let path = match value {
-                    Some(Value::Text(path)) => path.as_str(),
+                    Some(ElementValue::Text(path)) => path.as_str(),
                     _ => "",
                 };
-                let pictures = self.got.pictures_with(path);
-                self.set_pictures(bar, pictures)?;
+                let pictures = self.bar_state.pictures_with_own(path);
+                self.send_pictures(bar, pictures)?;
             }
             ("restore:pointer", _) => {
                 for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
-                    self.manage(bar, "set", json!({ "key": key, "value": null }))?;
+                    self.send_request(bar, "set", json!({ "key": key, "value": null }))?;
                 }
             }
             _ => return Ok(false),
@@ -807,131 +890,138 @@ impl Settings {
 
     /// Carries out the actions that say after a colon what they are about, such as `page:look` or
     /// `set:barEdge`.
-    fn act_by_sort(&mut self, bar: &Bar, what: &str, name: &str, value: Json) -> io::Result<()> {
-        let change = match what {
+    fn handle_prefixed_action(&mut self, bar: &Bar, kind: &str, target: &str, value: Json) -> io::Result<()> {
+        let change = match kind {
             "page" => {
-                self.turn(bar, Page::named(name).unwrap_or(self.page))?;
-                return self.show(bar);
+                self.switch_page(bar, Page::from_name(target).unwrap_or(self.page))?;
+                return self.show_card_and_peek(bar);
             }
             "copy" => {
-                let Some(line) = apps::line_of(&self.apps, name) else { return Ok(()) };
+                let Some(line) = apps::missing_line(&self.apps, target) else { return Ok(()) };
                 clipboard::copy_text(line.to_owned());
-                self.copied = Some(name.into());
-                return self.show(bar);
+                self.copied_line_id = Some(target.into());
+                return self.show_card_and_peek(bar);
             }
             "copyLine" => {
-                let Some(line) = self.got.keys.line() else { return Ok(()) };
+                let Some(line) = self.bar_state.keys.missing_line() else { return Ok(()) };
                 clipboard::copy_text(line.to_owned());
-                self.copied = Some(keys::LINE.into());
-                return self.show(bar);
+                self.copied_line_id = Some(keys::COPIED_LINE_ID.into());
+                return self.show_card_and_peek(bar);
             }
-            "setUp" => {
-                // The name is a step of the set-up, sometimes followed by a pill and the row for it.
-                let mut step = name.splitn(3, '/');
-                let first = format!("--{}", step.next().unwrap_or_default());
-                let step: Vec<_> = std::iter::once(first.as_str()).chain(step).collect();
-                let title = self.words.t(self.page.title(), &[]);
-                if self.installs.start(&step, &title, &self.words) {
-                    self.adding = None;
-                    // The card is closed so that the terminal gets the keyboard focus.
-                    return bar.close_for_window(&place());
-                }
-                return Ok(());
-            }
+            "setUp" => return self.start_setup_step(bar, target),
             // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.
-            "sections" => return bar.open(place(), Part::Full),
+            "sections" => return bar.open(card_place(), Part::Full),
             "pill" => {
-                self.chosen = if self.chosen.as_deref() == Some(name) { None } else { Some(name.into()) };
-                self.wrong = None;
-                return self.show(bar);
+                self.open_pill =
+                    if self.open_pill.as_deref() == Some(target) { None } else { Some(target.into()) };
+                self.invalid_action = None;
+                return self.show_card_and_peek(bar);
             }
             // If the pill is moved to nowhere from its only place, the user is asked first.
             "place" => {
-                let Some((instance, from)) = name.split_once(':') else { return Ok(()) };
-                let row = value.as_str().filter(|row| !row.is_empty());
-                if row == Some(from) {
+                let Some((instance, old_row)) = target.split_once(':') else { return Ok(()) };
+                let new_row = value.as_str().filter(|row| !row.is_empty());
+                if new_row == Some(old_row) {
                     return Ok(());
                 }
-                let its = self.got.pills.iter().find(|pill| pill.instance == instance);
-                if row.is_none() && its.is_none_or(|pill| pill.places.len() < 2) {
-                    self.removing = its.map(|pill| (instance.to_owned(), pill.id()));
-                    return self.show(bar);
+                let pill = self.bar_state.pills.iter().find(|pill| pill.instance == instance);
+                if new_row.is_none() && pill.is_none_or(|pill| pill.places.len() < 2) {
+                    self.pill_to_remove = pill.map(|pill| (instance.to_owned(), pill.identifying_setting()));
+                    return self.show_card_and_peek(bar);
                 }
-                self.removing = None;
-                self.show(bar)?;
-                return self.place_pill(bar, instance, Some(from), row);
+                self.pill_to_remove = None;
+                self.show_card_and_peek(bar)?;
+                return self.move_pill(bar, instance, Some(old_row), new_row);
             }
             // An empty name means that the pill stays.
             "removing" => {
-                let its = self.got.pills.iter().find(|pill| pill.instance == name);
-                self.removing = its.map(|pill| (name.to_owned(), pill.id()));
-                return self.show(bar);
+                let pill = self.bar_state.pills.iter().find(|pill| pill.instance == target);
+                self.pill_to_remove = pill.map(|pill| (target.to_owned(), pill.identifying_setting()));
+                return self.show_card_and_peek(bar);
             }
             "unplace" => {
-                let was = self.removing.take().filter(|(instance, _)| instance == name);
-                return was.map_or(Ok(()), |_| self.place_pill(bar, name, None, None));
+                let removed_pill = self.pill_to_remove.take().filter(|(instance, _)| instance == target);
+                return removed_pill.map_or(Ok(()), |_| self.move_pill(bar, target, None, None));
             }
             "placeNew" => {
-                self.adding = None;
-                let new = name.split_once('/').and_then(|(pill, row)| own::new(&self.got.pills, pill, row));
-                self.show(bar)?;
-                return new.map_or(Ok(()), |new| self.manage(bar, "placePill", new).map(drop));
+                self.addition = None;
+                let placement = target
+                    .split_once('/')
+                    .and_then(|(pill, row)| own::new_instance(&self.bar_state.pills, pill, row));
+                self.show_card_and_peek(bar)?;
+                return placement
+                    .map_or(Ok(()), |placement| self.send_request(bar, "placePill", placement).map(drop));
             }
             "add" => {
-                let one = own::Adding { pill: name.into(), bar: None };
-                self.adding = Some(one).filter(|one| !one.pill.is_empty());
-                return self.show(bar);
+                let addition = own::PillAddition { pill: target.into(), bar: None };
+                self.addition = Some(addition).filter(|addition| !addition.pill.is_empty());
+                return self.show_card_and_peek(bar);
             }
             "addTo" => {
-                self.adding.iter_mut().for_each(|adding| adding.bar = Some(name.into()));
-                return self.show(bar);
+                self.addition.iter_mut().for_each(|addition| addition.bar = Some(target.into()));
+                return self.show_card_and_peek(bar);
             }
             // The button that adds a pill for its services sends no value, and that means on.
             "service" => {
-                let change = json!({ "pill": name, "on": value != false });
-                return self.manage(bar, "setService", change).map(drop);
+                let service_change = json!({ "pill": target, "on": value != false });
+                return self.send_request(bar, "setService", service_change).map(drop);
             }
             "extra" => {
-                json!({ "key": "extras", "member": name, "value": if value == true { value } else { Json::Null } })
+                json!({ "key": "extras", "member": target, "value": if value == true { value } else { Json::Null } })
             }
-            "open" => return bar.open(place(), Part::Full),
+            "open" => return bar.open(card_place(), Part::Full),
             "config" | "privacy" => {
-                self.manage(bar, "open", json!(what))?;
-                return bar.close_for_window(&place());
+                self.send_request(bar, "open", json!(kind))?;
+                return bar.close_for_window(&card_place());
             }
-            "theme" => json!({ "key": "theme", "value": name }),
-            "size" => json!({ "key": "look", "member": name, "value": value }),
-            "reset" => json!({ "key": "look", "member": name, "value": null }),
-            "set" => match name.split_once('.') {
+            "theme" => json!({ "key": "theme", "value": target }),
+            "size" => json!({ "key": "look", "member": target, "value": value }),
+            "reset" => json!({ "key": "look", "member": target, "value": null }),
+            "set" => match target.split_once('.') {
                 // An empty value means that the user has no setting of their own, so that the theme's or the
                 // default is used.
                 Some((key, member)) if value == "" => json!({ "key": key, "member": member, "value": null }),
                 Some((key, member)) => json!({ "key": key, "member": member, "value": value }),
-                None if value == "" => json!({ "key": name, "value": null }),
-                None => json!({ "key": name, "value": value }),
+                None if value == "" => json!({ "key": target, "value": null }),
+                None => json!({ "key": target, "value": value }),
             },
             _ => return Ok(()),
         };
-        self.manage(bar, "set", change)?;
+        self.send_request(bar, "set", change)?;
+        Ok(())
+    }
+
+    /// Starts a step of the set-up in a terminal.
+    fn start_setup_step(&mut self, bar: &Bar, target: &str) -> io::Result<()> {
+        // `target` is a step of the set-up, sometimes followed by a pill and the row for it.
+        let mut step_parts = target.splitn(3, '/');
+        let step_option = format!("--{}", step_parts.next().unwrap_or_default());
+        let step_arguments: Vec<_> = std::iter::once(step_option.as_str()).chain(step_parts).collect();
+        let title = self.texts.t(self.page.title_key(), &[]);
+        if self.setup_state.start_step(&step_arguments, &title, &self.texts) {
+            self.addition = None;
+            // The card is closed so that the terminal gets the keyboard focus.
+            return bar.close_for_window(&card_place());
+        }
         Ok(())
     }
 
     /// Carries out a command from outside, such as `settings open` or `settings section look`.
-    fn told(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
+    fn run_command(&mut self, bar: &Bar, request: u64, command: &str, args: &[String]) -> io::Result<()> {
         match command {
-            "close" => bar.close(&place())?,
-            "section" => match args.first().and_then(|name| Page::named(name)) {
+            "close" => bar.close(&card_place())?,
+            "section" => match args.first().and_then(|name| Page::from_name(name)) {
                 Some(page) => {
-                    self.turn(bar, page)?;
-                    self.show(bar)?;
-                    bar.open(place(), Part::Full)?;
+                    self.switch_page(bar, page)?;
+                    self.show_card_and_peek(bar)?;
+                    bar.open(card_place(), Part::Full)?;
                 }
                 None => {
-                    let all = Page::ALL.map(|(_, name, ..)| name).join(", ");
-                    return bar.reply(request, false, format!("which section? {all}"));
+                    let page_names = Page::ALL.map(|(_, name, ..)| name).join(", ");
+                    return bar.reply(request, false, format!("which section? {page_names}"));
                 }
             },
-            _ => bar.open(place(), Part::Full)?,
+            _ => bar.open(card_place(), Part::Full)?,
         }
         bar.reply(request, true, "")
     }
@@ -940,113 +1030,127 @@ impl Settings {
         let icon =
             Kind::Glyph { icon: "settings".into(), size: TextSize::Body, color: None, breathes: false }
                 .into();
-        self.send(bar, Part::Tab, icon, CardWidth::S, None)
+        self.send_view(bar, Part::Tab, icon, CardWidth::S, None)
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        let mut quick = pages::theme(&self.got, &self.words);
-        quick.push(button(self.words.t("all_settings", &[]), "settings", "open").id("all"));
-        self.send(bar, Part::Peek, column(1.0, quick), CardWidth::M, None)?;
+    fn show_card_and_peek(&mut self, bar: &Bar) -> io::Result<()> {
+        let mut quick_nodes = pages::themes_and_automations_switch(&self.bar_state, &self.texts);
+        quick_nodes.push(button(self.texts.t("all_settings", &[]), "settings", "open").id("all"));
+        self.send_view(bar, Part::Peek, column(1.0, quick_nodes), CardWidth::M, None)?;
 
-        let section = |(page, name, word, icon): &(Page, &str, &str, &str)| {
-            let chip = chip(self.words.t(word, &[]), icon, *page == self.page, format!("page:{name}"));
+        let page_chip = |(page, name, title_key, icon): &(Page, &str, &str, &str)| {
+            let chip = chip(self.texts.t(title_key, &[]), icon, *page == self.page, format!("page:{name}"));
             line(0.0, vec![chip.id(format!("page:{name}")).grow()])
         };
-        let sections = column(0.5, Page::ALL.iter().map(section).collect()).id("sections");
-        let (got, words) = (&self.got, &self.words);
+        let page_menu = column(0.5, Page::ALL.iter().map(page_chip).collect()).id("sections");
+        let (bar_state, texts) = (&self.bar_state, &self.texts);
         let page = match self.page {
-            Page::Theme => {
-                pages::whole_theme(got, words, self.cursors.get_or_insert_with(desktop::cursor_themes))
-            }
+            Page::Theme => pages::theme_page(
+                bar_state,
+                texts,
+                self.cursor_themes.get_or_insert_with(desktop::installed_cursor_themes),
+            ),
             // The current theme, which the editor starts from, isn't known yet.
-            Page::Editor if got.theme.name.is_empty() => column(0.0, Vec::new()),
-            Page::Editor => {
-                self.editor.get_or_insert_with(|| Editor::new(got)).page(words, is_installed(PICKER))
+            Page::Editor if bar_state.theme.name.is_empty() => column(0.0, Vec::new()),
+            Page::Editor => self
+                .editor
+                .get_or_insert_with(|| Editor::new(bar_state))
+                .page(texts, is_installed(COLOR_PICKER)),
+            Page::Look => {
+                pages::look_page(bar_state, texts, self.fonts.get_or_insert_with(find_installed_fonts))
             }
-            Page::Look => pages::look(got, words, self.fonts.get_or_insert_with(fonts)),
-            Page::Bar => pages::bar(got, words),
-            Page::Dates => self.dates.page(got, words),
-            Page::Units => self.dates.units(got, words),
-            Page::Privacy => self.privacy.page(got, words),
+            Page::Bar => pages::bar_page(bar_state, texts),
+            Page::Dates => self.dates.dates_page(bar_state, texts),
+            Page::Units => self.dates.units_page(bar_state, texts),
+            Page::Privacy => self.privacy.page(bar_state, texts),
             Page::Pills => {
-                let (chosen, removing) =
-                    (self.chosen.as_deref(), self.removing.as_ref().map(|(instance, _)| instance.as_str()));
-                let now = own::Doing {
-                    failed: self.failed,
-                    chosen,
-                    removing,
-                    wrong: &self.wrong,
-                    adding: self.adding.as_ref(),
+                let (open_pill, pill_to_remove) = (
+                    self.open_pill.as_deref(),
+                    self.pill_to_remove.as_ref().map(|(instance, _)| instance.as_str()),
+                );
+                let activity = own::PageActivity {
+                    has_failed: self.has_failed,
+                    open_pill,
+                    pill_to_remove,
+                    invalid_action: &self.invalid_action,
+                    addition: self.addition.as_ref(),
                 };
-                own::page(got, words, &now)
+                own::page(bar_state, texts, &activity)
             }
-            Page::Keys => {
-                got.keys.page(words, self.copied.as_deref() == Some(keys::LINE), self.new_key.as_deref())
-            }
-            Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
-            Page::Access => self.installs.access(got, words),
-            Page::Captures => self.installs.captures(got, words),
-            Page::Automations => automations::page(got, words, &self.clock, &self.automations),
+            Page::Keys => bar_state.keys.page(
+                texts,
+                self.copied_line_id.as_deref() == Some(keys::COPIED_LINE_ID),
+                self.new_key_action.as_deref(),
+            ),
+            Page::Apps => apps::page(&self.apps, bar_state, texts, self.copied_line_id.as_deref()),
+            Page::Access => self.setup_state.access_page(bar_state, texts),
+            Page::Captures => self.setup_state.captures_page(bar_state, texts),
+            Page::Automations => automations::page(bar_state, texts, &self.clock, &self.automation_draft),
         };
         // Each page has an id of its own, so that it is built anew and isn't treated as a change of the page
         // before.
         let page = scroll(22, page);
         let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
-        let both = line_aligned(4.0, Align::Start, vec![sections, page]);
-        let focus = self.back_to.take().unwrap_or_else(|| self.section());
-        self.send(bar, Part::Full, both, CardWidth::L, Some(focus))
+        let content = line_aligned(4.0, Align::Start, vec![page_menu, page]);
+        let focus_id = self.next_focus_id.take().unwrap_or_else(|| self.current_chip_id());
+        self.send_view(bar, Part::Full, content, CardWidth::L, Some(focus_id))
     }
 
     /// Returns the id of the chip for the page that is shown. The keyboard focus starts there.
-    fn section(&self) -> String {
+    fn current_chip_id(&self) -> String {
         let name = Page::ALL.iter().find(|(page, ..)| *page == self.page).map_or("", |(_, name, ..)| name);
         format!("page:{name}")
     }
 
-    fn send(
+    fn send_view(
         &self,
         bar: &Bar,
         part: Part,
         root: Node,
         width: CardWidth,
-        focus: Option<String>,
+        focus_id: Option<String>,
     ) -> io::Result<()> {
-        let name = self.words.t("settings", &[]);
+        let name = self.texts.t("settings", &[]);
         let style = if part == Part::Full { Style::Panel } else { Style::Card };
-        bar.send(&FromPill::Show { place: place(), part, view: View { root, name, width, style, focus } })
+        bar.send(&FromPill::Show {
+            place: card_place(),
+            part,
+            view: View { root, name, width, style, focus: focus_id },
+        })
     }
 }
 
-fn place() -> Place {
-    Place::of("settings")
+fn card_place() -> Place {
+    Place::for_instance("settings")
 }
 
-fn as_json(value: Option<Value>) -> Json {
+fn to_json(value: Option<ElementValue>) -> Json {
     match value {
-        Some(Value::Bool(on)) => json!(on),
-        Some(Value::Number(n)) => json!(n),
-        Some(Value::Text(text)) => json!(text),
+        Some(ElementValue::Bool(is_on)) => json!(is_on),
+        Some(ElementValue::Number(number)) => json!(number),
+        Some(ElementValue::Text(text)) => json!(text),
         _ => Json::Null,
     }
 }
 
 /// Returns the installed fonts, which fontconfig lists.
-fn fonts() -> Fonts {
-    let families = |of: &str| {
-        let out = Command::new("fc-list").args([of, "--format", "%{family[0]}\n"]).output();
-        let out = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_else(|e| {
-            eprintln!("fc-list can't be started: {e}");
-            String::new()
-        });
-        let mut all: Vec<_> =
-            out.lines().map(str::trim).filter(|l| !l.is_empty()).map(ToOwned::to_owned).collect();
-        all.sort();
-        all.dedup();
-        all
+fn find_installed_fonts() -> InstalledFonts {
+    let list_families = |pattern: &str| {
+        let output = Command::new("fc-list").args([pattern, "--format", "%{family[0]}\n"]).output();
+        let output =
+            output.map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_else(|e| {
+                eprintln!("fc-list can't be started: {e}");
+                String::new()
+            });
+        let mut names: Vec<_> =
+            output.lines().map(str::trim).filter(|name| !name.is_empty()).map(ToOwned::to_owned).collect();
+        names.sort();
+        names.dedup();
+        names
     };
-    Fonts {
-        bar: families(":charset=ee27 f001 f0f36"),
-        all: families(":"),
-        monospace: families(":spacing=100"),
+    InstalledFonts {
+        bar: list_families(":charset=ee27 f001 f0f36"),
+        all: list_families(":"),
+        monospace: list_families(":spacing=100"),
     }
 }

@@ -3,38 +3,41 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{
-    config::{Config, Texts},
+    config::{Config, ConfigTexts},
     folders::Folders,
-    pills::{Form, Found, Limits, Missing, add_services, instance, package, wanted},
+    pills::{
+        InstalledPill, Limits, MissingPart, ProtocolForm, add_service_pills, instance_name,
+        instances_on_bars, package_name,
+    },
 };
 use serde_json::json;
 use std::{fs, path::Path};
 
 #[test]
 fn the_same_entry_on_two_screens_is_one_instance() {
-    let yours = json!({
+    let user_config = json!({
         "bar": { "left": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "clock"] },
         "monitors": { "B": { "left": [{ "lockKey": { "key": "caps", "yields": true } }, { "clock": { "x": 1 } }] }, "C": false }
     });
     let mut config = Config::new(Path::new("d"), Path::new("y"));
-    config.read(Texts { defaults: "{}", yours: &yours.to_string(), last_good: "" });
-    let bars: Vec<_> = ["A", "B", "C"].iter().flat_map(|s| config.bars(s)).collect();
-    let pills = wanted(&bars);
+    config.read(ConfigTexts { defaults: "{}", user: &user_config.to_string(), last_good: "" });
+    let bars: Vec<_> = ["A", "B", "C"].iter().flat_map(|screen| config.bars(screen)).collect();
+    let pills = instances_on_bars(&bars);
     assert_eq!(
         json!(pills),
         json!({ "clock": { "clock": {}, "clock 2": { "x": 1 } }, "lockKey": { "lockKey": { "key": "num" }, "lockKey 2": { "key": "caps" } } })
     );
-    let caps = &bars[1].start[0].pills[0];
-    assert_eq!(instance(&pills["lockKey"], &caps.settings), Some("lockKey 2"));
+    let caps_pill = &bars[1].start[0].pills[0];
+    assert_eq!(instance_name(&pills["lockKey"], &caps_pill.settings), Some("lockKey 2"));
 }
 
 #[test]
 fn services_run_without_being_on_a_bar() {
-    let yours = json!({ "bar": { "left": ["clock"] }, "services": [{ "clock": { "x": 1 } }, { "mail": { "y": 2 } }, "mail", 7] });
+    let user_config = json!({ "bar": { "left": ["clock"] }, "services": [{ "clock": { "x": 1 } }, { "mail": { "y": 2 } }, "mail", 7] });
     let mut config = Config::new(Path::new("d"), Path::new("y"));
-    config.read(Texts { defaults: "{}", yours: &yours.to_string(), last_good: "" });
-    let mut pills = wanted(&config.bars("A"));
-    let added = add_services(&mut pills, &config.services());
+    config.read(ConfigTexts { defaults: "{}", user: &user_config.to_string(), last_good: "" });
+    let mut pills = instances_on_bars(&config.bars("A"));
+    let added = add_service_pills(&mut pills, &config.services());
     assert_eq!(added.into_iter().collect::<Vec<_>>(), ["mail"]);
     assert_eq!(json!(pills), json!({ "clock": { "clock": {} }, "mail": { "mail": { "y": 2 } } }));
 }
@@ -48,25 +51,31 @@ fn a_pill_is_found_in_the_users_folder_first() {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     };
-    let env = |name: &str| (name == "HOME").then(|| base.join("home").display().to_string());
-    let folders = Folders::new(base.join("shipped"), base.join("bin"), env).unwrap();
+    let environment = |name: &str| (name == "HOME").then(|| base.join("home").display().to_string());
+    let folders = Folders::new(base.join("shipped"), base.join("bin"), environment).unwrap();
     write(
         "shipped/pills/lockKey/LockKeyConfig.json",
         r#"{ "sideText": true, "settings": { "key": "num", "a": 1 } } // ok"#,
     );
-    assert_eq!(Found::new(&folders, "lockKey"), Err(Missing::Program));
-    assert_eq!(Found::new(&folders, "nothere"), Err(Missing::Folder));
+    assert_eq!(InstalledPill::new(&folders, "lockKey"), Err(MissingPart::Program));
+    assert_eq!(InstalledPill::new(&folders, "nothere"), Err(MissingPart::Folder));
     write("bin/ostrobar-lockKey", "");
-    let found = Found::new(&folders, "lockKey").unwrap();
-    assert_eq!(found.program, base.join("bin/ostrobar-lockKey"));
-    let own = json!({ "key": "caps" }).as_object().cloned().unwrap();
+    let shipped_pill = InstalledPill::new(&folders, "lockKey").unwrap();
+    assert_eq!(shipped_pill.program, base.join("bin/ostrobar-lockKey"));
+    let own_settings = json!({ "key": "caps" }).as_object().cloned().unwrap();
     assert_eq!(
-        json!(found.filled(&[("x".to_owned(), own.clone())].into())),
+        json!(shipped_pill.with_default_settings(&[("x".to_owned(), own_settings.clone())].into())),
         json!({ "x": { "key": "caps", "a": 1 } })
     );
-    assert!(found.side_text(&own) && !found.side_text(json!({ "sideText": false }).as_object().unwrap()));
+    assert!(
+        shipped_pill.shows_text_on_side(&own_settings)
+            && !shipped_pill.shows_text_on_side(json!({ "sideText": false }).as_object().unwrap())
+    );
 
-    assert_eq!((found.form(), found.limits()), (Form::Simple, Limits::default()));
+    assert_eq!(
+        (shipped_pill.protocol_form(), shipped_pill.limits()),
+        (ProtocolForm::Simple, Limits::default())
+    );
 
     // The user's own pill comes before the bar's, and the program `pill` comes before the script `pill.py`.
     write("home/.config/ostrobar/pills/lockKey/pill.py", "");
@@ -74,19 +83,20 @@ fn a_pill_is_found_in_the_users_folder_first() {
         "home/.config/ostrobar/pills/lockKey/LockKeyConfig.json",
         r#"{ "api": 1, "limits": { "memory": 1024, "cpu": 0 } }"#,
     );
-    let own = Found::new(&folders, "lockKey").unwrap();
-    assert!(own.is_python() && own.form() == Form::Full);
-    assert_eq!(own.limits(), Limits { memory: 1024, ..Limits::default() });
+    let user_pill = InstalledPill::new(&folders, "lockKey").unwrap();
+    assert!(user_pill.is_python() && user_pill.protocol_form() == ProtocolForm::Full);
+    assert_eq!(user_pill.limits(), Limits { memory_mb: 1024, ..Limits::default() });
     write("home/.config/ostrobar/pills/lockKey/pill", "");
-    let own = Found::new(&folders, "lockKey").unwrap();
-    assert_eq!(own.program, base.join("home/.config/ostrobar/pills/lockKey/pill"));
-    assert!(Found::files(&folders, "lockKey").contains(&own.program));
-    for bad in ["", "..", "../x", "a/b", "nope"] {
-        assert_eq!(Found::new(&folders, bad), Err(Missing::Folder), "{bad}");
+    let user_pill = InstalledPill::new(&folders, "lockKey").unwrap();
+    assert_eq!(user_pill.program, base.join("home/.config/ostrobar/pills/lockKey/pill"));
+    assert!(InstalledPill::possible_files(&folders, "lockKey").contains(&user_pill.program));
+    for invalid_name in ["", "..", "../x", "a/b", "nope"] {
+        assert_eq!(InstalledPill::new(&folders, invalid_name), Err(MissingPart::Folder), "{invalid_name}");
     }
-    let key = |pill: &str| Missing::Folder.problem(pill, package(&folders, pill), "c".into()).key;
-    assert_eq!(key("mail"), "problem.no_pill", "there's no list of them");
+    let problem_key =
+        |pill: &str| MissingPart::Folder.to_problem(pill, package_name(&folders, pill), "c".into()).key;
+    assert_eq!(problem_key("mail"), "problem.no_pill", "there's no list of them");
     write("shipped/pills.json", r#"{ "mail": { "package": "ostrobar-mail" } }"#);
-    assert_eq!((key("mail"), key("nope")), ("problem.pill_not_installed", "problem.no_pill"));
+    assert_eq!((problem_key("mail"), problem_key("nope")), ("problem.pill_not_installed", "problem.no_pill"));
     fs::remove_dir_all(&base).unwrap();
 }

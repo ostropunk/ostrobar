@@ -2,9 +2,9 @@
 //! service that is made for its country is suggested, and a forecast is tried before anything is changed.
 
 use crate::{
-    fetch::{self, Ask, Trouble},
-    forecast::{Forecast, Shown, Step},
-    service::Service,
+    fetch::{self, FetchProblem, ForecastRequest},
+    forecast::{Forecast, ForecastLength, ForecastStep},
+    service::WeatherProvider,
 };
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
@@ -15,17 +15,17 @@ use ostrobar_pill::{
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
-    message::{Kept, Location, Place},
-    node::{Choice, Kind, Node},
+    message::{Location, Place, SaveOutcome},
+    node::{DropDownOption, Kind, Node},
     view::{Style, View},
 };
 use serde_json::Value as Json;
 /// How many letters are needed for a search.
-const SHORTEST: usize = 2;
+const MIN_SEARCH_CHARS: usize = 2;
 /// The most letters that are sent.
-const LONGEST: usize = 100;
+const MAX_SEARCH_CHARS: usize = 100;
 /// The most places that a search returns.
-const MOST: usize = 8;
+const MAX_TOWNS: usize = 8;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Town {
@@ -33,39 +33,39 @@ struct Town {
     /// Tells places with the same name apart, such as "Västra Götaland, Sweden".
     region: String,
     /// The country's code, such as "SE".
-    country: String,
+    country_code: String,
 }
 
 #[derive(Debug, PartialEq)]
-enum Search {
-    Not,
-    Runs,
+enum SearchState {
+    NotStarted,
+    Running,
     Found(Vec<Town>),
-    Away,
+    Failed,
 }
 
 #[derive(Debug, PartialEq)]
-enum Saving {
-    Not,
+enum SavingState {
+    NotSaving,
     /// The bar has been asked to save something. The number is that request.
-    Asked(u64),
+    Waiting(u64),
     /// Everything was saved, but there is a message about it to read.
-    Done,
+    DoneWithMessage,
 }
 
-type Came = Result<Vec<Step>, Trouble>;
+type ForecastAnswer = Result<Vec<ForecastStep>, FetchProblem>;
 
-enum News {
+enum WorkResult {
     Towns(u64, Option<Vec<Town>>),
-    Tried(Ask, Came),
+    ForecastTried(ForecastRequest, ForecastAnswer),
     /// The contact that was read from the keyring.
     Contact(String),
 }
 
 /// The settings that the entry has now.
-pub struct Current {
+pub struct CurrentSettings {
     pub location: Option<Location>,
-    pub service: Service,
+    pub provider: WeatherProvider,
     pub model: String,
     pub contact: String,
 }
@@ -73,291 +73,296 @@ pub struct Current {
 pub struct Setup {
     /// Where the setup is shown.
     pub place: Place,
-    current: Current,
-    typed: String,
-    search: Search,
-    searches: u64,
+    current: CurrentSettings,
+    typed_name: String,
+    search_state: SearchState,
+    last_search_number: u64,
     /// The place that was chosen. None if the bar stays where it is.
-    town: Option<Town>,
-    service: Service,
+    chosen_town: Option<Town>,
+    provider: WeatherProvider,
     /// The forecast that is tried for the chosen place and service. The answer is None while it is on its
     /// way.
-    trial: Option<(Ask, Option<Came>)>,
+    trial: Option<(ForecastRequest, Option<ForecastAnswer>)>,
     /// The contact for MET Norway, as it is saved.
     contact: String,
     /// The contact as the user has typed it. None if the field hasn't been touched.
     typed_contact: Option<String>,
     /// The bar has moved to the new place, but the rest hasn't been saved yet.
-    moved: bool,
+    has_moved: bool,
     /// Something was saved as plain text, because there is no keyring.
-    as_text: bool,
-    saving: Saving,
+    is_saved_as_text: bool,
+    saving_state: SavingState,
     /// The key of a message about how the saving went.
-    said: Option<&'static str>,
-    work: Work<News>,
+    message_key: Option<&'static str>,
+    work: Work<WorkResult>,
 }
 
 /// What the pill has to do after an action in the setup.
 #[derive(Debug, PartialEq)]
-pub enum Then {
+pub enum NextStep {
     Nothing,
     /// Ask the bar to move to this place.
     Move(Location),
     /// Save the contact for MET Norway.
-    Contact(String),
-    /// Use what was chosen, which [`Setup::chosen`] returns.
-    Keep,
+    SaveContact(String),
+    /// Use what was chosen, which [`Setup::choice`] returns.
+    SaveProvider,
     /// Go back to the forecast.
     Leave,
 }
 
 impl Setup {
-    pub fn new(place: Place, current: Current, waker: Waker) -> Self {
-        let mut new = Self {
+    pub fn new(place: Place, current: CurrentSettings, waker: Waker) -> Self {
+        let mut setup = Self {
             place,
-            service: current.service,
+            provider: current.provider,
             current,
-            typed: String::new(),
-            search: Search::Not,
-            searches: 0,
-            town: None,
+            typed_name: String::new(),
+            search_state: SearchState::NotStarted,
+            last_search_number: 0,
+            chosen_town: None,
             trial: None,
             contact: String::new(),
             typed_contact: None,
-            moved: false,
-            as_text: false,
-            saving: Saving::Not,
-            said: None,
+            has_moved: false,
+            is_saved_as_text: false,
+            saving_state: SavingState::NotSaving,
+            message_key: None,
             work: Work::new(waker),
         };
-        new.read_contact();
-        new
+        setup.read_contact();
+        setup
     }
 
     /// Handles an action from the card. `language` is the language that place names are asked for in.
-    pub fn act(&mut self, action: &str, value: Option<&str>, language: &str, now: i64) -> Then {
+    pub fn handle_action(&mut self, action: &str, value: Option<&str>, language: &str, now: i64) -> NextStep {
         if action == "back" {
-            return Then::Leave;
+            return NextStep::Leave;
         }
-        if self.saving != Saving::Not {
-            return Then::Nothing;
+        if self.saving_state != SavingState::NotSaving {
+            return NextStep::Nothing;
         }
         match (action, value) {
             ("contact", Some(text)) => self.typed_contact = Some(text.trim().into()),
-            ("typed", Some(text)) => text.clone_into(&mut self.typed),
+            ("typed", Some(text)) => text.clone_into(&mut self.typed_name),
             ("search", text) => {
                 if let Some(text) = text {
-                    text.clone_into(&mut self.typed);
+                    text.clone_into(&mut self.typed_name);
                 }
-                self.look_for(language);
+                self.search_places(language);
             }
             ("service", Some(name)) => {
-                self.service = Service::named(name);
+                self.provider = WeatherProvider::from_id(name);
                 self.read_contact();
-                self.try_out(now);
+                self.try_forecast(now);
             }
             ("save", _) if self.can_save() => {
-                self.said = None;
-                return self.next();
+                self.message_key = None;
+                return self.next_to_save();
             }
             _ => {
-                let chosen = action.strip_prefix("town:").and_then(|i| i.parse::<usize>().ok());
-                if let (Some(i), Search::Found(towns)) = (chosen, &self.search)
+                let index = action.strip_prefix("town:").and_then(|i| i.parse::<usize>().ok());
+                if let (Some(i), SearchState::Found(towns)) = (index, &self.search_state)
                     && let Some(town) = towns.get(i).cloned()
                 {
                     // The user's own provider isn't made for a country, so it stays.
-                    if self.service.is_missing() || matches!(self.service, Service::BuiltIn(_)) {
-                        self.service = Service::of(&town.country);
+                    if self.provider.is_missing() || matches!(self.provider, WeatherProvider::BuiltIn(_)) {
+                        self.provider = WeatherProvider::for_country(&town.country_code);
                     }
-                    self.town = Some(town);
-                    self.search = Search::Not;
-                    self.moved = false;
+                    self.chosen_town = Some(town);
+                    self.search_state = SearchState::NotStarted;
+                    self.has_moved = false;
                     self.read_contact();
-                    self.try_out(now);
+                    self.try_forecast(now);
                 }
             }
         }
-        Then::Nothing
+        NextStep::Nothing
     }
 
     /// Reads the saved contact, so that its field can show it when MET Norway is chosen.
     fn read_contact(&mut self) {
-        if self.service.wants_contact() && self.contact.is_empty() && !self.current.contact.is_empty() {
-            let said = self.current.contact.clone();
-            self.work.start(move || News::Contact(fetch::contact_of(&said).unwrap_or_default()));
+        if self.provider.wants_contact() && self.contact.is_empty() && !self.current.contact.is_empty() {
+            let saved_setting = self.current.contact.clone();
+            self.work
+                .start(move || WorkResult::Contact(fetch::read_contact(&saved_setting).unwrap_or_default()));
         }
     }
 
-    fn new_contact(&self) -> Option<&String> {
-        let typed = self.typed_contact.as_ref().filter(|_| self.service.wants_contact());
+    fn changed_contact(&self) -> Option<&String> {
+        let typed = self.typed_contact.as_ref().filter(|_| self.provider.wants_contact());
         typed.filter(|typed| **typed != self.contact)
     }
 
     /// Whether there is something to save: a forecast has arrived for the choice, or only the contact has
     /// changed.
     fn can_save(&self) -> bool {
-        let same = self.town.is_none() && self.service == self.current.service;
-        self.works().is_some() || same && self.new_contact().is_some()
+        let is_unchanged = self.chosen_town.is_none() && self.provider == self.current.provider;
+        self.tried_forecast().is_some() || is_unchanged && self.changed_contact().is_some()
     }
 
     /// Returns the next thing to save. They are saved one at a time.
-    fn next(&self) -> Then {
-        match (&self.town, self.new_contact()) {
-            (Some(town), _) if !self.moved => Then::Move(town.location.clone()),
-            (_, Some(contact)) => Then::Contact(contact.clone()),
-            _ => Then::Keep,
+    fn next_to_save(&self) -> NextStep {
+        match (&self.chosen_town, self.changed_contact()) {
+            (Some(town), _) if !self.has_moved => NextStep::Move(town.location.clone()),
+            (_, Some(contact)) => NextStep::SaveContact(contact.clone()),
+            _ => NextStep::SaveProvider,
         }
     }
 
-    fn look_for(&mut self, language: &str) {
-        let name: String = self.typed.trim().chars().take(LONGEST).collect();
-        if name.chars().count() < SHORTEST {
+    fn search_places(&mut self, language: &str) {
+        let name: String = self.typed_name.trim().chars().take(MAX_SEARCH_CHARS).collect();
+        if name.chars().count() < MIN_SEARCH_CHARS {
             return;
         }
-        self.searches += 1;
-        (self.search, self.said) = (Search::Runs, None);
-        let (number, address) = (self.searches, address(&name, language));
+        self.last_search_number += 1;
+        (self.search_state, self.message_key) = (SearchState::Running, None);
+        let (search_number, address) = (self.last_search_number, search_address(&name, language));
         self.work.start(move || {
             let answer = web::get(&address, &web::user_agent("weather"));
-            let towns = answer.map_err(|why| eprintln!("the place search: {why}")).ok();
-            News::Towns(number, towns.and_then(|answer| read(&answer)))
+            let answer = answer.map_err(|error| eprintln!("the place search: {error}")).ok();
+            WorkResult::Towns(search_number, answer.and_then(|answer| read_towns(&answer)))
         });
     }
 
     /// Fetches a forecast for the chosen place and service, unless they are the same as now.
-    fn try_out(&mut self, now: i64) {
-        self.said = None;
+    fn try_forecast(&mut self, now: i64) {
+        self.message_key = None;
         self.trial = None;
-        if self.town.is_none() && self.service == self.current.service {
+        if self.chosen_town.is_none() && self.provider == self.current.provider {
             return;
         }
-        let Some(ask) = self.asks() else { return };
-        self.trial = Some((ask.clone(), None));
+        let Some(request) = self.forecast_request() else { return };
+        self.trial = Some((request.clone(), None));
         let contact = self.current.contact.clone();
         self.work.start(move || {
-            let came = fetch::fetch(&ask, &contact, now);
-            News::Tried(ask, came)
+            let answer = fetch::fetch_forecast(&request, &contact, now);
+            WorkResult::ForecastTried(request, answer)
         });
     }
 
-    fn asks(&self) -> Option<Ask> {
-        let place = self.town.as_ref().map(|town| &town.location).or(self.current.location.as_ref())?;
+    fn forecast_request(&self) -> Option<ForecastRequest> {
+        let location =
+            self.chosen_town.as_ref().map(|town| &town.location).or(self.current.location.as_ref())?;
         // The model belongs to the service, so it isn't used with another one.
-        let model = if self.service == self.current.service { self.current.model.as_str() } else { "" };
-        Some(Ask::new(self.service, model, place.lat, place.lon))
+        let model = if self.provider == self.current.provider { self.current.model.as_str() } else { "" };
+        Some(ForecastRequest::new(self.provider, model, location.lat, location.lon))
     }
 
     /// Takes in the answers that have arrived, if they are still wanted.
-    pub fn take(&mut self) {
-        while let Some(news) = self.work.take_result() {
-            self.came(news);
+    pub fn take_results(&mut self) {
+        while let Some(result) = self.work.take_result() {
+            self.handle_result(result);
         }
     }
 
-    fn came(&mut self, news: News) {
-        match news {
-            News::Towns(number, towns) if number == self.searches && self.search == Search::Runs => {
-                self.search = towns.map_or(Search::Away, Search::Found);
+    fn handle_result(&mut self, result: WorkResult) {
+        match result {
+            WorkResult::Towns(search_number, towns)
+                if search_number == self.last_search_number && self.search_state == SearchState::Running =>
+            {
+                self.search_state = towns.map_or(SearchState::Failed, SearchState::Found);
             }
-            News::Tried(ask, came) => {
-                if let Some((wanted, got @ None)) = &mut self.trial
-                    && *wanted == ask
+            WorkResult::ForecastTried(request, answer) => {
+                if let Some((tried_request, trial_answer @ None)) = &mut self.trial
+                    && *tried_request == request
                 {
-                    *got = Some(came);
+                    *trial_answer = Some(answer);
                 }
             }
-            News::Contact(contact) => self.contact = contact,
-            News::Towns(..) => {}
+            WorkResult::Contact(contact) => self.contact = contact,
+            WorkResult::Towns(..) => {}
         }
     }
 
     /// Returns the forecast for the choice, if one has arrived.
-    fn works(&self) -> Option<(&Ask, &Vec<Step>)> {
+    fn tried_forecast(&self) -> Option<(&ForecastRequest, &Vec<ForecastStep>)> {
         match &self.trial {
-            Some((ask, Some(Ok(steps)))) => Some((ask, steps)),
+            Some((request, Some(Ok(steps)))) => Some((request, steps)),
             _ => None,
         }
     }
 
     /// Returns the chosen service, and the forecast that was fetched from it.
-    pub fn chosen(&self) -> (Service, Option<(Ask, Vec<Step>)>) {
-        (self.service, self.works().map(|(ask, steps)| (ask.clone(), steps.clone())))
+    pub fn choice(&self) -> (WeatherProvider, Option<(ForecastRequest, Vec<ForecastStep>)>) {
+        (self.provider, self.tried_forecast().map(|(request, steps)| (request.clone(), steps.clone())))
     }
 
     /// Notes that the bar has been asked to save something.
-    pub fn asked(&mut self, request: u64) {
-        self.saving = Saving::Asked(request);
+    pub fn wait_for_save(&mut self, request: u64) {
+        self.saving_state = SavingState::Waiting(request);
     }
 
     /// Whether the setup is waiting for the bar to save something. Nothing else is done meanwhile. The setup
     /// also stays if the card closes, because the keyring's own window can close it.
-    pub fn saves(&self) -> bool {
-        matches!(self.saving, Saving::Asked(_))
+    pub fn is_saving(&self) -> bool {
+        matches!(self.saving_state, SavingState::Waiting(_))
     }
 
     /// Handles the result of what the bar was asked to save. If it went well, this returns the next thing to
     /// do.
-    pub fn kept(&mut self, request: u64, outcome: Kept) -> Then {
-        if self.saving != Saving::Asked(request) {
-            return Then::Nothing;
+    pub fn handle_save_outcome(&mut self, request: u64, outcome: SaveOutcome) -> NextStep {
+        if self.saving_state != SavingState::Waiting(request) {
+            return NextStep::Nothing;
         }
-        self.saving = Saving::Not;
+        self.saving_state = SavingState::NotSaving;
         match outcome {
-            Kept::Keyring | Kept::Config => {
-                self.as_text |= outcome == Kept::Config;
-                if self.town.is_some() && !self.moved {
-                    self.moved = true;
+            SaveOutcome::Keyring | SaveOutcome::Config => {
+                self.is_saved_as_text |= outcome == SaveOutcome::Config;
+                if self.chosen_town.is_some() && !self.has_moved {
+                    self.has_moved = true;
                 } else if let Some(contact) = self.typed_contact.take() {
                     self.contact = contact;
                 }
-                let next = self.next();
-                if next == Then::Keep && self.as_text {
-                    (self.saving, self.said) = (Saving::Done, Some("kept_as_text"));
+                let next_step = self.next_to_save();
+                if next_step == NextStep::SaveProvider && self.is_saved_as_text {
+                    (self.saving_state, self.message_key) =
+                        (SavingState::DoneWithMessage, Some("kept_as_text"));
                 }
-                return next;
+                return next_step;
             }
-            Kept::Locked => self.said = Some("keyring_not_unlocked"),
-            Kept::Away => self.said = Some("keyring_not_running"),
-            Kept::Refused | Kept::Failed => self.said = Some("not_saved"),
+            SaveOutcome::Locked => self.message_key = Some("keyring_not_unlocked"),
+            SaveOutcome::Away => self.message_key = Some("keyring_not_running"),
+            SaveOutcome::Refused | SaveOutcome::Failed => self.message_key = Some("not_saved"),
         }
-        Then::Nothing
+        NextStep::Nothing
     }
 
     /// Whether there is still a message to read after everything has been saved.
-    pub fn has_more_to_say(&self) -> bool {
-        self.saving == Saving::Done
+    pub fn has_message(&self) -> bool {
+        self.saving_state == SavingState::DoneWithMessage
     }
 
-    pub fn view(&self, words: &Texts, units: Units, now: i64) -> View {
-        let t = |key: &str| words.t(key, &[]);
-        let back = button(t("back"), "", "back").id("back");
+    pub fn view(&self, texts: &Texts, units: Units, now: i64) -> View {
+        let t = |key: &str| texts.t(key, &[]);
+        let back_button = button(t("back"), "", "back").id("back");
         let mut rows = Vec::new();
-        if self.saving == Saving::Not {
-            rows.push(self.field(words));
-            rows.extend(self.found(words));
-            if let Some(town) = &self.town {
+        if self.saving_state == SavingState::NotSaving {
+            rows.push(self.search_field(texts));
+            rows.extend(self.search_results(texts));
+            if let Some(town) = &self.chosen_town {
                 let name = text(town.location.name.clone(), TextSize::Title, "text");
-                let place = vec![name, small_text(town.region.clone(), "textDim")];
+                let name_and_region = vec![name, small_text(town.region.clone(), "textDim")];
                 let spoken = join_filled([town.location.name.clone(), town.region.clone()], ", ");
-                rows.push(column_aligned(0.5, Align::Start, place).id("town").spoken(spoken));
+                rows.push(column_aligned(0.5, Align::Start, name_and_region).id("town").spoken(spoken));
             }
-            if self.town.is_some() || self.current.location.is_some() {
-                rows.push(self.services(words));
+            if self.chosen_town.is_some() || self.current.location.is_some() {
+                rows.push(self.provider_choice(texts));
             }
-            if self.service.wants_contact() {
-                rows.push(self.contact_field(words));
+            if self.provider.wants_contact() {
+                rows.push(self.contact_field(texts));
             }
-            rows.extend(self.tried(words, units, now));
-        } else if self.saves() {
+            rows.extend(self.trial_line(texts, units, now));
+        } else if self.is_saving() {
             rows.push(small_text(t("saving"), "text").id("saving"));
         }
-        if let Some(said) = self.said {
-            rows.push(small_text(t(said), "text").id("said").announce());
+        if let Some(message_key) = self.message_key {
+            rows.push(small_text(t(message_key), "text").id("said").announce());
         }
-        let save = button(t("save"), "check", "save").id("save");
-        let can = self.saving == Saving::Not && self.can_save();
-        rows.push(line(1.0, if can { vec![save, back] } else { vec![back] }));
-        let focus = if self.saving == Saving::Not { "search" } else { "back" };
+        let save_button = button(t("save"), "check", "save").id("save");
+        let can_save = self.saving_state == SavingState::NotSaving && self.can_save();
+        rows.push(line(1.0, if can_save { vec![save_button, back_button] } else { vec![back_button] }));
+        let focus = if self.saving_state == SavingState::NotSaving { "search" } else { "back" };
         View {
             root: column(2.0, rows),
             name: t("change_place"),
@@ -367,8 +372,8 @@ impl Setup {
         }
     }
 
-    fn field(&self, words: &Texts) -> Node {
-        let t = |key: &str| words.t(key, &[]);
+    fn search_field(&self, texts: &Texts) -> Node {
+        let t = |key: &str| texts.t(key, &[]);
         let field = TextField {
             label: t("place"),
             placeholder: t("a_town_or_place"),
@@ -376,156 +381,174 @@ impl Setup {
             edited: Some("typed".into()),
             ..TextField::default()
         };
-        let look = button(String::new(), "search", "search").id("look").spoken(t("search_places"));
-        line(1.0, vec![Node::from(field).id("search").grow(), look]).id("searching")
+        let search_button = button(String::new(), "search", "search").id("look").spoken(t("search_places"));
+        line(1.0, vec![Node::from(field).id("search").grow(), search_button]).id("searching")
     }
 
-    fn contact_field(&self, words: &Texts) -> Node {
+    fn contact_field(&self, texts: &Texts) -> Node {
         let field = TextField {
-            label: words.t("setting.contact", &[]),
-            placeholder: words.t("optional", &[]),
+            label: texts.t("setting.contact", &[]),
+            placeholder: texts.t("optional", &[]),
             text: self.contact.clone(),
             action: "contact".into(),
             edited: Some("contact".into()),
             ..TextField::default()
         };
-        let note = small_text(words.t("setting.contact.note", &[]), "textFaint");
+        let note = small_text(texts.t("setting.contact.note", &[]), "textFaint");
         column(0.5, vec![Node::from(field).id("contact"), note])
     }
 
-    fn found(&self, words: &Texts) -> Vec<Node> {
-        let said = |key: &str| small_text(words.t(key, &[]), "textSoft").id("found");
-        match &self.search {
-            Search::Not if self.town.is_some() => Vec::new(),
-            Search::Not => vec![said("what_you_type_is_sent")],
-            Search::Runs => vec![said("searching")],
-            Search::Away => vec![said("search_can_t_be_reached").announce()],
-            Search::Found(towns) if towns.is_empty() => {
-                vec![said("nothing_by_that_name_another_spelling").announce()]
+    fn search_results(&self, texts: &Texts) -> Vec<Node> {
+        let message_line = |key: &str| small_text(texts.t(key, &[]), "textSoft").id("found");
+        match &self.search_state {
+            SearchState::NotStarted if self.chosen_town.is_some() => Vec::new(),
+            SearchState::NotStarted => vec![message_line("what_you_type_is_sent")],
+            SearchState::Running => vec![message_line("searching")],
+            SearchState::Failed => vec![message_line("search_can_t_be_reached").announce()],
+            SearchState::Found(towns) if towns.is_empty() => {
+                vec![message_line("nothing_by_that_name_another_spelling").announce()]
             }
-            Search::Found(towns) => {
-                let one = |(i, town): (usize, &Town)| {
-                    let town =
+            SearchState::Found(towns) => {
+                let town_row = |(i, town): (usize, &Town)| {
+                    let node =
                         row(&town.location.name, town.region.clone(), "mapMarker", &format!("town:{i}"));
                     // A screen reader says the first one when they arrive.
-                    if i == 0 { town.announce() } else { town }
+                    if i == 0 { node.announce() } else { node }
                 };
-                let towns = towns.iter().enumerate().map(one).collect();
+                let rows = towns.iter().enumerate().map(town_row).collect();
                 // Both sources require that they are named.
-                vec![column(0.5, towns), small_text("Open-Meteo  ·  GeoNames", "textFaint")]
+                vec![column(0.5, rows), small_text("Open-Meteo  ·  GeoNames", "textFaint")]
             }
         }
     }
 
-    fn services(&self, words: &Texts) -> Node {
-        let t = |key: &str| words.t(key, &[]);
-        let suggested = self.town.as_ref().map(|town| Service::of(&town.country));
-        let option = |service: &Service| {
-            let name = service.id();
-            let mut label = match service {
-                Service::BuiltIn(_) => t(&format!("setting.provider.option.{name}")),
-                Service::Own(_) => service.title().into(),
+    fn provider_choice(&self, texts: &Texts) -> Node {
+        let t = |key: &str| texts.t(key, &[]);
+        let suggested_provider =
+            self.chosen_town.as_ref().map(|town| WeatherProvider::for_country(&town.country_code));
+        let option = |provider: &WeatherProvider| {
+            let id = provider.id();
+            let mut label = match provider {
+                WeatherProvider::BuiltIn(_) => t(&format!("setting.provider.option.{id}")),
+                WeatherProvider::Own(_) => provider.title().into(),
             };
-            if Some(*service) == suggested {
-                let whole = *service == Service::OPEN_METEO;
-                let why = if whole { "suggested_it_covers_everywhere" } else { "made_for_that_country" };
-                label = format!("{label} {}", t(why));
+            if Some(*provider) == suggested_provider {
+                let is_worldwide = *provider == WeatherProvider::OPEN_METEO;
+                let reason_key =
+                    if is_worldwide { "suggested_it_covers_everywhere" } else { "made_for_that_country" };
+                label = format!("{label} {}", t(reason_key));
             }
-            Choice { value: name.into(), label }
+            DropDownOption { value: id.into(), label }
         };
-        let name = self.service.id();
-        let list = Kind::DropDown {
+        let id = self.provider.id();
+        let drop_down = Kind::DropDown {
             label: t("setting.provider"),
-            options: Service::choices().map(|service| option(&service)).collect(),
-            value: name.into(),
+            options: WeatherProvider::all_choices().map(|provider| option(&provider)).collect(),
+            value: id.into(),
             action: "service".into(),
         };
-        let list = Node::from(list).id("service");
-        if self.service.has_models() {
+        let drop_down = Node::from(drop_down).id("service");
+        if self.provider.has_models() {
             // This service's note is about a setting that is only in ⚙.
-            return list;
+            return drop_down;
         }
-        let note = match self.service {
-            Service::BuiltIn(_) => t(&format!("setting.provider.option.{name}.note")),
-            Service::Own(_) => t("setting.provider.own.note"),
+        let note = match self.provider {
+            WeatherProvider::BuiltIn(_) => t(&format!("setting.provider.option.{id}.note")),
+            WeatherProvider::Own(_) => t("setting.provider.own.note"),
         };
         let note = small_text(note, "textFaint");
-        column(0.5, vec![list, note])
+        column(0.5, vec![drop_down, note])
     }
 
     /// Returns a line about the forecast that was tried.
-    fn tried(&self, words: &Texts, units: Units, now: i64) -> Option<Node> {
-        let (ask, came) = self.trial.as_ref()?;
-        let place = self.town.as_ref().map(|town| &town.location).or(self.current.location.as_ref());
-        let place = place.map(|place| place.name.as_str()).unwrap_or_default();
-        let provider = self.service.title();
-        let values = [("provider_name", provider.into()), ("place", place.into())];
-        let (said, color) = match came {
+    fn trial_line(&self, texts: &Texts, units: Units, now: i64) -> Option<Node> {
+        let (request, answer) = self.trial.as_ref()?;
+        let location =
+            self.chosen_town.as_ref().map(|town| &town.location).or(self.current.location.as_ref());
+        let place_name = location.map(|location| location.name.as_str()).unwrap_or_default();
+        let provider_name = self.provider.title();
+        let values = [("provider_name", provider_name.into()), ("place", place_name.into())];
+        let (message, color) = match answer {
             None => {
-                let values = [("provider", provider.into()), ("get", place.into())];
-                (words.t("a_forecast_for_from", &values), "textSoft")
+                let values = [("provider", provider_name.into()), ("get", place_name.into())];
+                (texts.t("a_forecast_for_from", &values), "textSoft")
             }
-            Some(Err(Trouble::Outside)) => (words.t("has_no_forecast_for_choose_another", &values), "text"),
-            Some(Err(_)) => (words.t("can_t_be_reached", &values), "text"),
+            Some(Err(FetchProblem::OutsideArea)) => {
+                (texts.t("has_no_forecast_for_choose_another", &values), "text")
+            }
+            Some(Err(_)) => (texts.t("can_t_be_reached", &values), "text"),
             Some(Ok(steps)) => {
-                let there =
-                    Forecast::new(steps, ask.place(), now, &TimeZone::system(), Shown { hours: 1, days: 1 });
-                let there = there.map(|forecast| forecast.now.step);
-                let weather = there.map(|s| s.symbol.number()).filter(|n| *n > 0);
+                let forecast = Forecast::new(
+                    steps,
+                    request.coordinates(),
+                    now,
+                    &TimeZone::system(),
+                    ForecastLength { hours: 1, days: 1 },
+                );
+                let step = forecast.map(|forecast| forecast.now.step);
+                let symbol_number = step.map(|step| step.symbol.number()).filter(|n| *n > 0);
                 let parts = [
-                    there.map(|s| units.temperature(s.temperature)).unwrap_or_default(),
-                    weather.map(|n| words.t(&format!("symbol.{n}"), &[])).unwrap_or_default(),
+                    step.map(|step| units.temperature(step.temperature)).unwrap_or_default(),
+                    symbol_number.map(|n| texts.t(&format!("symbol.{n}"), &[])).unwrap_or_default(),
                 ];
-                (words.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
+                (texts.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
             }
         };
-        let said = small_text(said, color).id("tried");
-        Some(if came.is_some() { said.announce() } else { said })
+        let message_node = small_text(message, color).id("tried");
+        Some(if answer.is_some() { message_node.announce() } else { message_node })
     }
 }
 
 /// Returns the address of a search with Open-Meteo's place search. It needs no account, and is only sent the
 /// typed name and the language.
-fn address(name: &str, language: &str) -> String {
+fn search_address(name: &str, language: &str) -> String {
     let language = language.split(['-', '_']).next().unwrap_or_default();
     format!(
-        "https://geocoding-api.open-meteo.com/v1/search?name={}&count={MOST}&language={}&format=json",
+        "https://geocoding-api.open-meteo.com/v1/search?name={}&count={MAX_TOWNS}&language={}&format=json",
         web::percent_encode(name),
         web::percent_encode(language)
     )
 }
 
 /// Reads the answer to a search, with the most likely places first. Returns None if it is something else.
-fn read(answer: &str) -> Option<Vec<Town>> {
+fn read_towns(answer: &str) -> Option<Vec<Town>> {
     let answer: Json = serde_json::from_str(answer).ok()?;
     let Some(results) = answer.get("results") else {
         // If nothing was found, the answer only says how long the search took.
         return answer.get("generationtime_ms").map(|_| Vec::new());
     };
     let results = results.as_array()?;
-    let one = |of: &Json| {
+    let to_town = |result: &Json| {
         let location = Location {
-            name: said(of, "name"),
-            lat: of["latitude"].as_f64()?,
-            lon: of["longitude"].as_f64()?,
+            name: text_value(result, "name"),
+            lat: result["latitude"].as_f64()?,
+            lon: result["longitude"].as_f64()?,
             home: false,
         };
-        let called = |of: &Json| (said(of, "name"), region(of, &["admin1", "country"]));
+        let name_and_region =
+            |result: &Json| (text_value(result, "name"), region_text(result, &["admin1", "country"]));
         // If two places have the same name and region, the district is added to tell them apart.
-        let twins = results.iter().filter(|other| called(other) == called(of)).count() > 1;
-        let region =
-            region(of, if twins { &["admin2", "admin1", "country"] } else { &["admin1", "country"] });
-        (!location.name.is_empty()).then(|| Town { location, region, country: said(of, "country_code") })
+        let has_same_name =
+            results.iter().filter(|other| name_and_region(other) == name_and_region(result)).count() > 1;
+        let region = region_text(
+            result,
+            if has_same_name { &["admin2", "admin1", "country"] } else { &["admin1", "country"] },
+        );
+        (!location.name.is_empty()).then(|| Town {
+            location,
+            region,
+            country_code: text_value(result, "country_code"),
+        })
     };
-    Some(results.iter().filter_map(one).take(MOST).collect())
+    Some(results.iter().filter_map(to_town).take(MAX_TOWNS).collect())
 }
 
-fn said(of: &Json, key: &str) -> String {
-    of[key].as_str().unwrap_or_default().into()
+fn text_value(json: &Json, key: &str) -> String {
+    json[key].as_str().unwrap_or_default().into()
 }
 
-fn region(of: &Json, keys: &[&str]) -> String {
-    let mut parts: Vec<_> = keys.iter().map(|key| said(of, key)).collect();
+fn region_text(json: &Json, keys: &[&str]) -> String {
+    let mut parts: Vec<_> = keys.iter().map(|key| text_value(json, key)).collect();
     parts.dedup();
     join_filled(parts, ", ")
 }
@@ -541,49 +564,53 @@ mod tests {
 
     fn town(name: &str, country: &str) -> Town {
         let location = Location { name: name.into(), lat: 60.17, lon: 24.94, home: false };
-        Town { location, region: "Nyland, Finland".into(), country: country.into() }
+        Town { location, region: "Nyland, Finland".into(), country_code: country.into() }
     }
 
     fn setup() -> Setup {
         let location = Some(Location { name: "Stockholm".into(), lat: 59.33, lon: 18.07, home: false });
-        let current =
-            Current { location, service: Service::SMHI, model: String::new(), contact: String::new() };
-        let place = Place::of("weather");
+        let current = CurrentSettings {
+            location,
+            provider: WeatherProvider::SMHI,
+            model: String::new(),
+            contact: String::new(),
+        };
+        let place = Place::for_instance("weather");
         Setup::new(place, current, Bar::connect().waker().expect("a waker"))
     }
 
     /// Returns a setup where a town has been chosen, as with a click, and this answer has arrived for it.
-    fn tried(came: Option<Came>) -> Setup {
+    fn setup_with_answer(answer: Option<ForecastAnswer>) -> Setup {
         let mut setup = setup();
-        setup.town = Some(town("Helsingfors", "FI"));
-        setup.service = Service::of("FI");
-        setup.trial = setup.asks().map(|ask| (ask, came));
+        setup.chosen_town = Some(town("Helsingfors", "FI"));
+        setup.provider = WeatherProvider::for_country("FI");
+        setup.trial = setup.forecast_request().map(|request| (request, answer));
         setup
     }
 
-    fn steps() -> Vec<Step> {
-        crate::service::sample().unwrap_or_default()
+    fn sample_steps() -> Vec<ForecastStep> {
+        crate::service::sample_steps().unwrap_or_default()
     }
 
     /// Returns the ids in the view, after checking in two languages that the view is valid.
-    fn shown(setup: &Setup) -> Vec<String> {
-        fn ids(node: &Node, into: &mut Vec<String>) {
-            into.extend(node.id.clone());
-            node.children().iter().for_each(|child| ids(child, into));
+    fn shown_ids(setup: &Setup) -> Vec<String> {
+        fn collect_ids(node: &Node, ids: &mut Vec<String>) {
+            ids.extend(node.id.clone());
+            node.children().iter().for_each(|child| collect_ids(child, ids));
         }
-        let mut all = Vec::new();
+        let mut ids = Vec::new();
         for language in ["en", "ja"] {
-            let words = load_texts(&Surroundings { language: language.into(), ..Surroundings::default() });
-            let view = setup.view(&words, Units::default(), NOW);
-            assert_eq!(check::view(&view), check::Report::default());
-            all.clear();
-            ids(&view.root, &mut all);
+            let texts = load_texts(&Surroundings { language: language.into(), ..Surroundings::default() });
+            let view = setup.view(&texts, Units::default(), NOW);
+            assert_eq!(check::check_view(&view), check::Report::default());
+            ids.clear();
+            collect_ids(&view.root, &mut ids);
         }
-        all
+        ids
     }
 
-    fn has(setup: &Setup, id: &str) -> bool {
-        shown(setup).iter().any(|shown| shown == id)
+    fn has_node(setup: &Setup, id: &str) -> bool {
+        shown_ids(setup).iter().any(|shown_id| shown_id == id)
     }
 
     #[test]
@@ -594,96 +621,105 @@ mod tests {
             {"name": "Berg", "latitude": 5, "longitude": 6, "country_code": "SE", "country": "Sverige", "admin1": "Halland", "admin2": "Falkenberg"},
             {"name": "Monaco", "latitude": 7, "longitude": 8, "country_code": "MC", "country": "Monaco", "admin1": "Monaco"},
             {"name": "Nowhere"}], "generationtime_ms": 0.7}"#;
-        let towns = read(answer).unwrap_or_default();
-        let regions: Vec<_> = towns.iter().map(|t| t.region.as_str()).collect();
-        let wanted =
+        let towns = read_towns(answer).unwrap_or_default();
+        let regions: Vec<_> = towns.iter().map(|town| town.region.as_str()).collect();
+        let expected =
             ["Jämtland, Sverige", "Laholm, Halland, Sverige", "Falkenberg, Halland, Sverige", "Monaco"];
-        assert_eq!(regions, wanted);
-        assert_eq!((towns[0].location.lat, towns[0].country.as_str()), (1.5, "SE"));
-        assert_eq!(read(r#"{"generationtime_ms": 0.3}"#), Some(Vec::new()), "nothing by that name");
-        assert_eq!((read("<html>"), read(r#"{"error": true}"#)), (None, None));
+        assert_eq!(regions, expected);
+        assert_eq!((towns[0].location.lat, towns[0].country_code.as_str()), (1.5, "SE"));
+        assert_eq!(read_towns(r#"{"generationtime_ms": 0.3}"#), Some(Vec::new()), "nothing by that name");
+        assert_eq!((read_towns("<html>"), read_towns(r#"{"error": true}"#)), (None, None));
     }
 
     #[test]
     fn only_the_name_is_asked_for() {
-        let asked = address("Malmö & Lund", "pt_BR");
-        assert!(asked.contains("name=Malm%C3%B6%20%26%20Lund&count=8&language=pt&"), "{asked}");
+        let address = search_address("Malmö & Lund", "pt_BR");
+        assert!(address.contains("name=Malm%C3%B6%20%26%20Lund&count=8&language=pt&"), "{address}");
     }
 
     #[test]
     fn each_country_has_its_service() {
-        let services = ["SE", "NO", "FI", "EE", "DE", "FR", ""].map(|country| Service::of(country).id());
-        assert_eq!(services, ["smhi", "metno", "fmi", "fmi", "brightsky", "openmeteo", "openmeteo"]);
+        let providers = ["SE", "NO", "FI", "EE", "DE", "FR", ""]
+            .map(|country| WeatherProvider::for_country(country).id());
+        assert_eq!(providers, ["smhi", "metno", "fmi", "fmi", "brightsky", "openmeteo", "openmeteo"]);
     }
 
     #[test]
     fn nothing_is_saved_before_a_forecast_has_come() {
-        let save = |came| tried(came).act("save", None, "en", NOW);
-        assert_eq!(save(None), Then::Nothing);
-        assert_eq!(save(Some(Err(Trouble::Outside))), Then::Nothing);
-        assert_eq!(save(Some(Ok(steps()))), Then::Move(town("Helsingfors", "FI").location));
-        assert!(!has(&setup(), "save") && has(&setup(), "service"));
-        assert!(!has(&tried(None), "save") && has(&tried(None), "tried"));
-        assert!(!has(&tried(Some(Err(Trouble::Away))), "save"));
-        assert!(has(&tried(Some(Ok(steps()))), "save"));
+        let save_with = |answer| setup_with_answer(answer).handle_action("save", None, "en", NOW);
+        assert_eq!(save_with(None), NextStep::Nothing);
+        assert_eq!(save_with(Some(Err(FetchProblem::OutsideArea))), NextStep::Nothing);
+        assert_eq!(save_with(Some(Ok(sample_steps()))), NextStep::Move(town("Helsingfors", "FI").location));
+        assert!(!has_node(&setup(), "save") && has_node(&setup(), "service"));
+        assert!(!has_node(&setup_with_answer(None), "save") && has_node(&setup_with_answer(None), "tried"));
+        assert!(!has_node(&setup_with_answer(Some(Err(FetchProblem::NoAnswer))), "save"));
+        assert!(has_node(&setup_with_answer(Some(Ok(sample_steps()))), "save"));
         // Another service for the same place.
-        let mut setup = tried(Some(Ok(steps())));
-        setup.town = None;
-        assert_eq!(setup.act("save", None, "en", NOW), Then::Keep);
+        let mut setup = setup_with_answer(Some(Ok(sample_steps())));
+        setup.chosen_town = None;
+        assert_eq!(setup.handle_action("save", None, "en", NOW), NextStep::SaveProvider);
     }
 
     #[test]
-    fn what_the_bar_did_is_said() {
-        let kept = |outcome| {
-            let mut setup = tried(Some(Ok(steps())));
-            setup.asked(7);
-            assert!(setup.saves() && has(&setup, "saving") && !has(&setup, "save"));
-            assert_eq!(setup.kept(6, outcome), Then::Nothing, "another's");
-            let then = setup.kept(7, outcome);
-            assert!(!setup.saves());
-            (then, setup)
+    fn the_outcome_of_saving_is_shown() {
+        let save_with_outcome = |outcome| {
+            let mut setup = setup_with_answer(Some(Ok(sample_steps())));
+            setup.wait_for_save(7);
+            assert!(setup.is_saving() && has_node(&setup, "saving") && !has_node(&setup, "save"));
+            assert_eq!(setup.handle_save_outcome(6, outcome), NextStep::Nothing, "another's");
+            let next_step = setup.handle_save_outcome(7, outcome);
+            assert!(!setup.is_saving());
+            (next_step, setup)
         };
-        assert_eq!(kept(Kept::Keyring).0, Then::Keep);
-        let (then, setup) = kept(Kept::Config);
-        assert!(then == Then::Keep && setup.has_more_to_say() && has(&setup, "said") && !has(&setup, "save"));
-        for outcome in [Kept::Locked, Kept::Away, Kept::Refused, Kept::Failed] {
-            let (then, setup) = kept(outcome);
-            assert_eq!(then, Then::Nothing);
-            assert!(has(&setup, "said") && has(&setup, "save"), "it can be tried again");
+        assert_eq!(save_with_outcome(SaveOutcome::Keyring).0, NextStep::SaveProvider);
+        let (next_step, setup) = save_with_outcome(SaveOutcome::Config);
+        assert!(
+            next_step == NextStep::SaveProvider
+                && setup.has_message()
+                && has_node(&setup, "said")
+                && !has_node(&setup, "save")
+        );
+        for outcome in [SaveOutcome::Locked, SaveOutcome::Away, SaveOutcome::Refused, SaveOutcome::Failed] {
+            let (next_step, setup) = save_with_outcome(outcome);
+            assert_eq!(next_step, NextStep::Nothing);
+            assert!(has_node(&setup, "said") && has_node(&setup, "save"), "it can be tried again");
         }
     }
 
     #[test]
-    fn the_contact_is_kept_after_the_place() {
-        let mut setup = tried(Some(Ok(steps())));
-        assert!(!has(&setup, "contact"), "MET Norway's only");
-        setup.service = Service::MET_NORWAY;
-        setup.trial = setup.asks().map(|ask| (ask, Some(Ok(steps()))));
-        assert!(has(&setup, "contact"));
-        assert_eq!(setup.act("contact", Some(" me@example.org "), "en", NOW), Then::Nothing);
-        assert!(matches!(setup.act("save", None, "en", NOW), Then::Move(_)));
-        setup.asked(1);
-        assert_eq!(setup.kept(1, Kept::Keyring), Then::Contact("me@example.org".into()));
-        setup.asked(2);
-        assert_eq!(setup.kept(2, Kept::Locked), Then::Nothing);
+    fn the_contact_is_saved_after_the_place() {
+        let mut setup = setup_with_answer(Some(Ok(sample_steps())));
+        assert!(!has_node(&setup, "contact"), "MET Norway's only");
+        setup.provider = WeatherProvider::MET_NORWAY;
+        setup.trial = setup.forecast_request().map(|ask| (ask, Some(Ok(sample_steps()))));
+        assert!(has_node(&setup, "contact"));
+        assert_eq!(setup.handle_action("contact", Some(" me@example.org "), "en", NOW), NextStep::Nothing);
+        assert!(matches!(setup.handle_action("save", None, "en", NOW), NextStep::Move(_)));
+        setup.wait_for_save(1);
         assert_eq!(
-            setup.act("save", None, "en", NOW),
-            Then::Contact("me@example.org".into()),
+            setup.handle_save_outcome(1, SaveOutcome::Keyring),
+            NextStep::SaveContact("me@example.org".into())
+        );
+        setup.wait_for_save(2);
+        assert_eq!(setup.handle_save_outcome(2, SaveOutcome::Locked), NextStep::Nothing);
+        assert_eq!(
+            setup.handle_action("save", None, "en", NOW),
+            NextStep::SaveContact("me@example.org".into()),
             "not moved twice"
         );
-        setup.asked(3);
-        assert_eq!(setup.kept(3, Kept::Keyring), Then::Keep);
+        setup.wait_for_save(3);
+        assert_eq!(setup.handle_save_outcome(3, SaveOutcome::Keyring), NextStep::SaveProvider);
     }
 
     #[test]
-    fn an_answer_to_an_earlier_search_is_passed_by() {
+    fn an_answer_to_an_earlier_search_is_ignored() {
         let mut setup = setup();
-        (setup.searches, setup.search) = (2, Search::Runs);
-        setup.came(News::Towns(1, Some(vec![town("Old", "SE")])));
-        setup.take();
-        assert_eq!(setup.search, Search::Runs);
-        setup.came(News::Towns(2, Some(vec![town("New", "SE")])));
-        setup.take();
-        assert!(has(&setup, "town:0"));
+        (setup.last_search_number, setup.search_state) = (2, SearchState::Running);
+        setup.handle_result(WorkResult::Towns(1, Some(vec![town("Old", "SE")])));
+        setup.take_results();
+        assert_eq!(setup.search_state, SearchState::Running);
+        setup.handle_result(WorkResult::Towns(2, Some(vec![town("New", "SE")])));
+        setup.take_results();
+        assert!(has_node(&setup, "town:0"));
     }
 }

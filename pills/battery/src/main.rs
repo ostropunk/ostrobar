@@ -1,7 +1,7 @@
 //! Shows the laptop's battery, as UPower describes it: its level and whether it is charging. It also sends a
 //! notification when the battery is low, and lets the user choose a power profile.
 
-use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
+use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts, Waker, Work, load_texts, notice, number_setting,
     parts::{bold_text, capitalize, column, glyph, line, small_text, text, view},
@@ -17,29 +17,30 @@ use serde_json::{Map, Value as Json};
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 const SERVICE: &str = "org.freedesktop.UPower";
-const MANAGER: &str = "/org/freedesktop/UPower";
-const DEVICE: &str = "org.freedesktop.UPower.Device";
+const MANAGER_PATH: &str = "/org/freedesktop/UPower";
+const DEVICE_INTERFACE: &str = "org.freedesktop.UPower.Device";
 /// UPower's combined view of all the batteries, as if they were one.
-const ALL: &str = "/org/freedesktop/UPower/devices/DisplayDevice";
-const WANTED: Wanted = Wanted::These(&[(MANAGER, SERVICE), (ALL, DEVICE)]);
+const ALL_BATTERIES_PATH: &str = "/org/freedesktop/UPower/devices/DisplayDevice";
+const WATCHED_OBJECTS: WatchedObjects =
+    WatchedObjects::Listed(&[(MANAGER_PATH, SERVICE), (ALL_BATTERIES_PATH, DEVICE_INTERFACE)]);
 
-const PROFILES: &str = "org.freedesktop.UPower.PowerProfiles";
-const PROFILES_AT: &str = "/org/freedesktop/UPower/PowerProfiles";
-const WANTED_PROFILES: Wanted = Wanted::These(&[(PROFILES_AT, PROFILES)]);
+const PROFILES_SERVICE: &str = "org.freedesktop.UPower.PowerProfiles";
+const PROFILES_PATH: &str = "/org/freedesktop/UPower/PowerProfiles";
+const WATCHED_PROFILES: WatchedObjects = WatchedObjects::Listed(&[(PROFILES_PATH, PROFILES_SERVICE)]);
 /// The power profiles that can be shown: UPower's name, the key of the text, and the icon.
-const KNOWN: [(&str, &str, &str); 3] = [
+const KNOWN_PROFILES: [(&str, &str, &str); 3] = [
     ("power-saver", "power_saver", "powerSaver"),
     ("balanced", "balanced", "powerBalanced"),
     ("performance", "performance", "powerPerformance"),
 ];
 
 /// The numbers that UPower uses for a device's type and state.
-const BATTERY: u64 = 2;
-const CHARGING: u64 = 1;
-const FULL: u64 = 4;
+const BATTERY_TYPE: u64 = 2;
+const CHARGING_STATE: u64 = 1;
+const FULL_STATE: u64 = 4;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum State {
+enum ChargeState {
     Full,
     Charging,
     OnBattery,
@@ -50,37 +51,37 @@ enum State {
 #[derive(Debug, PartialEq)]
 struct Battery {
     percent: u8,
-    state: State,
+    state: ChargeState,
     /// How many minutes are left until the battery is empty, or full if it is charging. None if UPower
     /// doesn't know, or if the battery is neither charging nor in use.
-    left: Option<u64>,
+    minutes_left: Option<u64>,
     /// The power that the battery gives or takes, in tenths of a watt.
-    draws: u64,
+    power_tenth_watts: u64,
 }
 
 #[derive(Default, PartialEq)]
 struct Profiles {
-    all: Vec<String>,
-    now: String,
+    available: Vec<String>,
+    active: String,
 }
 
 struct Pill {
-    words: Texts,
+    texts: Texts,
     /// Each entry's `warnAt` setting: the level, in percent, where the battery counts as low. With 0 there is
     /// no warning.
-    entries: BTreeMap<String, u8>,
+    warn_levels: BTreeMap<String, u8>,
     waker: Waker,
-    watch: Watch,
+    watch: ServiceWatch,
     battery: Option<Battery>,
     /// The watch on the power profiles. It begins only when a battery has been found, because it makes the
     /// system start the service that handles the profiles.
-    watch_profiles: Option<Watch>,
+    watch_profiles: Option<ServiceWatch>,
     profiles: Profiles,
     /// How much the battery can hold, in percent of what it held when it was new.
-    health: Option<u8>,
-    read_health: Work<Option<u8>>,
-    warned: bool,
-    sent: SentViews,
+    health_percent: Option<u8>,
+    health_work: Work<Option<u8>>,
+    has_warned: bool,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -91,233 +92,256 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&["get"], Vec::new())?;
         Ok(Self {
-            words: load_texts(&surroundings),
-            entries: warn_at(&instances),
-            watch: follow(SERVICE, WANTED, &waker),
+            texts: load_texts(&surroundings),
+            warn_levels: read_warn_levels(&instances),
+            watch: watch_service(SERVICE, WATCHED_OBJECTS, &waker),
             battery: None,
             watch_profiles: None,
             profiles: Profiles::default(),
-            health: None,
-            read_health: Work::new(waker.clone()),
+            health_percent: None,
+            health_work: Work::new(waker.clone()),
             waker,
-            warned: false,
-            sent: SentViews::default(),
+            has_warned: false,
+            sent_views: SentViews::default(),
         })
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.entries = warn_at(&instances);
-                self.sent.retain_entries(&instances);
+                self.warn_levels = read_warn_levels(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
-            ToPill::Action { action, .. } if self.profiles.all.contains(&action) => {
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
+            ToPill::Action { action, .. } if self.profiles.available.contains(&action) => {
                 // The chip has already changed in the bar because of the click, so the card must be sent
                 // again to show the real profile.
-                self.sent.forget(Part::Peek);
+                self.sent_views.forget(Part::Peek);
                 std::thread::spawn(move || {
-                    if let Err(e) = bus::set(PROFILES, PROFILES_AT, PROFILES, "ActiveProfile", &*action) {
+                    if let Err(e) = bus::set_property(
+                        PROFILES_SERVICE,
+                        PROFILES_PATH,
+                        PROFILES_SERVICE,
+                        "ActiveProfile",
+                        &*action,
+                    ) {
                         eprintln!("{action}: {e}");
                     }
                 });
             }
-            ToPill::Call { request, command, .. } => bar.reply(request, command == "get", self.said())?,
+            ToPill::Call { request, command, .. } => {
+                bar.reply(request, command == "get", self.status_text())?
+            }
             _ => {}
         }
         Ok(())
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some(said) = self.watch.take() {
-            let battery = Battery::read(&said);
+        if let Some(objects) = self.watch.take_latest() {
+            let battery = Battery::read(&objects);
             if battery.is_some() && self.battery.is_none() {
-                self.read_health.start(read_health);
-                self.watch_profiles.get_or_insert_with(|| follow(PROFILES, WANTED_PROFILES, &self.waker));
+                self.health_work.start(read_health);
+                self.watch_profiles
+                    .get_or_insert_with(|| watch_service(PROFILES_SERVICE, WATCHED_PROFILES, &self.waker));
             }
             self.battery = battery;
         }
-        if let Some(health) = self.read_health.take_result() {
-            self.health = health;
+        if let Some(health) = self.health_work.take_result() {
+            self.health_percent = health;
         }
-        if let Some(said) = self.watch_profiles.as_ref().and_then(Watch::take) {
-            self.profiles = Profiles::read(&said);
+        if let Some(objects) = self.watch_profiles.as_ref().and_then(ServiceWatch::take_latest) {
+            self.profiles = Profiles::read(&objects);
         }
-        self.warn();
-        self.show(bar)
+        self.warn_if_low();
+        self.send_views(bar)
     }
 }
 
-fn follow(service: &'static str, wanted: Wanted, waker: &Waker) -> Watch {
+fn watch_service(service: &'static str, wanted: WatchedObjects, waker: &Waker) -> ServiceWatch {
     let waker = waker.clone();
-    Watch::start(service, wanted, move || waker.wake())
+    ServiceWatch::start(service, wanted, move || waker.wake())
 }
 
-fn warn_at(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
-    let warn_at = |settings| number_setting(settings, "warnAt", 0..=100) as u8;
-    instances.iter().map(|(name, settings)| (name.clone(), warn_at(settings))).collect()
+fn read_warn_levels(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
+    let read_warn_level = |settings| number_setting(settings, "warnAt", 0..=100) as u8;
+    instances.iter().map(|(name, settings)| (name.clone(), read_warn_level(settings))).collect()
 }
 
 /// Reads the health of the first battery that reports it. The combined battery doesn't report any.
 fn read_health() -> Option<u8> {
-    let devices = bus::call(SERVICE, MANAGER, SERVICE, "EnumerateDevices")
+    let devices = bus::call(SERVICE, MANAGER_PATH, SERVICE, "EnumerateDevices")
         .inspect_err(|e| eprintln!("the batteries: {e}"))
         .ok()?;
     let paths = devices.get(0)?.as_array()?.iter().filter_map(Json::as_str);
     let health = |path| {
-        let its = bus::get(SERVICE, path, DEVICE).ok()?;
-        let health = amount(&its, "Capacity").round() as u8;
-        (is_there(&its) && health > 0).then_some(health)
+        let properties = bus::object_properties(SERVICE, path, DEVICE_INTERFACE).ok()?;
+        let health = number_property(&properties, "Capacity").round() as u8;
+        (is_laptop_battery(&properties) && health > 0).then_some(health)
     };
     paths.into_iter().find_map(health)
 }
 
 /// Whether the device is a laptop's battery that is in place. A mouse's battery or a UPS doesn't count.
-fn is_there(its: &Map<String, Json>) -> bool {
-    let is = |key| its.get(key) == Some(&Json::Bool(true));
-    its.get("Type").and_then(Json::as_u64) == Some(BATTERY) && is("IsPresent") && is("PowerSupply")
+fn is_laptop_battery(properties: &Map<String, Json>) -> bool {
+    let is_true = |key| properties.get(key) == Some(&Json::Bool(true));
+    properties.get("Type").and_then(Json::as_u64) == Some(BATTERY_TYPE)
+        && is_true("IsPresent")
+        && is_true("PowerSupply")
 }
 
-fn amount(its: &Map<String, Json>, key: &str) -> f64 {
-    its.get(key).and_then(Json::as_f64).unwrap_or_default()
+fn number_property(properties: &Map<String, Json>, key: &str) -> f64 {
+    properties.get(key).and_then(Json::as_f64).unwrap_or_default()
 }
 
 impl Battery {
     /// Returns None if the computer has no battery or UPower isn't running.
-    fn read(said: &Objects) -> Option<Self> {
-        let at = |path: &str, interface: &str| said.get(&(path.into(), interface.into()));
-        let its = at(ALL, DEVICE).filter(|its| is_there(its))?;
-        let on_battery = at(MANAGER, SERVICE)?.get("OnBattery") == Some(&Json::Bool(true));
-        let state = match its.get("State").and_then(Json::as_u64) {
-            Some(FULL) => State::Full,
-            Some(CHARGING) => State::Charging,
-            _ if on_battery => State::OnBattery,
-            _ => State::Idle,
+    fn read(objects: &Objects) -> Option<Self> {
+        let object = |path: &str, interface: &str| objects.get(&(path.into(), interface.into()));
+        let properties = object(ALL_BATTERIES_PATH, DEVICE_INTERFACE)
+            .filter(|properties| is_laptop_battery(properties))?;
+        let on_battery = object(MANAGER_PATH, SERVICE)?.get("OnBattery") == Some(&Json::Bool(true));
+        let state = match properties.get("State").and_then(Json::as_u64) {
+            Some(FULL_STATE) => ChargeState::Full,
+            Some(CHARGING_STATE) => ChargeState::Charging,
+            _ if on_battery => ChargeState::OnBattery,
+            _ => ChargeState::Idle,
         };
         let seconds = match state {
-            State::Charging => amount(its, "TimeToFull"),
-            State::OnBattery => amount(its, "TimeToEmpty"),
-            State::Full | State::Idle => 0.0,
+            ChargeState::Charging => number_property(properties, "TimeToFull"),
+            ChargeState::OnBattery => number_property(properties, "TimeToEmpty"),
+            ChargeState::Full | ChargeState::Idle => 0.0,
         };
         Some(Self {
-            percent: amount(its, "Percentage").round() as u8,
+            percent: number_property(properties, "Percentage").round() as u8,
             state,
-            left: (seconds > 0.0).then(|| ((seconds / 60.0).round() as u64).max(1)),
-            draws: (amount(its, "EnergyRate").abs() * 10.0).round() as u64,
+            minutes_left: (seconds > 0.0).then(|| ((seconds / 60.0).round() as u64).max(1)),
+            power_tenth_watts: (number_property(properties, "EnergyRate").abs() * 10.0).round() as u64,
         })
     }
 
-    fn is_low(&self, warn_at: u8) -> bool {
-        self.state == State::OnBattery && warn_at > 0 && self.percent <= warn_at
+    fn is_low(&self, warn_level: u8) -> bool {
+        self.state == ChargeState::OnBattery && warn_level > 0 && self.percent <= warn_level
     }
 
-    fn icon(&self) -> String {
-        let family = if self.state == State::Charging { "batteryCharging" } else { "battery" };
+    fn icon_name(&self) -> String {
+        let family = if self.state == ChargeState::Charging { "batteryCharging" } else { "battery" };
         format!("{family}.{}", self.percent)
     }
 }
 
 impl Profiles {
-    fn read(said: &Objects) -> Self {
-        let Some(its) = said.values().next() else { return Self::default() };
-        let all = its.get("Profiles").and_then(Json::as_array).into_iter().flatten();
-        let name = |one: &Json| Some(one.get("Profile")?.as_str()?.to_owned());
+    fn read(objects: &Objects) -> Self {
+        let Some(properties) = objects.values().next() else { return Self::default() };
+        let all = properties.get("Profiles").and_then(Json::as_array).into_iter().flatten();
+        let name = |profile: &Json| Some(profile.get("Profile")?.as_str()?.to_owned());
         Self {
-            all: all.filter_map(name).collect(),
-            now: its.get("ActiveProfile").and_then(Json::as_str).unwrap_or_default().into(),
+            available: all.filter_map(name).collect(),
+            active: properties.get("ActiveProfile").and_then(Json::as_str).unwrap_or_default().into(),
         }
     }
 }
 
 impl Pill {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn count(&self, key: &str, count: f64) -> String {
-        self.words.t(key, &[("count", count.into())])
+    fn count_text(&self, key: &str, count: f64) -> String {
+        self.texts.t(key, &[("count", count.into())])
     }
 
-    fn percent(&self, percent: u8) -> String {
-        self.words.t("percent", &[("n", f64::from(percent).into())])
+    fn percent_text(&self, percent: u8) -> String {
+        self.texts.t("percent", &[("n", f64::from(percent).into())])
     }
 
-    fn state(&self, battery: &Battery) -> String {
+    fn state_text(&self, battery: &Battery) -> String {
         self.t(match battery.state {
-            State::Full => "full",
-            State::Charging => "charging",
-            State::OnBattery => "on_battery",
-            State::Idle => "plugged_in_not_charging",
+            ChargeState::Full => "full",
+            ChargeState::Charging => "charging",
+            ChargeState::OnBattery => "on_battery",
+            ChargeState::Idle => "plugged_in_not_charging",
         })
     }
 
     /// Returns the time that is left in whole words, such as "2 hours 15 minutes left".
-    fn left(&self, battery: &Battery) -> Option<String> {
-        let left = battery.left?;
-        let part = |key, count: u64| (count > 0).then(|| self.count(key, count as f64));
-        let span: Vec<_> =
-            [part("hours", left / 60), part("minutes", left % 60)].into_iter().flatten().collect();
-        let key = if battery.state == State::Charging { "full_in" } else { "left" };
-        Some(self.words.t(key, &[("span", span.join(" ").into())]))
+    fn time_left_text(&self, battery: &Battery) -> Option<String> {
+        let minutes_left = battery.minutes_left?;
+        let unit_text = |key, count: u64| (count > 0).then(|| self.count_text(key, count as f64));
+        let units: Vec<_> = [unit_text("hours", minutes_left / 60), unit_text("minutes", minutes_left % 60)]
+            .into_iter()
+            .flatten()
+            .collect();
+        let key = if battery.state == ChargeState::Charging { "full_in" } else { "left" };
+        Some(self.texts.t(key, &[("span", units.join(" ").into())]))
     }
 
     /// The answer to the command `battery get`.
-    fn said(&self) -> String {
+    fn status_text(&self) -> String {
         let Some(battery) = &self.battery else { return "no battery".into() };
-        let parts = [Some(self.percent(battery.percent)), Some(self.state(battery)), self.left(battery)];
+        let parts = [
+            Some(self.percent_text(battery.percent)),
+            Some(self.state_text(battery)),
+            self.time_left_text(battery),
+        ];
         parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
     }
 
     /// Sends one notification each time the battery becomes low.
-    fn warn(&mut self) {
-        let low = self.battery.as_ref().filter(|one| self.entries.values().any(|at| one.is_low(*at)));
-        if let Some(battery) = low.filter(|_| !self.warned) {
-            let what = [("pct", self.percent(battery.percent).into())];
-            let text = self.words.t("left_plug_in_the_charger", &what);
+    fn warn_if_low(&mut self) {
+        let low = self
+            .battery
+            .as_ref()
+            .filter(|battery| self.warn_levels.values().any(|warn_level| battery.is_low(*warn_level)));
+        if let Some(battery) = low.filter(|_| !self.has_warned) {
+            let values = [("pct", self.percent_text(battery.percent).into())];
+            let text = self.texts.t("left_plug_in_the_charger", &values);
             notice::show("battery-caution", true, &self.t("battery_low"), &text);
         }
-        self.warned = low.is_some();
+        self.has_warned = low.is_some();
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
-        for (instance, warn_at) in &self.entries {
-            let place = Place::of(instance.clone());
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
+        for (instance, warn_level) in &self.warn_levels {
+            let place = Place::for_instance(instance.clone());
             let Some(battery) = &self.battery else {
-                self.sent.hide(bar, &place)?;
+                self.sent_views.hide(bar, &place)?;
                 continue;
             };
-            let low = battery.is_low(*warn_at);
-            let views = [(Part::Tab, self.tab(battery, low)), (Part::Peek, self.card(battery, low))];
-            self.sent.show(bar, &place, views)?;
+            let is_low = battery.is_low(*warn_level);
+            let views = [(Part::Tab, self.tab(battery, is_low)), (Part::Peek, self.card(battery, is_low))];
+            self.sent_views.show(bar, &place, views)?;
         }
         Ok(())
     }
 
-    fn tab(&self, battery: &Battery, low: bool) -> View {
-        let percent = self.percent(battery.percent);
-        let name = format!("{}, {percent}, {}", self.t("battery"), self.state(battery));
-        let icon = glyph(&battery.icon(), TextSize::Body, icon_color(battery, low));
-        view(line(1.0, vec![icon, text(percent, TextSize::Body, level_color(low))]), name, CardWidth::S)
+    fn tab(&self, battery: &Battery, is_low: bool) -> View {
+        let percent = self.percent_text(battery.percent);
+        let name = format!("{}, {percent}, {}", self.t("battery"), self.state_text(battery));
+        let icon = glyph(&battery.icon_name(), TextSize::Body, icon_color(battery, is_low));
+        view(line(1.0, vec![icon, text(percent, TextSize::Body, level_color(is_low))]), name, CardWidth::S)
     }
 
-    fn card(&self, battery: &Battery, low: bool) -> View {
-        let doing = [Some(capitalize(&self.state(battery))), self.left(battery)];
-        let doing = doing.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-        let level = [
-            bold_text(self.percent(battery.percent), TextSize::Title, level_color(low)),
-            text(doing, TextSize::Small, "textSoft"),
+    fn card(&self, battery: &Battery, is_low: bool) -> View {
+        let status_parts = [Some(capitalize(&self.state_text(battery))), self.time_left_text(battery)];
+        let status = status_parts.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let level_texts = [
+            bold_text(self.percent_text(battery.percent), TextSize::Title, level_color(is_low)),
+            text(status, TextSize::Small, "textSoft"),
         ];
-        let icon = glyph(&battery.icon(), TextSize::Display, icon_color(battery, low));
-        let mut all = vec![line(3.0, vec![icon, column(0.0, level.into())])];
-        let draws = (battery.draws > 0).then(|| self.count("watts", battery.draws as f64 / 10.0));
-        let health =
-            self.health.map(|health| self.words.t("health", &[("value", self.percent(health).into())]));
-        let more: Vec<_> = [draws, health].into_iter().flatten().collect();
-        if !more.is_empty() {
-            all.push(small_text(more.join(" · "), "textFaint"));
+        let icon = glyph(&battery.icon_name(), TextSize::Display, icon_color(battery, is_low));
+        let mut nodes = vec![line(3.0, vec![icon, column(0.0, level_texts.into())])];
+        let power_text = (battery.power_tenth_watts > 0)
+            .then(|| self.count_text("watts", battery.power_tenth_watts as f64 / 10.0));
+        let health_text = self
+            .health_percent
+            .map(|health| self.texts.t("health", &[("value", self.percent_text(health).into())]));
+        let details: Vec<_> = [power_text, health_text].into_iter().flatten().collect();
+        if !details.is_empty() {
+            nodes.push(small_text(details.join(" · "), "textFaint"));
         }
-        let chip = |(name, key, icon): &(&str, &str, &str)| {
-            let on = self.profiles.now == *name;
+        let profile_chip = |(name, key, icon): &(&str, &str, &str)| {
+            let on = self.profiles.active == *name;
             let chip = Kind::Chip {
                 plain: false,
                 label: self.t(key),
@@ -327,22 +351,24 @@ impl Pill {
             };
             Node::from(chip).id(*name)
         };
-        let there = KNOWN.iter().filter(|(name, ..)| self.profiles.all.iter().any(|one| one == name));
-        let chips: Vec<_> = there.map(chip).collect();
+        let shown_profiles = KNOWN_PROFILES
+            .iter()
+            .filter(|(name, ..)| self.profiles.available.iter().any(|available_name| available_name == name));
+        let chips: Vec<_> = shown_profiles.map(profile_chip).collect();
         if !chips.is_empty() {
-            all.push(Kind::Heading { text: self.t("power_profile") }.into());
-            all.push(line(1.5, chips));
+            nodes.push(Kind::Heading { text: self.t("power_profile") }.into());
+            nodes.push(line(1.5, chips));
         }
-        view(column(1.5, all), self.t("battery"), CardWidth::S)
+        view(column(1.5, nodes), self.t("battery"), CardWidth::S)
     }
 }
 
-fn icon_color(battery: &Battery, low: bool) -> &'static str {
-    if battery.state == State::Charging { "green" } else { level_color(low) }
+fn icon_color(battery: &Battery, is_low: bool) -> &'static str {
+    if battery.state == ChargeState::Charging { "green" } else { level_color(is_low) }
 }
 
-fn level_color(low: bool) -> &'static str {
-    if low { "error" } else { "text" }
+fn level_color(is_low: bool) -> &'static str {
+    if is_low { "error" } else { "text" }
 }
 
 #[cfg(test)]
@@ -350,36 +376,42 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn read(on_battery: bool, its: Json) -> Option<Battery> {
-        let one = |path: &str, interface: &str, its: Json| {
-            ((path.to_owned(), interface.to_owned()), its.as_object().cloned().unwrap_or_default())
+    fn read_battery(on_battery: bool, properties: Json) -> Option<Battery> {
+        let object = |path: &str, interface: &str, properties: Json| {
+            ((path.to_owned(), interface.to_owned()), properties.as_object().cloned().unwrap_or_default())
         };
-        let mut all = json!({ "Type": 2, "IsPresent": true, "PowerSupply": true, "Percentage": 49.6, "EnergyRate": 8.24,
+        let mut all_properties = json!({ "Type": 2, "IsPresent": true, "PowerSupply": true, "Percentage": 49.6, "EnergyRate": 8.24,
             "TimeToEmpty": 8100, "TimeToFull": 20 });
-        all.as_object_mut()?.extend(its.as_object()?.clone());
+        all_properties.as_object_mut()?.extend(properties.as_object()?.clone());
         Battery::read(&Objects::from([
-            one(MANAGER, SERVICE, json!({ "OnBattery": on_battery })),
-            one(ALL, DEVICE, all),
+            object(MANAGER_PATH, SERVICE, json!({ "OnBattery": on_battery })),
+            object(ALL_BATTERIES_PATH, DEVICE_INTERFACE, all_properties),
         ]))
     }
 
     #[test]
     fn what_its_doing() {
-        let battery = |percent, state, left| Some(Battery { percent, state, left, draws: 82 });
-        assert_eq!(read(true, json!({ "State": 2 })), battery(50, State::OnBattery, Some(135)));
-        assert_eq!(read(false, json!({ "State": 1 })), battery(50, State::Charging, Some(1)));
-        assert_eq!(read(false, json!({ "State": 5 })), battery(50, State::Idle, None));
-        assert_eq!(read(false, json!({ "State": 4, "Percentage": 100.0 })), battery(100, State::Full, None));
-        assert_eq!(read(true, json!({ "Type": 3 })), None, "a UPS");
-        assert_eq!(read(false, json!({ "IsPresent": false })), None);
+        let battery = |percent, state, minutes_left| {
+            Some(Battery { percent, state, minutes_left, power_tenth_watts: 82 })
+        };
+        assert_eq!(read_battery(true, json!({ "State": 2 })), battery(50, ChargeState::OnBattery, Some(135)));
+        assert_eq!(read_battery(false, json!({ "State": 1 })), battery(50, ChargeState::Charging, Some(1)));
+        assert_eq!(read_battery(false, json!({ "State": 5 })), battery(50, ChargeState::Idle, None));
+        assert_eq!(
+            read_battery(false, json!({ "State": 4, "Percentage": 100.0 })),
+            battery(100, ChargeState::Full, None)
+        );
+        assert_eq!(read_battery(true, json!({ "Type": 3 })), None, "a UPS");
+        assert_eq!(read_battery(false, json!({ "IsPresent": false })), None);
     }
 
     #[test]
     fn its_low_only_on_battery() {
-        let low = |on_battery, state, at| {
-            read(on_battery, json!({ "State": state, "Percentage": 10.0 })).map(|one| one.is_low(at))
+        let is_low = |on_battery, state, warn_level| {
+            read_battery(on_battery, json!({ "State": state, "Percentage": 10.0 }))
+                .map(|battery| battery.is_low(warn_level))
         };
-        assert_eq!((low(true, 2, 10), low(true, 2, 9)), (Some(true), Some(false)));
-        assert_eq!((low(false, 1, 10), low(true, 2, 0)), (Some(false), Some(false)));
+        assert_eq!((is_low(true, 2, 10), is_low(true, 2, 9)), (Some(true), Some(false)));
+        assert_eq!((is_low(false, 1, 10), is_low(true, 2, 0)), (Some(false), Some(false)));
     }
 }

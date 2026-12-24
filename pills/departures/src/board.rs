@@ -1,13 +1,13 @@
 //! What the providers' answers are turned into, which is the same for all of them. Times are in milliseconds
 //! since 1970.
 
-use crate::timetable::GRACE;
+use crate::timetable::GRACE_MS;
 use ostrobar_pill::gpx;
 use serde::{Deserialize, Serialize};
 
 /// The kind of transport. Lines are listed in this order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
-pub enum Mode {
+pub enum TransportMode {
     Metro,
     Train,
     Tram,
@@ -18,7 +18,7 @@ pub enum Mode {
     Other,
 }
 
-impl Mode {
+impl TransportMode {
     /// Returns the mode's name, which is also the key of its translated name. Returns None for a mode that
     /// isn't shown by name.
     pub fn name(self) -> Option<&'static str> {
@@ -41,7 +41,7 @@ impl Mode {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Line {
     pub name: String,
-    pub mode: Mode,
+    pub mode: TransportMode,
     /// One of the theme's colours, for a line that people know by its colour, as in Stockholm's metro.
     pub theme_color: Option<String>,
     /// The provider's own colour for the line, as "#rrggbb". `text_color` is the colour of the text on it.
@@ -73,7 +73,7 @@ pub struct Departure {
 
 impl Departure {
     pub fn has_left(&self, now: i64) -> bool {
-        self.gone || self.expected <= now - GRACE
+        self.gone || self.expected <= now - GRACE_MS
     }
 
     /// Returns a key that is the same each time this departure is fetched, however late it is.
@@ -83,9 +83,9 @@ impl Departure {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Board {
+pub struct DepartureBoard {
     /// The provider's name for the stop.
-    pub stop: String,
+    pub stop_name: String,
     /// In order of time.
     pub departures: Vec<Departure>,
     /// Messages about disruptions at the stop itself.
@@ -101,7 +101,7 @@ pub struct Stop {
     pub id: String,
     /// The id to use for trips.
     pub trip_id: String,
-    pub modes: Vec<Mode>,
+    pub modes: Vec<TransportMode>,
 }
 
 impl Stop {
@@ -112,24 +112,24 @@ impl Stop {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Leg {
-    pub walk: bool,
+    pub is_walk: bool,
     pub line: Line,
     pub from: String,
     pub to: String,
-    pub dep: i64,
-    pub arr: i64,
+    pub departs_at: i64,
+    pub arrives_at: i64,
     /// In minutes.
-    pub delay: i64,
+    pub delay_minutes: i64,
     /// The route on the map, as latitudes and longitudes.
     pub shape: Vec<(f64, f64)>,
 }
 
 impl Leg {
     /// Returns the kind of transport as other pills are told it, such as "walk", "METRO" or "BUS".
-    pub fn kind(&self) -> String {
+    pub fn kind_name(&self) -> String {
         match self.line.mode {
-            _ if self.walk => "walk".into(),
-            Mode::Other => "transit".into(),
+            _ if self.is_walk => "walk".into(),
+            TransportMode::Other => "transit".into(),
             mode => format!("{mode:?}").to_uppercase(),
         }
     }
@@ -137,19 +137,19 @@ impl Leg {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Journey {
-    pub dep: i64,
-    pub arr: i64,
-    pub changes: usize,
+    pub departs_at: i64,
+    pub arrives_at: i64,
+    pub change_count: usize,
     /// In minutes.
-    pub takes: i64,
+    pub duration_minutes: i64,
     pub legs: Vec<Leg>,
     /// This journey leaves last of those that arrive in time.
-    pub best: bool,
+    pub is_best: bool,
 }
 
 impl Journey {
     pub fn has_left(&self, now: i64) -> bool {
-        self.dep <= now - GRACE
+        self.departs_at <= now - GRACE_MS
     }
 }
 
@@ -174,63 +174,69 @@ pub struct Destination {
 
 /// A time to leave at or to arrive by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct When {
-    pub at: i64,
-    pub arrive: bool,
+pub struct TripTime {
+    pub requested_at: i64,
+    pub is_arrival: bool,
 }
 
 /// The journeys that a provider found. Each has its legs, and the number of changes if the provider counts
 /// them itself.
-pub type Found = Vec<(Vec<Leg>, Option<usize>)>;
+pub type FoundJourneys = Vec<(Vec<Leg>, Option<usize>)>;
 
-const MINUTE: i64 = 60_000;
+const MINUTE_MS: i64 = 60_000;
 
 /// Converts milliseconds to the nearest whole minute.
-pub fn minutes(ms: i64) -> i64 {
-    (ms as f64 / MINUTE as f64).round_ties_even() as i64
+pub fn ms_to_minutes(ms: i64) -> i64 {
+    (ms as f64 / MINUTE_MS as f64).round_ties_even() as i64
 }
 
 /// Turns what a provider found into journeys in order of time, without those that have left. Some planners
-/// answer with journeys around the time that was asked for. With `strict`, those that arrive too late or
+/// answer with journeys around the time that was asked for. With `is_strict`, those that arrive too late or
 /// leave well before that time are left out too.
-pub fn journeys(found: Found, when: Option<When>, strict: bool, now: i64) -> Vec<Journey> {
-    let one = |(legs, changes): (Vec<Leg>, Option<usize>)| {
-        let rides = legs.iter().filter(|leg| !leg.walk).count();
+pub fn build_journeys(
+    found: FoundJourneys,
+    trip_time: Option<TripTime>,
+    is_strict: bool,
+    now: i64,
+) -> Vec<Journey> {
+    let to_journey = |(legs, changes): (Vec<Leg>, Option<usize>)| {
+        let ride_count = legs.iter().filter(|leg| !leg.is_walk).count();
         let (first, last) = (legs.first()?, legs.last()?);
-        let dep = legs.iter().find(|leg| !leg.walk).unwrap_or(first).dep;
-        let late = match when.filter(|_| strict) {
-            Some(When { at, arrive: true }) => last.arr > at,
-            Some(When { at, arrive: false }) => dep < at - MINUTE,
+        let departs_at = legs.iter().find(|leg| !leg.is_walk).unwrap_or(first).departs_at;
+        let is_outside_time = match trip_time.filter(|_| is_strict) {
+            Some(TripTime { requested_at, is_arrival: true }) => last.arrives_at > requested_at,
+            Some(TripTime { requested_at, is_arrival: false }) => departs_at < requested_at - MINUTE_MS,
             None => false,
         };
-        if late || dep < now - MINUTE / 2 {
+        if is_outside_time || departs_at < now - MINUTE_MS / 2 {
             return None;
         }
-        let changes = changes.unwrap_or_else(|| rides.saturating_sub(1));
-        let (arr, takes) = (last.arr, minutes(last.arr - first.dep));
-        Some(Journey { dep, arr, changes, takes, legs, best: false })
+        let change_count = changes.unwrap_or_else(|| ride_count.saturating_sub(1));
+        let (arrives_at, duration_minutes) =
+            (last.arrives_at, ms_to_minutes(last.arrives_at - first.departs_at));
+        Some(Journey { departs_at, arrives_at, change_count, duration_minutes, legs, is_best: false })
     };
-    let mut all: Vec<_> = found.into_iter().filter_map(one).collect();
-    all.sort_by_key(|journey| journey.dep);
-    if when.is_some_and(|when| when.arrive)
-        && let Some(last) = all.last_mut()
+    let mut journeys: Vec<_> = found.into_iter().filter_map(to_journey).collect();
+    journeys.sort_by_key(|journey| journey.departs_at);
+    if trip_time.is_some_and(|trip_time| trip_time.is_arrival)
+        && let Some(last_journey) = journeys.last_mut()
     {
-        last.best = true;
+        last_journey.is_best = true;
     }
-    all
+    journeys
 }
 
 /// The most points that are kept of a leg's way on the map.
-const MOST: usize = 120;
+const MAX_SHAPE_POINTS: usize = 120;
 
 /// Keeps no more points of a leg's way on the map than are needed.
-pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
-    gpx::limit_points(shape, MOST)
+pub fn limit_shape_points(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
+    gpx::limit_points(shape, MAX_SHAPE_POINTS)
 }
 
 /// Makes up a number for a direction when the provider has none. It is made from the direction's name, so it
 /// is the same each time.
-pub fn direction_of(name: &str) -> u32 {
+pub fn direction_number(name: &str) -> u32 {
     10 + checksum(name) % 1_000_000
 }
 
@@ -252,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_long_way_keeps_its_ends() {
-        let way = thin((0..1000).map(|i| (f64::from(i) / 100.0, 0.0)).chain([(91.0, 0.0)]));
-        assert_eq!((way.len(), way[0], way[119]), (120, (0.0, 0.0), (9.99, 0.0)));
+        let shape = limit_shape_points((0..1000).map(|i| (f64::from(i) / 100.0, 0.0)).chain([(91.0, 0.0)]));
+        assert_eq!((shape.len(), shape[0], shape[119]), (120, (0.0, 0.0), (9.99, 0.0)));
     }
 }

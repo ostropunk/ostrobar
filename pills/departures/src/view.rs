@@ -1,13 +1,13 @@
 //! What the pill shows: the tab with the next departure that the user can catch, and the card.
 
 use crate::{
-    board::{Departure, Destination, Journey, Leg, Line, Mode, Stop},
-    kept::{Kept, LONGEST_WALK, Place, directions, lines},
-    reminder::{Reminder, Subject},
-    search::{Found, Search},
-    source::Service,
-    timetable::{Limits, Timetable},
-    trip::{self, Outcome, Trip},
+    board::{Departure, Destination, Journey, Leg, Line, Stop, TransportMode},
+    choices::{MAX_WALK_MINUTES, SavedChoices, SavedStop, directions_of_line, unique_lines},
+    provider::DepartureProvider,
+    reminder::{Reminder, ReminderSubject},
+    search::{Search, SearchState},
+    timetable::{FetchLimits, Timetable},
+    trip::{self, Trip, TripState},
 };
 use ostrobar_pill::{
     Clock, Settings, Texts, number_setting,
@@ -25,7 +25,7 @@ use ostrobar_protocol::{
 };
 use std::collections::HashMap;
 
-const MINUTE: i64 = 60_000;
+const MINUTE_MS: i64 = 60_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -61,112 +61,116 @@ impl Choice {
 }
 
 /// Everything that the views depend on.
-pub struct Now<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     pub clock: Clock,
     pub settings: &'a Settings,
-    pub source: Service,
-    pub kept: &'a Kept,
+    pub provider: DepartureProvider,
+    pub choices: &'a SavedChoices,
     /// The stop that the board is at. None until a stop from this provider has been chosen.
-    pub stop: Option<&'a Place>,
-    pub home: Option<&'a Place>,
-    pub table: &'a Timetable,
+    pub stop: Option<&'a SavedStop>,
+    pub home_stop: Option<&'a SavedStop>,
+    pub timetable: &'a Timetable,
     pub page: Page,
     pub search: &'a Search,
     pub trip: &'a Trip,
     /// The key of the departure or trip that the user is choosing a reminder for.
-    pub choosing: Option<&'a str>,
+    pub reminder_key: Option<&'a str>,
     /// The pills that can take a reminder.
-    pub takers: &'a [Receiver],
+    pub reminder_receivers: &'a [Receiver],
     /// Which choices are unfolded.
-    pub unfolded: Option<Choice>,
+    pub unfolded_choice: Option<Choice>,
     /// The action of the button that gets the keyboard focus back.
-    pub back_to: Option<&'a str>,
+    pub focus_action: Option<&'a str>,
     /// There is a pill that can show a trip on a map.
-    pub shows_trips: bool,
+    pub can_show_map: bool,
     /// Departures that have left since this time are still on the card.
-    pub since: i64,
+    pub shown_since: i64,
     pub now: i64,
 }
 
-impl Now<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn count(&self, key: &str, count: i64) -> String {
-        self.words.t(key, &[("count", (count as f64).into())])
+    fn text_with_count(&self, key: &str, count: i64) -> String {
+        self.texts.t(key, &[("count", (count as f64).into())])
     }
 
     /// Returns the next departure that the user can still catch.
-    fn next(&self) -> Option<&Departure> {
-        let all = self.kept.chosen(self.table.departures(), self.now);
-        all.filter(|d| self.kept.can_make(d, self.now)).min_by_key(|d| d.expected)
+    fn next_departure(&self) -> Option<&Departure> {
+        let departures = self.choices.chosen_departures(self.timetable.departures(), self.now);
+        departures
+            .filter(|departure| self.choices.can_catch(departure, self.now))
+            .min_by_key(|departure| departure.expected)
     }
 
     /// Returns when something shown here changes by itself, because a minute has passed or a departure has
-    /// left. `open` says whether the card is open too.
-    pub fn changes(&self, open: bool) -> Option<i64> {
-        const HALF: i64 = MINUTE / 2;
-        let shown = self.kept.chosen(self.table.departures(), self.now);
-        let first = self.next().map(|next| next.expected);
-        shown
+    /// left. `is_open` says whether the card is open too.
+    pub fn next_change_at(&self, is_open: bool) -> Option<i64> {
+        const HALF_MINUTE_MS: i64 = MINUTE_MS / 2;
+        let departures = self.choices.chosen_departures(self.timetable.departures(), self.now);
+        let next_departs_at = self.next_departure().map(|departure| departure.expected);
+        departures
             .filter(|departure| !departure.gone)
             .map(|departure| departure.expected)
-            .filter(|at| open || Some(*at) == first)
-            .chain(self.trip.journeys(self.now).filter(|_| open).map(|journey| journey.dep))
-            .map(|at| self.now + (at - self.now).rem_euclid(HALF) + 1)
+            .filter(|time| is_open || Some(*time) == next_departs_at)
+            .chain(self.trip.journeys_since(self.now).filter(|_| is_open).map(|journey| journey.departs_at))
+            .map(|time| self.now + (time - self.now).rem_euclid(HALF_MINUTE_MS) + 1)
             .min()
     }
 
-    /// Returns in how many minutes the user has to leave for something that departs at `at`.
-    fn leaves_in(&self, at: i64) -> i64 {
-        (at - self.kept.walk * MINUTE - self.now).div_euclid(MINUTE)
+    /// Returns in how many minutes the user has to leave for something that departs at `departs_at`.
+    fn minutes_until_leaving(&self, departs_at: i64) -> i64 {
+        (departs_at - self.choices.walk * MINUTE_MS - self.now).div_euclid(MINUTE_MS)
     }
 
     // ── in words ──
 
     /// Returns "Now", "7 min", or the time if it is far away.
-    fn countdown(&self, at: i64) -> String {
-        match (at - self.now).div_euclid(MINUTE) {
+    fn countdown(&self, departs_at: i64) -> String {
+        match (departs_at - self.now).div_euclid(MINUTE_MS) {
             ..1 => self.t("now"),
-            minutes @ 1..60 => self.count("min_short", minutes),
-            _ => self.clock.time(at),
+            minutes @ 1..60 => self.text_with_count("min_short", minutes),
+            _ => self.clock.time(departs_at),
         }
     }
 
-    fn countdown_spoken(&self, at: i64) -> String {
-        match (at - self.now).div_euclid(MINUTE) {
+    fn spoken_countdown(&self, departs_at: i64) -> String {
+        match (departs_at - self.now).div_euclid(MINUTE_MS) {
             ..1 => self.t("now_2"),
-            minutes @ 1..60 => self.count("in_minutes", minutes),
-            _ => self.clock.time(at),
+            minutes @ 1..60 => self.text_with_count("in_minutes", minutes),
+            _ => self.clock.time(departs_at),
         }
     }
 
-    fn platform(&self, departure: &Departure) -> String {
+    fn platform_text(&self, departure: &Departure) -> String {
         let key = if departure.line.mode.is_rail() { "track" } else { "stand" };
         if departure.platform.is_empty() {
             return String::new();
         }
-        self.words.t(key, &[("platform", departure.platform.as_str().into())])
+        self.texts.t(key, &[("platform", departure.platform.as_str().into())])
     }
 
     /// Returns a departure as a sentence, such as "40 towards Tumba, in 6 minutes, leave in 1 minute".
-    fn spoken(&self, departure: &Departure) -> String {
-        let d = departure;
-        let to = [("line", d.line.name.as_str().into()), ("destination", d.destination.as_str().into())];
-        let mut parts = vec![self.words.t("towards", &to)];
-        if d.cancelled {
+    fn spoken_departure(&self, departure: &Departure) -> String {
+        let values = [
+            ("line", departure.line.name.as_str().into()),
+            ("destination", departure.destination.as_str().into()),
+        ];
+        let mut parts = vec![self.texts.t("towards", &values)];
+        if departure.cancelled {
             parts.push(self.t("cancelled"));
-        } else if d.has_left(self.now) {
-            parts.extend([self.t("departed"), self.clock.time(d.scheduled)]);
+        } else if departure.has_left(self.now) {
+            parts.extend([self.t("departed"), self.clock.time(departure.scheduled)]);
         } else {
-            parts.push(self.countdown_spoken(d.expected));
-            if self.kept.walk > 0 {
-                parts.push(match self.leaves_in(d.expected) {
-                    _ if !self.kept.can_make(d, self.now) => self.t("won_t_make_it"),
+            parts.push(self.spoken_countdown(departure.expected));
+            if self.choices.walk > 0 {
+                parts.push(match self.minutes_until_leaving(departure.expected) {
+                    _ if !self.choices.can_catch(departure, self.now) => self.t("won_t_make_it"),
                     ..1 => self.t("go_now"),
-                    minutes => self.count("leave_in_minutes", minutes),
+                    minutes => self.text_with_count("leave_in_minutes", minutes),
                 });
             }
         }
@@ -175,63 +179,63 @@ impl Now<'_> {
 
     /// Returns the rest that there is to say about a departure: the time, the delay, the platform and any
     /// disruptions.
-    fn details(&self, departure: &Departure) -> String {
-        let d = departure;
+    fn spoken_details(&self, departure: &Departure) -> String {
         let mut parts = Vec::new();
-        if !d.cancelled && !d.has_left(self.now) {
-            parts.push(self.clock.time(d.scheduled));
-            if d.delay > 0 {
-                parts.push(self.count("minutes_late", d.delay));
+        if !departure.cancelled && !departure.has_left(self.now) {
+            parts.push(self.clock.time(departure.scheduled));
+            if departure.delay > 0 {
+                parts.push(self.text_with_count("minutes_late", departure.delay));
             }
-            parts.push(self.platform(d));
+            parts.push(self.platform_text(departure));
         }
-        parts.extend(d.notes.iter().cloned());
+        parts.extend(departure.notes.iter().cloned());
         join_filled(parts, ", ")
     }
 
     // ── the tab ──
 
     pub fn tab(&self) -> View {
-        let notes = self.table.board.as_ref().is_some_and(|board| !board.notes.is_empty());
-        let mut warns = notes || self.table.is_stale(Limits::new(self.settings), self.now);
+        let has_notes = self.timetable.board.as_ref().is_some_and(|board| !board.notes.is_empty());
+        let mut has_warning = has_notes || self.timetable.is_stale(FetchLimits::new(self.settings), self.now);
         let mut parts = Vec::new();
-        let spoken = if let Some(next) = self.next() {
-            warns |= !next.notes.is_empty();
+        let spoken = if let Some(next) = self.next_departure() {
+            has_warning |= !next.notes.is_empty();
             parts.extend([
-                self.badge(&next.line),
+                self.line_badge(&next.line),
                 bold_text(next.destination.clone(), TextSize::Body, "text").extra(),
                 text(self.countdown(next.expected), TextSize::Body, "yellow"),
             ]);
             // The walk is only shown when it is nearly time to leave, because the departure is what the user
             // looks for.
-            let minutes = self.leaves_in(next.expected);
-            if self.kept.walk > 0 && minutes < 3 {
-                let (said, color) = if minutes < 1 {
+            let minutes_left = self.minutes_until_leaving(next.expected);
+            if self.choices.walk > 0 && minutes_left < 3 {
+                let (walk_text, color) = if minutes_left < 1 {
                     (self.t("go"), "error")
                 } else {
-                    (self.count("min_short", minutes), "yellow")
+                    (self.text_with_count("min_short", minutes_left), "yellow")
                 };
-                let walk = vec![glyph("walk", TextSize::Body, color), text(said, TextSize::Body, color)];
-                parts.push(line(0.5, walk));
+                let walk_parts =
+                    vec![glyph("walk", TextSize::Body, color), text(walk_text, TextSize::Body, color)];
+                parts.push(line(0.5, walk_parts));
             }
-            self.spoken(next)
+            self.spoken_departure(next)
         } else {
-            let why = self.why_none();
-            parts.push(text(why.clone(), TextSize::Body, "textDim"));
-            why
+            let reason = self.no_departures_reason();
+            parts.push(text(reason.clone(), TextSize::Body, "textDim"));
+            reason
         };
-        if warns {
+        if has_warning {
             parts.push(glyph("warning", TextSize::Body, "error"));
         }
         self.view(line(1.5, parts).spoken(spoken), None)
     }
 
-    fn why_none(&self) -> String {
+    fn no_departures_reason(&self) -> String {
         let key = match () {
             () if self.stop.is_none() => "choose_a_stop",
-            () if self.table.board.is_some() => "no_more_departures",
-            () if self.table.failed => {
-                return self.words.t("no_contact_with", &[("provider_name", self.source.name().into())]);
+            () if self.timetable.board.is_some() => "no_more_departures",
+            () if self.timetable.has_failed => {
+                return self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())]);
             }
             () => "loading",
         };
@@ -242,126 +246,140 @@ impl Now<'_> {
 
     /// Returns a line's colour and the colour of the text on it. It is the colour that people know the line
     /// by, or else the provider's colour for it, or else the colour for its kind.
-    fn colors(&self, line: &Line) -> (Color, Color) {
-        let on_theme = |name: &str| (Color::theme(name), Color::theme("textOnAccent"));
-        if let Some(known) = &line.theme_color {
-            return on_theme(known);
+    fn line_colors(&self, line: &Line) -> (Color, Color) {
+        let theme_colors = |name: &str| (Color::theme(name), Color::theme("textOnAccent"));
+        if let Some(color_name) = &line.theme_color {
+            return theme_colors(color_name);
         }
-        let official = self.settings.get("lineColors").is_none_or(|said| said != "theme");
-        if let Some(own) = line.color.as_ref().filter(|_| official) {
-            let data = |hex: &str| Color::Data { data: hex.into() };
-            let ink = line.text_color.as_deref().unwrap_or(if is_light(own) { "#1a1a1a" } else { "#ffffff" });
-            return (data(own), data(ink));
+        let uses_line_colors = self.settings.get("lineColors").is_none_or(|setting| setting != "theme");
+        if let Some(line_color) = line.color.as_ref().filter(|_| uses_line_colors) {
+            let data_color = |hex: &str| Color::Data { data: hex.into() };
+            let text_color = line.text_color.as_deref().unwrap_or(if is_light(line_color) {
+                "#1a1a1a"
+            } else {
+                "#ffffff"
+            });
+            return (data_color(line_color), data_color(text_color));
         }
-        let kind = match line.mode {
-            Mode::Metro => "metro",
-            Mode::Train => "train",
-            Mode::Tram => "tram",
-            Mode::Bus => "bus",
-            Mode::Ship => "ship",
-            Mode::Taxi | Mode::Other => "",
+        let mode_key = match line.mode {
+            TransportMode::Metro => "metro",
+            TransportMode::Train => "train",
+            TransportMode::Tram => "tram",
+            TransportMode::Bus => "bus",
+            TransportMode::Ship => "ship",
+            TransportMode::Taxi | TransportMode::Other => "",
         };
-        let colors = self.settings.get("colors").and_then(|colors| colors.get(kind));
-        match colors.and_then(|color| color.as_str()) {
-            Some(color) => on_theme(color),
+        let mode_color = self.settings.get("colors").and_then(|mode_colors| mode_colors.get(mode_key));
+        match mode_color.and_then(|color| color.as_str()) {
+            Some(color) => theme_colors(color),
             None => (Color::theme("bgHigh"), Color::theme("text")),
         }
     }
 
-    fn badge(&self, line: &Line) -> Node {
-        self.badge_in(line, self.colors(line))
+    fn line_badge(&self, line: &Line) -> Node {
+        self.colored_badge(line, self.line_colors(line))
     }
 
-    fn badge_in(&self, line: &Line, (fill, ink): (Color, Color)) -> Node {
-        let name = Kind::Text {
+    fn colored_badge(&self, line: &Line, (fill_color, text_color): (Color, Color)) -> Node {
+        let name_text = Kind::Text {
             text: format!(" {} ", line.name),
             size: TextSize::Body,
-            color: Some(ink),
+            color: Some(text_color),
             bold: true,
             wrap: false,
         };
-        let badge =
-            Kind::Frame { color: Some(fill), padding: 0.0, child: Box::new(Node::from(name).spoken("")) };
+        let badge = Kind::Frame {
+            color: Some(fill_color),
+            padding: 0.0,
+            child: Box::new(Node::from(name_text).spoken("")),
+        };
         badge.into()
     }
 
     // ── the card ──
 
-    pub fn card(&self) -> View {
+    pub fn peek(&self) -> View {
         let mut rows = Vec::new();
-        if self.source.plans_trips() {
-            rows.push(self.pages());
+        if self.provider.plans_trips() {
+            rows.push(self.page_chips());
         }
-        rows.push(self.heading());
-        if self.on_board() {
-            rows.push(self.chosen(self.table.departures()));
+        rows.push(self.stop_heading());
+        if self.shows_board() {
+            rows.push(self.choice_headings(self.timetable.departures()));
         }
         rows.push(Kind::Separator.into());
-        let (page, focus) = match self.page {
-            Page::Board => (self.board(), "stop".to_owned()),
-            Page::Stop => (self.finding(), self.field_id()),
-            Page::Trip if self.trip.to.is_some() && self.search.is_empty() => (self.planner(), "trip".into()),
-            Page::Trip => (self.planner(), self.field_id()),
+        let (page_rows, usual_focus) = match self.page {
+            Page::Board => (self.board_rows(), "stop".to_owned()),
+            Page::Stop => (self.stop_page(), self.search_field_id()),
+            Page::Trip if self.trip.destination.is_some() && self.search.is_empty() => {
+                (self.trip_page(), "trip".into())
+            }
+            Page::Trip => (self.trip_page(), self.search_field_id()),
         };
-        rows.extend(page);
-        let back = self.back_to.and_then(|action| id_of(&rows, action));
-        let focus = if self.choosing.is_some() { "notify".into() } else { back.unwrap_or(focus) };
+        rows.extend(page_rows);
+        let focus_id = self.focus_action.and_then(|action| find_id_by_action(&rows, action));
+        let focus =
+            if self.reminder_key.is_some() { "notify".into() } else { focus_id.unwrap_or(usual_focus) };
         rows.push(self.footer());
         self.view(column(2.0, rows), Some(&focus))
     }
 
-    fn pages(&self) -> Node {
-        let trip = self.page == Page::Trip;
+    fn page_chips(&self) -> Node {
+        let is_trip_page = self.page == Page::Trip;
         line(
             1.0,
-            vec![chip(self.t("departures"), !trip, "page:board"), chip(self.t("trip"), trip, "page:trip")],
+            vec![
+                chip(self.t("departures"), !is_trip_page, "page:board"),
+                chip(self.t("trip"), is_trip_page, "page:trip"),
+            ],
         )
     }
 
     /// Returns the row with the stop's name and the buttons for the stop.
-    fn heading(&self) -> Node {
-        let action = |icon: &str, action: &str, key: &str| self.icon_button(icon, action, key);
+    fn stop_heading(&self) -> Node {
+        let make_button = |icon: &str, action: &str, key: &str| self.icon_button(icon, action, key);
         let mut parts = Vec::new();
         if let Some(stop) = self.stop {
-            let spoken = self.words.t("stop", &[("stop_name", stop.name.as_str().into())]);
+            let spoken = self.texts.t("stop", &[("stop_name", stop.name.as_str().into())]);
             parts.push(bold_text(stop.name.clone(), TextSize::Title, "text").id("stop").spoken(spoken));
-            let home = self.home.is_some_and(|home| home.is(stop));
-            parts.push(if home {
+            let is_home = self.home_stop.is_some_and(|home_stop| home_stop.is_same_stop(stop));
+            parts.push(if is_home {
                 glyph("home", TextSize::Body, "yellow").id("home").spoken(self.t("your_home_stop")).announce()
             } else {
-                action("home", "home", "make_this_your_home_stop")
+                make_button("home", "home", "make_this_your_home_stop")
             });
         } else {
             parts.push(bold_text(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
         }
-        parts.push(action("find", "find", "find_a_stop"));
+        parts.push(make_button("find", "find", "find_a_stop"));
         line(1.0, parts).id("heading")
     }
 
     /// Returns how fresh the board is, and a button to fetch it now. They are at the bottom of the card, out
     /// of the way.
-    fn fetched(&self) -> Vec<Node> {
-        if !self.on_board() {
+    fn fetch_status(&self) -> Vec<Node> {
+        if !self.shows_board() {
             return Vec::new();
         }
-        let time = |key| self.words.t(key, &[("time", self.clock.time(self.table.at).into())]);
-        let (said, color) = match (&self.table.board, self.table.failed) {
-            (Some(_), true) => (time("offline"), "error"),
-            (Some(_), false) if self.table.is_stale(Limits::new(self.settings), self.now) => {
-                (time("updated"), "error")
+        let text_with_time =
+            |key| self.texts.t(key, &[("time", self.clock.time(self.timetable.arrived_at).into())]);
+        let (status, color) = match (&self.timetable.board, self.timetable.has_failed) {
+            (Some(_), true) => (text_with_time("offline"), "error"),
+            (Some(_), false) if self.timetable.is_stale(FetchLimits::new(self.settings), self.now) => {
+                (text_with_time("updated"), "error")
             }
-            (Some(_), false) => (time("updated"), "textDim"),
+            (Some(_), false) => (text_with_time("updated"), "textDim"),
             (None, true) => (self.t("no_connection"), "error"),
             (None, false) => (self.t("loading"), "textDim"),
         };
         vec![
-            text(said, TextSize::Small, color).id("updated"),
+            text(status, TextSize::Small, color).id("updated"),
             self.icon_button("refresh", "refresh", "fetch_now"),
         ]
     }
 
     /// Whether the card shows the board of a stop.
-    fn on_board(&self) -> bool {
+    fn shows_board(&self) -> bool {
         self.page == Page::Board && self.stop.is_some()
     }
 
@@ -370,42 +388,42 @@ impl Now<'_> {
         button(String::new(), icon, action).id(action).spoken(self.t(key))
     }
 
-    fn board(&self) -> Vec<Node> {
-        if self.stop.is_none() || self.table.board.is_none() {
-            return vec![text(self.why_none(), TextSize::Body, "textDim").id("why")];
+    fn board_rows(&self) -> Vec<Node> {
+        if self.stop.is_none() || self.timetable.board.is_none() {
+            return vec![text(self.no_departures_reason(), TextSize::Body, "textDim").id("why")];
         }
-        let departures = self.table.departures();
+        let departures = self.timetable.departures();
         let mut rows = Vec::new();
-        let mut seen: HashMap<String, usize> = HashMap::new();
-        let list: Vec<_> = self
-            .kept
-            .chosen(departures, self.since)
+        let mut key_counts: HashMap<String, usize> = HashMap::new();
+        let departure_rows: Vec<_> = self
+            .choices
+            .chosen_departures(departures, self.shown_since)
             .map(|departure| {
                 // Two departures can have the same key, so each also gets a number.
                 let key = departure.key();
-                let nth = seen.entry(key.clone()).and_modify(|n| *n += 1).or_default();
-                self.departure(departure, &format!("{key}|{nth}"))
+                let key_number = key_counts.entry(key.clone()).and_modify(|count| *count += 1).or_default();
+                self.departure_row(departure, &format!("{key}|{key_number}"))
             })
             .collect();
-        rows.push(if list.is_empty() {
+        rows.push(if departure_rows.is_empty() {
             text(self.t("no_more_departures_2"), TextSize::Body, "textDim").id("why")
         } else {
-            self.scrolled("departures", Kind::Table { gap: 2.0, children: list }.into())
+            self.scrollable("departures", Kind::Table { gap: 2.0, children: departure_rows }.into())
         });
         // Messages about the stop itself are below the board and not above it.
-        let notes = self.table.board.as_ref().map_or(&[][..], |board| &board.notes);
+        let notes = self.timetable.board.as_ref().map_or(&[][..], |board| &board.notes);
         if !notes.is_empty() {
-            let said = notes.join("  ·  ");
-            let note = vec![
+            let notes_text = notes.join("  ·  ");
+            let note_parts = vec![
                 glyph("warning", TextSize::Small, "warning"),
-                small_text(said.clone(), "textSoft").grow(),
+                small_text(notes_text.clone(), "textSoft").grow(),
             ];
-            rows.push(line(1.0, note).id("notes").spoken(said));
+            rows.push(line(1.0, note_parts).id("notes").spoken(notes_text));
         }
         rows
     }
 
-    fn scrolled(&self, id: &str, child: Node) -> Node {
+    fn scrollable(&self, id: &str, child: Node) -> Node {
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
         scroll(rows, child).id(id)
     }
@@ -413,221 +431,253 @@ impl Now<'_> {
     // ── what's on the board ──
 
     /// Returns the headings for the lines, the direction and the walk. Each one unfolds its choices.
-    fn chosen(&self, departures: &[Departure]) -> Node {
-        let kept = self.kept;
-        let lines = match kept.kind.and_then(|kind| self.mode(kind)) {
+    fn choice_headings(&self, departures: &[Departure]) -> Node {
+        let choices = self.choices;
+        let lines_heading = match choices.kind.and_then(|kind| self.mode_name(kind)) {
             Some(kind) => (None, capitalize(&kind)),
-            None if kept.lines.is_empty() => (None, self.t("all_lines")),
-            None => (Some(self.t("line")), kept.lines.join(", ")),
+            None if choices.lines.is_empty() => (None, self.t("all_lines")),
+            None => (Some(self.t("line")), choices.lines.join(", ")),
         };
-        let mut parts = vec![self.choice_said(Choice::Lines, lines)];
-        let directions = kept.line().map(|line| directions(line, departures)).unwrap_or_default();
+        let mut parts = vec![self.choice_heading(Choice::Lines, lines_heading)];
+        let directions =
+            choices.single_line().map(|line| directions_of_line(line, departures)).unwrap_or_default();
         if directions.len() > 1 {
-            let one = directions.iter().find(|(code, _)| *code == kept.direction);
-            let way = match one {
+            let chosen_direction = directions.iter().find(|(number, _)| *number == choices.direction);
+            let direction_heading = match chosen_direction {
                 Some((_, name)) => (Some(self.t("to_2")), (*name).into()),
                 None => (None, self.t("both_ways")),
             };
-            parts.push(self.choice_said(Choice::Direction, way));
+            parts.push(self.choice_heading(Choice::Direction, direction_heading));
         }
-        let walk =
-            vec![glyph("walk", TextSize::Small, "textDim"), chosen_text(self.count("min_short", kept.walk))];
-        let said = self.count("walk_to_the_stop_minutes", kept.walk);
-        parts.push(self.heading_of(Choice::Walk, walk, said).wheel("walk"));
+        let walk_parts = vec![
+            glyph("walk", TextSize::Small, "textDim"),
+            choice_text(self.text_with_count("min_short", choices.walk)),
+        ];
+        let spoken_walk = self.text_with_count("walk_to_the_stop_minutes", choices.walk);
+        parts.push(self.folding_heading(Choice::Walk, walk_parts, spoken_walk).wheel("walk"));
         let mut rows = vec![line(2.0, parts)];
-        rows.extend(match self.unfolded {
-            Some(Choice::Lines) => Some(self.line_choices(departures)),
+        rows.extend(match self.unfolded_choice {
+            Some(Choice::Lines) => Some(self.line_chips(departures)),
             Some(Choice::Direction) if directions.len() > 1 => {
-                let one = |code: u32, name: String| {
-                    plain_chip(name, kept.direction == code, format!("direction:{code}"))
+                let direction_chip = |direction: u32, name: String| {
+                    plain_chip(name, choices.direction == direction, format!("direction:{direction}"))
                 };
-                let mut words = vec![one(0, self.t("both_ways"))];
-                words.extend(directions.iter().map(|(code, name)| one(*code, (*name).into())));
-                Some(grouped(format!("direction:{}", kept.direction), wrapped_line(0.5, words)))
+                let mut chips = vec![direction_chip(0, self.t("both_ways"))];
+                chips.extend(
+                    directions.iter().map(|(direction, name)| direction_chip(*direction, (*name).into())),
+                );
+                Some(keyboard_group(format!("direction:{}", choices.direction), wrapped_line(0.5, chips)))
             }
-            Some(Choice::Walk) => Some(self.walk_choice()),
+            Some(Choice::Walk) => Some(self.walk_buttons()),
             _ => None,
         });
-        let unfolded = rows.len() > 1;
+        let is_unfolded = rows.len() > 1;
         // This part has the same id whether the choices are unfolded or not, so that what is below it isn't
         // made again.
-        let all = column(2.0, rows).id("chosen");
+        let section = column(2.0, rows).id("chosen");
         // Esc folds the choices, also when the keyboard focus is on a heading.
-        if unfolded { all.back("fold") } else { all }
+        if is_unfolded { section.back("fold") } else { section }
     }
 
     /// Returns a heading such as "Line 4 ⌄".
-    fn choice_said(&self, choice: Choice, (what, chosen): (Option<String>, String)) -> Node {
-        let spoken = what.iter().chain([&chosen]).cloned().collect::<Vec<_>>().join(" ");
-        let mut parts: Vec<_> = what.map(|what| text(what, TextSize::Small, "textDim")).into_iter().collect();
-        parts.push(chosen_text(chosen));
-        self.heading_of(choice, parts, spoken)
+    fn choice_heading(&self, choice: Choice, (label, value): (Option<String>, String)) -> Node {
+        let spoken = label.iter().chain([&value]).cloned().collect::<Vec<_>>().join(" ");
+        let mut parts: Vec<_> =
+            label.map(|label| text(label, TextSize::Small, "textDim")).into_iter().collect();
+        parts.push(choice_text(value));
+        self.folding_heading(choice, parts, spoken)
     }
 
-    fn heading_of(&self, choice: Choice, mut parts: Vec<Node>, spoken: String) -> Node {
-        let icon = if self.unfolded == Some(choice) { "chevronUp" } else { "chevronDown" };
+    fn folding_heading(&self, choice: Choice, mut parts: Vec<Node>, spoken: String) -> Node {
+        let icon = if self.unfolded_choice == Some(choice) { "chevronUp" } else { "chevronDown" };
         parts.push(glyph(icon, TextSize::Tiny, "textDim"));
         pressable(line(1.0, parts), choice.action(), spoken)
     }
 
     /// Returns the choices for the lines: all of them, all of one kind, or single lines.
-    fn line_choices(&self, departures: &[Departure]) -> Node {
-        let kept = self.kept;
-        let one = |name: &str| {
-            plain_chip(name, kept.lines.iter().any(|chosen| chosen == name), format!("line:{name}"))
+    fn line_chips(&self, departures: &[Departure]) -> Node {
+        let choices = self.choices;
+        let line_chip = |name: &str| {
+            plain_chip(name, choices.lines.iter().any(|chosen| chosen == name), format!("line:{name}"))
         };
-        let here = lines(departures);
-        let all = plain_chip(self.t("all"), kept.kind.is_none() && kept.lines.is_empty(), "lines");
+        let available_lines = unique_lines(departures);
+        let all_chip = plain_chip(self.t("all"), choices.kind.is_none() && choices.lines.is_empty(), "lines");
         // These lines are chosen, but no departures have them right now. They are listed so that the user can
         // remove them.
-        let gone = kept.lines.iter().filter(|name| !here.iter().any(|line| line.name == **name));
-        let mut first = vec![all];
-        first.extend(gone.map(|name| one(name)));
-        let kinds: Vec<_> = here.chunk_by(|a, b| a.mode == b.mode).collect();
-        if let [only] = kinds.as_slice() {
-            first.extend(only.iter().map(|line| one(&line.name)));
-            return grouped("lines".into(), wrapped_line(0.5, first));
+        let unavailable_names =
+            choices.lines.iter().filter(|name| !available_lines.iter().any(|line| line.name == **name));
+        let mut first_chips = vec![all_chip];
+        first_chips.extend(unavailable_names.map(|name| line_chip(name)));
+        let lines_by_mode: Vec<_> = available_lines.chunk_by(|a, b| a.mode == b.mode).collect();
+        if let [lines] = lines_by_mode.as_slice() {
+            first_chips.extend(lines.iter().map(|line| line_chip(&line.name)));
+            return keyboard_group("lines".into(), wrapped_line(0.5, first_chips));
         }
-        let kind = |kind: &&[&Line]| {
-            let mode = kind[0].mode;
+        let mode_row = |lines: &&[&Line]| {
+            let mode = lines[0].mode;
             let name = match mode.name() {
                 Some(name) => {
-                    plain_chip(capitalize(&self.t(name)), kept.kind == Some(mode), format!("kind:{name}"))
+                    plain_chip(capitalize(&self.t(name)), choices.kind == Some(mode), format!("kind:{name}"))
                 }
                 None => text("", TextSize::Small, "textSoft"),
             };
-            let words = wrapped_line(0.5, kind.iter().map(|line| one(&line.name)).collect());
-            line_aligned(1.0, Align::Start, vec![name, words.grow()])
+            let chips = wrapped_line(0.5, lines.iter().map(|line| line_chip(&line.name)).collect());
+            line_aligned(1.0, Align::Start, vec![name, chips.grow()])
         };
-        let table = Kind::Table { gap: 0.5, children: kinds.iter().map(kind).collect() };
-        grouped("lines".into(), column(0.5, vec![wrapped_line(0.5, first), table.into()]))
+        let table = Kind::Table { gap: 0.5, children: lines_by_mode.iter().map(mode_row).collect() };
+        keyboard_group("lines".into(), column(0.5, vec![wrapped_line(0.5, first_chips), table.into()]))
     }
 
-    fn walk_choice(&self) -> Node {
-        let walk = self.kept.walk;
-        let said = self.count("walk_to_the_stop_minutes", walk);
-        let step = |icon: &str, by: i64, key: &str| {
-            let action = format!("walk:{by}");
-            button(String::new(), icon, &action).id(action).spoken(format!("{said}, {}", self.t(key)))
+    fn walk_buttons(&self) -> Node {
+        let walk_minutes = self.choices.walk;
+        let spoken_walk = self.text_with_count("walk_to_the_stop_minutes", walk_minutes);
+        let step_button = |icon: &str, minutes: i64, key: &str| {
+            let action = format!("walk:{minutes}");
+            button(String::new(), icon, &action).id(action).spoken(format!("{spoken_walk}, {}", self.t(key)))
         };
-        let mut steps = Vec::new();
-        if walk > 0 {
-            steps.push(step("minus", -1, "less"));
+        let mut parts = Vec::new();
+        if walk_minutes > 0 {
+            parts.push(step_button("minus", -1, "less"));
         }
-        steps.push(text(said.clone(), TextSize::Small, "text").id("walk").wheel("walk"));
-        if walk < LONGEST_WALK {
-            steps.push(step("plus", 1, "more"));
-        }
-        line(2.0, steps)
-    }
-
-    fn departure(&self, departure: &Departure, key: &str) -> Node {
-        let d = departure;
-        let makes = self.kept.can_make(d, self.now);
-        let left = d.has_left(self.now);
-        let mut how = if d.cancelled { self.t("cancelled") } else { self.clock.time(d.scheduled) };
-        if !d.cancelled {
-            if d.delay != 0 {
-                let sign = if d.delay > 0 { "+" } else { "−" };
-                how = format!("{how}  {sign}{}", self.count("min_short", d.delay.abs()));
-            }
-            if !d.platform.is_empty() {
-                how = format!("{how}  ·  {}", self.platform(d));
-            }
-        }
-        let (ink, color) = match () {
-            () if left => ("textFaint", "textFaint"),
-            () if d.cancelled || d.delay > 1 => (if makes { "text" } else { "textDim" }, "error"),
-            () => (if makes { "text" } else { "textDim" }, "textDim"),
-        };
-        let subject = self.departure_subject(d);
-        let mut middle =
-            vec![bold_text(d.destination.clone(), TextSize::Medium, ink), text(how, TextSize::Small, color)];
-        if !d.notes.is_empty() && !left {
-            middle.push(text(d.notes.join(" · "), TextSize::Tiny, "error"));
-        }
-        let (said, size, color) = match () {
-            () if d.cancelled => ("–".into(), TextSize::Title, ink),
-            () if left => (self.t("departed"), TextSize::Body, ink),
-            () => (self.countdown(d.expected), TextSize::Title, if makes { "yellow" } else { ink }),
-        };
-        let badge = if left {
-            self.badge_in(&d.line, (Color::theme("bgHigh"), Color::theme("textFaint")))
-        } else {
-            self.badge(&d.line)
-        };
-        let whole = column_aligned(0.0, Align::Start, middle)
-            .id(format!("departure:{key}"))
-            .spoken(self.spoken(d))
-            .details(self.details(d));
-        let mut middle = vec![whole];
-        middle.extend(self.choices(&subject));
-        let mut parts = vec![badge, column(1.0, middle).grow(), bold_text(said, size, color).spoken("")];
-        if makes || self.kept.reminders.get(&subject.key).is_some() {
-            parts.push(self.bell(&subject, key));
+        parts.push(text(spoken_walk.clone(), TextSize::Small, "text").id("walk").wheel("walk"));
+        if walk_minutes < MAX_WALK_MINUTES {
+            parts.push(step_button("plus", 1, "more"));
         }
         line(2.0, parts)
     }
 
-    pub fn departure_subject(&self, departure: &Departure) -> Subject {
-        let d = departure;
-        let to = [("line", d.line.name.as_str().into()), ("destination", d.destination.as_str().into())];
-        Subject { key: d.key(), depart: d.expected, label: self.words.t("towards", &to) }
+    fn departure_row(&self, departure: &Departure, key: &str) -> Node {
+        let can_catch = self.choices.can_catch(departure, self.now);
+        let has_left = departure.has_left(self.now);
+        let mut details =
+            if departure.cancelled { self.t("cancelled") } else { self.clock.time(departure.scheduled) };
+        if !departure.cancelled {
+            if departure.delay != 0 {
+                let sign = if departure.delay > 0 { "+" } else { "−" };
+                details =
+                    format!("{details}  {sign}{}", self.text_with_count("min_short", departure.delay.abs()));
+            }
+            if !departure.platform.is_empty() {
+                details = format!("{details}  ·  {}", self.platform_text(departure));
+            }
+        }
+        let (main_color, details_color) = match () {
+            () if has_left => ("textFaint", "textFaint"),
+            () if departure.cancelled || departure.delay > 1 => {
+                (if can_catch { "text" } else { "textDim" }, "error")
+            }
+            () => (if can_catch { "text" } else { "textDim" }, "textDim"),
+        };
+        let subject = self.departure_subject(departure);
+        let mut description_parts = vec![
+            bold_text(departure.destination.clone(), TextSize::Medium, main_color),
+            text(details, TextSize::Small, details_color),
+        ];
+        if !departure.notes.is_empty() && !has_left {
+            description_parts.push(text(departure.notes.join(" · "), TextSize::Tiny, "error"));
+        }
+        let (time_text, time_size, time_color) = match () {
+            () if departure.cancelled => ("–".into(), TextSize::Title, main_color),
+            () if has_left => (self.t("departed"), TextSize::Body, main_color),
+            () => (
+                self.countdown(departure.expected),
+                TextSize::Title,
+                if can_catch { "yellow" } else { main_color },
+            ),
+        };
+        let badge = if has_left {
+            self.colored_badge(&departure.line, (Color::theme("bgHigh"), Color::theme("textFaint")))
+        } else {
+            self.line_badge(&departure.line)
+        };
+        let description = column_aligned(0.0, Align::Start, description_parts)
+            .id(format!("departure:{key}"))
+            .spoken(self.spoken_departure(departure))
+            .details(self.spoken_details(departure));
+        let mut middle_parts = vec![description];
+        middle_parts.extend(self.reminder_choices(&subject));
+        let mut parts = vec![
+            badge,
+            column(1.0, middle_parts).grow(),
+            bold_text(time_text, time_size, time_color).spoken(""),
+        ];
+        if can_catch || self.choices.reminders.get(&subject.key).is_some() {
+            parts.push(self.reminder_button(&subject, key));
+        }
+        line(2.0, parts)
     }
 
-    pub fn journey_subject(&self, journey: &Journey) -> Subject {
-        let to = self.trip.to.as_ref().map_or("", |to| to.name.as_str());
-        let label = self.words.t("trip_to", &[("trip_dest", to.into())]);
-        Subject { key: self.trip.key(journey), depart: journey.dep, label }
+    pub fn departure_subject(&self, departure: &Departure) -> ReminderSubject {
+        let values = [
+            ("line", departure.line.name.as_str().into()),
+            ("destination", departure.destination.as_str().into()),
+        ];
+        ReminderSubject {
+            key: departure.key(),
+            departs_at: departure.expected,
+            label: self.texts.t("towards", &values),
+        }
+    }
+
+    pub fn journey_subject(&self, journey: &Journey) -> ReminderSubject {
+        let destination_name =
+            self.trip.destination.as_ref().map_or("", |destination| destination.name.as_str());
+        let label = self.texts.t("trip_to", &[("trip_dest", destination_name.into())]);
+        ReminderSubject { key: self.trip.journey_key(journey), departs_at: journey.departs_at, label }
     }
 
     // ── a reminder ──
 
     /// Returns the bell for a departure or a trip. It is on if there is a reminder, and its icon then shows
     /// what kind. `id` tells it apart from the other bells on the card.
-    fn bell(&self, subject: &Subject, id: &str) -> Node {
-        let set = self.kept.reminders.get(&subject.key);
-        let sent = |reminder: &Reminder| reminder.receipts.first().map(|receipt| receipt.icon.clone());
-        let icon = match set {
+    fn reminder_button(&self, subject: &ReminderSubject, button_id: &str) -> Node {
+        let reminder = self.choices.reminders.get(&subject.key);
+        let receiver_icon =
+            |reminder: &Reminder| reminder.receipts.first().map(|receipt| receipt.icon.clone());
+        let icon = match reminder {
             None => "notifyOff".into(),
-            Some(set) => sent(set).filter(|icon| !icon.is_empty()).unwrap_or_else(|| "notify".into()),
+            Some(reminder) => {
+                receiver_icon(reminder).filter(|icon| !icon.is_empty()).unwrap_or_else(|| "notify".into())
+            }
         };
         // The state says whether there is one.
-        let spoken = format!("{}: {}, {}", self.t("notify"), subject.label, self.clock.time(subject.depart));
+        let spoken =
+            format!("{}: {}, {}", self.t("notify"), subject.label, self.clock.time(subject.departs_at));
         let action = format!("bell:{}", subject.key);
-        let chip = Kind::Chip { plain: false, label: String::new(), icon, on: set.is_some(), action };
-        Node::from(chip).id(format!("bell:{id}")).spoken(spoken)
+        let chip = Kind::Chip { plain: false, label: String::new(), icon, on: reminder.is_some(), action };
+        Node::from(chip).id(format!("bell:{button_id}")).spoken(spoken)
     }
 
     /// Returns the ways to be reminded, if the user is choosing a reminder for this.
-    fn choices(&self, subject: &Subject) -> Option<Node> {
-        if self.choosing != Some(subject.key.as_str()) {
+    fn reminder_choices(&self, subject: &ReminderSubject) -> Option<Node> {
+        if self.reminder_key != Some(subject.key.as_str()) {
             return None;
         }
-        let receipts = self.kept.reminders.get(&subject.key).map_or(&[][..], |set| &set.receipts);
-        let mut all = vec![button(self.t("notify"), "notify", "notify").id("notify")];
-        all.extend(self.takers.iter().map(|taker| {
-            let action = format!("send:{}", taker.id);
-            let on = receipts.iter().any(|receipt| receipt.to == taker.id);
+        let receipts =
+            self.choices.reminders.get(&subject.key).map_or(&[][..], |reminder| &reminder.receipts);
+        let mut buttons = vec![button(self.t("notify"), "notify", "notify").id("notify")];
+        buttons.extend(self.reminder_receivers.iter().map(|receiver| {
+            let action = format!("send:{}", receiver.id);
+            let is_sent = receipts.iter().any(|receipt| receipt.to == receiver.id);
             let chip = Kind::Chip {
                 plain: false,
-                label: taker.label.clone(),
-                icon: taker.icon.clone(),
-                on,
+                label: receiver.label.clone(),
+                icon: receiver.icon.clone(),
+                on: is_sent,
                 action: action.clone(),
             };
             Node::from(chip).id(action)
         }));
-        Some(wrapped_line(1.0, all).back("unchoose"))
+        Some(wrapped_line(1.0, buttons).back("unchoose"))
     }
 
     // ── finding a stop ──
 
-    fn field_id(&self) -> String {
-        format!("search:{}", self.search.round)
+    fn search_field_id(&self) -> String {
+        format!("search:{}", self.search.clear_count)
     }
 
-    fn field(&self, label: &str, placeholder: &str) -> Node {
+    fn search_field(&self, label: &str, placeholder: &str) -> Node {
         let field = TextField {
             label: self.t(label),
             placeholder: self.t(placeholder),
@@ -635,104 +685,117 @@ impl Now<'_> {
             edited: Some("typed".into()),
             ..TextField::default()
         };
-        Node::from(field).id(self.field_id())
+        Node::from(field).id(self.search_field_id())
     }
 
-    fn finding(&self) -> Vec<Node> {
-        let mut rows = vec![self.field("find_a_stop", "change_stop_search")];
-        let elsewhere = |home: &&Place| self.stop.is_none_or(|stop| !home.is(stop));
-        if let Some(home) = self.home.filter(elsewhere).filter(|_| self.search.is_empty()) {
-            rows.push(row(&home.name, self.t("your_home_stop_2"), "home", "goHome"));
+    fn stop_page(&self) -> Vec<Node> {
+        let mut rows = vec![self.search_field("find_a_stop", "change_stop_search")];
+        let is_other_stop =
+            |home_stop: &&SavedStop| self.stop.is_none_or(|stop| !home_stop.is_same_stop(stop));
+        if let Some(home_stop) = self.home_stop.filter(is_other_stop).filter(|_| self.search.is_empty()) {
+            rows.push(row(&home_stop.name, self.t("your_home_stop_2"), "home", "goHome"));
         }
-        rows.extend(self.found(Stop::has_departures));
+        rows.extend(self.search_results(Stop::has_departures));
         rows
     }
 
-    fn found(&self, fits: impl Fn(&Stop) -> bool) -> Vec<Node> {
-        let said = |text: String| small_text(text, "textSoft").id("found");
-        match &self.search.found {
-            Found::Nothing => vec![said(self.t("type_at_least_two_letters"))],
-            Found::Coming => vec![said(self.t("searching"))],
-            Found::Away => {
-                let why = self.words.t("no_contact_with", &[("provider_name", self.source.name().into())]);
-                vec![said(why).announce()]
+    fn search_results(&self, is_match: impl Fn(&Stop) -> bool) -> Vec<Node> {
+        let message = |text: String| small_text(text, "textSoft").id("found");
+        match &self.search.state {
+            SearchState::TooShort => vec![message(self.t("type_at_least_two_letters"))],
+            SearchState::Searching => vec![message(self.t("searching"))],
+            SearchState::Failed => {
+                let reason =
+                    self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())]);
+                vec![message(reason).announce()]
             }
-            Found::Stops(stops) => {
-                let one = |(i, stop): (usize, &Stop)| {
-                    let kinds = stop.modes.iter().filter_map(|mode| self.mode(*mode));
-                    let kinds = kinds.collect::<Vec<_>>().join(", ");
-                    let parts = [stop.locality.as_str(), &kinds];
-                    let parts: Vec<_> = parts.into_iter().filter(|part| !part.is_empty()).collect();
-                    row(&stop.name, parts.join("  ·  "), "mapMarker", &format!("stop:{i}"))
+            SearchState::Found(stops) => {
+                let stop_row = |(i, stop): (usize, &Stop)| {
+                    let mode_names = stop.modes.iter().filter_map(|mode| self.mode_name(*mode));
+                    let modes_text = mode_names.collect::<Vec<_>>().join(", ");
+                    let details = [stop.locality.as_str(), &modes_text];
+                    let details: Vec<_> = details.into_iter().filter(|part| !part.is_empty()).collect();
+                    row(&stop.name, details.join("  ·  "), "mapMarker", &format!("stop:{i}"))
                 };
-                let fitting = stops.iter().enumerate().filter(|(_, stop)| fits(stop)).map(one);
-                let fitting = first_said(fitting.collect());
-                if fitting.is_empty() {
-                    vec![said(self.t("no_matches")).announce()]
+                let stop_rows = stops.iter().enumerate().filter(|(_, stop)| is_match(stop)).map(stop_row);
+                let stop_rows = announce_first(stop_rows.collect());
+                if stop_rows.is_empty() {
+                    vec![message(self.t("no_matches")).announce()]
                 } else {
-                    vec![column(0.5, fitting)]
+                    vec![column(0.5, stop_rows)]
                 }
             }
         }
     }
 
-    fn mode(&self, mode: Mode) -> Option<String> {
+    fn mode_name(&self, mode: TransportMode) -> Option<String> {
         mode.name().map(|key| self.t(key))
     }
 
     // ── the trip ──
 
-    fn planner(&self) -> Vec<Node> {
+    fn trip_page(&self) -> Vec<Node> {
         if self.stop.is_none() {
-            return vec![text(self.why_none(), TextSize::Body, "textDim").id("why")];
+            return vec![text(self.no_departures_reason(), TextSize::Body, "textDim").id("why")];
         }
-        let mut rows = vec![self.field("trip", "to_search_stop")];
+        let mut rows = vec![self.search_field("trip", "to_search_stop")];
         if !self.search.is_empty() {
-            rows.extend(self.found(|_| true));
+            rows.extend(self.search_results(|_| true));
             return rows;
         }
-        if !self.kept.recent.is_empty() {
-            let one = |(i, to): (usize, &Destination)| {
-                chip(to.name.clone(), self.trip.to.as_ref() == Some(to), format!("recent:{i}"))
+        if !self.choices.recent.is_empty() {
+            let recent_chip = |(i, destination): (usize, &Destination)| {
+                chip(
+                    destination.name.clone(),
+                    self.trip.destination.as_ref() == Some(destination),
+                    format!("recent:{i}"),
+                )
             };
-            rows.push(wrapped_line(1.0, self.kept.recent.iter().enumerate().map(one).collect()));
+            rows.push(wrapped_line(1.0, self.choices.recent.iter().enumerate().map(recent_chip).collect()));
         }
-        rows.push(self.when());
-        let Some(to) = &self.trip.to else {
+        rows.push(self.time_row());
+        let Some(destination) = &self.trip.destination else {
             rows.push(text(self.t("search_for_a_stop_to_travel"), TextSize::Body, "textDim").id("why"));
             return rows;
         };
-        let mut way = vec![format!("{}  →  {}", self.stop.map_or("", |stop| stop.name.as_str()), to.name)];
-        if let Some(when) = self.trip.when(self.now) {
-            let key = if when.arrive { "arrive_by" } else { "leave_at" };
-            way.push(self.words.t(key, &[("time", self.clock.time(when.at).into())]));
-            if self.trip.tomorrow {
-                way.push(self.t("tomorrow"));
+        let mut summary_parts =
+            vec![format!("{}  →  {}", self.stop.map_or("", |stop| stop.name.as_str()), destination.name)];
+        if let Some(trip_time) = self.trip.chosen_time(self.now) {
+            let key = if trip_time.is_arrival { "arrive_by" } else { "leave_at" };
+            summary_parts
+                .push(self.texts.t(key, &[("time", self.clock.time(trip_time.requested_at).into())]));
+            if self.trip.is_tomorrow {
+                summary_parts.push(self.t("tomorrow"));
             }
         }
-        rows.push(text(way.join("  ·  "), TextSize::Body, "textDim").id("trip"));
-        let said = match &self.trip.outcome {
-            Outcome::Nothing | Outcome::Coming => {
+        rows.push(text(summary_parts.join("  ·  "), TextSize::Body, "textDim").id("trip"));
+        let problem = match &self.trip.state {
+            TripState::NotAsked | TripState::Searching => {
                 rows.push(text(self.t("searching_trips"), TextSize::Body, "textDim").id("why"));
                 return rows;
             }
-            Outcome::Away => self.words.t("no_contact_with", &[("provider_name", self.source.name().into())]),
-            Outcome::Journeys(_) if self.trip.journeys(self.since).next().is_some() => {
-                let journeys = self.trip.journeys(self.since).enumerate();
-                let list = first_said(journeys.map(|(i, journey)| self.journey(i, journey)).collect());
-                let list = column(3.0, list);
-                rows.push(self.scrolled("journeys", list));
+            TripState::Failed => {
+                self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())])
+            }
+            TripState::Journeys(_) if self.trip.journeys_since(self.shown_since).next().is_some() => {
+                let journeys = self.trip.journeys_since(self.shown_since).enumerate();
+                let journey_rows =
+                    announce_first(journeys.map(|(i, journey)| self.journey_row(i, journey)).collect());
+                let journey_list = column(3.0, journey_rows);
+                rows.push(self.scrollable("journeys", journey_list));
                 return rows;
             }
-            Outcome::Journeys(_) if self.trip.mode == trip::Mode::Arrive => self.t("no_trip_arrives_in_time"),
-            Outcome::Journeys(_) => self.t("no_trips_found"),
+            TripState::Journeys(_) if self.trip.mode == trip::TimeMode::Arrive => {
+                self.t("no_trip_arrives_in_time")
+            }
+            TripState::Journeys(_) => self.t("no_trips_found"),
         };
-        rows.push(text(said, TextSize::Body, "textDim").id("why").announce());
+        rows.push(text(problem, TextSize::Body, "textDim").id("why").announce());
         rows
     }
 
-    fn when(&self) -> Node {
-        use trip::Mode::{Arrive, Leave, Now};
+    fn time_row(&self) -> Node {
+        use trip::TimeMode::{Arrive, Leave, Now};
         let mode = self.trip.mode;
         let mut parts = vec![
             chip(self.t("now"), mode == Now, "mode:now"),
@@ -740,131 +803,150 @@ impl Now<'_> {
             chip(self.t("arrive"), mode == Arrive, "mode:arrive"),
         ];
         if mode != Now {
-            let day = capitalize(&self.t(if self.trip.tomorrow { "tomorrow" } else { "today" }));
+            let day_label = capitalize(&self.t(if self.trip.is_tomorrow { "tomorrow" } else { "today" }));
             let label = self.t(if mode == Leave { "leave_2" } else { "arrive" });
-            let time = Kind::TimeField { label, minutes: self.trip.minutes, action: "time".into() };
-            parts.extend([button(day, "", "day").id("day"), Node::from(time).id("time")]);
+            let time_field =
+                Kind::TimeField { label, minutes: self.trip.time_minutes, action: "time".into() };
+            parts.extend([button(day_label, "", "day").id("day"), Node::from(time_field).id("time")]);
         }
         line(1.0, parts).id("when")
     }
 
-    fn journey(&self, i: usize, journey: &Journey) -> Node {
-        let j = journey;
-        let mut how = format!("{} · {}", self.count("min_short", j.takes), self.changes_said(j.changes));
-        if j.best {
-            how = format!("★ {}  ·  {how}", self.t("best"));
+    fn journey_row(&self, i: usize, journey: &Journey) -> Node {
+        let mut summary = format!(
+            "{} · {}",
+            self.text_with_count("min_short", journey.duration_minutes),
+            self.changes_text(journey.change_count)
+        );
+        if journey.is_best {
+            summary = format!("★ {}  ·  {summary}", self.t("best"));
         }
-        let times = format!("{}  →  {}", self.clock.time(j.dep), self.clock.time(j.arr));
-        let left = j.has_left(self.now);
-        let (leave, color) = match self.leaves_in(j.dep) {
-            _ if left => (self.t("departed"), "textFaint"),
+        let times =
+            format!("{}  →  {}", self.clock.time(journey.departs_at), self.clock.time(journey.arrives_at));
+        let has_left = journey.has_left(self.now);
+        let (leave_text, leave_color) = match self.minutes_until_leaving(journey.departs_at) {
+            _ if has_left => (self.t("departed"), "textFaint"),
             minutes if minutes < -1 => (self.t("won_t_make_it"), "textDim"),
             ..1 => (self.t("go_now"), "error"),
             minutes @ ..=60 => {
-                (self.words.t("leave_in_min", &[("leave_in", (minutes as f64).into())]), "textDim")
+                (self.texts.t("leave_in_min", &[("leave_in", (minutes as f64).into())]), "textDim")
             }
-            _ => (self.leave_time(j), "textDim"),
+            _ => (self.leave_time_text(journey), "textDim"),
         };
-        let mut legs = Vec::new();
-        for leg in rides(j) {
-            if !legs.is_empty() {
-                legs.push(text("›", TextSize::Body, "textDim"));
+        let mut leg_nodes = Vec::new();
+        for leg in visible_legs(journey) {
+            if !leg_nodes.is_empty() {
+                leg_nodes.push(text("›", TextSize::Body, "textDim"));
             }
-            legs.push(if leg.walk {
+            leg_nodes.push(if leg.is_walk {
                 glyph("walk", TextSize::Body, "textDim")
             } else {
-                self.badge(&leg.line)
+                self.line_badge(&leg.line)
             });
         }
-        let parts = vec![
+        let description_lines = vec![
             line(
                 2.0,
                 vec![
-                    bold_text(times, TextSize::Title, if left { "textFaint" } else { "yellow" }).grow(),
+                    bold_text(times, TextSize::Title, if has_left { "textFaint" } else { "yellow" }).grow(),
                     text(
-                        how,
+                        summary,
                         TextSize::Body,
                         match () {
-                            () if left => "textFaint",
-                            () if j.best => "yellow",
+                            () if has_left => "textFaint",
+                            () if journey.is_best => "yellow",
                             () => "textDim",
                         },
                     ),
                 ],
             ),
-            line(2.0, vec![line(1.0, legs).grow(), text(leave, TextSize::Small, color)]),
+            line(2.0, vec![line(1.0, leg_nodes).grow(), text(leave_text, TextSize::Small, leave_color)]),
         ];
-        let whole = column(1.0, parts).id(format!("journey:{i}"));
-        let whole = whole.spoken(self.journey_spoken(j)).details(self.journey_details(j));
-        let subject = self.journey_subject(j);
-        let mut about = vec![whole];
-        about.extend(self.choices(&subject));
-        let mut parts = vec![column(1.0, about).grow()];
-        if self.shows_trips && j.legs.iter().any(|leg| leg.shape.len() > 1) {
-            let show = button(String::new(), "map", &format!("map:{}", j.dep)).id(format!("map:{i}"));
-            let what = self.t("show_the_trip_on_the_map");
-            parts.push(show.spoken(format!("{what}: {}", self.times_spoken(j))));
+        let description = column(1.0, description_lines).id(format!("journey:{i}"));
+        let description =
+            description.spoken(self.spoken_journey(journey)).details(self.spoken_journey_details(journey));
+        let subject = self.journey_subject(journey);
+        let mut middle_parts = vec![description];
+        middle_parts.extend(self.reminder_choices(&subject));
+        let mut parts = vec![column(1.0, middle_parts).grow()];
+        if self.can_show_map && journey.legs.iter().any(|leg| leg.shape.len() > 1) {
+            let map_button =
+                button(String::new(), "map", &format!("map:{}", journey.departs_at)).id(format!("map:{i}"));
+            let map_text = self.t("show_the_trip_on_the_map");
+            parts.push(map_button.spoken(format!("{map_text}: {}", self.spoken_times(journey))));
         }
-        if !left || self.kept.reminders.get(&subject.key).is_some() {
-            parts.push(self.bell(&subject, &format!("journey:{i}")));
+        if !has_left || self.choices.reminders.get(&subject.key).is_some() {
+            parts.push(self.reminder_button(&subject, &format!("journey:{i}")));
         }
         line(1.0, parts)
     }
 
-    fn leave_time(&self, journey: &Journey) -> String {
-        let at = self.clock.time(journey.dep - self.kept.walk * MINUTE);
-        self.words.t("leave", &[("time", at.into())])
+    fn leave_time_text(&self, journey: &Journey) -> String {
+        let time = self.clock.time(journey.departs_at - self.choices.walk * MINUTE_MS);
+        self.texts.t("leave", &[("time", time.into())])
     }
 
-    fn changes_said(&self, changes: usize) -> String {
-        if changes == 0 { self.t("direct") } else { self.count("changes", changes as i64) }
+    fn changes_text(&self, change_count: usize) -> String {
+        if change_count == 0 {
+            self.t("direct")
+        } else {
+            self.text_with_count("changes", change_count as i64)
+        }
     }
 
-    fn times_spoken(&self, journey: &Journey) -> String {
-        let (departs, arrives) = (self.clock.time(journey.dep), self.clock.time(journey.arr));
-        self.words.t("to", &[("departs", departs.into()), ("arrives", arrives.into())])
+    fn spoken_times(&self, journey: &Journey) -> String {
+        let (departs, arrives) = (self.clock.time(journey.departs_at), self.clock.time(journey.arrives_at));
+        self.texts.t("to", &[("departs", departs.into()), ("arrives", arrives.into())])
     }
 
     /// Returns a journey's name for a screen reader. It has nothing that changes as time goes.
-    fn journey_spoken(&self, journey: &Journey) -> String {
+    fn spoken_journey(&self, journey: &Journey) -> String {
         join_filled(
-            [self.times_spoken(journey), if journey.best { self.t("best") } else { String::new() }],
+            [self.spoken_times(journey), if journey.is_best { self.t("best") } else { String::new() }],
             ", ",
         )
     }
 
-    fn journey_details(&self, journey: &Journey) -> String {
-        let j = journey;
-        let mut parts = vec![match self.leaves_in(j.dep) {
-            _ if j.has_left(self.now) => self.t("departed"),
+    fn spoken_journey_details(&self, journey: &Journey) -> String {
+        let mut parts = vec![match self.minutes_until_leaving(journey.departs_at) {
+            _ if journey.has_left(self.now) => self.t("departed"),
             minutes if minutes < -1 => self.t("won_t_make_it"),
             ..1 => self.t("go_now"),
-            minutes @ ..=60 => self.count("leave_in_minutes", minutes),
-            _ => self.leave_time(j),
+            minutes @ ..=60 => self.text_with_count("leave_in_minutes", minutes),
+            _ => self.leave_time_text(journey),
         }];
-        parts.extend([self.count("minutes", j.takes), self.changes_said(j.changes)]);
-        parts.extend(rides(j).map(|leg| if leg.walk { self.t("walk") } else { leg.line.name.clone() }));
+        parts.extend([
+            self.text_with_count("minutes", journey.duration_minutes),
+            self.changes_text(journey.change_count),
+        ]);
+        parts.extend(
+            visible_legs(journey).map(|leg| if leg.is_walk { self.t("walk") } else { leg.line.name.clone() }),
+        );
         join_filled(parts, ", ")
     }
 
     /// Returns the bottom row of the card, with the credits and how fresh the board is.
     fn footer(&self) -> Node {
-        let mut parts = self.credits();
-        let fetched = self.fetched();
-        if !fetched.is_empty() {
+        let mut parts = self.credit_nodes();
+        let fetch_status = self.fetch_status();
+        if !fetch_status.is_empty() {
             parts.push(line(0.0, Vec::new()).grow());
-            parts.extend(fetched);
+            parts.extend(fetch_status);
         }
         line(1.0, parts)
     }
 
     /// Returns the credits for the data, as the provider's terms require.
-    fn credits(&self) -> Vec<Node> {
-        let one = |(i, (said, link)): (usize, (&str, &str))| {
-            let shown = text(said, TextSize::Tiny, "textFaint");
-            if link.is_empty() { shown } else { pressable(shown, format!("credit:{i}"), said) }
+    fn credit_nodes(&self) -> Vec<Node> {
+        let credit_node = |(i, (credit, address)): (usize, (&str, &str))| {
+            let credit_text = text(credit, TextSize::Tiny, "textFaint");
+            if address.is_empty() {
+                credit_text
+            } else {
+                pressable(credit_text, format!("credit:{i}"), credit)
+            }
         };
-        self.source.credits().into_iter().enumerate().map(one).collect()
+        self.provider.credits().into_iter().enumerate().map(credit_node).collect()
     }
 
     fn view(&self, root: Node, focus: Option<&str>) -> View {
@@ -879,12 +961,12 @@ impl Now<'_> {
 }
 
 /// Returns the legs of a journey, without walks that take no time.
-fn rides(journey: &Journey) -> impl Iterator<Item = &Leg> {
-    journey.legs.iter().filter(|leg| !leg.walk || leg.dep != leg.arr)
+fn visible_legs(journey: &Journey) -> impl Iterator<Item = &Leg> {
+    journey.legs.iter().filter(|leg| !leg.is_walk || leg.departs_at != leg.arrives_at)
 }
 
 /// Has a screen reader say the first of the results when they arrive.
-fn first_said(mut results: Vec<Node>) -> Vec<Node> {
+fn announce_first(mut results: Vec<Node>) -> Vec<Node> {
     if let Some(first) = results.first_mut() {
         first.announce = true;
     }
@@ -892,26 +974,31 @@ fn first_said(mut results: Vec<Node>) -> Vec<Node> {
 }
 
 /// Groups the words so that the keyboard stops at them once. The arrow keys move between them.
-fn grouped(current: String, words: Node) -> Node {
-    Kind::Group { current, arrows: None, children: vec![words] }.into()
+fn keyboard_group(current: String, child: Node) -> Node {
+    Kind::Group { current, arrows: None, children: vec![child] }.into()
 }
 
-fn chosen_text(said: String) -> Node {
-    bold_text(said, TextSize::Small, "text")
+fn choice_text(content: String) -> Node {
+    bold_text(content, TextSize::Small, "text")
 }
 
 /// Whether a colour is so light that it needs dark text on it.
 fn is_light(hex: &str) -> bool {
-    let part = |at| hex.get(at..at + 2).and_then(|two| u8::from_str_radix(two, 16).ok()).unwrap_or_default();
-    let [red, green, blue] = [1, 3, 5].map(|at| f64::from(part(at)) / 255.0);
+    let color_part = |start| {
+        hex.get(start..start + 2).and_then(|digits| u8::from_str_radix(digits, 16).ok()).unwrap_or_default()
+    };
+    let [red, green, blue] = [1, 3, 5].map(|start| f64::from(color_part(start)) / 255.0);
     0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
 }
 
 /// Returns the id of the button that has this action.
-fn id_of(nodes: &[Node], does: &str) -> Option<String> {
+fn find_id_by_action(nodes: &[Node], wanted_action: &str) -> Option<String> {
     nodes.iter().find_map(|node| match &node.kind {
-        Kind::Chip { action, .. } | Kind::Press { action, .. } if action == does => node.id.clone(),
-        _ => node.children().iter().find_map(|child| id_of(std::slice::from_ref(child), does)),
+        Kind::Chip { action, .. } | Kind::Press { action, .. } if action == wanted_action => node.id.clone(),
+        _ => node
+            .children()
+            .iter()
+            .find_map(|child| find_id_by_action(std::slice::from_ref(child), wanted_action)),
     })
 }
 
@@ -919,198 +1006,215 @@ fn id_of(nodes: &[Node], does: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::{
-        board::{Board, Goal, Journey, journeys},
-        source::{Service, built_in},
+        board::{DepartureBoard, Goal, Journey, build_journeys},
+        provider::{DepartureProvider, built_in_api},
     };
     use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
     use serde_json::{Value as Json, json};
 
     /// 2026-12-17 12:00 UTC.
-    const NOW: i64 = 1_797_508_800_000;
+    const NOW_MS: i64 = 1_797_508_800_000;
 
-    struct Pill {
-        kept: Kept,
+    struct TestPill {
+        choices: SavedChoices,
         page: Page,
-        table: Timetable,
+        timetable: Timetable,
         trip: Trip,
         search: Search,
-        unfolded: Option<Choice>,
+        unfolded_choice: Option<Choice>,
     }
 
     fn sample() -> Json {
         serde_json::from_str(include_str!("../samples/sl.json")).unwrap_or_default()
     }
 
-    fn pill(board: impl FnOnce(&mut Board)) -> Pill {
-        let sl = built_in("sl");
-        let mut given = sl.and_then(|sl| sl.read_board(&sample()["board"])).unwrap_or_default();
-        given.departures.sort_by_key(|departure| departure.expected);
-        board(&mut given);
-        let mut table = Timetable::default();
-        table.came(Some(given), false, NOW);
-        let stop = Place::read(&json!({ "id": "9001", "name": "T-Centralen" }), Service::named("sl"));
-        let mut kept = Kept::default();
-        kept.take(stop, 5);
+    fn test_pill(change_board: impl FnOnce(&mut DepartureBoard)) -> TestPill {
+        let sl = built_in_api("sl");
+        let mut sample_board = sl.and_then(|sl| sl.read_board(&sample()["board"])).unwrap_or_default();
+        sample_board.departures.sort_by_key(|departure| departure.expected);
+        change_board(&mut sample_board);
+        let mut timetable = Timetable::default();
+        timetable.handle_board(Some(sample_board), false, NOW_MS);
+        let stop = SavedStop::from_setting(
+            &json!({ "id": "9001", "name": "T-Centralen" }),
+            DepartureProvider::from_id("sl"),
+        );
+        let mut choices = SavedChoices::default();
+        choices.apply_settings(stop, 5);
         let (trip, search) = (Trip::default(), Search::default());
-        Pill { kept, page: Page::Board, table, trip, search, unfolded: None }
+        TestPill { choices, page: Page::Board, timetable, trip, search, unfolded_choice: None }
     }
 
-    fn views(pill: &Pill, language: &str) -> [View; 2] {
+    fn views(pill: &TestPill, language: &str) -> [View; 2] {
         let surroundings =
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
-        let words = load_texts(&surroundings);
+        let texts = load_texts(&surroundings);
         let colors =
             json!({ "metro": "blue", "train": "purple", "tram": "yellow", "bus": "red", "ship": "aqua" });
         let mut settings = Settings::new();
         settings.insert("colors".into(), colors);
-        let source = Service::named("sl");
-        let now = Now {
-            words: &words,
+        let provider = DepartureProvider::from_id("sl");
+        let view_data = ViewData {
+            texts: &texts,
             clock: Clock::new(&surroundings, &settings),
             settings: &settings,
-            source,
-            kept: &pill.kept,
-            stop: pill.kept.stop.as_ref(),
-            home: pill.kept.stop.as_ref(),
-            table: &pill.table,
+            provider,
+            choices: &pill.choices,
+            stop: pill.choices.stop.as_ref(),
+            home_stop: pill.choices.stop.as_ref(),
+            timetable: &pill.timetable,
             page: pill.page,
             search: &pill.search,
             trip: &pill.trip,
-            choosing: None,
-            takers: &[],
-            unfolded: pill.unfolded,
-            back_to: None,
-            shows_trips: false,
-            since: NOW,
-            now: NOW,
+            reminder_key: None,
+            reminder_receivers: &[],
+            unfolded_choice: pill.unfolded_choice,
+            focus_action: None,
+            can_show_map: false,
+            shown_since: NOW_MS,
+            now: NOW_MS,
         };
-        let views = [now.tab(), now.card()];
+        let views = [view_data.tab(), view_data.peek()];
         for view in &views {
-            assert_eq!(check::view(view), check::Report::default());
+            assert_eq!(check::check_view(view), check::Report::default());
         }
         views
     }
 
     /// Returns everything that a screen reader says for a node.
-    fn said(node: &Node) -> Vec<String> {
+    fn spoken_texts(node: &Node) -> Vec<String> {
         match (&node.spoken, &node.kind) {
             (Some(spoken), _) => [spoken.clone()].into_iter().chain(node.details.clone()).collect(),
             (None, Kind::Text { text, .. } | Kind::Chip { label: text, .. }) => vec![text.clone()],
-            _ => node.children().iter().flat_map(said).collect(),
+            _ => node.children().iter().flat_map(spoken_texts).collect(),
         }
     }
 
     #[test]
     fn the_tab_says_the_next_one_that_can_be_made() {
-        let [tab, _] = views(&pill(|_| {}), "en");
-        assert!(tab.root.is_whole() && tab.root.has_extra());
-        assert_eq!(said(&tab.root), ["10 towards Kungsträdgården, in 5 minutes, go now"]);
-        let none = pill(|board| board.departures.clear());
-        assert_eq!(said(&views(&none, "en")[0].root), ["no more departures"]);
+        let [tab, _] = views(&test_pill(|_| {}), "en");
+        assert!(tab.root.is_read_as_one() && tab.root.has_extra_part());
+        assert_eq!(spoken_texts(&tab.root), ["10 towards Kungsträdgården, in 5 minutes, go now"]);
+        let empty_pill = test_pill(|board| board.departures.clear());
+        assert_eq!(spoken_texts(&views(&empty_pill, "en")[0].root), ["no more departures"]);
     }
 
     #[test]
     fn a_departure_is_said_in_whole_words() {
-        let [_, card] = views(&pill(|_| {}), "en");
-        let all = said(&card.root);
-        let has = |words: &str| assert!(all.iter().any(|said| said.contains(words)), "{words}: {all:#?}");
-        has("in 15 minutes, leave in 10 minutes");
-        has("4 minutes late, track 3, Short trains");
-        has("10 towards Kungsträdgården, in 5 minutes");
-        has("13 towards Norsborg, Cancelled");
-        has("The lift is out of order");
-        has("Based on information from Trafiklab.se (SL)");
+        let [_, card] = views(&test_pill(|_| {}), "en");
+        let spoken = spoken_texts(&card.root);
+        let assert_spoken = |expected: &str| {
+            assert!(spoken.iter().any(|text| text.contains(expected)), "{expected}: {spoken:#?}")
+        };
+        assert_spoken("in 15 minutes, leave in 10 minutes");
+        assert_spoken("4 minutes late, track 3, Short trains");
+        assert_spoken("10 towards Kungsträdgården, in 5 minutes");
+        assert_spoken("13 towards Norsborg, Cancelled");
+        assert_spoken("The lift is out of order");
+        assert_spoken("Based on information from Trafiklab.se (SL)");
     }
 
     #[test]
     fn what_the_board_shows_is_said_and_its_choices_unfold_one_at_a_time() {
-        let mut pill = pill(|_| {});
-        let all = |pill: &Pill| said(&views(pill, "en")[1].root);
-        let has = |pill: &Pill, words: &str| all(pill).iter().any(|said| said == words);
-        assert!(has(&pill, "All lines") && has(&pill, "Walk to the stop: 5 minutes"), "{:#?}", all(&pill));
-        assert!(!has(&pill, "Walk to the stop: 5 minutes, less"), "folded at first");
-        pill.unfolded = Some(Choice::Walk);
-        assert!(has(&pill, "Walk to the stop: 5 minutes, less"));
-        pill.unfolded = Some(Choice::Lines);
-        assert!(has(&pill, "Metro") && has(&pill, "13") && !has(&pill, "Walk to the stop: 5 minutes, less"));
-        pill.kept.lines = vec!["13".into(), "999".into()];
-        assert!(has(&pill, "Line 13, 999") && has(&pill, "999"), "one that's gone can be taken off");
-        pill.kept.choose_kind(Mode::Metro);
-        assert!(has(&pill, "Metro") && !has(&pill, "All lines"));
+        let mut pill = test_pill(|_| {});
+        let spoken = |pill: &TestPill| spoken_texts(&views(pill, "en")[1].root);
+        let is_spoken = |pill: &TestPill, expected: &str| spoken(pill).iter().any(|text| text == expected);
+        assert!(
+            is_spoken(&pill, "All lines") && is_spoken(&pill, "Walk to the stop: 5 minutes"),
+            "{:#?}",
+            spoken(&pill)
+        );
+        assert!(!is_spoken(&pill, "Walk to the stop: 5 minutes, less"), "folded at first");
+        pill.unfolded_choice = Some(Choice::Walk);
+        assert!(is_spoken(&pill, "Walk to the stop: 5 minutes, less"));
+        pill.unfolded_choice = Some(Choice::Lines);
+        assert!(
+            is_spoken(&pill, "Metro")
+                && is_spoken(&pill, "13")
+                && !is_spoken(&pill, "Walk to the stop: 5 minutes, less")
+        );
+        pill.choices.lines = vec!["13".into(), "999".into()];
+        assert!(
+            is_spoken(&pill, "Line 13, 999") && is_spoken(&pill, "999"),
+            "one that's gone can be taken off"
+        );
+        pill.choices.toggle_kind(TransportMode::Metro);
+        assert!(is_spoken(&pill, "Metro") && !is_spoken(&pill, "All lines"));
     }
 
     #[test]
     fn one_that_left_is_said_to_have() {
-        let left = pill(|board| board.departures[0].gone = true);
-        let [tab, card] = views(&left, "en");
-        assert!(!said(&tab.root)[0].contains("Kungsträdgården"));
-        let all = said(&card.root);
+        let pill = test_pill(|board| board.departures[0].gone = true);
+        let [tab, card] = views(&pill, "en");
+        assert!(!spoken_texts(&tab.root)[0].contains("Kungsträdgården"));
+        let spoken = spoken_texts(&card.root);
         assert!(
-            all.iter().any(|said| said.starts_with("10 towards Kungsträdgården, departed, ")),
-            "{all:#?}"
+            spoken.iter().any(|text| text.starts_with("10 towards Kungsträdgården, departed, ")),
+            "{spoken:#?}"
         );
     }
 
     #[test]
     fn two_alike_are_both_shown() {
-        let twice = pill(|board| board.departures.push(board.departures[0].clone()));
-        let [_, card] = views(&twice, "en");
-        assert_eq!(said(&card.root).iter().filter(|said| said.starts_with("10 towards")).count(), 2);
+        let pill = test_pill(|board| board.departures.push(board.departures[0].clone()));
+        let [_, card] = views(&pill, "en");
+        assert_eq!(spoken_texts(&card.root).iter().filter(|text| text.starts_with("10 towards")).count(), 2);
     }
 
     #[test]
     fn a_trip_is_said_in_whole_words() {
-        let mut pill = pill(|_| {});
+        let mut pill = test_pill(|_| {});
         pill.page = Page::Trip;
-        let found = built_in("sl").and_then(|sl| sl.read_trip(&sample()["trip"])).unwrap_or_default();
-        let found: Vec<Journey> = journeys(found, None, true, NOW);
-        pill.trip.go(Destination { name: "Nacka".into(), goal: Goal::Stop("1".into()) }, NOW);
-        assert!(pill.trip.start(NOW).is_some());
-        pill.trip.came(1, Some(found), NOW);
-        let all = said(&views(&pill, "en")[1].root);
-        let trip = all.iter().find(|said| said.contains("1 change")).cloned().unwrap_or_default();
+        let found_journeys =
+            built_in_api("sl").and_then(|sl| sl.read_trip(&sample()["trip"])).unwrap_or_default();
+        let journeys: Vec<Journey> = build_journeys(found_journeys, None, true, NOW_MS);
+        pill.trip.set_destination(Destination { name: "Nacka".into(), goal: Goal::Stop("1".into()) }, NOW_MS);
+        assert!(pill.trip.take_due_question(NOW_MS).is_some());
+        pill.trip.handle_result(1, Some(journeys), NOW_MS);
+        let spoken = spoken_texts(&views(&pill, "en")[1].root);
+        let spoken_trip = spoken.iter().find(|text| text.contains("1 change")).cloned().unwrap_or_default();
         assert!(
-            ["28", "29"]
-                .iter()
-                .any(|n| { trip == format!("leave in 7 minutes, {n} minutes, 1 change, 14, walk, 474") }),
-            "{all:#?}"
+            ["28", "29"].iter().any(|minutes| {
+                spoken_trip == format!("leave in 7 minutes, {minutes} minutes, 1 change, 14, walk, 474")
+            }),
+            "{spoken:#?}"
         );
-        assert!(all.iter().any(|said| said == "T-Centralen  →  Nacka"));
+        assert!(spoken.iter().any(|text| text == "T-Centralen  →  Nacka"));
     }
 
     #[test]
     fn it_wakes_as_a_minute_goes() {
-        let pill = pill(|_| {});
-        let words = load_texts(&Surroundings::default());
+        let pill = test_pill(|_| {});
+        let texts = load_texts(&Surroundings::default());
         let settings = Settings::new();
-        let source = Service::named("sl");
-        let changes = |now, open| {
-            let shown = Now {
-                words: &words,
+        let provider = DepartureProvider::from_id("sl");
+        let ms_until_change = |now, is_open| {
+            let view_data = ViewData {
+                texts: &texts,
                 clock: Clock::default(),
                 settings: &settings,
-                source,
-                kept: &pill.kept,
+                provider,
+                choices: &pill.choices,
                 stop: None,
-                home: None,
-                table: &pill.table,
+                home_stop: None,
+                timetable: &pill.timetable,
                 page: pill.page,
                 search: &pill.search,
                 trip: &pill.trip,
-                choosing: None,
-                takers: &[],
-                unfolded: pill.unfolded,
-                back_to: None,
-                shows_trips: false,
-                since: NOW,
+                reminder_key: None,
+                reminder_receivers: &[],
+                unfolded_choice: pill.unfolded_choice,
+                focus_action: None,
+                can_show_map: false,
+                shown_since: NOW_MS,
                 now,
             };
-            shown.changes(open).map(|at| at - now)
+            view_data.next_change_at(is_open).map(|time| time - now)
         };
         // The departure at 13:05:00 is next, and after it the one at 13:15:30.
-        assert_eq!(changes(NOW, false), Some(1));
-        assert_eq!(changes(NOW + 1, false), Some(MINUTE / 2));
-        assert_eq!(changes(NOW + MINUTE, true), Some(1));
+        assert_eq!(ms_until_change(NOW_MS, false), Some(1));
+        assert_eq!(ms_until_change(NOW_MS + 1, false), Some(MINUTE_MS / 2));
+        assert_eq!(ms_until_change(NOW_MS + MINUTE_MS, true), Some(1));
     }
 }

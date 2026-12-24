@@ -3,7 +3,7 @@
 //! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
 use crate::{
-    Area, Bind, Change, Command, Compositor, Keyboard, Lens, LensDoes, Screen, Shortcut, State, Window,
+    Area, Bind, Change, Command, Compositor, Keyboard, Lens, LensAction, Screen, Shortcut, State, Window,
     Workspace, binds,
 };
 use serde_json::Value as Json;
@@ -17,15 +17,15 @@ use std::{
 
 /// How long to wait for Hyprland. It normally answers in well under a millisecond, and the bar mustn't hang
 /// if it is stuck.
-const PATIENCE: Duration = Duration::from_millis(100);
+const ANSWER_TIME_LIMIT: Duration = Duration::from_millis(100);
 /// The most bytes that are read of an answer.
-const MOST: u64 = 4 << 20;
-const SPECIAL: &str = "special:";
+const MAX_ANSWER_BYTES: u64 = 4 << 20;
+const SPECIAL_PREFIX: &str = "special:";
 /// What the plugin for the lens calls itself in requests and events.
-const LENS: &str = "cursorlens";
+const LENS_PLUGIN: &str = "cursorlens";
 /// The bit for fullscreen in a window's "fullscreen" value. The values are 1 for maximised, 2 for fullscreen
 /// and 3 for both.
-const FULLSCREEN: i64 = 2;
+const FULLSCREEN_BIT: i64 = 2;
 
 pub struct Hyprland(PathBuf);
 
@@ -36,187 +36,207 @@ impl Hyprland {
         folder.join(".socket.sock").exists().then_some(Self(folder))
     }
 
-    fn ask(&self, what: &str) -> io::Result<String> {
+    fn request(&self, request_text: &str) -> io::Result<String> {
         let mut stream = UnixStream::connect(self.0.join(".socket.sock"))?;
-        stream.set_read_timeout(Some(PATIENCE))?;
-        stream.set_write_timeout(Some(PATIENCE))?;
-        stream.write_all(what.as_bytes())?;
+        stream.set_read_timeout(Some(ANSWER_TIME_LIMIT))?;
+        stream.set_write_timeout(Some(ANSWER_TIME_LIMIT))?;
+        stream.write_all(request_text.as_bytes())?;
         let mut answer = String::new();
-        stream.take(MOST).read_to_string(&mut answer)?;
+        stream.take(MAX_ANSWER_BYTES).read_to_string(&mut answer)?;
         Ok(answer)
     }
 
     /// Asks for something to be done. Everything but "ok" is an error.
-    fn tell(&self, what: &str) -> io::Result<()> {
-        let answer = self.ask(what)?;
+    fn run_request(&self, request_text: &str) -> io::Result<()> {
+        let answer = self.request(request_text)?;
         match answer.trim() {
             "ok" => Ok(()),
             "unknown request" => Err(io::ErrorKind::Unsupported.into()),
-            wrong => Err(io::Error::other(wrong.to_owned())),
+            problem => Err(io::Error::other(problem.to_owned())),
         }
     }
 
-    fn json(&self, what: &str) -> io::Result<Json> {
-        Ok(serde_json::from_str(&self.ask(&format!("j/{what}"))?)?)
+    fn request_json(&self, request_text: &str) -> io::Result<Json> {
+        Ok(serde_json::from_str(&self.request(&format!("j/{request_text}"))?)?)
     }
 }
 
 impl Compositor for Hyprland {
     fn focused_screen(&self) -> Option<String> {
-        let screens = self.json("monitors").ok()?;
-        let focused = screens.as_array()?.iter().find(|m| m["focused"] == Json::Bool(true))?;
+        let screens = self.request_json("monitors").ok()?;
+        let focused = screens.as_array()?.iter().find(|screen| screen["focused"] == Json::Bool(true))?;
         Some(focused["name"].as_str()?.into())
     }
 
     fn state(&self) -> io::Result<State> {
         let (screens, workspaces, windows) =
-            (self.json("monitors")?, self.json("workspaces")?, self.json("clients")?);
-        let active = self.json("activewindow")?;
-        Ok(read(&screens, &workspaces, &windows, &active, &self.ask("submap")?))
+            (self.request_json("monitors")?, self.request_json("workspaces")?, self.request_json("clients")?);
+        let active = self.request_json("activewindow")?;
+        Ok(parse_state(&screens, &workspaces, &windows, &active, &self.request("submap")?))
     }
 
     fn send(&self, command: Command) -> io::Result<()> {
         // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
-        let how = if matches!(command, Command::Captured(..)) { "eval" } else { "dispatch" };
-        self.tell(&format!("{how} {}", lua(command)))
+        let request_name = if matches!(command, Command::SetCaptured(..)) { "eval" } else { "dispatch" };
+        self.run_request(&format!("{request_name} {}", command_in_lua(command)))
     }
 
     fn keyboards(&self) -> io::Result<Vec<Keyboard>> {
-        Ok(keyboards(&self.json("devices")?))
+        Ok(parse_keyboards(&self.request_json("devices")?))
     }
 
-    fn key_options(&self) -> io::Result<Vec<String>> {
-        let option = self.json("getoption input:kb_options")?;
-        let all = option["str"].as_str().unwrap_or_default();
-        Ok(all.split(',').map(str::trim).filter(|one| !one.is_empty()).map(Into::into).collect())
+    fn keyboard_options(&self) -> io::Result<Vec<String>> {
+        let option = self.request_json("getoption input:kb_options")?;
+        let option_names = option["str"].as_str().unwrap_or_default();
+        Ok(option_names
+            .split(',')
+            .map(str::trim)
+            .filter(|option_name| !option_name.is_empty())
+            .map(Into::into)
+            .collect())
     }
 
     fn binds(&self) -> io::Result<Vec<Bind>> {
-        Ok(binds::read(&self.json("binds")?, &config()))
+        Ok(binds::read_binds(&self.request_json("binds")?, &config_text()))
     }
 
-    fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String {
-        binds::file(program, all)
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String {
+        binds::shortcuts_file_text(program, shortcuts)
     }
 
-    fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)> {
+    fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)> {
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-        binds::line(&config(), file, &home).map(|line| (config_path(), line))
+        binds::missing_load_line(&config_text(), file, &home).map(|line| (config_path(), line))
     }
 
     /// The plugins are built again when Hyprland has been updated.
-    fn ready_plugins(&self, script: &Path) -> io::Result<()> {
-        let done = process::Command::new("sh").arg(script).arg("ensure").output()?;
-        if done.status.success() {
+    fn load_plugins(&self, script: &Path) -> io::Result<()> {
+        let output = process::Command::new("sh").arg(script).arg("ensure").output()?;
+        if output.status.success() {
             return Ok(());
         }
-        Err(io::Error::other(String::from_utf8_lossy(&done.stderr).trim().to_owned()))
+        Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
     }
 
-    fn seen_windows(&self) -> io::Result<Vec<Area>> {
-        Ok(seen_windows(&self.json("monitors")?, &self.json("clients")?))
+    fn visible_window_areas(&self) -> io::Result<Vec<Area>> {
+        Ok(visible_areas(&self.request_json("monitors")?, &self.request_json("clients")?))
     }
 
     fn lens(&self) -> io::Result<Option<Lens>> {
         // Without the plugin, Hyprland answers that it doesn't know the request.
-        Ok(serde_json::from_str(&self.ask(LENS)?).ok())
+        Ok(serde_json::from_str(&self.request(LENS_PLUGIN)?).ok())
     }
 
-    fn tell_lens(&self, what: LensDoes) -> io::Result<()> {
-        self.tell(&format!("{LENS} {}", what.name()))
+    fn control_lens(&self, action: LensAction) -> io::Result<()> {
+        self.run_request(&format!("{LENS_PLUGIN} {}", action.name()))
     }
 
-    fn set_lens(&self, settings: &[(&str, Json)]) -> io::Result<()> {
-        self.tell(&format!("eval {}", lens(settings)))
+    fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()> {
+        self.run_request(&format!("eval {}", lens_config_in_lua(settings)))
     }
 
     fn reload(&self) -> io::Result<()> {
-        self.tell("reload")
+        self.run_request("reload")
     }
 
     fn changes(&self) -> io::Result<Box<dyn Iterator<Item = Change> + Send>> {
         let stream = UnixStream::connect(self.0.join(".socket2.sock"))?;
         let lines = BufReader::new(stream).lines().map_while(Result::ok);
-        Ok(Box::new(lines.filter_map(|line| change(&line))))
+        Ok(Box::new(lines.filter_map(|line| parse_event(&line))))
     }
 }
 
 fn config_path() -> PathBuf {
     let folder = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
-    let home = || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config");
-    folder.unwrap_or_else(home).join("hypr/hyprland.lua")
+    let default_folder = || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config");
+    folder.unwrap_or_else(default_folder).join("hypr/hyprland.lua")
 }
 
 /// Returns the text of the user's Hyprland config, or an empty text if it can't be read.
-fn config() -> String {
+fn config_text() -> String {
     std::fs::read(config_path()).map(|text| String::from_utf8_lossy(&text).into_owned()).unwrap_or_default()
 }
 
-fn read(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap: &str) -> State {
-    let all = |list: &Json| list.as_array().cloned().unwrap_or_default();
-    let text = |value: &Json| value.as_str().unwrap_or_default().to_owned();
-    let screens = all(screens).into_iter().map(|one| Screen {
-        name: text(&one["name"]),
-        focused: one["focused"] == Json::Bool(true),
-        shown: text(&one["activeWorkspace"]["name"]),
-        special: Some(text(&one["specialWorkspace"]["name"])).filter(|name| !name.is_empty()),
+fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap: &str) -> State {
+    let to_list = |list: &Json| list.as_array().cloned().unwrap_or_default();
+    let to_text = |value: &Json| value.as_str().unwrap_or_default().to_owned();
+    let screens = to_list(screens).into_iter().map(|entry| Screen {
+        name: to_text(&entry["name"]),
+        is_focused: entry["focused"] == Json::Bool(true),
+        shown_workspace: to_text(&entry["activeWorkspace"]["name"]),
+        special_workspace: Some(to_text(&entry["specialWorkspace"]["name"])).filter(|name| !name.is_empty()),
     });
-    let workspaces = all(workspaces).into_iter().map(|one| {
-        let id = text(&one["name"]);
-        let special = id.starts_with(SPECIAL);
+    let workspaces = to_list(workspaces).into_iter().map(|entry| {
+        let id = to_text(&entry["name"]);
+        let special = id.starts_with(SPECIAL_PREFIX);
         Workspace {
-            name: id.strip_prefix(SPECIAL).unwrap_or(&id).into(),
-            screen: text(&one["monitor"]),
-            number: one["id"].as_i64().filter(|n| *n > 0),
-            special,
+            name: id.strip_prefix(SPECIAL_PREFIX).unwrap_or(&id).into(),
+            screen: to_text(&entry["monitor"]),
+            number: entry["id"].as_i64().filter(|id_number| *id_number > 0),
+            is_special: special,
             id,
         }
     });
     let windows =
-        all(windows).into_iter().filter(|one| one["mapped"] != Json::Bool(false)).map(|one| Window {
-            id: address(&text(&one["address"])),
-            title: text(&one["title"]),
-            app: text(&one["class"]),
-            workspace: text(&one["workspace"]["name"]),
-            identifier: text(&one["stableId"]),
-            fullscreen: one["fullscreen"].as_i64().is_some_and(|how| how & FULLSCREEN != 0),
-            urgent: false,
-            process: one["pid"].as_u64().and_then(|pid| pid.try_into().ok()).unwrap_or_default(),
+        to_list(windows).into_iter().filter(|entry| entry["mapped"] != Json::Bool(false)).map(|entry| {
+            Window {
+                id: bare_address(&to_text(&entry["address"])),
+                title: to_text(&entry["title"]),
+                app_id: to_text(&entry["class"]),
+                workspace_id: to_text(&entry["workspace"]["name"]),
+                toplevel_identifier: to_text(&entry["stableId"]),
+                is_fullscreen: entry["fullscreen"]
+                    .as_i64()
+                    .is_some_and(|fullscreen_bits| fullscreen_bits & FULLSCREEN_BIT != 0),
+                is_urgent: false,
+                process_id: entry["pid"]
+                    .as_u64()
+                    .and_then(|process_id| process_id.try_into().ok())
+                    .unwrap_or_default(),
+            }
         });
-    let active = Some(address(&text(&active["address"]))).filter(|id| !id.is_empty());
+    let active = Some(bare_address(&to_text(&active["address"]))).filter(|id| !id.is_empty());
     let mode = Some(submap.trim()).filter(|mode| *mode != "default").unwrap_or_default().into();
     State {
         screens: screens.collect(),
         workspaces: workspaces.collect(),
         windows: windows.collect(),
-        active,
+        active_window_id: active,
         mode,
     }
 }
 
 /// Returns the areas of the windows on the workspaces that are shown, without what is outside all screens.
-fn seen_windows(screens: &Json, windows: &Json) -> Vec<Area> {
+fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
     let screens = screens.as_array().map(Vec::as_slice).unwrap_or_default();
-    let shown: Vec<_> = screens
+    let shown_workspaces: Vec<_> = screens
         .iter()
         .flat_map(|screen| {
-            ["activeWorkspace", "specialWorkspace"].map(|which| screen[which]["name"].as_str())
+            ["activeWorkspace", "specialWorkspace"]
+                .map(|workspace_key| screen[workspace_key]["name"].as_str())
         })
         .collect();
     // A window can lie across two screens, so it is only cut at the edge of them all.
-    let Some(whole) = screens.iter().map(screen_area).reduce(Area::around) else { return Vec::new() };
-    let is_seen = |window: &&Json| {
-        let on = window["workspace"]["name"].as_str().filter(|name| !name.is_empty());
-        let is_there = on.is_some() && shown.contains(&on) && window["mapped"] != Json::Bool(false);
+    let Some(desktop_area) = screens.iter().map(screen_area).reduce(Area::union) else { return Vec::new() };
+    let is_visible = |window: &&Json| {
+        let workspace = window["workspace"]["name"].as_str().filter(|name| !name.is_empty());
+        let is_shown = workspace.is_some()
+            && shown_workspaces.contains(&workspace)
+            && window["mapped"] != Json::Bool(false);
         // The windows behind the first one in a group are hidden.
-        is_there && window["hidden"] != Json::Bool(true)
+        is_shown && window["hidden"] != Json::Bool(true)
     };
-    let area = |window: &Json| {
-        let of = |key: &str, which: usize| window[key][which].as_i64();
-        let area = Area { x: of("at", 0)?, y: of("at", 1)?, width: of("size", 0)?, height: of("size", 1)? };
-        area.within(whole)
+    let visible_area = |window: &Json| {
+        let number = |key: &str, axis: usize| window[key][axis].as_i64();
+        let window_area = Area {
+            x: number("at", 0)?,
+            y: number("at", 1)?,
+            width: number("size", 0)?,
+            height: number("size", 1)?,
+        };
+        window_area.intersection(desktop_area)
     };
-    windows.as_array().into_iter().flatten().filter(is_seen).filter_map(area).collect()
+    windows.as_array().into_iter().flatten().filter(is_visible).filter_map(visible_area).collect()
 }
 
 /// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
@@ -225,89 +245,95 @@ fn screen_area(screen: &Json) -> Area {
     let number = |key: &str| screen[key].as_f64().unwrap_or_default();
     let scale = if number("scale") > 0.0 { number("scale") } else { 1.0 };
     let [width, height] = ["width", "height"].map(|key| (number(key) / scale).round() as i64);
-    let is_turned = screen["transform"].as_i64().is_some_and(|turned| turned % 2 != 0);
+    let is_turned = screen["transform"].as_i64().is_some_and(|transform| transform % 2 != 0);
     let (width, height) = if is_turned { (height, width) } else { (width, height) };
     Area { x: number("x") as i64, y: number("y") as i64, width, height }
 }
 
-fn keyboards(devices: &Json) -> Vec<Keyboard> {
-    let all = devices["keyboards"].as_array().cloned().unwrap_or_default();
-    let on = |one: &Json, key: &str| one[key] == Json::Bool(true);
-    all.iter()
-        .filter(|one| one.get("capsLock").is_some())
-        .map(|one| Keyboard {
-            name: one["name"].as_str().unwrap_or_default().into(),
-            caps: on(one, "capsLock"),
-            num: on(one, "numLock"),
-            main: on(one, "main"),
+fn parse_keyboards(devices: &Json) -> Vec<Keyboard> {
+    let entries = devices["keyboards"].as_array().cloned().unwrap_or_default();
+    let is_on = |entry: &Json, key: &str| entry[key] == Json::Bool(true);
+    entries
+        .iter()
+        .filter(|entry| entry.get("capsLock").is_some())
+        .map(|entry| Keyboard {
+            name: entry["name"].as_str().unwrap_or_default().into(),
+            is_caps_on: is_on(entry, "capsLock"),
+            is_num_on: is_on(entry, "numLock"),
+            is_main: is_on(entry, "main"),
         })
         .collect()
 }
 
 /// Returns a window's address without "0x", in the same form as in the events.
-fn address(said: &str) -> String {
-    said.trim().trim_start_matches("0x").into()
+fn bare_address(event_address: &str) -> String {
+    event_address.trim().trim_start_matches("0x").into()
 }
 
 /// Reads an event, which is a line in the form `name>>data`.
-fn change(line: &str) -> Option<Change> {
-    let (name, data) = line.split_once(">>")?;
-    Some(match name {
+fn parse_event(line: &str) -> Option<Change> {
+    let (event, data) = line.split_once(">>")?;
+    Some(match event {
         "windowtitlev2" => {
             let (window, title) = data.split_once(',')?;
-            Change::Title { window: address(window), title: title.into() }
+            Change::Title { window: bare_address(window), title: title.into() }
         }
-        "activewindowv2" => Change::Active(Some(address(data)).filter(|id| !id.is_empty() && id != ",")),
-        "openwindow" => Change::Opened(address(data.split(',').next()?)),
+        "activewindowv2" => {
+            Change::ActiveWindow(Some(bare_address(data)).filter(|id| !id.is_empty() && id != ","))
+        }
+        "openwindow" => Change::WindowOpened(bare_address(data.split(',').next()?)),
         "submap" => Change::Mode(data.into()),
-        "urgent" => Change::Urgent(address(data)),
-        "fullscreen" => Change::Some,
+        "urgent" => Change::UrgentWindow(bare_address(data)),
+        "fullscreen" => Change::Unknown,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
-        | "monitorremovedv2" => Change::Some,
+        | "monitorremovedv2" => Change::Unknown,
         "configreloaded" => Change::Reloaded,
-        LENS => Change::Lens,
+        LENS_PLUGIN => Change::Lens,
         _ => return None,
     })
 }
 
 /// Returns a command in Hyprland's Lua. Texts are quoted as in JSON, because Lua reads them in the same way.
-fn lua(command: Command) -> String {
+fn command_in_lua(command: Command) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
     match command {
-        Command::ShowWorkspace(one) if one.special => {
-            format!("hl.dsp.workspace.toggle_special({})", quoted(&one.name))
+        Command::ShowWorkspace(workspace) if workspace.is_special => {
+            format!("hl.dsp.workspace.toggle_special({})", quoted(&workspace.name))
         }
-        Command::ShowWorkspace(one) => {
-            let named = one.number.map_or_else(|| format!("name:{}", one.id), |n| n.to_string());
-            format!("hl.dsp.focus({{ workspace = {} }})", quoted(&named))
+        Command::ShowWorkspace(workspace) => {
+            let target = workspace
+                .number
+                .map_or_else(|| format!("name:{}", workspace.id), |number| number.to_string());
+            format!("hl.dsp.focus({{ workspace = {} }})", quoted(&target))
         }
         Command::FocusWindow(id) => {
             format!("hl.dsp.focus({{ window = {} }})", quoted(&format!("address:0x{id}")))
         }
         Command::StartOnSpecial(name, program) => {
-            let on = quoted(&format!("{SPECIAL}{name}"));
-            format!("hl.dsp.exec_cmd({}, {{ workspace = {on} }})", quoted(program))
+            let workspace_text = quoted(&format!("{SPECIAL_PREFIX}{name}"));
+            format!("hl.dsp.exec_cmd({}, {{ workspace = {workspace_text} }})", quoted(program))
         }
-        Command::Press(id, held, key) => {
-            let (held, key, window) = (quoted(held), quoted(key), quoted(&format!("address:0x{id}")));
-            format!("hl.dsp.send_shortcut({{ mods = {held}, key = {key}, window = {window} }})")
+        Command::PressKey(id, modifiers, key) => {
+            let (modifiers, key, window) =
+                (quoted(modifiers), quoted(key), quoted(&format!("address:0x{id}")));
+            format!("hl.dsp.send_shortcut({{ mods = {modifiers}, key = {key}, window = {window} }})")
         }
         // The rule has a name, so sending it again changes the existing rule and doesn't add another.
-        Command::Captured(layer, shown) => {
+        Command::SetCaptured(layer, is_captured) => {
             let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
             format!(
                 "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {} }})",
-                !shown
+                !is_captured
             )
         }
     }
 }
 
 /// Returns the lens's settings in Hyprland's Lua. A JSON value is written in the same way in Lua.
-fn lens(settings: &[(&str, Json)]) -> String {
-    let all: Vec<_> = settings.iter().map(|(name, value)| format!("{name} = {value}")).collect();
-    format!("hl.config({{ plugin = {{ cursor_lens = {{ {} }} }} }})", all.join(", "))
+fn lens_config_in_lua(settings: &[(&str, Json)]) -> String {
+    let assignments: Vec<_> = settings.iter().map(|(name, value)| format!("{name} = {value}")).collect();
+    format!("hl.config({{ plugin = {{ cursor_lens = {{ {} }} }} }})", assignments.join(", "))
 }
 
 #[cfg(test)]
@@ -316,96 +342,116 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn as_it_says_it() {
+    fn state_is_parsed() {
         let screens = json!([{ "name": "DP-2", "focused": true, "activeWorkspace": { "name": "1" },
             "specialWorkspace": { "name": "special:music" } }]);
         let workspaces = json!([{ "id": 1, "name": "1", "monitor": "DP-2" }, { "name": "special:music", "monitor": "DP-2" },
             { "id": -1337, "name": "steam", "monitor": "DP-2" }]);
         let windows = json!([{ "address": "0xabc", "title": "~", "class": "kitty", "stableId": "1800000d", "workspace": { "name": "1" } },
             { "address": "0xdef", "mapped": false, "workspace": { "name": "1" } }]);
-        let state = read(&screens, &workspaces, &windows, &json!({ "address": "0xabc" }), "default\n");
-        assert_eq!(state.screens[0].special.as_deref(), Some("special:music"));
-        let named: Vec<_> = state.workspaces.iter().map(|w| (w.name.as_str(), w.number, w.special)).collect();
-        assert_eq!(named, [("1", Some(1), false), ("music", None, true), ("steam", None, false)]);
-        assert_eq!(state.windows[0].identifier, "1800000d");
+        let state = parse_state(&screens, &workspaces, &windows, &json!({ "address": "0xabc" }), "default\n");
+        assert_eq!(state.screens[0].special_workspace.as_deref(), Some("special:music"));
+        let workspace_summaries: Vec<_> = state
+            .workspaces
+            .iter()
+            .map(|workspace| (workspace.name.as_str(), workspace.number, workspace.is_special))
+            .collect();
+        assert_eq!(
+            workspace_summaries,
+            [("1", Some(1), false), ("music", None, true), ("steam", None, false)]
+        );
+        assert_eq!(state.windows[0].toplevel_identifier, "1800000d");
         assert_eq!(state.windows.len(), 1, "one that isn't mapped isn't there");
-        assert_eq!(state.active_window().map(|w| w.app.as_str()), Some("kitty"));
+        assert_eq!(state.active_window().map(|window| window.app_id.as_str()), Some("kitty"));
         assert_eq!(state.mode, "");
-        assert!(read(&json!([]), &json!([]), &json!([]), &json!({}), "").active.is_none());
+        assert!(parse_state(&json!([]), &json!([]), &json!([]), &json!({}), "").active_window_id.is_none());
     }
 
     #[test]
     fn keyboards_with_their_locks() {
         let devices = json!({ "keyboards": [{ "name": "a-kbd", "capsLock": true, "numLock": false, "main": true },
             { "name": "power-button" }] });
-        let all = keyboards(&devices);
-        assert_eq!(all, [Keyboard { name: "a-kbd".into(), caps: true, num: false, main: true }]);
+        let keyboards = parse_keyboards(&devices);
+        assert_eq!(
+            keyboards,
+            [Keyboard { name: "a-kbd".into(), is_caps_on: true, is_num_on: false, is_main: true }]
+        );
     }
 
     #[test]
-    fn what_it_tells() {
-        let title = change("windowtitlev2>>abc,a, b");
+    fn events_are_parsed() {
+        let title = parse_event("windowtitlev2>>abc,a, b");
         assert_eq!(title, Some(Change::Title { window: "abc".into(), title: "a, b".into() }));
-        assert_eq!(change("activewindowv2>>"), Some(Change::Active(None)));
-        assert_eq!(change("cursorlens>>on"), Some(Change::Lens));
-        let looks = lens(&[("zoom", json!(2.5)), ("border_color", json!("rgba(83c092ff)"))]);
-        let said =
+        assert_eq!(parse_event("activewindowv2>>"), Some(Change::ActiveWindow(None)));
+        assert_eq!(parse_event("cursorlens>>on"), Some(Change::Lens));
+        let lens_config =
+            lens_config_in_lua(&[("zoom", json!(2.5)), ("border_color", json!("rgba(83c092ff)"))]);
+        let expected =
             r#"hl.config({ plugin = { cursor_lens = { zoom = 2.5, border_color = "rgba(83c092ff)" } } })"#;
-        assert_eq!(looks, said);
-        assert_eq!(change("submap>>resize"), Some(Change::Mode("resize".into())));
-        assert_eq!(change("workspacev2>>2,2"), Some(Change::Some));
-        assert_eq!(change("openwindow>>abc,3,kitty,a, b"), Some(Change::Opened("abc".into())));
-        assert_eq!(change("bell>>x"), None);
+        assert_eq!(lens_config, expected);
+        assert_eq!(parse_event("submap>>resize"), Some(Change::Mode("resize".into())));
+        assert_eq!(parse_event("workspacev2>>2,2"), Some(Change::Unknown));
+        assert_eq!(parse_event("openwindow>>abc,3,kitty,a, b"), Some(Change::WindowOpened("abc".into())));
+        assert_eq!(parse_event("bell>>x"), None);
     }
 
     #[test]
     fn commands() {
-        let one = |id: &str, number, special| Workspace {
+        let workspace = |id: &str, number, special| Workspace {
             id: id.into(),
-            name: id.trim_start_matches(SPECIAL).into(),
+            name: id.trim_start_matches(SPECIAL_PREFIX).into(),
             number,
-            special,
+            is_special: special,
             ..Workspace::default()
         };
         assert_eq!(
-            lua(Command::ShowWorkspace(&one("3", Some(3), false))),
+            command_in_lua(Command::ShowWorkspace(&workspace("3", Some(3), false))),
             r#"hl.dsp.focus({ workspace = "3" })"#
         );
         assert_eq!(
-            lua(Command::ShowWorkspace(&one("steam", None, false))),
+            command_in_lua(Command::ShowWorkspace(&workspace("steam", None, false))),
             r#"hl.dsp.focus({ workspace = "name:steam" })"#
         );
-        let music = lua(Command::ShowWorkspace(&one("special:music", None, true)));
-        assert_eq!(music, r#"hl.dsp.workspace.toggle_special("music")"#);
-        let start = lua(Command::StartOnSpecial("music", r#"kitty --title "My music""#));
+        let music_command = command_in_lua(Command::ShowWorkspace(&workspace("special:music", None, true)));
+        assert_eq!(music_command, r#"hl.dsp.workspace.toggle_special("music")"#);
+        let start_command = command_in_lua(Command::StartOnSpecial("music", r#"kitty --title "My music""#));
         assert_eq!(
-            start,
+            start_command,
             r#"hl.dsp.exec_cmd("kitty --title \"My music\"", { workspace = "special:music" })"#
         );
-        assert_eq!(lua(Command::FocusWindow("abc")), r#"hl.dsp.focus({ window = "address:0xabc" })"#);
+        assert_eq!(
+            command_in_lua(Command::FocusWindow("abc")),
+            r#"hl.dsp.focus({ window = "address:0xabc" })"#
+        );
     }
 
     #[test]
-    fn urgent_until_looked_at() {
+    fn urgent_until_seen() {
         let windows = json!([{ "address": "0xa", "workspace": { "name": "2" } }]);
         let screens = json!([{ "name": "DP-1", "focused": true, "activeWorkspace": { "name": "1" } }]);
-        let mut state = read(&screens, &json!([]), &windows, &json!({}), "");
-        assert!(state.take(Change::Urgent("a".into())));
-        state.read_again(read(&screens, &json!([]), &windows, &json!({}), ""));
-        assert!(state.windows[0].urgent, "kept when read again");
-        let there = json!([{ "name": "DP-1", "focused": true, "activeWorkspace": { "name": "2" } }]);
-        state.read_again(read(&there, &json!([]), &windows, &json!({}), ""));
-        assert!(!state.windows[0].urgent, "its workspace is shown");
+        let mut state = parse_state(&screens, &json!([]), &windows, &json!({}), "");
+        assert!(state.apply_change(Change::UrgentWindow("a".into())));
+        state.replace_with(parse_state(&screens, &json!([]), &windows, &json!({}), ""));
+        assert!(state.windows[0].is_urgent, "kept when read again");
+        let screens_after_switch =
+            json!([{ "name": "DP-1", "focused": true, "activeWorkspace": { "name": "2" } }]);
+        state.replace_with(parse_state(&screens_after_switch, &json!([]), &windows, &json!({}), ""));
+        assert!(!state.windows[0].is_urgent, "its workspace is shown");
     }
 
     #[test]
-    fn a_title_is_taken_as_it_comes() {
-        let mut state =
-            read(&json!([]), &json!([]), &json!([{ "address": "0xabc", "title": "a" }]), &json!({}), "");
-        assert!(state.take(Change::Title { window: "abc".into(), title: "b".into() }));
+    fn a_title_change_updates_the_state() {
+        let mut state = parse_state(
+            &json!([]),
+            &json!([]),
+            &json!([{ "address": "0xabc", "title": "a" }]),
+            &json!({}),
+            "",
+        );
+        assert!(state.apply_change(Change::Title { window: "abc".into(), title: "b".into() }));
         assert_eq!(state.windows[0].title, "b");
         assert!(
-            !state.take(Change::Title { window: "zzz".into(), title: "b".into() }),
+            !state.apply_change(Change::Title { window: "zzz".into(), title: "b".into() }),
             "one it doesn't know: read again"
         );
     }
@@ -418,7 +464,7 @@ mod tests {
             { "x": -1080, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "transform": 1,
               "activeWorkspace": { "name": "2" }, "specialWorkspace": { "name": "special:music" } },
         ]);
-        let window = |on: &str, at: [i64; 2], size: [i64; 2], hidden: bool| json!({ "workspace": { "name": on }, "at": at, "size": size, "mapped": true, "hidden": hidden });
+        let window = |workspace: &str, position: [i64; 2], size: [i64; 2], hidden: bool| json!({ "workspace": { "name": workspace }, "at": position, "size": size, "mapped": true, "hidden": hidden });
         let windows = json!([
             window("1", [2500, 10], [200, 100], false),
             window("2", [-1080, 1800], [1080, 300], false),
@@ -427,7 +473,7 @@ mod tests {
             window("3", [0, 0], [100, 100], false),
         ]);
         let area = |x, y, width, height| Area { x, y, width, height };
-        let seen = [area(2500, 10, 60, 100), area(-1080, 1800, 1080, 120), area(-100, 0, 500, 500)];
-        assert_eq!(seen_windows(&screens, &windows), seen);
+        let expected = [area(2500, 10, 60, 100), area(-1080, 1800, 1080, 120), area(-100, 0, 500, 500)];
+        assert_eq!(visible_areas(&screens, &windows), expected);
     }
 }

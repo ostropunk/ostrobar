@@ -37,7 +37,7 @@ pub const COLORS: [&str; 28] = [
 ];
 
 /// The steps that gaps, margins and padding can have, in units of 4 pixels at 100 %.
-pub const STEPS: [f32; 9] = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
+pub const SPACING_STEPS: [f32; 9] = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
 
 /// A colour. It is either the name of one of the theme's colours, or a colour that belongs to the data, such
 /// as a bus line's or a calendar's: `{"data": "#1c6bba"}`. [`crate::check`] refuses a plain `"#1c6bba"`.
@@ -61,14 +61,15 @@ impl Color {
                 "{name}: use a theme colour, or {{\"data\": \"{name}\"}} if it belongs to the data"
             )),
             Self::Theme(name) => Some(format!("no theme colour \"{name}\"")),
-            Self::Data { data } if is_hex(data) => None,
+            Self::Data { data } if is_hex_color(data) => None,
             Self::Data { data } => Some(format!("\"{data}\" is not #rrggbb")),
         }
     }
 }
 
-pub(crate) fn is_hex(s: &str) -> bool {
-    s.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+pub(crate) fn is_hex_color(text: &str) -> bool {
+    text.strip_prefix('#')
+        .is_some_and(|digits| digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit()))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

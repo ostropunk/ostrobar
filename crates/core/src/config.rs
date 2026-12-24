@@ -7,8 +7,8 @@
 use crate::{
     Object,
     layout::{self, Bar, Pill},
-    problem::{Problem, Say},
-    text::{self, Mistake},
+    problem::{Problem, TextValue},
+    text::{self, JsonError},
 };
 use serde_json::Value as Json;
 use std::path::{Path, PathBuf};
@@ -19,129 +19,137 @@ pub enum Source {
     /// Only the defaults, because the user has no config.
     #[default]
     Defaults,
-    Yours,
+    User,
     /// The user's config as it was when it last worked, because the file was broken when the bar started.
     LastGood,
 }
 
 /// The text of each file. It is empty if the file doesn't exist.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Texts<'a> {
+pub struct ConfigTexts<'a> {
     pub defaults: &'a str,
-    pub yours: &'a str,
+    pub user: &'a str,
     pub last_good: &'a str,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct Config {
     defaults: Object,
-    yours: Object,
-    data: Object,
+    user_settings: Object,
+    all_settings: Object,
     source: Source,
     /// Whether the user's file is broken now, so that what was read before is still used.
-    stale: bool,
+    is_stale: bool,
     problems: Vec<Problem>,
     default_path: PathBuf,
-    path: PathBuf,
+    user_path: PathBuf,
 }
 
 /// Settings that the default config only has in a comment, with the kind of value each one takes.
-const ALSO: [(&str, &str); 4] =
+const COMMENTED_SETTINGS: [(&str, &str); 4] =
     [("automations", "list"), ("automationsOn", "boolean"), ("monitors", "object"), ("home", "object")];
 
 impl Config {
-    pub fn new(default_path: &Path, path: &Path) -> Self {
-        Self { default_path: default_path.into(), path: path.into(), ..Self::default() }
+    pub fn new(default_path: &Path, user_path: &Path) -> Self {
+        Self { default_path: default_path.into(), user_path: user_path.into(), ..Self::default() }
     }
 
     /// Reads the config again, when the bar starts and when a file has changed.
-    pub fn read(&mut self, texts: Texts) {
+    pub fn read(&mut self, texts: ConfigTexts) {
         self.problems.clear();
-        match object(texts.defaults) {
+        match read_object(texts.defaults) {
             Ok(defaults) => self.defaults = defaults,
-            Err(m) => self.problems.push(Problem {
+            Err(mistake) => self.problems.push(Problem {
                 fixes: Vec::new(),
                 key: "problem.defaults_damaged",
-                values: vec![("line", m.line.into())],
+                values: vec![("line", mistake.line.into())],
                 file: self.default_path.clone(),
-                line: Some(m.line),
+                line: Some(mistake.line),
             }),
         }
-        self.stale = false;
-        if texts.yours.trim().is_empty() {
-            self.yours = Object::new();
+        self.is_stale = false;
+        if texts.user.trim().is_empty() {
+            self.user_settings = Object::new();
             self.source = Source::Defaults;
         } else {
-            match object(texts.yours) {
-                Ok(yours) => {
-                    self.yours = self.checked(yours, texts.yours);
-                    self.source = Source::Yours;
+            match read_object(texts.user) {
+                Ok(user_settings) => {
+                    self.user_settings = self.take_valid_settings(user_settings, texts.user);
+                    self.source = Source::User;
                 }
-                Err(m) => self.keep(m, texts),
+                Err(mistake) => self.handle_broken_file(mistake, texts),
             }
         }
-        self.data = merged(&self.defaults, &self.yours);
+        self.all_settings = merge(&self.defaults, &self.user_settings);
     }
 
     /// Handles a user's file that can't be read. The config that was read before is kept. When the bar
     /// starts, the last one that worked is used instead.
-    fn keep(&mut self, mistake: Mistake, texts: Texts) {
-        let why = if mistake.comma { "a_comma_missing_at_the_end" } else { "line" };
-        let why = Say::Key(why.into(), vec![("line", mistake.line.into())]);
-        self.problem("problem.config_unreadable", vec![("why", why)], Some(mistake.line));
-        self.stale = self.source == Source::Yours;
+    fn handle_broken_file(&mut self, mistake: JsonError, texts: ConfigTexts) {
+        let reason_key = if mistake.is_comma_missing { "a_comma_missing_at_the_end" } else { "line" };
+        let reason = TextValue::Key(reason_key.into(), vec![("line", mistake.line.into())]);
+        self.add_problem("problem.config_unreadable", vec![("why", reason)], Some(mistake.line));
+        self.is_stale = self.source == Source::User;
         if self.source == Source::Defaults
             && !texts.last_good.trim().is_empty()
-            && let Ok(last) = object(texts.last_good)
+            && let Ok(last_good) = read_object(texts.last_good)
         {
-            let said = std::mem::take(&mut self.problems);
-            self.yours = self.checked(last, texts.last_good);
-            self.problems = said;
+            let problems_before = std::mem::take(&mut self.problems);
+            self.user_settings = self.take_valid_settings(last_good, texts.last_good);
+            self.problems = problems_before;
             self.source = Source::LastGood;
         }
     }
 
     /// Checks the user's settings. A setting that the bar doesn't know is reported but kept. A setting with
     /// the wrong kind of value is reported and left out.
-    fn checked(&mut self, yours: Object, src: &str) -> Object {
-        let mut out = Object::new();
-        for (key, value) in yours {
-            let want = self
-                .defaults
-                .get(&key)
-                .map(kind)
-                .or_else(|| ALSO.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind));
-            let line = text::line_of(src, &key);
-            match want {
+    fn take_valid_settings(&mut self, user_settings: Object, src: &str) -> Object {
+        let mut valid_settings = Object::new();
+        for (key, value) in user_settings {
+            let expected_kind =
+                self.defaults.get(&key).map(value_kind).or_else(|| {
+                    COMMENTED_SETTINGS.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind)
+                });
+            let line = text::line_of_key(src, &key);
+            match expected_kind {
                 // Instead of a place, "location" and "home" may say where the place is saved.
-                Some(want) if kind(&value) != want && !is_kept_elsewhere(&key, &value) => {
-                    let word = |kind| Say::key(&format!("kind.{kind}"));
+                Some(expected_kind)
+                    if value_kind(&value) != expected_kind && !is_location_saved_elsewhere(&key, &value) =>
+                {
+                    let kind_name = |kind| TextValue::from_key(&format!("kind.{kind}"));
                     let values = vec![
                         ("setting", key.as_str().into()),
-                        ("want", word(want)),
-                        ("got", word(kind(&value))),
+                        ("want", kind_name(expected_kind)),
+                        ("got", kind_name(value_kind(&value))),
                     ];
-                    self.problem("problem.wrong_kind", values, line);
+                    self.add_problem("problem.wrong_kind", values, line);
                     continue;
                 }
                 Some(_) => {}
-                None => self.problem("problem.unknown_setting", vec![("setting", key.as_str().into())], line),
+                None => {
+                    self.add_problem("problem.unknown_setting", vec![("setting", key.as_str().into())], line)
+                }
             }
             if key == "bar" {
                 for row in ["left", "center", "right"] {
                     if value.get(row).is_some_and(|r| !r.is_array()) {
-                        let line = text::line_within(src, &["bar", row]);
-                        self.problem("problem.row_not_a_list", vec![("row", row.into())], line);
+                        let line = text::line_of_path(src, &["bar", row]);
+                        self.add_problem("problem.row_not_a_list", vec![("row", row.into())], line);
                     }
                 }
             }
-            out.insert(key, value);
+            valid_settings.insert(key, value);
         }
-        out
+        valid_settings
     }
 
-    fn problem(&mut self, key: &'static str, values: Vec<(&'static str, Say)>, line: Option<usize>) {
-        self.problems.push(Problem { key, values, file: self.path.clone(), line, fixes: Vec::new() });
+    fn add_problem(
+        &mut self,
+        key: &'static str,
+        values: Vec<(&'static str, TextValue)>,
+        line: Option<usize>,
+    ) {
+        self.problems.push(Problem { key, values, file: self.user_path.clone(), line, fixes: Vec::new() });
     }
 
     pub fn problems(&self) -> &[Problem] {
@@ -153,47 +161,48 @@ impl Config {
     }
 
     pub fn is_stale(&self) -> bool {
-        self.stale
+        self.is_stale
     }
 
     /// The path of the user's file.
-    pub fn path(&self) -> &Path {
-        &self.path
+    pub fn user_path(&self) -> &Path {
+        &self.user_path
     }
 
     /// The whole config, with the user's settings over the defaults.
-    pub fn data(&self) -> &Object {
-        &self.data
+    pub fn all_settings(&self) -> &Object {
+        &self.all_settings
     }
 
     /// Returns a text setting. It is empty if the setting doesn't exist.
-    pub fn text(&self, key: &str) -> &str {
-        self.data.get(key).and_then(Json::as_str).unwrap_or_default()
+    pub fn text_setting(&self, key: &str) -> &str {
+        self.all_settings.get(key).and_then(Json::as_str).unwrap_or_default()
     }
 
     pub fn is_on(&self, key: &str) -> bool {
-        self.data.get(key).and_then(Json::as_bool).unwrap_or_default()
+        self.all_settings.get(key).and_then(Json::as_bool).unwrap_or_default()
     }
 
     /// Returns one value inside an object setting, such as `get("fonts", "bar")`.
     pub fn get(&self, object: &str, key: &str) -> Option<&Json> {
-        self.data.get(object)?.get(key)
+        self.all_settings.get(object)?.get(key)
     }
 
     /// The user's own settings that are in use, without the defaults.
-    pub fn own(&self) -> &Object {
-        &self.yours
+    pub fn user_settings(&self) -> &Object {
+        &self.user_settings
     }
 
     /// Returns the default value of a setting.
-    pub fn default_of(&self, key: &str) -> Option<&Json> {
+    pub fn default_value(&self, key: &str) -> Option<&Json> {
         self.defaults.get(key)
     }
 
     /// Returns the kind of value that a setting takes, or `None` if the bar doesn't have the setting.
-    pub fn kind_of(&self, key: &str) -> Option<&'static str> {
-        let also = || ALSO.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind);
-        self.defaults.get(key).map(kind).or_else(also)
+    pub fn setting_kind(&self, key: &str) -> Option<&'static str> {
+        let commented_kind =
+            || COMMENTED_SETTINGS.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind);
+        self.defaults.get(key).map(value_kind).or_else(commented_kind)
     }
 
     /// Returns the default value of a text setting, whatever the user has set. It is empty if there is none.
@@ -203,23 +212,23 @@ impl Config {
 
     /// Returns the bars of a screen. `screen` is the screen's name, such as "DP-1".
     pub fn bars(&self, screen: &str) -> Vec<Bar> {
-        layout::bars(&self.data, screen, None)
+        layout::bars_on_screen(&self.all_settings, screen, None)
     }
 
-    /// Returns the bars of a screen while a mode is on. `over` is the mode's own `"bar"`, if it has one.
-    pub fn bars_over(&self, screen: &str, over: Option<&Json>) -> Vec<Bar> {
-        layout::bars(&self.data, screen, over)
+    /// Returns the bars of a screen while a mode is on. `mode_bar` is the mode's own `"bar"`, if it has one.
+    pub fn mode_bars(&self, screen: &str, mode_bar: Option<&Json>) -> Vec<Bar> {
+        layout::bars_on_screen(&self.all_settings, screen, mode_bar)
     }
 
     /// Returns the pills that run without being on the bar.
     pub fn services(&self) -> Vec<Pill> {
-        layout::services(&self.data)
+        layout::service_pills(&self.all_settings)
     }
 }
 
 /// Whether the value says where a place is saved, instead of being one. "keyring" means that it is in the
 /// keyring. "home" means that the bar is at the user's home, and is only for "location".
-fn is_kept_elsewhere(key: &str, value: &Json) -> bool {
+fn is_location_saved_elsewhere(key: &str, value: &Json) -> bool {
     match value.as_str() {
         Some("keyring") => key == "location" || key == "home",
         Some("home") => key == "location",
@@ -228,16 +237,16 @@ fn is_kept_elsewhere(key: &str, value: &Json) -> bool {
 }
 
 /// Reads a text as a JSON object. An empty text is a mistake.
-pub fn object(src: &str) -> Result<Object, Mistake> {
-    match text::read(src)? {
+pub fn read_object(src: &str) -> Result<Object, JsonError> {
+    match text::read_json(src)? {
         Json::Object(o) => Ok(o),
-        _ => Err(Mistake { line: 1, comma: false }),
+        _ => Err(JsonError { line: 1, is_comma_missing: false }),
     }
 }
 
 /// Returns the kind of a value. The language files have a name for each, such as "kind.list".
-pub(crate) fn kind(v: &Json) -> &'static str {
-    match v {
+pub(crate) fn value_kind(value: &Json) -> &'static str {
+    match value {
         Json::Array(_) => "list",
         Json::Null => "null",
         Json::Object(_) => "object",
@@ -247,17 +256,19 @@ pub(crate) fn kind(v: &Json) -> &'static str {
     }
 }
 
-fn merged(defaults: &Object, yours: &Object) -> Object {
-    let mut out = defaults.clone();
-    for (key, value) in yours {
-        match (out.get_mut(key), value) {
-            (Some(Json::Object(base)), Json::Object(over)) if key != "bar" && key != "monitors" => {
-                base.extend(over.clone());
+fn merge(defaults: &Object, user_settings: &Object) -> Object {
+    let mut merged = defaults.clone();
+    for (key, value) in user_settings {
+        match (merged.get_mut(key), value) {
+            (Some(Json::Object(default_object)), Json::Object(user_object))
+                if key != "bar" && key != "monitors" =>
+            {
+                default_object.extend(user_object.clone());
             }
             _ => {
-                out.insert(key.clone(), value.clone());
+                merged.insert(key.clone(), value.clone());
             }
         }
     }
-    out
+    merged
 }

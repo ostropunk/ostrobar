@@ -10,14 +10,14 @@ use ostrobar_pill::{
     first_settings, keyring, launch, load_texts, notice, now, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Parcel, Place, Receiver, ToPill, Value},
+    message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
     view::Part,
 };
-use recorder::{ALL, Going, Kind, Ready, Sound, Source};
+use recorder::{ALL_KINDS, PreparedRecording, RecorderKind, RunningRecorder, Sound, Source};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
-use shared::Shared;
-use shot::Of;
+use shared::ScreenShareWatch;
+use shot::ScreenshotTarget;
 use std::{
     collections::{BTreeMap, HashSet},
     io,
@@ -26,7 +26,7 @@ use std::{
     thread,
     time::Duration,
 };
-use view::{SERVICES, Service, Shown};
+use view::{SERVICES, Service, ViewData};
 
 const COMMANDS: [&str; 11] = [
     "toggle",
@@ -43,15 +43,15 @@ const COMMANDS: [&str; 11] = [
 ];
 /// How often the pill checks that the recorders are still running, in milliseconds. A recorder may end by
 /// itself.
-const LOOKS: i64 = 2_000;
-const SECOND: i64 = 1_000;
+const CHECK_INTERVAL_MS: i64 = 2_000;
+const SECOND_MS: i64 = 1_000;
 /// How long it takes for a card, or the last number of the countdown, to disappear from the screen.
-const GONE: Duration = Duration::from_millis(300);
+const DISAPPEAR_TIME: Duration = Duration::from_millis(300);
 /// The names under which the stream's address is kept in the keyring. The address includes the stream key, so
 /// it is kept nowhere else.
-const SECRET: (&str, &str) = ("ostrobar-stream", "default");
+const ADDRESS_SECRET: (&str, &str) = ("ostrobar-stream", "default");
 /// How long the user has to unlock the keyring, in seconds.
-const UNLOCKS: u32 = 120;
+const UNLOCK_TIME_LIMIT_SECONDS: u32 = 120;
 
 /// The user's choices in the card, which are kept for the next time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -63,53 +63,53 @@ struct Choices {
 }
 
 /// The result of work that was done on another thread.
-enum Done {
-    Shot(Result<Option<PathBuf>, String>),
+enum WorkResult {
+    ScreenshotTaken(Result<Option<PathBuf>, String>),
     /// The user has picked what to record, or has cancelled.
-    Picked(Result<Option<Ready>, String>),
-    Began(Kind, Result<Option<Going>, String>),
-    Ended(Result<PathBuf, String>),
+    RecordingPrepared(Result<Option<PreparedRecording>, String>),
+    RecorderChanged(RecorderKind, Result<Option<RunningRecorder>, String>),
+    RecordingStopped(Result<PathBuf, String>),
     /// Which of the recorders are still running.
-    Looked(Vec<(Kind, bool)>),
+    RecordersChecked(Vec<(RecorderKind, bool)>),
     /// Whether the stream has an address, and a message to show about it. The first is None if the keyring is
     /// locked, because then it isn't known.
-    Address(Option<bool>, Option<&'static str>),
+    AddressChecked(Option<bool>, Option<&'static str>),
 }
 
 /// The countdown before a recording.
-struct Count {
-    left: i64,
-    next: i64,
-    ready: Ready,
+struct Countdown {
+    seconds_left: i64,
+    next_at: i64,
+    recording: PreparedRecording,
 }
 
 struct Pill {
-    words: Texts,
+    texts: Texts,
     instances: BTreeMap<String, Settings>,
     folder: PathBuf,
     choices: Choices,
-    work: Work<Done>,
-    shared: Shared,
-    going: BTreeMap<Kind, Going>,
+    work: Work<WorkResult>,
+    screen_share: ScreenShareWatch,
+    recorders: BTreeMap<RecorderKind, RunningRecorder>,
     /// The recorders that are being started or stopped. Nothing else is done with them until that has
     /// finished.
-    busy: HashSet<Kind>,
-    looking: bool,
-    looks: i64,
-    count: Option<Count>,
+    busy_kinds: HashSet<RecorderKind>,
+    is_checking: bool,
+    next_check_at: i64,
+    countdown: Option<Countdown>,
     /// The file of the last screenshot.
-    last: Option<PathBuf>,
-    open: HashSet<Place>,
-    takers: Vec<Receiver>,
-    request: u64,
+    last_screenshot: Option<PathBuf>,
+    open_places: HashSet<Place>,
+    receivers: Vec<Receiver>,
+    last_request: u64,
     /// The name of the receiver that the last picture was sent to.
-    sent_to: String,
-    without_bar: bool,
-    without_notices: bool,
+    last_receiver: String,
+    leaves_out_bar: bool,
+    leaves_out_notices: bool,
     can_stream: bool,
-    asks: Option<Service>,
-    said: Option<&'static str>,
-    sent: SentViews,
+    asked_service: Option<Service>,
+    stream_message_key: Option<&'static str>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -119,79 +119,80 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: load_texts(&surroundings),
+            texts: load_texts(&surroundings),
             instances,
             choices: file::read(&folder.join("choices.json")),
             work: Work::new(waker.clone()),
-            shared: Shared::watch(waker),
-            going: ALL.iter().filter_map(|kind| Some((*kind, kind.going()?))).collect(),
-            busy: HashSet::new(),
-            looking: false,
-            looks: 0,
-            count: None,
-            last: file::read(&folder.join("last.json")),
+            screen_share: ScreenShareWatch::start(waker),
+            recorders: ALL_KINDS.iter().filter_map(|kind| Some((*kind, kind.running_recorder()?))).collect(),
+            busy_kinds: HashSet::new(),
+            is_checking: false,
+            next_check_at: 0,
+            countdown: None,
+            last_screenshot: file::read(&folder.join("last.json")),
             folder,
-            open: HashSet::new(),
-            takers: Vec::new(),
-            request: 0,
-            sent_to: String::new(),
-            without_bar: false,
-            without_notices: false,
+            open_places: HashSet::new(),
+            receivers: Vec::new(),
+            last_request: 0,
+            last_receiver: String::new(),
+            leaves_out_bar: false,
+            leaves_out_notices: false,
             can_stream: false,
-            asks: None,
-            said: None,
-            sent: SentViews::default(),
+            asked_service: None,
+            stream_message_key: None,
+            sent_views: SentViews::default(),
         };
         bar.hello_with(Hello { commands: &COMMANDS, manages: true, ..Hello::default() })?;
-        pill.ask_left_out(bar)?;
-        pill.look_for_address();
+        pill.request_left_out(bar)?;
+        pill.check_address();
         Ok(pill)
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent.retain_entries(&instances);
+                self.sent_views.retain_entries(&instances);
                 self.instances = instances;
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
-            ToPill::Changed => self.ask_left_out(bar)?,
-            ToPill::Managed { result: Ok(told), .. } if told["settings"].is_object() => {
-                let is = |key: &str| told["settings"]["captures"][key] == true;
-                (self.without_bar, self.without_notices) = (is("noBar"), is("noNotifications"));
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
+            ToPill::Changed => self.request_left_out(bar)?,
+            ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
+                let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
+                (self.leaves_out_bar, self.leaves_out_notices) =
+                    (is_left_out("noBar"), is_left_out("noNotifications"));
             }
             ToPill::Managed { result: Err(e), .. } => eprintln!("the bar: {e}"),
             ToPill::Opened { place, .. } => {
-                if self.open.is_empty() {
-                    self.look_for_address();
+                if self.open_places.is_empty() {
+                    self.check_address();
                 }
-                self.open.insert(place);
-                self.ask_takers(bar)?;
+                self.open_places.insert(place);
+                self.request_receivers(bar)?;
             }
             ToPill::Closed { place, .. } => {
-                self.open.remove(&place);
-                if self.open.is_empty() {
-                    (self.asks, self.said) = (None, None);
+                self.open_places.remove(&place);
+                if self.open_places.is_empty() {
+                    (self.asked_service, self.stream_message_key) = (None, None);
                 }
             }
-            ToPill::Targets { targets, .. } => self.takers = targets,
+            ToPill::Targets { targets, .. } => self.receivers = targets,
             ToPill::Sent { id: Some(_), .. } => {
-                self.close(bar)?;
+                self.close_card(bar)?;
             }
-            ToPill::Sent { id: None, .. } => self.tell_not_sent(&self.sent_to),
+            ToPill::Sent { id: None, .. } => self.notify_not_sent(&self.last_receiver),
             ToPill::Action { place, action, value } => {
                 // The bar changes a chip by itself when it is pressed. Send the card again to show the real
                 // state.
-                self.sent.forget(Part::Peek);
-                self.act(bar, &place, &action, value)?;
+                self.sent_views.forget(Part::Peek);
+                self.handle_action(bar, &place, &action, value)?;
             }
             ToPill::Call { request, command, args } => {
-                let (ok, says) = self.told(bar, &command, args.first().map(String::as_str))?;
-                bar.reply(request, ok, says)?;
+                let (ok, answer) = self.run_command(bar, &command, args.first().map(String::as_str))?;
+                bar.reply(request, ok, answer)?;
             }
             ToPill::Forget => {
-                self.last = None;
-                file::save(&self.folder.join("last.json"), &self.last);
+                self.last_screenshot = None;
+                file::save(&self.folder.join("last.json"), &self.last_screenshot);
             }
             _ => {}
         }
@@ -199,39 +200,46 @@ impl Program for Pill {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(done) = self.work.take_result() {
-            self.take(bar, done)?;
+        while let Some(result) = self.work.take_result() {
+            self.handle_result(bar, result)?;
         }
         let now = now();
-        if self.count.as_ref().is_some_and(|count| count.next <= now) {
-            self.count_on(bar)?;
+        if self.countdown.as_ref().is_some_and(|countdown| countdown.next_at <= now) {
+            self.advance_countdown(bar)?;
         }
-        if !self.going.is_empty() && !self.looking && self.looks <= now {
-            self.looking = true;
-            let kinds: Vec<_> = self.going.keys().copied().collect();
-            self.work
-                .start(move || Done::Looked(kinds.into_iter().map(|kind| (kind, kind.is_on())).collect()));
+        if !self.recorders.is_empty() && !self.is_checking && self.next_check_at <= now {
+            self.is_checking = true;
+            let kinds: Vec<_> = self.recorders.keys().copied().collect();
+            self.work.start(move || {
+                WorkResult::RecordersChecked(
+                    kinds.into_iter().map(|kind| (kind, kind.is_running())).collect(),
+                )
+            });
         }
-        self.show(bar)
+        self.send_views(bar)
     }
 
     fn next_wake(&self) -> Option<i64> {
-        let tick = self.going.keys().any(|kind| *kind != Kind::Replay).then(|| (now() / SECOND + 1) * SECOND);
-        let looks = (!self.going.is_empty() && !self.looking).then_some(self.looks);
-        let count = self.count.as_ref().map(|count| count.next);
-        [tick, looks, count].into_iter().flatten().min()
+        let next_second = self
+            .recorders
+            .keys()
+            .any(|kind| *kind != RecorderKind::Replay)
+            .then(|| (now() / SECOND_MS + 1) * SECOND_MS);
+        let next_check = (!self.recorders.is_empty() && !self.is_checking).then_some(self.next_check_at);
+        let next_count = self.countdown.as_ref().map(|countdown| countdown.next_at);
+        [next_second, next_check, next_count].into_iter().flatten().min()
     }
 }
 
 impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
-    fn tell_not_sent(&self, receiver: &str) {
-        let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+    fn notify_not_sent(&self, receiver: &str) {
+        let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
         notice::show("dialog-warning", false, &title, "");
     }
 
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
     /// The settings of the first entry. They decide what all the entries share.
@@ -239,60 +247,68 @@ impl Pill {
         first_settings(&self.instances)
     }
 
-    fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
-        let (what, which) = action.split_once(':').unwrap_or((action, ""));
-        match what {
+    fn handle_action(
+        &mut self,
+        bar: &Bar,
+        place: &Place,
+        action: &str,
+        value: Option<ElementValue>,
+    ) -> io::Result<()> {
+        let (name, argument) = action.split_once(':').unwrap_or((action, ""));
+        match name {
             "shot" => {
-                if let Some(of) = Of::read(which) {
-                    self.shoot(bar, of)?;
+                if let Some(target) = ScreenshotTarget::from_name(argument) {
+                    self.take_screenshot(bar, target)?;
                 }
             }
-            "target" => self.choose(Choices { screen: which == "screen", ..self.choices }),
-            "record" => self.record(bar)?,
-            "stop" => self.stop(bar)?,
+            "target" => self.save_choices(Choices { screen: argument == "screen", ..self.choices }),
+            "record" => self.toggle_recording(bar)?,
+            "stop" => self.stop_recording(bar)?,
             "sound" => {
-                let sound = serde_json::from_value(which.into()).unwrap_or_default();
-                self.choose(Choices { sound, ..self.choices });
+                let sound = serde_json::from_value(argument.into()).unwrap_or_default();
+                self.save_choices(Choices { sound, ..self.choices });
             }
             "countIn" => {
-                let value = which.parse::<i64>().ok().map_or(Json::Null, Json::from);
+                let value = argument.parse::<i64>().ok().map_or(Json::Null, Json::from);
                 let (instance, setting) = (place.instance.clone(), "countIn".into());
                 bar.send(&FromPill::Set { instance, setting, value })?;
             }
-            "replay" => self.set_replay(!self.going.contains_key(&Kind::Replay)),
+            "replay" => self.set_replay(!self.recorders.contains_key(&RecorderKind::Replay)),
             "save" => {
-                self.close(bar)?;
-                self.save();
+                self.close_card(bar)?;
+                self.save_replay();
             }
-            "stream" => self.set_stream(!self.going.contains_key(&Kind::Stream)),
+            "stream" => self.set_stream(!self.recorders.contains_key(&RecorderKind::Stream)),
             "setUp" => {
-                (self.asks, self.said) = (Some(Service::Twitch), None);
-                self.show(bar)?;
+                (self.asked_service, self.stream_message_key) = (Some(Service::Twitch), None);
+                self.send_views(bar)?;
                 bar.open(place.clone(), Part::Full)?;
             }
-            "service" => self.asks = SERVICES.into_iter().find(|one| one.name() == which),
+            "service" => self.asked_service = SERVICES.into_iter().find(|service| service.name() == argument),
             "address" => {
-                if let (Some(Value::Secret { secret }), Some(service)) = (value, self.asks) {
-                    self.keep_address(service, secret.trim());
+                if let (Some(ElementValue::Secret { secret }), Some(service)) = (value, self.asked_service) {
+                    self.save_address(service, secret.trim());
                 }
             }
-            "cancel" => (self.asks, self.said) = (None, None),
-            "withoutBar" => self.leave_out(bar, "noBar", value == Some(Value::Bool(true)))?,
-            "withoutNotices" => self.leave_out(bar, "noNotifications", value == Some(Value::Bool(true)))?,
+            "cancel" => (self.asked_service, self.stream_message_key) = (None, None),
+            "withoutBar" => self.set_left_out(bar, "noBar", value == Some(ElementValue::Bool(true)))?,
+            "withoutNotices" => {
+                self.set_left_out(bar, "noNotifications", value == Some(ElementValue::Bool(true)))?
+            }
             "last" => {
-                if let Some(last) = &self.last {
-                    launch(&["xdg-open", &last.to_string_lossy()]);
+                if let Some(screenshot) = &self.last_screenshot {
+                    launch(&["xdg-open", &screenshot.to_string_lossy()]);
                 }
-                self.close(bar)?;
+                self.close_card(bar)?;
             }
             "send" => {
-                if let Some(last) = &self.last {
-                    let receiver = self.takers.iter().find(|receiver| receiver.id == which);
-                    self.sent_to = receiver.map(|receiver| receiver.label.clone()).unwrap_or_default();
-                    self.request += 1;
-                    let (data, label) = (last.to_string_lossy().into(), name(last));
+                if let Some(screenshot) = &self.last_screenshot {
+                    let receiver = self.receivers.iter().find(|receiver| receiver.id == argument);
+                    self.last_receiver = receiver.map(|receiver| receiver.label.clone()).unwrap_or_default();
+                    self.last_request += 1;
+                    let (data, label) = (screenshot.to_string_lossy().into(), file_name(screenshot));
                     let parcel = Parcel { kind: "picture".into(), data, label, key: None };
-                    bar.send(&FromPill::Send { request: self.request, to: which.into(), parcel })?;
+                    bar.send(&FromPill::Send { request: self.last_request, to: argument.into(), parcel })?;
                 }
             }
             _ => {}
@@ -301,76 +317,85 @@ impl Pill {
     }
 
     /// Runs a command. Returns whether it was valid, and the answer to it.
-    fn told(&mut self, bar: &Bar, command: &str, with: Option<&str>) -> io::Result<(bool, String)> {
-        let kind = if command.to_lowercase().contains("stream") { Kind::Stream } else { Kind::Replay };
-        let is = self.going.contains_key(&kind);
-        let wanted = match command {
+    fn run_command(
+        &mut self,
+        bar: &Bar,
+        command: &str,
+        argument: Option<&str>,
+    ) -> io::Result<(bool, String)> {
+        let kind = if command.to_lowercase().contains("stream") {
+            RecorderKind::Stream
+        } else {
+            RecorderKind::Replay
+        };
+        let is_on = self.recorders.contains_key(&kind);
+        let wants_on = match command {
             "toggle" => {
-                bar.toggle(self.open.iter().next(), self.instances.keys().next())?;
+                bar.toggle(self.open_places.iter().next(), self.instances.keys().next())?;
                 return Ok((true, String::new()));
             }
             "shot" => {
-                let Some(of) = with.and_then(Of::read) else {
+                let Some(target) = argument.and_then(ScreenshotTarget::from_name) else {
                     return Ok((false, "shot area|window|screen".into()));
                 };
-                self.shoot(bar, of)?;
+                self.take_screenshot(bar, target)?;
                 return Ok((true, String::new()));
             }
             "record" | "stop" => {
                 if command == "record" {
-                    self.record(bar)?
+                    self.toggle_recording(bar)?
                 } else {
-                    self.stop(bar)?
+                    self.stop_recording(bar)?
                 }
                 return Ok((true, String::new()));
             }
             "save" => {
-                self.save();
+                self.save_replay();
                 return Ok((true, String::new()));
             }
-            "replay" | "stream" => !is,
-            "setReplay" | "setStream" => match with {
+            "replay" | "stream" => !is_on,
+            "setReplay" | "setStream" => match argument {
                 Some("true" | "on") => true,
                 Some("false" | "off") => false,
                 _ => return Ok((false, format!("{command} true|false"))),
             },
-            _ => is,
+            _ => is_on,
         };
-        if wanted != is {
-            if kind == Kind::Stream { self.set_stream(wanted) } else { self.set_replay(wanted) }
+        if wants_on != is_on {
+            if kind == RecorderKind::Stream { self.set_stream(wants_on) } else { self.set_replay(wants_on) }
         }
-        Ok((true, if wanted { "on" } else { "off" }.into()))
+        Ok((true, if wants_on { "on" } else { "off" }.into()))
     }
 
     // ── the bar's own settings: what captures leave out ──
 
-    fn manage(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<()> {
-        self.request += 1;
-        bar.send(&FromPill::Manage { request: self.request, command: command.into(), data })
+    fn send_manage_request(&mut self, bar: &Bar, command: &str, data: Json) -> io::Result<()> {
+        self.last_request += 1;
+        bar.send(&FromPill::Manage { request: self.last_request, command: command.into(), data })
     }
 
-    fn ask_left_out(&mut self, bar: &Bar) -> io::Result<()> {
-        self.manage(bar, "get", json!(["settings"]))
+    fn request_left_out(&mut self, bar: &Bar) -> io::Result<()> {
+        self.send_manage_request(bar, "get", json!(["settings"]))
     }
 
-    fn leave_out(&mut self, bar: &Bar, what: &str, on: bool) -> io::Result<()> {
+    fn set_left_out(&mut self, bar: &Bar, member: &str, on: bool) -> io::Result<()> {
         let value = if on { Json::Bool(true) } else { Json::Null };
-        self.manage(bar, "set", json!({ "key": "captures", "member": what, "value": value }))
+        self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 
-    fn ask_takers(&mut self, bar: &Bar) -> io::Result<()> {
-        self.request += 1;
-        bar.send(&FromPill::Targets { request: self.request, kind: "picture".into() })
+    fn request_receivers(&mut self, bar: &Bar) -> io::Result<()> {
+        self.last_request += 1;
+        bar.send(&FromPill::Targets { request: self.last_request, kind: "picture".into() })
     }
 
     /// Returns what to capture when the whole screen is wanted. If the bar, the notifications or the lens must
     /// be left out, it has to go through the screen picker. A direct capture of the screen always includes
     /// them, whatever the compositor is told.
-    fn screen(&self) -> Option<Source> {
+    fn screen_source(&self) -> Option<Source> {
         let compositor = compositor::current();
         let lens = compositor.as_ref().and_then(|c| c.lens().ok()?);
         let hides_lens = lens.is_some_and(|lens| lens.on && !lens.in_captures);
-        if self.without_bar || self.without_notices || hides_lens {
+        if self.leaves_out_bar || self.leaves_out_notices || hides_lens {
             return Some(Source::Portal);
         }
         compositor.and_then(|c| c.focused_screen()).map(Source::Screen)
@@ -379,80 +404,97 @@ impl Pill {
     // ── doing things ──
 
     /// Closes the card, so that it isn't part of the capture. Returns whether it was open.
-    fn close(&mut self, bar: &Bar) -> io::Result<bool> {
-        let was = !self.open.is_empty();
-        for place in &self.open {
+    fn close_card(&mut self, bar: &Bar) -> io::Result<bool> {
+        let was_open = !self.open_places.is_empty();
+        for place in &self.open_places {
             bar.close(place)?;
         }
-        Ok(was)
+        Ok(was_open)
     }
 
-    fn choose(&mut self, choices: Choices) {
+    fn save_choices(&mut self, choices: Choices) {
         self.choices = choices;
         file::save(&self.folder.join("choices.json"), &choices);
     }
 
     /// Returns the folder where captures are saved. If nothing can be saved there, it notifies the user and
     /// returns None.
-    fn folder(&self, setting: &str, desktops: &str, within: &str, failed: &str) -> Option<PathBuf> {
-        let folder = shot::folder(text_setting(self.settings(), setting), desktops, within);
+    fn capture_folder(
+        &self,
+        setting: &str,
+        folder_name: &str,
+        subfolder: &str,
+        failure_key: &str,
+    ) -> Option<PathBuf> {
+        let folder = shot::capture_folder(text_setting(self.settings(), setting), folder_name, subfolder);
         folder
             .map_err(|folder| {
-                let about =
+                let values =
                     [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting.into())];
-                notice::show("dialog-error", true, &self.t(failed), &self.words.t("cant_save_in", &about));
+                notice::show(
+                    "dialog-error",
+                    true,
+                    &self.t(failure_key),
+                    &self.texts.t("cant_save_in", &values),
+                );
             })
             .ok()
     }
 
-    fn videos(&self, failed: &str) -> Option<PathBuf> {
-        self.folder("videoFolder", "VIDEOS", "", failed)
+    fn video_folder(&self, failure_key: &str) -> Option<PathBuf> {
+        self.capture_folder("videoFolder", "VIDEOS", "", failure_key)
     }
 
-    fn shoot(&mut self, bar: &Bar, of: Of) -> io::Result<()> {
-        let within = self.t("screenshots");
-        let Some(folder) = self.folder("shotFolder", "PICTURES", &within, "the_screenshot_failed") else {
+    fn take_screenshot(&mut self, bar: &Bar, target: ScreenshotTarget) -> io::Result<()> {
+        let subfolder = self.t("screenshots");
+        let Some(folder) = self.capture_folder("shotFolder", "PICTURES", &subfolder, "the_screenshot_failed")
+        else {
             return Ok(());
         };
-        let file = shot::fresh(&folder, &file_name_time(now()), "png");
-        let wait = if self.close(bar)? { GONE } else { Duration::ZERO };
+        let file = shot::unused_file(&folder, &file_name_time(now()), "png");
+        let delay = if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO };
         self.work.start(move || {
-            thread::sleep(wait);
-            Done::Shot(shot::take(of, &file).map(|taken| taken.then_some(file)))
+            thread::sleep(delay);
+            WorkResult::ScreenshotTaken(
+                shot::take_screenshot(target, &file).map(|is_taken| is_taken.then_some(file)),
+            )
         });
         Ok(())
     }
 
     /// Starts a recording with the same choices as the last one. If one is already running or about to start,
     /// it is stopped.
-    fn record(&mut self, bar: &Bar) -> io::Result<()> {
-        let kind = Kind::Recording;
-        if self.going.contains_key(&kind) || self.count.is_some() || self.busy.contains(&kind) {
-            return self.stop(bar);
+    fn toggle_recording(&mut self, bar: &Bar) -> io::Result<()> {
+        let kind = RecorderKind::Recording;
+        if self.recorders.contains_key(&kind) || self.countdown.is_some() || self.busy_kinds.contains(&kind) {
+            return self.stop_recording(bar);
         }
-        let from = if self.choices.screen { self.screen() } else { Some(Source::Area) };
-        let (Some(from), Some(folder)) = (from, self.videos("the_recording_failed")) else { return Ok(()) };
-        let file = shot::fresh(&folder, &file_name_time(now()), "mp4");
-        let (sound, wait) = (self.choices.sound, if self.close(bar)? { GONE } else { Duration::ZERO });
-        self.busy.insert(kind);
+        let source = if self.choices.screen { self.screen_source() } else { Some(Source::Area) };
+        let (Some(from), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
+            return Ok(());
+        };
+        let file = shot::unused_file(&folder, &file_name_time(now()), "mp4");
+        let (sound, delay) =
+            (self.choices.sound, if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO });
+        self.busy_kinds.insert(kind);
         self.work.start(move || {
-            thread::sleep(wait);
-            Done::Picked(recorder::pick(&from, sound, file))
+            thread::sleep(delay);
+            WorkResult::RecordingPrepared(recorder::prepare_recording(&from, sound, file))
         });
         Ok(())
     }
 
-    fn stop(&mut self, bar: &Bar) -> io::Result<()> {
-        let kind = Kind::Recording;
-        if let Some(count) = self.count.take() {
-            count.ready.drop_it();
-            self.busy.remove(&kind);
+    fn stop_recording(&mut self, bar: &Bar) -> io::Result<()> {
+        let kind = RecorderKind::Recording;
+        if let Some(countdown) = self.countdown.take() {
+            countdown.recording.cancel();
+            self.busy_kinds.remove(&kind);
             let spoken = self.t("count_in_cancelled");
             bar.send(&FromPill::Large { text: String::new(), spoken })?;
-        } else if let Some(going) = self.going.remove(&kind) {
-            self.busy.insert(kind);
-            self.work.start(move || Done::Ended(recorder::stop_recording(&going)));
-        } else if self.busy.contains(&kind) {
+        } else if let Some(recorder) = self.recorders.remove(&kind) {
+            self.busy_kinds.insert(kind);
+            self.work.start(move || WorkResult::RecordingStopped(recorder::stop_recording(&recorder)));
+        } else if self.busy_kinds.contains(&kind) {
             thread::spawn(recorder::stop_picking);
         }
         Ok(())
@@ -460,91 +502,113 @@ impl Pill {
 
     fn set_replay(&mut self, on: bool) {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
-        self.set_going(Kind::Replay, on, |pill| {
-            let (from, sound) = (pill.screen()?, pill.choices.sound);
-            let folder = pill.videos("the_replay_couldn_t_be_saved")?;
-            Some(Box::new(move || recorder::start_replay(&from, sound, &folder, seconds)))
+        self.set_recorder(RecorderKind::Replay, on, |pill| {
+            let (source, sound) = (pill.screen_source()?, pill.choices.sound);
+            let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
+            Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
     }
 
     fn set_stream(&mut self, on: bool) {
         let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
-        self.set_going(Kind::Stream, on, |pill| {
-            let (from, sound) = (pill.screen()?, pill.choices.sound);
+        self.set_recorder(RecorderKind::Stream, on, |pill| {
+            let (source, sound) = (pill.screen_source()?, pill.choices.sound);
             Some(Box::new(move || {
                 // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
                 // it.
-                let address = keyring::read(SECRET.0, SECRET.1, UNLOCKS);
+                let address =
+                    keyring::read_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1, UNLOCK_TIME_LIMIT_SECONDS);
                 let address = address.filter(|address| is_address(address)).ok_or_else(String::new)?;
-                recorder::start_stream(&from, sound, &address, bitrate)
+                recorder::start_stream(&source, sound, &address, bitrate)
             }))
         });
     }
 
     /// Turns the replay buffer or the stream on or off. `start` prepares the work here, and returns what is
     /// then run on another thread.
-    fn set_going(&mut self, kind: Kind, on: bool, start: impl FnOnce(&Self) -> Option<Starts>) {
-        if self.busy.contains(&kind) || on == self.going.contains_key(&kind) {
+    fn set_recorder(
+        &mut self,
+        kind: RecorderKind,
+        on: bool,
+        prepare: impl FnOnce(&Self) -> Option<RecorderStart>,
+    ) {
+        if self.busy_kinds.contains(&kind) || on == self.recorders.contains_key(&kind) {
             return;
         }
         if on {
-            let Some(start) = start(self) else { return };
-            self.busy.insert(kind);
-            self.work.start(move || Done::Began(kind, start()));
+            let Some(start_recorder) = prepare(self) else { return };
+            self.busy_kinds.insert(kind);
+            self.work.start(move || WorkResult::RecorderChanged(kind, start_recorder()));
         } else {
-            self.going.remove(&kind);
-            self.busy.insert(kind);
+            self.recorders.remove(&kind);
+            self.busy_kinds.insert(kind);
             self.work.start(move || {
-                recorder::stop(kind);
-                Done::Began(kind, Ok(None))
+                recorder::stop_recorder(kind);
+                WorkResult::RecorderChanged(kind, Ok(None))
             });
         }
     }
 
-    fn save(&self) {
-        let failed = self.t("the_replay_couldn_t_be_saved");
-        if !self.going.contains_key(&Kind::Replay) {
-            return notice::show("video-x-generic", false, &failed, &self.t("the_replay_buffer_isn_t_on"));
+    fn save_replay(&self) {
+        let failure_title = self.t("the_replay_couldn_t_be_saved");
+        if !self.recorders.contains_key(&RecorderKind::Replay) {
+            return notice::show(
+                "video-x-generic",
+                false,
+                &failure_title,
+                &self.t("the_replay_buffer_isn_t_on"),
+            );
         }
-        let (saved, offers) = (self.t("replay_saved"), self.offers("open"));
+        let (title, buttons) = (self.t("replay_saved"), self.notice_buttons("open"));
         thread::spawn(move || match recorder::save_replay() {
-            Ok(file) => offer("video-x-generic", &saved, &file, &offers),
-            Err(e) => notice::show("dialog-error", true, &failed, &e),
+            Ok(file) => offer_to_open("video-x-generic", &title, &file, &buttons),
+            Err(e) => notice::show("dialog-error", true, &failure_title, &e),
         });
     }
 
     /// The buttons in the notification about a capture. `first` is "open" or "edit", and the second button
     /// opens the folder.
-    fn offers(&self, first: &'static str) -> Vec<(&'static str, String)> {
-        vec![(first, self.t(first)), ("folder", self.t("open_folder"))]
+    fn notice_buttons(&self, first_button: &'static str) -> Vec<(&'static str, String)> {
+        vec![(first_button, self.t(first_button)), ("folder", self.t("open_folder"))]
     }
 
     // ── the stream's address ──
 
-    fn look_for_address(&self) {
-        self.work.start(|| Done::Address(keyring::has(SECRET.0, SECRET.1), None));
+    fn check_address(&self) {
+        self.work.start(|| {
+            WorkResult::AddressChecked(keyring::has_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1), None)
+        });
     }
 
     /// Saves the stream's address. If `key` is empty, the saved address is removed.
-    fn keep_address(&mut self, service: Service, key: &str) {
-        let address = format!("{}{key}", service.address());
+    fn save_address(&mut self, service: Service, key: &str) {
+        let address = format!("{}{key}", service.address_prefix());
         if !key.is_empty() && !is_address(&address) {
-            self.said = Some("that_isn_t_an_rtmp_address");
+            self.stream_message_key = Some("that_isn_t_an_rtmp_address");
             return;
         }
-        let gone = key.is_empty();
+        let is_removed = key.is_empty();
         self.work.start(move || {
-            let (service, account) = SECRET;
-            let kept = if gone {
-                keyring::clear(service, account, UNLOCKS)
+            let (service, account) = ADDRESS_SECRET;
+            let result = if is_removed {
+                keyring::remove_secret(service, account, UNLOCK_TIME_LIMIT_SECONDS)
             } else {
-                keyring::store(service, account, "ostrobar: the stream address", &address, UNLOCKS)
+                keyring::save_secret(
+                    service,
+                    account,
+                    "ostrobar: the stream address",
+                    &address,
+                    UNLOCK_TIME_LIMIT_SECONDS,
+                )
             };
-            match kept {
-                Ok(()) => Done::Address(Some(!gone), gone.then_some("the_streaming_address_is_gone")),
+            match result {
+                Ok(()) => WorkResult::AddressChecked(
+                    Some(!is_removed),
+                    is_removed.then_some("the_streaming_address_is_gone"),
+                ),
                 Err(_) => {
-                    let has = keyring::has(service, account);
-                    Done::Address(has, Some("the_secret_service_didn_t_take"))
+                    let has_address = keyring::has_secret(service, account);
+                    WorkResult::AddressChecked(has_address, Some("the_secret_service_didn_t_take"))
                 }
             }
         });
@@ -553,200 +617,220 @@ impl Pill {
     // ── as time passes ──
 
     /// Shows the next number of the countdown. After the last one, the recording starts.
-    fn count_on(&mut self, bar: &Bar) -> io::Result<()> {
-        let Some(count) = &mut self.count else { return Ok(()) };
-        count.left -= 1;
-        count.next += SECOND;
-        if count.left > 0 {
-            let text = count.left.to_string();
+    fn advance_countdown(&mut self, bar: &Bar) -> io::Result<()> {
+        let Some(countdown) = &mut self.countdown else { return Ok(()) };
+        countdown.seconds_left -= 1;
+        countdown.next_at += SECOND_MS;
+        if countdown.seconds_left > 0 {
+            let text = countdown.seconds_left.to_string();
             return bar.send(&FromPill::Large { spoken: text.clone(), text });
         }
         bar.send(&FromPill::Large { text: String::new(), spoken: String::new() })?;
-        if let Some(count) = self.count.take() {
-            self.begin(count.ready, GONE);
+        if let Some(countdown) = self.countdown.take() {
+            self.start_recording(countdown.recording, DISAPPEAR_TIME);
         }
         Ok(())
     }
 
-    fn begin(&self, ready: Ready, wait: Duration) {
+    fn start_recording(&self, recording: PreparedRecording, delay: Duration) {
         self.work.start(move || {
-            thread::sleep(wait);
-            Done::Began(Kind::Recording, ready.start().map(Some))
+            thread::sleep(delay);
+            WorkResult::RecorderChanged(RecorderKind::Recording, recording.start().map(Some))
         });
     }
 
-    fn take(&mut self, bar: &Bar, done: Done) -> io::Result<()> {
-        match done {
-            Done::Shot(Ok(None)) => {}
-            Done::Shot(Ok(Some(file))) => {
-                self.last = Some(file.clone());
-                file::save(&self.folder.join("last.json"), &self.last);
-                let saved = self.t("screenshot_saved");
-                let mut offers = self.offers("edit");
-                offers.retain(|(what, _)| *what != "edit" || ostrobar_pill::is_installed("satty"));
-                thread::spawn(move || offer(&file.to_string_lossy(), &saved, &file, &offers));
+    fn handle_result(&mut self, bar: &Bar, result: WorkResult) -> io::Result<()> {
+        match result {
+            WorkResult::ScreenshotTaken(Ok(None)) => {}
+            WorkResult::ScreenshotTaken(Ok(Some(file))) => {
+                self.last_screenshot = Some(file.clone());
+                file::save(&self.folder.join("last.json"), &self.last_screenshot);
+                let title = self.t("screenshot_saved");
+                let mut buttons = self.notice_buttons("edit");
+                buttons.retain(|(name, _)| *name != "edit" || ostrobar_pill::is_installed("satty"));
+                thread::spawn(move || offer_to_open(&file.to_string_lossy(), &title, &file, &buttons));
             }
-            Done::Shot(Err(e)) => self.failed("the_screenshot_failed", &e),
-            Done::Picked(Ok(Some(ready))) => {
-                let count = number_setting(self.settings(), "countIn", 0..=60);
-                if count == 0 {
-                    self.begin(ready, Duration::ZERO);
+            WorkResult::ScreenshotTaken(Err(e)) => self.notify_failure("the_screenshot_failed", &e),
+            WorkResult::RecordingPrepared(Ok(Some(recording))) => {
+                let seconds = number_setting(self.settings(), "countIn", 0..=60);
+                if seconds == 0 {
+                    self.start_recording(recording, Duration::ZERO);
                 } else {
-                    self.count = Some(Count { left: count, next: now() + SECOND, ready });
+                    self.countdown =
+                        Some(Countdown { seconds_left: seconds, next_at: now() + SECOND_MS, recording });
                     let spoken =
-                        self.words.t("recording_starts_in_seconds", &[("count", (count as f64).into())]);
-                    bar.send(&FromPill::Large { text: count.to_string(), spoken })?;
+                        self.texts.t("recording_starts_in_seconds", &[("count", (seconds as f64).into())]);
+                    bar.send(&FromPill::Large { text: seconds.to_string(), spoken })?;
                 }
             }
-            Done::Picked(picked) => {
-                self.busy.remove(&Kind::Recording);
-                picked.err().into_iter().for_each(|e| self.failed("the_recording_failed", &e));
+            WorkResult::RecordingPrepared(result) => {
+                self.busy_kinds.remove(&RecorderKind::Recording);
+                result.err().into_iter().for_each(|e| self.notify_failure("the_recording_failed", &e));
             }
-            Done::Began(kind, began) => {
-                self.busy.remove(&kind);
-                match began {
-                    Ok(Some(going)) => {
-                        self.going.insert(kind, going);
-                        self.looks = now() + LOOKS / 2;
-                        self.say(bar, started(kind))?;
+            WorkResult::RecorderChanged(kind, result) => {
+                self.busy_kinds.remove(&kind);
+                match result {
+                    Ok(Some(recorder)) => {
+                        self.recorders.insert(kind, recorder);
+                        self.next_check_at = now() + CHECK_INTERVAL_MS / 2;
+                        self.announce(bar, started_key(kind))?;
                     }
-                    Ok(None) => self.say(bar, ended(kind))?,
-                    Err(e) => self.failed(fails(kind), &e),
+                    Ok(None) => self.announce(bar, ended_key(kind))?,
+                    Err(e) => self.notify_failure(failure_key(kind), &e),
                 }
             }
-            Done::Ended(written) => {
-                self.busy.remove(&Kind::Recording);
-                match written {
+            WorkResult::RecordingStopped(result) => {
+                self.busy_kinds.remove(&RecorderKind::Recording);
+                match result {
                     Ok(file) => {
-                        let (saved, offers) = (self.t("recording_saved"), self.offers("open"));
-                        thread::spawn(move || offer("video-x-generic", &saved, &file, &offers));
+                        let (title, buttons) = (self.t("recording_saved"), self.notice_buttons("open"));
+                        thread::spawn(move || offer_to_open("video-x-generic", &title, &file, &buttons));
                     }
-                    Err(e) => self.failed("the_recording_failed", &e),
+                    Err(e) => self.notify_failure("the_recording_failed", &e),
                 }
             }
-            Done::Looked(all) => {
-                self.looking = false;
-                self.looks = now() + LOOKS;
-                for kind in all.into_iter().filter_map(|(kind, is)| (!is).then_some(kind)) {
+            WorkResult::RecordersChecked(running_states) => {
+                self.is_checking = false;
+                self.next_check_at = now() + CHECK_INTERVAL_MS;
+                for kind in
+                    running_states.into_iter().filter_map(|(kind, is_running)| (!is_running).then_some(kind))
+                {
                     // If it is no longer in the list, it was stopped in the meantime.
-                    let Some(going) = self.going.remove(&kind) else { continue };
-                    if kind == Kind::Recording {
+                    let Some(recorder) = self.recorders.remove(&kind) else { continue };
+                    if kind == RecorderKind::Recording {
                         // The recording ended by itself, but the file may still be complete.
-                        self.work.start(move || Done::Ended(recorder::stop_recording(&going)));
+                        self.work
+                            .start(move || WorkResult::RecordingStopped(recorder::stop_recording(&recorder)));
                     } else {
-                        self.say(bar, ended(kind))?;
-                        self.work.start(move || Done::Began(kind, Err(recorder::ended(kind, &going))));
+                        self.announce(bar, ended_key(kind))?;
+                        self.work.start(move || {
+                            WorkResult::RecorderChanged(kind, Err(recorder::clean_up_ended(kind, &recorder)))
+                        });
                     }
                 }
             }
-            Done::Address(has, said) => {
-                self.can_stream = has.unwrap_or(self.can_stream);
-                if said.is_some() || self.asks.is_some() && has == Some(true) {
-                    self.asks = None;
+            WorkResult::AddressChecked(has_address, message_key) => {
+                self.can_stream = has_address.unwrap_or(self.can_stream);
+                if message_key.is_some() || self.asked_service.is_some() && has_address == Some(true) {
+                    self.asked_service = None;
                 }
-                self.said = said.or(self.said.filter(|_| self.asks.is_some()));
+                self.stream_message_key =
+                    message_key.or(self.stream_message_key.filter(|_| self.asked_service.is_some()));
             }
         }
         Ok(())
     }
 
-    /// Notifies the user that something failed. `why` is the recorder's own message. It is empty if the
+    /// Notifies the user that something failed. `reason` is the recorder's own message. It is empty if the
     /// stream has no address.
-    fn failed(&self, title: &str, why: &str) {
-        let unset = self.t("not_set_up_yet");
-        let why = if why.is_empty() && title == fails(Kind::Stream) { &unset } else { why };
-        notice::show("dialog-error", true, &self.t(title), why);
+    fn notify_failure(&self, title_key: &str, reason: &str) {
+        let not_set_up = self.t("not_set_up_yet");
+        let reason = if reason.is_empty() && title_key == failure_key(RecorderKind::Stream) {
+            &not_set_up
+        } else {
+            reason
+        };
+        notice::show("dialog-error", true, &self.t(title_key), reason);
     }
 
     /// Tells screen readers what happened. Others can see it on the tab.
-    fn say(&self, bar: &Bar, key: &str) -> io::Result<()> {
+    fn announce(&self, bar: &Bar, key: &str) -> io::Result<()> {
         if key.is_empty() {
             return Ok(());
         }
         bar.send(&FromPill::Large { text: String::new(), spoken: self.t(key) })
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
-        let since = |kind| self.going.get(&kind).map(|going: &Going| ((now - going.started) / SECOND).max(0));
+        let running_seconds = |kind| {
+            self.recorders
+                .get(&kind)
+                .map(|recorder: &RunningRecorder| ((now - recorder.started) / SECOND_MS).max(0))
+        };
         for (instance, settings) in &self.instances {
-            let shown = Shown {
-                words: &self.words,
-                counting: self.count.as_ref().map(|count| count.left),
-                recording: since(Kind::Recording),
-                streaming: since(Kind::Stream),
-                replaying: self.going.contains_key(&Kind::Replay),
+            let view_data = ViewData {
+                texts: &self.texts,
+                countdown_seconds_left: self.countdown.as_ref().map(|countdown| countdown.seconds_left),
+                recorded_seconds: running_seconds(RecorderKind::Recording),
+                streamed_seconds: running_seconds(RecorderKind::Stream),
+                is_replay_on: self.recorders.contains_key(&RecorderKind::Replay),
                 // The pill's own capture through the screen picker also looks like a shared screen, so it
                 // isn't counted.
-                shared: self.shared.is()
-                    && !self.going.values().any(|going| going.portal)
-                    && self.busy.is_empty(),
+                is_screen_shared: self.screen_share.is_shared()
+                    && !self.recorders.values().any(|recorder| recorder.portal)
+                    && self.busy_kinds.is_empty(),
                 sound: self.choices.sound,
-                screen: self.choices.screen,
-                count_in: number_setting(settings, "countIn", 0..=60),
+                is_whole_screen: self.choices.screen,
+                countdown_seconds: number_setting(settings, "countIn", 0..=60),
                 replay_seconds: number_setting(settings, "replaySeconds", 5..=3_600),
                 can_stream: self.can_stream,
-                asks: self.asks,
-                said: self.said,
-                without_bar: self.without_bar,
-                without_notices: self.without_notices,
-                last: self.last.as_deref().filter(|last| !self.open.is_empty() && last.is_file()),
-                takers: &self.takers,
+                asked_service: self.asked_service,
+                stream_message_key: self.stream_message_key,
+                leaves_out_bar: self.leaves_out_bar,
+                leaves_out_notices: self.leaves_out_notices,
+                last_screenshot: self
+                    .last_screenshot
+                    .as_deref()
+                    .filter(|file| !self.open_places.is_empty() && file.is_file()),
+                receivers: &self.receivers,
             };
-            let views = [(Part::Tab, shown.tab()), (Part::Peek, shown.card())];
-            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+            let views = [(Part::Tab, view_data.tab()), (Part::Peek, view_data.card())];
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
     }
 }
 
 /// Starts the replay buffer or the stream, or returns why it couldn't.
-type Starts = Box<dyn FnOnce() -> Result<Option<Going>, String> + Send>;
+type RecorderStart = Box<dyn FnOnce() -> Result<Option<RunningRecorder>, String> + Send>;
 
-fn started(kind: Kind) -> &'static str {
+fn started_key(kind: RecorderKind) -> &'static str {
     match kind {
-        Kind::Recording => "recording_started",
-        Kind::Replay => "replay_buffer_on",
-        Kind::Stream => "live",
+        RecorderKind::Recording => "recording_started",
+        RecorderKind::Replay => "replay_buffer_on",
+        RecorderKind::Stream => "live",
     }
 }
 
 /// The text to say when something has ended. It is empty for a recording, because that gets a notification.
-fn ended(kind: Kind) -> &'static str {
+fn ended_key(kind: RecorderKind) -> &'static str {
     match kind {
-        Kind::Recording => "",
-        Kind::Replay => "replay_buffer_off",
-        Kind::Stream => "stream_ended",
+        RecorderKind::Recording => "",
+        RecorderKind::Replay => "replay_buffer_off",
+        RecorderKind::Stream => "stream_ended",
     }
 }
 
-fn fails(kind: Kind) -> &'static str {
+fn failure_key(kind: RecorderKind) -> &'static str {
     match kind {
-        Kind::Recording => "the_recording_failed",
-        Kind::Replay => "the_replay_couldn_t_be_saved",
-        Kind::Stream => "the_stream_couldn_t_start",
+        RecorderKind::Recording => "the_recording_failed",
+        RecorderKind::Replay => "the_replay_couldn_t_be_saved",
+        RecorderKind::Stream => "the_stream_couldn_t_start",
     }
 }
 
-fn name(file: &Path) -> String {
+fn file_name(file: &Path) -> String {
     file.file_name().unwrap_or_default().to_string_lossy().into()
 }
 
 /// Whether this is a complete stream address, such as `rtmp://server/app/key` or the same with `rtmps`.
 fn is_address(address: &str) -> bool {
-    let rest = ["rtmp://", "rtmps://"].iter().find_map(|start| address.strip_prefix(start));
-    let parts = rest.and_then(|rest| rest.split_once('/'));
-    parts.is_some_and(|(server, key)| !server.is_empty() && !key.trim_matches('/').is_empty())
+    let rest = ["rtmp://", "rtmps://"].iter().find_map(|prefix| address.strip_prefix(prefix));
+    let server_and_key = rest.and_then(|rest| rest.split_once('/'));
+    server_and_key.is_some_and(|(server, key)| !server.is_empty() && !key.trim_matches('/').is_empty())
         && !address.contains(char::is_whitespace)
 }
 
 /// Shows a notification about a saved file, waits for the user's answer, and does what they chose.
-fn offer(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)]) {
+fn offer_to_open(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)]) {
     let path = file.to_string_lossy();
-    match notice::show_with_buttons(icon, title, &name(file), buttons).as_deref() {
+    match notice::show_with_buttons(icon, title, &file_name(file), buttons).as_deref() {
         Some("edit") => {
-            let copies = ["--copy-command", "wl-copy", "--early-exit"];
-            launch(&[&["satty", "--filename", &path, "--output-filename", &path], &copies[..]].concat());
+            let copy_options = ["--copy-command", "wl-copy", "--early-exit"];
+            launch(
+                &[&["satty", "--filename", &path, "--output-filename", &path], &copy_options[..]].concat(),
+            );
         }
         Some("open") => launch(&["xdg-open", &path]),
         Some("folder") => launch(&["xdg-open", &file.parent().unwrap_or(file).to_string_lossy()]),
@@ -764,7 +848,7 @@ mod tests {
         assert!(
             ["", "rtmp://", "rtmp://a", "rtmp://a/", "https://a/b", "rtmp://a/b c"]
                 .iter()
-                .all(|a| !is_address(a))
+                .all(|address| !is_address(address))
         );
     }
 }

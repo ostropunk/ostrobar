@@ -28,7 +28,7 @@ pub struct Place {
 
 impl Place {
     /// The place of an entry on every screen.
-    pub fn of(instance: impl Into<String>) -> Self {
+    pub fn for_instance(instance: impl Into<String>) -> Self {
         Self { instance: instance.into(), screen: None, tab: None }
     }
 }
@@ -55,7 +55,7 @@ pub struct Popup {
 
 /// A position on a screen, counted from one of its corners.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct Spot {
+pub struct PopupSpot {
     /// The name of the screen. With `None` or an unknown name, it is the screen that the user is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<String>,
@@ -82,7 +82,7 @@ pub enum Corner {
 /// The value that the user gave an element.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum Value {
+pub enum ElementValue {
     Bool(bool),
     Number(f64),
     Text(String),
@@ -90,12 +90,12 @@ pub enum Value {
 }
 
 /// Hides secrets, so that `{:?}` can't write one to a log.
-impl fmt::Debug for Value {
+impl fmt::Debug for ElementValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Bool(b) => b.fmt(f),
-            Self::Number(n) => n.fmt(f),
-            Self::Text(t) => t.fmt(f),
+            Self::Bool(value) => value.fmt(f),
+            Self::Number(number) => number.fmt(f),
+            Self::Text(text) => text.fmt(f),
             Self::Secret { .. } => f.write_str("(secret)"),
         }
     }
@@ -123,7 +123,7 @@ impl fmt::Debug for Location {
 /// How a `move` or `keep` went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Kept {
+pub enum SaveOutcome {
     /// Saved in the keyring.
     Keyring,
     /// Saved as text in config.json, because there is no keyring.
@@ -265,7 +265,7 @@ pub enum ToPill {
     /// The answer to `move` and `keep`. The new location or settings are sent before it.
     Kept {
         request: u64,
-        outcome: Kept,
+        outcome: SaveOutcome,
     },
     /// Whether anyone can see the pill. When nobody can, the pill shouldn't fetch anything.
     Seen {
@@ -293,7 +293,7 @@ pub enum ToPill {
         place: Place,
         action: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        value: Option<Value>,
+        value: Option<ElementValue>,
     },
     /// A click on the tab that doesn't open or close a card.
     Click {
@@ -487,7 +487,7 @@ pub enum FromPill {
         group: String,
         /// Shows the popups here instead of at the tab.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        spot: Option<Spot>,
+        spot: Option<PopupSpot>,
         /// Shows the popups on top of fullscreen windows too.
         #[serde(default, skip_serializing_if = "is_false")]
         over: bool,
@@ -512,7 +512,7 @@ pub enum FromPill {
         request: u64,
         instance: String,
         setting: String,
-        value: Value,
+        value: ElementValue,
     },
     /// Moves the bar to a place that the user chose in the pill's card. The bar only accepts it from a pill
     /// that is told where the bar is, and only right after the user did something in its card.

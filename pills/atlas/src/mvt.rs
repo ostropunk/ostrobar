@@ -7,7 +7,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 /// A point in a tile, from 0 to 1 in both directions. It can be a little outside the tile.
-pub type Spot = (f32, f32);
+pub type TilePoint = (f32, f32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
@@ -26,20 +26,20 @@ pub enum Value {
 #[derive(Debug)]
 pub struct Feature {
     pub shape: Shape,
-    pub parts: Vec<Vec<Spot>>,
-    about: HashMap<Arc<str>, Value>,
+    pub parts: Vec<Vec<TilePoint>>,
+    properties: HashMap<Arc<str>, Value>,
 }
 
 impl Feature {
     pub fn text(&self, key: &str) -> &str {
-        match self.about.get(key) {
+        match self.properties.get(key) {
             Some(Value::Text(text)) => text,
             _ => "",
         }
     }
 
     pub fn number(&self, key: &str) -> Option<f64> {
-        match self.about.get(key) {
+        match self.properties.get(key) {
             Some(Value::Number(number)) => Some(*number),
             _ => None,
         }
@@ -47,59 +47,59 @@ impl Feature {
 }
 
 #[derive(Debug)]
-pub struct Sheet {
+pub struct DataLayer {
     pub name: String,
     pub features: Vec<Feature>,
 }
 
-/// Reads a tile. Of what the features say about themselves, only the keys that are `wanted` are kept. Returns
+/// Reads a tile. Of what the features say about themselves, only the keys that are `is_wanted_key` are kept. Returns
 /// None if this isn't a tile.
-pub fn read(bytes: &[u8], wanted: impl Fn(&str) -> bool) -> Option<Vec<Sheet>> {
-    let mut all = Vec::new();
+pub fn read_tile(bytes: &[u8], is_wanted_key: impl Fn(&str) -> bool) -> Option<Vec<DataLayer>> {
+    let mut layers = Vec::new();
     for field in Fields(bytes) {
-        if let (3, Held::Bytes(sheet)) = field? {
-            all.push(self::sheet(sheet, &wanted)?);
+        if let (3, FieldValue::Bytes(layer_bytes)) = field? {
+            layers.push(self::read_layer(layer_bytes, &is_wanted_key)?);
         }
     }
-    Some(all)
+    Some(layers)
 }
 
 /// The value of one field in a protobuf message.
-enum Held<'a> {
+enum FieldValue<'a> {
     Number(u64),
     Bytes(&'a [u8]),
-    Four([u8; 4]),
-    Eight([u8; 8]),
+    FourBytes([u8; 4]),
+    EightBytes([u8; 8]),
 }
 
 /// The fields of a protobuf message, each with its number. If the message breaks off, the last item is None.
 struct Fields<'a>(&'a [u8]);
 
 impl<'a> Fields<'a> {
-    fn field(&mut self) -> Option<(u64, Held<'a>)> {
-        let key = varint(&mut self.0)?;
-        let held = match key & 7 {
-            0 => Held::Number(varint(&mut self.0)?),
-            1 => Held::Eight(*self.0.split_off(..8)?.first_chunk()?),
+    fn read_field(&mut self) -> Option<(u64, FieldValue<'a>)> {
+        let key = read_varint(&mut self.0)?;
+        let value = match key & 7 {
+            0 => FieldValue::Number(read_varint(&mut self.0)?),
+            1 => FieldValue::EightBytes(*self.0.split_off(..8)?.first_chunk()?),
             2 => {
-                let long = usize::try_from(varint(&mut self.0)?).ok()?;
-                Held::Bytes(self.0.split_off(..long)?)
+                let length = usize::try_from(read_varint(&mut self.0)?).ok()?;
+                FieldValue::Bytes(self.0.split_off(..length)?)
             }
-            5 => Held::Four(*self.0.split_off(..4)?.first_chunk()?),
+            5 => FieldValue::FourBytes(*self.0.split_off(..4)?.first_chunk()?),
             _ => return None,
         };
-        Some((key >> 3, held))
+        Some((key >> 3, value))
     }
 }
 
 impl<'a> Iterator for Fields<'a> {
-    type Item = Option<(u64, Held<'a>)>;
+    type Item = Option<(u64, FieldValue<'a>)>;
 
     fn next(&mut self) -> Option<Self::Item> {
         if self.0.is_empty() {
             return None;
         }
-        let field = self.field();
+        let field = self.read_field();
         if field.is_none() {
             self.0 = &[];
         }
@@ -107,10 +107,10 @@ impl<'a> Iterator for Fields<'a> {
     }
 }
 
-fn varint(from: &mut &[u8]) -> Option<u64> {
+fn read_varint(bytes: &mut &[u8]) -> Option<u64> {
     let mut number = 0;
     for i in 0..10 {
-        let byte = *from.split_off_first()?;
+        let byte = *bytes.split_off_first()?;
         number |= u64::from(byte & 0x7f) << (7 * i);
         if byte & 0x80 == 0 {
             return Some(number);
@@ -119,160 +119,164 @@ fn varint(from: &mut &[u8]) -> Option<u64> {
     None
 }
 
-fn varints(mut from: &[u8]) -> impl Iterator<Item = u64> {
-    std::iter::from_fn(move || varint(&mut from))
+fn read_varints(mut bytes: &[u8]) -> impl Iterator<Item = u64> {
+    std::iter::from_fn(move || read_varint(&mut bytes))
 }
 
 /// Decodes a number that may be negative. Small numbers of both signs are written as small numbers: 0, 1, 2,
 /// 3 stand for 0, -1, 1, -2.
-fn signed(number: u64) -> i64 {
+fn decode_signed(number: u64) -> i64 {
     (number >> 1) as i64 ^ -((number & 1) as i64)
 }
 
-fn sheet(bytes: &[u8], wanted: impl Fn(&str) -> bool) -> Option<Sheet> {
-    let (mut name, mut extent, mut raw) = (String::new(), 4096, Vec::new());
+fn read_layer(bytes: &[u8], is_wanted_key: impl Fn(&str) -> bool) -> Option<DataLayer> {
+    let (mut name, mut extent, mut raw_features) = (String::new(), 4096, Vec::new());
     let (mut keys, mut values) = (Vec::new(), Vec::new());
     for field in Fields(bytes) {
         match field? {
-            (1, Held::Bytes(text)) => name = String::from_utf8_lossy(text).into_owned(),
-            (2, Held::Bytes(feature)) => raw.push(feature),
-            (3, Held::Bytes(key)) => {
+            (1, FieldValue::Bytes(text)) => name = String::from_utf8_lossy(text).into_owned(),
+            (2, FieldValue::Bytes(feature)) => raw_features.push(feature),
+            (3, FieldValue::Bytes(key)) => {
                 let key = String::from_utf8_lossy(key);
-                keys.push(wanted(&key).then(|| Arc::from(key)));
+                keys.push(is_wanted_key(&key).then(|| Arc::from(key)));
             }
-            (4, Held::Bytes(value)) => values.push(self::value(value)),
-            (5, Held::Number(number)) => extent = number.clamp(1, 1 << 20),
+            (4, FieldValue::Bytes(value)) => values.push(self::read_value(value)),
+            (5, FieldValue::Number(number)) => extent = number.clamp(1, 1 << 20),
             _ => {}
         }
     }
-    let features = raw.into_iter().filter_map(|raw| feature(raw, &keys, &values, extent as f32)).collect();
-    Some(Sheet { name, features })
+    let features = raw_features
+        .into_iter()
+        .filter_map(|feature_bytes| read_feature(feature_bytes, &keys, &values, extent as f32))
+        .collect();
+    Some(DataLayer { name, features })
 }
 
-fn value(bytes: &[u8]) -> Option<Value> {
+fn read_value(bytes: &[u8]) -> Option<Value> {
     let number = |number| Some(Value::Number(number));
     match Fields(bytes).next()?? {
-        (1, Held::Bytes(text)) => Some(Value::Text(Arc::from(String::from_utf8_lossy(text)))),
-        (2, Held::Four(four)) => number(f32::from_le_bytes(four).into()),
-        (3, Held::Eight(eight)) => number(f64::from_le_bytes(eight)),
-        (6, Held::Number(its)) => number(signed(its) as f64),
-        (4, Held::Number(its)) => number(its as i64 as f64),
-        (5 | 7, Held::Number(its)) => number(its as f64),
+        (1, FieldValue::Bytes(text)) => Some(Value::Text(Arc::from(String::from_utf8_lossy(text)))),
+        (2, FieldValue::FourBytes(bytes)) => number(f32::from_le_bytes(bytes).into()),
+        (3, FieldValue::EightBytes(bytes)) => number(f64::from_le_bytes(bytes)),
+        (6, FieldValue::Number(raw_number)) => number(decode_signed(raw_number) as f64),
+        (4, FieldValue::Number(raw_number)) => number(raw_number as i64 as f64),
+        (5 | 7, FieldValue::Number(raw_number)) => number(raw_number as f64),
         _ => None,
     }
 }
 
-fn feature(
+fn read_feature(
     bytes: &[u8],
     keys: &[Option<Arc<str>>],
     values: &[Option<Value>],
     extent: f32,
 ) -> Option<Feature> {
-    let (mut shape, mut tags, mut drawn) = (None, &[][..], &[][..]);
+    let (mut shape, mut tags, mut commands) = (None, &[][..], &[][..]);
     for field in Fields(bytes) {
         match field? {
-            (2, Held::Bytes(its)) => tags = its,
-            (3, Held::Number(1)) => shape = Some(Shape::Points),
-            (3, Held::Number(2)) => shape = Some(Shape::Lines),
-            (3, Held::Number(3)) => shape = Some(Shape::Areas),
-            (4, Held::Bytes(its)) => drawn = its,
+            (2, FieldValue::Bytes(tag_bytes)) => tags = tag_bytes,
+            (3, FieldValue::Number(1)) => shape = Some(Shape::Points),
+            (3, FieldValue::Number(2)) => shape = Some(Shape::Lines),
+            (3, FieldValue::Number(3)) => shape = Some(Shape::Areas),
+            (4, FieldValue::Bytes(command_bytes)) => commands = command_bytes,
             _ => {}
         }
     }
-    let mut tags = varints(tags);
+    let mut tags = read_varints(tags);
     let pairs = std::iter::from_fn(|| Some((tags.next()?, tags.next()?)));
-    let about = pairs.filter_map(|(key, value)| {
+    let properties = pairs.filter_map(|(key, value)| {
         let key = keys.get(usize::try_from(key).ok()?)?.clone()?;
         Some((key, values.get(usize::try_from(value).ok()?)?.clone()?))
     });
-    Some(Feature { shape: shape?, parts: parts(drawn, extent), about: about.collect() })
+    Some(Feature { shape: shape?, parts: read_parts(commands, extent), properties: properties.collect() })
 }
 
 /// Follows the drawing commands in a feature. Each step is relative to the point before it.
-fn parts(drawn: &[u8], extent: f32) -> Vec<Vec<Spot>> {
+fn read_parts(commands: &[u8], extent: f32) -> Vec<Vec<TilePoint>> {
     const MOVE: u64 = 1;
     const LINE: u64 = 2;
     const CLOSE: u64 = 7;
-    let mut steps = varints(drawn);
-    let (mut all, mut at): (Vec<Vec<Spot>>, _) = (Vec::new(), (0_i64, 0_i64));
-    while let Some(step) = steps.next() {
-        let (what, times) = (step & 7, step >> 3);
-        if what == CLOSE {
-            if let Some(part) = all.last_mut()
+    let mut numbers = read_varints(commands);
+    let (mut parts, mut position): (Vec<Vec<TilePoint>>, _) = (Vec::new(), (0_i64, 0_i64));
+    while let Some(command) = numbers.next() {
+        let (operation, count) = (command & 7, command >> 3);
+        if operation == CLOSE {
+            if let Some(part) = parts.last_mut()
                 && let Some(first) = part.first().copied()
             {
                 part.push(first);
             }
             continue;
         }
-        if what != MOVE && what != LINE {
+        if operation != MOVE && operation != LINE {
             break;
         }
-        for _ in 0..times {
-            let (Some(dx), Some(dy)) = (steps.next(), steps.next()) else { return all };
-            at = (at.0.saturating_add(signed(dx)), at.1.saturating_add(signed(dy)));
-            let spot = (at.0 as f32 / extent, at.1 as f32 / extent);
-            match all.last_mut() {
-                Some(part) if what == LINE => part.push(spot),
-                _ => all.push(vec![spot]),
+        for _ in 0..count {
+            let (Some(dx), Some(dy)) = (numbers.next(), numbers.next()) else { return parts };
+            position =
+                (position.0.saturating_add(decode_signed(dx)), position.1.saturating_add(decode_signed(dy)));
+            let point = (position.0 as f32 / extent, position.1 as f32 / extent);
+            match parts.last_mut() {
+                Some(part) if operation == LINE => part.push(point),
+                _ => parts.push(vec![point]),
             }
         }
     }
-    all
+    parts
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn field(number: u8, bytes: &[u8]) -> Vec<u8> {
+    fn make_field(number: u8, bytes: &[u8]) -> Vec<u8> {
         [&[number << 3 | 2, bytes.len() as u8], bytes].concat()
     }
 
     /// Returns a tile with one sheet, "water", that has a square of the class "lake" and rank 3.
-    fn tile() -> Vec<u8> {
+    fn sample_tile() -> Vec<u8> {
         // A move to (2, 2), three lines that are 2 long, and a close.
-        let drawn = [9, 4, 4, 26, 4, 0, 0, 4, 3, 0, 15];
-        let feature = [field(2, &[0, 0, 1, 1]), vec![3 << 3, 3], field(4, &drawn)].concat();
-        let sheet = [
-            field(1, b"water"),
-            field(2, &feature),
-            field(3, b"class"),
-            field(3, b"rank"),
-            field(4, &field(1, b"lake")),
-            field(4, &[4 << 3, 3]),
+        let commands = [9, 4, 4, 26, 4, 0, 0, 4, 3, 0, 15];
+        let feature = [make_field(2, &[0, 0, 1, 1]), vec![3 << 3, 3], make_field(4, &commands)].concat();
+        let layer = [
+            make_field(1, b"water"),
+            make_field(2, &feature),
+            make_field(3, b"class"),
+            make_field(3, b"rank"),
+            make_field(4, &make_field(1, b"lake")),
+            make_field(4, &[4 << 3, 3]),
             vec![5 << 3, 8],
         ];
-        field(3, &sheet.concat())
+        make_field(3, &layer.concat())
     }
 
     #[test]
     fn a_tile_is_read() {
-        let all = read(&tile(), |_| true).expect("a tile");
-        let [Sheet { name, features }] = &all[..] else { panic!("{all:?}") };
+        let layers = read_tile(&sample_tile(), |_| true).expect("a tile");
+        let [DataLayer { name, features }] = &layers[..] else { panic!("{layers:?}") };
         let [lake] = &features[..] else { panic!("{features:?}") };
         assert_eq!((name.as_str(), lake.shape, lake.text("class")), ("water", Shape::Areas, "lake"));
         assert_eq!((lake.number("rank"), lake.text("rank"), lake.number("none")), (Some(3.0), "", None));
         let square = vec![(0.25, 0.25), (0.5, 0.25), (0.5, 0.5), (0.25, 0.5), (0.25, 0.25)];
         assert_eq!(lake.parts, [square]);
-        let some = read(&tile(), |key| key == "rank").expect("a tile");
-        let lake = &some[0].features[0];
+        let layers = read_tile(&sample_tile(), |key| key == "rank").expect("a tile");
+        let lake = &layers[0].features[0];
         assert_eq!((lake.text("class"), lake.number("rank")), ("", Some(3.0)));
     }
 
     #[test]
-    fn a_broken_one_does_no_harm() {
-        let whole = tile();
-        for end in 0..whole.len() {
-            read(&whole[..end], |_| true);
+    fn a_broken_tile_does_no_harm() {
+        let tile = sample_tile();
+        for end in 0..tile.len() {
+            read_tile(&tile[..end], |_| true);
         }
-        for at in 0..whole.len() {
+        for index in 0..tile.len() {
             for byte in 0..=255 {
-                let mut other = whole.clone();
-                other[at] = byte;
-                read(&other, |_| true);
+                let mut broken_tile = tile.clone();
+                broken_tile[index] = byte;
+                read_tile(&broken_tile, |_| true);
             }
         }
-        assert!(read(b"<html>", |_| true).is_none());
+        assert!(read_tile(b"<html>", |_| true).is_none());
     }
 }

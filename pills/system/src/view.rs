@@ -3,7 +3,7 @@
 use crate::{
     computer::Computer,
     gpu::Gpu,
-    processes::{Processes, Used},
+    processes::{ProcessUse, Processes},
 };
 use ostrobar_pill::{
     Texts, Units,
@@ -18,32 +18,32 @@ use ostrobar_protocol::{
 use std::collections::VecDeque;
 
 /// The CPU, the memory or the GPU counts as busy from here, in percent.
-const BUSY: f64 = 90.0;
+const BUSY_PERCENT: f64 = 90.0;
 /// From here the temperature is shown as a warning, in °C.
-const WARM: f64 = 75.0;
+const WARM_DEGREES: f64 = 75.0;
 /// From here the temperature is shown as an error, in °C.
-const HOT: f64 = 85.0;
+const HOT_DEGREES: f64 = 85.0;
 /// From here a process is marked for using a lot of CPU, in percent of one core.
-const MUCH: f64 = 50.0;
+const BUSY_PROCESS_PERCENT: f64 = 50.0;
 /// The width of the drawings, in their own units.
-const WIDE: f32 = 368.0;
+const DRAWING_WIDTH: f32 = 368.0;
 /// The height of a graph.
-const GRAPH: f32 = 34.0;
+const GRAPH_HEIGHT: f32 = 34.0;
 /// The height of the bars for the cores.
-const CORES: f32 = 16.0;
+const CORE_BARS_HEIGHT: f32 = 16.0;
 
 /// The id of what the tab shows.
-pub const TAB: &str = "tab";
+pub const TAB_ID: &str = "tab";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part {
+pub enum TabPart {
     Cpu,
     Ram,
     Temperature,
 }
 
-impl Part {
-    pub fn named(name: &str) -> Option<Self> {
+impl TabPart {
+    pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "cpu" => Some(Self::Cpu),
             "ram" => Some(Self::Ram),
@@ -54,218 +54,237 @@ impl Part {
 }
 
 /// Everything that the views are made from.
-pub struct Load<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     pub units: Units,
     pub computer: &'a Computer,
     pub processes: &'a Processes,
     pub gpu: Option<&'a Gpu>,
     /// How many readings a graph has room for.
-    pub keeps: usize,
+    pub max_readings: usize,
 }
 
-impl Load<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn percent(&self, percent: f64, decimals: usize) -> String {
-        self.words.t("percent", &[("n", self.words.number(percent, decimals).into())])
+    fn percent_text(&self, percent: f64, decimals: usize) -> String {
+        self.texts.t("percent", &[("n", self.texts.format_number(percent, decimals).into())])
     }
 
-    fn degrees(&self, celsius: Option<f64>) -> String {
+    fn temperature_text(&self, celsius: Option<f64>) -> String {
         celsius.map_or("–".into(), |celsius| self.units.temperature_with_unit(celsius))
     }
 
     /// Writes a size as "512 MiB" or "15.6 GiB".
-    fn size(&self, mib: f64) -> String {
+    fn size_text(&self, mib: f64) -> String {
         if mib >= 1024.0 {
-            return self.gib(mib / 1024.0, 1);
+            return self.gib_text(mib / 1024.0, 1);
         }
-        self.words.t("size_mib", &[("n", self.words.number(mib, 0).into())])
+        self.texts.t("size_mib", &[("n", self.texts.format_number(mib, 0).into())])
     }
 
-    fn size_in_words(&self, mib: f64) -> String {
+    fn spoken_size(&self, mib: f64) -> String {
         if mib >= 1024.0 {
-            return self.words.t("gigabytes", &[("mem", self.words.number(mib / 1024.0, 1).into())]);
+            return self.texts.t("gigabytes", &[("mem", self.texts.format_number(mib / 1024.0, 1).into())]);
         }
-        self.words.t("megabytes", &[("value", self.words.number(mib, 0).into())])
+        self.texts.t("megabytes", &[("value", self.texts.format_number(mib, 0).into())])
     }
 
-    fn gib(&self, gib: f64, decimals: usize) -> String {
-        self.words.t("size_gib", &[("n", self.words.number(gib, decimals).into())])
+    fn gib_text(&self, gib: f64, decimals: usize) -> String {
+        self.texts.t("size_gib", &[("n", self.texts.format_number(gib, decimals).into())])
     }
 
-    fn of_gigabytes(&self, used: f64, total: f64) -> String {
-        let gib = |bytes: f64| self.words.number(bytes / GIB, 1);
-        self.words.t("of_gigabytes", &[("gib", gib(used).into()), ("gib2", gib(total).into())])
+    fn spoken_share(&self, used: f64, total: f64) -> String {
+        let format_gib = |bytes: f64| self.texts.format_number(bytes / GIB, 1);
+        self.texts.t("of_gigabytes", &[("gib", format_gib(used).into()), ("gib2", format_gib(total).into())])
     }
 
     /// Returns the colour for the CPU. A high temperature is more important than a high load.
     fn cpu_color(&self) -> &'static str {
         match self.computer.cpu_temperature {
-            Some(degrees) if degrees >= WARM => heat(Some(degrees)),
-            _ => busy(self.computer.cpu),
+            Some(degrees) if degrees >= WARM_DEGREES => temperature_color(Some(degrees)),
+            _ => busy_color(self.computer.cpu_percent),
         }
     }
 
     /// The answer to the command `system get`.
-    pub fn said(&self) -> String {
+    pub fn status_text(&self) -> String {
         let memory = &self.computer.memory;
-        let temperature = self.computer.cpu_temperature.map(|_| self.degrees(self.computer.cpu_temperature));
-        let mut said = format!(
+        let temperature =
+            self.computer.cpu_temperature.map(|_| self.temperature_text(self.computer.cpu_temperature));
+        let mut status = format!(
             "cpu {:.0}% · ram {:.0}% ({:.1} GiB)",
-            self.computer.cpu,
-            memory.percent(),
+            self.computer.cpu_percent,
+            memory.used_percent(),
             memory.used / GIB
         );
         if let Some(temperature) = temperature {
-            said += &format!(" · {temperature}");
+            status += &format!(" · {temperature}");
         }
-        said
+        status
     }
 
-    pub fn tab(&self, show: &[Part]) -> View {
+    pub fn tab(&self, shown_parts: &[TabPart]) -> View {
         let computer = self.computer;
-        let part = |part: &Part| {
+        let tab_part = |part: &TabPart| {
             // The icons aren't read aloud, so a screen reader gets the names in words.
             let (icon, name, value, color) = match part {
-                Part::Cpu => ("cpu", "CPU ", self.percent(computer.cpu, 0), self.cpu_color()),
-                Part::Ram => {
-                    let percent = computer.memory.percent();
-                    ("memory", "RAM ", self.percent(percent, 0), busy(percent))
+                TabPart::Cpu => ("cpu", "CPU ", self.percent_text(computer.cpu_percent, 0), self.cpu_color()),
+                TabPart::Ram => {
+                    let percent = computer.memory.used_percent();
+                    ("memory", "RAM ", self.percent_text(percent, 0), busy_color(percent))
                 }
-                Part::Temperature => {
+                TabPart::Temperature => {
                     let degrees = computer.cpu_temperature;
                     degrees?;
-                    ("temperature", "", self.degrees(degrees), heat(degrees))
+                    ("temperature", "", self.temperature_text(degrees), temperature_color(degrees))
                 }
             };
             let icon = glyph(icon, TextSize::Body, "textDim");
-            let said = format!("{name}{value}");
-            Some((line(1.0, vec![icon, text(value, TextSize::Body, color)]), said))
+            let spoken = format!("{name}{value}");
+            Some((line(1.0, vec![icon, text(value, TextSize::Body, color)]), spoken))
         };
         // If there is too little room on the bar, only the first part is shown.
-        let (parts, said): (Vec<_>, Vec<_>) = show.iter().filter_map(part).unzip();
+        let (parts, spoken_parts): (Vec<_>, Vec<_>) = shown_parts.iter().filter_map(tab_part).unzip();
         let parts = parts.into_iter().enumerate();
         let parts = parts.map(|(i, part)| if i == 0 { part } else { part.extra() }).collect();
-        self.view(line(1.5, parts).id(TAB).spoken(said.join(", ")))
+        self.view(line(1.5, parts).id(TAB_ID).spoken(spoken_parts.join(", ")))
     }
 
     pub fn card(&self) -> View {
         let computer = self.computer;
-        let mut all = vec![self.cpu(), graph(&computer.cpu_before, self.keeps, "accent")];
-        if !computer.cores.is_empty() {
-            all.push(cores(&computer.cores));
+        let mut cpu_nodes = vec![self.cpu_line(), graph(&computer.cpu_history, self.max_readings, "accent")];
+        if !computer.core_percents.is_empty() {
+            cpu_nodes.push(core_bars(&computer.core_percents));
         }
-        let mut blocks = vec![column(1.5, all)];
-        let memory = graph(&computer.memory_before, self.keeps, "highlight");
-        blocks.push(column(1.5, vec![self.memory(), memory]));
-        let more: Vec<_> = self.gpu.map(|gpu| self.gpu(gpu)).into_iter().chain(self.disks()).collect();
-        if !more.is_empty() {
-            blocks.push(column(1.5, more));
+        let mut blocks = vec![column(1.5, cpu_nodes)];
+        let memory_graph = graph(&computer.memory_history, self.max_readings, "highlight");
+        blocks.push(column(1.5, vec![self.memory_line(), memory_graph]));
+        let other_nodes: Vec<_> =
+            self.gpu.map(|gpu| self.gpu_line(gpu)).into_iter().chain(self.disks_line()).collect();
+        if !other_nodes.is_empty() {
+            blocks.push(column(1.5, other_nodes));
         }
-        blocks.push(self.processes());
-        blocks.extend(self.processes.bar.as_ref().map(|bar| self.bar(bar)));
+        blocks.push(self.process_list());
+        blocks.extend(self.processes.bar_use.as_ref().map(|bar| self.bar_line(bar)));
         self.view(column(3.0, blocks))
     }
 
-    fn cpu(&self) -> Node {
-        let (percent, temperature) = (self.computer.cpu, self.computer.cpu_temperature);
-        let mut said = format!("CPU {}", self.percent(percent, 0));
+    fn cpu_line(&self) -> Node {
+        let (percent, temperature) = (self.computer.cpu_percent, self.computer.cpu_temperature);
+        let mut spoken = format!("CPU {}", self.percent_text(percent, 0));
         if temperature.is_some() {
-            said += &format!(", {}", self.degrees(temperature));
+            spoken += &format!(", {}", self.temperature_text(temperature));
         }
-        let title = format!("CPU  {}", self.percent(percent, 0));
-        let color = if temperature.is_some() { heat_or(temperature, "textSoft") } else { "textFaint" };
-        head(("cpu", title, self.cpu_color()), self.heat_part(temperature, color), said).id("cpu")
+        let title = format!("CPU  {}", self.percent_text(percent, 0));
+        let color =
+            if temperature.is_some() { temperature_color_or(temperature, "textSoft") } else { "textFaint" };
+        heading(("cpu", title, self.cpu_color()), self.temperature_nodes(temperature, color), spoken)
+            .id("cpu")
     }
 
-    fn heat_part(&self, degrees: Option<f64>, color: &str) -> Vec<Node> {
+    fn temperature_nodes(&self, degrees: Option<f64>, color: &str) -> Vec<Node> {
         vec![
             glyph("temperature", TextSize::Small, color),
-            text(self.degrees(degrees), TextSize::Small, color),
+            text(self.temperature_text(degrees), TextSize::Small, color),
         ]
     }
 
-    fn memory(&self) -> Node {
+    fn memory_line(&self) -> Node {
         let memory = &self.computer.memory;
-        let percent = memory.percent();
-        let used = self.of_gigabytes(memory.used, memory.total);
-        let mut said = format!("RAM {}, {used}", self.percent(percent, 0));
-        let mut sizes =
-            format!("{} / {}", self.words.number(memory.used / GIB, 1), self.gib(memory.total / GIB, 1));
+        let percent = memory.used_percent();
+        let used = self.spoken_share(memory.used, memory.total);
+        let mut spoken = format!("RAM {}, {used}", self.percent_text(percent, 0));
+        let mut sizes = format!(
+            "{} / {}",
+            self.texts.format_number(memory.used / GIB, 1),
+            self.gib_text(memory.total / GIB, 1)
+        );
         if memory.swap_total > 0.0 {
-            said += &format!(", swap {}", self.of_gigabytes(memory.swap_used, memory.swap_total));
-            sizes += &format!("  ·  swap {}", self.gib(memory.swap_used / GIB, 1));
+            spoken += &format!(", swap {}", self.spoken_share(memory.swap_used, memory.swap_total));
+            sizes += &format!("  ·  swap {}", self.gib_text(memory.swap_used / GIB, 1));
         }
-        let title = format!("RAM  {}", self.percent(percent, 0));
-        head(("memory", title, busy(percent)), vec![text(sizes, TextSize::Small, "textSoft")], said).id("ram")
+        let title = format!("RAM  {}", self.percent_text(percent, 0));
+        heading(
+            ("memory", title, busy_color(percent)),
+            vec![text(sizes, TextSize::Small, "textSoft")],
+            spoken,
+        )
+        .id("ram")
     }
 
-    fn gpu(&self, gpu: &Gpu) -> Node {
-        let load = gpu.load.map(|load| self.percent(load, 0));
-        let degrees = gpu.temperature.map(|_| self.degrees(gpu.temperature));
-        let said: Vec<_> = [Some(gpu.name.clone()), load, degrees].into_iter().flatten().collect();
-        let color = heat_or(gpu.temperature, "textSoft");
-        let mut more =
-            if gpu.temperature.is_some() { self.heat_part(gpu.temperature, color) } else { Vec::new() };
+    fn gpu_line(&self, gpu: &Gpu) -> Node {
+        let load_text = gpu.load.map(|load| self.percent_text(load, 0));
+        let temperature = gpu.temperature.map(|_| self.temperature_text(gpu.temperature));
+        let spoken_parts: Vec<_> =
+            [Some(gpu.name.clone()), load_text, temperature].into_iter().flatten().collect();
+        let color = temperature_color_or(gpu.temperature, "textSoft");
+        let mut details = if gpu.temperature.is_some() {
+            self.temperature_nodes(gpu.temperature, color)
+        } else {
+            Vec::new()
+        };
         if let Some((used, total)) = gpu.memory {
-            let before = if more.is_empty() { "" } else { " ·  " };
-            let used = self.words.number(used / 1024.0, 1);
-            more.push(text(
-                format!("{before}{used} / {}", self.gib(total / 1024.0, 0)),
+            let separator = if details.is_empty() { "" } else { " ·  " };
+            let used = self.texts.format_number(used / 1024.0, 1);
+            details.push(text(
+                format!("{separator}{used} / {}", self.gib_text(total / 1024.0, 0)),
                 TextSize::Small,
                 color,
             ));
         }
-        let load = gpu.load.map_or("–".into(), |load| self.percent(load, 0));
-        let title = format!("{}  {load}", gpu.name);
-        head(("gpu", title, busy(gpu.load.unwrap_or_default())), more, said.join(", ")).id("gpu")
+        let load_text = gpu.load.map_or("–".into(), |load| self.percent_text(load, 0));
+        let title = format!("{}  {load_text}", gpu.name);
+        heading(("gpu", title, busy_color(gpu.load.unwrap_or_default())), details, spoken_parts.join(", "))
+            .id("gpu")
     }
 
-    fn disks(&self) -> Option<Node> {
-        let disks = self.computer.disks.iter().enumerate();
-        let disks: Vec<_> = disks.map(|(i, it)| format!("NVMe {} {}", i + 1, self.degrees(*it))).collect();
+    fn disks_line(&self) -> Option<Node> {
+        let disks = self.computer.disk_temperatures.iter().enumerate();
+        let disks: Vec<_> =
+            disks.map(|(i, degrees)| format!("NVMe {} {}", i + 1, self.temperature_text(*degrees))).collect();
         let line = text(disks.join("   ·   "), TextSize::Small, "textSoft").spoken(disks.join(", "));
         (!disks.is_empty()).then(|| line.id("disks"))
     }
 
-    fn processes(&self) -> Node {
+    fn process_list(&self) -> Node {
         let heading = Kind::Heading { text: self.t("processes") }.into();
-        let Some(top) = &self.processes.top else {
+        let Some(top_processes) = &self.processes.busiest else {
             return column(
                 1.0,
                 vec![heading, text(self.t("reading"), TextSize::Small, "textFaint").id("reading")],
             );
         };
-        let one = |(i, used): (usize, &Used)| {
-            let color = if used.cpu >= MUCH { "warning" } else { "textSoft" };
+        let process_row = |(i, process): (usize, &ProcessUse)| {
+            let color = if process.cpu >= BUSY_PROCESS_PERCENT { "warning" } else { "textSoft" };
             let parts = vec![
-                text(&used.name, TextSize::Small, "text").grow(),
-                text(self.percent(used.cpu, 1), TextSize::Small, color),
+                text(&process.name, TextSize::Small, "text").grow(),
+                text(self.percent_text(process.cpu, 1), TextSize::Small, color),
                 column_aligned(
                     0.0,
                     Align::End,
-                    vec![text(self.size(used.memory), TextSize::Small, "textSoft")],
+                    vec![text(self.size_text(process.memory), TextSize::Small, "textSoft")],
                 ),
             ];
-            let cpu = self.percent(used.cpu, 1);
-            let load = format!("CPU {cpu}, {}", self.size_in_words(used.memory));
-            line(3.0, parts).id(format!("process:{i}")).spoken(&*used.name).details(load)
+            let cpu = self.percent_text(process.cpu, 1);
+            let spoken_details = format!("CPU {cpu}, {}", self.spoken_size(process.memory));
+            line(3.0, parts).id(format!("process:{i}")).spoken(&*process.name).details(spoken_details)
         };
-        let rows = Kind::Table { gap: 0.5, children: top.iter().enumerate().map(one).collect() };
-        column(1.0, vec![heading, rows.into()])
+        let table =
+            Kind::Table { gap: 0.5, children: top_processes.iter().enumerate().map(process_row).collect() };
+        column(1.0, vec![heading, table.into()])
     }
 
     /// Builds the line about the bar and its pills.
-    fn bar(&self, bar: &Used) -> Node {
-        let said = |memory: String, cpu: String| {
-            self.words.t("this_bar_ram_cpu", &[("value", memory.into()), ("bar_cpu", cpu.into())])
+    fn bar_line(&self, bar_use: &ProcessUse) -> Node {
+        let bar_text = |memory: String, cpu: String| {
+            self.texts.t("this_bar_ram_cpu", &[("value", memory.into()), ("bar_cpu", cpu.into())])
         };
-        let words = said(self.size_in_words(bar.memory), self.percent(bar.cpu, 1));
-        let shown = said(self.size(bar.memory), self.percent(bar.cpu, 1));
-        text(shown, TextSize::Small, "textFaint").spoken(words.replace(" · ", ", ")).id("bar")
+        let spoken = bar_text(self.spoken_size(bar_use.memory), self.percent_text(bar_use.cpu, 1));
+        let shown_text = bar_text(self.size_text(bar_use.memory), self.percent_text(bar_use.cpu, 1));
+        text(shown_text, TextSize::Small, "textFaint").spoken(spoken.replace(" · ", ", ")).id("bar")
     }
 
     fn view(&self, root: Node) -> View {
@@ -275,66 +294,70 @@ impl Load<'_> {
 
 const GIB: f64 = (1u64 << 30) as f64;
 
-fn busy(percent: f64) -> &'static str {
-    if percent >= BUSY { "warning" } else { "text" }
+fn busy_color(percent: f64) -> &'static str {
+    if percent >= BUSY_PERCENT { "warning" } else { "text" }
 }
 
-fn heat(degrees: Option<f64>) -> &'static str {
-    heat_or(degrees, "text")
+fn temperature_color(degrees: Option<f64>) -> &'static str {
+    temperature_color_or(degrees, "text")
 }
 
-fn heat_or(degrees: Option<f64>, cool: &'static str) -> &'static str {
+fn temperature_color_or(degrees: Option<f64>, normal_color: &'static str) -> &'static str {
     match degrees {
-        Some(degrees) if degrees >= HOT => "error",
-        Some(degrees) if degrees >= WARM => "warning",
-        _ => cool,
+        Some(degrees) if degrees >= HOT_DEGREES => "error",
+        Some(degrees) if degrees >= WARM_DEGREES => "warning",
+        _ => normal_color,
     }
 }
 
 /// Builds a heading: what it is and how busy it is, with more details at the end. A screen reader reads it
-/// all as one text, `said`.
-fn head((icon, title, color): (&str, String, &str), more: Vec<Node>, said: String) -> Node {
+/// all as one text, `spoken`.
+fn heading((icon, title, color): (&str, String, &str), details: Vec<Node>, spoken: String) -> Node {
     let mut parts =
         vec![glyph(icon, TextSize::Medium, color), bold_text(title, TextSize::Medium, color).grow()];
-    parts.extend(more);
-    line(1.5, parts).spoken(said)
+    parts.extend(details);
+    line(1.5, parts).spoken(spoken)
 }
 
 /// Draws a graph from 0 to 100 %, with the newest reading to the right. It has a background, so that it looks
 /// like a graph even when the line is flat.
-fn graph(values: &VecDeque<f64>, keeps: usize, color: &str) -> Node {
-    let ground = rect((0.0, 0.0, WIDE, GRAPH), 0.0, "bgRaised");
-    let step = WIDE / keeps.saturating_sub(1).max(1) as f32;
-    let first = WIDE - values.len().saturating_sub(1) as f32 * step;
-    let point = |(i, percent): (usize, &f64)| {
-        let y = GRAPH - 1.0 - *percent as f32 / 100.0 * (GRAPH - 2.0);
-        format!("{:.1} {y:.1}", first + i as f32 * step)
+fn graph(values: &VecDeque<f64>, max_readings: usize, color: &str) -> Node {
+    let background = rect((0.0, 0.0, DRAWING_WIDTH, GRAPH_HEIGHT), 0.0, "bgRaised");
+    let spacing = DRAWING_WIDTH / max_readings.saturating_sub(1).max(1) as f32;
+    let first_x = DRAWING_WIDTH - values.len().saturating_sub(1) as f32 * spacing;
+    let point_text = |(i, percent): (usize, &f64)| {
+        let y = GRAPH_HEIGHT - 1.0 - *percent as f32 / 100.0 * (GRAPH_HEIGHT - 2.0);
+        format!("{:.1} {y:.1}", first_x + i as f32 * spacing)
     };
-    let points: Vec<_> = values.iter().enumerate().map(point).collect();
-    let mut shapes = vec![ground];
+    let points: Vec<_> = values.iter().enumerate().map(point_text).collect();
+    let mut shapes = vec![background];
     if points.len() > 1 {
-        let along = points.join(" L");
-        let under = format!("M{first:.1} {GRAPH} L{along} L{WIDE} {GRAPH} Z");
+        let line_path = points.join(" L");
+        let area_path =
+            format!("M{first_x:.1} {GRAPH_HEIGHT} L{line_path} L{DRAWING_WIDTH} {GRAPH_HEIGHT} Z");
         let color = Color::theme(color);
         let fill = Paint { fill: Some(Fill::Color(color.clone())), opacity: Some(0.18), ..Paint::default() };
         let stroke = Paint { stroke: Some(color), stroke_width: Some(1.5), ..Paint::default() };
-        shapes.push(Shape::Path { d: under, paint: fill });
-        shapes.push(Shape::Path { d: format!("M{along}"), paint: stroke });
+        shapes.push(Shape::Path { d: area_path, paint: fill });
+        shapes.push(Shape::Path { d: format!("M{line_path}"), paint: stroke });
     }
-    drawing(GRAPH, shapes)
+    drawing(GRAPH_HEIGHT, shapes)
 }
 
 /// Draws a bar for each core.
-fn cores(all: &[f64]) -> Node {
-    let step = (WIDE + 2.0) / all.len() as f32;
+fn core_bars(percents: &[f64]) -> Node {
+    let spacing = (DRAWING_WIDTH + 2.0) / percents.len() as f32;
     // If there are many cores, the space between the bars gets smaller.
-    let wide = (step - 2.0).max(step / 2.0);
-    let bar = |(i, percent): (usize, &f64)| {
-        let (x, high) = (i as f32 * step, (*percent as f32 / 100.0 * CORES).max(1.0));
-        let color = if *percent >= BUSY { "warning" } else { "accent" };
-        [rect((x, 0.0, wide, CORES), 2.0, "bgHigh"), rect((x, CORES - high, wide, high), 2.0, color)]
+    let bar_width = (spacing - 2.0).max(spacing / 2.0);
+    let core_bar = |(i, percent): (usize, &f64)| {
+        let (x, bar_height) = (i as f32 * spacing, (*percent as f32 / 100.0 * CORE_BARS_HEIGHT).max(1.0));
+        let color = if *percent >= BUSY_PERCENT { "warning" } else { "accent" };
+        [
+            rect((x, 0.0, bar_width, CORE_BARS_HEIGHT), 2.0, "bgHigh"),
+            rect((x, CORE_BARS_HEIGHT - bar_height, bar_width, bar_height), 2.0, color),
+        ]
     };
-    drawing(CORES, all.iter().enumerate().flat_map(bar).collect())
+    drawing(CORE_BARS_HEIGHT, percents.iter().enumerate().flat_map(core_bar).collect())
 }
 
 fn rect((x, y, width, height): (f32, f32, f32, f32), radius: f32, color: &str) -> Shape {
@@ -343,5 +366,5 @@ fn rect((x, y, width, height): (f32, f32, f32, f32), radius: f32, color: &str) -
 }
 
 fn drawing(height: f32, shapes: Vec<Shape>) -> Node {
-    Node::from(Kind::Drawing { width: WIDE, height, shapes, areas: Vec::new() }).spoken("")
+    Node::from(Kind::Drawing { width: DRAWING_WIDTH, height, shapes, areas: Vec::new() }).spoken("")
 }

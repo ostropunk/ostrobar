@@ -5,7 +5,7 @@ use crate::{
     Object, config, folders,
     folders::Folders,
     layout::{Bar, Pill},
-    problem::{Problem, Say},
+    problem::{Problem, TextValue},
 };
 use serde_json::Value as Json;
 use std::{
@@ -17,16 +17,16 @@ use std::{
 
 /// The environment variable with the settings as JSON. It is given to pills of the simple form and to a
 /// pill's setup.
-pub const SETTINGS: &str = "OSTROBAR_SETTINGS";
+pub const SETTINGS_VARIABLE: &str = "OSTROBAR_SETTINGS";
 /// The environment variable with the user's language. It is given to pills of the simple form and to a pill's
 /// setup.
-pub const LANGUAGE: &str = "OSTROBAR_LANG";
+pub const LANGUAGE_VARIABLE: &str = "OSTROBAR_LANG";
 /// The environment variable that tells a pill of the simple form how the user writes times, dates and
 /// temperatures ([`crate::formats::told`]).
-pub const FORMATS: &str = "OSTROBAR_FORMATS";
+pub const FORMATS_VARIABLE: &str = "OSTROBAR_FORMATS";
 /// The environment variable that gives a pill's setup the path of a file. The setup creates that file to
 /// change the pill's settings, and writes the settings to change in it.
-pub const CHANGES: &str = "OSTROBAR_CHANGES";
+pub const CHANGES_VARIABLE: &str = "OSTROBAR_CHANGES";
 
 /// A pill's entries: the name of each instance, and the settings that the user gave it. Entries with the same
 /// settings are one instance, so the same row on two screens has one instance of each pill. The first
@@ -34,29 +34,34 @@ pub const CHANGES: &str = "OSTROBAR_CHANGES";
 pub type Instances = BTreeMap<String, Object>;
 
 /// Returns every pill on these bars, with its instances.
-pub fn wanted<'a>(bars: impl IntoIterator<Item = &'a Bar>) -> BTreeMap<String, Instances> {
-    let mut out = BTreeMap::<String, Instances>::new();
+pub fn instances_on_bars<'a>(bars: impl IntoIterator<Item = &'a Bar>) -> BTreeMap<String, Instances> {
+    let mut instances_by_pill = BTreeMap::<String, Instances>::new();
     for bar in bars {
-        for pill in [&bar.start, &bar.center, &bar.end].into_iter().flatten().flat_map(|b| &b.pills) {
-            let entries = out.entry(pill.name.clone()).or_default();
-            if instance(entries, &pill.settings).is_none() {
-                let name = match entries.len() {
+        for pill in
+            [&bar.start, &bar.center, &bar.end].into_iter().flatten().flat_map(|pill_box| &pill_box.pills)
+        {
+            let instances = instances_by_pill.entry(pill.name.clone()).or_default();
+            if instance_name(instances, &pill.settings).is_none() {
+                let name = match instances.len() {
                     0 => pill.name.clone(),
-                    n => format!("{} {}", pill.name, n + 1),
+                    count => format!("{} {}", pill.name, count + 1),
                 };
-                entries.insert(name, pill.settings.clone());
+                instances.insert(name, pill.settings.clone());
             }
         }
     }
-    out
+    instances_by_pill
 }
 
 /// Adds the pills that run for their services without being on a bar. A pill that is already on a bar isn't
 /// added, because it provides the same services there. Returns the names of the pills that were added.
-pub fn add_services(wanted: &mut BTreeMap<String, Instances>, services: &[Pill]) -> BTreeSet<String> {
+pub fn add_service_pills(
+    instances_by_pill: &mut BTreeMap<String, Instances>,
+    services: &[Pill],
+) -> BTreeSet<String> {
     let mut added = BTreeSet::new();
     for pill in services {
-        if let Entry::Vacant(entry) = wanted.entry(pill.name.clone()) {
+        if let Entry::Vacant(entry) = instances_by_pill.entry(pill.name.clone()) {
             entry.insert([(pill.name.clone(), pill.settings.clone())].into());
             added.insert(pill.name.clone());
         }
@@ -65,13 +70,16 @@ pub fn add_services(wanted: &mut BTreeMap<String, Instances>, services: &[Pill])
 }
 
 /// Returns the name of the instance with exactly these settings.
-pub fn instance<'a>(entries: &'a Instances, settings: &Object) -> Option<&'a str> {
-    entries.iter().find(|(_, s)| *s == settings).map(|(name, _)| name.as_str())
+pub fn instance_name<'a>(instances: &'a Instances, settings: &Object) -> Option<&'a str> {
+    instances
+        .iter()
+        .find(|(_, instance_settings)| *instance_settings == settings)
+        .map(|(name, _)| name.as_str())
 }
 
 /// How a pill talks to the bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Form {
+pub enum ProtocolForm {
     /// The pill uses the whole protocol. It has `"api": 1` in its `<Name>Config.json`.
     Full,
     /// The pill uses the simple form of `pill.py`. It gets the settings of one entry when it starts, so each
@@ -83,49 +91,50 @@ pub enum Form {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     /// Memory in MB. A pill that uses more is stopped.
-    pub memory: u64,
+    pub memory_mb: u64,
     /// Processor time in percent of one core. A pill that uses more is slowed down.
-    pub cpu: u64,
+    pub cpu_percent: u64,
 }
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { memory: 512, cpu: 100 }
+        Self { memory_mb: 512, cpu_percent: 100 }
     }
 }
 
 /// A pill that exists and can be run.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Found {
+pub struct InstalledPill {
     pub folder: PathBuf,
     pub program: PathBuf,
     /// When the program file was last changed. The pill is restarted when the file is replaced.
-    pub changed: Option<SystemTime>,
+    pub changed_at: Option<SystemTime>,
     /// The contents of the pill's `<Name>Config.json`.
-    pub about: Object,
+    pub config: Object,
 }
 
 /// The reason why a pill can't be run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Missing {
+pub enum MissingPart {
     Folder,
     Program,
     /// The pill is only listed in `"services"`, but it does nothing unless it is on the bar.
     Service,
 }
 
-impl Missing {
+impl MissingPart {
     /// Returns the problem to show in ⚠. `package` is the package that the pill is in, if it is one of the
     /// bar's own ([`package`]).
-    pub fn problem(self, pill: &str, package: Option<String>, file: PathBuf) -> Problem {
-        let pill = ("pill", Say::from(pill));
+    pub fn to_problem(self, pill: &str, package: Option<String>, file: PathBuf) -> Problem {
+        let pill_value = ("pill", TextValue::from(pill));
         let (key, values) = match self {
-            Self::Folder if let Some(package) = package => {
-                ("problem.pill_not_installed", vec![pill, ("package", Say::from(package.as_str()))])
-            }
-            Self::Folder => ("problem.no_pill", vec![pill]),
-            Self::Service => ("problem.pill_no_services", vec![pill]),
-            Self::Program => ("problem.pill_no_file", vec![pill, ("file", Say::from("pill"))]),
+            Self::Folder if let Some(package) = package => (
+                "problem.pill_not_installed",
+                vec![pill_value, ("package", TextValue::from(package.as_str()))],
+            ),
+            Self::Folder => ("problem.no_pill", vec![pill_value]),
+            Self::Service => ("problem.pill_no_services", vec![pill_value]),
+            Self::Program => ("problem.pill_no_file", vec![pill_value, ("file", TextValue::from("pill"))]),
         };
         Problem { key, values, file, line: None, fixes: Vec::new() }
     }
@@ -133,33 +142,37 @@ impl Missing {
 
 /// Returns the package that one of the bar's own pills is in, whether it is installed or not. Returns None if
 /// there is no such pill, or no list of pills because the bar runs from its repository.
-pub fn package(folders: &Folders, name: &str) -> Option<String> {
-    let text = folders::read(&folders.catalogue()).ok().flatten()?;
-    Some(config::object(&text).ok()?.get(name)?.get("package")?.as_str()?.to_owned())
+pub fn package_name(folders: &Folders, name: &str) -> Option<String> {
+    let text = folders::read_file(&folders.catalogue_file()).ok().flatten()?;
+    Some(config::read_object(&text).ok()?.get(name)?.get("package")?.as_str()?.to_owned())
 }
 
 /// Returns the contents of a pill's `<Name>Config.json`, whether the pill can be run or not.
-pub fn about(folders: &Folders, name: &str) -> Object {
-    let folder = folders.pill(name).into_iter().find(|f| f.is_dir());
-    let text = folder.and_then(|folder| folders::read(&config_path(&folder, name)).ok().flatten());
-    text.and_then(|text| config::object(&text).ok()).unwrap_or_default()
+pub fn read_pill_config(folders: &Folders, name: &str) -> Object {
+    let folder = folders.pill_folders(name).into_iter().find(|folder| folder.is_dir());
+    let text = folder.and_then(|folder| folders::read_file(&config_path(&folder, name)).ok().flatten());
+    text.and_then(|text| config::read_object(&text).ok()).unwrap_or_default()
 }
 
-impl Found {
+impl InstalledPill {
     /// Finds a pill. The user's own folder for the pill comes before the bar's. The program is the file
     /// `pill` in that folder, otherwise `pill.py`, and otherwise `ostrobar-<name>` in the folder of the bar's
     /// own programs.
-    pub fn new(folders: &Folders, name: &str) -> Result<Self, Missing> {
+    pub fn new(folders: &Folders, name: &str) -> Result<Self, MissingPart> {
         if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') {
-            return Err(Missing::Folder);
+            return Err(MissingPart::Folder);
         }
-        let folder = folders.pill(name).into_iter().find(|f| f.is_dir()).ok_or(Missing::Folder)?;
-        let program = Self::programs(folders, &folder, name).into_iter().find(|p| p.is_file());
-        let program = program.ok_or(Missing::Program)?;
+        let folder = folders
+            .pill_folders(name)
+            .into_iter()
+            .find(|folder| folder.is_dir())
+            .ok_or(MissingPart::Folder)?;
+        let program = Self::possible_programs(folders, &folder, name).into_iter().find(|path| path.is_file());
+        let program = program.ok_or(MissingPart::Program)?;
         let path = config_path(&folder, name);
-        let about = match folders::read(&path) {
-            Ok(Some(text)) => config::object(&text).unwrap_or_else(|mistake| {
-                log::warn!("{}: can't be read at line {}", path.display(), mistake.line);
+        let about = match folders::read_file(&path) {
+            Ok(Some(text)) => config::read_object(&text).unwrap_or_else(|error| {
+                log::warn!("{}: can't be read at line {}", path.display(), error.line);
                 Object::new()
             }),
             Ok(None) => Object::new(),
@@ -168,47 +181,51 @@ impl Found {
                 Object::new()
             }
         };
-        let changed = program.metadata().and_then(|m| m.modified()).ok();
-        Ok(Self { folder, program, changed, about })
+        let changed_at = program.metadata().and_then(|metadata| metadata.modified()).ok();
+        Ok(Self { folder, program, changed_at, config: about })
     }
 
-    fn programs(folders: &Folders, folder: &Path, name: &str) -> [PathBuf; 3] {
+    fn possible_programs(folders: &Folders, folder: &Path, name: &str) -> [PathBuf; 3] {
         [folder.join("pill"), folder.join("pill.py"), folders.programs.join(format!("ostrobar-{name}"))]
     }
 
     /// Returns the paths of all files that a pill can consist of, whether they exist or not. They are the
     /// files to watch for changes.
-    pub fn files(folders: &Folders, name: &str) -> Vec<PathBuf> {
-        let config = format!("{}Config.json", capitalized(name));
-        let each = folders.pill(name).into_iter();
-        each.flat_map(|f| Self::programs(folders, &f, name).into_iter().chain([f.join(&config)])).collect()
+    pub fn possible_files(folders: &Folders, name: &str) -> Vec<PathBuf> {
+        let config_name = format!("{}Config.json", capitalized(name));
+        let pill_folders = folders.pill_folders(name).into_iter();
+        pill_folders
+            .flat_map(|folder| {
+                Self::possible_programs(folders, &folder, name).into_iter().chain([folder.join(&config_name)])
+            })
+            .collect()
     }
 
-    pub fn form(&self) -> Form {
-        if self.about.get("api").and_then(Json::as_u64).is_some_and(|api| api >= 1) {
-            Form::Full
+    pub fn protocol_form(&self) -> ProtocolForm {
+        if self.config.get("api").and_then(Json::as_u64).is_some_and(|api| api >= 1) {
+            ProtocolForm::Full
         } else {
-            Form::Simple
+            ProtocolForm::Simple
         }
     }
 
     /// Returns what the pill provides without being on the bar, in English, or None if it provides nothing
     /// then.
-    pub fn service(&self) -> Option<&str> {
-        self.about.get("service").and_then(Json::as_str).filter(|gives| !gives.is_empty())
+    pub fn service_description(&self) -> Option<&str> {
+        self.config.get("service").and_then(Json::as_str).filter(|description| !description.is_empty())
     }
 
     /// Whether the pill is run with Python. The file doesn't have to be executable.
     pub fn is_python(&self) -> bool {
-        self.program.extension().is_some_and(|e| e == "py")
+        self.program.extension().is_some_and(|extension| extension == "py")
     }
 
     /// Returns the command that runs the pill. `start` makes the command for the program that it is given.
-    pub fn command(&self, shipped: &Path, start: impl FnOnce(&Path) -> Command) -> Command {
+    pub fn command_to_run(&self, shipped: &Path, command_for: impl FnOnce(&Path) -> Command) -> Command {
         if !self.is_python() {
-            return start(&self.program);
+            return command_for(&self.program);
         }
-        let mut command = start("python3".as_ref());
+        let mut command = command_for("python3".as_ref());
         command.arg(&self.program).env("OSTROBAR_SHIPPED", shipped);
         command.env("PYTHONPATH", shipped.join("python")).env("PYTHONDONTWRITEBYTECODE", "1");
         command
@@ -217,11 +234,18 @@ impl Found {
     /// Returns the pill's limits. A pill that needs other limits than the usual ones has them in "limits": `{
     /// "memory": 1024, "cpu": 200 }`.
     pub fn limits(&self) -> Limits {
-        let usual = Limits::default();
-        let own = |key: &str| {
-            self.about.get("limits").and_then(|l| l.get(key)).and_then(Json::as_u64).filter(|n| *n > 0)
+        let default_limits = Limits::default();
+        let own_limit = |key: &str| {
+            self.config
+                .get("limits")
+                .and_then(|limits| limits.get(key))
+                .and_then(Json::as_u64)
+                .filter(|number| *number > 0)
         };
-        Limits { memory: own("memory").unwrap_or(usual.memory), cpu: own("cpu").unwrap_or(usual.cpu) }
+        Limits {
+            memory_mb: own_limit("memory").unwrap_or(default_limits.memory_mb),
+            cpu_percent: own_limit("cpu").unwrap_or(default_limits.cpu_percent),
+        }
     }
 
     /// Returns the path of the pill's `<Name>Config.json`.
@@ -231,16 +255,17 @@ impl Found {
 
     /// Returns the entries as the pill is told them, with the usual values filled in where the user has set
     /// nothing.
-    pub fn filled(&self, entries: &Instances) -> Instances {
-        let defaults = self.about.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
-        let fill = |own: &Object| defaults.clone().into_iter().chain(own.clone()).collect();
-        entries.iter().map(|(name, own)| (name.clone(), fill(own))).collect()
+    pub fn with_default_settings(&self, instances: &Instances) -> Instances {
+        let defaults = self.config.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
+        let add_defaults =
+            |own_settings: &Object| defaults.clone().into_iter().chain(own_settings.clone()).collect();
+        instances.iter().map(|(name, own_settings)| (name.clone(), add_defaults(own_settings))).collect()
     }
 
     /// Whether the pill shows its text on a side bar, and not only its icons. The entry decides, and
     /// otherwise the pill.
-    pub fn side_text(&self, settings: &Object) -> bool {
-        settings.get("sideText").or_else(|| self.about.get("sideText")) == Some(&Json::Bool(true))
+    pub fn shows_text_on_side(&self, settings: &Object) -> bool {
+        settings.get("sideText").or_else(|| self.config.get("sideText")) == Some(&Json::Bool(true))
     }
 }
 

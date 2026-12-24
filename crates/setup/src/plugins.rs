@@ -4,7 +4,7 @@
 
 use crate::{
     hyprland, lua,
-    packages::{has_program, missing},
+    packages::{has_program, missing_packages},
     run::Run,
 };
 use ostrobar_compositor::binds;
@@ -12,124 +12,125 @@ use serde_json::{Value as Json, json};
 use std::process::Command;
 
 /// The programs needed to build the plugin, and the packages they are in.
-const TOOLS: [(&str, &str); 4] =
+const BUILD_TOOLS: [(&str, &str); 4] =
     [("git", "git"), ("make", "make"), ("c++", "gcc"), ("pkg-config", "pkgconf")];
-const LEAVES_OUT: [&str; 2] = ["noBar", "noNotifications"];
+const LEAVE_OUT_KEYS: [&str; 2] = ["noBar", "noNotifications"];
 
 /// One of the plugins.
 struct Plugin {
     /// Its name in the bar's script and in the bar's folder.
     name: &'static str,
-    built: &'static str,
+    library_name: &'static str,
     /// The keys of its title and of the text about it.
-    title: &'static str,
-    about: &'static str,
+    title_key: &'static str,
+    about_key: &'static str,
     /// What the block in `hyprland.lua` says that it is for.
-    is_for: &'static str,
+    purpose: &'static str,
 }
 
-const CAPTURE: Plugin = Plugin {
+const CAPTURE_PLUGIN: Plugin = Plugin {
     name: "capture",
-    built: "ostrobar-capture.so",
-    title: "captures_without_the_bar",
-    about: "screenshots_recordings_and_screen_sharing_can",
-    is_for: "what the bar leaves out of captures",
+    library_name: "ostrobar-capture.so",
+    title_key: "captures_without_the_bar",
+    about_key: "screenshots_recordings_and_screen_sharing_can",
+    purpose: "what the bar leaves out of captures",
 };
-const LENS: Plugin = Plugin {
+const LENS_PLUGIN: Plugin = Plugin {
     name: "lens",
-    built: "ostrobar-cursor-lens.so",
-    title: "a_magnifying_glass",
-    about: "a_magnifying_glass_can_follow_the_cursor",
-    is_for: "the magnifying glass around the cursor",
+    library_name: "ostrobar-cursor-lens.so",
+    title_key: "a_magnifying_glass",
+    about_key: "a_magnifying_glass_can_follow_the_cursor",
+    purpose: "the magnifying glass around the cursor",
 };
 
 /// Returns whether Hyprland has loaded each of the plugins, by their names. The values are null if there is no
 /// Hyprland to ask.
-pub fn loaded() -> [(&'static str, Json); 2] {
-    let said = Command::new("hyprctl").args(["plugin", "list"]).output().ok();
-    let said = said.filter(|said| said.status.success());
-    let said = said.map(|said| String::from_utf8_lossy(&said.stdout).into_owned());
-    [CAPTURE, LENS].map(|plugin| {
-        let is_loaded = said.as_ref().map(|said| said.contains(plugin.built.trim_end_matches(".so")));
+pub fn loaded_plugins() -> [(&'static str, Json); 2] {
+    let result = Command::new("hyprctl").args(["plugin", "list"]).output().ok();
+    let output = result.filter(|output| output.status.success());
+    let output = output.map(|list_text| String::from_utf8_lossy(&list_text.stdout).into_owned());
+    [CAPTURE_PLUGIN, LENS_PLUGIN].map(|plugin| {
+        let is_loaded =
+            output.as_ref().map(|list_text| list_text.contains(plugin.library_name.trim_end_matches(".so")));
         (plugin.name, json!(is_loaded))
     })
 }
 
 /// Offers the capture plugin. The usual answer is "yes" if the user's config already leaves something out of
 /// captures, or if the run is only about the plugin.
-pub fn capture(run: &mut Run, alone: bool) -> Result<(), String> {
-    let captures = run.own("captures");
-    let is_wanted = LEAVES_OUT.iter().any(|key| captures.get(*key).is_some_and(|on| on == true));
-    plugin(run, &CAPTURE, alone || is_wanted)
+pub fn offer_capture(run: &mut Run, is_only_this: bool) -> Result<(), String> {
+    let captures = run.own_object("captures");
+    let is_wanted = LEAVE_OUT_KEYS.iter().any(|key| captures.get(*key).is_some_and(|value| value == true));
+    offer_plugin(run, &CAPTURE_PLUGIN, is_only_this || is_wanted)
 }
 
 /// Offers the lens. The usual answer is "yes" if the user's config says how it should look, or if the run is
 /// only about the lens.
-pub fn lens(run: &mut Run, alone: bool) -> Result<(), String> {
-    let is_wanted = alone || !run.own("lens").is_empty();
-    plugin(run, &LENS, is_wanted)
+pub fn offer_lens(run: &mut Run, is_only_this: bool) -> Result<(), String> {
+    let is_wanted = is_only_this || !run.own_object("lens").is_empty();
+    offer_plugin(run, &LENS_PLUGIN, is_wanted)
 }
 
 /// Offers to build a plugin and to load it from `hyprland.lua`.
-fn plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), String> {
-    let file = hyprland::file(run);
+fn offer_plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), String> {
+    let file = hyprland::config_file(run);
     if !file.exists() {
         return Ok(());
     }
-    let built = run.folders.data.join("ostrobar").join(plugin.name).join(plugin.built);
-    let is_loaded = lua::says(&hyprland::text(run), plugin.built);
-    let name = || ("name", "hyprland.lua".into());
-    let access = run.t("accessibility", &[]);
-    let words = [("captures", "\"captures\"".into()), ("access", access.into()), name()];
-    println!("\n{}: {}", run.bold(plugin.title), run.t(plugin.about, &words));
-    if is_loaded && built.exists() {
-        println!("  ✓ {}", run.t("loads_it_already", &[name()]));
+    let library_file = run.folders.data.join("ostrobar").join(plugin.name).join(plugin.library_name);
+    let is_loaded = lua::has_code(&hyprland::config_text(run), plugin.library_name);
+    let name_value = || ("name", "hyprland.lua".into());
+    let accessibility = run.t("accessibility", &[]);
+    let values = [("captures", "\"captures\"".into()), ("access", accessibility.into()), name_value()];
+    println!("\n{}: {}", run.t_bold(plugin.title_key), run.t(plugin.about_key, &values));
+    if is_loaded && library_file.exists() {
+        println!("  ✓ {}", run.t("loads_it_already", &[name_value()]));
         return Ok(());
     }
-    if !run.may(&run.t("build_and_load_it", &[]), is_wanted) {
+    if !run.confirm_change(&run.t("build_and_load_it", &[]), is_wanted) {
         return Ok(());
     }
-    if !has_tools(run) {
+    if !install_missing_tools(run) {
         return Ok(());
     }
     println!("  {}", run.t("building_it", &[]));
-    if let Err(why) = build(run, plugin) {
-        println!("  {}", run.t("the_build_failed", &[("splitlines", why.into())]));
+    if let Err(problem) = build(run, plugin) {
+        println!("  {}", run.t("the_build_failed", &[("splitlines", problem.into())]));
         return Ok(());
     }
-    let folder = built.parent().map(|folder| run.short(folder)).unwrap_or_default();
+    let folder = library_file.parent().map(|folder| run.short_path(folder)).unwrap_or_default();
     println!("  {}", run.t("built_in", &[("home_path", folder.into())]));
     if is_loaded {
         return Ok(());
     }
-    let path = binds::path_in_lua(&built, &run.home());
+    let path = binds::path_in_lua(&library_file, &run.home());
     let block = format!(
         "\n-- {} (ostrobar setup): the bar builds it again after a Hyprland update\n\
          pcall(hl.plugin.load, {path})\n",
-        plugin.is_for
+        plugin.purpose
     );
-    run.offer(plugin.title, &file, &block).map(|_| ())
+    run.offer_addition(plugin.title_key, &file, &block).map(|_| ())
 }
 
 /// Installs the missing build tools. Returns whether all of them are there afterwards.
-fn has_tools(run: &Run) -> bool {
-    let absent: Vec<_> =
-        TOOLS.iter().filter(|(tool, _)| !has_program(tool)).map(|(_, package)| *package).collect();
-    if absent.is_empty() {
+fn install_missing_tools(run: &Run) -> bool {
+    let absent_packages: Vec<_> =
+        BUILD_TOOLS.iter().filter(|(tool, _)| !has_program(tool)).map(|(_, package)| *package).collect();
+    if absent_packages.is_empty() {
         return true;
     }
-    println!("  {}", run.t("to_build_it", &[("packages", absent.join(", ").into())]));
-    run.command(&[&["sudo", "pacman", "-S", "--needed"], &absent[..]].concat());
-    missing(absent.into_iter()).is_empty()
+    println!("  {}", run.t("to_build_it", &[("packages", absent_packages.join(", ").into())]));
+    run.run_command(&[&["sudo", "pacman", "-S", "--needed"], &absent_packages[..]].concat());
+    missing_packages(absent_packages.into_iter()).is_empty()
 }
 
 /// Builds a plugin. The error is the last line that the build printed.
 fn build(run: &Run, plugin: &Plugin) -> Result<(), String> {
-    let done = Command::new("sh").arg(run.folders.plugin_script()).args(["build", plugin.name]).output();
-    let done = done.map_err(|e| e.to_string())?;
-    if done.status.success() {
+    let result = Command::new("sh").arg(run.folders.plugin_script()).args(["build", plugin.name]).output();
+    let output = result.map_err(|e| e.to_string())?;
+    if output.status.success() {
         return Ok(());
     }
-    let said = String::from_utf8_lossy(&done.stderr);
-    Err(said.trim().lines().last().unwrap_or("?").into())
+    let error_text = String::from_utf8_lossy(&output.stderr);
+    Err(error_text.trim().lines().last().unwrap_or("?").into())
 }

@@ -2,15 +2,15 @@
 //! time as a run of its own.
 
 use crate::{
-    packages::{self, Needed},
-    run::{Run, changed},
+    packages::{self, NeededPackages},
+    run::{Run, edited_or_error},
 };
 use ostrobar_core::{
     Object,
-    catalogue::Kind,
+    catalogue::AvailablePill,
     config, edit, entries, folders, layout,
-    pills::{self, Found},
-    rows::{self, Names},
+    pills::{self, InstalledPill},
+    rows::{self, PillNames},
 };
 use serde_json::{Value as Json, json};
 use std::{
@@ -18,155 +18,164 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// Adds a pill at the end of a row, and installs its package. `row` is the path to the row in the config,
+/// Adds a pill at the end of a row, and installs its package. `row_parts` is the path to the row in the config,
 /// such as "bar/right" or "monitors/DP-1/left".
-pub fn add(run: &mut Run, name: &str, row: Option<&str>) -> Result<(), String> {
-    let Some(kind) = ready(run, name)? else { return Ok(()) };
-    let row = row.map_or_else(|| rows::usual(run.now()), str::to_owned);
-    let row: Vec<_> = row.split('/').collect();
-    let (_, bar) = row.split_last().ok_or("no row")?;
-    if rows::is_on(run.now(), bar, name) {
+pub fn add_pill(run: &mut Run, name: &str, row_name: Option<&str>) -> Result<(), String> {
+    let Some(kind) = find_pill(run, name)? else { return Ok(()) };
+    let row_path = row_name.map_or_else(|| rows::default_row_path(run.effective_config()), str::to_owned);
+    let row_parts: Vec<_> = row_path.split('/').collect();
+    let (_, bar) = row_parts.split_last().ok_or("no row")?;
+    if rows::is_pill_on_bar(run.effective_config(), bar, name) {
         println!("{}", run.t("is_on_that_bar_already", &[("n", kind.title.as_str().into())]));
         return Ok(());
     }
-    let defaults = run.defaults();
+    let defaults = run.default_config_text();
     // A pill that can be on the bar several times gets an id of its own from the start.
-    let entry = kind.several.as_ref();
-    let entry = entry
-        .map_or_else(|| json!(name), |key| json!({ name: { key: entries::free(run.now(), name, key) } }));
-    let new = edit::add_entry(&run.begun(), &defaults, run.now(), &row, &entry);
-    let new = new.ok_or_else(|| run.t("isn_t_a_list", &[("name", row.join(".").into())]))?;
-    get(run, &kind, &new)
+    let settings_key = kind.id_setting.as_ref();
+    let entry = settings_key.map_or_else(
+        || json!(name),
+        |key| json!({ name: { key: entries::unused_id(run.effective_config(), name, key) } }),
+    );
+    let new_text =
+        edit::add_entry(&run.text_to_edit(), &defaults, run.effective_config(), &row_parts, &entry);
+    let new_text = new_text.ok_or_else(|| run.t("isn_t_a_list", &[("name", row_parts.join(".").into())]))?;
+    install_and_write(run, &kind, &new_text)
 }
 
 /// Adds a pill only for the services it gives without being on the bar.
 pub fn add_services(run: &mut Run, name: &str) -> Result<(), String> {
-    let Some(kind) = ready(run, name)? else { return Ok(()) };
-    if kind.gives.is_none() {
+    let Some(kind) = find_pill(run, name)? else { return Ok(()) };
+    if kind.service_text.is_none() {
         return Err(run.t("has_no_background_services", &[("pills", kind.title.as_str().into())]));
     }
     // What the pill can give to other pills is on from the start, just as when the settings (⚙) turn its
     // services on.
-    let is_new = !run.now_kept(name);
-    let kept = layout::with_service(run.now(), name, Some(name.into()));
-    let mut new = changed(edit::value(&run.begun(), "services", kept.as_ref()))?;
+    let is_new_service = !run.is_service(name);
+    let new_services = layout::with_service(run.effective_config(), name, Some(name.into()));
+    let mut new_text =
+        edited_or_error(edit::set_value(&run.text_to_edit(), "services", new_services.as_ref()))?;
     let extras: Object = kind.extras.iter().map(|(id, _)| (id.clone(), true.into())).collect();
-    if is_new && !extras.is_empty() {
-        new = changed(edit::members(&new, "extras", &extras))?;
+    if is_new_service && !extras.is_empty() {
+        new_text = edited_or_error(edit::change_object(&new_text, "extras", &extras))?;
     }
-    get(run, &kind, &new)
+    install_and_write(run, &kind, &new_text)
 }
 
 /// Removes a pill from the bar and from the services. Its package is removed too, with what only that package
 /// needed.
-pub fn remove(run: &mut Run, name: &str) -> Result<(), String> {
-    let Some(kind) = ready(run, name)? else { return Ok(()) };
-    let new = changed(edit::remove(&run.begun(), run.now(), name))?;
-    run.heading(1, "the_pills_on_the_bar");
-    run.write_config(&new)?;
-    let Some(package) = pills::package(&run.folders, name).filter(|_| kind.package.is_none()) else {
+pub fn remove_pill(run: &mut Run, name: &str) -> Result<(), String> {
+    let Some(kind) = find_pill(run, name)? else { return Ok(()) };
+    let new_text = edited_or_error(edit::remove_pill(&run.text_to_edit(), run.effective_config(), name))?;
+    run.print_heading(1, "the_pills_on_the_bar");
+    run.confirm_and_write_config(&new_text)?;
+    let Some(package) = pills::package_name(&run.folders, name).filter(|_| kind.package.is_none()) else {
         return Ok(());
     };
-    run.heading(2, "packages");
-    packages::remove(run, &package);
+    run.print_heading(2, "packages");
+    packages::remove_package(run, &package);
     Ok(())
 }
 
 /// Returns the pill, or None if the config can't be changed. It is an error if there is no such pill.
-fn ready(run: &mut Run, name: &str) -> Result<Option<Kind>, String> {
-    let kind = run.kinds().into_iter().find(|kind| kind.name == name);
+fn find_pill(run: &mut Run, name: &str) -> Result<Option<AvailablePill>, String> {
+    let kind = run.available_kinds().into_iter().find(|kind| kind.name == name);
     let kind = kind.ok_or_else(|| run.t("there_s_no_pill", &[("pills", name.into())]))?;
-    println!("{}: {}", run.bold_text(&kind.title), kind.about);
-    Ok(run.config_is_right()?.then_some(kind))
+    println!("{}: {}", run.bold_text(&kind.title), kind.description);
+    Ok(run.check_or_repair_config()?.then_some(kind))
 }
 
 /// Installs the pill's package and then writes the config. The package comes first, because the bar looks for
 /// the pill as soon as the config names it.
-fn get(run: &mut Run, kind: &Kind, new: &str) -> Result<(), String> {
-    run.heading(1, "packages");
-    let mut needed = Needed::new();
-    run.needed_by(kind, &mut needed);
-    packages::install(run, needed);
-    let is_there = run.kinds().iter().any(|one| one.name == kind.name && one.package.is_none());
-    if !run.dry && !is_there {
+fn install_and_write(run: &mut Run, kind: &AvailablePill, new_text: &str) -> Result<(), String> {
+    run.print_heading(1, "packages");
+    let mut needed = NeededPackages::new();
+    run.add_needed_packages(kind, &mut needed);
+    packages::install_packages(run, needed);
+    let is_installed = run
+        .available_kinds()
+        .iter()
+        .any(|available_kind| available_kind.name == kind.name && available_kind.package.is_none());
+    if !run.is_dry_run && !is_installed {
         return Ok(());
     }
-    run.heading(2, "the_pills_on_the_bar");
-    run.write_config(new)?;
-    run.offer_their_own(&Names::from([kind.name.clone()]))
+    run.print_heading(2, "the_pills_on_the_bar");
+    run.confirm_and_write_config(new_text)?;
+    run.offer_pill_set_ups(&PillNames::from([kind.name.clone()]))
 }
 
-/// Runs only a pill's own set-up. With `back`, undoes what that set-up did.
-pub fn set_up_alone(run: &mut Run, name: &str, back: bool) -> Result<(), String> {
-    let Some(kind) = ready(run, name)? else { return Ok(()) };
-    if !kind.setup {
+/// Runs only a pill's own set-up. With `is_undo`, undoes what that set-up did.
+pub fn run_pill_set_up(run: &mut Run, name: &str, is_undo: bool) -> Result<(), String> {
+    let Some(kind) = find_pill(run, name)? else { return Ok(()) };
+    if !kind.has_setup {
         println!("{}", run.t("nothing_to_change", &[]));
         return Ok(());
     }
-    if back {
-        return its_program(run, name)?.arg("--undo").status().map(drop).map_err(|e| e.to_string());
+    if is_undo {
+        return set_up_command(run, name)?.arg("--undo").status().map(drop).map_err(|e| e.to_string());
     }
-    run_its(run, &kind)
+    run_and_apply_changes(run, &kind)
 }
 
 /// Offers a pill's own set-up. If it has been done already, the usual answer is "no".
-pub fn set_up(run: &mut Run, kind: &Kind) -> Result<(), String> {
-    let said = its_program(run, &kind.name)?.arg("--status").stdin(Stdio::null()).output();
-    let said = said.ok().filter(|said| said.status.success()).map(|said| said.stdout).unwrap_or_default();
-    let said = String::from_utf8_lossy(&said).trim().to_owned();
+pub fn offer_pill_set_up(run: &mut Run, kind: &AvailablePill) -> Result<(), String> {
+    let result = set_up_command(run, &kind.name)?.arg("--status").stdin(Stdio::null()).output();
+    let output =
+        result.ok().filter(|output| output.status.success()).map(|output| output.stdout).unwrap_or_default();
+    let status_text = String::from_utf8_lossy(&output).trim().to_owned();
     let name = run.bold_text(&kind.title);
-    let question = if said.is_empty() {
+    let question = if status_text.is_empty() {
         println!();
         run.t("set_up_now", &[("bold", name.into())])
     } else {
         println!(
             "\n  ✓ {}",
-            run.t("is_set_up", &[("bold", name.into()), ("splitlines", said.as_str().into())])
+            run.t("is_set_up", &[("bold", name.into()), ("splitlines", status_text.as_str().into())])
         );
         run.t("set_it_up_again", &[])
     };
-    if run.ask(&question, said.is_empty()) {
-        return run_its(run, kind);
+    if run.ask_yes_no(&question, status_text.is_empty()) {
+        return run_and_apply_changes(run, kind);
     }
-    if said.is_empty() {
+    if status_text.is_empty() {
         println!("  ostrobar setup --pill {}", kind.name);
     }
     Ok(())
 }
 
-fn run_its(run: &mut Run, kind: &Kind) -> Result<(), String> {
-    let file = run.folders.state.join("setup-changes.json");
-    fs::create_dir_all(&run.folders.state).map_err(|e| format!("{}: {e}", file.display()))?;
+fn run_and_apply_changes(run: &mut Run, kind: &AvailablePill) -> Result<(), String> {
+    let changes_file = run.folders.state.join("setup-changes.json");
+    fs::create_dir_all(&run.folders.state).map_err(|error| format!("{}: {error}", changes_file.display()))?;
     // A file that is left from an interrupted run has nothing to do with this one.
-    _ = fs::remove_file(&file);
-    let mut program = its_program(run, &kind.name)?;
-    program.env(pills::CHANGES, &file);
-    if run.dry {
+    _ = fs::remove_file(&changes_file);
+    let mut program = set_up_command(run, &kind.name)?;
+    program.env(pills::CHANGES_VARIABLE, &changes_file);
+    if run.is_dry_run {
         program.arg("--dry-run");
     }
-    let done = program.status();
-    let changes = folders::read(&file).ok().flatten();
-    _ = fs::remove_file(&file);
-    let done = done.map_err(|e| format!("{}: {e}", kind.name))?;
+    let status = program.status();
+    let changes_text = folders::read_file(&changes_file).ok().flatten();
+    _ = fs::remove_file(&changes_file);
+    let status = status.map_err(|error| format!("{}: {error}", kind.name))?;
     // If the program failed, it has already told the user why.
-    let changes = changes.filter(|_| done.success()).and_then(|text| config::object(&text).ok());
-    let Some(changes) = changes.filter(|changes| !changes.is_empty()) else { return Ok(()) };
-    let defaults = run.defaults();
+    let found_changes =
+        changes_text.filter(|_| status.success()).and_then(|text| config::read_object(&text).ok());
+    let Some(found_changes) = found_changes.filter(|changes| !changes.is_empty()) else { return Ok(()) };
+    let defaults = run.default_config_text();
     // A pill that isn't anywhere in the config has no settings to change.
-    match edit::pill(&run.begun(), &defaults, &kind.name, None, &changes) {
-        Some(new) => run.write_config(&new),
+    match edit::change_pill(&run.text_to_edit(), &defaults, &kind.name, None, &found_changes) {
+        Some(new_text) => run.confirm_and_write_config(&new_text),
         None => Ok(()),
     }
 }
 
 /// Returns the command that runs the pill's own set-up. It runs in the pill's folder and is started the way
 /// the bar starts it.
-fn its_program(run: &Run, name: &str) -> Result<Command, String> {
-    let there = || run.t("there_s_no_pill", &[("pills", name.into())]);
-    let found = Found::new(&run.folders, name).map_err(|_| there())?;
-    let mut program = found.command(&run.folders.shipped, |program| Command::new(program));
-    program.arg("setup").current_dir(&found.folder);
-    program.env("OSTROBAR_SHIPPED", &run.folders.shipped).env(pills::LANGUAGE, run.spoken());
-    program.env(pills::SETTINGS, Json::from(run.now_of(name)).to_string());
-    Ok(program)
+fn set_up_command(run: &Run, name: &str) -> Result<Command, String> {
+    let no_such_pill = || run.t("there_s_no_pill", &[("pills", name.into())]);
+    let found_pill = InstalledPill::new(&run.folders, name).map_err(|_| no_such_pill())?;
+    let mut command = found_pill.command_to_run(&run.folders.shipped, |program| Command::new(program));
+    command.arg("setup").current_dir(&found_pill.folder);
+    command.env("OSTROBAR_SHIPPED", &run.folders.shipped).env(pills::LANGUAGE_VARIABLE, run.language_code());
+    command.env(pills::SETTINGS_VARIABLE, Json::from(run.pill_settings(name)).to_string());
+    Ok(command)
 }

@@ -14,28 +14,28 @@ use ostrobar_protocol::{
 };
 
 /// The battery counts as low at this level or below, in percent.
-const LOW: u8 = 15;
+const LOW_BATTERY_PERCENT: u8 = 15;
 /// The greatest height of a list before it scrolls, in rows of text.
-const ROWS: u16 = 18;
+const MAX_LIST_ROWS: u16 = 18;
 /// How much of the last message is shown in the list, in characters.
-const BEGINNING: usize = 160;
+const MAX_PREVIEW_CHARS: usize = 160;
 
 /// What the card shows.
-pub enum At<'a> {
+pub enum CardPage<'a> {
     /// The list of conversations. `from` is the conversation that the user has just left.
-    Threads {
-        all: &'a [Message],
-        loading: bool,
-        error: Option<&'a str>,
-        from: Option<i64>,
+    Conversations {
+        conversations: &'a [Message],
+        is_loading: bool,
+        problem: Option<&'a str>,
+        left_conversation: Option<i64>,
     },
-    Thread {
+    Conversation {
         names: &'a str,
-        all: &'a [Message],
-        loading: bool,
+        messages: &'a [Message],
+        is_loading: bool,
         draft: &'a Draft,
     },
-    New {
+    NewMessage {
         draft: &'a Draft,
     },
 }
@@ -47,40 +47,43 @@ pub struct Draft {
     pub text: String,
     /// The number and the text that the fields had when they were opened. What is typed after that is kept by
     /// the bar.
-    pub opened: (String, String),
+    pub initial_texts: (String, String),
     /// A number that is part of the fields' ids. It goes up for each new draft, so that the bar makes new
     /// fields.
-    pub round: u32,
+    pub draft_number: u32,
 }
 
-pub struct Shown<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     pub clock: &'a Clock,
     pub phone: &'a Phone,
-    pub searching: bool,
-    pub at: At<'a>,
+    pub is_searching: bool,
+    pub page: CardPage<'a>,
 }
 
-impl Shown<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
     pub fn tab(&self) -> View {
         let phone = self.phone;
-        let color = if phone.reachable { "text" } else { "textFaint" };
+        let color = if phone.is_reachable { "text" } else { "textFaint" };
         let mut parts = vec![glyph("phone", TextSize::Body, color)];
         if let Some(battery) = phone.battery {
-            let percent = self.words.t("percent", &[("n", f64::from(battery).into())]);
+            let percent = self.texts.t("percent", &[("n", f64::from(battery).into())]);
             let color = match battery {
-                _ if phone.charging => "success",
-                ..=LOW => "error",
+                _ if phone.is_charging => "success",
+                ..=LOW_BATTERY_PERCENT => "error",
                 _ => "text",
             };
-            let sign = if phone.charging { " ⚡" } else { "" };
-            let said =
-                if phone.charging { format!("{percent}, {}", self.t("charging")) } else { percent.clone() };
-            parts.push(text(format!("{percent}{sign}"), TextSize::Body, color).spoken(said));
+            let charging_sign = if phone.is_charging { " ⚡" } else { "" };
+            let spoken = if phone.is_charging {
+                format!("{percent}, {}", self.t("charging"))
+            } else {
+                percent.clone()
+            };
+            parts.push(text(format!("{percent}{charging_sign}"), TextSize::Body, color).spoken(spoken));
         }
         View {
             root: line(1.0, parts),
@@ -93,171 +96,199 @@ impl Shown<'_> {
 
     pub fn card(&self) -> View {
         let phone = self.phone;
-        let mut all = Vec::new();
-        let app = button("", "openExternal", "app").id("app").spoken(self.t("open_kde_connect"));
-        if phone.reachable {
-            let action = |key: &str, icon: &str, action: &str| button(self.t(key), icon, action).id(action);
+        let mut rows = Vec::new();
+        let app_button = button("", "openExternal", "app").id("app").spoken(self.t("open_kde_connect"));
+        if phone.is_reachable {
+            let action_button =
+                |key: &str, icon: &str, action: &str| button(self.t(key), icon, action).id(action);
             let children = vec![
-                action("ring", "bell", "ring"),
-                action("send_files", "attachment", "files"),
-                action("send_clipboard", "clipboard", "clipboard"),
-                app,
+                action_button("ring", "bell", "ring"),
+                action_button("send_files", "attachment", "files"),
+                action_button("send_clipboard", "clipboard", "clipboard"),
+                app_button,
             ];
-            all.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into());
-            all.extend(self.messages());
+            rows.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children }.into());
+            rows.extend(self.page_rows());
         } else {
-            let why = match () {
+            let reason_key = match () {
                 () if phone.id.is_empty() => "no_phone_paired_with_kde_connect",
-                () if self.searching => "looking_for_the_phone",
+                () if self.is_searching => "looking_for_the_phone",
                 () => "the_phone_isn_t_reachable_from",
             };
-            all.push(small_text(self.t(why), "textSoft").id("why").announce());
-            let mut ways = Vec::new();
-            if !phone.id.is_empty() && !self.searching {
-                ways.push(button(self.t("search_again"), "refresh", "search").id("search"));
+            rows.push(small_text(self.t(reason_key), "textSoft").id("why").announce());
+            let mut buttons = Vec::new();
+            if !phone.id.is_empty() && !self.is_searching {
+                buttons.push(button(self.t("search_again"), "refresh", "search").id("search"));
             }
-            ways.push(app);
-            all.push(line(1.5, ways));
+            buttons.push(app_button);
+            rows.push(line(1.5, buttons));
         }
         let name = if phone.name.is_empty() { self.t("phone") } else { phone.name.clone() };
-        let focus = match &self.at {
-            At::Thread { draft, .. } if phone.reachable => Some(format!("text:{}", draft.round)),
-            At::New { draft } if phone.reachable => Some(format!("number:{}", draft.round)),
-            At::Threads { from: Some(from), .. } if phone.reachable => Some(format!("thread:{from}")),
+        let focus = match &self.page {
+            CardPage::Conversation { draft, .. } if phone.is_reachable => {
+                Some(format!("text:{}", draft.draft_number))
+            }
+            CardPage::NewMessage { draft } if phone.is_reachable => {
+                Some(format!("number:{}", draft.draft_number))
+            }
+            CardPage::Conversations { left_conversation: Some(conversation_id), .. }
+                if phone.is_reachable =>
+            {
+                Some(format!("thread:{conversation_id}"))
+            }
             _ => None,
         };
-        let root = column(2.0, all);
-        let root = if !matches!(self.at, At::Threads { .. }) { root.back("back") } else { root };
+        let root = column(2.0, rows);
+        let root =
+            if !matches!(self.page, CardPage::Conversations { .. }) { root.back("back") } else { root };
         View { root, name, width: CardWidth::S, style: Style::Card, focus }
     }
 
-    fn messages(&self) -> Vec<Node> {
-        let heading = |heading: String| {
-            let back = button("", "chevronLeft", "back").id("back").spoken(self.t("back"));
-            line(1.5, vec![back, bold_text(heading, TextSize::Body, "text").grow()])
+    fn page_rows(&self) -> Vec<Node> {
+        let heading_line = |title: String| {
+            let back_button = button("", "chevronLeft", "back").id("back").spoken(self.t("back"));
+            line(1.5, vec![back_button, bold_text(title, TextSize::Body, "text").grow()])
         };
-        match &self.at {
-            At::Threads { all, loading, error, .. } => {
-                let new = button(self.t("new"), "compose", "new").id("new");
-                let top = line(1.5, vec![bold_text("SMS", TextSize::Body, "text").grow(), new]);
-                let says = match error {
-                    _ if *loading => self.t("loading"),
-                    Some(error) => (*error).to_owned(),
+        match &self.page {
+            CardPage::Conversations { conversations, is_loading, problem, .. } => {
+                let new_button = button(self.t("new"), "compose", "new").id("new");
+                let top_line = line(1.5, vec![bold_text("SMS", TextSize::Body, "text").grow(), new_button]);
+                let placeholder = match problem {
+                    _ if *is_loading => self.t("loading"),
+                    Some(problem) => (*problem).to_owned(),
                     None => self.t("no_messages"),
                 };
-                let list = if all.is_empty() {
-                    let state = text(says, TextSize::Small, "textFaint").id("state");
-                    if *loading { state } else { state.announce() }
+                let conversation_list = if conversations.is_empty() {
+                    let state = text(placeholder, TextSize::Small, "textFaint").id("state");
+                    if *is_loading { state } else { state.announce() }
                 } else {
-                    let rows = all.iter().map(|one| self.thread(one)).collect();
-                    scroll(ROWS, column(0.0, rows)).id("threads")
+                    let rows = conversations.iter().map(|message| self.conversation_row(message)).collect();
+                    scroll(MAX_LIST_ROWS, column(0.0, rows)).id("threads")
                 };
-                vec![top, list]
+                vec![top_line, conversation_list]
             }
-            At::Thread { names, all, loading, draft } => {
-                let list = if all.is_empty() && *loading {
+            CardPage::Conversation { names, messages, is_loading, draft } => {
+                let message_list = if messages.is_empty() && *is_loading {
                     text(self.t("loading"), TextSize::Small, "textFaint").id("state")
                 } else {
-                    let rows = all.iter().enumerate().map(|(i, one)| self.message(i, one)).collect();
+                    let rows = messages
+                        .iter()
+                        .enumerate()
+                        .map(|(i, message)| self.message_bubble(i, message))
+                        .collect();
                     let child = Box::new(column(1.5, rows));
-                    Node::from(Kind::Scroll { rows: ROWS, end: true, child }).id("messages")
+                    Node::from(Kind::Scroll { rows: MAX_LIST_ROWS, end: true, child }).id("messages")
                 };
-                let reply = self.t("reply_enter_sends");
-                vec![heading((*names).into()), list, field("text", draft, &draft.opened.1, reply, "send")]
-            }
-            At::New { draft } => {
-                let (number, says) = (self.t("number_e_g_46_70_123"), self.t("message_enter_sends"));
+                let placeholder = self.t("reply_enter_sends");
                 vec![
-                    heading(self.t("new_message")),
-                    field("number", draft, &draft.opened.0, number, "send"),
-                    field("text", draft, &draft.opened.1, says, "send"),
+                    heading_line((*names).into()),
+                    message_list,
+                    text_field("text", draft, &draft.initial_texts.1, placeholder, "send"),
+                ]
+            }
+            CardPage::NewMessage { draft } => {
+                let (number_placeholder, text_placeholder) =
+                    (self.t("number_e_g_46_70_123"), self.t("message_enter_sends"));
+                vec![
+                    heading_line(self.t("new_message")),
+                    text_field("number", draft, &draft.initial_texts.0, number_placeholder, "send"),
+                    text_field("text", draft, &draft.initial_texts.1, text_placeholder, "send"),
                 ]
             }
         }
     }
 
-    fn thread(&self, one: &Message) -> Node {
-        let unread = !one.read && !one.sent;
-        let (names, time) = (one.names.join(", "), self.clock.arrival_time(one.date));
-        let start: String =
-            one.body.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(BEGINNING).collect();
-        let start = if one.sent { format!("{}{start}", self.t("you")) } else { start };
-        let name = if unread {
+    fn conversation_row(&self, message: &Message) -> Node {
+        let is_unread = !message.is_read && !message.is_from_user;
+        let (names, time) = (message.names.join(", "), self.clock.arrival_time(message.date));
+        let preview: String = message
+            .body
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .chars()
+            .take(MAX_PREVIEW_CHARS)
+            .collect();
+        let preview = if message.is_from_user { format!("{}{preview}", self.t("you")) } else { preview };
+        let name = if is_unread {
             bold_text(&names, TextSize::Body, "text")
         } else {
             text(&names, TextSize::Body, "text")
         };
-        let mut top = vec![name.grow(), text(&time, TextSize::Small, "textFaint")];
-        if unread {
-            top.insert(0, text("●", TextSize::Tiny, "accent"));
+        let mut top_parts = vec![name.grow(), text(&time, TextSize::Small, "textFaint")];
+        if is_unread {
+            top_parts.insert(0, text("●", TextSize::Tiny, "accent"));
         }
-        let child = column(0.0, vec![line(1.0, top), text(&start, TextSize::Small, "textDim")]);
+        let child = column(0.0, vec![line(1.0, top_parts), text(&preview, TextSize::Small, "textDim")]);
         let child = Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child: Box::new(child) };
-        let action = format!("thread:{}", one.thread);
+        let action = format!("thread:{}", message.conversation_id);
         Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child.into()) })
             .id(action)
-            .spoken(listed(&[
+            .spoken(join_spoken(&[
                 &names,
-                &if unread { self.t("unread") } else { String::new() },
-                &start,
-                &self.attachments(one),
+                &if is_unread { self.t("unread") } else { String::new() },
+                &preview,
+                &self.attachments_text(message),
                 &time,
             ]))
     }
 
     /// Says how many files a message has. The text is empty if there are none.
-    fn attachments(&self, one: &Message) -> String {
-        match one.attachments {
+    fn attachments_text(&self, message: &Message) -> String {
+        match message.attachment_count {
             0 => String::new(),
-            count => self.words.t("attachments", &[("count", (count as f64).into())]),
+            count => self.texts.t("attachments", &[("count", (count as f64).into())]),
         }
     }
 
     /// Builds a message. Those that the user wrote are on the right, in the accent colour.
-    fn message(&self, i: usize, one: &Message) -> Node {
-        let (align, ground, color) = if one.sent {
+    fn message_bubble(&self, index: usize, message: &Message) -> Node {
+        let (align, background, color) = if message.is_from_user {
             (Align::End, "accent", "textOnAccent")
         } else {
             (Align::Start, "bgRaised", "text")
         };
-        let says = Kind::Text {
-            text: one.body.clone(),
+        let body = Kind::Text {
+            text: message.body.clone(),
             size: TextSize::Body,
             color: Some(Color::theme(color)),
             bold: false,
             wrap: true,
         };
         let mut parts = Vec::new();
-        if !one.body.is_empty() || one.attachments == 0 {
-            parts.push(says.into());
+        if !message.body.is_empty() || message.attachment_count == 0 {
+            parts.push(body.into());
         }
-        if one.attachments > 0 {
+        if message.attachment_count > 0 {
             parts.push(glyph("attachment", TextSize::Body, color));
         }
         let child = Box::new(line(1.0, parts));
-        let bubble = Kind::Frame { color: Some(Color::theme(ground)), padding: 2.0, child };
-        let time = self.clock.arrival_time(one.date);
-        let from = if one.sent { self.t("you") } else { format!("{}: ", one.names.join(", ")) };
+        let bubble = Kind::Frame { color: Some(Color::theme(background)), padding: 2.0, child };
+        let time = self.clock.arrival_time(message.date);
+        let sender =
+            if message.is_from_user { self.t("you") } else { format!("{}: ", message.names.join(", ")) };
         let parts = vec![bubble.into(), text(&time, TextSize::Tiny, "textFaint")];
-        let said = listed(&[&one.body, &self.attachments(one), &time]);
-        column_aligned(0.5, align, parts).id(format!("message:{i}")).spoken(format!("{from}{said}"))
+        let spoken_text = join_spoken(&[&message.body, &self.attachments_text(message), &time]);
+        column_aligned(0.5, align, parts)
+            .id(format!("message:{index}"))
+            .spoken(format!("{sender}{spoken_text}"))
     }
 }
 
 /// Joins the parts that aren't empty, for a screen reader.
-fn listed(parts: &[&str]) -> String {
+fn join_spoken(parts: &[&str]) -> String {
     join_filled(parts.iter().map(|part| part.trim()), ", ")
 }
 
-fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) -> Node {
+fn text_field(name: &str, draft: &Draft, initial_text: &str, placeholder: String, action: &str) -> Node {
     let field = TextField {
-        placeholder: says,
-        text: opened.into(),
+        placeholder,
+        text: initial_text.into(),
         action: action.into(),
-        edited: Some(what.into()),
+        edited: Some(name.into()),
         ..TextField::default()
     };
-    Node::from(field).id(format!("{what}:{}", draft.round))
+    Node::from(field).id(format!("{name}:{}", draft.draft_number))
 }
 
 #[cfg(test)]
@@ -268,15 +299,25 @@ mod tests {
 
     #[test]
     fn the_tab_says_that_the_phone_charges() {
-        let words = load_texts(&Surroundings::default());
-        let said = |charging| {
-            let phone = Phone { reachable: true, battery: Some(80), charging, ..Phone::default() };
-            let at = At::Threads { all: &[], loading: false, error: None, from: None };
-            let shown =
-                Shown { words: &words, clock: &Clock::default(), phone: &phone, searching: false, at };
-            shown.tab().root.children()[1].spoken.clone()
+        let texts = load_texts(&Surroundings::default());
+        let spoken_battery = |is_charging| {
+            let phone = Phone { is_reachable: true, battery: Some(80), is_charging, ..Phone::default() };
+            let page = CardPage::Conversations {
+                conversations: &[],
+                is_loading: false,
+                problem: None,
+                left_conversation: None,
+            };
+            let view_data = ViewData {
+                texts: &texts,
+                clock: &Clock::default(),
+                phone: &phone,
+                is_searching: false,
+                page,
+            };
+            view_data.tab().root.children()[1].spoken.clone()
         };
-        assert_eq!(said(true).as_deref(), Some("80%, charging"));
-        assert_eq!(said(false).as_deref(), Some("80%"));
+        assert_eq!(spoken_battery(true).as_deref(), Some("80%, charging"));
+        assert_eq!(spoken_battery(false).as_deref(), Some("80%"));
     }
 }

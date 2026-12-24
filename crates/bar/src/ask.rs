@@ -13,50 +13,50 @@ use std::{
 };
 
 /// The most receivers that the user can choose from.
-const CHOICES: usize = 6;
+const MAX_RECEIVERS: usize = 6;
 
 #[derive(Default)]
-pub struct Asking(Rc<RefCell<Option<Child>>>);
+pub struct ReceiverQuestion(Rc<RefCell<Option<Child>>>);
 
-impl Asking {
-    /// Asks where a parcel should go. `chosen` gets the receiver's id if the user chooses one.
+impl ReceiverQuestion {
+    /// Asks where a parcel should go. `on_chosen` gets the receiver's id if the user chooses one.
     pub fn ask(
         &self,
         parcel: &Parcel,
-        who: &[Receiver],
-        words: &Language,
-        chosen: impl FnOnce(String) + 'static,
+        receivers: &[Receiver],
+        language: &Language,
+        on_chosen: impl FnOnce(String) + 'static,
     ) {
         self.stop();
-        let mut command = notification("document-send");
-        for receiver in who.iter().take(CHOICES) {
+        let mut command = notification_command("document-send");
+        for receiver in receivers.iter().take(MAX_RECEIVERS) {
             command.args(["-A", &format!("{}={}", receiver.id, receiver.label)]);
         }
         let body =
             [parcel.label.as_str(), &parcel.data].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>();
-        command.args(["--", &words.t("where_should_this_go", &[]), &plain(&body.join("\n"))]);
+        command.args(["--", &language.t("where_should_this_go", &[]), &escape_text(&body.join("\n"))]);
         let child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
         let mut child = match child {
             Ok(child) => child,
             Err(e) => return log::warn!("notify-send can't be started: {e}"),
         };
-        let Some(mut out) = child.stdout.take() else { return };
+        let Some(mut stdout) = child.stdout.take() else { return };
         self.0.replace(Some(child));
-        let (tell, told) = async_channel::bounded(1);
+        let (answer_sender, answer_receiver) = async_channel::bounded(1);
         let thread = std::thread::Builder::new().name("ask".into()).spawn(move || {
             let mut answer = String::new();
-            _ = out.by_ref().take(4096).read_to_string(&mut answer);
-            _ = tell.send_blocking(answer.trim().to_owned());
+            _ = stdout.by_ref().take(4096).read_to_string(&mut answer);
+            _ = answer_sender.send_blocking(answer.trim().to_owned());
         });
         if let Err(e) = thread {
             return log::warn!("can't wait for an answer: {e}");
         }
-        let ids: Vec<_> = who.iter().map(|r| r.id.clone()).collect();
+        let ids: Vec<_> = receivers.iter().map(|r| r.id.clone()).collect();
         glib::spawn_future_local(async move {
-            if let Ok(id) = told.recv().await
+            if let Ok(id) = answer_receiver.recv().await
                 && ids.contains(&id)
             {
-                chosen(id);
+                on_chosen(id);
             }
         });
     }
@@ -69,14 +69,14 @@ impl Asking {
     }
 }
 
-impl Drop for Asking {
+impl Drop for ReceiverQuestion {
     fn drop(&mut self) {
         self.stop();
     }
 }
 
 /// Returns the command for one of the bar's own notifications. The caller adds the text.
-pub fn notification(icon: &str) -> Command {
+pub fn notification_command(icon: &str) -> Command {
     let mut command = Command::new("notify-send");
     command.args(["-a", "ostrobar", "-i", icon]);
     command
@@ -84,10 +84,10 @@ pub fn notification(icon: &str) -> Command {
 
 /// Makes a text safe for a notification. A tag in a name must not become a link or a picture there, and a
 /// long text is cut.
-pub fn plain(text: &str) -> String {
-    let mut cut: String = text.chars().take(300).collect();
-    if cut.len() < text.len() {
-        cut.push('…');
+pub fn escape_text(text: &str) -> String {
+    let mut short_text: String = text.chars().take(300).collect();
+    if short_text.len() < text.len() {
+        short_text.push('…');
     }
-    cut.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    short_text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }

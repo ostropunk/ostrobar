@@ -15,4 +15,4 @@ pub mod view;
 
 /// The version of the protocol. It only goes up when an older bar or pill can't cope with a change. A new
 /// element, message or field isn't such a change, because a side that doesn't know it ignores it.
-pub const API: u32 = 1;
+pub const API_VERSION: u32 = 1;

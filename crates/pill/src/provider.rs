@@ -4,7 +4,7 @@
 use crate::Bar;
 use ostrobar_core::{
     folders::Folders,
-    providers::{self, API},
+    providers::{self, PROVIDER_API_VERSION},
 };
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 use serde_json::{Map, Value as Json};
@@ -57,7 +57,7 @@ impl Provider {
     /// Lists the user's providers for this pill.
     pub fn all(pill: &str) -> Vec<&'static Self> {
         let Ok(folders) = Folders::of_this_program() else { return Vec::new() };
-        providers::all(&folders, pill).into_iter().map(|one| Self::remember(pill, one)).collect()
+        providers::list_providers(&folders, pill).into_iter().map(|one| Self::remember(pill, one)).collect()
     }
 
     /// Returns the provider that the user has chosen in the config. If it isn't there, the result has no
@@ -67,7 +67,8 @@ impl Provider {
         if let Some((_, before)) = before.filter(|(read, _)| read.elapsed() < REREAD_AFTER) {
             return before;
         }
-        let found = Folders::of_this_program().and_then(|folders| providers::read(&folders, pill, id));
+        let found =
+            Folders::of_this_program().and_then(|folders| providers::read_provider(&folders, pill, id));
         let there = found.unwrap_or_else(|why| {
             if before.is_none_or(|(_, before)| !before.is_missing()) {
                 eprintln!("{why}");
@@ -134,8 +135,10 @@ impl Provider {
         question: &str,
         details: Json,
     ) -> Result<Json, ProviderError> {
-        let mut message =
-            Map::from_iter([("api".to_owned(), API.into()), ("ask".to_owned(), question.into())]);
+        let mut message = Map::from_iter([
+            ("api".to_owned(), PROVIDER_API_VERSION.into()),
+            ("ask".to_owned(), question.into()),
+        ]);
         if let Json::Object(details) = details {
             message.extend(details);
         }

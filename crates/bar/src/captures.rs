@@ -6,48 +6,50 @@ use ostrobar_core::setup::Setup;
 use serde_json::Value as Json;
 use std::{cell::RefCell, collections::BTreeMap};
 
-/// The names of the layers: `BAR` for the bar with its cards, `POPUPS` for the popups. A group of popups has
-/// a name of its own that begins with `POPUPS`.
-pub const BAR: &str = "ostrobar";
-pub const POPUPS: &str = "ostrobar-popups";
+/// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups. A group of popups has
+/// a name of its own that begins with `POPUPS_LAYER`.
+pub const BAR_LAYER: &str = "ostrobar";
+pub const POPUPS_LAYER: &str = "ostrobar-popups";
 
-pub fn popups(group: &str) -> String {
-    if group.is_empty() { POPUPS.into() } else { format!("{POPUPS}-{group}") }
+pub fn popups_layer(group: &str) -> String {
+    if group.is_empty() { POPUPS_LAYER.into() } else { format!("{POPUPS_LAYER}-{group}") }
 }
 
 /// What the compositor has been told: each layer, and whether captures show it.
 #[derive(Default)]
-pub struct Captures(RefCell<BTreeMap<String, bool>>);
+pub struct CaptureRules(RefCell<BTreeMap<String, bool>>);
 
-impl Captures {
+impl CaptureRules {
     /// Tells the compositor what captures show. `groups` are the groups of popups that decide this for
-    /// themselves. `anew` means that the compositor has forgotten what it was told.
-    pub fn set<'a>(
+    /// themselves. `is_forgotten` means that the compositor has forgotten what it was told.
+    pub fn update<'a>(
         &self,
         compositor: &dyn Compositor,
         setup: &Setup,
         groups: impl Iterator<Item = (&'a str, bool)>,
-        anew: bool,
+        is_forgotten: bool,
     ) {
-        let captures = setup.config.data().get("captures");
-        let shown = |key: &str| captures.and_then(|c| c.get(key)) != Some(&Json::Bool(true));
+        let captures = setup.config.all_settings().get("captures");
+        let is_shown = |key: &str| captures.and_then(|c| c.get(key)) != Some(&Json::Bool(true));
         // The rule for all popups comes before those for single groups, because the last rule that fits a
         // layer is the one that counts.
-        let mut now =
-            vec![(BAR.to_owned(), shown("noBar")), (format!("{POPUPS}.*"), shown("noNotifications"))];
-        now.extend(groups.map(|(group, shown)| (popups(group), shown)));
-        let mut told = self.0.borrow_mut();
-        if anew {
-            told.clear();
+        let mut rules = vec![
+            (BAR_LAYER.to_owned(), is_shown("noBar")),
+            (format!("{POPUPS_LAYER}.*"), is_shown("noNotifications")),
+        ];
+        rules.extend(groups.map(|(group, is_shown)| (popups_layer(group), is_shown)));
+        let mut sent_rules = self.0.borrow_mut();
+        if is_forgotten {
+            sent_rules.clear();
         }
-        for (layer, shown) in now {
+        for (layer, is_shown) in rules {
             // The first time, everything is sent, because a bar that ran before this one may have said
             // something else.
-            if told.get(&layer) == Some(&shown) {
+            if sent_rules.get(&layer) == Some(&is_shown) {
                 continue;
             }
-            match compositor.send(Command::Captured(&layer, shown)) {
-                Ok(()) => _ = told.insert(layer, shown),
+            match compositor.send(Command::SetCaptured(&layer, is_shown)) {
+                Ok(()) => _ = sent_rules.insert(layer, is_shown),
                 Err(e) => log::warn!("captures may show \"{layer}\" or leave it out wrongly: {e}"),
             }
         }

@@ -7,87 +7,87 @@ mod share;
 mod sms;
 mod view;
 
-use connect::{Ask, Phone, ask, look};
+use connect::{Phone, PhoneRequest, read_phone, send_request};
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
     Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, Work, first_settings, launch,
     load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
-    message::{FromPill, Parcel, ParcelState, Place, Surroundings, ToPill, Value},
+    message::{ElementValue, FromPill, Parcel, ParcelState, Place, Surroundings, ToPill},
     view::Part,
 };
-use sms::{Message, To};
+use sms::{Message, Recipient};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
     path::PathBuf,
     process::ExitCode,
 };
-use view::{At, Draft, Shown};
+use view::{CardPage, Draft, ViewData};
 
 /// How often the phone's state is read while the pill can be seen, in milliseconds.
-const SEEN: i64 = 20_000;
+const SEEN_INTERVAL_MS: i64 = 20_000;
 /// The same while the pill can't be seen, in milliseconds. It must still be read, so that other pills know
 /// whether they can send something to the phone.
-const UNSEEN: i64 = 300_000;
+const UNSEEN_INTERVAL_MS: i64 = 300_000;
 /// How long the phone gets to answer a search, in milliseconds.
-const ANSWERS: i64 = 4_000;
+const SEARCH_TIME_LIMIT_MS: i64 = 4_000;
 
 /// The result of work that was done on another thread.
-enum Done {
-    Looked(Phone),
-    Threads(Result<Vec<Message>, String>),
-    Thread(i64, Result<Vec<Message>, String>),
+enum WorkResult {
+    PhoneState(Phone),
+    Conversations(Result<Vec<Message>, String>),
+    Conversation(i64, Result<Vec<Message>, String>),
     /// Whether an SMS was sent. The draft is kept here, so that it can be restored if sending failed.
-    Sent(To, Draft, Result<(), String>),
-    Files(Vec<PathBuf>),
+    MessageSent(Recipient, Draft, Result<(), String>),
+    FilesChosen(Vec<PathBuf>),
     /// The phone was asked to do something. The text is the key of what to say if that went well.
-    Asked(&'static str, Result<(), String>),
+    RequestSent(&'static str, Result<(), String>),
     /// KDE Connect was asked to send the files with these names.
     FilesSent(String, Result<(), String>),
     /// Something from another pill was sent on to the phone. The number is the request to answer.
-    Given(u64, Parcel, Result<(), String>),
+    ParcelSent(u64, Parcel, Result<(), String>),
 }
 
 /// The conversation that is open.
-struct Thread {
+struct OpenConversation {
     id: i64,
     names: String,
-    all: Vec<Message>,
-    loading: bool,
+    messages: Vec<Message>,
+    is_loading: bool,
 }
 
 struct Pill {
     surroundings: Surroundings,
-    words: Texts,
+    texts: Texts,
     instances: BTreeMap<String, Settings>,
-    work: Work<Done>,
-    shelf: RuntimeFolder,
+    work: Work<WorkResult>,
+    runtime_folder: RuntimeFolder,
     phone: Phone,
-    looking: bool,
+    is_reading_phone: bool,
     /// The bar has been told that other pills can send things to the phone.
-    offered: bool,
-    seen: bool,
-    open: HashSet<Place>,
+    is_offered: bool,
+    is_seen: bool,
+    open_places: HashSet<Place>,
     /// When the phone's state is read next.
-    next: i64,
+    next_read_at: i64,
     /// Until when the phone is searched for. None if it isn't.
-    searching: Option<i64>,
-    threads: Vec<Message>,
-    loading: bool,
-    error: Option<String>,
-    thread: Option<Thread>,
+    search_ends_at: Option<i64>,
+    conversations: Vec<Message>,
+    is_loading_conversations: bool,
+    problem: Option<String>,
+    open_conversation: Option<OpenConversation>,
     /// The conversation that the user was in before going back to the list.
-    from: Option<i64>,
+    left_conversation: Option<i64>,
     /// The user is writing to a new number.
-    new: bool,
+    is_new_message: bool,
     draft: Draft,
     /// Unfinished messages that aren't on the card now, by conversation. None is the message to a new number.
-    drafts: HashMap<Option<i64>, Draft>,
+    other_drafts: HashMap<Option<i64>, Draft>,
     /// What a screen reader will be told once the card has been shown, because the card itself doesn't say it.
-    news: Vec<String>,
-    sent: SentViews,
+    announcements: Vec<String>,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -97,89 +97,92 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: load_texts(&surroundings),
+            texts: load_texts(&surroundings),
             surroundings,
             instances,
             work: Work::new(waker),
-            shelf: RuntimeFolder::new("phone"),
+            runtime_folder: RuntimeFolder::new("phone"),
             phone: Phone::default(),
-            looking: false,
-            offered: false,
-            seen: false,
-            open: HashSet::new(),
-            next: 0,
-            searching: None,
-            threads: Vec::new(),
-            loading: false,
-            error: None,
-            thread: None,
-            from: None,
-            new: false,
+            is_reading_phone: false,
+            is_offered: false,
+            is_seen: false,
+            open_places: HashSet::new(),
+            next_read_at: 0,
+            search_ends_at: None,
+            conversations: Vec::new(),
+            is_loading_conversations: false,
+            problem: None,
+            open_conversation: None,
+            left_conversation: None,
+            is_new_message: false,
             draft: Draft::default(),
-            drafts: HashMap::new(),
-            news: Vec::new(),
-            sent: SentViews::default(),
+            other_drafts: HashMap::new(),
+            announcements: Vec::new(),
+            sent_views: SentViews::default(),
         };
-        pill.hello(bar)?;
-        pill.look();
+        pill.send_hello(bar)?;
+        pill.read_phone();
         Ok(pill)
     }
 
     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.sent.retain_entries(&instances);
+                self.sent_views.retain_entries(&instances);
                 self.instances = instances;
-                self.look();
+                self.read_phone();
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = load_texts(&surroundings);
+                self.texts = load_texts(&surroundings);
                 self.surroundings = surroundings;
-                self.hello(bar)?;
+                self.send_hello(bar)?;
             }
             ToPill::Seen { seen } => {
-                self.seen = seen;
+                self.is_seen = seen;
                 if seen {
-                    self.look();
+                    self.read_phone();
                 }
             }
             ToPill::Opened { place, .. } => {
-                let first = self.open.is_empty();
-                self.open.insert(place);
-                if first {
-                    if !self.phone.reachable && !self.phone.id.is_empty() {
-                        self.search();
+                let is_first_card = self.open_places.is_empty();
+                self.open_places.insert(place);
+                if is_first_card {
+                    if !self.phone.is_reachable && !self.phone.id.is_empty() {
+                        self.search_for_phone();
                     } else {
-                        self.look();
+                        self.read_phone();
                     }
-                    self.load_threads();
+                    self.load_conversations();
                 }
             }
             ToPill::Closed { place, .. } => {
-                self.open.remove(&place);
-                if self.open.is_empty() {
-                    self.leave();
-                    self.from = None;
-                    self.threads.clear();
+                self.open_places.remove(&place);
+                if self.open_places.is_empty() {
+                    self.leave_conversation();
+                    self.left_conversation = None;
+                    self.conversations.clear();
                 }
             }
-            ToPill::Action { place, action, value } => self.act(bar, &place, &action, value)?,
+            ToPill::Action { place, action, value } => self.handle_action(bar, &place, &action, value)?,
             ToPill::Call { request, command, .. } => match command.as_str() {
                 "ring" => {
-                    self.ask(Ask::Ring);
+                    self.send_request(PhoneRequest::Ring);
                     bar.reply(request, true, "")?;
                 }
                 "status" => {
-                    bar.reply(request, true, self.said())?;
-                    self.look();
+                    bar.reply(request, true, self.status_text())?;
+                    self.read_phone();
                 }
                 _ => bar.reply(request, false, "")?,
             },
             ToPill::Parcel { request, parcel, .. } => {
-                let asks = share::asks(&parcel, &self.shelf).filter(|_| self.phone.reachable);
-                if let Some(what) = asks {
-                    let phone = self.phone.id.clone();
-                    self.work.start(move || Done::Given(request, parcel, ask(&phone, &what)));
+                let phone_request =
+                    share::phone_request(&parcel, &self.runtime_folder).filter(|_| self.phone.is_reachable);
+                if let Some(phone_request) = phone_request {
+                    let phone_id = self.phone.id.clone();
+                    self.work.start(move || {
+                        WorkResult::ParcelSent(request, parcel, send_request(&phone_id, &phone_request))
+                    });
                 } else {
                     bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
                 }
@@ -194,317 +197,347 @@ impl Program for Pill {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(done) = self.work.take_result() {
-            self.take(bar, done)?;
+        while let Some(result) = self.work.take_result() {
+            self.handle_result(bar, result)?;
         }
         let now = now();
-        if self.searching.is_some_and(|until| until <= now) {
-            self.searching = None;
-            self.look();
+        if self.search_ends_at.is_some_and(|ends_at| ends_at <= now) {
+            self.search_ends_at = None;
+            self.read_phone();
         }
-        if self.next <= now {
-            self.look();
+        if self.next_read_at <= now {
+            self.read_phone();
         }
-        self.show(bar)?;
-        self.tell(bar)
+        self.send_views(bar)?;
+        self.send_announcements(bar)
     }
 
     fn next_wake(&self) -> Option<i64> {
-        Some(self.searching.unwrap_or(i64::MAX).min(self.next))
+        Some(self.search_ends_at.unwrap_or(i64::MAX).min(self.next_read_at))
     }
 }
 
 impl Pill {
-    fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
-        let typed = if let Some(Value::Text(text)) = value { text } else { String::new() };
+    fn handle_action(
+        &mut self,
+        bar: &Bar,
+        place: &Place,
+        action: &str,
+        value: Option<ElementValue>,
+    ) -> io::Result<()> {
+        let typed = if let Some(ElementValue::Text(text)) = value { text } else { String::new() };
         match action {
-            "ring" => self.ask(Ask::Ring),
-            "clipboard" => self.ask(Ask::Clipboard),
-            "search" => self.search(),
+            "ring" => self.send_request(PhoneRequest::Ring),
+            "clipboard" => self.send_request(PhoneRequest::Clipboard),
+            "search" => self.search_for_phone(),
             "app" => {
                 launch(&["kdeconnect-app"]);
                 bar.close_for_window(place)?;
             }
             "files" => {
-                let title = self.words.t("send_to_the_phone", &[]);
-                self.work.start(move || Done::Files(ostrobar_bus::files::choose(&title)));
+                let title = self.texts.t("send_to_the_phone", &[]);
+                self.work.start(move || WorkResult::FilesChosen(ostrobar_bus::files::choose(&title)));
                 bar.close_for_window(place)?;
             }
             "new" => {
-                self.leave();
-                self.new = true;
-                self.write_for(None);
-                return self.write_at(bar, place);
+                self.leave_conversation();
+                self.is_new_message = true;
+                self.open_draft(None);
+                return self.open_card_for_writing(bar, place);
             }
-            "back" => self.leave(),
+            "back" => self.leave_conversation(),
             // The bar itself shows what is typed, so it is only stored here.
             "text" => self.draft.text = typed,
             "number" => self.draft.number = typed,
             "send" => {
-                self.send();
-                if self.thread.is_some() {
-                    return self.write_at(bar, place);
+                self.send_message();
+                if self.open_conversation.is_some() {
+                    return self.open_card_for_writing(bar, place);
                 }
             }
             _ => {
                 let id = action.strip_prefix("thread:").and_then(|id| id.parse::<i64>().ok());
-                let Some(one) = id.and_then(|id| self.threads.iter().find(|one| one.thread == id)) else {
+                let Some(newest_message) =
+                    id.and_then(|id| self.conversations.iter().find(|message| message.conversation_id == id))
+                else {
                     return Ok(());
                 };
-                let (id, names) = (one.thread, one.names.join(", "));
-                self.thread = Some(Thread { id, names, all: Vec::new(), loading: false });
-                self.write_for(Some(id));
-                self.load_thread();
-                return self.write_at(bar, place);
+                let (id, names) = (newest_message.conversation_id, newest_message.names.join(", "));
+                self.open_conversation =
+                    Some(OpenConversation { id, names, messages: Vec::new(), is_loading: false });
+                self.open_draft(Some(id));
+                self.load_conversation();
+                return self.open_card_for_writing(bar, place);
             }
         }
         Ok(())
     }
 
     /// Shows the card with the keyboard focus in the field where the user writes.
-    fn write_at(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
-        self.show(bar)?;
+    fn open_card_for_writing(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
+        self.send_views(bar)?;
         bar.open(place.clone(), Part::Full)
     }
 
     /// Tells the bar about the commands, and about what other pills can send. They can only send something
     /// while the phone can be reached.
-    fn hello(&mut self, bar: &Bar) -> io::Result<()> {
-        self.offered = self.phone.reachable;
-        let receivers = self.offered.then(|| share::receiver(self.words.t("phone", &[])));
+    fn send_hello(&mut self, bar: &Bar) -> io::Result<()> {
+        self.is_offered = self.phone.is_reachable;
+        let receivers = self.is_offered.then(|| share::receiver(self.texts.t("phone", &[])));
         bar.hello(&["ring", "status"], receivers.into_iter().collect())
     }
 
     /// The answer to the command `ostrobar phone status`.
-    fn said(&self) -> String {
+    fn status_text(&self) -> String {
         let phone = &self.phone;
         if phone.id.is_empty() {
             return "no phone".into();
         }
         let battery = phone.battery.map(|battery| format!(", {battery}%")).unwrap_or_default();
-        let charging = if phone.charging { " charging" } else { "" };
-        format!("{}: {}{battery}{charging}", phone.name, if phone.reachable { "reachable" } else { "away" })
+        let charging = if phone.is_charging { " charging" } else { "" };
+        format!(
+            "{}: {}{battery}{charging}",
+            phone.name,
+            if phone.is_reachable { "reachable" } else { "away" }
+        )
     }
 
-    fn look(&mut self) {
-        self.next = now() + if self.seen { SEEN } else { UNSEEN };
-        if self.looking {
+    fn read_phone(&mut self) {
+        self.next_read_at = now() + if self.is_seen { SEEN_INTERVAL_MS } else { UNSEEN_INTERVAL_MS };
+        if self.is_reading_phone {
             return;
         }
-        self.looking = true;
+        self.is_reading_phone = true;
         // There is only one phone, so the first entry decides which it is.
-        let wanted = text_setting(first_settings(&self.instances), "device").to_owned();
-        self.work.start(move || Done::Looked(look(&wanted)));
+        let wanted_id = text_setting(first_settings(&self.instances), "device").to_owned();
+        self.work.start(move || WorkResult::PhoneState(read_phone(&wanted_id)));
     }
 
-    fn search(&mut self) {
-        self.searching = Some(now() + ANSWERS);
-        std::thread::spawn(|| connect::search().map_err(|e| eprintln!("searching: {e}")));
+    fn search_for_phone(&mut self) {
+        self.search_ends_at = Some(now() + SEARCH_TIME_LIMIT_MS);
+        std::thread::spawn(|| connect::search_for_devices().map_err(|e| eprintln!("searching: {e}")));
     }
 
-    fn ask(&self, what: Ask) {
-        let phone = self.phone.id.clone();
-        if phone.is_empty() {
+    fn send_request(&self, request: PhoneRequest) {
+        let phone_id = self.phone.id.clone();
+        if phone_id.is_empty() {
             return;
         }
-        let went_well = if what == Ask::Ring { "the_phone_is_ringing" } else { "sent_to_the_phone" };
-        self.work.start(move || Done::Asked(went_well, ask(&phone, &what)));
+        let success_key =
+            if request == PhoneRequest::Ring { "the_phone_is_ringing" } else { "sent_to_the_phone" };
+        self.work.start(move || WorkResult::RequestSent(success_key, send_request(&phone_id, &request)));
     }
 
     fn send_files(&mut self, files: &[PathBuf]) {
-        let phone = self.phone.id.clone();
+        let phone_id = self.phone.id.clone();
         let names = files.iter().filter_map(|file| file.file_name());
         let names = names.map(|name| name.to_string_lossy()).collect::<Vec<_>>().join(", ");
-        let files = connect::files(files);
-        self.work.start(move || Done::FilesSent(names, ask(&phone, &files)));
+        let request = connect::files_request(files);
+        self.work.start(move || WorkResult::FilesSent(names, send_request(&phone_id, &request)));
     }
 
     /// Tells a screen reader the news, where the card is open.
-    fn tell(&mut self, bar: &Bar) -> io::Result<()> {
-        for text in std::mem::take(&mut self.news) {
-            for place in &self.open {
+    fn send_announcements(&mut self, bar: &Bar) -> io::Result<()> {
+        for text in std::mem::take(&mut self.announcements) {
+            for place in &self.open_places {
                 bar.send(&FromPill::Announce { place: place.clone(), text: text.clone() })?;
             }
         }
         Ok(())
     }
 
-    fn take(&mut self, bar: &Bar, done: Done) -> io::Result<()> {
-        match done {
-            Done::Looked(phone) => {
-                self.looking = false;
-                let came = phone.reachable && !self.phone.reachable;
+    fn handle_result(&mut self, bar: &Bar, result: WorkResult) -> io::Result<()> {
+        match result {
+            WorkResult::PhoneState(phone) => {
+                self.is_reading_phone = false;
+                let is_newly_reachable = phone.is_reachable && !self.phone.is_reachable;
                 self.phone = phone;
-                if self.phone.reachable != self.offered {
-                    self.hello(bar)?;
+                if self.phone.is_reachable != self.is_offered {
+                    self.send_hello(bar)?;
                 }
-                if came {
-                    self.searching = None;
-                    self.news.push(format!("{}, {}", self.phone.name, self.words.t("reachable", &[])));
-                    if !self.open.is_empty() {
-                        self.load_threads();
+                if is_newly_reachable {
+                    self.search_ends_at = None;
+                    self.announcements.push(format!(
+                        "{}, {}",
+                        self.phone.name,
+                        self.texts.t("reachable", &[])
+                    ));
+                    if !self.open_places.is_empty() {
+                        self.load_conversations();
                     }
                 }
             }
-            Done::Threads(all) => {
-                self.loading = false;
+            WorkResult::Conversations(conversations) => {
+                self.is_loading_conversations = false;
                 // No messages are kept after the card is closed.
-                if !self.open.is_empty() {
-                    match all {
-                        Ok(all) => (self.threads, self.error) = (all, None),
-                        Err(e) => self.error = Some(e),
+                if !self.open_places.is_empty() {
+                    match conversations {
+                        Ok(conversations) => (self.conversations, self.problem) = (conversations, None),
+                        Err(e) => self.problem = Some(e),
                     }
                 }
             }
-            Done::Thread(id, all) => {
-                let Some(thread) = self.thread.as_mut().filter(|thread| thread.id == id) else {
+            WorkResult::Conversation(id, messages) => {
+                let Some(conversation) = self.open_conversation.as_mut().filter(|thread| thread.id == id)
+                else {
                     return Ok(());
                 };
-                thread.loading = false;
-                match all {
-                    Ok(all) => thread.all = all,
+                conversation.is_loading = false;
+                match messages {
+                    Ok(messages) => conversation.messages = messages,
                     Err(e) => eprintln!("a conversation: {e}"),
                 }
             }
-            Done::Sent(_, _, Ok(())) => {
-                self.load_thread();
-                self.load_threads();
+            WorkResult::MessageSent(_, _, Ok(())) => {
+                self.load_conversation();
+                self.load_conversations();
             }
-            Done::Sent(to, draft, Err(e)) => self.not_sent(to, draft, &e),
-            Done::Asked(went_well, done) => {
-                let done = done.inspect_err(|e| eprintln!("the phone: {e}"));
-                self.news.push(self.words.t(if done.is_ok() { went_well } else { "that_didn_t_work" }, &[]));
+            WorkResult::MessageSent(recipient, draft, Err(e)) => {
+                self.handle_unsent_message(recipient, draft, &e)
             }
-            Done::Files(files) if files.is_empty() => {}
-            Done::Files(files) => self.send_files(&files),
+            WorkResult::RequestSent(success_key, outcome) => {
+                let outcome = outcome.inspect_err(|e| eprintln!("the phone: {e}"));
+                self.announcements
+                    .push(self.texts.t(if outcome.is_ok() { success_key } else { "that_didn_t_work" }, &[]));
+            }
+            WorkResult::FilesChosen(files) if files.is_empty() => {}
+            WorkResult::FilesChosen(files) => self.send_files(&files),
             // The card closed when the files were chosen, so a notification says how it went. KDE Connect sends
             // the files by itself after this, and doesn't say when they have arrived.
-            Done::FilesSent(names, Ok(())) => {
-                notice::show("phone", false, &self.words.t("sending_to_the_phone", &[]), &names);
+            WorkResult::FilesSent(names, Ok(())) => {
+                notice::show("phone", false, &self.texts.t("sending_to_the_phone", &[]), &names);
             }
-            Done::FilesSent(_, Err(e)) => {
+            WorkResult::FilesSent(_, Err(e)) => {
                 eprintln!("the phone: {e}");
-                let title = self.words.t("the_files_weren_t_sent", &[]);
-                notice::show("phone", false, &title, &self.words.t("that_didn_t_work", &[]));
+                let title = self.texts.t("the_files_weren_t_sent", &[]);
+                notice::show("phone", false, &title, &self.texts.t("that_didn_t_work", &[]));
             }
-            Done::Given(request, parcel, done) => {
-                let (info, why) = match done {
-                    Ok(()) => (Some(self.words.t("sent_to_the_phone", &[])), String::new()),
-                    Err(why) => (None, why),
+            WorkResult::ParcelSent(request, parcel, outcome) => {
+                let (info, problem) = match outcome {
+                    Ok(()) => (Some(self.texts.t("sent_to_the_phone", &[])), String::new()),
+                    Err(problem) => (None, problem),
                 };
                 // A notification, such as an alarm, is seen on the phone itself, so it isn't confirmed here.
                 if let Some(title) = info.as_ref().filter(|_| parcel.kind != "notification") {
                     let text = if parcel.label.is_empty() { &parcel.data } else { &parcel.label };
                     notice::show("phone", false, title, text);
                 }
-                bar.send(&FromPill::Receipt { request, info, why })?;
+                bar.send(&FromPill::Receipt { request, info, why: problem })?;
             }
         }
         Ok(())
     }
 
-    fn load_threads(&mut self) {
-        if self.loading || !self.phone.reachable || self.open.is_empty() {
+    fn load_conversations(&mut self) {
+        if self.is_loading_conversations || !self.phone.is_reachable || self.open_places.is_empty() {
             return;
         }
-        self.loading = true;
-        let phone = self.phone.id.clone();
-        self.work.start(move || Done::Threads(sms::threads(&phone)));
+        self.is_loading_conversations = true;
+        let phone_id = self.phone.id.clone();
+        self.work.start(move || WorkResult::Conversations(sms::read_conversations(&phone_id)));
     }
 
-    fn load_thread(&mut self) {
-        let Some(thread) = &mut self.thread else { return };
-        thread.loading = true;
-        let (phone, id) = (self.phone.id.clone(), thread.id);
-        self.work.start(move || Done::Thread(id, sms::conversation(&phone, id)));
+    fn load_conversation(&mut self) {
+        let Some(conversation) = &mut self.open_conversation else { return };
+        conversation.is_loading = true;
+        let (phone_id, id) = (self.phone.id.clone(), conversation.id);
+        self.work.start(move || WorkResult::Conversation(id, sms::read_conversation(&phone_id, id)));
     }
 
     /// Returns the conversation that the user is writing in. Returns None if the message is to a new number.
-    fn whom(&self) -> Option<i64> {
-        self.thread.as_ref().map(|thread| thread.id)
+    fn conversation_id(&self) -> Option<i64> {
+        self.open_conversation.as_ref().map(|conversation| conversation.id)
     }
 
     /// Prepares new fields for a conversation or a new number, with the message that was begun there earlier.
-    fn write_for(&mut self, whom: Option<i64>) {
-        let round = self.draft.round + 1;
-        let before = self.drafts.remove(&whom).unwrap_or_default();
-        self.draft = Draft { opened: (before.number.clone(), before.text.clone()), round, ..before };
+    fn open_draft(&mut self, conversation_id: Option<i64>) {
+        let draft_number = self.draft.draft_number + 1;
+        let saved_draft = self.other_drafts.remove(&conversation_id).unwrap_or_default();
+        self.draft = Draft {
+            initial_texts: (saved_draft.number.clone(), saved_draft.text.clone()),
+            draft_number,
+            ..saved_draft
+        };
     }
 
     /// Goes back to the list. A message that was begun is kept for later.
-    fn leave(&mut self) {
-        if self.thread.is_some() || self.new {
+    fn leave_conversation(&mut self) {
+        if self.open_conversation.is_some() || self.is_new_message {
             if !self.draft.text.is_empty() {
-                self.drafts.insert(self.whom(), self.draft.clone());
+                self.other_drafts.insert(self.conversation_id(), self.draft.clone());
             }
-            (self.from, self.thread, self.new) = (self.whom(), None, false);
+            (self.left_conversation, self.open_conversation, self.is_new_message) =
+                (self.conversation_id(), None, false);
         }
     }
 
-    fn send(&mut self) {
-        let to = match &self.thread {
-            Some(thread) => To::Thread(thread.id),
-            None => To::Number(self.draft.number.clone()),
+    fn send_message(&mut self) {
+        let recipient = match &self.open_conversation {
+            Some(conversation) => Recipient::Conversation(conversation.id),
+            None => Recipient::Number(self.draft.number.clone()),
         };
-        let whom = self.whom();
-        if self.draft.text.trim().is_empty() || whom.is_none() && self.draft.number.trim().is_empty() {
+        let conversation_id = self.conversation_id();
+        if self.draft.text.trim().is_empty()
+            || conversation_id.is_none() && self.draft.number.trim().is_empty()
+        {
             return;
         }
         let draft = self.draft.clone();
         // The fields are emptied for the next message.
-        self.write_for(whom);
-        self.new = false;
-        let phone = self.phone.id.clone();
+        self.open_draft(conversation_id);
+        self.is_new_message = false;
+        let phone_id = self.phone.id.clone();
         self.work.start(move || {
-            let done = sms::send(&phone, &to, &draft.text);
-            Done::Sent(to, draft, done)
+            let outcome = sms::send_message(&phone_id, &recipient, &draft.text);
+            WorkResult::MessageSent(recipient, draft, outcome)
         });
     }
 
     /// Tells the user that the message wasn't sent, and puts it back in its field. If the user has begun
     /// another message there, that one stays.
-    fn not_sent(&mut self, to: To, draft: Draft, error: &str) {
-        let (whom, who) = match to {
-            To::Thread(id) => {
-                let named = self.threads.iter().find(|one| one.thread == id);
-                (Some(id), named.map(|one| one.names.join(", ")).unwrap_or_default())
+    fn handle_unsent_message(&mut self, recipient: Recipient, draft: Draft, error: &str) {
+        let (conversation_id, recipient_name) = match recipient {
+            Recipient::Conversation(id) => {
+                let newest_message = self.conversations.iter().find(|message| message.conversation_id == id);
+                (Some(id), newest_message.map(|message| message.names.join(", ")).unwrap_or_default())
             }
-            To::Number(number) => (None, number),
+            Recipient::Number(number) => (None, number),
         };
-        let title = self.words.t("the_message_wasn_t_sent", &[]);
-        let about = [("who", who.as_str().into()), ("error", error.into())];
-        notice::show("phone", false, &title, &self.words.t("not_sent_kept", &about));
-        let is_open = whom.is_some() && self.whom() == whom || whom.is_none() && self.new;
+        let title = self.texts.t("the_message_wasn_t_sent", &[]);
+        let values = [("who", recipient_name.as_str().into()), ("error", error.into())];
+        notice::show("phone", false, &title, &self.texts.t("not_sent_kept", &values));
+        let is_open = conversation_id.is_some() && self.conversation_id() == conversation_id
+            || conversation_id.is_none() && self.is_new_message;
         if !is_open {
-            self.drafts.entry(whom).or_insert(draft);
+            self.other_drafts.entry(conversation_id).or_insert(draft);
         } else if self.draft.text.is_empty() {
-            self.drafts.insert(whom, draft);
-            self.write_for(whom);
+            self.other_drafts.insert(conversation_id, draft);
+            self.open_draft(conversation_id);
         }
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, settings) in &self.instances {
             let clock = Clock::new(&self.surroundings, settings);
-            let at = match &self.thread {
-                Some(thread) => At::Thread {
-                    names: &thread.names,
-                    all: &thread.all,
-                    loading: thread.loading,
+            let page = match &self.open_conversation {
+                Some(conversation) => CardPage::Conversation {
+                    names: &conversation.names,
+                    messages: &conversation.messages,
+                    is_loading: conversation.is_loading,
                     draft: &self.draft,
                 },
-                None if self.new => At::New { draft: &self.draft },
-                None => At::Threads {
-                    all: &self.threads,
-                    loading: self.loading,
-                    error: self.error.as_deref(),
-                    from: self.from,
+                None if self.is_new_message => CardPage::NewMessage { draft: &self.draft },
+                None => CardPage::Conversations {
+                    conversations: &self.conversations,
+                    is_loading: self.is_loading_conversations,
+                    problem: self.problem.as_deref(),
+                    left_conversation: self.left_conversation,
                 },
             };
-            let (phone, searching) = (&self.phone, self.searching.is_some());
-            let shown = Shown { words: &self.words, clock: &clock, phone, searching, at };
-            let views = [(Part::Tab, shown.tab()), (Part::Peek, shown.card())];
-            self.sent.show(bar, &Place::of(instance.clone()), views)?;
+            let (phone, is_searching) = (&self.phone, self.search_ends_at.is_some());
+            let view_data = ViewData { texts: &self.texts, clock: &clock, phone, is_searching, page };
+            let views = [(Part::Tab, view_data.tab()), (Part::Peek, view_data.card())];
+            self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
     }

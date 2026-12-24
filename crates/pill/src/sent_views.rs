@@ -108,7 +108,7 @@ mod tests {
 
     #[test]
     fn only_what_is_another_is_sent() {
-        let (mut sent, a, b) = (SentViews::default(), Place::of("a"), Place::of("b"));
+        let (mut sent, a, b) = (SentViews::default(), Place::for_instance("a"), Place::for_instance("b"));
         assert!(matches!(sent.show_if_changed(&a, Part::Tab, view_with("1")), Some(FromPill::Show { .. })));
         assert_eq!(sent.show_if_changed(&a, Part::Tab, view_with("1")), None);
         assert!(
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn hidden_once_and_then_shown_whole() {
-        let (mut sent, a) = (SentViews::default(), Place::of("a"));
+        let (mut sent, a) = (SentViews::default(), Place::for_instance("a"));
         assert_eq!(
             sent.hide_if_shown(&a),
             Some(FromPill::Hide { place: a.clone() }),
@@ -142,7 +142,7 @@ mod tests {
     fn one_node_where_it_is_and_when_its_another() {
         let mut sent = SentViews::default();
         for place in ["a", "b"] {
-            sent.show_if_changed(&Place::of(place), Part::Peek, view_with("1"));
+            sent.show_if_changed(&Place::for_instance(place), Part::Peek, view_with("1"));
         }
         let node = text("2", TextSize::Body, "text").id("count");
         assert_eq!(sent.replace_node(Part::Tab, &node), []);
@@ -150,7 +150,7 @@ mod tests {
         assert_eq!(sent.replace_node(Part::Peek, &node), []);
         assert_eq!(sent.replace_node(Part::Peek, &node.clone().id("gone")), []);
         assert_eq!(
-            sent.show_if_changed(&Place::of("a"), Part::Peek, view_with("2")),
+            sent.show_if_changed(&Place::for_instance("a"), Part::Peek, view_with("2")),
             None,
             "the view has it"
         );

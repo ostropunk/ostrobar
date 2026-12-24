@@ -1,6 +1,6 @@
 //! What the pill shows: the number of updates, and the list of them.
 
-use crate::check::{Found, Package};
+use crate::check::{CheckResult, Package};
 use ostrobar_pill::{
     Clock, Texts,
     parts::{button, column, glyph, line, main_button, scroll, small_text, text},
@@ -12,97 +12,100 @@ use ostrobar_protocol::{
 };
 
 /// The greatest height of the list before it scrolls, in rows of text.
-const ROWS: u16 = 15;
+const MAX_LIST_ROWS: u16 = 15;
 /// The most rows in the list, because a view has a limited size.
-const MOST: usize = 500;
+const MAX_PACKAGE_ROWS: usize = 500;
 
-pub struct Shown<'a> {
-    pub words: &'a Texts,
+pub struct ViewData<'a> {
+    pub texts: &'a Texts,
     pub clock: &'a Clock,
-    pub found: &'a Found,
-    pub checking: bool,
+    pub check_result: &'a CheckResult,
+    pub is_checking: bool,
 }
 
-impl Shown<'_> {
+impl ViewData<'_> {
     fn t(&self, key: &str) -> String {
-        self.words.t(key, &[])
+        self.texts.t(key, &[])
     }
 
-    fn failed(&self) -> Option<String> {
-        (!self.found.errors.is_empty()).then(|| self.found.errors.join(" · "))
+    fn error_text(&self) -> Option<String> {
+        (!self.check_result.errors.is_empty()).then(|| self.check_result.errors.join(" · "))
     }
 
     pub fn tab(&self) -> View {
-        let count = self.found.count();
-        let failed = self.failed();
+        let count = self.check_result.update_count();
+        let error_text = self.error_text();
         // A failure has an icon of its own, so that it can be seen without telling the colours apart.
-        let (icon, color) = if failed.is_some() { ("warning", "warning") } else { ("updates", "text") };
+        let (icon, color) = if error_text.is_some() { ("warning", "warning") } else { ("updates", "text") };
         let mut parts = vec![glyph(icon, TextSize::Body, color)];
-        let mut said = vec![self.t("name")];
+        let mut spoken_parts = vec![self.t("name")];
         if count > 0 {
             parts.push(text(count.to_string(), TextSize::Body, "text"));
-            said.push(count.to_string());
+            spoken_parts.push(count.to_string());
         }
-        said.extend(failed);
-        view(line(1.5, parts), said.join(", "))
+        spoken_parts.extend(error_text);
+        view(line(1.5, parts), spoken_parts.join(", "))
     }
 
     pub fn card(&self) -> View {
-        let check = button("", "refresh", "check").id("check").spoken(self.t("card.check_button"));
-        let update = main_button(self.t("card.update_button"), "", "update");
-        let top = line(1.5, vec![self.state().grow(), check, update.id("update")]);
-        let Found { repositories, aur, .. } = self.found;
+        let check_button = button("", "refresh", "check").id("check").spoken(self.t("card.check_button"));
+        let update_button = main_button(self.t("card.update_button"), "", "update");
+        let top_line = line(1.5, vec![self.status_line().grow(), check_button, update_button.id("update")]);
+        let CheckResult { repositories, aur, .. } = self.check_result;
         let heading =
-            self.words.t("card.repositories", &[("count", repositories.len().to_string().as_str().into())]);
+            self.texts.t("card.repositories", &[("count", repositories.len().to_string().as_str().into())]);
         let mut rows = Vec::new();
-        for (heading, all) in [(heading, repositories), (format!("AUR · {}", aur.len()), aur)] {
-            if !all.is_empty() {
+        for (heading, packages) in [(heading, repositories), (format!("AUR · {}", aur.len()), aur)] {
+            if !packages.is_empty() {
                 let spoken = heading.replace(" · ", ", ");
                 rows.push(text(heading, TextSize::Small, "textDim").spoken(spoken));
-                rows.extend(all.iter().map(|one| self.package(one)));
+                rows.extend(packages.iter().map(|package| self.package_row(package)));
             }
         }
-        let more = rows.len().saturating_sub(MOST);
-        if more > 0 {
-            rows.truncate(MOST);
-            rows.push(text(format!("+{more}"), TextSize::Small, "textFaint"));
+        let hidden_count = rows.len().saturating_sub(MAX_PACKAGE_ROWS);
+        if hidden_count > 0 {
+            rows.truncate(MAX_PACKAGE_ROWS);
+            rows.push(text(format!("+{hidden_count}"), TextSize::Small, "textFaint"));
         }
-        let mut all = vec![top];
+        let mut nodes = vec![top_line];
         if !rows.is_empty() {
-            all.push(scroll(ROWS, column(0.5, rows)).id("list"));
+            nodes.push(scroll(MAX_LIST_ROWS, column(0.5, rows)).id("list"));
         }
-        view(column(2.0, all), self.t("name"))
+        view(column(2.0, nodes), self.t("name"))
     }
 
     /// Tells when the last check was made, or what went wrong. A screen reader says it when a check begins and
     /// ends, and then also how many updates there are.
-    fn state(&self) -> Node {
-        self.says_state().id("state").announce()
+    fn status_line(&self) -> Node {
+        self.silent_status_line().id("state").announce()
     }
 
-    fn says_state(&self) -> Node {
-        if self.checking {
+    fn silent_status_line(&self) -> Node {
+        if self.is_checking {
             return small_text(self.t("card.checking"), "textFaint");
         }
-        if let Some(failed) = self.failed() {
-            return small_text(failed.clone(), "warning").spoken(failed.replace(" · ", ", "));
+        if let Some(error_text) = self.error_text() {
+            return small_text(error_text.clone(), "warning").spoken(error_text.replace(" · ", ", "));
         }
-        let time = self.clock.time(self.found.checked);
-        let mut said = vec![self.words.t("card.checked", &[("time", time.as_str().into())])];
-        said.extend(self.found.helper.clone());
-        let count = self.words.t("notification.count", &[("count", (self.found.count() as f64).into())]);
-        small_text(said.join(" · "), "textFaint").spoken(format!("{count}, {}", said.join(", ")))
+        let time = self.clock.time(self.check_result.checked_at);
+        let mut status_parts = vec![self.texts.t("card.checked", &[("time", time.as_str().into())])];
+        status_parts.extend(self.check_result.helper.clone());
+        let spoken_count = self
+            .texts
+            .t("notification.count", &[("count", (self.check_result.update_count() as f64).into())]);
+        small_text(status_parts.join(" · "), "textFaint")
+            .spoken(format!("{spoken_count}, {}", status_parts.join(", ")))
     }
 
-    fn package(&self, one: &Package) -> Node {
-        let Package { name, from, to } = one;
+    fn package_row(&self, package: &Package) -> Node {
+        let Package { name, from, to } = package;
         let values =
             [("name", name.as_str().into()), ("from", from.as_str().into()), ("to", to.as_str().into())];
         let parts = vec![
             text(name, TextSize::Body, "text").grow(),
             text(format!("{from}  →  {to}"), TextSize::Small, "textFaint"),
         ];
-        line(2.0, parts).id(format!("package:{name}")).spoken(self.words.t("card.package_spoken", &values))
+        line(2.0, parts).id(format!("package:{name}")).spoken(self.texts.t("card.package_spoken", &values))
     }
 }
 

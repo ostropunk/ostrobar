@@ -2,13 +2,13 @@
 //! stops.
 
 use crate::{
-    desk::write,
-    logo::{self, ABOVE, BESIDE, Pill, REST},
+    desk::write_if_changed,
+    logo::{self, COLUMNS_BESIDE, LINES_ABOVE, Pill, RESTING_ROLL},
     order::Order,
 };
 use ostrobar_core::{
     folders::Folders,
-    programs::{is_installed, quoted},
+    programs::{is_installed, quote_for_shell},
     setup::Setup,
 };
 use rustix::termios::{
@@ -35,11 +35,11 @@ fastfetch, its logo the bar's pill, which rolls until it settles
   --turns 1           how far it rolls
   --seconds 2.4       how long that takes; with --loop: half a turn
   --tilt 8 --yaw 22   how it lies, in degrees";
-const FRAMES_A_SECOND: f64 = 30.0;
-const NARROWEST: usize = 16;
+const FRAMES_PER_SECOND: f64 = 30.0;
+const MIN_WIDTH: usize = 16;
 
 #[derive(Debug, PartialEq)]
-struct Asked {
+struct FetchOptions {
     theme: Option<String>,
     width: usize,
     turns: f64,
@@ -47,235 +47,258 @@ struct Asked {
     tilt: f64,
     yaw: f64,
     /// `--loop`
-    on_and_on: bool,
+    is_endless: bool,
     /// `--print`
-    still: bool,
+    is_still: bool,
     /// `--spin`
-    alone: bool,
+    is_pill_only: bool,
     /// The options for fastfetch, which come after `--`.
-    fastfetchs: Vec<String>,
+    fastfetch_arguments: Vec<String>,
 }
 
 /// Where the pill is on the screen: how many lines above the cursor it starts, and at which column.
 #[derive(Clone, Copy)]
-struct At {
-    up: usize,
+struct ScreenPosition {
+    lines_up: usize,
     column: usize,
 }
 
-pub fn run(given: &[String]) -> Result<(), String> {
-    if given.iter().any(|word| word == "--help" || word == "-h") {
+pub fn run(arguments: &[String]) -> Result<(), String> {
+    if arguments.iter().any(|argument| argument == "--help" || argument == "-h") {
         println!("{HELP}");
         return Ok(());
     }
-    let asked = read(given)?;
+    let options = parse_options(arguments)?;
     let folders = Folders::of_this_program()?;
-    let words = logo::words(&folders.templates())?;
-    let order = order(folders.clone(), asked.theme.as_deref())?;
-    let pill = Pill::new(&words, &order, asked.width, (asked.tilt, asked.yaw))?;
-    let still = pill.frame(REST);
-    if asked.still || asked.alone {
-        println!("{}", still.join("\n"));
-        let at = At { up: still.len(), column: 0 };
-        match (asked.still, asked.on_and_on) {
-            (true, _) => eprintln!("\"width\": {}, \"height\": {}", asked.width, still.len()),
-            (_, true) => roll_on(&pill, &asked, at),
-            _ => settle(&pill, &asked, at),
+    let text_picture = logo::read_text_picture(&folders.theme_templates_folder())?;
+    let order = theme_order(folders.clone(), options.theme.as_deref())?;
+    let pill = Pill::new(&text_picture, &order, options.width, (options.tilt, options.yaw))?;
+    let still_lines = pill.frame(RESTING_ROLL);
+    if options.is_still || options.is_pill_only {
+        println!("{}", still_lines.join("\n"));
+        let position = ScreenPosition { lines_up: still_lines.len(), column: 0 };
+        match (options.is_still, options.is_endless) {
+            (true, _) => eprintln!("\"width\": {}, \"height\": {}", options.width, still_lines.len()),
+            (_, true) => roll_until_key(&pill, &options, position),
+            _ => roll_to_a_stop(&pill, &options, position),
         }
         return Ok(());
     }
     if !is_installed("fastfetch") {
-        println!("{}", still.join("\n"));
+        println!("{}", still_lines.join("\n"));
         return Err("fastfetch isn't installed (sudo pacman -S fastfetch): the pill alone".into());
     }
-    let logo = folders.state.join("fetch-logo.txt");
-    write(&logo, &(still.join("\n") + "\n"))?;
-    let fastfetch = fastfetch(&logo.display().to_string(), &asked, still.len());
-    if asked.on_and_on {
-        above_it(&pill, &asked, &fastfetch, &still)
+    let logo_file = folders.state.join("fetch-logo.txt");
+    write_if_changed(&logo_file, &(still_lines.join("\n") + "\n"))?;
+    let command = fastfetch_command(&logo_file.display().to_string(), &options, still_lines.len());
+    if options.is_endless {
+        roll_above_fastfetch(&pill, &options, &command, &still_lines)
     } else {
-        before_it(&pill, &asked, &fastfetch, &still)
+        roll_before_fastfetch(&pill, &options, &command, &still_lines)
     }
 }
 
-fn read(given: &[String]) -> Result<Asked, String> {
-    let (own, fastfetchs) = match given.iter().position(|word| word == "--") {
-        Some(at) => (&given[..at], given[at + 1..].to_vec()),
-        None => (given, Vec::new()),
+fn parse_options(arguments: &[String]) -> Result<FetchOptions, String> {
+    let (own_arguments, fastfetch_arguments) = match arguments.iter().position(|argument| argument == "--") {
+        Some(separator_index) => (&arguments[..separator_index], arguments[separator_index + 1..].to_vec()),
+        None => (arguments, Vec::new()),
     };
-    let mut asked = Asked {
+    let mut options = FetchOptions {
         theme: None,
-        width: logo::WIDTH,
+        width: logo::DEFAULT_WIDTH,
         turns: 1.0,
         seconds: 2.4,
-        tilt: logo::POSE.0,
-        yaw: logo::POSE.1,
-        on_and_on: false,
-        still: false,
-        alone: false,
-        fastfetchs,
+        tilt: logo::DEFAULT_POSE.0,
+        yaw: logo::DEFAULT_POSE.1,
+        is_endless: false,
+        is_still: false,
+        is_pill_only: false,
+        fastfetch_arguments,
     };
-    let mut words = own.iter();
-    while let Some(word) = words.next() {
-        let mut value = || words.next().ok_or_else(|| format!("{word}: of what?"));
-        let number = |said: &String| {
-            let number = said.parse::<f64>().ok().filter(|n| n.is_finite());
-            number.ok_or_else(|| format!("{word}: \"{said}\" isn't a number"))
+    let mut remaining = own_arguments.iter();
+    while let Some(argument) = remaining.next() {
+        let mut next_value = || remaining.next().ok_or_else(|| format!("{argument}: of what?"));
+        let number = |text: &String| {
+            let number = text.parse::<f64>().ok().filter(|n| n.is_finite());
+            number.ok_or_else(|| format!("{argument}: \"{text}\" isn't a number"))
         };
-        match word.as_str() {
-            "--loop" => asked.on_and_on = true,
-            "--print" => asked.still = true,
-            "--spin" => asked.alone = true,
-            "--theme" => asked.theme = Some(value()?.clone()),
-            "--width" => asked.width = (number(value()?)? as usize).clamp(NARROWEST, 500),
-            "--turns" => asked.turns = number(value()?)?,
-            "--seconds" => asked.seconds = number(value()?)?.clamp(0.0, 3600.0),
-            "--tilt" => asked.tilt = number(value()?)?,
-            "--yaw" => asked.yaw = number(value()?)?,
-            _ => return Err(format!("no \"{word}\" (ostrobar fetch --help)")),
+        match argument.as_str() {
+            "--loop" => options.is_endless = true,
+            "--print" => options.is_still = true,
+            "--spin" => options.is_pill_only = true,
+            "--theme" => options.theme = Some(next_value()?.clone()),
+            "--width" => options.width = (number(next_value()?)? as usize).clamp(MIN_WIDTH, 500),
+            "--turns" => options.turns = number(next_value()?)?,
+            "--seconds" => options.seconds = number(next_value()?)?.clamp(0.0, 3600.0),
+            "--tilt" => options.tilt = number(next_value()?)?,
+            "--yaw" => options.yaw = number(next_value()?)?,
+            _ => return Err(format!("no \"{argument}\" (ostrobar fetch --help)")),
         }
     }
-    Ok(asked)
+    Ok(options)
 }
 
 /// Returns the colours of a theme, or of the bar's current theme if none is given.
-fn order(folders: Folders, theme: Option<&str>) -> Result<Order, String> {
+fn theme_order(folders: Folders, theme_name: Option<&str>) -> Result<Order, String> {
     let mut setup = Setup::read(folders);
-    if let Some(theme) = theme {
-        setup.wear(theme)?;
+    if let Some(theme_name) = theme_name {
+        setup.choose_theme_for_now(theme_name)?;
     }
-    serde_json::from_value(setup.for_apps(None)).map_err(|e| e.to_string())
+    serde_json::from_value(setup.theme_for_apps(None)).map_err(|e| e.to_string())
 }
 
-fn fastfetch(logo: &str, asked: &Asked, lines: usize) -> Vec<String> {
-    let (width, lines) = (asked.width.to_string(), lines.to_string());
-    let (above, beside) = (ABOVE.to_string(), BESIDE.to_string());
-    let own = [
+fn fastfetch_command(logo_path: &str, options: &FetchOptions, line_count: usize) -> Vec<String> {
+    let (width, line_count) = (options.width.to_string(), line_count.to_string());
+    let (lines_above, columns_beside) = (LINES_ABOVE.to_string(), COLUMNS_BESIDE.to_string());
+    let own_options = [
         ["--logo-type", "file-raw"],
-        ["--logo", logo],
+        ["--logo", logo_path],
         ["--logo-width", &width],
-        ["--logo-height", &lines],
-        ["--logo-padding-top", &above],
-        ["--logo-padding-left", &beside],
+        ["--logo-height", &line_count],
+        ["--logo-padding-top", &lines_above],
+        ["--logo-padding-left", &columns_beside],
     ];
-    let own = own.iter().flatten().map(|word| (*word).to_owned());
-    ["fastfetch".to_owned()].into_iter().chain(own).chain(asked.fastfetchs.iter().cloned()).collect()
+    let own_arguments = own_options.iter().flatten().map(|argument| (*argument).to_owned());
+    ["fastfetch".to_owned()]
+        .into_iter()
+        .chain(own_arguments)
+        .chain(options.fastfetch_arguments.iter().cloned())
+        .collect()
 }
 
 /// Lets the pill roll first, and then writes fastfetch's output over it. fastfetch replaces this program, so
 /// that it finds the user's own shell when it looks for the program that started it.
-fn before_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) -> Result<(), String> {
-    if asked.seconds > 0.0 && rows().is_some_and(|rows| still.len() + ABOVE < rows) {
-        let beside = " ".repeat(BESIDE);
-        let lines: String = still.iter().map(|line| format!("{beside}{line}\n")).collect();
-        print!("{}{lines}", "\n".repeat(ABOVE));
-        settle(pill, asked, At { up: still.len(), column: BESIDE });
-        print!("\x1b[{}A\r", still.len() + ABOVE);
+fn roll_before_fastfetch(
+    pill: &Pill,
+    options: &FetchOptions,
+    command: &[String],
+    still_lines: &[String],
+) -> Result<(), String> {
+    if options.seconds > 0.0
+        && terminal_rows().is_some_and(|row_count| still_lines.len() + LINES_ABOVE < row_count)
+    {
+        let indent = " ".repeat(COLUMNS_BESIDE);
+        let indented_lines: String = still_lines.iter().map(|line| format!("{indent}{line}\n")).collect();
+        print!("{}{indented_lines}", "\n".repeat(LINES_ABOVE));
+        roll_to_a_stop(pill, options, ScreenPosition { lines_up: still_lines.len(), column: COLUMNS_BESIDE });
+        print!("\x1b[{}A\r", still_lines.len() + LINES_ABOVE);
         _ = io::stdout().flush();
     }
-    let why = Command::new(&fastfetch[0]).args(&fastfetch[1..]).exec();
-    Err(format!("fastfetch can't be started: {why}"))
+    let error = Command::new(&command[0]).args(&command[1..]).exec();
+    Err(format!("fastfetch can't be started: {error}"))
 }
 
 /// Runs fastfetch first, and then lets the pill roll on top of what it wrote. fastfetch is started by a
 /// shell, so that it reports the user's shell here too.
-fn above_it(pill: &Pill, asked: &Asked, fastfetch: &[String], still: &[String]) -> Result<(), String> {
+fn roll_above_fastfetch(
+    pill: &Pill,
+    options: &FetchOptions,
+    command: &[String],
+    still_lines: &[String],
+) -> Result<(), String> {
     let shell = env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
-    let words: Vec<_> = fastfetch.iter().map(|word| quoted(word)).collect();
+    let quoted_arguments: Vec<_> = command.iter().map(|argument| quote_for_shell(argument)).collect();
     // The extra command at the end is needed, because a shell that only runs one command is replaced by that
     // command.
-    let line = format!("{} --pipe false; true", words.join(" "));
-    let said = Command::new(shell).args(["-c", &line]).stderr(Stdio::inherit()).output();
-    let said = said.map_err(|e| format!("fastfetch can't be started: {e}"))?;
-    let said = String::from_utf8_lossy(&said.stdout);
-    let said = said.trim_end_matches('\n');
-    println!("{said}");
-    let lines = said.lines().count();
-    if rows().is_some_and(|rows| lines < rows && still.len() + ABOVE < rows) {
-        roll_on(pill, asked, At { up: lines.saturating_sub(ABOVE), column: BESIDE });
+    let command_line = format!("{} --pipe false; true", quoted_arguments.join(" "));
+    let output = Command::new(shell).args(["-c", &command_line]).stderr(Stdio::inherit()).output();
+    let output = output.map_err(|e| format!("fastfetch can't be started: {e}"))?;
+    let output = String::from_utf8_lossy(&output.stdout);
+    let output = output.trim_end_matches('\n');
+    println!("{output}");
+    let line_count = output.lines().count();
+    if terminal_rows()
+        .is_some_and(|row_count| line_count < row_count && still_lines.len() + LINES_ABOVE < row_count)
+    {
+        roll_until_key(
+            pill,
+            options,
+            ScreenPosition { lines_up: line_count.saturating_sub(LINES_ABOVE), column: COLUMNS_BESIDE },
+        );
     }
     Ok(())
 }
 
 /// Returns the height of the terminal in lines, or None if the output isn't a terminal.
-fn rows() -> Option<usize> {
-    let out = io::stdout();
-    out.is_terminal().then(|| tcgetwinsize(&out).ok()).flatten().map(|size| usize::from(size.ws_row))
+fn terminal_rows() -> Option<usize> {
+    let stdout = io::stdout();
+    stdout.is_terminal().then(|| tcgetwinsize(&stdout).ok()).flatten().map(|size| usize::from(size.ws_row))
 }
 
 /// Rolls the pill, quickly at first and then slower until it stops.
-fn settle(pill: &Pill, asked: &Asked, at: At) {
-    let frames = (asked.seconds * FRAMES_A_SECOND).max(2.0) as u32;
-    for frame in 0..=frames {
-        let left = (1.0 - f64::from(frame) / f64::from(frames)).powi(3);
-        timed(|| draw(&pill.frame(REST - asked.turns * 2.0 * PI * left), at));
+fn roll_to_a_stop(pill: &Pill, options: &FetchOptions, position: ScreenPosition) {
+    let last_frame = (options.seconds * FRAMES_PER_SECOND).max(2.0) as u32;
+    for frame_number in 0..=last_frame {
+        let remaining = (1.0 - f64::from(frame_number) / f64::from(last_frame)).powi(3);
+        show_frame(|| draw_lines(&pill.frame(RESTING_ROLL - options.turns * 2.0 * PI * remaining), position));
     }
 }
 
 /// Rolls the pill until a key is pressed, and then on until its front is visible. The pill looks the same
 /// after every half turn, so each frame of a half turn is only made once.
-fn roll_on(pill: &Pill, asked: &Asked, at: At) {
-    let keys = Keys::new();
-    let count = (asked.seconds * FRAMES_A_SECOND).max(8.0) as usize;
-    let mut made: Vec<Vec<String>> = Vec::new();
-    let mut stops = false;
-    for frame in (0..count).cycle() {
-        if frame == 0 && stops {
+fn roll_until_key(pill: &Pill, options: &FetchOptions, position: ScreenPosition) {
+    let key_reader = KeyReader::new();
+    let frame_count = (options.seconds * FRAMES_PER_SECOND).max(8.0) as usize;
+    let mut frames: Vec<Vec<String>> = Vec::new();
+    let mut is_stopping = false;
+    for frame_index in (0..frame_count).cycle() {
+        if frame_index == 0 && is_stopping {
             break;
         }
-        if made.len() == frame {
-            made.push(pill.frame(REST - PI + PI * frame as f64 / count as f64));
+        if frames.len() == frame_index {
+            frames.push(pill.frame(RESTING_ROLL - PI + PI * frame_index as f64 / frame_count as f64));
         }
-        timed(|| draw(&made[frame], at));
-        stops |= keys.pressed();
+        show_frame(|| draw_lines(&frames[frame_index], position));
+        is_stopping |= key_reader.take_key_press();
     }
-    draw(&pill.frame(REST), at);
+    draw_lines(&pill.frame(RESTING_ROLL), position);
 }
 
-fn timed(frame: impl FnOnce()) {
-    let started = Instant::now();
-    frame();
-    thread::sleep(Duration::from_secs_f64(1.0 / FRAMES_A_SECOND).saturating_sub(started.elapsed()));
+fn show_frame(show: impl FnOnce()) {
+    let started_at = Instant::now();
+    show();
+    thread::sleep(Duration::from_secs_f64(1.0 / FRAMES_PER_SECOND).saturating_sub(started_at.elapsed()));
 }
 
 /// Draws all lines at once in their place. The cursor stays where it was.
-fn draw(lines: &[String], at: At) {
-    let side = if at.column > 0 { format!("\x1b[{}C", at.column) } else { String::new() };
-    let lines: String = lines.iter().map(|line| format!("\r{side}{line}\x1b[1B")).collect();
-    print!("\x1b[?2026h\x1b7\x1b[{}A{lines}\x1b8\x1b[?2026l", at.up);
+fn draw_lines(lines: &[String], position: ScreenPosition) {
+    let indent = if position.column > 0 { format!("\x1b[{}C", position.column) } else { String::new() };
+    let text: String = lines.iter().map(|line| format!("\r{indent}{line}\x1b[1B")).collect();
+    print!("\x1b[?2026h\x1b7\x1b[{}A{text}\x1b8\x1b[?2026l", position.lines_up);
     _ = io::stdout().flush();
 }
 
 /// Reads key presses without waiting for Enter and without showing them. Ctrl+C also counts as a key press.
 /// The terminal gets its earlier settings back when this is dropped.
-struct Keys {
+struct KeyReader {
     input: Stdin,
-    before: Option<Termios>,
+    saved_settings: Option<Termios>,
 }
 
-impl Keys {
+impl KeyReader {
     fn new() -> Self {
         let input = io::stdin();
-        let before = tcgetattr(&input).ok();
-        if let Some(mut bare) = before.clone() {
-            bare.local_modes.remove(LocalModes::ICANON | LocalModes::ECHO | LocalModes::ISIG);
+        let saved_settings = tcgetattr(&input).ok();
+        if let Some(mut raw_settings) = saved_settings.clone() {
+            raw_settings.local_modes.remove(LocalModes::ICANON | LocalModes::ECHO | LocalModes::ISIG);
             // A read returns at once, even if no key has been pressed.
-            bare.special_codes[SpecialCodeIndex::VMIN] = 0;
-            bare.special_codes[SpecialCodeIndex::VTIME] = 0;
-            _ = tcsetattr(&input, OptionalActions::Now, &bare);
+            raw_settings.special_codes[SpecialCodeIndex::VMIN] = 0;
+            raw_settings.special_codes[SpecialCodeIndex::VTIME] = 0;
+            _ = tcsetattr(&input, OptionalActions::Now, &raw_settings);
         }
-        Self { input, before }
+        Self { input, saved_settings }
     }
 
-    fn pressed(&self) -> bool {
-        self.before.is_some() && self.input.lock().read(&mut [0; 64]).is_ok_and(|count| count > 0)
+    fn take_key_press(&self) -> bool {
+        self.saved_settings.is_some()
+            && self.input.lock().read(&mut [0; 64]).is_ok_and(|byte_count| byte_count > 0)
     }
 }
 
-impl Drop for Keys {
+impl Drop for KeyReader {
     fn drop(&mut self) {
-        if let Some(before) = &self.before {
-            _ = tcsetattr(&self.input, OptionalActions::Drain, before);
+        if let Some(saved_settings) = &self.saved_settings {
+            _ = tcsetattr(&self.input, OptionalActions::Drain, saved_settings);
         }
     }
 }
@@ -285,18 +308,22 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    fn asked(line: &str) -> Result<Asked, String> {
-        read(&line.split_whitespace().map(Into::into).collect::<Vec<_>>())
+    fn parse_line(line: &str) -> Result<FetchOptions, String> {
+        parse_options(&line.split_whitespace().map(Into::into).collect::<Vec<_>>())
     }
 
     #[test]
-    fn whats_asked_for() {
-        let all = asked("--spin --loop --theme nord/dark --width 4 --seconds 1.5 -- --structure OS").unwrap();
-        assert!(all.alone && all.on_and_on && !all.still);
-        assert_eq!((all.theme.as_deref(), all.width, all.seconds), (Some("nord/dark"), NARROWEST, 1.5));
-        assert_eq!(all.fastfetchs, ["--structure", "OS"]);
-        for wrong in ["--nope", "--width", "--width wide", "--turns inf"] {
-            assert!(asked(wrong).is_err(), "{wrong}");
+    fn options_are_read() {
+        let options =
+            parse_line("--spin --loop --theme nord/dark --width 4 --seconds 1.5 -- --structure OS").unwrap();
+        assert!(options.is_pill_only && options.is_endless && !options.is_still);
+        assert_eq!(
+            (options.theme.as_deref(), options.width, options.seconds),
+            (Some("nord/dark"), MIN_WIDTH, 1.5)
+        );
+        assert_eq!(options.fastfetch_arguments, ["--structure", "OS"]);
+        for bad_line in ["--nope", "--width", "--width wide", "--turns inf"] {
+            assert!(parse_line(bad_line).is_err(), "{bad_line}");
         }
     }
 }

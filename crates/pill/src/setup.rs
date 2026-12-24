@@ -3,7 +3,9 @@
 //! folder.
 
 use crate::load_texts_in;
-use ostrobar_core::{Object, config, folders::Folders, language::Language, pills, problem::Say, terminal};
+use ostrobar_core::{
+    Object, config, folders::Folders, language::Language, pills, problem::TextValue, terminal,
+};
 use rustix::termios::{LocalModes, OptionalActions, tcgetattr, tcsetattr};
 use std::{
     env, fs, io,
@@ -72,20 +74,20 @@ pub fn set_up(steps: &SetUp) -> Option<ExitCode> {
 
 impl Terminal {
     fn new(dry: bool) -> Result<Self, String> {
-        let language = env::var(pills::LANGUAGE).unwrap_or_default();
-        let settings = env::var(pills::SETTINGS).unwrap_or_default();
+        let language = env::var(pills::LANGUAGE_VARIABLE).unwrap_or_default();
+        let settings = env::var(pills::SETTINGS_VARIABLE).unwrap_or_default();
         let folders = Folders::of_this_program()?;
         Ok(Self {
             texts: load_texts_in("languages".as_ref(), &language),
             bar_texts: load_texts_in(&folders.shipped.join("languages"), &language),
             is_dry_run: dry,
-            settings: config::object(&settings).unwrap_or_default(),
+            settings: config::read_object(&settings).unwrap_or_default(),
             folders,
             changes: Object::new(),
         })
     }
 
-    pub fn t(&self, key: &str, values: &[(&str, Say)]) -> String {
+    pub fn t(&self, key: &str, values: &[(&str, TextValue)]) -> String {
         self.texts.t(key, values)
     }
 
@@ -95,14 +97,14 @@ impl Terminal {
     }
 
     pub fn ask_yes_no(&self, question: &str) -> bool {
-        terminal::yes(&self.bar_texts, question, true)
+        terminal::ask_yes_or_no(&self.bar_texts, question, true)
     }
 
     /// Asks a question and returns what the user types. If the user only presses Enter, it returns
     /// `default`.
     pub fn ask_text(&self, question: &str, default: &str) -> String {
         let hint = if default.is_empty() { String::new() } else { format!(" [{default}]") };
-        let answer = terminal::line(&format!("{question}{hint}: "));
+        let answer = terminal::ask_line(&format!("{question}{hint}: "));
         if answer.is_empty() { default.into() } else { answer }
     }
 
@@ -111,7 +113,7 @@ impl Terminal {
         for (n, line) in lines.iter().enumerate() {
             println!("  {}  {line}", n + 1);
         }
-        terminal::number(&format!("{question}: "), lines.len())
+        terminal::ask_number(&format!("{question}: "), lines.len())
     }
 
     /// Asks for something that isn't shown while the user types it.
@@ -122,7 +124,7 @@ impl Terminal {
             quiet.local_modes.remove(LocalModes::ECHO);
             _ = tcsetattr(&input, OptionalActions::Flush, &quiet);
         }
-        let answer = terminal::line(question);
+        let answer = terminal::ask_line(question);
         if let Some(before) = before {
             _ = tcsetattr(&input, OptionalActions::Flush, &before);
             println!();
@@ -144,7 +146,7 @@ impl Terminal {
     }
 
     fn save_changes(&self) -> Result<(), String> {
-        let Some(file) = env::var_os(pills::CHANGES).map(PathBuf::from) else { return Ok(()) };
+        let Some(file) = env::var_os(pills::CHANGES_VARIABLE).map(PathBuf::from) else { return Ok(()) };
         if self.changes.is_empty() {
             return Ok(());
         }

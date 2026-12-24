@@ -1,7 +1,7 @@
 //! Takes still pictures of windows, also of windows that aren't visible on a screen. This uses Wayland's own
 //! protocols (ext-foreign-toplevel-list and ext-image-copy-capture), so it works the same for every
 //! compositor that supports them. The compositor's adapter tells which window is which
-//! ([`Window::identifier`]).
+//! ([`Window::toplevel_identifier`]).
 
 use crate::{Compositor, Window};
 use rustix::{
@@ -44,11 +44,11 @@ use wayland_protocols::ext::{
 
 /// How long to wait for a window to be drawn. A window that takes longer, for example because it is closing,
 /// is left out.
-const PATIENCE: Duration = Duration::from_secs(1);
+const DRAW_TIME_LIMIT: Duration = Duration::from_secs(1);
 /// How many times to try in all, when a window changes its size while its picture is taken.
-const TRIES: usize = 3;
+const MAX_TRIES: usize = 3;
 /// The largest width and height of a window, in pixels.
-const MOST: u32 = 16_384;
+const MAX_SIDE_PIXELS: u32 = 16_384;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
@@ -80,53 +80,67 @@ impl Picture {
 }
 
 /// Takes a picture of each of these windows, given as [`Window::id`]. The pictures are made smaller to fit in
-/// `size`, and `each` gets them one by one as they are taken. A window whose picture can't be taken is left
+/// `size`, and `on_picture` gets them one by one as they are taken. A window whose picture can't be taken is left
 /// out.
 ///
 /// This uses a Wayland connection of its own, so an error here can't harm anything else.
-pub fn take(
+pub fn capture_windows(
     compositor: &dyn Compositor,
     windows: &[String],
-    size: (u32, u32),
-    mut each: impl FnMut(&str, Picture),
+    max_size: (u32, u32),
+    mut on_picture: impl FnMut(&str, Picture),
 ) -> io::Result<()> {
     let state = compositor.state()?;
     let connection = Connection::connect_to_env().map_err(io::Error::other)?;
-    let (globals, mut events) = registry_queue_init::<Taking>(&connection).map_err(io::Error::other)?;
+    let (globals, mut events) = registry_queue_init::<CaptureState>(&connection).map_err(io::Error::other)?;
     let queue = events.handle();
-    let missing = |e| io::Error::new(io::ErrorKind::Unsupported, format!("no pictures of windows: {e}"));
-    let shm: WlShm = globals.bind(&queue, 1..=1, ()).map_err(missing)?;
-    let sources: ExtForeignToplevelImageCaptureSourceManagerV1 =
-        globals.bind(&queue, 1..=1, ()).map_err(missing)?;
-    let captures: ExtImageCopyCaptureManagerV1 = globals.bind(&queue, 1..=1, ()).map_err(missing)?;
-    let _list: ExtForeignToplevelListV1 = globals.bind(&queue, 1..=1, ()).map_err(missing)?;
+    let to_unsupported_error =
+        |e| io::Error::new(io::ErrorKind::Unsupported, format!("no pictures of windows: {e}"));
+    let shm: WlShm = globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
+    let source_manager: ExtForeignToplevelImageCaptureSourceManagerV1 =
+        globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
+    let capture_manager: ExtImageCopyCaptureManagerV1 =
+        globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
+    let _list: ExtForeignToplevelListV1 = globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
 
     // The compositor lists the existing windows before it answers this request.
-    let mut taking = Taking::default();
+    let mut capture_state = CaptureState::default();
     connection.display().sync(&queue, ());
-    wait(&connection, &mut events, &mut taking, |taking| taking.listed)?;
-    let there = |id: &String| state.windows.iter().find(|window| window.id == *id);
-    for Window { id: window, identifier, .. } in windows.iter().filter_map(there) {
-        let Some((handle, _)) = taking.windows.iter().find(|(_, known)| known == identifier).cloned() else {
+    wait_until(&connection, &mut events, &mut capture_state, |capture_state| capture_state.is_list_complete)?;
+    let find_window = |id: &String| state.windows.iter().find(|candidate| candidate.id == *id);
+    for Window { id: window_id, toplevel_identifier: identifier, .. } in
+        windows.iter().filter_map(find_window)
+    {
+        let Some((handle, _)) = capture_state
+            .windows
+            .iter()
+            .find(|(_, known_identifier)| known_identifier == identifier)
+            .cloned()
+        else {
             eprintln!("no picture of a window: the compositor doesn't list it");
             continue;
         };
-        let source = sources.create_source(&handle, &queue, ());
+        let source = source_manager.create_source(&handle, &queue, ());
         let mut tries = 0;
-        let taken = loop {
+        let result = loop {
             tries += 1;
-            taking.frame = Frame::default();
+            capture_state.frame = Frame::default();
             // A new session tells the current size of the window.
-            let session = captures.create_session(&source, Options::empty(), &queue, ());
-            let taken = one(&connection, &mut events, &mut taking, &session, &shm);
+            let session = capture_manager.create_session(&source, Options::empty(), &queue, ());
+            let result = capture_window(&connection, &mut events, &mut capture_state, &session, &shm);
             session.destroy();
-            if taken.is_ok() || tries == TRIES || taking.frame.over != Some(Over::Resized) {
-                break taken;
+            if result.is_ok()
+                || tries == MAX_TRIES
+                || capture_state.frame.outcome != Some(CaptureOutcome::Resized)
+            {
+                break result;
             }
         };
         source.destroy();
-        match taken {
-            Ok((width, height, format, raw)) => each(window, smaller(&raw, (width, height), size, format)),
+        match result {
+            Ok((width, height, format, raw_pixels)) => {
+                on_picture(window_id, scale_down(&raw_pixels, (width, height), max_size, format))
+            }
             // The connection itself is lost, so the other windows can't be captured either.
             Err(e) if connection.protocol_error().is_some() || e.kind() == io::ErrorKind::BrokenPipe => {
                 return Err(e);
@@ -138,117 +152,130 @@ pub fn take(
 }
 
 /// Takes one picture. Returns its width, height, format and pixels.
-fn one(
+fn capture_window(
     connection: &Connection,
-    events: &mut EventQueue<Taking>,
-    taking: &mut Taking,
+    events: &mut EventQueue<CaptureState>,
+    capture_state: &mut CaptureState,
     session: &ExtImageCopyCaptureSessionV1,
     shm: &WlShm,
 ) -> io::Result<(u32, u32, Format, Vec<u8>)> {
     let queue = events.handle();
-    wait(connection, events, taking, |taking| taking.frame.described || taking.frame.over.is_some())?;
-    let Frame { size: (width, height), format, .. } = taking.frame;
+    wait_until(connection, events, capture_state, |capture_state| {
+        capture_state.frame.is_described || capture_state.frame.outcome.is_some()
+    })?;
+    let Frame { size: (width, height), format, .. } = capture_state.frame;
     let format = format.ok_or_else(|| io::Error::other("no format of 8 bits a colour"))?;
-    if !(1..=MOST).contains(&width) || !(1..=MOST).contains(&height) {
+    if !(1..=MAX_SIDE_PIXELS).contains(&width) || !(1..=MAX_SIDE_PIXELS).contains(&height) {
         return Err(io::Error::other(format!("it's {width} × {height}")));
     }
-    let bytes = width as usize * height as usize * 4;
-    let number = |n: usize| i32::try_from(n).map_err(io::Error::other);
+    let byte_count = width as usize * height as usize * 4;
+    let to_i32 = |value: usize| i32::try_from(value).map_err(io::Error::other);
     let mut file = File::from(memfd_create("ostrobar-picture", MemfdFlags::CLOEXEC)?);
-    file.set_len(bytes as u64)?;
-    let pool = shm.create_pool(file.as_fd(), number(bytes)?, &queue, ());
-    let (w, h) = (number(width as usize)?, number(height as usize)?);
-    let buffer = pool.create_buffer(0, w, h, number(width as usize * 4)?, format, &queue, ());
+    file.set_len(byte_count as u64)?;
+    let pool = shm.create_pool(file.as_fd(), to_i32(byte_count)?, &queue, ());
+    let (signed_width, signed_height) = (to_i32(width as usize)?, to_i32(height as usize)?);
+    let buffer =
+        pool.create_buffer(0, signed_width, signed_height, to_i32(width as usize * 4)?, format, &queue, ());
     let frame = session.create_frame(&queue, ());
     frame.attach_buffer(&buffer);
-    frame.damage_buffer(0, 0, w, h);
+    frame.damage_buffer(0, 0, signed_width, signed_height);
     frame.capture();
-    let waited = wait(connection, events, taking, |taking| taking.frame.over.is_some());
+    let wait_result =
+        wait_until(connection, events, capture_state, |capture_state| capture_state.frame.outcome.is_some());
     frame.destroy();
     buffer.destroy();
     pool.destroy();
-    waited?;
-    match taking.frame.over {
-        Some(Over::Taken) => {}
-        Some(Over::Resized) => return Err(io::Error::other("it changes its size")),
-        Some(Over::Gone) => return Err(io::Error::other("it's gone")),
+    wait_result?;
+    match capture_state.frame.outcome {
+        Some(CaptureOutcome::Captured) => {}
+        Some(CaptureOutcome::Resized) => return Err(io::Error::other("it changes its size")),
+        Some(CaptureOutcome::WindowGone) => return Err(io::Error::other("it's gone")),
         _ => return Err(io::Error::other("the compositor couldn't")),
     }
-    let mut raw = Vec::with_capacity(bytes);
+    let mut raw_pixels = Vec::with_capacity(byte_count);
     file.rewind()?;
-    file.read_to_end(&mut raw)?;
-    Ok((width, height, format, raw))
+    file.read_to_end(&mut raw_pixels)?;
+    Ok((width, height, format, raw_pixels))
 }
 
-/// Handles the compositor's events, which update `taking`, until `done` returns true. Returns an error if
+/// Handles the compositor's events, which update `capture_state`, until `is_done` returns true. Returns an error if
 /// that takes too long.
-fn wait(
+fn wait_until(
     connection: &Connection,
-    events: &mut EventQueue<Taking>,
-    taking: &mut Taking,
-    done: impl Fn(&Taking) -> bool,
+    events: &mut EventQueue<CaptureState>,
+    capture_state: &mut CaptureState,
+    is_done: impl Fn(&CaptureState) -> bool,
 ) -> io::Result<()> {
-    let end = Instant::now() + PATIENCE;
+    let deadline = Instant::now() + DRAW_TIME_LIMIT;
     loop {
-        events.dispatch_pending(taking).map_err(io::Error::other)?;
-        if done(taking) {
+        events.dispatch_pending(capture_state).map_err(io::Error::other)?;
+        if is_done(capture_state) {
             return Ok(());
         }
         connection.flush().map_err(io::Error::other)?;
-        let Some(reading) = events.prepare_read() else { continue };
-        let left = end.saturating_duration_since(Instant::now());
-        let left = Timespec::try_from(left).map_err(io::Error::other)?;
-        let come = match poll(&mut [PollFd::new(&reading.connection_fd(), PollFlags::IN)], Some(&left)) {
-            Err(rustix::io::Errno::INTR) => continue,
-            come => come?,
-        };
-        if come == 0 {
+        let Some(read_guard) = events.prepare_read() else { continue };
+        let time_left = deadline.saturating_duration_since(Instant::now());
+        let time_left = Timespec::try_from(time_left).map_err(io::Error::other)?;
+        let ready_count =
+            match poll(&mut [PollFd::new(&read_guard.connection_fd(), PollFlags::IN)], Some(&time_left)) {
+                Err(rustix::io::Errno::INTR) => continue,
+                result => result?,
+            };
+        if ready_count == 0 {
             return Err(io::ErrorKind::TimedOut.into());
         }
-        reading.read().map_err(|e| io::Error::new(io::ErrorKind::BrokenPipe, e))?;
+        read_guard.read().map_err(|e| io::Error::new(io::ErrorKind::BrokenPipe, e))?;
     }
 }
 
-/// Makes a picture smaller so that it fits in `most`. It is never made bigger. Each new pixel is the average
+/// Makes a picture smaller so that it fits in `max_size`. It is never made bigger. Each new pixel is the average
 /// of the pixels that it replaces.
-fn smaller(raw: &[u8], (width, height): (u32, u32), most: (u32, u32), format: Format) -> Picture {
-    let share = (f64::from(most.0) / f64::from(width)).min(f64::from(most.1) / f64::from(height)).min(1.0);
-    let part = |n: u32| ((f64::from(n) * share).round() as u32).max(1);
-    let (w, h) = (part(width), part(height));
+fn scale_down(
+    raw_pixels: &[u8],
+    (width, height): (u32, u32),
+    max_size: (u32, u32),
+    format: Format,
+) -> Picture {
+    let scale =
+        (f64::from(max_size.0) / f64::from(width)).min(f64::from(max_size.1) / f64::from(height)).min(1.0);
+    let scaled = |length: u32| ((f64::from(length) * scale).round() as u32).max(1);
+    let (new_width, new_height) = (scaled(width), scaled(height));
     // The formats are named after little-endian words, so "argb" is stored as b, g, r, a in memory.
     let (red, blue) = if matches!(format, Format::Abgr8888 | Format::Xbgr8888) { (0, 2) } else { (2, 0) };
-    let solid = matches!(format, Format::Xrgb8888 | Format::Xbgr8888);
-    let range = |at: u32, of: u32, all: u32| {
-        let edge = |at: u32| (u64::from(at) * u64::from(all) / u64::from(of)) as usize;
-        edge(at)..edge(at + 1).max(edge(at) + 1)
+    let is_opaque = matches!(format, Format::Xrgb8888 | Format::Xbgr8888);
+    let source_range = |index: u32, new_length: u32, source_length: u32| {
+        let range_start =
+            |index: u32| (u64::from(index) * u64::from(source_length) / u64::from(new_length)) as usize;
+        range_start(index)..range_start(index + 1).max(range_start(index) + 1)
     };
-    let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
-    for y in 0..h {
-        for x in 0..w {
+    let mut pixels = Vec::with_capacity(new_width as usize * new_height as usize * 4);
+    for y in 0..new_height {
+        for x in 0..new_width {
             let (mut sum, mut count) = ([0_u32; 4], 0);
-            for row in range(y, h, height) {
-                let columns = range(x, w, width);
+            for row in source_range(y, new_height, height) {
+                let columns = source_range(x, new_width, width);
                 let start = row * width as usize * 4;
-                for pixel in raw[start + columns.start * 4..start + columns.end * 4].as_chunks::<4>().0 {
+                for pixel in raw_pixels[start + columns.start * 4..start + columns.end * 4].as_chunks::<4>().0
+                {
                     sum.iter_mut().zip(pixel).for_each(|(sum, byte)| *sum += u32::from(*byte));
                     count += 1;
                 }
             }
-            let alpha = if solid { 255 * count } else { sum[3] };
+            let alpha = if is_opaque { 255 * count } else { sum[3] };
             // The compositor's colours are already multiplied by the alpha value, but those in a PNG aren't.
             let color = |sum: u32| (sum * 255).checked_div(alpha).unwrap_or(0).min(255) as u8;
             pixels.extend([color(sum[red]), color(sum[1]), color(sum[blue]), (alpha / count) as u8]);
         }
     }
-    Picture { width: w, height: h, pixels }
+    Picture { width: new_width, height: new_height, pixels }
 }
 
 /// What the compositor has told so far.
 #[derive(Default)]
-struct Taking {
+struct CaptureState {
     /// Every window, with the compositor's identifier for it.
     windows: Vec<(ExtForeignToplevelHandleV1, String)>,
-    listed: bool,
+    is_list_complete: bool,
     frame: Frame,
 }
 
@@ -257,23 +284,23 @@ struct Taking {
 struct Frame {
     size: (u32, u32),
     format: Option<Format>,
-    described: bool,
-    over: Option<Over>,
+    is_described: bool,
+    outcome: Option<CaptureOutcome>,
 }
 
 /// How taking the picture ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Over {
-    Taken,
+enum CaptureOutcome {
+    Captured,
     /// The window has another size than the picture.
     Resized,
-    Gone,
+    WindowGone,
     Failed,
 }
 
-impl Dispatch<ExtForeignToplevelListV1, ()> for Taking {
+impl Dispatch<ExtForeignToplevelListV1, ()> for CaptureState {
     fn event(
-        taking: &mut Self,
+        capture_state: &mut Self,
         _: &ExtForeignToplevelListV1,
         event: ext_foreign_toplevel_list_v1::Event,
         (): &(),
@@ -281,18 +308,18 @@ impl Dispatch<ExtForeignToplevelListV1, ()> for Taking {
         _: &QueueHandle<Self>,
     ) {
         if let ext_foreign_toplevel_list_v1::Event::Toplevel { toplevel } = event {
-            taking.windows.push((toplevel, String::new()));
+            capture_state.windows.push((toplevel, String::new()));
         }
     }
 
-    event_created_child!(Taking, ExtForeignToplevelListV1, [
+    event_created_child!(CaptureState, ExtForeignToplevelListV1, [
         ext_foreign_toplevel_list_v1::EVT_TOPLEVEL_OPCODE => (ExtForeignToplevelHandleV1, ()),
     ]);
 }
 
-impl Dispatch<ExtForeignToplevelHandleV1, ()> for Taking {
+impl Dispatch<ExtForeignToplevelHandleV1, ()> for CaptureState {
     fn event(
-        taking: &mut Self,
+        capture_state: &mut Self,
         handle: &ExtForeignToplevelHandleV1,
         event: ext_foreign_toplevel_handle_v1::Event,
         (): &(),
@@ -301,20 +328,23 @@ impl Dispatch<ExtForeignToplevelHandleV1, ()> for Taking {
     ) {
         match event {
             ext_foreign_toplevel_handle_v1::Event::Identifier { identifier } => {
-                let one = taking.windows.iter_mut().find(|(one, _)| one.id() == handle.id());
-                one.into_iter().for_each(|one| one.1.clone_from(&identifier));
+                let known_window = capture_state
+                    .windows
+                    .iter_mut()
+                    .find(|(known_handle, _)| known_handle.id() == handle.id());
+                known_window.into_iter().for_each(|known_window| known_window.1.clone_from(&identifier));
             }
             ext_foreign_toplevel_handle_v1::Event::Closed => {
-                taking.windows.retain(|(one, _)| one.id() != handle.id());
+                capture_state.windows.retain(|(known_handle, _)| known_handle.id() != handle.id());
             }
             _ => {}
         }
     }
 }
 
-impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for Taking {
+impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for CaptureState {
     fn event(
-        taking: &mut Self,
+        capture_state: &mut Self,
         _: &ExtImageCopyCaptureSessionV1,
         event: ext_image_copy_capture_session_v1::Event,
         (): &(),
@@ -322,7 +352,7 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for Taking {
         _: &QueueHandle<Self>,
     ) {
         use ext_image_copy_capture_session_v1::Event;
-        let frame = &mut taking.frame;
+        let frame = &mut capture_state.frame;
         match event {
             Event::BufferSize { width, height } => frame.size = (width, height),
             Event::ShmFormat { format: WEnum::Value(format) }
@@ -333,16 +363,16 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for Taking {
             {
                 frame.format.get_or_insert(format);
             }
-            Event::Done => frame.described = true,
-            Event::Stopped => frame.over = Some(Over::Gone),
+            Event::Done => frame.is_described = true,
+            Event::Stopped => frame.outcome = Some(CaptureOutcome::WindowGone),
             _ => {}
         }
     }
 }
 
-impl Dispatch<ExtImageCopyCaptureFrameV1, ()> for Taking {
+impl Dispatch<ExtImageCopyCaptureFrameV1, ()> for CaptureState {
     fn event(
-        taking: &mut Self,
+        capture_state: &mut Self,
         _: &ExtImageCopyCaptureFrameV1,
         event: ext_image_copy_capture_frame_v1::Event,
         (): &(),
@@ -350,30 +380,32 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, ()> for Taking {
         _: &QueueHandle<Self>,
     ) {
         use ext_image_copy_capture_frame_v1::Event;
-        taking.frame.over = Some(match event {
-            Event::Ready => Over::Taken,
-            Event::Failed { reason: WEnum::Value(FailureReason::BufferConstraints) } => Over::Resized,
-            Event::Failed { reason: WEnum::Value(FailureReason::Stopped) } => Over::Gone,
-            Event::Failed { .. } => Over::Failed,
+        capture_state.frame.outcome = Some(match event {
+            Event::Ready => CaptureOutcome::Captured,
+            Event::Failed { reason: WEnum::Value(FailureReason::BufferConstraints) } => {
+                CaptureOutcome::Resized
+            }
+            Event::Failed { reason: WEnum::Value(FailureReason::Stopped) } => CaptureOutcome::WindowGone,
+            Event::Failed { .. } => CaptureOutcome::Failed,
             _ => return,
         });
     }
 }
 
-impl Dispatch<WlCallback, ()> for Taking {
+impl Dispatch<WlCallback, ()> for CaptureState {
     fn event(
-        taking: &mut Self,
+        capture_state: &mut Self,
         _: &WlCallback,
         _: <WlCallback as Proxy>::Event,
         (): &(),
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        taking.listed = true;
+        capture_state.is_list_complete = true;
     }
 }
 
-impl Dispatch<WlRegistry, GlobalListContents> for Taking {
+impl Dispatch<WlRegistry, GlobalListContents> for CaptureState {
     fn event(
         _: &mut Self,
         _: &WlRegistry,
@@ -385,41 +417,41 @@ impl Dispatch<WlRegistry, GlobalListContents> for Taking {
     }
 }
 
-delegate_noop!(Taking: ExtForeignToplevelImageCaptureSourceManagerV1);
-delegate_noop!(Taking: ExtImageCaptureSourceV1);
-delegate_noop!(Taking: ExtImageCopyCaptureManagerV1);
-delegate_noop!(Taking: WlShmPool);
-delegate_noop!(Taking: ignore WlShm);
-delegate_noop!(Taking: ignore WlBuffer);
+delegate_noop!(CaptureState: ExtForeignToplevelImageCaptureSourceManagerV1);
+delegate_noop!(CaptureState: ExtImageCaptureSourceV1);
+delegate_noop!(CaptureState: ExtImageCopyCaptureManagerV1);
+delegate_noop!(CaptureState: WlShmPool);
+delegate_noop!(CaptureState: ignore WlShm);
+delegate_noop!(CaptureState: ignore WlBuffer);
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn smaller_is_the_mean_of_what_it_stands_for() {
+    fn scaled_down_pixels_are_averages() {
         // Two pixels next to each other, with blue 100 and 200. The fourth byte has no meaning in this
         // format.
-        let raw = [100, 0, 40, 7, 200, 0, 60, 9];
-        let one = smaller(&raw, (2, 1), (1, 1), Format::Xrgb8888);
-        assert_eq!((one.width, one.height, &one.pixels[..]), (1, 1, &[50, 0, 150, 255][..]));
-        let other = smaller(&raw, (2, 1), (1, 1), Format::Xbgr8888);
-        assert_eq!(other.pixels, [150, 0, 50, 255], "the colours in the other order");
+        let raw_pixels = [100, 0, 40, 7, 200, 0, 60, 9];
+        let picture = scale_down(&raw_pixels, (2, 1), (1, 1), Format::Xrgb8888);
+        assert_eq!((picture.width, picture.height, &picture.pixels[..]), (1, 1, &[50, 0, 150, 255][..]));
+        let swapped_picture = scale_down(&raw_pixels, (2, 1), (1, 1), Format::Xbgr8888);
+        assert_eq!(swapped_picture.pixels, [150, 0, 50, 255], "the colours in the other order");
     }
 
     #[test]
-    fn half_solid_keeps_its_colour() {
-        let one = smaller(&[0, 0, 128, 128], (1, 1), (9, 9), Format::Argb8888);
-        assert_eq!((one.width, one.pixels), (1, vec![255, 0, 0, 128]), "never bigger");
-        let nothing = smaller(&[0, 0, 0, 0], (1, 1), (1, 1), Format::Argb8888);
-        assert_eq!(nothing.pixels, [0, 0, 0, 0]);
+    fn half_transparent_pixels_keep_their_color() {
+        let picture = scale_down(&[0, 0, 128, 128], (1, 1), (9, 9), Format::Argb8888);
+        assert_eq!((picture.width, picture.pixels), (1, vec![255, 0, 0, 128]), "never bigger");
+        let transparent_picture = scale_down(&[0, 0, 0, 0], (1, 1), (1, 1), Format::Argb8888);
+        assert_eq!(transparent_picture.pixels, [0, 0, 0, 0]);
     }
 
     #[test]
-    fn it_keeps_its_shape() {
-        let raw = vec![9; 1000 * 300 * 4];
-        let one = smaller(&raw, (1000, 300), (512, 320), Format::Xrgb8888);
-        assert_eq!((one.width, one.height), (512, 154));
-        assert!(one.pixels.chunks(4).all(|p| p == [9, 9, 9, 255]));
+    fn proportions_are_kept() {
+        let raw_pixels = vec![9; 1000 * 300 * 4];
+        let picture = scale_down(&raw_pixels, (1000, 300), (512, 320), Format::Xrgb8888);
+        assert_eq!((picture.width, picture.height), (512, 154));
+        assert!(picture.pixels.chunks(4).all(|pixel| pixel == [9, 9, 9, 255]));
     }
 }

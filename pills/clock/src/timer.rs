@@ -4,18 +4,18 @@
 use serde::{Deserialize, Serialize};
 
 /// The longest time the timer can have, 99:59, in seconds.
-pub const MOST: i64 = 99 * 60 + 59;
+pub const MAX_SECONDS: i64 = 99 * 60 + 59;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Timer {
     /// How long the timer is set to, in seconds.
     pub set: i64,
-    pub state: State,
+    pub state: TimerState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum State {
+pub enum TimerState {
     Ready,
     Running {
         ends: i64,
@@ -29,7 +29,7 @@ pub enum State {
 
 impl Default for Timer {
     fn default() -> Self {
-        Self { set: 25 * 60, state: State::Ready }
+        Self { set: 25 * 60, state: TimerState::Ready }
     }
 }
 
@@ -37,77 +37,78 @@ impl Timer {
     /// Prepares a saved timer when the pill starts. If it ended while the pill wasn't running, its systemd
     /// timer has already rung, so it goes back to ready.
     pub fn restored(mut self, now: i64) -> Self {
-        self.set = self.set.clamp(0, MOST);
+        self.set = self.set.clamp(0, MAX_SECONDS);
         match &mut self.state {
-            State::Running { ends } if *ends > now => {}
-            State::Paused { left } => *left = (*left).clamp(0, MOST),
-            state => *state = State::Ready,
+            TimerState::Running { ends } if *ends > now => {}
+            TimerState::Paused { left } => *left = (*left).clamp(0, MAX_SECONDS),
+            state => *state = TimerState::Ready,
         }
         self
     }
 
     /// Returns how many seconds are left.
-    pub fn left(&self, now: i64) -> i64 {
+    pub fn seconds_left(&self, now: i64) -> i64 {
         match self.state {
-            State::Ready => self.set,
-            State::Running { ends } => (ends - now + 999).div_euclid(1000).max(0),
-            State::Paused { left } => left,
-            State::Rang => 0,
+            TimerState::Ready => self.set,
+            TimerState::Running { ends } => (ends - now + 999).div_euclid(1000).max(0),
+            TimerState::Paused { left } => left,
+            TimerState::Rang => 0,
         }
     }
 
     /// Returns when the timer ends, if it is running.
-    pub fn ends(&self) -> Option<i64> {
-        if let State::Running { ends } = self.state { Some(ends) } else { None }
+    pub fn ends_at(&self) -> Option<i64> {
+        if let TimerState::Running { ends } = self.state { Some(ends) } else { None }
     }
 
     pub fn is_over(&self, now: i64) -> bool {
-        self.ends().is_some_and(|ends| ends <= now)
+        self.ends_at().is_some_and(|ends_at| ends_at <= now)
     }
 
-    /// Returns when the number of seconds from [`Timer::left`] changes next, if the timer is running.
-    pub fn changes(&self, now: i64) -> Option<i64> {
-        self.ends().map(|ends| ends - (self.left(now) - 1).max(0) * 1000)
+    /// Returns when the number of seconds from [`Timer::seconds_left`] changes next, if the timer is running.
+    pub fn next_change(&self, now: i64) -> Option<i64> {
+        self.ends_at().map(|ends_at| ends_at - (self.seconds_left(now) - 1).max(0) * 1000)
     }
 
     /// Sets another time, and stops the timer.
-    pub fn set(&mut self, seconds: i64) {
-        *self = Self { set: seconds.clamp(0, MOST), state: State::Ready };
+    pub fn set_duration(&mut self, seconds: i64) {
+        *self = Self { set: seconds.clamp(0, MAX_SECONDS), state: TimerState::Ready };
     }
 
-    pub fn add(&mut self, seconds: i64, now: i64) {
+    pub fn add_seconds(&mut self, seconds: i64, now: i64) {
         match &mut self.state {
-            State::Running { ends } => {
-                *ends = ends.saturating_add(seconds * 1000).clamp(now + 1000, now + MOST * 1000);
+            TimerState::Running { ends } => {
+                *ends = ends.saturating_add(seconds * 1000).clamp(now + 1000, now + MAX_SECONDS * 1000);
             }
-            State::Paused { left } => *left = (*left + seconds).clamp(0, MOST),
-            State::Ready | State::Rang => self.set(self.set + seconds),
+            TimerState::Paused { left } => *left = (*left + seconds).clamp(0, MAX_SECONDS),
+            TimerState::Ready | TimerState::Rang => self.set_duration(self.set + seconds),
         }
     }
 
     /// Starts or pauses the timer. It doesn't start if there is no time left.
-    pub fn run(&mut self, on: bool, now: i64) {
-        match (on, self.ends()) {
+    pub fn set_running(&mut self, should_run: bool, now: i64) {
+        match (should_run, self.ends_at()) {
             (true, None) => {
-                let left = if self.state == State::Rang { self.set } else { self.left(now) };
-                if left > 0 {
-                    self.state = State::Running { ends: now + left * 1000 };
+                let seconds_left =
+                    if self.state == TimerState::Rang { self.set } else { self.seconds_left(now) };
+                if seconds_left > 0 {
+                    self.state = TimerState::Running { ends: now + seconds_left * 1000 };
                 }
             }
-            (false, Some(_)) => self.state = State::Paused { left: self.left(now) },
+            (false, Some(_)) => self.state = TimerState::Paused { left: self.seconds_left(now) },
             _ => {}
         }
     }
 
     pub fn reset(&mut self) {
-        self.state = State::Ready;
+        self.state = TimerState::Ready;
     }
 
-    pub fn name(&self) -> &'static str {
+    pub fn state_name(&self) -> &'static str {
         match self.state {
-            State::Running { .. } => "running",
-            State::Paused { .. } => "paused",
-            State::Ready | State::Rang => "stopped",
+            TimerState::Running { .. } => "running",
+            TimerState::Paused { .. } => "paused",
+            TimerState::Ready | TimerState::Rang => "stopped",
         }
     }
 }
@@ -115,85 +116,89 @@ impl Timer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const NOW: i64 = 1_800_000_000_000;
+    const NOW_MS: i64 = 1_800_000_000_000;
 
-    fn running(seconds: i64) -> Timer {
+    fn running_timer(seconds: i64) -> Timer {
         let mut timer = Timer::default();
-        timer.set(seconds);
-        timer.run(true, NOW);
+        timer.set_duration(seconds);
+        timer.set_running(true, NOW_MS);
         timer
     }
 
     #[test]
     fn it_counts_whole_seconds_down_to_its_end() {
-        let timer = running(90);
+        let timer = running_timer(90);
         assert_eq!(
-            [0, 1, 999, 1000, 89_001, 90_000, 99_000].map(|ms| timer.left(NOW + ms)),
+            [0, 1, 999, 1000, 89_001, 90_000, 99_000].map(|ms| timer.seconds_left(NOW_MS + ms)),
             [90, 90, 90, 89, 1, 0, 0]
         );
-        assert!(!timer.is_over(NOW + 89_999) && timer.is_over(NOW + 90_000));
+        assert!(!timer.is_over(NOW_MS + 89_999) && timer.is_over(NOW_MS + 90_000));
         // If the timer is read each time it says that it changes, each second is shown once.
-        let (mut now, mut seen) = (NOW + 300, vec![]);
+        let (mut now, mut shown_seconds) = (NOW_MS + 300, vec![]);
         while !timer.is_over(now) {
-            seen.push(timer.left(now));
-            let next = timer.changes(now).expect("it runs");
-            assert!(next > now);
-            now = next;
+            shown_seconds.push(timer.seconds_left(now));
+            let next_change = timer.next_change(now).expect("it runs");
+            assert!(next_change > now);
+            now = next_change;
         }
-        assert_eq!(seen, (1..=90).rev().collect::<Vec<_>>());
+        assert_eq!(shown_seconds, (1..=90).rev().collect::<Vec<_>>());
     }
 
     #[test]
     fn it_pauses_and_goes_on() {
-        let mut timer = running(90);
-        timer.run(false, NOW + 30_500);
-        assert_eq!((timer.name(), timer.left(NOW + 999_999)), ("paused", 60));
-        timer.add(-70, NOW);
-        assert_eq!(timer.left(NOW), 0);
-        timer.run(true, NOW);
-        assert_eq!(timer.name(), "paused", "nothing left to run");
-        timer.add(20, NOW);
-        timer.run(true, NOW);
-        assert_eq!(timer.ends(), Some(NOW + 20_000));
+        let mut timer = running_timer(90);
+        timer.set_running(false, NOW_MS + 30_500);
+        assert_eq!((timer.state_name(), timer.seconds_left(NOW_MS + 999_999)), ("paused", 60));
+        timer.add_seconds(-70, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), 0);
+        timer.set_running(true, NOW_MS);
+        assert_eq!(timer.state_name(), "paused", "nothing left to run");
+        timer.add_seconds(20, NOW_MS);
+        timer.set_running(true, NOW_MS);
+        assert_eq!(timer.ends_at(), Some(NOW_MS + 20_000));
         timer.reset();
-        assert_eq!((timer.name(), timer.left(NOW)), ("stopped", 90));
+        assert_eq!((timer.state_name(), timer.seconds_left(NOW_MS)), ("stopped", 90));
     }
 
     #[test]
     fn it_takes_more_and_less_time() {
-        let mut timer = running(60);
-        timer.add(300, NOW);
-        assert_eq!(timer.left(NOW), 360);
-        timer.add(-999, NOW);
-        assert_eq!(timer.left(NOW), 1, "it ends in a moment, not in the past");
-        timer.add(MOST, NOW);
-        timer.add(MOST, NOW);
-        assert_eq!(timer.left(NOW), MOST);
+        let mut timer = running_timer(60);
+        timer.add_seconds(300, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), 360);
+        timer.add_seconds(-999, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), 1, "it ends in a moment, not in the past");
+        timer.add_seconds(MAX_SECONDS, NOW_MS);
+        timer.add_seconds(MAX_SECONDS, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), MAX_SECONDS);
         assert_eq!(timer.set, 60, "started again it's as it was set");
-        timer.set(0);
-        timer.add(-60, NOW);
-        assert_eq!(timer.left(NOW), 0);
+        timer.set_duration(0);
+        timer.add_seconds(-60, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), 0);
     }
 
     #[test]
     fn it_runs_again_once_it_rang() {
-        let mut timer = running(60);
-        timer.state = State::Rang;
-        assert_eq!((timer.left(NOW), timer.name()), (0, "stopped"));
-        timer.run(true, NOW);
-        assert_eq!(timer.left(NOW), 60);
+        let mut timer = running_timer(60);
+        timer.state = TimerState::Rang;
+        assert_eq!((timer.seconds_left(NOW_MS), timer.state_name()), (0, "stopped"));
+        timer.set_running(true, NOW_MS);
+        assert_eq!(timer.seconds_left(NOW_MS), 60);
     }
 
     #[test]
     fn it_is_kept_over_a_restart() {
-        let again = |timer: &Timer, now| {
-            let text = serde_json::to_string(timer).expect("json");
-            serde_json::from_str::<Timer>(&text).expect("a timer").restored(now)
+        let save_and_restore = |timer: &Timer, now| {
+            let json_text = serde_json::to_string(timer).expect("json");
+            serde_json::from_str::<Timer>(&json_text).expect("a timer").restored(now)
         };
-        let mut timer = running(60);
-        assert_eq!(again(&timer, NOW + 59_000), timer);
-        assert_eq!(again(&timer, NOW + 60_000).state, State::Ready, "its systemd timer rang it");
-        timer.run(false, NOW + 1000);
-        assert_eq!(again(&timer, NOW + 999_000), timer);
+        let mut timer = running_timer(60);
+        assert_eq!(save_and_restore(&timer, NOW_MS + 59_000), timer);
+        assert_eq!(
+            save_and_restore(&timer, NOW_MS + 60_000).state,
+            TimerState::Ready,
+            "its systemd timer rang it"
+        );
+        timer.set_running(false, NOW_MS + 1000);
+        assert_eq!(save_and_restore(&timer, NOW_MS + 999_000), timer);
     }
 }

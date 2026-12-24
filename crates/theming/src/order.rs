@@ -6,7 +6,7 @@ use serde_json::Value as Json;
 use std::collections::BTreeMap;
 
 /// How bright `{{bg:dim}}` is compared to `{{bg}}`, in a dark theme and in a light one.
-const DIM: (f64, f64) = (0.78, 0.94);
+const DIM_FACTORS: (f64, f64) = (0.78, 0.94);
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -82,7 +82,7 @@ pub struct Icons {
 }
 
 impl Order {
-    pub fn follows(&self, app: &str) -> bool {
+    pub fn is_app_themed(&self, app: &str) -> bool {
         self.apps.get(app) != Some(&Json::Bool(false))
     }
 
@@ -109,17 +109,21 @@ impl Order {
 
     /// Fills in a template. `{{accent}}` becomes #rrggbb, `{{accent:hex}}` is the same without the #,
     /// `{{accent:rgb}}` becomes r,g,b, and `{{accent:dim}}` is a darker colour.
-    pub fn fill(&self, template: &str) -> Result<String, String> {
-        self.fill_with(template, &[])
+    pub fn fill_template(&self, template: &str) -> Result<String, String> {
+        self.fill_template_with(template, &[])
     }
 
-    /// Fills in a template that also uses names of the app's own, which are given in `more`.
-    pub fn fill_with(&self, template: &str, more: &[(&str, &str)]) -> Result<String, String> {
+    /// Fills in a template that also uses names of the app's own, which are given in `extra_values`.
+    pub fn fill_template_with(
+        &self,
+        template: &str,
+        extra_values: &[(&str, &str)],
+    ) -> Result<String, String> {
         let (mut filled, mut rest) = (String::with_capacity(template.len()), template);
         while let Some((before, after)) = rest.split_once("{{") {
             let (name, after) = after.split_once("}}").ok_or("a {{ without its }}")?;
             filled.push_str(before);
-            match more.iter().find(|(its, _)| *its == name.trim()) {
+            match extra_values.iter().find(|(key, _)| *key == name.trim()) {
                 Some((_, value)) => filled.push_str(value),
                 None => filled.push_str(&self.value(name.trim())?),
             }
@@ -154,19 +158,19 @@ impl Order {
     }
 
     fn color(&self, name: &str) -> Result<String, String> {
-        let (name, how) = name.split_once(':').unwrap_or((name, ""));
+        let (name, form) = name.split_once(':').unwrap_or((name, ""));
         let [r, g, b] = self.rgb(name)?;
         let hex = format!("{r:02x}{g:02x}{b:02x}");
-        Ok(match how {
+        Ok(match form {
             "" => format!("#{hex}"),
             "hex" => hex,
             "rgb" => format!("{r},{g},{b}"),
             "dim" => {
-                let share = if self.light { DIM.1 } else { DIM.0 };
-                let [r, g, b] = [r, g, b].map(|part| (f64::from(part) * share).round() as u8);
+                let factor = if self.light { DIM_FACTORS.1 } else { DIM_FACTORS.0 };
+                let [r, g, b] = [r, g, b].map(|channel| (f64::from(channel) * factor).round() as u8);
                 format!("#{r:02x}{g:02x}{b:02x}")
             }
-            _ => return Err(format!("{name}: no form \"{how}\"")),
+            _ => return Err(format!("{name}: no form \"{form}\"")),
         })
     }
 }
@@ -179,7 +183,7 @@ pub mod tests {
 
     /// Returns an order with every colour that the templates can use. All of them are `color`, except the
     /// background.
-    pub fn order(theme: &str, light: bool, color: &str) -> Order {
+    pub fn sample_order(theme: &str, light: bool, color: &str) -> Order {
         let names = "text textDim textSoft textFaint accent highlight success warning error border bgRaised bgHigh bgSelect \
                      textOnAccent red orange yellow green aqua blue purple";
         let mut colors: BTreeMap<_, _> = names.split(' ').map(|name| (name.into(), color.into())).collect();
@@ -192,12 +196,12 @@ pub mod tests {
 
     #[test]
     fn a_template_is_filled() {
-        let dark = order("nord/dark", false, "#ff8000");
-        let filled = dark.fill("{{theme}} {{ accent }} {{accent:hex}} {{accent:rgb}} {{bg:dim}} {{barFont}} {{fontSize}} {{icons}}");
+        let dark_order = sample_order("nord/dark", false, "#ff8000");
+        let filled = dark_order.fill_template("{{theme}} {{ accent }} {{accent:hex}} {{accent:rgb}} {{bg:dim}} {{barFont}} {{fontSize}} {{icons}}");
         assert_eq!(filled.unwrap(), "nord/dark #ff8000 ff8000 255,128,0 #23292e Inter 11 Papirus-Dark");
-        assert_eq!(dark.fill("{ {x} } }}").unwrap(), "{ {x} } }}");
-        for wrong in ["{{nope}}", "{{bg:nope}}", "{{bg"] {
-            assert!(dark.fill(wrong).is_err(), "{wrong}");
+        assert_eq!(dark_order.fill_template("{ {x} } }}").unwrap(), "{ {x} } }}");
+        for bad_template in ["{{nope}}", "{{bg:nope}}", "{{bg"] {
+            assert!(dark_order.fill_template(bad_template).is_err(), "{bad_template}");
         }
     }
 
@@ -205,6 +209,6 @@ pub mod tests {
     fn only_false_leaves_an_app_out() {
         let apps = serde_json::from_value(json!({ "kitty": false, "gtk": true })).unwrap();
         let order = Order { apps, ..Order::default() };
-        assert_eq!(["kitty", "gtk", "qt"].map(|app| order.follows(app)), [false, true, true]);
+        assert_eq!(["kitty", "gtk", "qt"].map(|app| order.is_app_themed(app)), [false, true, true]);
     }
 }

@@ -11,8 +11,8 @@ pub mod binds;
 mod hyprland;
 pub mod picture;
 
-pub use binds::runs;
-use ostrobar_core::{keep, keys::Shortcut};
+pub use binds::combine_digits;
+use ostrobar_core::{keep_running, keys::Shortcut};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use std::{
@@ -30,7 +30,7 @@ pub struct State {
     pub workspaces: Vec<Workspace>,
     pub windows: Vec<Window>,
     /// The window with the keyboard focus, as a [`Window::id`].
-    pub active: Option<String>,
+    pub active_window_id: Option<String>,
     /// The current mode, such as "resize". It is empty in the normal mode, and always for a compositor
     /// without modes.
     pub mode: String,
@@ -40,11 +40,11 @@ pub struct State {
 pub struct Screen {
     /// The name of the screen's connector, such as "DP-2". The bar uses the same name.
     pub name: String,
-    pub focused: bool,
+    pub is_focused: bool,
     /// The workspace that the screen shows, as a [`Workspace::id`], and the special workspace that is shown
     /// on top of it, if any.
-    pub shown: String,
-    pub special: Option<String>,
+    pub shown_workspace: String,
+    pub special_workspace: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -59,7 +59,7 @@ pub struct Workspace {
     /// The number of the workspace, if it has one.
     pub number: Option<i64>,
     /// The workspace can be shown on top of the others and hidden again, like Hyprland's special workspaces.
-    pub special: bool,
+    pub is_special: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -67,17 +67,17 @@ pub struct Window {
     pub id: String,
     pub title: String,
     /// The id of the app, such as "firefox". It is used to find the app's desktop entry and icon.
-    pub app: String,
-    pub workspace: String,
-    /// The window's identifier in ext-foreign-toplevel-list. [`picture::take`] finds the window by it.
-    pub identifier: String,
+    pub app_id: String,
+    pub workspace_id: String,
+    /// The window's identifier in ext-foreign-toplevel-list. [`picture::take_latest`] finds the window by it.
+    pub toplevel_identifier: String,
     /// The window covers its whole screen, including the bar. This is false for a window that is only
     /// maximised.
-    pub fullscreen: bool,
+    pub is_fullscreen: bool,
     /// The window asks for attention. This stays true until the user looks at it.
-    pub urgent: bool,
+    pub is_urgent: bool,
     /// The process id of the window's program, or 0 if it isn't known.
-    pub process: u32,
+    pub process_id: u32,
 }
 
 /// An area of the desktop, in the desktop's own pixels. A scaled screen has fewer of them than it has pixels.
@@ -91,7 +91,7 @@ pub struct Area {
 
 impl Area {
     /// Returns the smallest area that holds both.
-    fn around(self, other: Self) -> Self {
+    fn union(self, other: Self) -> Self {
         let (x, y) = (self.x.min(other.x), self.y.min(other.y));
         let width = (self.x + self.width).max(other.x + other.width) - x;
         let height = (self.y + self.height).max(other.y + other.height) - y;
@@ -99,7 +99,7 @@ impl Area {
     }
 
     /// Returns the part that is also in `other`, or None if they have nothing in common.
-    fn within(self, other: Self) -> Option<Self> {
+    fn intersection(self, other: Self) -> Option<Self> {
         let (x, y) = (self.x.max(other.x), self.y.max(other.y));
         let width = (self.x + self.width).min(other.x + other.width) - x;
         let height = (self.y + self.height).min(other.y + other.height) - y;
@@ -112,10 +112,10 @@ impl Area {
 pub struct Keyboard {
     /// The compositor's name for the keyboard.
     pub name: String,
-    pub caps: bool,
-    pub num: bool,
+    pub is_caps_on: bool,
+    pub is_num_on: bool,
     /// The state of this keyboard is the one that the compositor itself goes by.
-    pub main: bool,
+    pub is_main: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,10 +128,10 @@ pub enum Command<'a> {
     StartOnSpecial(&'a str, &'a str),
     /// Presses a key in a window, whether it has the keyboard focus or not. The values are the window, the
     /// modifier keys, such as "CTRL", and xkb's name for the key.
-    Press(&'a str, &'a str, &'a str),
+    PressKey(&'a str, &'a str, &'a str),
     /// Sets whether a layer is visible in screenshots, recordings and screen sharing. The layer is given by
     /// its namespace.
-    Captured(&'a str, bool),
+    SetCaptured(&'a str, bool),
 }
 
 /// A shortcut in the compositor.
@@ -141,16 +141,16 @@ pub struct Bind {
     /// the shortcut only works in one of the compositor's modes.
     pub key: Option<String>,
     /// The key in a form for people to read, such as "Super+Q" or "Super+←".
-    pub shown: String,
-    pub does: String,
+    pub key_label: String,
+    pub action: String,
     /// The bar's command that the shortcut runs, such as "music toggle", if it runs one.
     pub command: Option<String>,
     /// The shortcut comes from the bar's own file.
-    pub ours: bool,
+    pub is_ours: bool,
     /// The description that the user has given the shortcut in the compositor's config.
-    pub note: String,
-    /// The entry stands for several shortcuts, from the first digit to the last one ([`runs`]).
-    pub digits: Option<(u8, u8)>,
+    pub description: String,
+    /// The entry stands for several shortcuts, from the first digit to the last one ([`combine_digits`]).
+    pub digit_range: Option<(u8, u8)>,
 }
 
 pub trait Compositor: Send + Sync {
@@ -160,26 +160,26 @@ pub trait Compositor: Send + Sync {
     fn send(&self, command: Command) -> io::Result<()>;
     fn keyboards(&self) -> io::Result<Vec<Keyboard>>;
     /// Returns the options of the keyboard layout, as xkb writes them, such as "caps:escape".
-    fn key_options(&self) -> io::Result<Vec<String>>;
+    fn keyboard_options(&self) -> io::Result<Vec<String>>;
     /// Returns all shortcuts of the compositor, with what they do.
     fn binds(&self) -> io::Result<Vec<Bind>>;
     /// Returns the text of a file with these shortcuts, for the compositor to load.
-    fn shortcuts(&self, program: &Path, all: &[Shortcut]) -> String;
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String;
     /// Returns what must be added for the compositor to load that file: the path of the compositor's config
     /// file and the line to add to it. Returns None if the line is already there.
-    fn needs_for(&self, file: &Path) -> Option<(PathBuf, String)>;
+    fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)>;
     /// Loads those of the bar's plugins for the compositor that the user has, by running the bar's script for
     /// them. This can take a minute.
-    fn ready_plugins(&self, script: &Path) -> io::Result<()>;
+    fn load_plugins(&self, script: &Path) -> io::Result<()>;
     /// Returns the areas of the windows that can be seen now, without what is outside all screens.
-    fn seen_windows(&self) -> io::Result<Vec<Area>>;
+    fn visible_window_areas(&self) -> io::Result<Vec<Area>>;
     /// Returns the lens as it is now, or None if the compositor has no lens.
     fn lens(&self) -> io::Result<Option<Lens>>;
     /// The error is `Unsupported` if the compositor has no lens.
-    fn tell_lens(&self, what: LensDoes) -> io::Result<()>;
+    fn control_lens(&self, action: LensAction) -> io::Result<()>;
     /// Sets how the lens looks. The settings have the names that the plugin gives them. They hold until the
     /// compositor reads its config again.
-    fn set_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
+    fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.
@@ -203,7 +203,7 @@ pub struct Lens {
 
 /// What the lens can be told to do. The names are those of the bar's commands and the plugin's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LensDoes {
+pub enum LensAction {
     On,
     Off,
     Toggle,
@@ -211,7 +211,7 @@ pub enum LensDoes {
     Out,
 }
 
-impl LensDoes {
+impl LensAction {
     const ALL: [(&'static str, Self); 5] = [
         ("on", Self::On),
         ("off", Self::Off),
@@ -220,12 +220,12 @@ impl LensDoes {
         ("out", Self::Out),
     ];
 
-    pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.iter().find(|(its, _)| *its == name).map(|(_, does)| *does)
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.iter().find(|(action_name, _)| *action_name == name).map(|(_, action)| *action)
     }
 
     fn name(self) -> &'static str {
-        Self::ALL.iter().find(|(_, does)| *does == self).map_or("", |(name, _)| name)
+        Self::ALL.iter().find(|(_, action)| *action == self).map_or("", |(name, _)| name)
     }
 }
 
@@ -233,19 +233,19 @@ impl LensDoes {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
     /// The compositor doesn't tell enough about the change, so the whole state has to be read again.
-    Some,
+    Unknown,
     Title {
         window: String,
         title: String,
     },
-    Active(Option<String>),
+    ActiveWindow(Option<String>),
     /// A window was opened. The whole state has to be read again.
-    Opened(String),
+    WindowOpened(String),
     Mode(String),
     /// A window asks for attention.
-    Urgent(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::Captured`] and
-    /// [`Compositor::set_lens`] is lost.
+    UrgentWindow(String),
+    /// The compositor has read its config again. Everything that was set with [`Command::SetCaptured`] and
+    /// [`Compositor::configure_lens`] is lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,
@@ -253,29 +253,36 @@ pub enum Change {
 
 /// Returns the compositor that is running, or None if it isn't a known one.
 pub fn current() -> Option<Box<dyn Compositor>> {
-    hyprland::Hyprland::new().map(|h| Box::new(h) as Box<dyn Compositor>)
+    hyprland::Hyprland::new().map(|adapter| Box::new(adapter) as Box<dyn Compositor>)
 }
 
 impl State {
     /// Updates the state with a change, without asking the compositor. Returns false if the state has to be
     /// read again.
-    pub fn take(&mut self, change: Change) -> bool {
+    pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
-            Change::Some | Change::Reloaded | Change::Opened(_) => return false,
+            Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
             Change::Lens => {}
             Change::Title { window, title } => {
-                let Some(one) = self.windows.iter_mut().find(|one| one.id == window) else { return false };
-                one.title = title;
+                let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
+                else {
+                    return false;
+                };
+                changed_window.title = title;
             }
-            Change::Active(window) => {
-                let one = self.windows.iter_mut().find(|one| Some(&one.id) == window.as_ref());
-                one.into_iter().for_each(|one| one.urgent = false);
-                self.active = window;
+            Change::ActiveWindow(window) => {
+                let newly_active =
+                    self.windows.iter_mut().find(|candidate| Some(&candidate.id) == window.as_ref());
+                newly_active.into_iter().for_each(|newly_active| newly_active.is_urgent = false);
+                self.active_window_id = window;
             }
             Change::Mode(mode) => self.mode = mode,
-            Change::Urgent(window) => {
-                let Some(one) = self.windows.iter_mut().find(|one| one.id == window) else { return false };
-                one.urgent = true;
+            Change::UrgentWindow(window) => {
+                let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
+                else {
+                    return false;
+                };
+                changed_window.is_urgent = true;
             }
         }
         true
@@ -283,52 +290,55 @@ impl State {
 
     /// Replaces the state with one that was just read. Windows that asked for attention still do, except
     /// those that the user can see now on the focused screen.
-    pub(crate) fn read_again(&mut self, now: State) {
-        let urgent: Vec<String> =
-            self.windows.iter().filter(|one| one.urgent).map(|one| one.id.clone()).collect();
-        *self = now;
-        let shown: Vec<&String> = self
+    pub(crate) fn replace_with(&mut self, new_state: State) {
+        let urgent_ids: Vec<String> =
+            self.windows.iter().filter(|window| window.is_urgent).map(|window| window.id.clone()).collect();
+        *self = new_state;
+        let shown_workspaces: Vec<&String> = self
             .screens
             .iter()
-            .filter(|s| s.focused)
-            .flat_map(|s| [Some(&s.shown), s.special.as_ref()])
+            .filter(|screen| screen.is_focused)
+            .flat_map(|screen| [Some(&screen.shown_workspace), screen.special_workspace.as_ref()])
             .flatten()
             .collect();
-        for one in &mut self.windows {
-            one.urgent = urgent.contains(&one.id) && !shown.contains(&&one.workspace);
+        for window in &mut self.windows {
+            window.is_urgent =
+                urgent_ids.contains(&window.id) && !shown_workspaces.contains(&&window.workspace_id);
         }
     }
 
     /// Whether a fullscreen window covers the screen.
-    pub fn covered(&self, screen: &Screen) -> bool {
-        let shown = [Some(&screen.shown), screen.special.as_ref()];
-        self.windows.iter().any(|one| one.fullscreen && shown.contains(&Some(&one.workspace)))
+    pub fn is_covered(&self, screen: &Screen) -> bool {
+        let shown_workspaces = [Some(&screen.shown_workspace), screen.special_workspace.as_ref()];
+        self.windows
+            .iter()
+            .any(|window| window.is_fullscreen && shown_workspaces.contains(&Some(&window.workspace_id)))
     }
 
     pub fn active_window(&self) -> Option<&Window> {
-        let id = self.active.as_ref()?;
-        self.windows.iter().find(|one| &one.id == id)
+        let id = self.active_window_id.as_ref()?;
+        self.windows.iter().find(|window| &window.id == id)
     }
 }
 
 /// The state of the compositor, kept up to date on a thread of its own. `wake` is called each time it
 /// changes.
-pub struct Watch {
+pub struct StateWatch {
     latest: Arc<Mutex<Option<State>>>,
 }
 
-impl Watch {
+impl StateWatch {
     pub fn start(wake: impl Fn() + Send + 'static) -> Option<Self> {
         let compositor = current()?;
         let latest = Arc::new(Mutex::new(None));
-        let kept = latest.clone();
-        keep("the compositor", move |began| {
+        let shared_state = latest.clone();
+        keep_running("the compositor", move |on_started| {
             let mut state = None;
-            follow(compositor.as_ref(), |now| {
-                began();
-                if state.as_ref() != Some(&now) {
-                    state = Some(now.clone());
-                    *kept.lock().unwrap_or_else(PoisonError::into_inner) = Some(now);
+            follow_state(compositor.as_ref(), |new_state| {
+                on_started();
+                if state.as_ref() != Some(&new_state) {
+                    state = Some(new_state.clone());
+                    *shared_state.lock().unwrap_or_else(PoisonError::into_inner) = Some(new_state);
                     wake();
                 }
             })
@@ -337,20 +347,20 @@ impl Watch {
     }
 
     /// Returns the latest state, or None if it hasn't changed since the last call.
-    pub fn take(&self) -> Option<State> {
+    pub fn take_latest(&self) -> Option<State> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
-/// Calls `then` each time the compositor has read its config again, and each time the lens changes. The first
+/// Calls `on_change` each time the compositor has read its config again, and each time the lens changes. The first
 /// call is made at once, as if the config had just been read. The calls are made on another thread.
-pub fn on_reload_or_lens(then: impl Fn(Change) + Send + 'static) {
+pub fn on_reload_or_lens(on_change: impl Fn(Change) + Send + 'static) {
     let Some(compositor) = current() else { return };
-    keep("the compositor", move |began| {
+    keep_running("the compositor", move |on_started| {
         let changes = compositor.changes()?;
-        began();
-        then(Change::Reloaded);
-        changes.filter(|change| matches!(change, Change::Reloaded | Change::Lens)).for_each(&then);
+        on_started();
+        on_change(Change::Reloaded);
+        changes.filter(|change| matches!(change, Change::Reloaded | Change::Lens)).for_each(&on_change);
         Err(io::ErrorKind::UnexpectedEof.into())
     });
 }
@@ -359,52 +369,58 @@ pub fn on_reload_or_lens(then: impl Fn(Change) + Send + 'static) {
 /// doing anything. Hyprland does that when a window opens where the user isn't. Anything else that had the
 /// keyboard at the time has then lost it.
 #[derive(Debug, Clone, Default)]
-pub struct GivenBack(Arc<Mutex<Option<Instant>>>);
+pub struct FocusReturnWatch(Arc<Mutex<Option<Instant>>>);
 
-impl GivenBack {
+impl FocusReturnWatch {
     /// Starts to follow the compositor. If no known compositor is running, the focus is never reported as
     /// given back.
-    pub fn watch() -> Self {
-        let new = Self::default();
-        let (Some(compositor), last) = (current(), new.0.clone()) else { return new };
-        keep("the compositor", move |began| {
+    pub fn start() -> Self {
+        let focus_watch = Self::default();
+        let (Some(compositor), returned_at) = (current(), focus_watch.0.clone()) else { return focus_watch };
+        keep_running("the compositor", move |on_started| {
             let changes = compositor.changes()?;
-            let mut seen = Seen { active: compositor.state()?.active, opened: None };
-            began();
+            let mut history = FocusHistory {
+                active_window_id: compositor.state()?.active_window_id,
+                opened_window_id: None,
+            };
+            on_started();
             for change in changes {
-                if seen.given_back(change) {
-                    *last.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+                if history.record_change(change) {
+                    *returned_at.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
                 }
             }
             Err(io::ErrorKind::UnexpectedEof.into())
         });
-        new
+        focus_watch
     }
 
-    /// Whether the focus has been given back since `then`.
-    pub fn since(&self, then: Instant) -> bool {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|at| at >= then)
+    /// Whether the focus has been given back since `moment`.
+    pub fn has_returned_since(&self, moment: Instant) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|returned_at| returned_at >= moment)
     }
 }
 
-/// What [`GivenBack`] has seen, to recognise when the focus is given back.
-struct Seen {
-    active: Option<String>,
+/// What [`FocusReturnWatch`] has seen, to recognise when the focus is given back.
+struct FocusHistory {
+    active_window_id: Option<String>,
     /// The window that was opened, if that was the change just before this one.
-    opened: Option<String>,
+    opened_window_id: Option<String>,
 }
 
-impl Seen {
+impl FocusHistory {
     /// Whether this change means that the focus was given back. That is so when a window opens and the very
     /// next change says that a window is active, but it is the one that was active already.
-    fn given_back(&mut self, change: Change) -> bool {
-        let opened = self.opened.take();
+    fn record_change(&mut self, change: Change) -> bool {
+        let opened_before = self.opened_window_id.take();
         match change {
-            Change::Opened(window) => self.opened = Some(window),
-            Change::Active(window) => {
-                let back = window.is_some() && window == self.active && opened.is_some() && opened != window;
-                self.active = window;
-                return back;
+            Change::WindowOpened(window) => self.opened_window_id = Some(window),
+            Change::ActiveWindow(window) => {
+                let is_returned = window.is_some()
+                    && window == self.active_window_id
+                    && opened_before.is_some()
+                    && opened_before != window;
+                self.active_window_id = window;
+                return is_returned;
             }
             _ => {}
         }
@@ -413,16 +429,16 @@ impl Seen {
 }
 
 /// Reads the whole state, and then follows each change until the connection to the compositor is lost.
-fn follow(compositor: &dyn Compositor, mut now: impl FnMut(State)) -> io::Result<()> {
+fn follow_state(compositor: &dyn Compositor, mut on_state: impl FnMut(State)) -> io::Result<()> {
     // This starts to listen before it reads the state, so that no change in between is missed.
     let changes = compositor.changes()?;
     let mut state = compositor.state()?;
-    now(state.clone());
+    on_state(state.clone());
     for change in changes {
-        if !state.take(change) {
-            state.read_again(compositor.state()?);
+        if !state.apply_change(change) {
+            state.replace_with(compositor.state()?);
         }
-        now(state.clone());
+        on_state(state.clone());
     }
     Err(io::Error::new(io::ErrorKind::UnexpectedEof, "it stopped telling"))
 }
@@ -432,19 +448,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn given_back_only_by_the_compositor_itself() {
-        let active = |window: &str| Change::Active(Some(window.into()));
-        let opened = |window: &str| Change::Opened(window.into());
-        let seen = || Seen { active: Some("a".into()), opened: None };
-        let last = |changes: Vec<Change>| {
-            let mut seen = seen();
-            changes.into_iter().map(|change| seen.given_back(change)).last()
+    fn focus_return_is_recognized() {
+        let active_change = |window: &str| Change::ActiveWindow(Some(window.into()));
+        let opened_change = |window: &str| Change::WindowOpened(window.into());
+        let new_history = || FocusHistory { active_window_id: Some("a".into()), opened_window_id: None };
+        let last_result = |changes: Vec<Change>| {
+            let mut history = new_history();
+            changes.into_iter().map(|change| history.record_change(change)).last()
         };
-        assert_eq!(last(vec![opened("b"), active("a")]), Some(true), "b opened elsewhere");
-        assert_eq!(last(vec![opened("b"), active("b")]), Some(false), "b opened here");
-        assert_eq!(last(vec![active("a")]), Some(false), "the user went to it");
-        assert_eq!(last(vec![opened("b"), Change::Some, active("a")]), Some(false), "something else between");
-        assert_eq!(last(vec![opened("b"), Change::Active(None)]), Some(false), "to an empty workspace");
-        assert_eq!(last(vec![active("c"), opened("b"), active("a")]), Some(false), "to another than before");
+        assert_eq!(
+            last_result(vec![opened_change("b"), active_change("a")]),
+            Some(true),
+            "b opened elsewhere"
+        );
+        assert_eq!(last_result(vec![opened_change("b"), active_change("b")]), Some(false), "b opened here");
+        assert_eq!(last_result(vec![active_change("a")]), Some(false), "the user went to it");
+        assert_eq!(
+            last_result(vec![opened_change("b"), Change::Unknown, active_change("a")]),
+            Some(false),
+            "something else between"
+        );
+        assert_eq!(
+            last_result(vec![opened_change("b"), Change::ActiveWindow(None)]),
+            Some(false),
+            "to an empty workspace"
+        );
+        assert_eq!(
+            last_result(vec![active_change("c"), opened_change("b"), active_change("a")]),
+            Some(false),
+            "to another than before"
+        );
     }
 }

@@ -12,32 +12,33 @@ pub enum Line {
 
 /// Reads the next line, without its line break. If the stream ends in the middle of a line, that part counts
 /// as a line.
-pub fn read(from: &mut impl BufRead, limit: usize) -> io::Result<Line> {
+pub fn read_line(reader: &mut impl BufRead, max_bytes: usize) -> io::Result<Line> {
     let mut line = Vec::new();
-    let (mut any, mut too_long) = (false, false);
+    let (mut has_started, mut is_too_long) = (false, false);
     loop {
-        let chunk = match from.fill_buf() {
+        let chunk = match reader.fill_buf() {
             Ok(chunk) => chunk,
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         };
-        if chunk.is_empty() && !any {
+        if chunk.is_empty() && !has_started {
             return Ok(Line::End);
         }
-        any = true;
-        let end = chunk.iter().position(|&b| b == b'\n');
-        let part = &chunk[..end.unwrap_or(chunk.len())];
-        if line.len() + part.len() > limit {
-            too_long = true;
+        has_started = true;
+        let line_end = chunk.iter().position(|&byte| byte == b'\n');
+        let line_part = &chunk[..line_end.unwrap_or(chunk.len())];
+        if line.len() + line_part.len() > max_bytes {
+            is_too_long = true;
             line = Vec::new();
         }
-        if !too_long {
-            line.extend_from_slice(part);
+        if !is_too_long {
+            line.extend_from_slice(line_part);
         }
-        let (used, last) = (end.map_or(chunk.len(), |e| e + 1), end.is_some() || chunk.is_empty());
-        from.consume(used);
-        if last {
-            return Ok(if too_long {
+        let (used_bytes, is_finished) =
+            (line_end.map_or(chunk.len(), |line_end| line_end + 1), line_end.is_some() || chunk.is_empty());
+        reader.consume(used_bytes);
+        if is_finished {
+            return Ok(if is_too_long {
                 Line::Refused("too long")
             } else {
                 String::from_utf8(line).map_or(Line::Refused("not UTF-8"), Line::Text)

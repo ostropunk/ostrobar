@@ -4,7 +4,7 @@
 
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts,
-    compositor::{State, Watch},
+    compositor::{State, StateWatch},
     load_texts, number_setting,
     parts::{line, view},
     run,
@@ -18,12 +18,12 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 struct WindowTitle {
-    words: Texts,
+    texts: Texts,
     /// The most characters that each entry in config.json shows.
-    most: BTreeMap<String, usize>,
-    watch: Option<Watch>,
+    max_characters: BTreeMap<String, usize>,
+    watch: Option<StateWatch>,
     title: String,
-    sent: SentViews,
+    sent_views: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -34,80 +34,85 @@ impl Program for WindowTitle {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: load_texts(&surroundings),
-            most: most(&instances),
-            watch: Watch::start(move || waker.wake()),
+            texts: load_texts(&surroundings),
+            max_characters: read_max_characters(&instances),
+            watch: StateWatch::start(move || waker.wake()),
             title: String::new(),
-            sent: SentViews::default(),
+            sent_views: SentViews::default(),
         })
     }
 
     fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
-                self.most = most(&instances);
-                self.sent.retain_entries(&instances);
+                self.max_characters = read_max_characters(&instances);
+                self.sent_views.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
+            ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             _ => {}
         }
         Ok(())
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
-            self.title = title(&state);
+        if let Some(state) = self.watch.as_ref().and_then(StateWatch::take_latest) {
+            self.title = shown_title(&state);
         }
-        for (instance, most) in &self.most {
-            let place = Place::of(instance.clone());
+        for (instance, max_characters) in &self.max_characters {
+            let place = Place::for_instance(instance.clone());
             if self.title.is_empty() {
-                self.sent.hide(bar, &place)?;
+                self.sent_views.hide(bar, &place)?;
                 continue;
             }
-            let tab = view(shown(&self.title, *most), self.words.t("window_title", &[]), CardWidth::S);
-            self.sent.show(bar, &place, [(Part::Tab, tab)])?;
+            let tab = view(
+                title_node(&self.title, *max_characters),
+                self.texts.t("window_title", &[]),
+                CardWidth::S,
+            );
+            self.sent_views.show(bar, &place, [(Part::Tab, tab)])?;
         }
         Ok(())
     }
 }
 
-fn most(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
-    let most = |settings: &Settings| number_setting(settings, "most", 10..=200) as usize;
-    instances.iter().map(|(name, settings)| (name.clone(), most(settings))).collect()
+fn read_max_characters(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
+    let read_instance = |settings: &Settings| number_setting(settings, "most", 10..=200) as usize;
+    instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }
 
 /// Returns the active window's title, or an empty text if the window isn't on a workspace that the focused
 /// screen shows.
-fn title(state: &State) -> String {
+fn shown_title(state: &State) -> String {
     let Some(window) = state.active_window() else { return String::new() };
-    let shown = state.screens.iter().any(|screen| {
-        screen.focused
-            && (screen.shown == window.workspace || screen.special.as_ref() == Some(&window.workspace))
+    let is_shown = state.screens.iter().any(|screen| {
+        screen.is_focused
+            && (screen.shown_workspace == window.workspace_id
+                || screen.special_workspace.as_ref() == Some(&window.workspace_id))
     });
-    if shown { window.title.clone() } else { String::new() }
+    if is_shown { window.title.clone() } else { String::new() }
 }
 
 /// Builds the title. If there is too little room on the bar, only the first half is shown.
-fn shown(title: &str, most: usize) -> Node {
-    let [first, rest] = halves(title, most);
+fn title_node(title: &str, max_characters: usize) -> Node {
+    let [first, rest] = split_in_halves(title, max_characters);
     // A screen reader would otherwise read the halves as two words.
-    line(0.0, vec![text(first), text(rest).extra()]).spoken(title)
+    line(0.0, vec![plain_text(first), plain_text(rest).extra()]).spoken(title)
 }
 
 /// Returns text in the bar's own colour.
-fn text(text: String) -> Node {
+fn plain_text(text: String) -> Node {
     Kind::Text { text, size: TextSize::Body, color: None, bold: false, wrap: false }.into()
 }
 
-/// Shortens the title to at most `most` characters, with "…" at the end if something was cut off, and splits
+/// Shortens the title to at most `max_characters` characters, with "…" at the end if something was cut off, and splits
 /// it into two halves.
-fn halves(title: &str, most: usize) -> [String; 2] {
+fn split_in_halves(title: &str, max_characters: usize) -> [String; 2] {
     let chars: Vec<char> = title.chars().collect();
-    let mut shown: String = chars.iter().take(most).collect();
-    if chars.len() > most {
-        shown = chars[..most - 1].iter().chain(['…'].iter()).collect();
+    let mut shown: String = chars.iter().take(max_characters).collect();
+    if chars.len() > max_characters {
+        shown = chars[..max_characters - 1].iter().chain(['…'].iter()).collect();
     }
-    let half = shown.char_indices().nth(most / 2).map_or(shown.len(), |(at, _)| at);
+    let half = shown.char_indices().nth(max_characters / 2).map_or(shown.len(), |(index, _)| index);
     let rest = shown.split_off(half);
     [shown, rest]
 }
@@ -119,38 +124,39 @@ mod tests {
 
     #[test]
     fn cut_in_halves() {
-        assert_eq!(halves("abcdef", 4), ["ab", "c…"]);
-        assert_eq!(halves("abcd", 4), ["ab", "cd"]);
-        assert_eq!(halves("åäö", 10), ["åäö", ""]);
+        assert_eq!(split_in_halves("abcdef", 4), ["ab", "c…"]);
+        assert_eq!(split_in_halves("abcd", 4), ["ab", "cd"]);
+        assert_eq!(split_in_halves("åäö", 10), ["åäö", ""]);
     }
 
     #[test]
     fn read_as_one_text() {
-        assert_eq!(shown("Firefox", 8).spoken.as_deref(), Some("Firefox"));
+        assert_eq!(title_node("Firefox", 8).spoken.as_deref(), Some("Firefox"));
     }
 
     #[test]
     fn only_on_a_shown_workspace() {
-        let screen = |shown: &str, special: Option<&str>| Screen {
+        let screen = |shown_workspace: &str, special_workspace: Option<&str>| Screen {
             name: "DP-1".into(),
-            focused: true,
-            shown: shown.into(),
-            special: special.map(Into::into),
+            is_focused: true,
+            shown_workspace: shown_workspace.into(),
+            special_workspace: special_workspace.map(Into::into),
         };
         let window = Window {
             id: "a".into(),
             title: "~".into(),
-            app: "kitty".into(),
-            workspace: "1".into(),
+            app_id: "kitty".into(),
+            workspace_id: "1".into(),
             ..Window::default()
         };
-        let mut state = State { windows: vec![window], active: Some("a".into()), ..State::default() };
+        let mut state =
+            State { windows: vec![window], active_window_id: Some("a".into()), ..State::default() };
         state.screens = vec![screen("1", None)];
-        assert_eq!(title(&state), "~");
+        assert_eq!(shown_title(&state), "~");
         state.screens = vec![screen("2", None)];
-        assert_eq!(title(&state), "", "the last active one, kept on an empty workspace");
-        state.windows[0].workspace = "special:music".into();
+        assert_eq!(shown_title(&state), "", "the last active one, kept on an empty workspace");
+        state.windows[0].workspace_id = "special:music".into();
         state.screens = vec![screen("2", Some("special:music"))];
-        assert_eq!(title(&state), "~");
+        assert_eq!(shown_title(&state), "~");
     }
 }

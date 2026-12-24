@@ -4,7 +4,7 @@
 use crate::{
     hyprland,
     keyboard::{self, Layout},
-    lua::{Pair, commented, setting, with},
+    lua::{LineChange, change_setting, comment_out, find_setting},
     mac,
     packages::has_program,
     run::Run,
@@ -12,128 +12,139 @@ use crate::{
 use ostrobar_core::{folders, keys::Shortcut};
 use std::path::Path;
 
-const EXAMPLE: &str = "/usr/share/hypr/hyprland.lua";
+const EXAMPLE_FILE: &str = "/usr/share/hypr/hyprland.lua";
 /// The variables in the example that name a program, each with the programs that can replace it. If the
 /// example's program isn't installed, the first of these that is installed is used.
-const PROGRAMS: [(&str, &[&str]); 2] = [
+const PROGRAM_VARIABLES: [(&str, &[&str]); 2] = [
     ("local terminal", &["kitty", "foot", "alacritty", "wezterm", "ghostty", "konsole", "gnome-terminal"]),
     ("local fileManager", &["nautilus", "thunar", "dolphin", "nemo", "pcmanfm-qt", "pcmanfm", "caja"]),
 ];
 
 /// Makes a config from Hyprland's example, if Hyprland is installed but has never been started. Hyprland
 /// would make the same file itself at its first start.
-pub fn first(run: &mut Run) -> Result<(), String> {
-    let (file, example) = (hyprland::file(run), Path::new(EXAMPLE));
-    if file.exists() || !example.exists() || !has_program("Hyprland") {
+pub fn offer_example_config(run: &mut Run) -> Result<(), String> {
+    let (config_file, example_file) = (hyprland::config_file(run), Path::new(EXAMPLE_FILE));
+    if config_file.exists() || !example_file.exists() || !has_program("Hyprland") {
         return Ok(());
     }
-    let path = ("home_path", run.short(&file).into());
+    let path = ("home_path", run.short_path(&config_file).into());
     println!("\n{}: {}", run.bold_text("Hyprland"), run.t("there_s_no_yet_hyprland_makes", &[path]));
     println!("{}", run.t("made_now_from_hyprland_s_own", &[]));
-    if run.may(&run.t("make_it", &[]), true) {
-        let text = folders::read(example).ok().flatten().unwrap_or_default();
-        run.make(&run.t("hyprland_s_config", &[]), &file, &text)?;
+    if run.confirm_change(&run.t("make_it", &[]), true) {
+        let text = folders::read_file(example_file).ok().flatten().unwrap_or_default();
+        run.make_file(&run.t("hyprland_s_config", &[]), &config_file, &text)?;
     }
     Ok(())
 }
 
 /// Offers to change a few settings, but only if the config is the example, either as Hyprland wrote it or as
 /// it is shipped. Any other config is the user's own work.
-pub fn settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), String> {
-    let file = hyprland::file(run);
-    let text = hyprland::text(run);
-    let example = folders::read(Path::new(EXAMPLE)).ok().flatten();
-    let is_example = example.is_some_and(|example| example.trim() == text.trim());
-    let warning = warning(&text);
-    if warning.is_none() && !is_example {
+pub fn offer_settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), String> {
+    let file = hyprland::config_file(run);
+    let text = hyprland::config_text(run);
+    let example_text = folders::read_file(Path::new(EXAMPLE_FILE)).ok().flatten();
+    let is_example = example_text.is_some_and(|example_text| example_text.trim() == text.trim());
+    let warning_change = warning_change(&text);
+    if warning_change.is_none() && !is_example {
         return Ok(());
     }
-    let what = if warning.is_some() {
+    let intro_key = if warning_change.is_some() {
         "is_the_example_hyprland_wrote_itself"
     } else {
         "is_hyprland_s_own_example_as"
     };
-    let path = ("home_path", run.short(&file).into());
-    println!("\n{}: {}", run.bold_text("Hyprland"), run.t(what, &[path]));
+    let path = ("home_path", run.short_path(&file).into());
+    println!("\n{}: {}", run.bold_text("Hyprland"), run.t(intro_key, &[path]));
     println!("{}", run.t("a_few_settings_to_go_with", &[]));
-    let menu =
-        shortcuts.iter().find(|one| one.menu).map(|one| format!("{} {}", run.start_command(), one.command));
-    let system = keyboard::of_the_system();
+    let menu_command = shortcuts
+        .iter()
+        .find(|shortcut| shortcut.menu)
+        .map(|shortcut| format!("{} {}", run.start_command(), shortcut.command));
+    let system_layout = keyboard::system_layout();
     let groups = [
-        ("the_warning_at_the_top", warning.into_iter().collect()),
-        ("the_keyboard_layout", keyboard(&text, system.as_ref())),
+        ("the_warning_at_the_top", warning_change.into_iter().collect()),
+        ("the_keyboard_layout", keyboard_changes(&text, system_layout.as_ref())),
         (
             "a_mac_s_keyboard",
-            mac_variant(&text, |layout| mac::wants_its_variant(layout, system.as_ref()))
+            mac_variant_change(&text, |layout| mac::wants_mac_variant(layout, system_layout.as_ref()))
                 .into_iter()
                 .collect(),
         ),
-        ("apps_keys_and_a_quiet_start", apps(&text, menu.as_deref(), has_program)),
+        ("apps_keys_and_a_quiet_start", app_changes(&text, menu_command.as_deref(), has_program)),
     ];
-    for (what, pairs) in groups {
+    for (group_key, pairs) in groups {
         if pairs.is_empty() {
             continue;
         }
-        println!("\n{}:", run.bold(what));
-        run.offer_lines(what, &file, pairs, ("do_it", true))?;
+        println!("\n{}:", run.t_bold(group_key));
+        run.offer_replacements(group_key, &file, pairs, ("do_it", true))?;
     }
     Ok(())
 }
 
 /// Finds the line that makes Hyprland show a warning at the top of the screen that the file was generated,
 /// and returns it with a commented-out version.
-fn warning(text: &str) -> Option<Pair> {
-    let is_it = |line: &&str| {
+fn warning_change(text: &str) -> Option<LineChange> {
+    let is_warning = |line: &&str| {
         line.trim_start().starts_with("hl.config(") && line.contains("autogenerated") && line.contains("})")
     };
-    text.lines().find(is_it).map(|line| (line.into(), commented(line)))
+    text.lines().find(is_warning).map(|line| (line.into(), comment_out(line)))
 }
 
-fn keyboard(text: &str, system: Option<&Layout>) -> Vec<Pair> {
-    let Some(its) = system else { return Vec::new() };
-    let wanted = [("kb_layout", &its.layout), ("kb_variant", &its.variant), ("kb_options", &its.options)];
-    let differs = |name: &str, want: &str| setting(text, name).is_some_and(|(_, _, value)| value != want);
-    let others = wanted.into_iter().filter(|(name, want)| differs(name, want));
-    others.filter_map(|(name, want)| with(text, name, &format!("\"{want}\""))).collect()
+fn keyboard_changes(text: &str, system: Option<&Layout>) -> Vec<LineChange> {
+    let Some(system_layout) = system else { return Vec::new() };
+    let wanted_settings = [
+        ("kb_layout", &system_layout.layout),
+        ("kb_variant", &system_layout.variant),
+        ("kb_options", &system_layout.options),
+    ];
+    let is_different = |name: &str, wanted_value: &str| {
+        find_setting(text, name).is_some_and(|(_, _, value)| value != wanted_value)
+    };
+    let changed_settings =
+        wanted_settings.into_iter().filter(|(name, wanted_value)| is_different(name, wanted_value));
+    changed_settings
+        .filter_map(|(name, wanted_value)| change_setting(text, name, &format!("\"{wanted_value}\"")))
+        .collect()
 }
 
 /// Sets the Mac variant of the keyboard layout, which matches what is printed on the keys, if no variant is
 /// set.
-fn mac_variant(text: &str, is_wanted: impl Fn(&str) -> bool) -> Option<Pair> {
-    let (_, _, layout) = setting(text, "kb_layout")?;
-    let (_, _, variant) = setting(text, "kb_variant")?;
+fn mac_variant_change(text: &str, is_wanted: impl Fn(&str) -> bool) -> Option<LineChange> {
+    let (_, _, layout) = find_setting(text, "kb_layout")?;
+    let (_, _, variant) = find_setting(text, "kb_variant")?;
     if !variant.is_empty() || !is_wanted(layout) {
         return None;
     }
-    with(text, "kb_variant", &format!("\"{}\"", mac::VARIANT))
+    change_setting(text, "kb_variant", &format!("\"{}\"", mac::MAC_VARIANT))
 }
 
 /// Returns the changes that make the config use programs that are installed and the bar's own menu, and that
 /// show nothing but the wallpaper when Hyprland starts.
-fn apps(text: &str, menu: Option<&str>, is_there: impl Fn(&str) -> bool) -> Vec<Pair> {
+fn app_changes(text: &str, menu: Option<&str>, is_installed: impl Fn(&str) -> bool) -> Vec<LineChange> {
     let mut pairs = Vec::new();
-    for (name, others) in PROGRAMS {
-        let now = setting(text, name).and_then(|(_, _, value)| value.split_whitespace().next());
-        let other = others.iter().find(|one| is_there(one));
-        if let (Some(now), Some(other)) = (now, other)
-            && !is_there(now)
+    for (name, replacements) in PROGRAM_VARIABLES {
+        let current = find_setting(text, name).and_then(|(_, _, value)| value.split_whitespace().next());
+        let replacement = replacements.iter().find(|program| is_installed(program));
+        if let (Some(current), Some(replacement)) = (current, replacement)
+            && !is_installed(current)
         {
-            pairs.extend(with(text, name, &format!("\"{other}\"")));
+            pairs.extend(change_setting(text, name, &format!("\"{replacement}\"")));
         }
     }
-    pairs.extend(menu.and_then(|menu| with(text, "local menu", &format!("\"{menu}\""))));
-    for (name, usual, quiet) in
+    pairs.extend(menu.and_then(|menu| change_setting(text, "local menu", &format!("\"{menu}\""))));
+    for (name, default_value, quiet_value) in
         [("force_default_wallpaper", "-1", "0"), ("disable_hyprland_logo", "false", "true")]
     {
-        if setting(text, name).is_some_and(|(_, _, value)| value == usual) {
-            pairs.extend(with(text, name, quiet));
+        if find_setting(text, name).is_some_and(|(_, _, value)| value == default_value) {
+            pairs.extend(change_setting(text, name, quiet_value));
         }
     }
-    let misc = text.lines().find(|line| line.trim() == "misc = {");
-    if let Some(misc) = misc.filter(|_| !text.contains("no_update_news")) {
-        let pad = &misc[..misc.len() - misc.trim_start().len()];
-        let quiet = "ecosystem = { no_update_news = true, no_donation_nag = true },";
-        pairs.push((misc.into(), format!("{pad}{quiet} misc = {{")));
+    let misc_line = text.lines().find(|line| line.trim() == "misc = {");
+    if let Some(misc_line) = misc_line.filter(|_| !text.contains("no_update_news")) {
+        let indent = &misc_line[..misc_line.len() - misc_line.trim_start().len()];
+        let ecosystem_line = "ecosystem = { no_update_news = true, no_donation_nag = true },";
+        pairs.push((misc_line.into(), format!("{indent}{ecosystem_line} misc = {{")));
     }
     pairs
 }
@@ -159,15 +170,17 @@ hl.config({
 })
 "#;
 
-    fn after(pairs: &[Pair]) -> Vec<&str> {
-        pairs.iter().map(|(_, after)| after.trim()).collect()
+    fn new_lines(pairs: &[LineChange]) -> Vec<&str> {
+        pairs.iter().map(|(_, new_line)| new_line.trim()).collect()
     }
 
     #[test]
-    fn what_suits_the_computer() {
-        let pairs = apps(LUA, Some("ostrobar launcher toggle"), |one| ["foot", "dolphin"].contains(&one));
+    fn settings_suit_the_computer() {
+        let pairs = app_changes(LUA, Some("ostrobar launcher toggle"), |program| {
+            ["foot", "dolphin"].contains(&program)
+        });
         assert_eq!(
-            after(&pairs),
+            new_lines(&pairs),
             [
                 "local terminal    = \"foot\" -- (ostrobar setup)",
                 "local menu        = \"ostrobar launcher toggle\" -- (ostrobar setup)",
@@ -176,31 +189,37 @@ hl.config({
                 "ecosystem = { no_update_news = true, no_donation_nag = true }, misc = {",
             ]
         );
-        assert!(pairs.iter().all(|(before, _)| LUA.lines().any(|line| line == before)));
-        assert!(apps("local menu = \"x\"", None, |_| true).is_empty());
-        let (_, warned) = warning(LUA).unwrap_or_default();
-        assert_eq!(warned, "-- hl.config({ autogenerated = true }) -- remove this line");
+        assert!(pairs.iter().all(|(old_line, _)| LUA.lines().any(|line| line == old_line)));
+        assert!(app_changes("local menu = \"x\"", None, |_| true).is_empty());
+        let (_, commented_warning) = warning_change(LUA).unwrap_or_default();
+        assert_eq!(commented_warning, "-- hl.config({ autogenerated = true }) -- remove this line");
     }
 
     #[test]
-    fn the_keyboard_as_the_system_has_it() {
-        let its = |layout: &str, options: &str| Layout {
+    fn the_keyboard_layout_is_the_systems() {
+        let system_layout = |layout: &str, options: &str| Layout {
             layout: layout.into(),
             model: String::new(),
             variant: String::new(),
             options: options.into(),
         };
         assert_eq!(
-            after(&keyboard(LUA, Some(&its("se", "terminate:ctrl_alt_bksp")))),
+            new_lines(&keyboard_changes(LUA, Some(&system_layout("se", "terminate:ctrl_alt_bksp")))),
             [
                 "kb_layout  = \"se\", -- (ostrobar setup)",
                 "kb_options = \"terminate:ctrl_alt_bksp\", -- (ostrobar setup)"
             ]
         );
-        assert!(keyboard(LUA, Some(&its("us", ""))).is_empty() && keyboard(LUA, None).is_empty());
-        let mac = mac_variant(LUA, |layout| layout == "us");
-        assert_eq!(after(mac.as_slice()), ["kb_variant = \"mac\", -- (ostrobar setup)"]);
-        assert_eq!(mac_variant(LUA, |_| false), None);
-        assert_eq!(mac_variant(&LUA.replace("kb_variant = \"\"", "kb_variant = \"dvorak\""), |_| true), None);
+        assert!(
+            keyboard_changes(LUA, Some(&system_layout("us", ""))).is_empty()
+                && keyboard_changes(LUA, None).is_empty()
+        );
+        let mac_change = mac_variant_change(LUA, |layout| layout == "us");
+        assert_eq!(new_lines(mac_change.as_slice()), ["kb_variant = \"mac\", -- (ostrobar setup)"]);
+        assert_eq!(mac_variant_change(LUA, |_| false), None);
+        assert_eq!(
+            mac_variant_change(&LUA.replace("kb_variant = \"\"", "kb_variant = \"dvorak\""), |_| true),
+            None
+        );
     }
 }

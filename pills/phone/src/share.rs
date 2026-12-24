@@ -1,20 +1,20 @@
 //! Handles what other pills send to the phone.
 
-use crate::connect::{Ask, files};
-use ostrobar_pill::{Event, Geo, RuntimeFolder, gpx, now};
+use crate::connect::{PhoneRequest, files_request};
+use ostrobar_pill::{Event, GeoAddress, RuntimeFolder, gpx, now};
 use ostrobar_protocol::message::{Parcel, Receiver};
 use std::{fs, path::PathBuf};
 
-pub const RECEIVER: &str = "phone.send";
+pub const RECEIVER_ID: &str = "phone.send";
 /// The most characters in a notification on the phone. The rest is cut off.
-const LONGEST: usize = 500;
+const MAX_NOTIFICATION_CHARS: usize = 500;
 
 pub fn receiver(label: String) -> Receiver {
-    let kinds =
+    let content_types =
         ["geo", gpx::MIME_TYPE, "text/uri-list", "text/plain", "text/calendar", "notification", "picture"];
     Receiver {
-        id: RECEIVER.into(),
-        types: kinds.map(Into::into).into(),
+        id: RECEIVER_ID.into(),
+        types: content_types.map(Into::into).into(),
         questions: Vec::new(),
         label,
         icon: "phone".into(),
@@ -25,25 +25,28 @@ pub fn receiver(label: String) -> Receiver {
 /// Returns what to ask the phone to do with something from another pill, or None if it can't be sent. What
 /// the phone will open is checked first: a place and an event are read and written anew, so that nothing else
 /// comes along, and a link must be a web address.
-pub fn asks(parcel: &Parcel, shelf: &RuntimeFolder) -> Option<Ask> {
+pub fn phone_request(parcel: &Parcel, runtime_folder: &RuntimeFolder) -> Option<PhoneRequest> {
     match parcel.kind.as_str() {
-        "notification" => Some(Ask::Ping(parcel.data.chars().take(LONGEST).collect())),
-        "text/plain" => Some(Ask::Text(parcel.data.clone())),
+        "notification" => {
+            Some(PhoneRequest::Notification(parcel.data.chars().take(MAX_NOTIFICATION_CHARS).collect()))
+        }
+        "text/plain" => Some(PhoneRequest::Text(parcel.data.clone())),
         // The phone opens it in its map app.
-        "geo" => Geo::read(&parcel.data).map(|place| Ask::Link(place.write_for_apps())),
-        gpx::MIME_TYPE => directions(&parcel.data).map(Ask::Link),
-        "text/uri-list" => link(&parcel.data).map(|link| Ask::Link(link.into())),
+        "geo" => GeoAddress::parse(&parcel.data).map(|place| PhoneRequest::Link(place.to_uri_for_apps())),
+        gpx::MIME_TYPE => directions(&parcel.data).map(PhoneRequest::Link),
+        "text/uri-list" => first_web_link(&parcel.data).map(|link| PhoneRequest::Link(link.into())),
         "picture" => {
             let paths: Vec<_> = parcel.data.lines().map(PathBuf::from).collect();
-            let all = !paths.is_empty() && paths.iter().all(|path| path.is_absolute() && path.is_file());
-            all.then(|| files(&paths))
+            let are_files =
+                !paths.is_empty() && paths.iter().all(|path| path.is_absolute() && path.is_file());
+            are_files.then(|| files_request(&paths))
         }
         // The event is sent as a file, and the phone's calendar offers to add it.
         "text/calendar" => {
             let (name, event) = calendar_file(&parcel.data)?;
-            let file = shelf.save(&name, |path| fs::write(path, event));
+            let file = runtime_folder.save(&name, |path| fs::write(path, event));
             let file = file.inspect_err(|e| eprintln!("the event isn't written: {e}")).ok()?;
-            Some(files(&[file]))
+            Some(files_request(&[file]))
         }
         _ => None,
     }
@@ -65,19 +68,21 @@ fn calendar_file(data: &str) -> Option<(String, String)> {
 fn directions(trip: &str) -> Option<String> {
     let (_, legs) = gpx::read(trip)?;
     let (from, to) = (legs.first()?.shape.first()?, legs.last()?.shape.last()?);
-    let all = |kind: &str| legs.iter().all(|leg| leg.kind == kind);
-    let ways = [("walk", "walking"), ("bike", "bicycling"), ("car", "driving")];
-    let mode = ways.into_iter().find(|(kind, _)| all(kind)).map_or("transit", |(_, mode)| mode);
-    let point = |(lat, lon): &(f64, f64)| format!("{lat:.6}%2C{lon:.6}");
-    let (from, to) = (point(from), point(to));
+    let is_every_leg = |kind: &str| legs.iter().all(|leg| leg.kind == kind);
+    let travel_modes = [("walk", "walking"), ("bike", "bicycling"), ("car", "driving")];
+    let mode =
+        travel_modes.into_iter().find(|(kind, _)| is_every_leg(kind)).map_or("transit", |(_, mode)| mode);
+    let format_point = |(lat, lon): &(f64, f64)| format!("{lat:.6}%2C{lon:.6}");
+    let (from, to) = (format_point(from), format_point(to));
     Some(format!("https://www.google.com/maps/dir/?api=1&origin={from}&destination={to}&travelmode={mode}"))
 }
 
 /// Returns the first link in the list, if it is a web address.
-fn link(list: &str) -> Option<&str> {
+fn first_web_link(list: &str) -> Option<&str> {
     let link = list.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'))?;
     let is_web = ["http://", "https://"].iter().any(|start| {
-        link.get(..start.len()).is_some_and(|its| its.eq_ignore_ascii_case(start)) && link.len() > start.len()
+        link.get(..start.len()).is_some_and(|beginning| beginning.eq_ignore_ascii_case(start))
+            && link.len() > start.len()
     });
     (is_web && !link.contains(char::is_whitespace)).then_some(link)
 }
@@ -97,17 +102,17 @@ mod tests {
             end: None,
             shape: &[(59.3, 18.1), (59.31, 18.11), (59.32, -0.5)],
         };
-        let link = |kinds: &[&'static str]| {
+        let link_for = |kinds: &[&'static str]| {
             directions(&gpx::write("", &kinds.iter().map(|kind| leg(kind)).collect::<Vec<_>>()))
         };
-        let of = |mode| {
+        let expected_link = |mode| {
             let ends = "origin=59.300000%2C18.100000&destination=59.320000%2C-0.500000";
             Some(format!("https://www.google.com/maps/dir/?api=1&{ends}&travelmode={mode}"))
         };
-        assert_eq!(link(&["bike"]), of("bicycling"));
-        assert_eq!(link(&["car"]), of("driving"));
-        assert_eq!(link(&["walk", "walk"]), of("walking"));
-        assert_eq!(link(&["walk", "METRO"]), of("transit"));
+        assert_eq!(link_for(&["bike"]), expected_link("bicycling"));
+        assert_eq!(link_for(&["car"]), expected_link("driving"));
+        assert_eq!(link_for(&["walk", "walk"]), expected_link("walking"));
+        assert_eq!(link_for(&["walk", "METRO"]), expected_link("transit"));
         assert_eq!(directions("<gpx></gpx>"), None);
     }
 
@@ -123,19 +128,25 @@ mod tests {
 
     #[test]
     fn only_what_a_phone_may_open() {
-        let shelf = RuntimeFolder::new("phone-test");
-        let ask = |kind: &str, data: &str| {
+        let runtime_folder = RuntimeFolder::new("phone-test");
+        let request_for = |kind: &str, data: &str| {
             let parcel = Parcel { kind: kind.into(), data: data.into(), label: String::new(), key: None };
-            asks(&parcel, &shelf)
+            phone_request(&parcel, &runtime_folder)
         };
-        assert_eq!(ask("text/uri-list", "# x\nhttps://a.b/c\r\n"), Some(Ask::Link("https://a.b/c".into())));
-        assert_eq!(ask("text/uri-list", "tel:112"), None);
-        assert_eq!(ask("text/uri-list", "https://a b"), None);
-        let library = Ask::Link("geo:59.3,18.1?q=59.3,18.1(Library)".into());
-        assert_eq!(ask("geo", "geo:59.3,18.1?q=Library"), Some(library));
-        assert_eq!(ask("geo", "nowhere"), None);
-        assert_eq!(ask("picture", "/not/there.png"), None);
-        assert_eq!(ask("text/calendar", "not one"), None);
-        assert_eq!(ask("notification", &"x".repeat(900)), Some(Ask::Ping("x".repeat(LONGEST))));
+        assert_eq!(
+            request_for("text/uri-list", "# x\nhttps://a.b/c\r\n"),
+            Some(PhoneRequest::Link("https://a.b/c".into()))
+        );
+        assert_eq!(request_for("text/uri-list", "tel:112"), None);
+        assert_eq!(request_for("text/uri-list", "https://a b"), None);
+        let library = PhoneRequest::Link("geo:59.3,18.1?q=59.3,18.1(Library)".into());
+        assert_eq!(request_for("geo", "geo:59.3,18.1?q=Library"), Some(library));
+        assert_eq!(request_for("geo", "nowhere"), None);
+        assert_eq!(request_for("picture", "/not/there.png"), None);
+        assert_eq!(request_for("text/calendar", "not one"), None);
+        assert_eq!(
+            request_for("notification", &"x".repeat(900)),
+            Some(PhoneRequest::Notification("x".repeat(MAX_NOTIFICATION_CHARS)))
+        );
     }
 }

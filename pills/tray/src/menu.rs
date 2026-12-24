@@ -3,74 +3,86 @@
 use gio::glib::{Variant, VariantDict};
 
 /// How many levels of submenus are read.
-const DEEPEST: usize = 8;
+const MAX_DEPTH: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Entry {
+pub struct MenuEntry {
     pub id: i32,
     pub label: String,
-    pub enabled: bool,
-    pub separator: bool,
+    pub is_enabled: bool,
+    pub is_separator: bool,
     /// Whether the entry is turned on. None if it isn't something that can be turned on and off.
-    pub on: Option<bool>,
+    pub toggle_state: Option<bool>,
     /// The name of an icon, or the path of a picture.
     pub icon: String,
     /// The entry opens a submenu, and `entries` is what is in it.
-    pub opens: bool,
-    pub entries: Vec<Entry>,
+    pub opens_submenu: bool,
+    pub entries: Vec<MenuEntry>,
 }
 
-impl Entry {
-    /// Reads the answer to `GetLayout`, which is the version of the menu and the menu itself. `picture` saves
+impl MenuEntry {
+    /// Reads the answer to `GetLayout`, which is the version of the menu and the menu itself. `save_picture` saves
     /// an entry's own picture, which is a PNG, and returns its path.
-    pub fn read(answer: &Variant, picture: &dyn Fn(&[u8]) -> Option<String>) -> Option<Self> {
-        read(&answer.try_child_value(1)?, picture, 0)
+    pub fn read(answer: &Variant, save_picture: &dyn Fn(&[u8]) -> Option<String>) -> Option<Self> {
+        read_entry(&answer.try_child_value(1)?, save_picture, 0)
     }
 
     /// Follows a path of entry ids into the submenus. Returns every menu on the way, beginning with this one.
     /// If a submenu is gone, it stops there.
-    pub fn follow(&self, path: &[i32]) -> Vec<&Self> {
-        let mut all = vec![self];
+    pub fn open_menus(&self, path: &[i32]) -> Vec<&Self> {
+        let mut menus = vec![self];
         for id in path {
-            let next = all.last().and_then(|at| at.entries.iter().find(|e| e.id == *id && e.opens));
-            let Some(next) = next else { break };
-            all.push(next);
+            let submenu =
+                menus.last().and_then(|menu| menu.entries.iter().find(|e| e.id == *id && e.opens_submenu));
+            let Some(submenu) = submenu else { break };
+            menus.push(submenu);
         }
-        all
+        menus
     }
 }
 
 /// Reads one entry. Returns None if it can't be read or is hidden.
-fn read(said: &Variant, picture: &dyn Fn(&[u8]) -> Option<String>, depth: usize) -> Option<Entry> {
-    let its = VariantDict::new(Some(&said.try_child_value(1).filter(|its| its.type_().as_str() == "a{sv}")?));
-    let word = |key: &str| its.lookup::<String>(key).ok().flatten().unwrap_or_default();
-    let truth = |key: &str| its.lookup::<bool>(key).ok().flatten().unwrap_or(true);
-    if !truth("visible") || depth > DEEPEST {
+fn read_entry(
+    layout: &Variant,
+    save_picture: &dyn Fn(&[u8]) -> Option<String>,
+    depth: usize,
+) -> Option<MenuEntry> {
+    let properties = VariantDict::new(Some(
+        &layout.try_child_value(1).filter(|properties| properties.type_().as_str() == "a{sv}")?,
+    ));
+    let read_text = |key: &str| properties.lookup::<String>(key).ok().flatten().unwrap_or_default();
+    let read_flag = |key: &str| properties.lookup::<bool>(key).ok().flatten().unwrap_or(true);
+    if !read_flag("visible") || depth > MAX_DEPTH {
         return None;
     }
-    let child = |one: Variant| read(&one.as_variant()?, picture, depth + 1);
-    let entries: Vec<_> = said.try_child_value(2)?.iter().filter_map(child).collect();
-    let data = its.lookup_value("icon-data", None);
-    let drawn = data.as_ref().and_then(|data| data.fixed_array::<u8>().ok()).filter(|data| !data.is_empty());
-    let named = word("icon-name");
-    let on = (!word("toggle-type").is_empty())
-        .then(|| its.lookup::<i32>("toggle-state").ok().flatten() == Some(1));
-    Some(Entry {
-        id: said.try_child_value(0)?.get()?,
-        label: label(&word("label")),
-        enabled: truth("enabled"),
-        separator: word("type") == "separator",
-        on,
-        icon: if named.is_empty() { drawn.and_then(picture).unwrap_or_default() } else { named },
-        opens: word("children-display") == "submenu" || !entries.is_empty(),
+    let read_child = |child: Variant| read_entry(&child.as_variant()?, save_picture, depth + 1);
+    let entries: Vec<_> = layout.try_child_value(2)?.iter().filter_map(read_child).collect();
+    let icon_data = properties.lookup_value("icon-data", None);
+    let picture_data =
+        icon_data.as_ref().and_then(|data| data.fixed_array::<u8>().ok()).filter(|data| !data.is_empty());
+    let icon_name = read_text("icon-name");
+    let toggle_state = (!read_text("toggle-type").is_empty())
+        .then(|| properties.lookup::<i32>("toggle-state").ok().flatten() == Some(1));
+    Some(MenuEntry {
+        id: layout.try_child_value(0)?.get()?,
+        label: clean_label(&read_text("label")),
+        is_enabled: read_flag("enabled"),
+        is_separator: read_text("type") == "separator",
+        toggle_state,
+        icon: if icon_name.is_empty() {
+            picture_data.and_then(save_picture).unwrap_or_default()
+        } else {
+            icon_name
+        },
+        opens_submenu: read_text("children-display") == "submenu" || !entries.is_empty(),
         entries,
     })
 }
 
 /// Removes the underscore that marks the shortcut letter: "_Quit" becomes "Quit". A double underscore is a
 /// real one, so "a__b" becomes "a_b".
-fn label(said: &str) -> String {
-    said.split("__").map(|part| part.replace('_', "")).collect::<Vec<_>>().join("_")
+fn clean_label(label: &str) -> String {
+    label.split("__").map(|part| part.replace('_', "")).collect::<Vec<_>>().join("_")
 }
 
 #[cfg(test)]
@@ -80,7 +92,7 @@ mod tests {
 
     #[test]
     fn a_menu() {
-        let said = Variant::parse(
+        let answer = Variant::parse(
             None,
             "(uint32 1, (0, {'children-display': <'submenu'>}, [
                 <(1, {'label': <'_Open a__b'>, 'icon-name': <'open'>}, @av [])>,
@@ -90,12 +102,17 @@ mod tests {
                 <(5, {'label': <'More'>, 'icon-data': <[byte 1, 2]>}, [<(6, {'label': <'In it'>}, @av [])>])>
             ]))",
         );
-        let menu = Entry::read(&said.unwrap(), &|data| Some(format!("/{}", data.len()))).unwrap();
-        let all: Vec<_> = menu.entries.iter().map(|e| (e.id, e.label.as_str(), e.icon.as_str())).collect();
-        assert_eq!(all, [(1, "Open a_b", "open"), (2, "", ""), (4, "Mute", ""), (5, "More", "/2")]);
-        assert!(menu.entries[1].separator && menu.entries[0].on.is_none() && !menu.entries[0].opens);
-        assert!(menu.entries[2].on == Some(true) && !menu.entries[2].enabled);
-        let at = |path: &[i32]| menu.follow(path).iter().map(|e| e.id).collect::<Vec<_>>();
-        assert_eq!((at(&[5]), at(&[4, 6]), at(&[])), (vec![0, 5], vec![0], vec![0]));
+        let menu = MenuEntry::read(&answer.unwrap(), &|data| Some(format!("/{}", data.len()))).unwrap();
+        let entries: Vec<_> =
+            menu.entries.iter().map(|e| (e.id, e.label.as_str(), e.icon.as_str())).collect();
+        assert_eq!(entries, [(1, "Open a_b", "open"), (2, "", ""), (4, "Mute", ""), (5, "More", "/2")]);
+        assert!(
+            menu.entries[1].is_separator
+                && menu.entries[0].toggle_state.is_none()
+                && !menu.entries[0].opens_submenu
+        );
+        assert!(menu.entries[2].toggle_state == Some(true) && !menu.entries[2].is_enabled);
+        let open_ids = |path: &[i32]| menu.open_menus(path).iter().map(|e| e.id).collect::<Vec<_>>();
+        assert_eq!((open_ids(&[5]), open_ids(&[4, 6]), open_ids(&[])), (vec![0, 5], vec![0], vec![0]));
     }
 }

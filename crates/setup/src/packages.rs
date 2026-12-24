@@ -4,23 +4,23 @@
 //! aren't, to install them by hand.
 
 use crate::run::Run;
-pub use ostrobar_core::programs::{is_installed as has_program, succeeds};
+pub use ostrobar_core::programs::{is_installed as has_program, run_succeeds};
 use std::{
     collections::BTreeMap,
     process::{Command, Stdio},
 };
 
-const HELPERS: [&str; 2] = ["yay", "paru"];
+const AUR_HELPERS: [&str; 2] = ["yay", "paru"];
 /// PipeWire's own version of JACK is installed together with PipeWire. Otherwise pacman asks which JACK to
 /// use, and suggests another one first.
-const SOUND: &str = "pipewire";
-const JACK: (&str, &str) = ("jack", "pipewire-jack");
+const SOUND_PACKAGE: &str = "pipewire";
+const JACK_PACKAGES: (&str, &str) = ("jack", "pipewire-jack");
 
 /// The packages to install, each with the names of what needs it, as shown to the user.
-pub type Needed = BTreeMap<String, Vec<String>>;
+pub type NeededPackages = BTreeMap<String, Vec<String>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Manager {
+enum PackageManager {
     Pacman,
     Dnf,
     Apt,
@@ -28,10 +28,10 @@ enum Manager {
     Xbps,
 }
 
-impl Manager {
+impl PackageManager {
     /// Returns the system's package manager, found by its program.
-    fn here() -> Option<Self> {
-        use Manager::*;
+    fn detect() -> Option<Self> {
+        use PackageManager::*;
         [("pacman", Pacman), ("dnf", Dnf), ("apt-get", Apt), ("zypper", Zypper), ("xbps-install", Xbps)]
             .into_iter()
             .find(|(program, _)| has_program(program))
@@ -48,10 +48,12 @@ impl Manager {
         }
     }
 
-    /// Returns the packages in `all` that aren't installed. They are looked up with a single command if the
+    /// Returns the packages in `packages` that aren't installed. They are looked up with a single command if the
     /// package manager can do that.
-    fn missing(self, all: &[&str]) -> Vec<String> {
-        let lines = |words: &[&str]| said(words, all).lines().map(str::to_owned).collect::<Vec<_>>();
+    fn missing_packages(self, packages: &[&str]) -> Vec<String> {
+        let lines = |command: &[&str]| {
+            command_output(command, packages).lines().map(str::to_owned).collect::<Vec<_>>()
+        };
         match self {
             // `pacman -T` prints the packages that are missing. A package that another one provides counts as
             // installed.
@@ -67,33 +69,41 @@ impl Manager {
                     .into_iter()
                     .filter_map(|line| line.strip_suffix(" install ok installed").map(str::to_owned))
                     .collect();
-                all.iter()
-                    .filter(|package| !installed.iter().any(|one| one == *package))
-                    .map(|&p| p.into())
+                packages
+                    .iter()
+                    .filter(|package| {
+                        !installed.iter().any(|installed_package| installed_package == *package)
+                    })
+                    .map(|&package| package.into())
                     .collect()
             }
-            Self::Xbps => {
-                all.iter().filter(|package| !succeeds(&["xbps-query", package])).map(|&p| p.into()).collect()
-            }
+            Self::Xbps => packages
+                .iter()
+                .filter(|package| !run_succeeds(&["xbps-query", package]))
+                .map(|&package| package.into())
+                .collect(),
         }
     }
 
-    /// Splits `all` into the packages that the repositories have under that name, and the rest.
-    fn available(self, all: Vec<String>) -> (Vec<String>, Vec<String>) {
-        let asked: &[&str] = match self {
+    /// Splits `packages` into the packages that the repositories have under that name, and the rest.
+    fn split_by_availability(self, packages: Vec<String>) -> (Vec<String>, Vec<String>) {
+        let query_command: &[&str] = match self {
             Self::Dnf => {
-                let found = said(&["dnf", "-q", "repoquery", "--qf", "%{name}\n"], &strs(&all));
-                return all.into_iter().partition(|package| found.lines().any(|line| line == package));
+                let available =
+                    command_output(&["dnf", "-q", "repoquery", "--qf", "%{name}\n"], &as_strs(&packages));
+                return packages
+                    .into_iter()
+                    .partition(|package| available.lines().any(|line| line == package));
             }
             Self::Pacman => &["pacman", "-Sp", "--print-format", "%n"],
             Self::Apt => &["apt-cache", "show"],
             Self::Zypper => &["zypper", "-q", "search", "-x"],
             Self::Xbps => &["xbps-query", "-R"],
         };
-        all.into_iter().partition(|package| succeeds(&[asked, &[package.as_str()]].concat()))
+        packages.into_iter().partition(|package| run_succeeds(&[query_command, &[package.as_str()]].concat()))
     }
 
-    fn install(self) -> &'static [&'static str] {
+    fn install_command(self) -> &'static [&'static str] {
         match self {
             Self::Pacman => &["sudo", "pacman", "-S", "--needed"],
             Self::Dnf => &["sudo", "dnf", "install"],
@@ -103,7 +113,7 @@ impl Manager {
         }
     }
 
-    fn remove(self) -> &'static [&'static str] {
+    fn remove_command(self) -> &'static [&'static str] {
         match self {
             Self::Pacman => &["sudo", "pacman", "-Rs"],
             Self::Dnf => &["sudo", "dnf", "remove"],
@@ -115,47 +125,51 @@ impl Manager {
 }
 
 /// Whether the system has a package manager that is supported here.
-pub fn is_there() -> bool {
-    Manager::here().is_some()
+pub fn has_package_manager() -> bool {
+    PackageManager::detect().is_some()
 }
 
 /// Returns the packages that aren't installed. A package that another one provides counts as installed. The
 /// list is empty if there is no supported package manager.
-pub fn missing<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let all: Vec<_> = all.collect();
-    match Manager::here() {
-        Some(manager) if !all.is_empty() => manager.missing(&all),
+pub fn missing_packages<'a>(packages: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let packages: Vec<_> = packages.collect();
+    match PackageManager::detect() {
+        Some(manager) if !packages.is_empty() => manager.missing_packages(&packages),
         _ => Vec::new(),
     }
 }
 
-pub fn install(run: &Run, mut needed: Needed) {
-    let Some(manager) = Manager::here() else {
+pub fn install_packages(run: &Run, mut needed: NeededPackages) {
+    let Some(manager) = PackageManager::detect() else {
         let names: Vec<_> = needed.into_keys().collect();
         println!("{} {}", run.t("no_pacman_here_the_names_are", &[]), names.join(", "));
         return;
     };
     let count = needed.len();
-    let absent = missing(needed.keys().map(String::as_str));
-    needed.retain(|package, _| absent.contains(package));
+    let absent_packages = missing_packages(needed.keys().map(String::as_str));
+    needed.retain(|package, _| absent_packages.contains(package));
     if needed.is_empty() {
         println!("{}", run.t("all_packages_are_installed", &[("count", count.into())]));
         return;
     }
-    if manager == Manager::Pacman && needed.contains_key(SOUND) && !missing([JACK.0].into_iter()).is_empty() {
-        needed.insert(JACK.1.into(), vec![SOUND.into()]);
+    if manager == PackageManager::Pacman
+        && needed.contains_key(SOUND_PACKAGE)
+        && !missing_packages([JACK_PACKAGES.0].into_iter()).is_empty()
+    {
+        needed.insert(JACK_PACKAGES.1.into(), vec![SOUND_PACKAGE.into()]);
     }
     let width = needed.keys().map(String::len).max().unwrap_or(0);
-    for (package, who) in &needed {
-        println!("  {package:width$}  {}", run.t("for", &[("who", who.join(", ").into())]));
+    for (package, reasons) in &needed {
+        println!("  {package:width$}  {}", run.t("for", &[("who", reasons.join(", ").into())]));
     }
-    let (ours, others) = manager.available(needed.into_keys().collect());
-    if !ours.is_empty() {
+    let (repo_packages, other_packages) = manager.split_by_availability(needed.into_keys().collect());
+    if !repo_packages.is_empty() {
         let values = [("manager", manager.name().into())];
         let question = run.t("install_the_from_the_repos_with", &values);
-        if run.dry || run.ask(&format!("\n{question}"), true) {
-            let done = run.command(&[manager.install(), &strs(&ours)[..]].concat());
-            if !done {
+        if run.is_dry_run || run.ask_yes_no(&format!("\n{question}"), true) {
+            let is_installed =
+                run.run_command(&[manager.install_command(), &as_strs(&repo_packages)[..]].concat());
+            if !is_installed {
                 println!(
                     "{} {}",
                     run.bold_text(
@@ -166,57 +180,65 @@ pub fn install(run: &Run, mut needed: Needed) {
             }
         }
     }
-    if !others.is_empty() {
-        if manager == Manager::Pacman {
-            from_the_aur(run, &others);
+    if !other_packages.is_empty() {
+        if manager == PackageManager::Pacman {
+            install_from_aur(run, &other_packages);
         } else {
-            let values = [("manager", manager.name().into()), ("packages", others.join(" ").into())];
+            let values = [("manager", manager.name().into()), ("packages", other_packages.join(" ").into())];
             println!("\n{}", run.t("not_under_these_names_here", &values));
         }
     }
-    if !run.dry {
-        let left = missing(ours.iter().chain(&others).map(String::as_str));
-        if !left.is_empty() {
-            println!("{} {}", run.t("still_missing", &[]), left.join(", "));
+    if !run.is_dry_run {
+        let still_missing = missing_packages(repo_packages.iter().chain(&other_packages).map(String::as_str));
+        if !still_missing.is_empty() {
+            println!("{} {}", run.t("still_missing", &[]), still_missing.join(", "));
         }
     }
 }
 
 /// Installs packages that Arch's repositories don't have through an AUR helper. Without a helper, the user is
 /// told their names.
-fn from_the_aur(run: &Run, others: &[String]) {
-    let Some(helper) = HELPERS.into_iter().find(|helper| has_program(helper)) else {
-        println!("\n{}", run.t("from_the_aur_with_an_aur", &[("packages", others.join(" ").into())]));
+fn install_from_aur(run: &Run, packages: &[String]) {
+    let Some(helper) = AUR_HELPERS.into_iter().find(|helper| has_program(helper)) else {
+        println!("\n{}", run.t("from_the_aur_with_an_aur", &[("packages", packages.join(" ").into())]));
         return;
     };
     let values = [("helper", helper.into())];
-    if run.dry || run.ask(&format!("\n{}", run.t("install_the_from_the_aur_with", &values)), true) {
-        run.command(&[&[helper, "-S", "--needed"], &strs(others)[..]].concat());
+    if run.is_dry_run
+        || run.ask_yes_no(&format!("\n{}", run.t("install_the_from_the_aur_with", &values)), true)
+    {
+        run.run_command(&[&[helper, "-S", "--needed"], &as_strs(packages)[..]].concat());
     }
 }
 
 /// Removes a package, and what was installed only because of it, if the user agrees.
-pub fn remove(run: &Run, package: &str) {
-    let Some(manager) = Manager::here() else { return };
-    if !missing([package].into_iter()).is_empty() {
+pub fn remove_package(run: &Run, package: &str) {
+    let Some(manager) = PackageManager::detect() else { return };
+    if !missing_packages([package].into_iter()).is_empty() {
         return;
     }
     let values = [("manager", manager.name().into())];
     let question = run.t("remove_the_with_pacman_asks_for", &values);
     println!("  {package}");
-    if (run.dry || run.ask(&question, true)) && !run.command(&[manager.remove(), &[package]].concat()) {
+    if (run.is_dry_run || run.ask_yes_no(&question, true))
+        && !run.run_command(&[manager.remove_command(), &[package]].concat())
+    {
         println!("{}", run.t("pacman_removed_nothing_an_error_one", &[("manager", manager.name().into())]));
     }
 }
 
-/// Runs a program with `words` and then `all` as its arguments, and returns what it prints, in English.
+/// Runs a program with `command` and then `arguments` as its arguments, and returns what it prints, in English.
 /// Whether the program succeeded doesn't matter.
-fn said(words: &[&str], all: &[&str]) -> String {
-    let done =
-        Command::new(words[0]).args(&words[1..]).args(all).env("LC_ALL", "C").stderr(Stdio::null()).output();
-    done.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default()
+fn command_output(command: &[&str], arguments: &[&str]) -> String {
+    let result = Command::new(command[0])
+        .args(&command[1..])
+        .args(arguments)
+        .env("LC_ALL", "C")
+        .stderr(Stdio::null())
+        .output();
+    result.map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_default()
 }
 
-fn strs(all: &[String]) -> Vec<&str> {
-    all.iter().map(String::as_str).collect()
+fn as_strs(texts: &[String]) -> Vec<&str> {
+    texts.iter().map(String::as_str).collect()
 }

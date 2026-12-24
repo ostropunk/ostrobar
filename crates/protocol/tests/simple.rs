@@ -1,21 +1,21 @@
 use ostrobar_protocol::{
     check,
     look::{CardWidth, Color},
-    message::{Place, PointerButton, ToPill, Value},
+    message::{ElementValue, Place, PointerButton, ToPill},
     node::Kind,
-    simple::{self, Simple},
+    simple::{self, SimpleViews},
     view::Part,
 };
 use serde_json::{Value as Json, json};
 
-fn read(line: Json) -> Simple {
-    simple::read(&line.to_string(), "disks").expect("read")
+fn read_views(line: Json) -> SimpleViews {
+    simple::read_views(&line.to_string(), "disks").expect("read")
 }
 
 /// A card with every kind of item, written as the Python library writes them.
 #[test]
 fn a_whole_card() {
-    let shown = read(
+    let views = read_views(
         json!({"text": "42%", "icon": "\u{f0a0}", "color": "warning", "hidden": false, "card": {
         "title": "Disks", "width": "S", "items": [
             {"type": "bar", "label": "/", "value": 0.42, "color": "", "text": "20 GB"},
@@ -30,9 +30,9 @@ fn a_whole_card() {
             {"type": "buttons", "buttons": [{"label": "Again", "action": "refresh", "icon": "refresh", "accent": false}]},
         ]}}),
     );
-    let (tab, peek) = (shown.tab.expect("a tab"), shown.peek.expect("a card"));
-    assert_eq!(check::view(&tab), check::Report::default());
-    assert_eq!(check::view(&peek), check::Report::default());
+    let (tab, peek) = (views.tab.expect("a tab"), views.peek.expect("a card"));
+    assert_eq!(check::check_view(&tab), check::Report::default());
+    assert_eq!(check::check_view(&peek), check::Report::default());
     assert_eq!((peek.name.as_str(), peek.width), ("Disks", CardWidth::S));
     assert_eq!(tab.root.children().len(), 2);
 
@@ -47,26 +47,26 @@ fn a_whole_card() {
 
 #[test]
 fn nothing_to_show_hides_the_tab() {
-    assert!(read(json!({})).tab.is_none());
-    assert!(read(json!(null)).tab.is_none());
-    assert!(read(json!({"text": "", "icon": ""})).tab.is_none());
-    assert!(read(json!({"text": "x", "hidden": true})).tab.is_none());
-    assert!(read(json!({"text": 0})).tab.is_some());
-    assert!(simple::read("Traceback", "disks").is_err());
-    assert!(simple::read("[]", "disks").is_err());
+    assert!(read_views(json!({})).tab.is_none());
+    assert!(read_views(json!(null)).tab.is_none());
+    assert!(read_views(json!({"text": "", "icon": ""})).tab.is_none());
+    assert!(read_views(json!({"text": "x", "hidden": true})).tab.is_none());
+    assert!(read_views(json!({"text": 0})).tab.is_some());
+    assert!(simple::read_views("Traceback", "disks").is_err());
+    assert!(simple::read_views("[]", "disks").is_err());
 }
 
 #[test]
 fn the_name_is_its_own_the_cards_or_the_folders() {
-    let name = |line| read(line).tab.expect("a tab").name;
-    assert_eq!(name(json!({"text": "x", "name": "Own", "card": {"title": "Card"}})), "Own");
-    assert_eq!(name(json!({"text": "x", "card": {"title": "Card"}})), "Card");
-    assert_eq!(name(json!({"text": "x"})), "disks");
+    let tab_name = |line| read_views(line).tab.expect("a tab").name;
+    assert_eq!(tab_name(json!({"text": "x", "name": "Own", "card": {"title": "Card"}})), "Own");
+    assert_eq!(tab_name(json!({"text": "x", "card": {"title": "Card"}})), "Card");
+    assert_eq!(tab_name(json!({"text": "x"})), "disks");
 }
 
 #[test]
 fn a_careless_card_still_shows() {
-    let card = read(json!({"text": 42, "card": {"width": 320, "items": [
+    let card = read_views(json!({"text": 42, "card": {"width": 320, "items": [
         {"text": 7, "color": "nosuch"},
         {"type": "new", "text": "a newer kind"},
         {"type": "bar", "label": "over", "value": 1.2},
@@ -77,7 +77,7 @@ fn a_careless_card_still_shows() {
     ]}}))
     .peek
     .expect("a card");
-    assert!(check::view(&card).ok(), "{:?}", check::view(&card));
+    assert!(check::check_view(&card).is_accepted(), "{:?}", check::check_view(&card));
     assert_eq!(card.width, CardWidth::XS);
     assert_eq!(card.root.children().len(), 6);
     assert!(matches!(&card.root.children()[0].kind, Kind::Text { text, color: None, .. } if text == "7"));
@@ -89,32 +89,32 @@ fn a_careless_card_still_shows() {
 
 #[test]
 fn events_as_before() {
-    let place = Place::of("disks");
-    let action = |value| ToPill::Action { place: place.clone(), action: "a".into(), value };
-    let said = |message: &ToPill| -> Json {
-        serde_json::from_str(&simple::event(message).expect("an event")).expect("JSON")
+    let place = Place::for_instance("disks");
+    let action_message = |value| ToPill::Action { place: place.clone(), action: "a".into(), value };
+    let event_json = |message: &ToPill| -> Json {
+        serde_json::from_str(&simple::event_line(message).expect("an event")).expect("JSON")
     };
     assert_eq!(
-        said(&ToPill::Opened { place: place.clone(), part: Part::Peek, rows: 0 }),
+        event_json(&ToPill::Opened { place: place.clone(), part: Part::Peek, rows: 0 }),
         json!({"event": "open"})
     );
     assert_eq!(
-        said(&ToPill::Click { place: place.clone(), button: PointerButton::Middle }),
+        event_json(&ToPill::Click { place: place.clone(), button: PointerButton::Middle }),
         json!({"event": "click", "button": "middle"})
     );
-    assert_eq!(said(&action(None)), json!({"event": "action", "action": "a"}));
+    assert_eq!(event_json(&action_message(None)), json!({"event": "action", "action": "a"}));
     assert_eq!(
-        said(&action(Some(Value::Bool(true)))),
+        event_json(&action_message(Some(ElementValue::Bool(true)))),
         json!({"event": "action", "action": "a", "value": true})
     );
     // The number is sent as 5, not as 5.0.
     assert_eq!(
-        said(&action(Some(Value::Number(5.0)))),
+        event_json(&action_message(Some(ElementValue::Number(5.0)))),
         json!({"event": "action", "action": "a", "value": 5})
     );
     assert_eq!(
-        said(&action(Some(Value::Number(0.5)))),
+        event_json(&action_message(Some(ElementValue::Number(0.5)))),
         json!({"event": "action", "action": "a", "value": 0.5})
     );
-    assert_eq!(simple::event(&ToPill::Ping { request: 1 }), None);
+    assert_eq!(simple::event_line(&ToPill::Ping { request: 1 }), None);
 }
