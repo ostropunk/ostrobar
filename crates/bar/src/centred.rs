@@ -3,6 +3,7 @@
 //! at another height. An icon is also measured by the width of its ink, because many icons reach outside the
 //! room their font gives them on one side.
 
+use crate::timer::Timer;
 use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use std::{
@@ -41,7 +42,7 @@ mod imp {
         /// How far the line has rolled, in pixels.
         pub gone: Cell<f32>,
         /// The timer until the next step.
-        pub waits: RefCell<Option<glib::SourceId>>,
+        pub waits: Timer,
         /// Runs the next step at the next frame of the screen.
         pub steps: RefCell<Option<gtk::TickCallbackId>>,
         /// The length of the text in pixels and the scale, when the line rolls and is longer than its room.
@@ -273,7 +274,7 @@ impl Centred {
         if !self.is_mapped() || imp.over.get().is_none() {
             return self.stand();
         }
-        if imp.waits.borrow().is_none() && imp.steps.borrow().is_none() {
+        if !imp.waits.is_running() && imp.steps.borrow().is_none() {
             self.after(RESTS, |line| line.step(Instant::now()));
         }
     }
@@ -300,23 +301,20 @@ impl Centred {
     /// Calls `does` at the first frame after this time. While the screen shows no frames, nothing wakes up.
     fn after(&self, long: Duration, does: impl Fn(&Self) + 'static) {
         let weak = self.downgrade();
-        self.imp().waits.replace(Some(glib::timeout_add_local_once(long, move || {
+        self.imp().waits.start(long, move || {
             let Some(line) = weak.upgrade() else { return };
-            line.imp().waits.take();
             let steps = line.add_tick_callback(move |line, _| {
                 line.imp().steps.take();
                 does(line);
                 glib::ControlFlow::Break
             });
             line.imp().steps.replace(Some(steps));
-        })));
+        });
     }
 
     fn stand(&self) {
         let imp = self.imp();
-        if let Some(id) = imp.waits.take() {
-            id.remove();
-        }
+        imp.waits.stop();
         if let Some(id) = imp.steps.take() {
             id.remove();
         }

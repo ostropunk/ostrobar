@@ -1,9 +1,9 @@
 //! A text field with several lines.
 
-use crate::elements::compose;
+use crate::{elements::compose, timer::Timer};
 use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{rc::Rc, time::Duration};
 
 /// How long the typing must pause before the pill is told. It isn't told at each letter, since the whole text
 /// is sent every time.
@@ -48,7 +48,7 @@ pub fn tell_now(focus: &gtk::Widget) {
 /// Calls `edited` with the text when the typing has paused, and also when the field loses the keyboard focus
 /// or is hidden, so that nothing typed is lost. Calls `done` on Ctrl+Enter.
 pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: impl Fn(String) + 'static) {
-    let resting = Rc::new(RefCell::new(None::<glib::SourceId>));
+    let resting = Timer::default();
     let edited = Rc::new(edited);
     area.buffer().connect_changed(glib::clone!(
         #[weak]
@@ -58,28 +58,22 @@ pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: imp
         #[strong]
         edited,
         move |_| {
-            let rested = glib::timeout_add_local_once(
+            resting.start(
                 RESTS,
                 glib::clone!(
                     #[weak]
                     area,
                     #[strong]
-                    resting,
-                    #[strong]
                     edited,
-                    move || {
-                        resting.take();
-                        edited(text(&area));
-                    }
+                    move || edited(text(&area))
                 ),
             );
-            resting.replace(Some(rested)).into_iter().for_each(glib::SourceId::remove);
         }
     ));
     // Sends an edit that is still waiting for the typing to pause.
     let tell = move |area: &gtk::TextView| {
-        if let Some(rested) = resting.take() {
-            rested.remove();
+        if resting.is_running() {
+            resting.stop();
             edited(text(area));
         }
     };

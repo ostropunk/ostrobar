@@ -33,6 +33,7 @@ mod sheet;
 mod style;
 mod surface;
 mod tab;
+mod timer;
 mod watch;
 mod window;
 

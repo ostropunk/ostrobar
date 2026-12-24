@@ -1,9 +1,9 @@
 //! Tells when one of some files is changed, created or removed, once the writing has settled.
 
+use crate::timer::Timer;
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 use std::{
-    cell::RefCell,
     path::{Path, PathBuf},
     rc::Rc,
     time::Duration,
@@ -64,7 +64,7 @@ impl Watch {
         if all == self.all {
             return;
         }
-        let waiting = Rc::new(RefCell::new(None::<glib::SourceId>));
+        let waiting = Timer::default();
         self.monitors = all
             .iter()
             .filter_map(|watched| {
@@ -76,14 +76,8 @@ impl Watch {
                     if matches!(&watched, Watched::Folder(path) if !path.exists()) {
                         return;
                     }
-                    let (done, changed) = (waiting.clone(), changed.clone());
-                    let next = glib::timeout_add_local_once(SETTLED, move || {
-                        done.take();
-                        changed();
-                    });
-                    if let Some(before) = waiting.replace(Some(next)) {
-                        before.remove();
-                    }
+                    let changed = changed.clone();
+                    waiting.start(SETTLED, move || changed());
                 });
                 Some(monitor)
             })

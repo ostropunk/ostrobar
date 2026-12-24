@@ -1,6 +1,6 @@
 //! How far something has played. The time is counted on here between the messages from the pill.
 
-use crate::{centred::Centred, elements::RESTED, reader};
+use crate::{centred::Centred, elements::RESTED, reader, timer::Timer};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::texts::minutes_and_seconds;
@@ -50,33 +50,13 @@ fn position_text(seconds: f64) -> String {
     minutes_and_seconds(seconds as i64)
 }
 
-/// The timer for a widget that shows how far something has played. It runs out at the next whole second.
-#[derive(Default)]
-pub struct Ticking(RefCell<Option<glib::SourceId>>);
-
-impl Ticking {
-    pub fn stop(&self) {
-        if let Some(id) = self.0.take() {
-            id.remove();
-        }
-    }
-
-    fn start(&self, head: &Head, tick: impl FnOnce() + 'static) {
-        self.stop();
-        if let Some(next) = head.next() {
-            self.0.replace(Some(glib::timeout_add_local_once(next, tick)));
-        }
-    }
-}
-
 /// Calls `show` at each whole second while the playing goes on, until `ticking` is stopped or the widget is
 /// gone.
-pub fn follow<W: IsA<gtk::Widget>>(widget: &W, head: Head, ticking: fn(&W) -> &Ticking, show: fn(&W)) {
+pub fn follow<W: IsA<gtk::Widget>>(widget: &W, head: Head, ticking: fn(&W) -> &Timer, show: fn(&W)) {
+    let Some(next) = head.next() else { return ticking(widget).stop() };
     let weak = widget.downgrade();
-    ticking(widget).start(&head, move || {
+    ticking(widget).start(next, move || {
         if let Some(widget) = weak.upgrade() {
-            // This timer has run out, so it must not be removed later.
-            ticking(&widget).0.take();
             show(&widget);
             follow(&widget, head, ticking, show);
         }
@@ -97,7 +77,7 @@ mod imp {
         /// Whether the corners are rounded at the start and at the end of the tab.
         pub ends: Cell<(bool, bool)>,
         pub side: Cell<bool>,
-        pub ticking: Ticking,
+        pub ticking: Timer,
     }
 
     #[glib::object_subclass]
@@ -227,8 +207,8 @@ mod seek {
         pub quiet: Cell<bool>,
         pub moved: RefCell<Option<Moved>>,
         /// The timer that runs when the user has moved the slider and the pill hasn't been told yet.
-        pub resting: RefCell<Option<glib::SourceId>>,
-        pub ticking: Ticking,
+        pub resting: Timer,
+        pub ticking: Timer,
     }
 
     #[glib::object_subclass]
@@ -241,9 +221,7 @@ mod seek {
     impl ObjectImpl for Seek {
         fn dispose(&self) {
             self.ticking.stop();
-            if let Some(id) = self.resting.take() {
-                id.remove();
-            }
+            self.resting.stop();
         }
     }
     impl WidgetImpl for Seek {
@@ -354,8 +332,7 @@ impl Seek {
     }
 
     fn held(&self) -> bool {
-        self.imp().resting.borrow().is_some()
-            || self.imp().scale.state_flags().contains(gtk::StateFlags::ACTIVE)
+        self.imp().resting.is_running() || self.imp().scale.state_flags().contains(gtk::StateFlags::ACTIVE)
     }
 
     /// Shows the current time, unless the user is moving the slider.
@@ -373,10 +350,9 @@ impl Seek {
 
     fn rest(&self) {
         let weak = self.downgrade();
-        let rested = glib::timeout_add_local_once(RESTED, move || {
+        self.imp().resting.start(RESTED, move || {
             let Some(seek) = weak.upgrade() else { return };
             let imp = seek.imp();
-            imp.resting.take();
             if imp.scale.state_flags().contains(gtk::StateFlags::ACTIVE) {
                 return seek.rest();
             }
@@ -390,9 +366,6 @@ impl Seek {
             let moved = imp.moved.borrow().clone();
             moved.iter().for_each(|moved| moved(to));
         });
-        if let Some(before) = self.imp().resting.replace(Some(rested)) {
-            before.remove();
-        }
     }
 }
 

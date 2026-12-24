@@ -13,6 +13,7 @@ use crate::{
     sheet::{RING, Sheet},
     style::{ROW, rgba},
     tab::{Cards, Tab, Use},
+    timer::Timer,
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -294,16 +295,16 @@ pub(crate) mod imp {
         /// Whether the pointer keeps the second row open.
         pub more_held: Cell<bool>,
         /// The timer that closes the second row when the pointer has left it.
-        pub more_closing: RefCell<Option<glib::SourceId>>,
+        pub more_closing: Timer,
         /// How far the bar is scrolled, and the most it can be, in pixels.
         pub scroll: Cell<(f32, f32)>,
         /// On a side bar: the tab that is folded out over the screen, the widget with its content, and its
         /// length in pixels.
         pub fold: RefCell<Option<(TabAt, gtk::Widget, f32)>>,
         /// The timer that opens a peek when the pointer has rested on a tab.
-        pub opening: RefCell<Option<glib::SourceId>>,
+        pub opening: Timer,
         /// The timer that closes the peek when the pointer has left it.
-        pub closing: RefCell<Option<glib::SourceId>>,
+        pub closing: Timer,
         /// Whether something is moving, so that `step` runs at each frame.
         pub stepping: Cell<bool>,
         pub shared: RefCell<Rc<Shared>>,
@@ -556,7 +557,7 @@ impl ScreenBar {
         imp.leaving.take().iter().for_each(Sheet::take_out);
         self.unfold();
         imp.more_held.set(false);
-        stop(&imp.more_closing);
+        imp.more_closing.stop();
         imp.on.set(None);
         imp.tabs_at.take();
         imp.boxes_at.take();
@@ -1126,10 +1127,9 @@ impl ScreenBar {
         let within =
             at.is_some_and(|(x, y)| self.over_sheet(x, y)) || (on.is_some() && on == open.map(|o| o.0));
         if within || open.is_none() {
-            stop(&imp.closing);
-        } else if imp.closing.borrow().is_none() {
+            imp.closing.stop();
+        } else if !imp.closing.is_running() {
             self.later(&imp.closing, self.times().closes, |bar| {
-                bar.imp().closing.take();
                 bar.close();
             });
         }
@@ -1138,32 +1138,30 @@ impl ScreenBar {
         let past = at.is_some_and(|(_, y)| y >= imp.thickness.get() as f32);
         let opens = past || imp.fold.borrow().is_none();
         match on.filter(|on| opens && self.may_peek(*on)) {
-            Some(on) if came || imp.opening.borrow().is_none() => {
-                stop(&imp.opening);
+            Some(on) if came || !imp.opening.is_running() => {
                 self.later(&imp.opening, self.times().opens, move |bar| {
-                    bar.imp().opening.take();
                     if bar.may_peek(on) {
                         bar.open(on, Part::Peek);
                     }
                 });
             }
             Some(_) => {}
-            None => stop(&imp.opening),
+            None => imp.opening.stop(),
         }
     }
 
-    fn later(&self, slot: &RefCell<Option<glib::SourceId>>, wait: Duration, f: impl FnOnce(&Self) + 'static) {
+    fn later(&self, timer: &Timer, wait: Duration, f: impl FnOnce(&Self) + 'static) {
         let bar = self.downgrade();
-        slot.replace(Some(glib::timeout_add_local_once(wait, move || {
+        timer.start(wait, move || {
             if let Some(bar) = bar.upgrade() {
                 f(&bar);
             }
-        })));
+        });
     }
 
     fn wait_no_more(&self) {
-        stop(&self.imp().opening);
-        stop(&self.imp().closing);
+        self.imp().opening.stop();
+        self.imp().closing.stop();
     }
 
     fn tab_under(&self, x: f32, y: f32) -> Option<TabAt> {
@@ -1356,13 +1354,12 @@ impl ScreenBar {
         let thick = imp.thickness.get() as f32;
         let below = |(x, y): (f32, f32)| y >= thick && imp.more_at.get().is_some_and(|area| area.has(x, y));
         if on_button || imp.more_held.get() && at.is_some_and(below) {
-            stop(&imp.more_closing);
+            imp.more_closing.stop();
             if !imp.more_held.replace(true) {
                 self.queue_allocate();
             }
-        } else if imp.more_held.get() && imp.more_closing.borrow().is_none() {
+        } else if imp.more_held.get() && !imp.more_closing.is_running() {
             self.later(&imp.more_closing, self.times().closes, |bar| {
-                bar.imp().more_closing.take();
                 bar.imp().more_held.set(false);
                 bar.queue_allocate();
             });
@@ -1880,12 +1877,6 @@ impl ScreenBar {
             snapshot.append_stroke(&line, &gsk::Stroke::new(1.0), border);
         }
         snapshot.restore();
-    }
-}
-
-fn stop(slot: &RefCell<Option<glib::SourceId>>) {
-    if let Some(id) = slot.take() {
-        id.remove();
     }
 }
 

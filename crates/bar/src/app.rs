@@ -19,6 +19,7 @@ use crate::{
     screen_bar::{MORE, Manner, ScreenBar, Shared, TabBox, Times},
     style,
     tab::{Cards, Tab, Use},
+    timer::Timer,
     watch::Watch,
     window::{self, BarWindow},
 };
@@ -121,7 +122,7 @@ pub struct App {
     compositor: Option<Box<dyn Compositor>>,
     share: RefCell<Broker>,
     /// The timer for the next pill that takes too long to answer another pill.
-    share_timer: RefCell<Option<glib::SourceId>>,
+    share_timer: Timer,
     /// The broker's `last` as it is in the file, so the file is written only when that has changed. None
     /// until it is first compared.
     share_written: RefCell<Option<BTreeMap<String, String>>>,
@@ -241,7 +242,7 @@ impl App {
             follows: Cell::new(false),
             compositor: compositor::current(),
             share: RefCell::default(),
-            share_timer: RefCell::default(),
+            share_timer: Timer::default(),
             share_written: RefCell::default(),
             asking: Asking::default(),
             own_program: RefCell::default(),
@@ -1114,18 +1115,13 @@ impl App {
         }
         self.share_kept();
         let wait = self.share.borrow().next_deadline().map(|at| at.saturating_duration_since(Instant::now()));
-        let timer = wait.map(|wait| {
-            let this = Rc::downgrade(self);
-            glib::timeout_add_local_once(wait, move || {
-                let Some(this) = this.upgrade() else { return };
-                this.share_timer.take();
-                let out = this.share.borrow_mut().expire(Instant::now());
-                this.pass(out);
-            })
+        let Some(wait) = wait else { return self.share_timer.stop() };
+        let this = Rc::downgrade(self);
+        self.share_timer.start(wait, move || {
+            let Some(this) = this.upgrade() else { return };
+            let out = this.share.borrow_mut().expire(Instant::now());
+            this.pass(out);
         });
-        if let Some(before) = self.share_timer.replace(timer) {
-            before.remove();
-        }
     }
 
     /// Saves which receiver each pill last sent each type of thing to. What was sent isn't saved.
@@ -1227,14 +1223,12 @@ impl App {
             *shown = Some(Indicator::new(&self.app, &monitor, below, look, node));
         }
         let this = Rc::downgrade(self);
-        let goes = glib::timeout_add_local_once(stays, move || {
-            if let Some(mut gone) = this.upgrade().and_then(|this| this.indicator.take()) {
-                // The timer has run, so it must not be removed again.
-                gone.goes = None;
-            }
-        });
-        if let Some(before) = shown.as_mut().and_then(|now| now.goes.replace(goes)) {
-            before.remove();
+        if let Some(shown) = shown.as_ref() {
+            shown.goes.start(stays, move || {
+                if let Some(this) = this.upgrade() {
+                    this.indicator.take();
+                }
+            });
         }
     }
 

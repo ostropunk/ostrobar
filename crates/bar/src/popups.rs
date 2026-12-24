@@ -1,7 +1,10 @@
 //! Popups: small views that appear by themselves, under a pill's tab or in a corner of the screen. Each group
 //! of popups has its own window.
 
-use crate::elements::{Kit, Live, Says, Used};
+use crate::{
+    elements::{Kit, Live, Says, Used},
+    timer::Timer,
+};
 use gtk::{AccessibleAnnouncementPriority as Priority, gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
@@ -30,7 +33,7 @@ struct Time {
     /// Whether the pointer is on the popup. The popup doesn't go away meanwhile.
     held: Cell<bool>,
     /// The timer that is running.
-    goes: RefCell<Option<glib::SourceId>>,
+    goes: Timer,
     /// Called when the time is up.
     gone: Box<dyn Fn()>,
 }
@@ -42,20 +45,15 @@ impl Time {
         let seconds = self.seconds.get().filter(|s| s.is_finite() && *s >= 0.0 && !self.held.get());
         let Some(time) = seconds.and_then(|s| Duration::try_from_secs_f64(s).ok()) else { return };
         let this = Rc::downgrade(self);
-        let goes = glib::timeout_add_local_once(time, move || {
+        self.goes.start(time, move || {
             if let Some(this) = this.upgrade() {
-                // This timer has run out, so it must not be removed later.
-                this.goes.take();
                 (this.gone)();
             }
         });
-        self.goes.replace(Some(goes));
     }
 
     fn stop(&self) {
-        if let Some(goes) = self.goes.take() {
-            goes.remove();
-        }
+        self.goes.stop();
     }
 }
 
@@ -223,7 +221,7 @@ impl Popups {
         let time = Rc::new(Time {
             seconds: Cell::new(popup.seconds),
             held: Cell::new(false),
-            goes: RefCell::default(),
+            goes: Timer::default(),
             gone: Box::new(move || gone(&id)),
         });
         let pointer = gtk::EventControllerMotion::new();

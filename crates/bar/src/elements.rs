@@ -15,6 +15,7 @@ use crate::{
     playhead::{Head, Seek},
     style::{ROW, rgba},
     surface::{Frame, Surface},
+    timer::Timer,
 };
 use gtk::{
     AccessibleRole,
@@ -131,7 +132,7 @@ struct Actions {
     /// What a button shows while it waits for a key. If it is empty, the button doesn't wait for one.
     listens: RefCell<String>,
     /// The timer of a slider that has moved but hasn't sent its value yet.
-    resting: RefCell<Option<glib::SourceId>>,
+    resting: Timer,
 }
 
 impl Actions {
@@ -421,8 +422,7 @@ impl Live {
 
     /// Moves a slider to the pill's value, unless the user is moving it.
     fn slide(&self, scale: &gtk::Scale, value: f64, text: Option<&str>) {
-        let busy =
-            self.actions.resting.borrow().is_some() || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
+        let busy = self.actions.resting.is_running() || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
         if !busy {
             self.actions.quietly(|| scale.set_value(value));
         }
@@ -971,7 +971,7 @@ fn measure(share: &Pane, value: f64, said: &str) {
 /// Sends the slider's value when it has rested and the pointer has let go of it. It waits, because the value
 /// may change the bar itself, and the card with it.
 fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
-    let rested = glib::timeout_add_local_once(
+    actions.resting.start(
         RESTED,
         glib::clone!(
             #[strong]
@@ -981,7 +981,6 @@ fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
             #[strong]
             scale,
             move || {
-                actions.resting.take();
                 if scale.state_flags().contains(gtk::StateFlags::ACTIVE) {
                     rest(&scale, &kit, &actions);
                 } else {
@@ -990,9 +989,6 @@ fn rest(scale: &gtk::Scale, kit: &Rc<Kit>, actions: &Rc<Actions>) {
             }
         ),
     );
-    if let Some(before) = actions.resting.replace(Some(rested)) {
-        before.remove();
-    }
 }
 
 /// Gives a drop-down its name for screen readers. The keyboard focus is really on a button inside it, and GTK

@@ -100,6 +100,7 @@ The bar itself. The only part that uses GTK.
 | `idle` | Whether the user is away |
 | `style` | The theme as CSS |
 | `watch` | Files that change |
+| `timer` | A task that runs after a while, unless it is stopped |
 | `own` | The bar's own cards |
 | `log` | Messages |
 | `apps` | Apps' own icons |

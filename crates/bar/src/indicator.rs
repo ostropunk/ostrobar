@@ -1,8 +1,11 @@
 //! Shows a level, such as the volume, on top of everything for a moment. It is used where the bar can't be
 //! seen.
 
-use crate::elements::{Kit, Live, Says};
-use gtk::{cairo, gdk, glib, prelude::*};
+use crate::{
+    elements::{Kit, Live, Says},
+    timer::Timer,
+};
+use gtk::{cairo, gdk, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use ostrobar_core::theme::Theme;
@@ -17,7 +20,7 @@ pub struct Indicator {
     live: Live,
     monitor: gdk::Monitor,
     /// The timer that removes the indicator.
-    pub goes: Option<glib::SourceId>,
+    pub goes: Timer,
 }
 
 impl Indicator {
@@ -64,7 +67,7 @@ impl Indicator {
             }
         });
         window.present();
-        Self { window, live, monitor: monitor.clone(), goes: None }
+        Self { window, live, monitor: monitor.clone(), goes: Timer::default() }
     }
 
     /// Shows another level in this indicator. Returns false if the indicator is on another screen, and then
@@ -80,9 +83,7 @@ impl Indicator {
 
 impl Drop for Indicator {
     fn drop(&mut self) {
-        if let Some(goes) = self.goes.take() {
-            goes.remove();
-        }
+        self.goes.stop();
         self.window.destroy();
     }
 }
