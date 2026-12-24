@@ -81,7 +81,7 @@ pub struct Route {
     pub credits: Vec<Credit>,
 }
 
-/// The error is a text that is shown on the card.
+/// The error is a text for the log. The card says it in the user's own language.
 type ServiceResult<T> = Result<T, String>;
 
 fn get_json(address: &str) -> ServiceResult<Json> {

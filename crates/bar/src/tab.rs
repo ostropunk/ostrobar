@@ -260,7 +260,7 @@ impl Tab {
             None => {
                 // The short form is only used if something is left in it.
                 let short_content = short_content.filter(|s| !is_bare && s.measure(orientation, -1).1 > 0);
-                self.set_content(&content, &accessible_text, true);
+                self.set_content(&content, &accessible_text);
                 if let Some(short_content) = short_content {
                     self.set_both_forms(&content, &short_content);
                 }
@@ -270,11 +270,7 @@ impl Tab {
                 let warning_and_content = gtk::Box::new(orientation, self.look.theme.spacing(1.5));
                 warning_and_content.append(&self.warning_icon());
                 warning_and_content.append(&content);
-                self.set_content(
-                    warning_and_content.upcast_ref(),
-                    &format!("{problem}. {accessible_text}"),
-                    true,
-                );
+                self.set_content(warning_and_content.upcast_ref(), &format!("{problem}. {accessible_text}"));
             }
         }
     }
@@ -304,7 +300,7 @@ impl Tab {
     /// Shows a ⚠ for a pill that isn't running. `problem` says why, for screen readers.
     pub fn show_not_running(&self, problem: &str) {
         if !self.was_already_shown(TabContent::NotRunning(problem.into())) {
-            self.set_content(&self.warning_icon(), problem, true);
+            self.set_content(&self.warning_icon(), problem);
         }
     }
 
@@ -319,7 +315,7 @@ impl Tab {
         if count > 1 {
             icon_and_count.append(&self.look.text_widget(&count.to_string(), None));
         }
-        self.set_content(icon_and_count.upcast_ref(), accessible_text, true);
+        self.set_content(icon_and_count.upcast_ref(), accessible_text);
     }
 
     /// Returns whether the tab already shows this, and remembers it as what is shown now.
@@ -395,7 +391,7 @@ impl Tab {
     /// Shows ⋯, the button for the second row.
     pub fn show_more_button(&self, accessible_text: &str) {
         let icon = self.look.theme.icon("more").unwrap_or("…");
-        self.set_content(&self.look.glyph(icon, None), accessible_text, true);
+        self.set_content(&self.look.glyph(icon, None), accessible_text);
     }
 
     fn set_both_forms(&self, full: &gtk::Widget, short: &gtk::Widget) {
@@ -421,17 +417,11 @@ impl Tab {
         }
     }
 
-    fn set_content(&self, content: &gtk::Widget, accessible_text: &str, is_usable: bool) {
+    fn set_content(&self, content: &gtk::Widget, accessible_text: &str) {
         self.form_pane.take();
         content.set_halign(self.cross_alignment(content));
         content.set_valign(if self.look.side.is_some() { gtk::Align::Center } else { gtk::Align::Fill });
         self.button.set_child(Some(content));
-        if is_usable {
-            self.button.remove_css_class("nothing");
-        } else {
-            self.button.add_css_class("nothing");
-        }
-        self.button.set_sensitive(is_usable);
         self.button.set_visible(true);
         self.accessible_name.replace(accessible_text.into());
         if self.button.is_mapped() {

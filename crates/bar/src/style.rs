@@ -48,8 +48,7 @@ fn tabs_css(theme: &Theme) -> String {
          .ostrobar button.tab {{ all: unset; padding: 0 {inset}px; border-radius: {radius}px; color: {text}; transition: background {ms}ms; }}
          .ostrobar.side button.tab {{ padding: {inset}px 0; }}
          .ostrobar button.tab:hover {{ background: {high}; }}
-         .ostrobar button.tab:focus-visible {{ outline: 2px solid {accent}; outline-offset: -2px; }}
-         .ostrobar button.tab.nothing {{ background: none; }}",
+         .ostrobar button.tab:focus-visible {{ outline: 2px solid {accent}; outline-offset: -2px; }}",
         text = hex("text"),
         high = hex("bgHigh"),
         accent = hex("accent"),

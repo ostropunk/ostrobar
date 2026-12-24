@@ -5,7 +5,7 @@ use crate::{
     draft::Draft,
     html::{self, TextPiece},
     mail_thread::{Filter, Folder, FolderRole, ListQuery, Page},
-    model::{MailPicture, MailSummary, OpenedMail, Person},
+    model::{MailPicture, MailSummary, OpenedMail, Person, format_people},
 };
 use ostrobar_pill::{
     Clock, Texts,
@@ -406,11 +406,9 @@ impl ViewData<'_> {
         let subject = self.subject_text(&mail.subject);
         let from_line = self.text_with("from", "sender", &mail.from.name_and_address());
         let sent_time = format!("{} {}", self.clock.date(mail.sent_at), self.clock.time(mail.sent_at));
-        let format_names =
-            |people: &[Person]| people.iter().map(Person::name_and_address).collect::<Vec<_>>().join(", ");
-        let mut lines = vec![from_line, self.text_with("to", "people", &format_names(&mail.to))];
+        let mut lines = vec![from_line, self.text_with("to", "people", &format_people(&mail.to))];
         if !mail.cc.is_empty() {
-            lines.push(self.text_with("cc", "people", &format_names(&mail.cc)));
+            lines.push(self.text_with("cc", "people", &format_people(&mail.cc)));
         }
         lines.push(sent_time);
         let title = Kind::Text {
