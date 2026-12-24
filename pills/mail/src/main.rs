@@ -20,7 +20,9 @@ use ostrobar_bus::{
     files,
     notices::{self, Notice, Used},
 };
-use ostrobar_pill::{Bar, Clock, Next, Settings, Shelf, Waker, Words, Work, file, notice, now, web, words};
+use ostrobar_pill::{
+    Bar, Clock, Next, Settings, Shelf, Waker, Words, Work, file, notice, now, text_of, web, words,
+};
 use ostrobar_protocol::{
     message::{FromPill, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
     view::{Part, View},
@@ -32,7 +34,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
-use view::{Client, Door, Shown, Writing};
+use view::{Client, DISCARD, Door, SAVE, Shown, Writing};
 
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const NOTICES: &str = "mail.notices";
@@ -58,6 +60,9 @@ enum Came {
     /// The user did something with one of our notifications. The number is the mail's.
     Used(u32, Used),
 }
+
+/// The setting for what to do with a mail that the user leaves before it is saved.
+const UNSAVED: &str = "unsaved";
 
 /// Why the original of a mail was asked for.
 enum For {
@@ -97,6 +102,8 @@ struct Pill {
     /// The list may not be the same as on the server any more.
     stale: bool,
     wants: HashMap<u64, For>,
+    /// The mail that the user has left, until its draft is saved.
+    left: Option<Writing>,
     /// The replies from notifications that are being sent. The key is the request, and the value is the
     /// number of the mail that is answered.
     quick: HashMap<u64, u32>,
@@ -138,6 +145,7 @@ fn main() -> io::Result<()> {
         letter: 0,
         stale: true,
         wants: HashMap::new(),
+        left: None,
         quick: HashMap::new(),
         sent: HashMap::new(),
     };
@@ -360,12 +368,13 @@ impl Pill {
         }
         let before = self.client.writing.take();
         let goes_on = before.filter(|one| draft.is_empty() && !one.draft.is_empty());
-        let writing = goes_on.unwrap_or_else(|| Writing {
+        let mut writing = goes_on.unwrap_or_else(|| Writing {
             with_cc: !draft.cc.is_empty(),
             saved: draft.clone(),
             draft,
             ..Writing::default()
         });
+        (writing.leaves, writing.is_back) = (None, false);
         self.client.round += 1;
         let round = self.client.round;
         let first = if writing.draft.to.is_empty() { "to" } else { "body" };
@@ -379,6 +388,11 @@ impl Pill {
     fn put_away(&mut self) {
         self.keep_draft();
         if let Some(writing) = &mut self.client.writing {
+            writing.leaves = None;
+            writing.is_back = !writing.sending && !writing.kept.is_empty();
+            if writing.is_back {
+                self.client.focus = Some("goOn".into());
+            }
             writing.opened.clone_from(&writing.draft);
         }
     }
@@ -525,15 +539,92 @@ impl Pill {
                 }
                 self.send(bar)?;
             }
-            "cancel" => {
-                self.client.writing = None;
-                let focus = if self.client.letter.is_some() { "head" } else { "list" };
-                self.client.focus = Some(focus.into());
-                self.open_card(bar)?;
+            "cancel" => self.cancel(bar, place)?,
+            "leave" | "stay" | "dontAsk" | "goOn" | "keep" | "discard" => {
+                self.answer(bar, place, what, which)?
             }
             _ => self.press(bar, place, what, None)?,
         }
         Ok(())
+    }
+
+    /// The user wants to leave the mail that they are writing. If something in it isn't saved, the setting says
+    /// what to do.
+    fn cancel(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
+        let Some(writing) = &mut self.client.writing else { return Ok(()) };
+        let is_changed = !writing.sending && !writing.draft.is_empty() && writing.draft != writing.saved;
+        let settings = self.instances.get(&place.instance);
+        match settings.map(|settings| text_of(settings, UNSAVED)).unwrap_or_default() {
+            _ if !is_changed => self.leave(bar, false),
+            SAVE => self.leave(bar, true),
+            DISCARD => self.leave(bar, false),
+            _ => {
+                writing.leaves = Some(false);
+                self.client.said.clear();
+                self.client.focus = Some("saveDraft".into());
+                self.open_card(bar)
+            }
+        }
+    }
+
+    /// The user has answered the question that `cancel` asks, or the one when the card opens again.
+    fn answer(&mut self, bar: &Bar, place: &Place, what: &str, which: &str) -> io::Result<()> {
+        match what {
+            "leave" => {
+                let always = self.client.writing.as_ref().is_some_and(|one| one.leaves == Some(true));
+                if always {
+                    self.remember(bar, place, which)?;
+                }
+                self.leave(bar, which == SAVE)?;
+            }
+            "keep" => self.leave(bar, true)?,
+            "discard" => {
+                let gone = self.client.writing.take().map(|one| one.kept).unwrap_or_default();
+                self.ask(Job::Discard(gone));
+                self.leave(bar, false)?;
+                self.client.said = self.t("deleted");
+                self.drafts_changed();
+            }
+            "stay" | "goOn" => {
+                if let Some(writing) = &mut self.client.writing {
+                    (writing.leaves, writing.is_back) = (None, false);
+                    self.client.focus = Some(format!("body:{}", writing.round));
+                    self.open_card(bar)?;
+                }
+            }
+            "dontAsk" => {
+                if let Some(always) = self.client.writing.as_mut().and_then(|one| one.leaves.as_mut()) {
+                    *always = !*always;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Goes back to the mails. A draft that was saved before stays as it is if this one isn't saved.
+    fn leave(&mut self, bar: &Bar, saves: bool) -> io::Result<()> {
+        if saves {
+            // If it was saved when the card closed, nothing more comes from the server to tell about.
+            if self.client.writing.as_ref().is_some_and(|one| one.draft == one.saved) {
+                self.client.said = self.t("saved_in_drafts");
+            }
+            self.keep_draft();
+        }
+        self.left = self.client.writing.take().filter(|_| saves);
+        let focus = if self.client.letter.is_some() { "head" } else { "list" };
+        self.client.focus = Some(focus.into());
+        self.open_card(bar)
+    }
+
+    /// Changes the setting for what to do with a mail that isn't saved, so that the user isn't asked again.
+    fn remember(&mut self, bar: &Bar, place: &Place, answer: &str) -> io::Result<()> {
+        let instance = place.instance.clone();
+        // It is changed here right away, as it will be when the bar sends the new settings.
+        if let Some(settings) = self.instances.get_mut(&instance) {
+            settings.insert(UNSAVED.into(), answer.into());
+        }
+        bar.send(&FromPill::Set { instance, setting: UNSAVED.into(), value: answer.into() })
     }
 
     /// Does what a shortcut stands for. Many of the buttons use this too.
@@ -794,6 +885,8 @@ impl Pill {
                         writing.draft.files.extend(files);
                         // The fields are created again, so they need what the user has typed in them.
                         writing.opened = writing.draft.clone();
+                        // The card only closed so that the user could choose the files.
+                        writing.is_back = false;
                         self.client.focus = Some("attach".into());
                         self.open_card(bar)?;
                     }
@@ -1010,6 +1103,13 @@ impl Pill {
     /// Tells the user how saving a draft went.
     fn kept(&mut self, id: &str, result: Result<(), Unsent>) {
         let is_saved = result.is_ok();
+        if let Some(left) = self.left.take_if(|one| one.kept.iter().any(|kept| kept == id))
+            && !is_saved
+            && self.client.writing.is_none()
+        {
+            // The user has left it, but it isn't lost: it is there again.
+            self.client.writing = Some(Writing { opened: left.draft.clone(), leaves: None, ..left });
+        }
         if let Some(writing) = &mut self.client.writing
             && let Some(i) = writing.kept.iter().position(|one| one == id)
         {
@@ -1021,7 +1121,10 @@ impl Pill {
             }
         }
         match result {
-            Ok(()) if self.client.writing.is_some() => self.client.said = self.t("saved_in_drafts"),
+            // The question when the card opens says enough.
+            Ok(()) if self.client.writing.as_ref().map_or(self.is_open(), |one| !one.is_back) => {
+                self.client.said = self.t("saved_in_drafts")
+            }
             Ok(()) => {}
             Err(why) => {
                 let error = self.why(why);
@@ -1068,7 +1171,7 @@ impl Pill {
                 }
                 self.client.said = e;
                 if !self.is_open() {
-                    self.keep_draft();
+                    self.put_away();
                 }
             }
         }

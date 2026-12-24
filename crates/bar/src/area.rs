@@ -1,7 +1,7 @@
 //! A text field with several lines.
 
 use crate::elements::compose;
-use gtk::{gdk, glib, prelude::*};
+use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
@@ -33,6 +33,16 @@ pub fn set_text(area: &gtk::TextView, text: &str) {
     let all = area.buffer();
     all.set_text(text);
     all.place_cursor(&all.start_iter());
+}
+
+const ACTIONS: &str = "area";
+
+/// Sends what has just been typed in the field right away. Does nothing in any other widget.
+pub fn tell_now(focus: &gtk::Widget) {
+    if focus.is::<gtk::TextView>() {
+        // This only fails if the field isn't one of ours.
+        let _ = focus.activate_action(&format!("{ACTIONS}.tell"), None);
+    }
 }
 
 /// Calls `edited` with the text when the typing has paused, and also when the field loses the keyboard focus
@@ -74,6 +84,17 @@ pub fn listen(area: &gtk::TextView, edited: impl Fn(String) + 'static, done: imp
         }
     };
     let tell = Rc::new(tell);
+    let flush = gio::SimpleAction::new("tell", None);
+    flush.connect_activate(glib::clone!(
+        #[weak]
+        area,
+        #[strong]
+        tell,
+        move |_, _| tell(&area)
+    ));
+    let actions = gio::SimpleActionGroup::new();
+    actions.add_action(&flush);
+    area.insert_action_group(ACTIONS, Some(&actions));
     let left = gtk::EventControllerFocus::new();
     left.connect_leave(glib::clone!(
         #[weak]

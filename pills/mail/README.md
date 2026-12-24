@@ -17,8 +17,8 @@ Pictures that are only there to track you are never loaded.
 **Attachments:** click to save and open one, or right-click to only save it. They go to your downloads folder. You can send up to 25 MB in a mail. Attachments aren't
 included when you forward a mail.
 
-**Drafts:** if you close the card while you write, the mail is saved in your Drafts folder. Press **New** to continue, or open it from Drafts. It is removed when
-you send the mail. A draft from another mail program isn't changed. You get a new one if you continue on it here.
+**Drafts:** if you close the card while you write, the mail is saved in your Drafts folder. The next time you open the card, you can continue, leave the mail in
+Drafts or discard it. You can also open it from Drafts later. It is removed when you send the mail, and goes to the trash if you discard it. A draft from another mail program isn't changed. You get a new one if you continue on it here.
 
 **Links** that say one address but lead to another show where they really go.
 
@@ -42,7 +42,7 @@ you send the mail. A draft from another mail program isn't changed. You get a ne
 | F11 or `z` | Full screen |
 | Ctrl+Enter | Send the mail you are writing |
 
-While you write, Esc discards what you have written since the draft was last saved.
+While you write, Esc asks whether to save the mail as a draft. With **Don't ask again**, your answer is used from then on. You can change it in ⚙.
 
 You can [change the shortcuts](../../docs/reference/keys.md). There are also [commands](../../docs/reference/commands.md#the-pills).
 
@@ -90,6 +90,7 @@ Change this under ⚙ → **Pills**, or in `config.json`: `{ "mail": { "client":
 | Setting | Default | What it does |
 |---|---|---|
 | `client` | `"aerc"` | The mail program used when the pill isn't on the bar: `"aerc"`, `"thunderbird"`, or a command that takes a `mailto:` link last |
+| `unsaved` | `"ask"` | What Esc does with a mail you are writing: `"ask"`, `"save"` (in Drafts) or `"discard"` |
 
 ## What it saves
 

@@ -182,6 +182,8 @@ pub enum Job {
         id: String,
         old: Vec<String>,
     },
+    /// Moves the drafts with these ids to the trash.
+    Discard(Vec<String>),
     /// Reads a saved draft, to go on writing it.
     GoOn {
         ask: u64,
@@ -355,6 +357,10 @@ impl Clerk {
             Job::Keep { draft, id, old } => {
                 let kept = self.keep_draft(&draft, &id, &old);
                 Done::Kept(id, kept)
+            }
+            Job::Discard(ids) => {
+                self.remove_drafts(&ids, true);
+                return Ok(None);
             }
             Job::GoOn { ask, folder, uid } => Done::GoOn(ask, self.go_on(&folder, uid).map_err(|e| said(&e))),
             Job::Mark { folder, uid, mark, on } => {
@@ -609,19 +615,19 @@ impl Clerk {
         let folder = self.drafts().map_err(|e| Unsent::Server(said(&e)))?;
         self.put_in(&folder, "\\Seen \\Draft", &mail).map_err(|e| Unsent::Server(said(&e)))?;
         // The new one is there now. If the old ones can't be removed, there is only one too many.
-        self.remove_drafts(old);
+        self.remove_drafts(old, false);
         Ok(())
     }
 
-    /// Removes drafts that the pill has saved before.
-    fn remove_drafts(&mut self, ids: &[String]) {
+    /// Removes drafts that the pill has saved before. With `to_trash`, the user can still find them there.
+    fn remove_drafts(&mut self, ids: &[String], to_trash: bool) {
         for id in ids.iter().filter(|id| is_own_draft(id)) {
-            let gone = self.remove_draft(id);
+            let gone = self.remove_draft(id, to_trash);
             gone.unwrap_or_else(|e| eprintln!("an old draft isn't removed: {e}"));
         }
     }
 
-    fn remove_draft(&mut self, id: &str) -> Result<(), Trouble> {
+    fn remove_draft(&mut self, id: &str, to_trash: bool) -> Result<(), Trouble> {
         let folder = self.drafts()?;
         let gmail = self.is_gmail()?;
         let trash = self.folder_for(Role::Trash);
@@ -630,7 +636,7 @@ impl Clerk {
                 // Gmail would keep a deleted draft among all mail. A server without UIDPLUS would delete
                 // everything that is marked for it, also by another program. Then it goes to the trash.
                 match &trash {
-                    Ok(trash) if gmail || !imap.can("UIDPLUS") => {
+                    Ok(trash) if to_trash || gmail || !imap.can("UIDPLUS") => {
                         imap.select(&folder, true)?;
                         imap.run(&format!("UID MOVE {uid} {}", quoted(trash)))?;
                     }
@@ -663,7 +669,7 @@ impl Clerk {
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
         let kept = self.keep_sent(&mail);
         kept.unwrap_or_else(|e| eprintln!("sent, but it isn't kept among the sent ones: {e}"));
-        self.remove_drafts(drafts);
+        self.remove_drafts(drafts, false);
         if let Some((folder, uid)) = &draft.of {
             let marked = self.mark(folder, *uid, "\\Answered", true);
             marked.unwrap_or_else(|e| eprintln!("sent, but not marked as answered: {e}"));

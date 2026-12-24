@@ -24,6 +24,11 @@
     "settings": {
         // The mail client to open when the envelope isn't on a bar and the pill only runs in the background. It is "aerc" (which opens in
         // a terminal), "thunderbird", or a command that takes a mailto: link as its last argument.
-        "client": "aerc"
+        "client": "aerc",
+        // What Esc does with a mail that you are writing:
+        // "ask"      Ask each time
+        // "save"     Save it in Drafts
+        // "discard"  Don't save it
+        "unsaved": "ask"
     }
 }

@@ -66,7 +66,17 @@ pub struct Writing {
     pub kept: Vec<String>,
     /// The draft as it was when it was last saved, or when the user started on it.
     pub saved: Draft,
+    /// Set while the user is asked whether to save the mail before leaving it. It is true if the answer is
+    /// used from now on, without asking.
+    pub leaves: Option<bool>,
+    /// The card has closed since the user wrote this, so the next time it opens, the user is asked what to do
+    /// with it.
+    pub is_back: bool,
 }
+
+/// What to do with a mail that the user leaves without sending it. These are the values of the setting.
+pub const SAVE: &str = "save";
+pub const DISCARD: &str = "discard";
 
 /// The state of the full card.
 #[derive(Debug, Default)]
@@ -201,6 +211,7 @@ impl Shown<'_> {
             let rows = if client.whole { self.rows } else { self.rows.min(ROWS) };
             let rows = rows.saturating_sub(TOP).max(FEWEST);
             let right = match (&client.writing, &client.letter) {
+                (Some(writing), _) if writing.is_back => self.welcome_back(writing),
                 (Some(writing), _) => self.compose(writing, rows),
                 (None, Some(letter)) if !client.opening => self.reader(letter, rows),
                 _ => {
@@ -488,6 +499,63 @@ impl Shown<'_> {
         all
     }
 
+    /// Asks what to do with the mail that the user was writing when the card closed.
+    fn welcome_back(&self, writing: &Writing) -> Node {
+        let draft = &writing.draft;
+        let to = if draft.to.trim().is_empty() {
+            String::new()
+        } else {
+            self.with("to", "people", draft.to.trim())
+        };
+        let about = [to, self.subject(draft.subject.trim())];
+        let about: Vec<_> = about.into_iter().filter(|one| !one.is_empty()).collect();
+        let go_on = Kind::Button {
+            label: self.t("keep_writing"),
+            icon: "compose".into(),
+            action: "goOn".into(),
+            accent: true,
+            listens: String::new(),
+        };
+        let question = self.t("you_were_writing");
+        let answers = vec![
+            // The keyboard focus starts here, so a screen reader says the question with it.
+            Node::from(go_on).id("goOn").details([question.clone(), about.join(", ")].join(" ")),
+            button(self.t("save_draft"), "folderDrafts", "keep").id("keep"),
+            button(self.t("discard"), "trash", "discard").id("discard"),
+        ];
+        let mut all = vec![bold(question, TextSize::Body, "text")];
+        all.extend(about.into_iter().map(|one| small(one, "textSoft")));
+        all.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: answers }.into());
+        column(1.5, all).id("back")
+    }
+
+    /// Asks whether to save a mail that the user is about to leave. `always` is whether the answer is used from
+    /// now on.
+    fn asks_to_save(&self, always: bool) -> [Node; 3] {
+        let save = Kind::Button {
+            label: self.t("save_draft"),
+            icon: "folderDrafts".into(),
+            action: format!("leave:{SAVE}"),
+            accent: true,
+            listens: String::new(),
+        };
+        // It is a switch, so that it doesn't look like one more answer.
+        let dont_ask = Kind::Toggle {
+            label: self.t("dont_ask_again"),
+            icon: String::new(),
+            on: always,
+            action: "dontAsk".into(),
+        };
+        let answers = vec![
+            Node::from(save).id("saveDraft"),
+            button(self.t("dont_save"), "", &format!("leave:{DISCARD}")).id("dontSave"),
+            button(self.t("keep_writing"), "", "stay").id("stay"),
+        ];
+        let question = text(self.t("save_as_a_draft"), TextSize::Body, "text").id("leaves").announce();
+        let answers = Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: answers };
+        [question, answers.into(), Node::from(dont_ask).id("dontAsk")]
+    }
+
     fn compose(&self, writing: &Writing, rows: u16) -> Node {
         let Writing { draft, opened, round, with_cc, sending, people, in_cc, asked, .. } = writing;
         let field = |name: &str, key: &str, text: &str, picks: bool| {
@@ -552,6 +620,10 @@ impl Shown<'_> {
             all.push(
                 Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: files.collect() }.into(),
             );
+        }
+        if let Some(always) = writing.leaves {
+            all.extend(self.asks_to_save(always));
+            return column(1.5, all).back("stay");
         }
         let send = Kind::Button {
             label: self.t(if *sending { "sending" } else { "send" }),

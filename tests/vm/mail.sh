@@ -145,7 +145,8 @@ timeout 5 wtype "made"; sleep 0.8; shot Virtual-1 mail-suggest; key $ENTER; slee
 has 'cat "$T/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion is taken"
 has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "Some text" "and the text"
 key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB; timeout 5 wtype "Gone"; key $TAB 29+28; sleep 1.2; shot Virtual-1 mail-refused
-has on "Your mail" "refused: it's still there"; has 'grep "^said: " "$T/focus"' "nobody here" "and why is told"; key $ESC; sleep 0.6
+has on "Your mail" "refused: it's still there"; has 'grep "^said: " "$T/focus"' "nobody here" "and why is told"
+key $ESC; has on "Save draft" "Esc asks"; shot Virtual-1 mail-asks; key $ESC; has on "Your mail" "Esc again: goes on writing"; key $ESC; reach "Don't save" $TAB >/dev/null; key $SPACE; sleep 0.6; ok "not saved" "$(ls "$M/.Drafts/cur" 2>/dev/null | wc -l)" 0
 
 echo "== a draft"
 drafts() { cat "$M"/.Drafts/cur/* "$M"/.Drafts/new/* 2>/dev/null; }; many() { drafts | grep -ac '^Message-ID: <ostrobar-draft-'; }
@@ -153,13 +154,23 @@ key 46; sleep 0.8; o mail toggle; sleep 1; ok "nothing written: nothing is saved
 o mail toggle; sleep 0.8; key 46; sleep 0.8; timeout 5 wtype "dee@example.org"; key $TAB; timeout 5 wtype "Half done"; key $TAB; timeout 5 wtype "First words"; o mail toggle
 ok "closed: it's saved" "$(soon many 1)" 1; ok "with the last that was typed" "$(drafts | grep -ac 'First words')" 1
 ok "marked as a draft" "$(ls "$M/.Drafts/cur" | grep -c ':2,.*D')" 1
-o mail toggle; sleep 1; shot Virtual-1 mail-draft; o mail toggle; sleep 1.2; ok "opened and closed: still one" "$(many)" 1
-o mail toggle; sleep 1; reach "Subject" $TAB >/dev/null; reach "Your mail" $TAB >/dev/null; timeout 5 wtype "Second words "; sleep 0.8; o mail toggle
+o mail toggle; has on "Keep writing" "opened again: it asks"; has more "You were writing a mail.*dee@example.org.*Half done" "about which mail"; sleep 0.5; shot Virtual-1 mail-draft; o mail toggle; sleep 1.2; ok "not answered: still one" "$(many)" 1
+asked() { grep -ac "Keep writing" "$T/focus"; }; n=$(asked); o mail toggle; has '[ "$(asked)" -gt "$n" ] && on' "Keep writing" "it asks again"; key $SPACE; has on "Your mail" "goes on with it"; shot Virtual-1 mail-goes-on; reach "Subject" $SHIFT+$TAB >/dev/null; reach "Your mail" $TAB >/dev/null; timeout 5 wtype "Second words "; sleep 0.8; o mail toggle
 has drafts "Second words.*First\|First.*Second words" "written more: all of it is saved again"; ok "and the old one is gone" "$(soon many 1)" 1
 end; begin; sleep 1.5; listen; o mail toggle; sleep 1.5; reach "Drafts" $SHIFT+$TAB >/dev/null; key $ENTER; sleep 1.2; reach "grouping: Mail" $TAB >/dev/null; has last "Half done" "after a restart it's in Drafts"
 key $ENTER; has on "Your mail" "Enter goes on with it"; shot Virtual-1 mail-draft-again
 key 29+28; has 'cat "$T/sent/3"' "RCPT TO:<dee@example.org>" "it's sent"; has 'cat "$T/sent/3"' "Second words.*First\|First.*Second words" "with all of it"
 ok "and the draft is gone" "$(soon many 0)" 0
+key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; key $TAB; timeout 5 wtype "Quick note"; key $TAB; timeout 5 wtype "To the last letter"; ydotool key 1:1 1:0; has on "Save draft" "Esc asks at once"
+reach "Don't ask again" $TAB >/dev/null; key $SPACE; shot Virtual-1 mail-dont-ask; reach "Save draft" $SHIFT+$TAB >/dev/null; key $SPACE; ok "saved" "$(soon many 1)" 1; ok "to the last letter" "$(drafts | grep -ac 'To the last letter')" 1
+told "Saved in Drafts" 1 "that's told"; has 'cat "$CONFIG"' '"unsaved": "save"' "the answer is remembered"
+key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; key $TAB; timeout 5 wtype "Another"; key $TAB; timeout 5 wtype "Not asked"; ydotool key 1:1 1:0; ok "the next is saved without asking" "$(soon many 2)" 2; ok "with its text" "$(drafts | grep -ac 'Not asked')" 1
+trash() { cat "$M"/.Trash/cur/* "$M"/.Trash/new/* 2>/dev/null | grep -ac "$1"; }
+key 46; sleep 0.8; timeout 5 wtype "fay@example.org"; key $TAB; timeout 5 wtype "Not this"; o mail toggle; ok "a third, closed" "$(soon many 3)" 3
+o mail toggle; has on "Keep writing" "it asks"; reach "Discard" $TAB >/dev/null; key $SPACE; ok "discarded" "$(soon many 2)" 2; ok "it's in the trash" "$(soon 'trash "Subject: Not this"' 1)" 1
+key 46; sleep 0.8; timeout 5 wtype "gil@example.org"; key $TAB; timeout 5 wtype "This one"; o mail toggle; ok "a fourth, closed" "$(soon many 3)" 3
+o mail toggle; has on "Keep writing" "it asks"; reach "Save draft" $TAB >/dev/null; key $SPACE; sleep 1; ok "left in Drafts" "$(many)" 3; has on "grouping: Mail" "and the list is there"
+o mail toggle; sleep 0.6; o mail toggle; sleep 0.8; has on "grouping: Mail" "it isn't asked about any more"
 reach "Inbox" $SHIFT+$TAB >/dev/null; key $ENTER; sleep 1; reach "grouping: Mail" $TAB >/dev/null; has last "Number 11" "back in the inbox"; key $ESC $ESC; point 900 600
 
 echo "== files, moving"

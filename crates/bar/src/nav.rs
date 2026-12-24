@@ -3,6 +3,7 @@
 //! any help.
 
 use crate::{
+    area,
     canvas::Canvas,
     choices::{Choices, Move},
     elements,
@@ -402,6 +403,8 @@ impl ScreenBar {
             // If the pill has a step back inside the card, Esc does that.
             Act::Back if let Some(back) = focus.as_ref().and_then(|f| self.back(f)) => {
                 if let Some(tab) = self.open_full().and_then(|at| self.tab(at)) {
+                    // The pill may close the field, so it needs the last of what was typed before that.
+                    focus.iter().for_each(area::tell_now);
                     tab.tell(Use::Action(back, None));
                 }
             }
