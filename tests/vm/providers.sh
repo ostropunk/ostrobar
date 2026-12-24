@@ -2,59 +2,59 @@
 # that fail, take too long or aren't there. No real service is asked: a request to one is written down and refused.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
-trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-mkdir "$T/bin"; : >"$T/asked"; : >"$T/opened"
-printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/asked"; echo "curl: (6) no" >&2; exit 6\n' "$T" >"$T/bin/curl"
-printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$T" >"$T/bin/systemd-run"
-chmod +x "$T"/bin/*; export PATH=$T/bin:$PATH
-MINE=$T/config/ostrobar/providers; mkdir -p "$MINE"; cp -r "$REPO"/examples/providers/* "$MINE/"
-# own ID PILL SCRIPT: writes one more provider, as a shell script
-own() { mkdir -p "$MINE/$1"; echo "{ \"api\": 1, \"pill\": \"$2\", \"name\": \"The $1 one\" }" >"$MINE/$1/Provider.json"; printf '#!/bin/sh\n%s\n' "$3" >"$MINE/$1/provider"; chmod +x "$MINE/$1/provider"; }
-own silent weather 'exit 3'; own faraway weather 'echo "{\"error\": \"no\", \"outside\": true}"'
-own stuck weather "echo \$\$ >>$T/stuck; sleep 300 & echo \$! >>$T/stuck; wait"
-own notrips departures "exec python3 $MINE/exampleDepartures/provider.py"
-HERE='"location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 }'
-# with WEATHER [DEPARTURES]: chooses these providers
-with() { config <<<"{ \"bar\": { \"left\": [\"clock\", { \"weather\": { \"provider\": \"$1\" } }, { \"departures\": { \"provider\": \"${2:-exampleDepartures}\" } }], \"right\": [\"settings\"] }, $HERE }"; sleep 2.2; }
-tab() { key $ESC $ESC; o bar navTo "$1" >/dev/null; sleep 0.8; on; key $ESC; }
+trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/asked"; : >"$TEST_DIR/opened"
+printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/asked"; echo "curl: (6) no" >&2; exit 6\n' "$TEST_DIR" >"$TEST_DIR/bin/curl"
+printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemd-run"
+chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
+PROVIDERS_DIR=$TEST_DIR/config/ostrobar/providers; mkdir -p "$PROVIDERS_DIR"; cp -r "$REPO"/examples/providers/* "$PROVIDERS_DIR/"
+# add_provider ID PILL SCRIPT: writes one more provider, as a shell script
+add_provider() { mkdir -p "$PROVIDERS_DIR/$1"; echo "{ \"api\": 1, \"pill\": \"$2\", \"name\": \"The $1 one\" }" >"$PROVIDERS_DIR/$1/Provider.json"; printf '#!/bin/sh\n%s\n' "$3" >"$PROVIDERS_DIR/$1/provider"; chmod +x "$PROVIDERS_DIR/$1/provider"; }
+add_provider silent weather 'exit 3'; add_provider faraway weather 'echo "{\"error\": \"no\", \"outside\": true}"'
+add_provider stuck weather "echo \$\$ >>$TEST_DIR/stuck; sleep 300 & echo \$! >>$TEST_DIR/stuck; wait"
+add_provider notrips departures "exec python3 $PROVIDERS_DIR/exampleDepartures/provider.py"
+LOCATION_SETTING='"location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 }'
+# choose_providers WEATHER [DEPARTURES]: chooses these providers
+choose_providers() { write_config <<<"{ \"bar\": { \"left\": [\"clock\", { \"weather\": { \"provider\": \"$1\" } }, { \"departures\": { \"provider\": \"${2:-exampleDepartures}\" } }], \"right\": [\"settings\"] }, $LOCATION_SETTING }"; sleep 2.2; }
+close_and_read_tab() { press_key $ESC $ESC; tab_text "$1" 0.8; }
 
 echo "== the examples"
-with exampleWeather
-begin; listen; sleep 1
-ok "the weather" "$(tab weather | grep -cE '^button: Weather: .*, [0-9]+°$')" 1
-o bar navTo weather >/dev/null; sleep 0.6; key $ENTER; sleep 0.6; shot Virtual-1 providers-weather
-reach "Made-up data" $TAB >/dev/null; key $SPACE; sleep 0.3; ok "its credits open their page" "$(grep -c 'xdg-open https://github.com/ostropunk/ostrobar' "$T/opened")" 1; key $ESC $ESC
-o departures toggle; sleep 0.8; reach "Search for a stop" $TAB >/dev/null; key $SPACE; sleep 0.4; key $ENTER; ydotool type "square"; sleep 1.8; shot Virtual-1 providers-stops; key $ENTER; sleep 1.5
-shot Virtual-1 providers-board; ok "a stop" "$(on)" "label: Stop: Market Square"
-ok "its board" "$(reach '7 towards Windmill Hill' | grep -c '7 towards Windmill Hill, in ')" 1
-reach "Trip" "42+15" >/dev/null; key $SPACE; sleep 0.5; reach "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; key $ENTER; ydotool type "hill"; sleep 1.8; key $DOWN $SPACE; sleep 1.8; shot Virtual-1 providers-trip
-ok "a trip" "$(reach ' to [0-9:]*$' >/dev/null; more | grep -c '18 minutes, direct, 7, walk')" 1; key $ESC $ESC
+choose_providers exampleWeather
+start_bar; record_focus; sleep 1
+expect "the weather" "$(close_and_read_tab weather | grep -cE '^button: Weather: .*, [0-9]+°$')" 1
+ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.6; screenshot Virtual-1 providers-weather
+move_focus_to "Made-up data" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "its credits open their page" "$(grep -c 'xdg-open https://github.com/ostropunk/ostrobar' "$TEST_DIR/opened")" 1; press_key $ESC $ESC
+ostrobar departures toggle; sleep 0.8; move_focus_to "Search for a stop" $TAB >/dev/null; press_key $SPACE; sleep 0.4; press_key $ENTER; ydotool type "square"; sleep 1.8; screenshot Virtual-1 providers-stops; press_key $ENTER; sleep 1.5
+screenshot Virtual-1 providers-board; expect "a stop" "$(focused)" "label: Stop: Market Square"
+expect "its board" "$(move_focus_to '7 towards Windmill Hill' | grep -c '7 towards Windmill Hill, in ')" 1
+move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.5; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; press_key $ENTER; ydotool type "hill"; sleep 1.8; press_key $DOWN $SPACE; sleep 1.8; screenshot Virtual-1 providers-trip
+expect "a trip" "$(move_focus_to ' to [0-9:]*$' >/dev/null; focused_description | grep -c '18 minutes, direct, 7, walk')" 1; press_key $ESC $ESC
 
 echo "== one that can't plan trips"
-with exampleWeather notrips; o departures toggle; sleep 0.8; shot Virtual-1 providers-notrips
-ok "there is no page for them" "$(reach '^toggle button: Trip' $TAB | grep -c 'Trip')" 0; key $ESC $ESC
-echo '{ "api": 1, "pill": "departures", "trips": true }' >"$MINE/notrips/Provider.json"; sleep 4; o departures toggle; sleep 0.8
-ok "until its file says that it can" "$(reach '^toggle button: Trip' $TAB | grep -c 'Trip')" 1; key $ESC $ESC
-with exampleWeather nobus; ok "one that isn't there" "$(soon "o config problems | grep -c 'service .nobus. doesn.t exist'" 1)" 1
-own nobus departures "exec python3 $MINE/exampleDepartures/provider.py"; sleep 4; o departures toggle; sleep 1; key $ESC $ESC; ok "is found when it comes" "$(o config problems | grep -c nobus)" 0
+choose_providers exampleWeather notrips; ostrobar departures toggle; sleep 0.8; screenshot Virtual-1 providers-notrips
+expect "there is no page for them" "$(move_focus_to '^toggle button: Trip' $TAB | grep -c 'Trip')" 0; press_key $ESC $ESC
+echo '{ "api": 1, "pill": "departures", "trips": true }' >"$PROVIDERS_DIR/notrips/Provider.json"; sleep 4; ostrobar departures toggle; sleep 0.8
+expect "until its file says that it can" "$(move_focus_to '^toggle button: Trip' $TAB | grep -c 'Trip')" 1; press_key $ESC $ESC
+choose_providers exampleWeather nobus; expect "one that isn't there" "$(wait_until "ostrobar config problems | grep -c 'service .nobus. doesn.t exist'" 1)" 1
+add_provider nobus departures "exec python3 $PROVIDERS_DIR/exampleDepartures/provider.py"; sleep 4; ostrobar departures toggle; sleep 1; press_key $ESC $ESC; expect "is found when it comes" "$(ostrobar config problems | grep -c nobus)" 0
 
 echo "== what goes wrong"
-for one in silent:"The silent one can't be reached" faraway:"The faraway one" nosuch:"nosuch can't be reached"; do
-    with "${one%%:*}"; ok "${one%%:*}" "$(tab weather | grep -c "${one#*:}")" 1
+for provider_case in silent:"The silent one can't be reached" faraway:"The faraway one" nosuch:"nosuch can't be reached"; do
+    choose_providers "${provider_case%%:*}"; expect "${provider_case%%:*}" "$(close_and_read_tab weather | grep -c "${provider_case#*:}")" 1
 done
-ok "a misspelled one is under ⚠" "$(o config problems | grep -c 'The weather service "nosuch" doesn.t exist')" 1
-ok "why is in the log" "$(grep -c 'silent: it ended with' "$LOG" | sed 's/[1-9][0-9]*/yes/') $(grep -c 'nosuch' "$LOG" | sed 's/[1-9][0-9]*/yes/')" "yes yes"
-ok "where isn't" "$(grep -cE '10\.5|20\.25' "$LOG")" 0
-own nosuch weather "exec python3 $MINE/exampleWeather/provider.py"; sleep 3; with exampleWeather; with nosuch; sleep 1
-ok "it's found as soon as it's there" "$(tab weather | grep -cE ', [0-9]+°$')" 1; ok "and no longer a mistake" "$(o config problems | grep -c nosuch)" 0
-with stuck; ok "one that takes too long is waited for" "$(tab weather | grep -c 'Loading\|Getting\|…')" 1; sleep 20
-ok "and then stopped, with what it started" "$(kill -0 $(cat "$T/stuck") 2>&1 | grep -vc 'No such process\|Processen finns inte')" 0
-ok "the card says so" "$(tab weather | grep -c "The stuck one can't be reached")" 1
+expect "a misspelled one is under ⚠" "$(ostrobar config problems | grep -c 'The weather service "nosuch" doesn.t exist')" 1
+expect "why is in the log" "$(grep -c 'silent: it ended with' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/') $(grep -c 'nosuch' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/')" "yes yes"
+expect "where isn't" "$(grep -cE '10\.5|20\.25' "$BAR_LOG")" 0
+add_provider nosuch weather "exec python3 $PROVIDERS_DIR/exampleWeather/provider.py"; sleep 3; choose_providers exampleWeather; choose_providers nosuch; sleep 1
+expect "it's found as soon as it's there" "$(close_and_read_tab weather | grep -cE ', [0-9]+°$')" 1; expect "and no longer a mistake" "$(ostrobar config problems | grep -c nosuch)" 0
+choose_providers stuck; expect "one that takes too long is waited for" "$(close_and_read_tab weather | grep -c 'Loading\|Getting\|…')" 1; sleep 20
+expect "and then stopped, with what it started" "$(kill -0 $(cat "$TEST_DIR/stuck") 2>&1 | grep -vc 'No such process\|Processen finns inte')" 0
+expect "the card says so" "$(close_and_read_tab weather | grep -c "The stuck one can't be reached")" 1
 
 echo "== choosing one"
-with exampleWeather; ok "nothing is wrong" "$(o config problems | grep -c exampleWeather)" 0
-o bar navTo weather >/dev/null; sleep 0.6; key $ENTER; sleep 0.5; reach "Change place" $TAB >/dev/null; key $SPACE; sleep 0.8; shot Virtual-1 providers-choose
-ok "it's in the list of services" "$(reach 'Example weather' $TAB | grep -c 'Example weather')" 1; key $ESC $ESC
-ok "no real service was asked" "$(wc -l <"$T/asked")" 0
-grep -iE 'warn|panick' "$LOG" | sort | uniq -c | head
-echo "$BAD failed"
+choose_providers exampleWeather; expect "nothing is wrong" "$(ostrobar config problems | grep -c exampleWeather)" 0
+ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
+expect "it's in the list of services" "$(move_focus_to 'Example weather' $TAB | grep -c 'Example weather')" 1; press_key $ESC $ESC
+expect "no real service was asked" "$(wc -l <"$TEST_DIR/asked")" 0
+grep -iE 'warn|panick' "$BAR_LOG" | sort | uniq -c | head
+echo "$FAILED_COUNT failed"

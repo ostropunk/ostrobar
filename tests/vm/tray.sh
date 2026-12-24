@@ -1,44 +1,44 @@
 # bash tests/vm/tray.sh: apps with tray icons: their tabs, clicks and menus.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'end; kill $LISTENS $APPS 2>/dev/null; rm -rf "${T:?}"' EXIT
-APPS=""; app() { : >"$T/$1.more"; python3 "$REPO/tests/vm/trayapp.py" "$1" "$2" "$T/$1.more" >>"$T/$1" 2>"$T/$1.err" & APPS="$APPS $!"; }
-did() { sleep 0.5; paste -sd';' "$T/$1"; : >"$T/$1"; }
-tabs() { o bar pills | python3 -c 'import json, sys; print(sum(p["pill"] == "tray" for p in json.load(sys.stdin)))'; }
-at() { o bar pills | python3 -c 'import json, sys; all = [p for p in json.load(sys.stdin) if p["pill"] == "tray"]; print(round(all[int(sys.argv[1])]["x"] + all[int(sys.argv[1])]["width"] / 2))' $1; }
-config <<<'{ "bar": { "left": ["tray"], "right": ["clock"] }, "hoverPeek": true }'
-app early '{"IconName": "kitty"}'; listen; begin
+trap 'stop_bar; kill $FOCUS_RECORDER_PID $APP_PIDS 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+APP_PIDS=""; start_app() { : >"$TEST_DIR/$1.more"; python3 "$REPO/tests/vm/trayapp.py" "$1" "$2" "$TEST_DIR/$1.more" >>"$TEST_DIR/$1" 2>"$TEST_DIR/$1.err" & APP_PIDS="$APP_PIDS $!"; }
+take_app_events() { sleep 0.5; paste -sd';' "$TEST_DIR/$1"; : >"$TEST_DIR/$1"; }
+tray_tab_count() { ostrobar bar pills | python3 -c 'import json, sys; print(sum(tab["pill"] == "tray" for tab in json.load(sys.stdin)))'; }
+tray_tab_x() { ostrobar bar pills | python3 -c 'import json, sys; tabs = [tab for tab in json.load(sys.stdin) if tab["pill"] == "tray"]; print(round(tabs[int(sys.argv[1])]["x"] + tabs[int(sys.argv[1])]["width"] / 2))' $1; }
+write_config <<<'{ "bar": { "left": ["tray"], "right": ["clock"] }, "hoverPeek": true }'
+start_app early '{"IconName": "kitty"}'; record_focus; start_bar
 
 echo "== they come"
-ok "one that was there before the bar" "$(soon tabs 1)" 1
-app pixels '{"ToolTip": "Pixels, 3 new"}'; ok "one that comes" "$(soon tabs 2)" 2
-app only '{"ItemIsMenu": true, "IconName": "no-such-icon", "Status": "Passive"}'; ok "another" "$(soon tabs 3)" 3
-app blueman '{}'; app bare '{"Menu": "/NO_DBUSMENU", "IconName": "kitty"}'; ok "not a hidden one" "$(soon tabs 4)" 4; sleep 0.5; ok "still" "$(tabs)" 4; shot Virtual-1 tray
+expect "one that was there before the bar" "$(wait_until tray_tab_count 1)" 1
+start_app pixels '{"ToolTip": "Pixels, 3 new"}'; expect "one that comes" "$(wait_until tray_tab_count 2)" 2
+start_app only '{"ItemIsMenu": true, "IconName": "no-such-icon", "Status": "Passive"}'; expect "another" "$(wait_until tray_tab_count 3)" 3
+start_app blueman '{}'; start_app bare '{"Menu": "/NO_DBUSMENU", "IconName": "kitty"}'; expect "not a hidden one" "$(wait_until tray_tab_count 4)" 4; sleep 0.5; expect "still" "$(tray_tab_count)" 4; screenshot Virtual-1 tray
 
 echo "== clicks"
-X=$(at 1); point $X 17; sleep 0.8; ok "hovering opens nothing" "$(open)" ""
-click $X 17; ok "left" "$(did pixels) $(open)" "activate "; click $X 17 0xC2; ok "middle" "$(did pixels) $(open)" "second "
-click $X 17 0xC1; sleep 0.6; ok "right: the menu" "$(did pixels) $(open)" 'opened 0 "open":"full"'; shot Virtual-1 tray-menu
-click $X 17 0xC1; ok "right again: closed" "$(did pixels) $(open)" "closed 0 "
-click $(at 2) 17; ok "one that only has a menu: left opens it" "$(did only) $(open)" 'opened 0 "open":"full"'; key $ESC; did only >/dev/null
-click $(at 3) 17 0xC1; ok "one without: right does nothing" "$(did bare) $(open)" " "
+TAB_X=$(tray_tab_x 1); move_cursor $TAB_X 17; sleep 0.8; expect "hovering opens nothing" "$(card_state)" ""
+click $TAB_X 17; expect "left" "$(take_app_events pixels) $(card_state)" "activate "; click $TAB_X 17 0xC2; expect "middle" "$(take_app_events pixels) $(card_state)" "second "
+click $TAB_X 17 0xC1; sleep 0.6; expect "right: the menu" "$(take_app_events pixels) $(card_state)" 'opened 0 "open":"full"'; screenshot Virtual-1 tray-menu
+click $TAB_X 17 0xC1; expect "right again: closed" "$(take_app_events pixels) $(card_state)" "closed 0 "
+click $(tray_tab_x 2) 17; expect "one that only has a menu: left opens it" "$(take_app_events only) $(card_state)" 'opened 0 "open":"full"'; press_key $ESC; take_app_events only >/dev/null
+click $(tray_tab_x 3) 17 0xC1; expect "one without: right does nothing" "$(take_app_events bare) $(card_state)" " "
 
 echo "== the menu, with the keyboard"
-point 600 600; o bar navTo tray; key $RIGHT; ok "its name is the app's own words" "$(on)" "button: Pixels, 3 new"; key $ENTER; ok "Enter opens it" "$(open) $(on)" '"open":"full" button: Show window'
-key $DOWN; ok "past the line" "$(on)" "switch: Mute"; key $SPACE; ok "chosen, and closed" "$(did pixels) $(open)" "opened 0;clicked 3;closed 0 "
-key $ENTER; reach More >/dev/null; ok "past the one that can't be used" "$(on)" "button: More"; shot Virtual-1 tray-muted; key $SPACE; ok "a submenu" "$(did pixels)" "opened 0;opened 5"; echo "     the keyboard is on: $(on)"; shot Virtual-1 tray-sub
-reach Deep >/dev/null; key $ESC; ok "Esc: back, not closed" "$(did pixels) $(open)" 'closed 5 "open":"full"'; echo "     the keyboard is on: $(on)"
-reach More >/dev/null; key $SPACE; reach Deep >/dev/null; key 14; ok "Backspace too" "$(did pixels) $(open)" 'opened 5;closed 5 "open":"full"'
-reach More >/dev/null; key $SPACE; reach Deep >/dev/null; key $SPACE; ok "one in it" "$(did pixels) $(open)" "opened 5;clicked 6;closed 0 "; key $ESC
-point 600 600; o bar navTo tray; key $RIGHT $RIGHT $RIGHT $ENTER; ok "one without a menu: Enter is its click" "$(did bare) $(open)" "activate "
+move_cursor 600 600; ostrobar bar navTo tray; press_key $RIGHT; expect "its name is the app's own words" "$(focused)" "button: Pixels, 3 new"; press_key $ENTER; expect "Enter opens it" "$(card_state) $(focused)" '"open":"full" button: Show window'
+press_key $DOWN; expect "past the line" "$(focused)" "switch: Mute"; press_key $SPACE; expect "chosen, and closed" "$(take_app_events pixels) $(card_state)" "opened 0;clicked 3;closed 0 "
+press_key $ENTER; move_focus_to More >/dev/null; expect "past the one that can't be used" "$(focused)" "button: More"; screenshot Virtual-1 tray-muted; press_key $SPACE; expect "a submenu" "$(take_app_events pixels)" "opened 0;opened 5"; echo "     the keyboard is on: $(focused)"; screenshot Virtual-1 tray-sub
+move_focus_to Deep >/dev/null; press_key $ESC; expect "Esc: back, not closed" "$(take_app_events pixels) $(card_state)" 'closed 5 "open":"full"'; echo "     the keyboard is on: $(focused)"
+move_focus_to More >/dev/null; press_key $SPACE; move_focus_to Deep >/dev/null; press_key 14; expect "Backspace too" "$(take_app_events pixels) $(card_state)" 'opened 5;closed 5 "open":"full"'
+move_focus_to More >/dev/null; press_key $SPACE; move_focus_to Deep >/dev/null; press_key $SPACE; expect "one in it" "$(take_app_events pixels) $(card_state)" "opened 5;clicked 6;closed 0 "; press_key $ESC
+move_cursor 600 600; ostrobar bar navTo tray; press_key $RIGHT $RIGHT $RIGHT $ENTER; expect "one without a menu: Enter is its click" "$(take_app_events bare) $(card_state)" "activate "
 
 echo "== they change, and go"
-echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$T/pixels.more"; sleep 0.6; o bar navTo tray; key $RIGHT; ok "another name" "$(on)" "button: Other"; key $ESC; shot Virtual-1 tray-other
-ok "its picture is gone" "$(ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l)" 1
-echo null >>"$T/pixels.more"; ok "one that ends" "$(soon tabs 3)" 3
-pkill -x ostrobar-tray; ok "the pill starts again: they're all back" "$(sleep 2; soon tabs 3)" 3
+echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$TEST_DIR/pixels.more"; sleep 0.6; ostrobar bar navTo tray; press_key $RIGHT; expect "another name" "$(focused)" "button: Other"; press_key $ESC; screenshot Virtual-1 tray-other
+expect "its picture is gone" "$(ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l)" 1
+echo null >>"$TEST_DIR/pixels.more"; expect "one that ends" "$(wait_until tray_tab_count 3)" 3
+pkill -x ostrobar-tray; expect "the pill starts again: they're all back" "$(sleep 2; wait_until tray_tab_count 3)" 3
 
 echo "== a light theme"
-o theme set gruvbox/light >/dev/null; sleep 1; shot Virtual-1 tray-light
-grep -iE 'warn|error|panick|tray' "$LOG" | sort | uniq -c | cut -c1-190 | head; cat "$T"/*.err | head
-echo "$BAD failed"
+ostrobar theme set gruvbox/light >/dev/null; sleep 1; screenshot Virtual-1 tray-light
+grep -iE 'warn|error|panick|tray' "$BAR_LOG" | sort | uniq -c | cut -c1-190 | head; cat "$TEST_DIR"/*.err | head
+echo "$FAILED_COUNT failed"

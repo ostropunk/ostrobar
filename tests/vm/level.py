@@ -2,19 +2,19 @@
 along the top, dark theme, scale 1, a text of capitals)"""
 import subprocess, sys
 
-W, H = 120, 34
-raw = subprocess.run(["magick", sys.argv[1], "-crop", f"{W}x{H}+0+0", "+repage", "-colorspace", "gray", "-depth", "8", "gray:-"],
+WIDTH, HEIGHT = 120, 34
+pixels = subprocess.run(["magick", sys.argv[1], "-crop", f"{WIDTH}x{HEIGHT}+0+0", "+repage", "-colorspace", "gray", "-depth", "8", "gray:-"],
                      capture_output=True, check=True).stdout
-px = lambda x, y: raw[y * W + x]
-box = [y for y in range(H) if px(16, y) > 30]
-middle = (box[0] + box[-1] + 1) / 2
-columns = [x for x in range(W) if any(px(x, y) > 110 for y in range(H))]
+brightness = lambda x, y: pixels[y * WIDTH + x]
+box_rows = [y for y in range(HEIGHT) if brightness(16, y) > 30]
+box_middle = (box_rows[0] + box_rows[-1] + 1) / 2
+drawn_columns = [x for x in range(WIDTH) if any(brightness(x, y) > 110 for y in range(HEIGHT))]
 # The dots of the icon are 1 pixel apart, and the text is further away.
-cut = next(b for a, b in zip(columns, columns[1:]) if b - a > 3)
-said = []
-for name, part in (("icon", [x for x in columns if x < cut]), ("text", [x for x in columns if x >= cut])):
-    ink = [sum(max(0, px(x, y) - 60) for x in part) for y in range(H)]
-    rows = [y for y, v in enumerate(ink) if v > max(ink) * 0.12]
-    off = (rows[0] + rows[-1] + 1) / 2 - middle
-    said.append(f"{name} ok" if abs(off) <= 0.5 else f"{name} {off:+} px")
-print(", ".join(said))
+text_start = next(next_column for column, next_column in zip(drawn_columns, drawn_columns[1:]) if next_column - column > 3)
+results = []
+for name, part_columns in (("icon", [x for x in drawn_columns if x < text_start]), ("text", [x for x in drawn_columns if x >= text_start])):
+    row_ink = [sum(max(0, brightness(x, y) - 60) for x in part_columns) for y in range(HEIGHT)]
+    drawn_rows = [y for y, amount in enumerate(row_ink) if amount > max(row_ink) * 0.12]
+    offset = (drawn_rows[0] + drawn_rows[-1] + 1) / 2 - box_middle
+    results.append(f"{name} ok" if abs(offset) <= 0.5 else f"{name} {offset:+} px")
+print(", ".join(results))

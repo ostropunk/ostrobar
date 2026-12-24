@@ -6,7 +6,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
 PROPERTIES, PLAYER, ROOT = "org.freedesktop.DBus.Properties", "org.mpris.MediaPlayer2.Player", "org.mpris.MediaPlayer2"
-now = {
+properties = {
     "PlaybackStatus": "Playing", "CanSeek": True, "Position": dbus.Int64(30_000_000),
     "Metadata": dbus.Dictionary({
         "mpris:trackid": dbus.ObjectPath("/one"), "mpris:length": dbus.Int64(600_000_000),
@@ -15,35 +15,35 @@ now = {
 }
 
 
-class App(dbus.service.Object):
+class Player(dbus.service.Object):
     @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
-        return now if interface == PLAYER else {"Identity": sys.argv[1]}
+        return properties if interface == PLAYER else {"Identity": sys.argv[1]}
 
     @dbus.service.signal(PROPERTIES, signature="sa{sv}as")
-    def PropertiesChanged(self, interface, changed, untold):
+    def PropertiesChanged(self, interface, changed, invalidated):
         pass
 
-    def is_now(self, status):
+    def set_status(self, status):
         print(status, flush=True)
-        now["PlaybackStatus"] = status
+        properties["PlaybackStatus"] = status
         self.PropertiesChanged(PLAYER, {"PlaybackStatus": status}, [])
 
     @dbus.service.method(PLAYER)
     def Play(self):
-        self.is_now("Playing")
+        self.set_status("Playing")
 
     @dbus.service.method(PLAYER)
     def Pause(self):
-        self.is_now("Paused")
+        self.set_status("Paused")
 
     @dbus.service.method(PLAYER, in_signature="ox")
-    def SetPosition(self, track, to):
-        print("to", round(to / 1e6), flush=True)
+    def SetPosition(self, track, position):
+        print("to", round(position / 1e6), flush=True)
 
 
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
-name = dbus.service.BusName(f"{ROOT}.{sys.argv[1]}", bus)
-app = App(bus, "/org/mpris/MediaPlayer2")
+bus_name = dbus.service.BusName(f"{ROOT}.{sys.argv[1]}", bus)
+player = Player(bus, "/org/mpris/MediaPlayer2")
 GLib.MainLoop().run()

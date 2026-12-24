@@ -9,34 +9,34 @@ from gi.repository import GLib
 ITEM, MENU = "org.kde.StatusNotifierItem", "com.canonical.dbusmenu"
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
-its = {"Id": sys.argv[1], "Title": sys.argv[1].title(), "Status": "Active", "IconName": "", "Menu": "/Menu", "ItemIsMenu": False, **json.loads(sys.argv[2])}
-muted = False
+item_properties = {"Id": sys.argv[1], "Title": sys.argv[1].title(), "Status": "Active", "IconName": "", "Menu": "/Menu", "ItemIsMenu": False, **json.loads(sys.argv[2])}
+is_muted = False
 
 
 def pixmap():
     """An orange square, 22 and 64 wide."""
-    sizes = [(n, n, dbus.ByteArray(bytes([255, 240, 160, 40]) * n * n)) for n in (22, 64)]
-    return dbus.Array(sizes, signature="(iiay)")
+    pictures = [(size, size, dbus.ByteArray(bytes([255, 240, 160, 40]) * size * size)) for size in (22, 64)]
+    return dbus.Array(pictures, signature="(iiay)")
 
 
-def typed(name, value):
+def to_dbus(name, value):
     if name == "ToolTip":
         return dbus.Struct(("", dbus.Array([], signature="(iiay)"), value, ""), signature="sa(iiay)ss")
     return dbus.ObjectPath(value) if name == "Menu" else value
 
 
-def entry(id, children=(), **props):
-    props = {key.replace("_", "-"): value for key, value in props.items()}
-    return dbus.Struct((dbus.Int32(id), dbus.Dictionary(props, signature="sv"), dbus.Array(children, signature="v")), signature="ia{sv}av")
+def menu_entry(entry_id, children=(), **properties):
+    properties = {key.replace("_", "-"): value for key, value in properties.items()}
+    return dbus.Struct((dbus.Int32(entry_id), dbus.Dictionary(properties, signature="sv"), dbus.Array(children, signature="v")), signature="ia{sv}av")
 
 
 class Icon(dbus.service.Object):
     @dbus.service.method("org.freedesktop.DBus.Properties", in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
-        all = {name: typed(name, value) for name, value in its.items() if value != ""}
-        if not its["IconName"]:
-            all["IconPixmap"] = pixmap()
-        return dbus.Dictionary(all, signature="sv")
+        properties = {name: to_dbus(name, value) for name, value in item_properties.items() if value != ""}
+        if not item_properties["IconName"]:
+            properties["IconPixmap"] = pixmap()
+        return dbus.Dictionary(properties, signature="sv")
 
     @dbus.service.method(ITEM, in_signature="ii")
     def Activate(self, x, y):
@@ -54,23 +54,23 @@ class Icon(dbus.service.Object):
 class Menu(dbus.service.Object):
     @dbus.service.method(MENU, in_signature="iias", out_signature="u(ia{sv}av)")
     def GetLayout(self, parent, depth, names):
-        more = [entry(6, label="Deep")]
-        return 1, entry(0, [
-            entry(1, label="_Show window", icon_name="kitty"), entry(2, type="separator"),
-            entry(3, label="Mute", toggle_type="checkmark", toggle_state=dbus.Int32(muted)),
-            entry(4, label="Not now", enabled=False), entry(5, more, label="More", children_display="submenu"),
-            entry(7, label="Quit")], children_display="submenu")
+        submenu = [menu_entry(6, label="Deep")]
+        return 1, menu_entry(0, [
+            menu_entry(1, label="_Show window", icon_name="kitty"), menu_entry(2, type="separator"),
+            menu_entry(3, label="Mute", toggle_type="checkmark", toggle_state=dbus.Int32(is_muted)),
+            menu_entry(4, label="Not now", enabled=False), menu_entry(5, submenu, label="More", children_display="submenu"),
+            menu_entry(7, label="Quit")], children_display="submenu")
 
     @dbus.service.method(MENU, in_signature="i", out_signature="b")
-    def AboutToShow(self, id):
+    def AboutToShow(self, entry_id):
         return False
 
     @dbus.service.method(MENU, in_signature="isvu")
-    def Event(self, id, what, data, time):
-        global muted
-        print(what, id, flush=True)
-        if what == "clicked" and id == 3:
-            muted = not muted
+    def Event(self, entry_id, event, data, time):
+        global is_muted
+        print(event, entry_id, flush=True)
+        if event == "clicked" and entry_id == 3:
+            is_muted = not is_muted
             self.LayoutUpdated(2, 0)
 
     @dbus.service.signal(MENU, signature="ui")
@@ -84,13 +84,13 @@ def register(owner):
         watcher.RegisterStatusNotifierItem(bus.get_unique_name(), dbus_interface="org.kde.StatusNotifierWatcher", ignore_reply=True)
 
 
-def look():
-    for line in follows:
-        new = json.loads(line)
-        if new is None:
+def apply_new_changes():
+    for line in changes_file:
+        changes = json.loads(line)
+        if changes is None:
             loop.quit()
         else:
-            its.update(new)
+            item_properties.update(changes)
             icon.NewIcon()
     return True
 
@@ -99,6 +99,6 @@ icon, menu = Icon(bus, "/StatusNotifierItem"), Menu(bus, "/Menu")
 bus.watch_name_owner("org.kde.StatusNotifierWatcher", register)
 loop = GLib.MainLoop()
 if len(sys.argv) > 3:
-    follows = open(sys.argv[3])
-    GLib.timeout_add(50, look)
+    changes_file = open(sys.argv[3])
+    GLib.timeout_add(50, apply_new_changes)
 loop.run()

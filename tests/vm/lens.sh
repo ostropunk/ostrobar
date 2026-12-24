@@ -2,37 +2,37 @@
 # ~/dev/lens (LENS=…): it is a repository of its own, ostrobar-cursor-lens, with a test of its own for what it draws.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-SO=${LENS:-$HOME/dev/lens}/ostrobar-cursor-lens.so; [ -e "$SO" ] || { echo "no $SO"; exit 1; }
-h() { timeout 5 hyprctl "$@"; }
-trap 'end; kill $LISTENS 2>/dev/null; h plugin unload "$SO" >/dev/null; h reload >/dev/null; rm -rf "${T:?}"' EXIT
-h plugin unload "$SO" >/dev/null
+PLUGIN_FILE=${LENS:-$HOME/dev/lens}/ostrobar-cursor-lens.so; [ -e "$PLUGIN_FILE" ] || { echo "no $PLUGIN_FILE"; exit 1; }
+run_hyprctl() { timeout 5 hyprctl "$@"; }
+trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; run_hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null
 # The terminal that the install button opens writes what it was told to run
-mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >>%s/ran\n' "$T" >"$T/bin/kitty"; chmod +x "$T/bin/kitty"; export PATH=$T/bin:$PATH TERMINAL=kitty
-bar='"bar": { "left": ["clock"], "right": ["settings"] }, "theme": "nord/dark", "language": "en"'
-its() { h cursorlens | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1" 2>/dev/null; }
-border() { h getoption plugin:cursor_lens:border_color; }
+mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>%s/ran\n' "$TEST_DIR" >"$TEST_DIR/bin/kitty"; chmod +x "$TEST_DIR/bin/kitty"; export PATH=$TEST_DIR/bin:$PATH TERMINAL=kitty
+bar_config='"bar": { "left": ["clock"], "right": ["settings"] }, "theme": "nord/dark", "language": "en"'
+lens_value() { run_hyprctl cursorlens | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1" 2>/dev/null; }
+border_color() { run_hyprctl getoption plugin:cursor_lens:border_color; }
 
 echo "== without the plugin"
-config <<<"{ $bar }"; begin; listen; TABS=60
-ok "it says so" "$(o lens state)" none; ok "and how to get it" "$(o lens toggle)" "ostrobar: the lens isn't installed (ostrobar setup --lens)"
-o settings section access; sleep 1.5; shot Virtual-1 lens-missing
-to "button: Install the magnifying glass…"; key $SPACE; ok "the button runs the set-up" "$(soon 'grep -c -- --lens "$T/ran"' 1)" 1
+write_config <<<"{ $bar_config }"; start_bar; record_focus; TAB_LIMIT=60
+expect "it says so" "$(ostrobar lens state)" none; expect "and how to get it" "$(ostrobar lens toggle)" "ostrobar: the lens isn't installed (ostrobar setup --lens)"
+ostrobar settings section access; sleep 1.5; screenshot Virtual-1 lens-missing
+tab_to "button: Install the magnifying glass…"; press_key $SPACE; expect "the button runs the set-up" "$(wait_until 'grep -c -- --lens "$TEST_DIR/ran"' 1)" 1
 
 echo "== the plugin"
-h plugin load "$SO" >/dev/null; ok "the bar finds it" "$(soon 'o lens state' off)" off
-sleep 1; ok "without settings of the bar's, Hyprland's hold" "$(its zoom) $(its size)" "2.0 320"
-o settings section access; sleep 1.5; to "switch: Magnifying glass around the cursor*"; key $SPACE; ok "the switch turns it on" "$(soon 'o lens state' on)" on; shot Virtual-1 lens-on
-h cursorlens off >/dev/null; sleep 1; ok "⚙ follows what others do" "$(shot Virtual-1 lens-off; cmp -s "$SHOTS/lens-on.png" "$SHOTS/lens-off.png" && echo same || echo changed)" changed
-to "*Enlargement*"; key $RIGHT $RIGHT; ok "enlarges more" "$(soon 'its zoom' 2.5)" 2.5; ok "and it's in the config" "$(says lens)" '{"zoom": 2.5}'
-to "switch: Show it in screenshots*"; key $SPACE; ok "seen in captures" "$(soon 'its inCaptures' True)" True; shot Virtual-1 lens-settings; key $ESC $ESC
+run_hyprctl plugin load "$PLUGIN_FILE" >/dev/null; expect "the bar finds it" "$(wait_until 'ostrobar lens state' off)" off
+sleep 1; expect "without settings of the bar's, Hyprland's hold" "$(lens_value zoom) $(lens_value size)" "2.0 320"
+ostrobar settings section access; sleep 1.5; tab_to "switch: Magnifying glass around the cursor*"; press_key $SPACE; expect "the switch turns it on" "$(wait_until 'ostrobar lens state' on)" on; screenshot Virtual-1 lens-on
+run_hyprctl cursorlens off >/dev/null; sleep 1; expect "⚙ follows what others do" "$(screenshot Virtual-1 lens-off; cmp -s "$SHOTS/lens-on.png" "$SHOTS/lens-off.png" && echo same || echo changed)" changed
+tab_to "*Enlargement*"; press_key $RIGHT $RIGHT; expect "enlarges more" "$(wait_until 'lens_value zoom' 2.5)" 2.5; expect "and it's in the config" "$(config_value lens)" '{"zoom": 2.5}'
+tab_to "switch: Show it in screenshots*"; press_key $SPACE; expect "seen in captures" "$(wait_until 'lens_value inCaptures' True)" True; screenshot Virtual-1 lens-settings; press_key $ESC $ESC
 
 echo "== the config"
-config <<<"{ $bar, \"lens\": { \"size\": 400, \"color\": \"accent\" } }"
-ok "what is gone is as before, and the rest is set" "$(soon 'echo $(its zoom) $(its size) $(its inCaptures)' '2.0 400 False')" "2.0 400 False"
-was=$(border); config <<<"{ $bar, \"lens\": { \"size\": 400, \"color\": \"#ff0000\" } }"; sleep 1.5; ok "the border's colour" "$([ "$was" = "$(border)" ] && echo same || echo changed)" changed
-h reload >/dev/null; ok "it's there after Hyprland reads its config again" "$(soon 'its size' 400)" 400
-o lens on; ok "the command" "$(o lens state)" on; o lens toggle; ok "and back" "$(o lens state)" off
-h plugin unload "$SO" >/dev/null; ok "the bar notices that it's gone" "$(o lens state)" none
-end; ok "nothing in the log" "$(grep -vi 'gtk-\|mesa\|libEGL\|dconf' "$LOG" | grep -ci 'lens')" 0
-[ $BAD = 0 ] || tail -20 "$LOG"
-echo "$BAD failed"; [ $BAD = 0 ]
+write_config <<<"{ $bar_config, \"lens\": { \"size\": 400, \"color\": \"accent\" } }"
+expect "what is gone is as before, and the rest is set" "$(wait_until 'echo $(lens_value zoom) $(lens_value size) $(lens_value inCaptures)' '2.0 400 False')" "2.0 400 False"
+color_before=$(border_color); write_config <<<"{ $bar_config, \"lens\": { \"size\": 400, \"color\": \"#ff0000\" } }"; sleep 1.5; expect "the border's colour" "$([ "$color_before" = "$(border_color)" ] && echo same || echo changed)" changed
+run_hyprctl reload >/dev/null; expect "it's there after Hyprland reads its config again" "$(wait_until 'lens_value size' 400)" 400
+ostrobar lens on; expect "the command" "$(ostrobar lens state)" on; ostrobar lens toggle; expect "and back" "$(ostrobar lens state)" off
+run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; expect "the bar notices that it's gone" "$(ostrobar lens state)" none
+stop_bar; expect "nothing in the log" "$(grep -vi 'gtk-\|mesa\|libEGL\|dconf' "$BAR_LOG" | grep -ci 'lens')" 0
+[ $FAILED_COUNT = 0 ] || tail -20 "$BAR_LOG"
+echo "$FAILED_COUNT failed"; [ $FAILED_COUNT = 0 ]

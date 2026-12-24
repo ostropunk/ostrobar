@@ -1,6 +1,7 @@
-"""A mail server that only takes mail, for the tests: smtp.py PORT CERT KEY FOLDER. What it's given goes in FOLDER, a file each."""
+"""A mail server that only takes mail, for the tests: smtp.py PORT CERT KEY FOLDER. What it's given goes in FOLDER, a file each.
+It refuses mail to nobody@, and takes its time for an address with "slow" in it."""
 
-import pathlib, socketserver, ssl, sys
+import pathlib, socketserver, ssl, sys, time
 
 port, cert, key, folder = int(sys.argv[1]), sys.argv[2], sys.argv[3], pathlib.Path(sys.argv[4])
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -12,35 +13,37 @@ class Session(socketserver.StreamRequestHandler):
         self.request = context.wrap_socket(self.request, server_side=True)
         super().setup()
 
-    def say(self, line):
+    def reply(self, line):
         self.wfile.write(line.encode() + b"\r\n")
 
     def handle(self):
-        self.say("220 made-up")
-        to = []
+        self.reply("220 made-up")
+        recipients = []
         while line := self.rfile.readline():
-            word = line.decode().strip()
-            match word.split(" ")[0].upper():
+            command = line.decode().strip()
+            match command.split(" ")[0].upper():
                 case "EHLO":
-                    self.say("250-made-up"), self.say("250 AUTH PLAIN LOGIN")
+                    self.reply("250-made-up"), self.reply("250 AUTH PLAIN LOGIN")
                 case "AUTH":
-                    self.say("235 yes")
+                    self.reply("235 yes")
                 case "RCPT":
-                    to.append(word)
-                    self.say("550 nobody here" if "nobody@" in word else "250 ok")
+                    recipients.append(command)
+                    if "slow" in command:
+                        time.sleep(4)
+                    self.reply("550 nobody here" if "nobody" in command else "250 ok")
                 case "DATA":
-                    self.say("354 go on")
-                    mail = []
+                    self.reply("354 go on")
+                    mail_lines = []
                     while (line := self.rfile.readline()) not in (b".\r\n", b""):
-                        mail.append(line.removeprefix(b"."))
+                        mail_lines.append(line.removeprefix(b"."))
                     number = len(list(folder.iterdir())) + 1
-                    (folder / str(number)).write_bytes("\n".join(to).encode() + b"\n\n" + b"".join(mail))
-                    self.say("250 taken")
+                    (folder / str(number)).write_bytes("\n".join(recipients).encode() + b"\n\n" + b"".join(mail_lines))
+                    self.reply("250 taken")
                 case "QUIT":
-                    self.say("221 bye")
+                    self.reply("221 bye")
                     return
                 case _:
-                    self.say("250 ok")
+                    self.reply("250 ok")
 
 
 socketserver.ThreadingTCPServer.allow_reuse_address = True

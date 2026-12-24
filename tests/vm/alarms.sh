@@ -2,74 +2,74 @@
 # the bar.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png; . "$(dirname "$0")/ringing.sh"
-trap 'end; kill $LISTENS $PLAYERS 2>/dev/null; nounits; rm -rf "${T:?}"' EXIT
-mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
-STATE=$T/state/ostrobar/pills/clock
+trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
+mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/heard; : >"$MESSAGE_LOG"
+CLOCK_STATE_DIR=$TEST_DIR/state/ostrobar/pills/clock
 # Prints each alarm: its time, whether it is daily, whether it is on, and its label
-kept() { python3 -c "import json; print(' '.join('%02d:%02d%s%s%s%s' % (*divmod(a['minutes'], 60), '*' if a['daily'] else '', '' if a['on'] else '-', 'z' if a['snoozed'] else '', a['label'] and '=' + a['label']) for a in json.load(open('$STATE/alarms.json'))))"; }
-# alarms SECONDS DAILY LABEL…: saves alarms that ring in so many seconds, as if the bar had been started again
-alarms() { mkdir -p "$STATE"; python3 - "$@" >"$STATE/alarms.json" <<'P'
+saved_alarms() { python3 -c "import json; print(' '.join('%02d:%02d%s%s%s%s' % (*divmod(alarm['minutes'], 60), '*' if alarm['daily'] else '', '' if alarm['on'] else '-', 'z' if alarm['snoozed'] else '', alarm['label'] and '=' + alarm['label']) for alarm in json.load(open('$CLOCK_STATE_DIR/alarms.json'))))"; }
+# save_alarms SECONDS DAILY LABEL…: saves alarms that ring in so many seconds, as if the bar had been started again
+save_alarms() { mkdir -p "$CLOCK_STATE_DIR"; python3 - "$@" >"$CLOCK_STATE_DIR/alarms.json" <<'P'
 import json, sys, time
 now, args = time.time(), sys.argv[1:]
-one = lambda i, s, daily, label: {"id": str(i + 1), "minutes": (t := time.localtime(now + int(s))).tm_hour * 60 + t.tm_min, "daily": daily == "daily", "on": True, "at": int((now + int(s)) * 1000), "snoozed": None, "label": label}
-print(json.dumps([one(i, *args[i * 3:i * 3 + 3]) for i in range(len(args) // 3)]))
+alarm_entry = lambda i, seconds, daily, label: {"id": str(i + 1), "minutes": (ring_time := time.localtime(now + int(seconds))).tm_hour * 60 + ring_time.tm_min, "daily": daily == "daily", "on": True, "at": int((now + int(seconds)) * 1000), "snoozed": None, "label": label}
+print(json.dumps([alarm_entry(i, *args[i * 3:i * 3 + 3]) for i in range(len(args) // 3)]))
 P
 }
-extras='"extras": { "clock.alarm": true, "taker.note": true }'
-setup() { config <<<"{ \"language\": \"en\", ${2:+$2,} \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"], \"center\": [{ \"clock\": { ${1} } }] }, $extras }"; }
-standins; players; setup
-begin; listen
-X=$(o bar pills | python3 -c "import json, sys; print(next(round(p['x']) for p in json.load(sys.stdin) if p['pill'] == 'clock') + 20)")
+extras_setting='"extras": { "clock.alarm": true, "taker.note": true }'
+configure_clock() { write_config <<<"{ \"language\": \"en\", ${2:+$2,} \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"], \"center\": [{ \"clock\": { ${1} } }] }, $extras_setting }"; }
+use_stand_ins; start_players; configure_clock
+start_bar; record_focus
+CLOCK_X=$(tab_value clock 'round(tab["x"]) + 20')
 
 echo "== made with the keyboard"
-o bar navTo clock; sleep 0.4; key $SPACE; to "toggle button: Alarm"; key $SPACE; shot Virtual-1 none
-to "toggle button: 07:30"; key $SPACE; to "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0643"; to "toggle button: every day"; key $SPACE
-to "button: Add the alarm"; key $SPACE; ok "a typed time, every day" "$(kept)" "06:43*"; ok "its unit" "$(units)" "ostrobar-alarm-$(python3 -c "import json; print(json.load(open('$STATE/alarms.json'))[0]['id'])").timer waiting"; shot Virtual-1 one
-to "switch: 06:43*"; key $SPACE; sleep 0.6; ok "off: no unit" "$(kept) $(units)" "06:43*- "; shot Virtual-1 off; key $SPACE
-to "toggle button: 06:43, every day"; key $SPACE; ok "once" "$(kept)" "06:43"; to "button: 06:43, Delete"; key $SPACE; ok "and gone" "$(kept)" ""; key $ESC $ESC; point 600 600
+ostrobar bar navTo clock; sleep 0.4; press_key $SPACE; tab_to "toggle button: Alarm"; press_key $SPACE; screenshot Virtual-1 none
+tab_to "toggle button: 07:30"; press_key $SPACE; tab_to "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0643"; tab_to "toggle button: every day"; press_key $SPACE
+tab_to "button: Add the alarm"; press_key $SPACE; expect "a typed time, every day" "$(saved_alarms)" "06:43*"; expect "its unit" "$(active_units)" "ostrobar-alarm-$(python3 -c "import json; print(json.load(open('$CLOCK_STATE_DIR/alarms.json'))[0]['id'])").timer waiting"; screenshot Virtual-1 one
+tab_to "switch: 06:43*"; press_key $SPACE; sleep 0.6; expect "off: no unit" "$(saved_alarms) $(active_units)" "06:43*- "; screenshot Virtual-1 off; press_key $SPACE
+tab_to "toggle button: 06:43, every day"; press_key $SPACE; expect "once" "$(saved_alarms)" "06:43"; tab_to "button: 06:43, Delete"; press_key $SPACE; expect "and gone" "$(saved_alarms)" ""; press_key $ESC $ESC; move_cursor 600 600
 
 echo "== by commands"
-ok "added" "$(o clock alarm add 23:59) $(o clock alarm add 7:30 pm) $(kept)" "Alarm 23:59 Alarm 19:30 19:30 23:59"; o clock alarm add 25:00 >/dev/null; ok "no time: not 0" "$?" 1
-o clock alarm remove 19:30; ok "removed" "$(kept)" "23:59"; ok "none to stop" "$(o clock alarm stop)" "ostrobar: nothing rings"
-for t in 1:00 2:00 3:00 4:00 5:00; do o clock alarm add $t >/dev/null; done; o clock alarm; sleep 0.6; ok "its page" "$(open)" '"open":"full"'; shot Virtual-1 many; o clock timer; sleep 0.4; ok "the other page, still open" "$(open)" '"open":"full"'; o clock timer; sleep 0.5; ok "and closed" "$(open)" ""
+expect "added" "$(ostrobar clock alarm add 23:59) $(ostrobar clock alarm add 7:30 pm) $(saved_alarms)" "Alarm 23:59 Alarm 19:30 19:30 23:59"; ostrobar clock alarm add 25:00 >/dev/null; expect "no time: not 0" "$?" 1
+ostrobar clock alarm remove 19:30; expect "removed" "$(saved_alarms)" "23:59"; expect "none to stop" "$(ostrobar clock alarm stop)" "ostrobar: nothing rings"
+for alarm_time in 1:00 2:00 3:00 4:00 5:00; do ostrobar clock alarm add $alarm_time >/dev/null; done; ostrobar clock alarm; sleep 0.6; expect "its page" "$(card_state)" '"open":"full"'; screenshot Virtual-1 many; ostrobar clock timer; sleep 0.4; expect "the other page, still open" "$(card_state)" '"open":"full"'; ostrobar clock timer; sleep 0.5; expect "and closed" "$(card_state)" ""
 
 echo "== ringing"
-again() { end; nounits; alarms "$@"; begin; : >"$T/notes"; : >"$T/music"; : >"$HEARD"; sleep 3; }
-again 4 once Dentist 400 daily ""; now=$(date +%H:%M); ok "it rings" "$(open) $(sounds)" '"open":"full" on'; shot Virtual-1 rings; ok "said" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/')" "Alarm T Dentist"; ok "elsewhere too" "$(grep -c 'taker.note from clock: notification ⏰ Alarm .* · Dentist' "$HEARD")" 1
-ok "on Stop" "$(on)" "button: Stop"; key $SPACE; sleep 0.5; ok "stopped: it stays, off" "$(open) $(sounds) $(kept | grep -o '[^ ]*Dentist' | cut -c6-) $(said "$T/music")" " 0 -=Dentist one Pause;one Play"
-again 4 daily ""; to "button: Snooze 5 min"; key $SPACE; sleep 0.8; ok "snoozed" "$(open) $(sounds) $(kept | cut -c6-) $(units)" ' 0 *z ostrobar-alarm-1.timer waiting'; point 600 600; shot Virtual-1 snoozed
-setup '"snooze": 9'; again 4 daily ""; to "button: Snooze 9 min"; key $SPACE; sleep 0.8; ok "as long as you say" "$(on | grep -c 'Snooze 9')" 1; setup
-again 4 once ""; choose again; ok "snoozed in its notification" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -z"
-again 4 once ""; choose stop; ok "stopped there" "$(open) $(sounds) $(kept | cut -c6-)" " 0 -"
-again 4 once ""; o clock alarm snooze; sleep 0.4; ok "by a command" "$(sounds) $(kept | cut -c6-)" "0 -z"
-again 4 once one 5 daily two; sleep 1; ok "two at once" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/g')" "Alarm T one;Alarm T two"; o clock alarm stop; sleep 0.4; ok "one answer for both" "$(sounds) $(kept | sed 's/[0-9:]\{5\}//g') $(said "$T/music")" "0 -=one *=two one Pause;one Play"
-again 8 once ""; o clock alarm; sleep 0.6; ok "its page is open" "$(on)" "button: Add the alarm"; sleep 3.5; ok "it rings there: the keyboard's on Stop" "$(sounds) $(on)" "on button: Stop"; key $SPACE; ok "and stops" "$(sounds)" 0
-again 8 once ""; o clock alarm; sleep 0.6; for i in 1 2; do ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.3; done; ok "in the field" "$(on)" "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0512"; sleep 4.5; ok "typing doesn't silence it" "$(sounds) $(open)" 'on "open":"full"'; o clock alarm stop
-again 4 once ""; ok "it rings" "$(sounds)" on; o clock timer start 10 >/dev/null; sleep 0.4; ok "a timer set meanwhile silences it, and runs" "$(sounds) $(o clock timer state)" "0 running"; o clock timer reset >/dev/null
+restart_with_alarms() { stop_bar; stop_units; save_alarms "$@"; start_bar; : >"$TEST_DIR/notes"; : >"$TEST_DIR/music"; : >"$MESSAGE_LOG"; sleep 3; }
+restart_with_alarms 4 once Dentist 400 daily ""; current_time=$(date +%H:%M); expect "it rings" "$(card_state) $(sound_state)" '"open":"full" on'; screenshot Virtual-1 rings; expect "said" "$(take_lines "$TEST_DIR/notes" | sed 's/[0-9:]\{5\}/T/')" "Alarm T Dentist"; expect "elsewhere too" "$(grep -c 'taker.note from clock: notification ⏰ Alarm .* · Dentist' "$MESSAGE_LOG")" 1
+expect "on Stop" "$(focused)" "button: Stop"; press_key $SPACE; sleep 0.5; expect "stopped: it stays, off" "$(card_state) $(sound_state) $(saved_alarms | grep -o '[^ ]*Dentist' | cut -c6-) $(take_lines "$TEST_DIR/music")" " 0 -=Dentist one Pause;one Play"
+restart_with_alarms 4 daily ""; tab_to "button: Snooze 5 min"; press_key $SPACE; sleep 0.8; expect "snoozed" "$(card_state) $(sound_state) $(saved_alarms | cut -c6-) $(active_units)" ' 0 *z ostrobar-alarm-1.timer waiting'; move_cursor 600 600; screenshot Virtual-1 snoozed
+configure_clock '"snooze": 9'; restart_with_alarms 4 daily ""; tab_to "button: Snooze 9 min"; press_key $SPACE; sleep 0.8; expect "as long as you say" "$(focused | grep -c 'Snooze 9')" 1; configure_clock
+restart_with_alarms 4 once ""; answer_notification again; expect "snoozed in its notification" "$(card_state) $(sound_state) $(saved_alarms | cut -c6-)" " 0 -z"
+restart_with_alarms 4 once ""; answer_notification stop; expect "stopped there" "$(card_state) $(sound_state) $(saved_alarms | cut -c6-)" " 0 -"
+restart_with_alarms 4 once ""; ostrobar clock alarm snooze; sleep 0.4; expect "by a command" "$(sound_state) $(saved_alarms | cut -c6-)" "0 -z"
+restart_with_alarms 4 once one 5 daily two; sleep 1; expect "two at once" "$(take_lines "$TEST_DIR/notes" | sed 's/[0-9:]\{5\}/T/g')" "Alarm T one;Alarm T two"; ostrobar clock alarm stop; sleep 0.4; expect "one answer for both" "$(sound_state) $(saved_alarms | sed 's/[0-9:]\{5\}//g') $(take_lines "$TEST_DIR/music")" "0 -=one *=two one Pause;one Play"
+restart_with_alarms 8 once ""; ostrobar clock alarm; sleep 0.6; expect "its page is open" "$(focused)" "button: Add the alarm"; sleep 3.5; expect "it rings there: the keyboard's on Stop" "$(sound_state) $(focused)" "on button: Stop"; press_key $SPACE; expect "and stops" "$(sound_state)" 0
+restart_with_alarms 8 once ""; ostrobar clock alarm; sleep 0.6; for i in 1 2; do ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.3; done; expect "in the field" "$(focused)" "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0512"; sleep 4.5; expect "typing doesn't silence it" "$(sound_state) $(card_state)" 'on "open":"full"'; ostrobar clock alarm stop
+restart_with_alarms 4 once ""; expect "it rings" "$(sound_state)" on; ostrobar clock timer start 10 >/dev/null; sleep 0.4; expect "a timer set meanwhile silences it, and runs" "$(sound_state) $(ostrobar clock timer state)" "0 running"; ostrobar clock timer reset >/dev/null
 
 echo "== missed"
-end; nounits; alarms -3600 once Lunch -7200 daily "" 4000 once ""; : >"$T/notes"; begin; ok "told of, once" "$(said "$T/notes" | sed 's/[0-9:]\{5\}/T/g') $(sounds)" "You missed an alarm T · Lunch, T (the computer was off) 0"; ok "the daily one goes on" "$(kept | sed 's/[0-9:]\{5\}//g' | tr ' ' '\n' | sort | paste -sd' ')" " * -=Lunch"
-end; begin; ok "not again" "$(said "$T/notes")" ""
+stop_bar; stop_units; save_alarms -3600 once Lunch -7200 daily "" 4000 once ""; : >"$TEST_DIR/notes"; start_bar; expect "told of, once" "$(take_lines "$TEST_DIR/notes" | sed 's/[0-9:]\{5\}/T/g') $(sound_state)" "You missed an alarm T · Lunch, T (the computer was off) 0"; expect "the daily one goes on" "$(saved_alarms | sed 's/[0-9:]\{5\}//g' | tr ' ' '\n' | sort | paste -sd' ')" " * -=Lunch"
+stop_bar; start_bar; expect "not again" "$(take_lines "$TEST_DIR/notes")" ""
 
 echo "== for other pills"
-end; nounits; rm "$STATE/alarms.json"; begin
-event() { printf 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:%s\r\nDTSTART:%s\r\nSUMMARY:%s\r\nBEGIN:VALARM\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR' "$1" "$2" "$3"; }
-day=$(date -d '+3 days' +%Y%m%d)
-ok "who takes an event" "$(o giver targets text/calendar)" clock.alarm
-r=$(o giver send clock.alarm text/calendar "$(event a ${day}T101000 Dentist)"); ok "an alarm at its reminder" "${r#* } $(kept)" "Alarm 10:00 10:00=Dentist"
-r=$(o giver send clock.alarm text/calendar "$(event a ${day}T111500 Dentist)"); ok "moved, not doubled" "${r#* } $(kept)" "Alarm 11:05 11:05=Dentist"
-ok "active" "$(o giver state clock.alarm "${r%% *}")" active; : >"$T/focus"; o clock alarm; sleep 0.8; ok "opened the first time, on its page: the keyboard's on +" "$(on)" "button: Add the alarm"; shot Virtual-1 event; o clock alarm; sleep 0.4
-ok "a day that's been" "$(o giver send clock.alarm text/calendar "$(event a 20200101T101000 Old)")" "None Old: the time has already passed"; ok "and said" "$(said "$T/notes")" "No alarm is set Old: the time has already passed"
-ok "a whole day" "$(o giver send clock.alarm text/calendar "$(event a $day Party)")" "None Party lasts all day, so there is no time to ring at"; ok "a reminder ages before" "$(o giver send clock.alarm text/calendar "$(event a ${day}T101000 Far | sed "s/PT10M/PT999999999999999S/")")" "None Far: the time has already passed"; ok "nonsense" "$(o giver send clock.alarm text/calendar hello)" "None Only events can have an alarm"
-o giver withdraw clock.alarm "${r%% *}" >/dev/null; sleep 0.4; ok "taken back" "$(kept)" ""; ok "and gone" "$(o giver state clock.alarm "${r%% *}")" gone
+stop_bar; stop_units; rm "$CLOCK_STATE_DIR/alarms.json"; start_bar
+event_ics() { printf 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:%s\r\nDTSTART:%s\r\nSUMMARY:%s\r\nBEGIN:VALARM\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR' "$1" "$2" "$3"; }
+event_day=$(date -d '+3 days' +%Y%m%d)
+expect "who takes an event" "$(ostrobar giver targets text/calendar)" clock.alarm
+receipt=$(ostrobar giver send clock.alarm text/calendar "$(event_ics a ${event_day}T101000 Dentist)"); expect "an alarm at its reminder" "${receipt#* } $(saved_alarms)" "Alarm 10:00 10:00=Dentist"
+receipt=$(ostrobar giver send clock.alarm text/calendar "$(event_ics a ${event_day}T111500 Dentist)"); expect "moved, not doubled" "${receipt#* } $(saved_alarms)" "Alarm 11:05 11:05=Dentist"
+expect "active" "$(ostrobar giver state clock.alarm "${receipt%% *}")" active; : >"$TEST_DIR/focus"; ostrobar clock alarm; sleep 0.8; expect "opened the first time, on its page: the keyboard's on +" "$(focused)" "button: Add the alarm"; screenshot Virtual-1 event; ostrobar clock alarm; sleep 0.4
+expect "a day that's been" "$(ostrobar giver send clock.alarm text/calendar "$(event_ics a 20200101T101000 Old)")" "None Old: the time has already passed"; expect "and said" "$(take_lines "$TEST_DIR/notes")" "No alarm is set Old: the time has already passed"
+expect "a whole day" "$(ostrobar giver send clock.alarm text/calendar "$(event_ics a $event_day Party)")" "None Party lasts all day, so there is no time to ring at"; expect "a reminder ages before" "$(ostrobar giver send clock.alarm text/calendar "$(event_ics a ${event_day}T101000 Far | sed "s/PT10M/PT999999999999999S/")")" "None Far: the time has already passed"; expect "nonsense" "$(ostrobar giver send clock.alarm text/calendar hello)" "None Only events can have an alarm"
+ostrobar giver withdraw clock.alarm "${receipt%% *}" >/dev/null; sleep 0.4; expect "taken back" "$(saved_alarms)" ""; expect "and gone" "$(ostrobar giver state clock.alarm "${receipt%% *}")" gone
 
 echo "== its own clock"
-setup '"dateTime": { "clock": "12h", "date": "ddd d MMM" }, "ringElsewhere": false'; sleep 1.6; o clock alarm add 19:30 >/dev/null; o clock alarm; sleep 0.6; shot Virtual-1 twelve; o clock alarm; ok "said so" "$(o clock alarm add 19:30)" "Alarm 7:30 PM"
-again 4 once ""; ok "not elsewhere, when that's off" "$(sounds) $(grep -c notification "$HEARD")" "on 0"; o clock alarm stop
+configure_clock '"dateTime": { "clock": "12h", "date": "ddd d MMM" }, "ringElsewhere": false'; sleep 1.6; ostrobar clock alarm add 19:30 >/dev/null; ostrobar clock alarm; sleep 0.6; screenshot Virtual-1 twelve; ostrobar clock alarm; expect "said so" "$(ostrobar clock alarm add 19:30)" "Alarm 7:30 PM"
+restart_with_alarms 4 once ""; expect "not elsewhere, when that's off" "$(sound_state) $(grep -c notification "$MESSAGE_LOG")" "on 0"; ostrobar clock alarm stop
 
 echo "== without the bar"
-export PATH=$WAS; end; nounits; alarms 8 once Dentist; begin; sleep 1; ok "its unit" "$(units)" "ostrobar-alarm-1.timer waiting"; end; n=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((n += 1)) -gt 55 ]; do sleep 0.2; done; ok "it rings" "$(units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-alarm-1.service running on"
-standins; : >"$T/notes"; begin; ok "the bar's back: not missed, and off" "$(said "$T/notes") $(kept | cut -c6-) $(sounds)" " -=Dentist 0"; nounits; sleep 0.5; ok "nothing left" "$(units) $(pgrep -f 'pw-play /usr' | wc -l)" " 0"
-ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0
-grep -E "WARN|warn|CRITICAL|panick|error|clock" "$LOG" | cut -c1-160 | sort | uniq -c | head -8
-echo "$BAD failed"
+export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_alarms 8 once Dentist; start_bar; sleep 1; expect "its unit" "$(active_units)" "ostrobar-alarm-1.timer waiting"; stop_bar; attempts=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((attempts += 1)) -gt 55 ]; do sleep 0.2; done; expect "it rings" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-alarm-1.service running on"
+use_stand_ins; : >"$TEST_DIR/notes"; start_bar; expect "the bar's back: not missed, and off" "$(take_lines "$TEST_DIR/notes") $(saved_alarms | cut -c6-) $(sound_state)" " -=Dentist 0"; stop_units; sleep 0.5; expect "nothing left" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l)" " 0"
+expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0
+grep -E "WARN|warn|CRITICAL|panick|error|clock" "$BAR_LOG" | cut -c1-160 | sort | uniq -c | head -8
+echo "$FAILED_COUNT failed"

@@ -8,12 +8,12 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
 PROPERTIES = "org.freedesktop.DBus.Properties"
-MANAGER = "org.freedesktop.DBus.ObjectManager"
+OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager"
 DEVICE = "org.bluez.Device1"
-name, objects, follows = sys.argv[1], json.loads(sys.argv[2]), open(sys.argv[3])
+name, objects, changes_file = sys.argv[1], json.loads(sys.argv[2]), open(sys.argv[3])
 
 
-def typed(value):
+def to_dbus(value):
     if isinstance(value, int) and not isinstance(value, bool):
         return dbus.UInt32(value)
     if isinstance(value, list):
@@ -21,18 +21,18 @@ def typed(value):
     return value
 
 
-def properties(all):
-    return dbus.Dictionary({key: typed(value) for key, value in all.items()}, signature="sv")
+def to_dbus_properties(values):
+    return dbus.Dictionary({key: to_dbus(value) for key, value in values.items()}, signature="sv")
 
 
-class One(dbus.service.Object):
+class ServiceObject(dbus.service.Object):
     def __init__(self, bus, path):
         super().__init__(bus, path)
         self.path = path
 
     @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
-        return properties(objects[self.path][interface])
+        return to_dbus_properties(objects[self.path][interface])
 
     @dbus.service.method(PROPERTIES, in_signature="ssv")
     def Set(self, interface, name, value):
@@ -40,18 +40,18 @@ class One(dbus.service.Object):
         change(self.path, interface, {str(name): bool(value) if isinstance(value, dbus.Boolean) else str(value)})
 
     @dbus.service.signal(PROPERTIES, signature="sa{sv}as")
-    def PropertiesChanged(self, interface, changed, untold):
+    def PropertiesChanged(self, interface, changed, invalidated):
         pass
 
-    @dbus.service.method(MANAGER, out_signature="a{oa{sa{sv}}}")
+    @dbus.service.method(OBJECT_MANAGER, out_signature="a{oa{sa{sv}}}")
     def GetManagedObjects(self):
-        return {path: {name: properties(its) for name, its in all.items()} for path, all in objects.items() if all}
+        return {path: {name: to_dbus_properties(values) for name, values in interfaces.items()} for path, interfaces in objects.items() if interfaces}
 
-    @dbus.service.signal(MANAGER, signature="oa{sa{sv}}")
-    def InterfacesAdded(self, path, all):
+    @dbus.service.signal(OBJECT_MANAGER, signature="oa{sa{sv}}")
+    def InterfacesAdded(self, path, interfaces):
         pass
 
-    @dbus.service.signal(MANAGER, signature="oas")
+    @dbus.service.signal(OBJECT_MANAGER, signature="oas")
     def InterfacesRemoved(self, path, names):
         pass
 
@@ -59,45 +59,45 @@ class One(dbus.service.Object):
     def EnumerateDevices(self):
         return [path for path in objects if "/devices/" in path and not path.endswith("DisplayDevice")]
 
-    def connects(self, to, done):
-        def then():
-            change(self.path, DEVICE, {"Connected": to})
+    def set_connected(self, is_connected, done):
+        def finish():
+            change(self.path, DEVICE, {"Connected": is_connected})
             done()
-        print("connect" if to else "disconnect", self.path, flush=True)
-        GLib.timeout_add(1000, then)
+        print("connect" if is_connected else "disconnect", self.path, flush=True)
+        GLib.timeout_add(1000, finish)
 
     @dbus.service.method(DEVICE, async_callbacks=("done", "failed"))
     def Connect(self, done, failed):
-        self.connects(True, done)
+        self.set_connected(True, done)
 
     @dbus.service.method(DEVICE, async_callbacks=("done", "failed"))
     def Disconnect(self, done, failed):
-        self.connects(False, done)
+        self.set_connected(False, done)
 
 
-def change(path, interface, new):
-    if path not in there:
-        objects[path], there[path] = {}, One(bus, path)
-    if new is None:
+def change(path, interface, values):
+    if path not in bus_objects:
+        objects[path], bus_objects[path] = {}, ServiceObject(bus, path)
+    if values is None:
         del objects[path][interface]
-        there["/"].InterfacesRemoved(path, [interface])
+        bus_objects["/"].InterfacesRemoved(path, [interface])
     elif interface not in objects[path]:
-        objects[path][interface] = new
-        there["/"].InterfacesAdded(path, {interface: properties(new)})
+        objects[path][interface] = values
+        bus_objects["/"].InterfacesAdded(path, {interface: to_dbus_properties(values)})
     else:
-        objects[path][interface].update(new)
-        there[path].PropertiesChanged(interface, properties(new), [])
+        objects[path][interface].update(values)
+        bus_objects[path].PropertiesChanged(interface, to_dbus_properties(values), [])
 
 
-def look():
-    for line in follows:
+def apply_new_changes():
+    for line in changes_file:
         change(*json.loads(line))
     return True
 
 
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SystemBus()
-owned = dbus.service.BusName(name, bus)
-there = {path: One(bus, path) for path in objects}
-GLib.timeout_add(50, look)
+bus_name = dbus.service.BusName(name, bus)
+bus_objects = {path: ServiceObject(bus, path) for path in objects}
+GLib.timeout_add(50, apply_new_changes)
 GLib.MainLoop().run()

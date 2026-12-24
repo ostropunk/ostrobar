@@ -2,16 +2,16 @@
 ring.py SHOT.png X BUTTON (X: a column through the ring with no text in it; BUTTON: one through the button)"""
 import subprocess, sys
 
-shot, x, button = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+picture, ring_x, button_x = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 
 
-def column(at, top=30, height=60):
-    raw = subprocess.run(["magick", shot, "-crop", f"1x{height}+{at}+{top}", "+repage", "-depth", "8", "rgb:-"], capture_output=True, check=True).stdout
-    return [tuple(raw[i:i + 3]) for i in range(0, len(raw), 3)]
+def column(column_x, top=30, height=60):
+    pixels = subprocess.run(["magick", picture, "-crop", f"1x{height}+{column_x}+{top}", "+repage", "-depth", "8", "rgb:-"], capture_output=True, check=True).stdout
+    return [tuple(pixels[i:i + 3]) for i in range(0, len(pixels), 3)]
 
 
-ring = [y for y, (r, g, b) in enumerate(column(x)) if g > r + 20 and g > 120]
-behind = column(button)[0]
-box = [y for y, color in enumerate(column(button)) if sum(abs(a - b) for a, b in zip(color, behind)) > 20]
-off = (ring[0] + ring[-1]) / 2 - (box[0] + box[-1]) / 2
-print("level" if abs(off) <= 0.5 else f"{off:+} px")
+ring_rows = [y for y, (r, g, b) in enumerate(column(ring_x)) if g > r + 20 and g > 120]
+background = column(button_x)[0]
+button_rows = [y for y, color in enumerate(column(button_x)) if sum(abs(value - background_value) for value, background_value in zip(color, background)) > 20]
+offset = (ring_rows[0] + ring_rows[-1]) / 2 - (button_rows[0] + button_rows[-1]) / 2
+print("level" if abs(offset) <= 0.5 else f"{offset:+} px")

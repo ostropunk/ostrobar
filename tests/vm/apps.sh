@@ -2,66 +2,66 @@
 # wallpaper. The terminal is a stand-in: it only says what it would run.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
-trap 'end; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-mkdir -p "$T/config/ostrobar/pills" "$T/walls" "$T/bin"; cp -r "$REPO/tests/vm/giver" "$T/config/ostrobar/pills/"
-W=$(cd "$T/walls" && pwd -P); python3 "$REPO/tests/vm/pictures.py" "$W"
-for app in kitty mpv zen-browser; do printf '#!/bin/sh\n' >"$T/bin/$app"; chmod +x "$T/bin/$app"; done; export PATH=$T/bin:$PATH
-bar='"theme": "nord/dark", "bar": { "left": ["giver"], "right": ["settings"] }'
-config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"
-begin; listen; TABS=60
+trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+mkdir -p "$TEST_DIR/config/ostrobar/pills" "$TEST_DIR/walls" "$TEST_DIR/bin"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
+WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/pictures.py" "$WALLPAPER_DIR"
+for app in kitty mpv zen-browser; do printf '#!/bin/sh\n' >"$TEST_DIR/bin/$app"; chmod +x "$TEST_DIR/bin/$app"; done; export PATH=$TEST_DIR/bin:$PATH
+bar_config='"theme": "nord/dark", "bar": { "left": ["giver"], "right": ["settings"] }'
+write_config <<<"{ $bar_config, \"extras\": { \"settings.wallpaper\": true } }"
+start_bar; record_focus; TAB_LIMIT=60
 
 echo "== the apps"
-mkdir -p "$T/config/mpv"; echo 'include="~/.local/state/ostrobar/theme/mpv.conf"' >"$T/config/mpv/mpv.conf"
-o settings section apps; sleep 1.2; shot Virtual-1 apps; ok "nothing's written by looking" "$(says themeApps)" null
-to "*: kitty"; ok "one that's on" "$(on)" "switch: kitty"
-to "button: kitty: Copy"; key $SPACE; sleep 0.8; ok "its line, copied" "$(timeout 5 wl-paste -n | grep -c '^include .*/theme/kitty.conf$')" 1; shot Virtual-1 copied
-to "*: mpv"; key $TAB; ok "one that has its line needs nothing" "$(on | grep -c Copy)" 0
-to "*: kitty"; key $SPACE; sleep 1; ok "off" "$(says themeApps)" '{"kitty": false}'; ok "and its line isn't asked for" "$(for _ in $(seq 60); do key $TAB; on; done | grep -c 'kitty: Copy')" 0
-key $ESC $ESC
+mkdir -p "$TEST_DIR/config/mpv"; echo 'include="~/.local/state/ostrobar/theme/mpv.conf"' >"$TEST_DIR/config/mpv/mpv.conf"
+ostrobar settings section apps; sleep 1.2; screenshot Virtual-1 apps; expect "nothing's written by looking" "$(config_value themeApps)" null
+tab_to "*: kitty"; expect "one that's on" "$(focused)" "switch: kitty"
+tab_to "button: kitty: Copy"; press_key $SPACE; sleep 0.8; expect "its line, copied" "$(timeout 5 wl-paste -n | grep -c '^include .*/theme/kitty.conf$')" 1; screenshot Virtual-1 copied
+tab_to "*: mpv"; press_key $TAB; expect "one that has its line needs nothing" "$(focused | grep -c Copy)" 0
+tab_to "*: kitty"; press_key $SPACE; sleep 1; expect "off" "$(config_value themeApps)" '{"kitty": false}'; expect "and its line isn't asked for" "$(for _ in $(seq 60); do press_key $TAB; focused; done | grep -c 'kitty: Copy')" 0
+press_key $ESC $ESC
 
 echo "== what the set-up sees to"
-printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$T" >"$T/bin/kitty"; export TERMINAL=kitty
-mkdir -p "$T/config/hypr"; echo 'hl.env("XCURSOR_SIZE", "48")' >"$T/config/hypr/hyprland.lua"
-end; config <<<"{ $bar, \"look\": { \"scale\": 110 } }"; begin; listen; TABS=60
-ran() { n=0; until [ -s "$T/terminal" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$T/terminal"; rm -f "$T/terminal"; }
-o settings section access; sleep 1.5; shot Virtual-1 access
-to "button: Choose and set up…"; ok "one that's set up, one that isn't" "$(for _ in $(seq 8); do key $UP; on; done | grep -oE "(Zoom|Large cursor).*, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, set up;Zoom, not set up"
-to "button: Choose and set up…"; key $SPACE; ok "a terminal, for that alone" "$(ran)" --access; ok "the card's out of its way" "$(open)" ""
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$TEST_DIR" >"$TEST_DIR/bin/kitty"; export TERMINAL=kitty
+mkdir -p "$TEST_DIR/config/hypr"; echo 'hl.env("XCURSOR_SIZE", "48")' >"$TEST_DIR/config/hypr/hyprland.lua"
+stop_bar; write_config <<<"{ $bar_config, \"look\": { \"scale\": 110 } }"; start_bar; record_focus; TAB_LIMIT=60
+take_terminal_command() { attempts=0; until [ -s "$TEST_DIR/terminal" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$TEST_DIR/terminal"; rm -f "$TEST_DIR/terminal"; }
+ostrobar settings section access; sleep 1.5; screenshot Virtual-1 access
+tab_to "button: Choose and set up…"; expect "one that's set up, one that isn't" "$(for _ in $(seq 8); do press_key $UP; focused; done | grep -oE "(Zoom|Large cursor).*, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, set up;Zoom, not set up"
+tab_to "button: Choose and set up…"; press_key $SPACE; expect "a terminal, for that alone" "$(take_terminal_command)" --access; expect "the card's out of its way" "$(card_state)" ""
 
 echo "== the aids with a switch"
 # gsettings reads its file from the test's config folder, but the service writes to the user's.
-ln -sfn ~/.config/dconf "$T/config/dconf"
-desk() { gsettings get "org.gnome.desktop.$1" "$2"; }
-others() { echo "$(desk interface text-scaling-factor) $(desk a11y.interface high-contrast) $(desk interface enable-animations)"; }
-as_it_was() { gsettings set org.gnome.desktop.interface text-scaling-factor "$1"; gsettings set org.gnome.desktop.a11y.interface high-contrast "$2"; gsettings set org.gnome.desktop.interface enable-animations "$3"; }
-had=$(others); as_it_was 1.5 false true
-turn() { to "switch: $1*"; key $SPACE; sleep 1.5; }
-bar_has() { echo "$(says look) $(says theme) $(says reduceMotion)"; }
-o settings section access; sleep 1.5
-turn "Large text"; turn "High contrast"; turn "Less motion"; shot Virtual-1 access-on
-ok "on in the bar" "$(bar_has)" '{"scale": 125} "highcontrast/dark" true'; ok "and in other apps" "$(others)" "1.25 true false"
-turn "Large text"; turn "High contrast"; turn "Less motion"; shot Virtual-1 access-off
-ok "off: the bar as it was" "$(bar_has)" '{"scale": 110} "nord/dark" null'; ok "and the other apps" "$(others)" "1.5 false true"
-as_it_was $had; key $ESC $ESC
-o settings section captures; sleep 1.5; shot Virtual-1 captures; to "switch: Hide the bar"; key $SPACE; sleep 1; ok "left out of captures" "$(says captures)" '{"noBar": true}'; shot Virtual-1 captures-none
-to "button: Install the capture plugin…"; key $SPACE; ok "the plugin" "$(ran)" --capture
-end; config <<<"{ $bar, \"extras\": { \"settings.wallpaper\": true } }"; begin; listen; TABS=60
+ln -sfn ~/.config/dconf "$TEST_DIR/config/dconf"
+desktop_setting() { gsettings get "org.gnome.desktop.$1" "$2"; }
+desktop_accessibility() { echo "$(desktop_setting interface text-scaling-factor) $(desktop_setting a11y.interface high-contrast) $(desktop_setting interface enable-animations)"; }
+set_desktop_accessibility() { gsettings set org.gnome.desktop.interface text-scaling-factor "$1"; gsettings set org.gnome.desktop.a11y.interface high-contrast "$2"; gsettings set org.gnome.desktop.interface enable-animations "$3"; }
+accessibility_before=$(desktop_accessibility); set_desktop_accessibility 1.5 false true
+press_switch() { tab_to "switch: $1*"; press_key $SPACE; sleep 1.5; }
+bar_accessibility() { echo "$(config_value look) $(config_value theme) $(config_value reduceMotion)"; }
+ostrobar settings section access; sleep 1.5
+press_switch "Large text"; press_switch "High contrast"; press_switch "Less motion"; screenshot Virtual-1 access-on
+expect "on in the bar" "$(bar_accessibility)" '{"scale": 125} "highcontrast/dark" true'; expect "and in other apps" "$(desktop_accessibility)" "1.25 true false"
+press_switch "Large text"; press_switch "High contrast"; press_switch "Less motion"; screenshot Virtual-1 access-off
+expect "off: the bar as it was" "$(bar_accessibility)" '{"scale": 110} "nord/dark" null'; expect "and the other apps" "$(desktop_accessibility)" "1.5 false true"
+set_desktop_accessibility $accessibility_before; press_key $ESC $ESC
+ostrobar settings section captures; sleep 1.5; screenshot Virtual-1 captures; tab_to "switch: Hide the bar"; press_key $SPACE; sleep 1; expect "left out of captures" "$(config_value captures)" '{"noBar": true}'; screenshot Virtual-1 captures-none
+tab_to "button: Install the capture plugin…"; press_key $SPACE; expect "the plugin" "$(take_terminal_command)" --capture
+stop_bar; write_config <<<"{ $bar_config, \"extras\": { \"settings.wallpaper\": true } }"; start_bar; record_focus; TAB_LIMIT=60
 
 echo "== a picture from another pill"
-shown() { readlink "$T/state/ostrobar/theme/wallpaper"; }
-pictures() { says wallpaper; }
-ok "⚙ takes them" "$(o giver targets picture)" settings.wallpaper
-sent=$(o giver send settings.wallpaper picture "$W/nord.png"); id=${sent%% *}; echo "     $sent"
-ok "and says for what" "${sent#* }" "Wallpaper for Nord Dark"; ok "for the theme that's worn" "$(pictures)" "{\"pictures\": {\"nord/dark\": \"$W/nord.png\"}}"
-until_shown() { n=0; until [ "$(shown)" = "$1" ] || [ $((n += 1)) -gt 25 ]; do sleep 0.2; done; shown; }
-ok "it's shown" "$(until_shown "$W/nord.png")" "$W/nord.png"; ok "it's the one" "$(o giver state settings.wallpaper "$id")" active
-o giver withdraw settings.wallpaper "$id" >/dev/null; sleep 1; ok "taken back" "$(pictures)" null; ok "unknown then" "$(o giver state settings.wallpaper "$id")" unknown
-ok "two can't be" "$(o giver send settings.wallpaper picture "$W/nord.png
-$W/snow.png")" "None You can only use one picture as the wallpaper"
-ok "and what isn't one" "$(o giver send settings.wallpaper picture /etc/passwd)" "None no picture there"; ok "nothing's written" "$(pictures)" null
-config <<<"{ $bar, \"themeApps\": { \"wallpaper\": false }, \"extras\": { \"settings.wallpaper\": true } }"; sleep 1.5
-ok "left out of the theme: nobody takes them" "$(o giver targets picture)" ""
-config <<<"{ $bar }"; sleep 1.5; ok "nor when it isn't turned on" "$(o giver targets picture)" ""
+shown_wallpaper() { readlink "$TEST_DIR/state/ostrobar/theme/wallpaper"; }
+wallpaper_setting() { config_value wallpaper; }
+expect "⚙ takes them" "$(ostrobar giver targets picture)" settings.wallpaper
+receipt=$(ostrobar giver send settings.wallpaper picture "$WALLPAPER_DIR/nord.png"); receipt_id=${receipt%% *}; echo "     $receipt"
+expect "and says for what" "${receipt#* }" "Wallpaper for Nord Dark"; expect "for the theme that's worn" "$(wallpaper_setting)" "{\"pictures\": {\"nord/dark\": \"$WALLPAPER_DIR/nord.png\"}}"
+wait_for_wallpaper() { attempts=0; until [ "$(shown_wallpaper)" = "$1" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; shown_wallpaper; }
+expect "it's shown" "$(wait_for_wallpaper "$WALLPAPER_DIR/nord.png")" "$WALLPAPER_DIR/nord.png"; expect "it's the one" "$(ostrobar giver state settings.wallpaper "$receipt_id")" active
+ostrobar giver withdraw settings.wallpaper "$receipt_id" >/dev/null; sleep 1; expect "taken back" "$(wallpaper_setting)" null; expect "unknown then" "$(ostrobar giver state settings.wallpaper "$receipt_id")" unknown
+expect "two can't be" "$(ostrobar giver send settings.wallpaper picture "$WALLPAPER_DIR/nord.png
+$WALLPAPER_DIR/snow.png")" "None You can only use one picture as the wallpaper"
+expect "and what isn't one" "$(ostrobar giver send settings.wallpaper picture /etc/passwd)" "None no picture there"; expect "nothing's written" "$(wallpaper_setting)" null
+write_config <<<"{ $bar_config, \"themeApps\": { \"wallpaper\": false }, \"extras\": { \"settings.wallpaper\": true } }"; sleep 1.5
+expect "left out of the theme: nobody takes them" "$(ostrobar giver targets picture)" ""
+write_config <<<"{ $bar_config }"; sleep 1.5; expect "nor when it isn't turned on" "$(ostrobar giver targets picture)" ""
 
-ok "no words missing" "$(grep -c "isn't in languages" "$LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$LOG" | cut -c1-150 | head -5
-echo "$BAD failed"
+expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
+echo "$FAILED_COUNT failed"

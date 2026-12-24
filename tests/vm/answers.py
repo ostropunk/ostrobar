@@ -9,11 +9,11 @@ import select
 import sys
 
 # A line without a line break counts as a question when nothing more has come for this long.
-STILL = 0.4
+QUESTION_DELAY_S = 0.4
 # Codes for the terminal that aren't shown as text: colours, the cursor, the title.
-UNSEEN = re.compile(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[()][A-Z0-9])")
+TERMINAL_CODES = re.compile(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[()][A-Z0-9])")
 # The program may be downloading packages.
-PATIENCE = 240
+OUTPUT_TIMEOUT_S = 240
 
 
 def main():
@@ -21,31 +21,31 @@ def main():
     process, terminal = pty.fork()
     if process == 0:
         os.execvp(sys.argv[2], sys.argv[2:])
-    line, waited = b"", 0.0
+    line, waited_s = b"", 0.0
     while True:
-        ready, _, _ = select.select([terminal], [], [], STILL)
+        ready, _, _ = select.select([terminal], [], [], QUESTION_DELAY_S)
         if ready:
             try:
-                new = os.read(terminal, 65536)
+                chunk = os.read(terminal, 65536)
             except OSError:         # its end
-                new = b""
-            if not new:
+                chunk = b""
+            if not chunk:
                 break
-            sys.stdout.buffer.write(new)
-            line, waited = (line + new).rsplit(b"\n", 1)[-1], 0.0
+            sys.stdout.buffer.write(chunk)
+            line, waited_s = (line + chunk).rsplit(b"\n", 1)[-1], 0.0
             continue
-        waited += STILL
-        text = UNSEEN.sub("", line.decode(errors="replace"))
+        waited_s += QUESTION_DELAY_S
+        text = TERMINAL_CODES.sub("", line.decode(errors="replace"))
         if re.search(r"[:?\])] *$", text):
-            given = answers.pop(0)[1] if answers and re.search(answers[0][0], text) else ""
-            os.write(terminal, given.encode() + b"\n")
+            answer = answers.pop(0)[1] if answers and re.search(answers[0][0], text) else ""
+            os.write(terminal, answer.encode() + b"\n")
             line = b""
-        elif waited > PATIENCE:
+        elif waited_s > OUTPUT_TIMEOUT_S:
             print(f"\nnothing more came after: {text}")
             return 124
     sys.stdout.flush()
     if answers:
-        print("\nnever asked:", "; ".join(one[0] for one in answers))
+        print("\nnever asked:", "; ".join(answer[0] for answer in answers))
     return os.waitstatus_to_exitcode(os.waitpid(process, 0)[1])
 
 

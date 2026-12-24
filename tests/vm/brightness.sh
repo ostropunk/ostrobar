@@ -1,52 +1,48 @@
 # bash tests/vm/brightness.sh: the screen's and the keyboard's light, with made-up lights and a stand-in for busctl.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'end; pkill -x kitty; kill $LISTENS 2>/dev/null; rm -rf "${T:?}"' EXIT
-C=$T/sys/class; S=$C/backlight/intel_backlight K=$C/leds/x::kbd_backlight; export OSTROBAR_SYS=$T/sys
-mkdir -p "$T/bin" "$S" "$K" "$T/config/ostrobar/pills"; cp -r "$REPO/tests/vm/giver" "$T/config/ostrobar/pills/"
-echo 19200 >"$S/max_brightness"; echo 9600 >"$S/brightness"; echo 3 >"$K/max_brightness"; echo 1 >"$K/brightness"
-cat >"$T/bin/busctl" <<B
+trap 'stop_bar; pkill -x kitty; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+CLASS_DIR=$TEST_DIR/sys/class; SCREEN_DIR=$CLASS_DIR/backlight/intel_backlight KEYBOARD_DIR=$CLASS_DIR/leds/x::kbd_backlight; export OSTROBAR_SYS=$TEST_DIR/sys
+mkdir -p "$TEST_DIR/bin" "$SCREEN_DIR" "$KEYBOARD_DIR" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
+echo 19200 >"$SCREEN_DIR/max_brightness"; echo 9600 >"$SCREEN_DIR/brightness"; echo 3 >"$KEYBOARD_DIR/max_brightness"; echo 1 >"$KEYBOARD_DIR/brightness"
+cat >"$TEST_DIR/bin/busctl" <<B
 #!/bin/sh
 # … call org.freedesktop.login1 SESSION INTERFACE SetBrightness ssu CLASS NAME LEVEL
-case "\$*" in *" SetBrightness ssu "*) shift \$((\$# - 3)); echo "\$3" >"$C/\$1/\$2/brightness" ;; *) exec $(command -v busctl) "\$@" ;; esac
+case "\$*" in *" SetBrightness ssu "*) shift \$((\$# - 3)); echo "\$3" >"$CLASS_DIR/\$1/\$2/brightness" ;; *) exec $(command -v busctl) "\$@" ;; esac
 B
-chmod +x "$T/bin/busctl"; export PATH=$T/bin:$PATH
-screen() { echo $(($(cat "$S/brightness") / 192)); }
-keyboard() { cat "$K/brightness"; }
-wheel() { timeout 5 ydotool mousemove --wheel -x 0 -y $1 >/dev/null; sleep 0.6; }
-shows() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-indicator'; }
-says() { o bar navTo brightness >/dev/null; sleep 0.6; on; key $ESC; }
-there() { o bar pills | grep -c '"pill":"brightness"'; }
-# conf [AUTOMATION]: writes a config
-conf() { config <<<"{ \"bar\": { \"left\": [\"brightness\", \"giver\"] }, \"hoverPeek\": true, \"extras\": { \"brightness.screen\": true }, \"automations\": [${1:-}] }"; }
-conf
-listen; begin
+chmod +x "$TEST_DIR/bin/busctl"; export PATH=$TEST_DIR/bin:$PATH
+screen_percent() { echo $(($(cat "$SCREEN_DIR/brightness") / 192)); }
+keyboard_level() { cat "$KEYBOARD_DIR/brightness"; }
+# configure_brightness [AUTOMATION]: writes a config
+configure_brightness() { write_config <<<"{ \"bar\": { \"left\": [\"brightness\", \"giver\"] }, \"hoverPeek\": true, \"extras\": { \"brightness.screen\": true }, \"automations\": [${1:-}] }"; }
+configure_brightness
+record_focus; start_bar
 
 echo "== the tab"
-ok "in words" "$(says)" "button: Brightness, 50%"; ok "from outside" "$(o brightness get)" "screen 50% · keyboard 33%"
-point 25 17; wheel 1; ok "the wheel" "$(screen)" 55; wheel -1; wheel -1; ok "and down" "$(screen)" 45; point 600 600; sleep 0.8
-echo 3840 >"$S/brightness"; ok "changed by something else" "$(soon "o brightness get" "screen 20% · keyboard 33%")" "screen 20% · keyboard 33%"
-o brightness keyboardUp; sleep 0.4; shot Virtual-1 brightness-key; ok "a key for the keyboard's light" "$(keyboard)" 2; ok "nothing on the screen: the bar's seen" "$(shows)" 0
-o brightness set 3; o brightness down; sleep 0.4; ok "by 1 at the bottom" "$(screen)" 2; o brightness set 0; sleep 0.4; ok "never to black" "$(screen)" 1
-o brightness set 50; o brightness set much >/dev/null 2>&1; sleep 0.4; ok "nonsense changes nothing" "$(screen)" 50
+expect "in words" "$(tab_text brightness)" "button: Brightness, 50%"; expect "from outside" "$(ostrobar brightness get)" "screen 50% · keyboard 33%"
+move_cursor 25 17; scroll_wheel 1; expect "the wheel" "$(screen_percent)" 55; scroll_wheel -1; scroll_wheel -1; expect "and down" "$(screen_percent)" 45; move_cursor 600 600; sleep 0.8
+echo 3840 >"$SCREEN_DIR/brightness"; expect "changed by something else" "$(wait_until "ostrobar brightness get" "screen 20% · keyboard 33%")" "screen 20% · keyboard 33%"
+ostrobar brightness keyboardUp; sleep 0.4; screenshot Virtual-1 brightness-key; expect "a key for the keyboard's light" "$(keyboard_level)" 2; expect "nothing on the screen: the bar's seen" "$(indicator_count)" 0
+ostrobar brightness set 3; ostrobar brightness down; sleep 0.4; expect "by 1 at the bottom" "$(screen_percent)" 2; ostrobar brightness set 0; sleep 0.4; expect "never to black" "$(screen_percent)" 1
+ostrobar brightness set 50; ostrobar brightness set much >/dev/null 2>&1; sleep 0.4; expect "nonsense changes nothing" "$(screen_percent)" 50
 
 echo "== the card"
-click 25 17; sleep 0.8; shot Virtual-1 brightness-card; reach "slider: Screen" $TAB >/dev/null; ok "the screen" "$(on)" "slider: Screen"
-key $RIGHT; ok "→" "$(screen)" 55; reach "slider: Keyboard" $TAB >/dev/null; key $LEFT; ok "the keyboard's, by its own steps" "$(keyboard)" 1; key $ESC; point 600 600; sleep 0.8
+click 25 17; sleep 0.8; screenshot Virtual-1 brightness-card; move_focus_to "slider: Screen" $TAB >/dev/null; expect "the screen" "$(focused)" "slider: Screen"
+press_key $RIGHT; expect "→" "$(screen_percent)" 55; move_focus_to "slider: Keyboard" $TAB >/dev/null; press_key $LEFT; expect "the keyboard's, by its own steps" "$(keyboard_level)" 1; press_key $ESC; move_cursor 600 600; sleep 0.8
 
 echo "== from another pill"
-sent=$(o giver send brightness.screen brightness 30); sleep 0.8; ok "it's set" "$(screen)" 30
-end; begin; sleep 0.5; ok "what it was is kept" "$(cat "$(find "$T/state" -name brightness.json)" | grep -c 55)" 1; listen
-o giver withdraw brightness.screen "${sent% *}" >/dev/null; sleep 0.8; ok "taken back: as it was" "$(screen)" 55
-sent=$(o giver send brightness.screen brightness 30); sleep 0.8; conf "{ \"from\": \"$(date -d '-1 hour' +%H:%M)\", \"to\": \"$(date -d '+1 hour' +%H:%M)\", \"set\": { \"brightness\": 80 } }"; ok "an automation too, after it" "$(soon screen 80)" 80
-o giver withdraw brightness.screen "${sent% *}" >/dev/null; sleep 0.8; ok "the first taken back: the automation still holds" "$(screen)" 80; conf; ok "both taken back: as it was" "$(soon screen 55)" 55
+receipt=$(ostrobar giver send brightness.screen brightness 30); sleep 0.8; expect "it's set" "$(screen_percent)" 30
+stop_bar; start_bar; sleep 0.5; expect "what it was is kept" "$(cat "$(find "$TEST_DIR/state" -name brightness.json)" | grep -c 55)" 1; record_focus
+ostrobar giver withdraw brightness.screen "${receipt% *}" >/dev/null; sleep 0.8; expect "taken back: as it was" "$(screen_percent)" 55
+receipt=$(ostrobar giver send brightness.screen brightness 30); sleep 0.8; configure_brightness "{ \"from\": \"$(date -d '-1 hour' +%H:%M)\", \"to\": \"$(date -d '+1 hour' +%H:%M)\", \"set\": { \"brightness\": 80 } }"; expect "an automation too, after it" "$(wait_until screen_percent 80)" 80
+ostrobar giver withdraw brightness.screen "${receipt% *}" >/dev/null; sleep 0.8; expect "the first taken back: the automation still holds" "$(screen_percent)" 80; configure_brightness; expect "both taken back: as it was" "$(wait_until screen_percent 55)" 55
 
 echo "== under a fullscreen window"
 kitty --title Full >/dev/null 2>&1 & sleep 1.5
 timeout 5 hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen" })' >/dev/null; sleep 0.8
-o brightness up; ok "the level shows" "$(soon shows 1)" 1; sleep 0.3; shot Virtual-1 brightness-indicator; ok "and goes" "$(soon shows 0)" 0; pkill -x kitty; sleep 0.8
+ostrobar brightness up; expect "the level shows" "$(wait_until indicator_count 1)" 1; sleep 0.3; screenshot Virtual-1 brightness-indicator; expect "and goes" "$(wait_until indicator_count 0)" 0; pkill -x kitty; sleep 0.8
 
 echo "== none"
-rm -r "${S:?}" "${K:?}"; ok "it goes" "$(soon there 0)" 0; ok "and says so" "$(o brightness up 2>&1 | head -1)" "ostrobar: no light"
-grep -iE 'warn|error|panick' "$LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$BAD failed"
+rm -r "${SCREEN_DIR:?}" "${KEYBOARD_DIR:?}"; expect "it goes" "$(wait_until 'is_on_bar brightness' 0)" 0; expect "and says so" "$(ostrobar brightness up 2>&1 | head -1)" "ostrobar: no light"
+grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
+echo "$FAILED_COUNT failed"

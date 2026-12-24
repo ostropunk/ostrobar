@@ -2,50 +2,50 @@
 # stand-in player (mprisapp.py).
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-WAS=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | head -1 | grep -oE '[0-9]+' | head -1)
-trap 'end; kill $PLAYS $APP $PHONE 2>/dev/null; wpctl set-default $WAS; pw-cli destroy ostrobar-test-bars >/dev/null; rm -rf "${T:?}"' EXIT
-listens() { pgrep -fc "^cava -p $T/state/"; }
-there() { o bar pills | python3 -c 'import json, sys; print(next((round(p["width"]) for p in json.load(sys.stdin) if p["pill"] == "cava"), 0))'; }
-# moves X Y W H: whether two pictures of that part of the screen differ
-moves() { for n in 1 2; do timeout 5 grim -g "$1,$2 $3x$4" "$T/$n.png"; sleep 0.3; done; cmp -s "$T/1.png" "$T/2.png" && echo still || echo moves; }
-says() { timeout 3 busctl --user call "org.mpris.MediaPlayer2.$1" /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player "$2"; }
+DEFAULT_SINK=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | head -1 | grep -oE '[0-9]+' | head -1)
+trap 'stop_bar; kill $SOUND_PID $PLAYER_PID $PHONE_PLAYER_PID 2>/dev/null; wpctl set-default $DEFAULT_SINK; pw-cli destroy ostrobar-test-bars >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+cava_count() { pgrep -fc "^cava -p $TEST_DIR/state/"; }
+cava_tab_width() { tab_value cava 'round(tab["width"]) if tab else 0'; }
+# motion_state X Y W H: whether two pictures of that part of the screen differ
+motion_state() { for frame in 1 2; do timeout 5 grim -g "$1,$2 $3x$4" "$TEST_DIR/$frame.png"; sleep 0.3; done; cmp -s "$TEST_DIR/1.png" "$TEST_DIR/2.png" && echo still || echo moves; }
+control_player() { timeout 3 busctl --user call "org.mpris.MediaPlayer2.$1" /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player "$2"; }
 pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=ostrobar-test-bars media.class=Audio/Sink audio.position=[FL FR] object.linger=true monitor.channel-volumes=true }' >/dev/null
-sink() { pw-dump | python3 -c 'import json, sys
-for o in json.load(sys.stdin):
-    if ((o.get("info") or {}).get("props") or {}).get("node.name") == "ostrobar-test-bars": print(o["id"]); break'; }
-until [ -n "$(sink)" ]; do sleep 0.1; done; wpctl set-default "$(sink)"
-ffmpeg -v error -f lavfi -i "anoisesrc=color=pink:duration=600:amplitude=0.6" -af "tremolo=f=3:d=0.8" -ar 48000 -ac 2 "$T/noise.wav"
-pw-play "$T/noise.wav" & PLAYS=$!
-python3 "$REPO/tests/vm/mprisapp.py" browser >"$T/app" 2>&1 & APP=$!
-soon 'busctl --user list | grep -c MediaPlayer2.browser' 1 >/dev/null; says browser Pause
-bar() { echo "{ $2 \"bar\": { \"$1\": [{ \"player\": $3 }] } }"; }
-config <<<"$(bar left '' '["clock", { "cava": { "bars": 12 } }, "music"]')"
-begin; point 900 600
+test_sink_id() { pw-dump | python3 -c 'import json, sys
+for node in json.load(sys.stdin):
+    if ((node.get("info") or {}).get("props") or {}).get("node.name") == "ostrobar-test-bars": print(node["id"]); break'; }
+until [ -n "$(test_sink_id)" ]; do sleep 0.1; done; wpctl set-default "$(test_sink_id)"
+ffmpeg -v error -f lavfi -i "anoisesrc=color=pink:duration=600:amplitude=0.6" -af "tremolo=f=3:d=0.8" -ar 48000 -ac 2 "$TEST_DIR/noise.wav"
+pw-play "$TEST_DIR/noise.wav" & SOUND_PID=$!
+python3 "$REPO/tests/vm/mprisapp.py" browser >"$TEST_DIR/app" 2>&1 & PLAYER_PID=$!
+wait_until 'busctl --user list | grep -c MediaPlayer2.browser' 1 >/dev/null; control_player browser Pause
+bar_config() { echo "{ $2 \"bar\": { \"$1\": [{ \"player\": $3 }] } }"; }
+write_config <<<"$(bar_config left '' '["clock", { "cava": { "bars": 12 } }, "music"]')"
+start_bar; move_cursor 900 600
 
 echo "== on the bar"
-ok "nothing plays: no bars" "$(there) $(listens)" "0 0"
-python3 "$REPO/tests/vm/mprisapp.py" kdeconnect.mpris_phone >/dev/null 2>&1 & PHONE=$!
-soon 'busctl --user list | grep -c kdeconnect.mpris_phone' 1 >/dev/null; sleep 1; ok "a phone's player doesn't count" "$(there) $(listens)" "0 0"; kill $PHONE
-says browser Play; ok "it plays: 12 bars" "$(soon there 76)" 76; ok "and cava listens" "$(soon listens 1)" 1
-X=$(o bar pills | python3 -c 'import json, sys; print(next(round(p["x"]) for p in json.load(sys.stdin) if p["pill"] == "cava"))')
-ok "they move" "$(soon "moves $X 0 76 30" moves)" moves; shot Virtual-1 cava
+expect "nothing plays: no bars" "$(cava_tab_width) $(cava_count)" "0 0"
+python3 "$REPO/tests/vm/mprisapp.py" kdeconnect.mpris_phone >/dev/null 2>&1 & PHONE_PLAYER_PID=$!
+wait_until 'busctl --user list | grep -c kdeconnect.mpris_phone' 1 >/dev/null; sleep 1; expect "a phone's player doesn't count" "$(cava_tab_width) $(cava_count)" "0 0"; kill $PHONE_PLAYER_PID
+control_player browser Play; expect "it plays: 12 bars" "$(wait_until cava_tab_width 76)" 76; expect "and cava listens" "$(wait_until cava_count 1)" 1
+CAVA_X=$(tab_value cava 'round(tab["x"])')
+expect "they move" "$(wait_until "motion_state $CAVA_X 0 76 30" moves)" moves; screenshot Virtual-1 cava
 echo "== beside the player's cards"
-o music peek; sleep 1; shot Virtual-1 cava-peek; ok "taller beside the small one" "$(moves $((X + 10)) 50 56 45)" moves; o music peek; sleep 0.8
-o music toggle; sleep 1; shot Virtual-1 cava-full; ok "down the side of the open one" "$(moves $((X + 4)) 250 68 100)" moves
-o music toggle; sleep 1; ok "nothing left under the bar" "$(moves $((X + 10)) 50 56 45)" still
+ostrobar music peek; sleep 1; screenshot Virtual-1 cava-peek; expect "taller beside the small one" "$(motion_state $((CAVA_X + 10)) 50 56 45)" moves; ostrobar music peek; sleep 0.8
+ostrobar music toggle; sleep 1; screenshot Virtual-1 cava-full; expect "down the side of the open one" "$(motion_state $((CAVA_X + 4)) 250 68 100)" moves
+ostrobar music toggle; sleep 1; expect "nothing left under the bar" "$(motion_state $((CAVA_X + 10)) 50 56 45)" still
 echo "== ended and gone"
-pkill -f "^cava -p $T/state/"; ok "ended by itself: started again" "$(sleep 5.2; soon listens 1)" 1
-says browser Pause; ok "paused: gone" "$(soon there 0) $(soon listens 0)" "0 0"
+pkill -f "^cava -p $TEST_DIR/state/"; expect "ended by itself: started again" "$(sleep 5.2; wait_until cava_count 1)" 1
+control_player browser Pause; expect "paused: gone" "$(wait_until cava_tab_width 0) $(wait_until cava_count 0)" "0 0"
 echo "== other places"
-says browser Play
-see() { sleep 1.2; o music toggle; sleep 1; shot Virtual-1 "cava-$1"; o music toggle; sleep 0.5; }
-config <<<"$(bar right '"theme": "gruvbox/light",' '["music", { "cava": { "direction": "center" } }, "clock"]')"; see right
-config <<<'{ "bar": { "bottom": { "left": [{ "player": [{ "cava": { "direction": "down", "bars": 20 } }, "music"] }] } } }'; see bottom
-config <<<'{ "bar": { "side": { "left": { "width": "wide", "top": [{ "player": ["cava", "music"] }] } } } }'; see side
-config <<<"$(bar left '"reduceMotion": true,' '["cava", "music"]')"; sleep 1.2; ok "little motion: no bars" "$(there) $(soon listens 0)" "0 0"
+control_player browser Play
+screenshot_player_card() { sleep 1.2; ostrobar music toggle; sleep 1; screenshot Virtual-1 "cava-$1"; ostrobar music toggle; sleep 0.5; }
+write_config <<<"$(bar_config right '"theme": "gruvbox/light",' '["music", { "cava": { "direction": "center" } }, "clock"]')"; screenshot_player_card right
+write_config <<<'{ "bar": { "bottom": { "left": [{ "player": [{ "cava": { "direction": "down", "bars": 20 } }, "music"] }] } } }'; screenshot_player_card bottom
+write_config <<<'{ "bar": { "side": { "left": { "width": "wide", "top": [{ "player": ["cava", "music"] }] } } } }'; screenshot_player_card side
+write_config <<<"$(bar_config left '"reduceMotion": true,' '["cava", "music"]')"; sleep 1.2; expect "little motion: no bars" "$(cava_tab_width) $(wait_until cava_count 0)" "0 0"
 echo "== what it costs"
-config <<<"$(bar left '' '["clock", "cava", "music"]')"; sleep 2
-cost() { awk '{ print $14 + $15 }' "/proc/$1/stat"; }
-for p in "$(pgrep -x ostrobar)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $T/state/")"; do N="$N $p"; A="$A $(cost "$p")"; done
-sleep 5; for p in $N; do set -- $A; echo "$(cat "/proc/$p/comm"): $((($(cost "$p") - $1) / 5)) % of a core"; shift; A="$*"; done
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|cava:\|refused' "$LOG" | sort | uniq -c | head; echo "$BAD failed"
+write_config <<<"$(bar_config left '' '["clock", "cava", "music"]')"; sleep 2
+cpu_ticks() { awk '{ print $14 + $15 }' "/proc/$1/stat"; }
+for pid in "$(pgrep -x ostrobar)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $TEST_DIR/state/")"; do PIDS="$PIDS $pid"; TICKS="$TICKS $(cpu_ticks "$pid")"; done
+sleep 5; for pid in $PIDS; do set -- $TICKS; echo "$(cat "/proc/$pid/comm"): $((($(cpu_ticks "$pid") - $1) / 5)) % of a core"; shift; TICKS="$*"; done
+grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|cava:\|refused' "$BAR_LOG" | sort | uniq -c | head; echo "$FAILED_COUNT failed"

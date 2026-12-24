@@ -1,59 +1,59 @@
 # bash tests/vm/share.sh: commands from outside, and pills that send things to each other and ask each other.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
-trap 'end; rm -rf "${T:?}"' EXIT
-mkdir -p "$T/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$T/config/ostrobar/pills/"; export HEARD=$T/heard; : >"$HEARD"
-extras='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
-config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras }"
-heard() { ok "$1" "$(paste -sd';' "$HEARD")" "$2"; : >"$HEARD"; }
-"$BIN" bar nav >/dev/null 2>&1; ok "no bar: it says so, and fails" "$? $(o theme get)" "1 ostrobar: the bar isn't running"
+trap 'stop_bar; rm -rf "${TEST_DIR:?}"' EXIT
+mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/heard; : >"$MESSAGE_LOG"
+extras_setting='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
+write_config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras_setting }"
+expect_messages() { expect "$1" "$(paste -sd';' "$MESSAGE_LOG")" "$2"; : >"$MESSAGE_LOG"; }
+"$BIN" bar nav >/dev/null 2>&1; expect "no bar: it says so, and fails" "$? $(ostrobar theme get)" "1 ostrobar: the bar isn't running"
 # A stand-in for notify-send. It writes down what it is told, and gives an answer once there is one.
-mkdir "$T/bin"; printf '#!/bin/sh\necho "$*" >"%s/asks"; rm -f "%s/choice"\nwhile [ ! -s "%s/choice" ]; do sleep 0.1; done; cat "%s/choice"\n' "$T" "$T" "$T" "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; export PATH=$T/bin:$PATH
-begin; point 600 600
+mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >"%s/asks"; rm -f "%s/choice"\nwhile [ ! -s "%s/choice" ]; do sleep 0.1; done; cat "%s/choice"\n' "$TEST_DIR" "$TEST_DIR" "$TEST_DIR" "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; export PATH=$TEST_DIR/bin:$PATH
+start_bar; move_cursor 600 600
 
 echo "== commands"
-ok "the theme" "$(o theme get)" gruvbox/dark; ok "another for now" "$(o theme set nord)" nord/dark; ok "light" "$(o theme set gruvbox; o theme light)" "$(printf 'gruvbox/dark\ngruvbox/light')"; shot Virtual-1 light
-ok "toggled" "$(o theme toggle)" gruvbox/dark; o theme set nope >/dev/null; ok "one there isn't: not 0" "$?" 1
-ok "the language" "$(o lang set sv) $(o lang get)" "sv sv"; ok "what's wrong, in it" "$(o config problems | grep -c 'finns inte. Kontrollera stavningen')" 1
-o theme set nord >/dev/null; end; begin; ok "kept over a restart" "$(o theme get) $(o lang get)" "nord/dark sv"
-config <<<"{ \"theme\": \"dracula/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras }"; sleep 1.6; ok "until the config has another" "$(o theme get) $(o lang get)" "dracula/dark sv"; o lang set en >/dev/null
-ok "a pill's own" "$(o example count)" 0; point 600 600; click 30 17; ok "after a click" "$(o example count) $(o example reset)" "1 0"
-o giver fail >/dev/null; ok "one that fails: not 0" "$?" 1; ok "with its words" "$(o giver fail)" "ostrobar: failed"
-ok "where the pills are" "$(o bar pills | python3 -c 'import json, sys; print([(p["pill"], p["edge"], p["open"]) for p in json.load(sys.stdin)])')" "[('example', 'top', None), ('giver', 'top', None), ('taker', 'top', None)]"
-ok "what there is for one" "$(o example | paste -sd,)" "example count,example reset"; ok "all" "$(o commands | grep -c .)" 50; o fly away >/dev/null; ok "one there isn't" "$?" 1
-a=$(date +%s); o taker never; b=$(date +%s); ok "one that's never answered ends" "$((b - a >= 9 && b - a < 13))" 1
-ok "one that dies with it" "$(o taker die)" "ostrobar: it stopped"; sleep 2.5
-o giver open >/dev/null; sleep 0.5; ok "a pill opens its own card" "$(o bar pills | grep -o '"open":"full"')" '"open":"full"'; shot Virtual-1 own; o giver close >/dev/null; sleep 0.4; ok "and closes it" "$(o bar pills | grep -c '"open":"full"')" 0
-o bar navTo taker; sleep 0.4; shot Virtual-1 onto; ydotool key 1:1 1:0; sleep 0.3
+expect "the theme" "$(ostrobar theme get)" gruvbox/dark; expect "another for now" "$(ostrobar theme set nord)" nord/dark; expect "light" "$(ostrobar theme set gruvbox; ostrobar theme light)" "$(printf 'gruvbox/dark\ngruvbox/light')"; screenshot Virtual-1 light
+expect "toggled" "$(ostrobar theme toggle)" gruvbox/dark; ostrobar theme set nope >/dev/null; expect "one there isn't: not 0" "$?" 1
+expect "the language" "$(ostrobar lang set sv) $(ostrobar lang get)" "sv sv"; expect "what's wrong, in it" "$(ostrobar config problems | grep -c 'finns inte. Kontrollera stavningen')" 1
+ostrobar theme set nord >/dev/null; stop_bar; start_bar; expect "kept over a restart" "$(ostrobar theme get) $(ostrobar lang get)" "nord/dark sv"
+write_config <<<"{ \"theme\": \"dracula/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras_setting }"; sleep 1.6; expect "until the config has another" "$(ostrobar theme get) $(ostrobar lang get)" "dracula/dark sv"; ostrobar lang set en >/dev/null
+expect "a pill's own" "$(ostrobar example count)" 0; move_cursor 600 600; click 30 17; expect "after a click" "$(ostrobar example count) $(ostrobar example reset)" "1 0"
+ostrobar giver fail >/dev/null; expect "one that fails: not 0" "$?" 1; expect "with its words" "$(ostrobar giver fail)" "ostrobar: failed"
+expect "where the pills are" "$(ostrobar bar pills | python3 -c 'import json, sys; print([(tab["pill"], tab["edge"], tab["open"]) for tab in json.load(sys.stdin)])')" "[('example', 'top', None), ('giver', 'top', None), ('taker', 'top', None)]"
+expect "what there is for one" "$(ostrobar example | paste -sd,)" "example count,example reset"; expect "all" "$(ostrobar commands | grep -c .)" 50; ostrobar fly away >/dev/null; expect "one there isn't" "$?" 1
+asked_at=$(date +%s); ostrobar taker never; ended_at=$(date +%s); expect "one that's never answered ends" "$((ended_at - asked_at >= 9 && ended_at - asked_at < 13))" 1
+expect "one that dies with it" "$(ostrobar taker die)" "ostrobar: it stopped"; sleep 2.5
+ostrobar giver open >/dev/null; sleep 0.5; expect "a pill opens its own card" "$(ostrobar bar pills | grep -o '"open":"full"')" '"open":"full"'; screenshot Virtual-1 own; ostrobar giver close >/dev/null; sleep 0.4; expect "and closes it" "$(ostrobar bar pills | grep -c '"open":"full"')" 0
+ostrobar bar navTo taker; sleep 0.4; screenshot Virtual-1 onto; ydotool key 1:1 1:0; sleep 0.3
 
 echo "== sending"
-ok "who takes it: those that are on, and its own" "$(o giver targets text/plain)" "taker.dies,taker.good,taker.silent"
-r=$(o giver send taker.good text/plain hello); ok "taken" "${r#* }" kept; heard "what came" "taker.good from giver: text/plain hello  key=None"
-ok "the same thing has the same id" "$(o giver send taker.good text/plain hello)" "$r"; ok "the last one used comes first" "$(o giver targets text/plain)" "taker.good,taker.dies,taker.silent"
-ok "not taken, and why" "$(o giver send taker.good text/plain bad)" "None not that one"; ok "to nobody" "$(o giver send taker.off text/plain x)" "None there's nobody who takes it"; : >"$HEARD"
-o giver withdraw taker.good "${r% *}" >/dev/null; o giver withdraw taker.good other:1 >/dev/null; sleep 0.2; heard "taken back: only its own" "withdrawn ${r% *}"
-ok "what became of it" "$(o giver state taker.good "${r% *}")" done
-ok "one that never says" "$(o giver send taker.silent text/plain x)" "ostrobar: it didn't answer"
-ok "one that dies of it" "$(o giver send taker.dies text/plain x)" "None it stopped"; sleep 2.5; : >"$HEARD"
-ok "one that hasn't said it manages the bar can't" "$(o giver manage | grep -c "hasn't said")" 1
+expect "who takes it: those that are on, and its own" "$(ostrobar giver targets text/plain)" "taker.dies,taker.good,taker.silent"
+receipt=$(ostrobar giver send taker.good text/plain hello); expect "taken" "${receipt#* }" kept; expect_messages "what came" "taker.good from giver: text/plain hello  key=None"
+expect "the same thing has the same id" "$(ostrobar giver send taker.good text/plain hello)" "$receipt"; expect "the last one used comes first" "$(ostrobar giver targets text/plain)" "taker.good,taker.dies,taker.silent"
+expect "not taken, and why" "$(ostrobar giver send taker.good text/plain bad)" "None not that one"; expect "to nobody" "$(ostrobar giver send taker.off text/plain x)" "None there's nobody who takes it"; : >"$MESSAGE_LOG"
+ostrobar giver withdraw taker.good "${receipt% *}" >/dev/null; ostrobar giver withdraw taker.good other:1 >/dev/null; sleep 0.2; expect_messages "taken back: only its own" "withdrawn ${receipt% *}"
+expect "what became of it" "$(ostrobar giver state taker.good "${receipt% *}")" done
+expect "one that never says" "$(ostrobar giver send taker.silent text/plain x)" "ostrobar: it didn't answer"
+expect "one that dies of it" "$(ostrobar giver send taker.dies text/plain x)" "None it stopped"; sleep 2.5; : >"$MESSAGE_LOG"
+expect "one that hasn't said it manages the bar can't" "$(ostrobar giver manage | grep -c "hasn't said")" 1
 
 echo "== asking"
-o giver ask weather >/dev/null; heard "who can is asked" asked
-config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, ${extras/\"taker.silent\": true, /} }"; sleep 1.6; ok "and answers" "$(o giver ask weather)" 'taker.good={"temperature": 14}'
-ok "again: what's kept" "$(o giver ask weather)" 'taker.good={"temperature": 14}'; heard "without asking again" asked
-config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras }"; sleep 1.6
-ok "a question nobody has" "$(o giver ask riddle)" nothing
+ostrobar giver ask weather >/dev/null; expect_messages "who can is asked" asked
+write_config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, ${extras_setting/\"taker.silent\": true, /} }"; sleep 1.6; expect "and answers" "$(ostrobar giver ask weather)" 'taker.good={"temperature": 14}'
+expect "again: what's kept" "$(ostrobar giver ask weather)" 'taker.good={"temperature": 14}'; expect_messages "without asking again" asked
+write_config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\", \"taker\"] }, $extras_setting }"; sleep 1.6
+expect "a question nobody has" "$(ostrobar giver ask riddle)" nothing
 
 echo "== from outside"
-o share send geo "geo:59.33,18.07" Stockholm; sleep 0.3; heard "the one that shows it has it" "taker.show from outside: geo geo:59.33,18.07 Stockholm key=None"
-ok "nobody" "$(o share send picture file:///x)" "ostrobar: None of your pills can receive this"; ok "nonsense" "$(o share send '<b>' x)" "ostrobar: that isn't a type"
-o share send text/plain 'a <b>bold</b> one' first; sleep 0.3; ok "the user is asked" "$(cat "$T/asks")" "-a ostrobar -i document-send -A taker.dies=The dies -A taker.good=The good -A taker.silent=The silent -- Where do you want to send this? first
+ostrobar share send geo "geo:59.33,18.07" Stockholm; sleep 0.3; expect_messages "the one that shows it has it" "taker.show from outside: geo geo:59.33,18.07 Stockholm key=None"
+expect "nobody" "$(ostrobar share send picture file:///x)" "ostrobar: None of your pills can receive this"; expect "nonsense" "$(ostrobar share send '<b>' x)" "ostrobar: that isn't a type"
+ostrobar share send text/plain 'a <b>bold</b> one' first; sleep 0.3; expect "the user is asked" "$(cat "$TEST_DIR/asks")" "-a ostrobar -i document-send -A taker.dies=The dies -A taker.good=The good -A taker.silent=The silent -- Where do you want to send this? first
 a &lt;b&gt;bold&lt;/b&gt; one"
-o share send text/calendar second; sleep 0.3; ok "one question at a time" "$(pgrep -fc "^/bin/sh $T/bin/notify-send")" 1
-echo taker.good >"$T/choice"; sleep 0.6; heard "and it goes where they say" "taker.good from outside: text/calendar second  key=None"
-o share send text/calendar third; echo giver.stolen >"$T/choice"; sleep 0.6; heard "nowhere else" ""
-ok "said to be on" "$(o share catalog | python3 -c 'import json, sys; print([r["id"] for r in json.load(sys.stdin) if not r["on"]])')" "['taker.off', 'taker.route']"
-ok "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$LOG")" "$(grep -c 'taker: started' "$LOG")"
-config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras }"; sleep 1.6; ok "off the bar, it takes nothing" "$(o giver targets text/plain)" ""; ok "nor commands" "$(o taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
-grep -E "WARNING|CRITICAL|panick|^error" "$LOG" | sort | uniq -c
-echo "$BAD failed"
+ostrobar share send text/calendar second; sleep 0.3; expect "one question at a time" "$(pgrep -fc "^/bin/sh $TEST_DIR/bin/notify-send")" 1
+echo taker.good >"$TEST_DIR/choice"; sleep 0.6; expect_messages "and it goes where they say" "taker.good from outside: text/calendar second  key=None"
+ostrobar share send text/calendar third; echo giver.stolen >"$TEST_DIR/choice"; sleep 0.6; expect_messages "nowhere else" ""
+expect "said to be on" "$(ostrobar share catalog | python3 -c 'import json, sys; print([receiver["id"] for receiver in json.load(sys.stdin) if not receiver["on"]])')" "['taker.off', 'taker.route']"
+expect "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$BAR_LOG")" "$(grep -c 'taker: started' "$BAR_LOG")"
+write_config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras_setting }"; sleep 1.6; expect "off the bar, it takes nothing" "$(ostrobar giver targets text/plain)" ""; expect "nor commands" "$(ostrobar taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
+grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
+echo "$FAILED_COUNT failed"

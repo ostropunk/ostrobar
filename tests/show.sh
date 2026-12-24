@@ -65,7 +65,7 @@ if [ "$MINE" = alone ]; then
     kill -0 "$OTHER" 2>/dev/null && { echo "the other bar doesn't close"; exit 1; }
 fi
 go "monitor = \"$SCREEN\""; go "workspace = $SPACE"
-export HEARD=$T/heard RECORDINGS=$HERE/recordings/trial; : >"$HEARD"
+export MESSAGE_LOG=$T/heard RECORDINGS=$HERE/recordings/trial; : >"$MESSAGE_LOG"
 OSTROBAR_GUEST=$GUEST GDK_DEBUG=frames XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state "$BIN" >"$T/log" 2>&1 & BAR=$!
 sleep 3; kill -0 $BAR 2>/dev/null || { echo "it didn't start"; tail "$T/log"; exit 1; }
 costs() { awk -v w="$1" '/^Pss:/{p=$2} /^Pss_Anon:/{a=$2} END{printf "%s: memory %.0f MB (its own %.0f)", w, p/1024, a/1024}' /proc/$BAR/smaps_rollup

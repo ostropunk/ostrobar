@@ -9,132 +9,132 @@ from gi.repository import GLib
 PROPERTIES = "org.freedesktop.DBus.Properties"
 DAEMON = "org.kde.kdeconnect.daemon"
 DEVICE = "org.kde.kdeconnect.device"
-TALKS = DEVICE + ".conversations"
+CONVERSATIONS = DEVICE + ".conversations"
 ROOT = "/modules/kdeconnect"
-HOUR = 3_600_000
-started = int(time.time() * 1000)
-state = lambda: json.load(open(sys.argv[1]))
-said = lambda *what: print(*what, flush=True)
+HOUR_MS = 3_600_000
+started_ms = int(time.time() * 1000)
+read_state = lambda: json.load(open(sys.argv[1]))
+log_call = lambda *words: print(*words, flush=True)
 
 
-def message(body, number, ago, sent, read, thread, uid, files=0):
+def message(body, number, age_ms, is_sent, is_read, thread, message_id, files=0):
     people = dbus.Array([dbus.Struct((number,), signature="s")], signature="(s)")
     files = dbus.Array([dbus.Struct((dbus.Int64(i), "image/png", "", "x"), signature="xsss") for i in range(files)], signature="(xsss)")
-    return dbus.Struct((dbus.Int32(1), body, people, dbus.Int64(started - ago), dbus.Int32(2 if sent else 1), dbus.Int32(read),
-                        dbus.Int64(thread), dbus.Int32(uid), dbus.Int64(0), files), signature="isa(s)xiixixa(xsss)", variant_level=1)
+    return dbus.Struct((dbus.Int32(1), body, people, dbus.Int64(started_ms - age_ms), dbus.Int32(2 if is_sent else 1), dbus.Int32(is_read),
+                        dbus.Int64(thread), dbus.Int32(message_id), dbus.Int64(0), files), signature="isa(s)xiixixa(xsss)", variant_level=1)
 
 
-ADA, BO = "+46701234567", "0707654321"
-talks = {7: [message(f"Earlier line {i}", ADA, 5 * HOUR - i * 1000, i % 3 == 0, 1, 7, i) for i in range(1, 25)]
-         + [message("Shall we meet at the library at six? I can bring the maps and the old notebook, if you bring the coffee.", ADA, 60_000, False, 0, 7, 40, 1)],
-         8: [message("Thanks!", BO, 30 * HOUR, True, 1, 8, 50)]}
+ADA_NUMBER, BO_NUMBER = "+46701234567", "0707654321"
+conversations = {7: [message(f"Earlier line {i}", ADA_NUMBER, 5 * HOUR_MS - i * 1000, i % 3 == 0, 1, 7, i) for i in range(1, 25)]
+         + [message("Shall we meet at the library at six? I can bring the maps and the old notebook, if you bring the coffee.", ADA_NUMBER, 60_000, False, 0, 7, 40, 1)],
+         8: [message("Thanks!", BO_NUMBER, 30 * HOUR_MS, True, 1, 8, 50)]}
 
 
-class One(dbus.service.Object):
+class KdeConnectObject(dbus.service.Object):
     def __init__(self, path):
         super().__init__(bus, path)
         self.path = path
 
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
     def Get(self, interface, name):
-        now = state()
-        return {"type": "smartphone", "name": "Ada's phone", "isReachable": bool(now["reachable"]), "isPaired": bool(now["paired"]), "verificationKey": "A1B2",
-                "charge": dbus.Int32(now["charge"]), "isCharging": bool(now["charging"])}[str(name)]
+        state = read_state()
+        return {"type": "smartphone", "name": "Ada's phone", "isReachable": bool(state["reachable"]), "isPaired": bool(state["paired"]), "verificationKey": "A1B2",
+                "charge": dbus.Int32(state["charge"]), "isCharging": bool(state["charging"])}[str(name)]
 
     @dbus.service.method(DAEMON, in_signature="bb", out_signature="as")
     def devices(self, reachable, paired):
-        return dbus.Array(["ada"] if state()["paired"] or not paired else [], signature="s")
+        return dbus.Array(["ada"] if read_state()["paired"] or not paired else [], signature="s")
 
     @dbus.service.method(DEVICE)
     def requestPairing(self):
-        said("pair")
-        json.dump({**state(), "paired": True}, open(sys.argv[1], "w"))
+        log_call("pair")
+        json.dump({**read_state(), "paired": True}, open(sys.argv[1], "w"))
 
     @dbus.service.method(DEVICE, out_signature="as")
     def loadedPlugins(self):
-        return [f"kdeconnect_{part}" for part in ("battery", "findmyphone", "share", "clipboard", "contacts")]
+        return [f"kdeconnect_{plugin}" for plugin in ("battery", "findmyphone", "share", "clipboard", "contacts")]
 
     @dbus.service.method(DAEMON)
     def forceOnNetworkChange(self):
-        said("search")
+        log_call("search")
 
     @dbus.service.method(DEVICE + ".findmyphone")
     def ring(self):
-        said("ring")
+        log_call("ring")
 
     @dbus.service.method(DEVICE + ".ping", in_signature="s")
     def sendPing(self, text):
-        said("ping", text)
+        log_call("ping", text)
 
     @dbus.service.method(DEVICE + ".clipboard")
     def sendClipboard(self):
-        said("clipboard")
+        log_call("clipboard")
 
     @dbus.service.method(DEVICE + ".share", in_signature="s")
     def shareText(self, text):
-        said("text", text)
+        log_call("text", text)
 
     @dbus.service.method(DEVICE + ".share", in_signature="s")
     def shareUrl(self, link):
-        said("link", link)
+        log_call("link", link)
 
     @dbus.service.method(DEVICE + ".share", in_signature="as")
     def shareUrls(self, links):
-        if state()["refuses"]:
+        if read_state()["refuses"]:
             raise dbus.DBusException("not connected")
-        said("links", *links)
+        log_call("links", *links)
 
-    @dbus.service.method(TALKS)
+    @dbus.service.method(CONVERSATIONS)
     def requestAllConversationThreads(self):
         pass
 
-    @dbus.service.method(TALKS, out_signature="av")
+    @dbus.service.method(CONVERSATIONS, out_signature="av")
     def activeConversations(self):
-        return dbus.Array([all[-1] for all in talks.values()], signature="v")
+        return dbus.Array([messages[-1] for messages in conversations.values()], signature="v")
 
-    @dbus.service.method(TALKS, in_signature="xii")
+    @dbus.service.method(CONVERSATIONS, in_signature="xii")
     def requestConversation(self, thread, start, end):
-        def tell():
-            for one in talks[int(thread)]:
-                self.conversationUpdated(one)
-            self.conversationLoaded(thread, len(talks[int(thread)]))
-        GLib.timeout_add(300, tell)
+        def send_messages():
+            for sms in conversations[int(thread)]:
+                self.conversationUpdated(sms)
+            self.conversationLoaded(thread, len(conversations[int(thread)]))
+        GLib.timeout_add(300, send_messages)
 
-    def wrote(self, text, number, thread):
-        if state()["refuses"]:
+    def send_sms(self, text, number, thread):
+        if read_state()["refuses"]:
             raise dbus.DBusException("no SIM card")
-        said("sms", thread, number, text)
-        one = message(text, number, started - int(time.time() * 1000), True, 1, thread, 100 + len(talks.get(thread, [])))
-        talks.setdefault(thread, []).append(one)
-        GLib.timeout_add(300, lambda: self.conversationUpdated(one))
+        log_call("sms", thread, number, text)
+        sms = message(text, number, started_ms - int(time.time() * 1000), True, 1, thread, 100 + len(conversations.get(thread, [])))
+        conversations.setdefault(thread, []).append(sms)
+        GLib.timeout_add(300, lambda: self.conversationUpdated(sms))
 
-    @dbus.service.method(TALKS, in_signature="xsav")
+    @dbus.service.method(CONVERSATIONS, in_signature="xsav")
     def replyToConversation(self, thread, text, files):
-        self.wrote(text, {7: ADA, 8: BO}[int(thread)], int(thread))
+        self.send_sms(text, {7: ADA_NUMBER, 8: BO_NUMBER}[int(thread)], int(thread))
 
-    @dbus.service.method(TALKS, in_signature="avsav")
+    @dbus.service.method(CONVERSATIONS, in_signature="avsav")
     def sendWithoutConversation(self, numbers, text, files):
-        self.wrote(text, str(numbers[0][0]), 9)
+        self.send_sms(text, str(numbers[0][0]), 9)
 
-    @dbus.service.signal(TALKS, signature="v")
-    def conversationUpdated(self, one):
+    @dbus.service.signal(CONVERSATIONS, signature="v")
+    def conversationUpdated(self, sms):
         pass
 
-    @dbus.service.signal(TALKS, signature="xt")
+    @dbus.service.signal(CONVERSATIONS, signature="xt")
     def conversationLoaded(self, thread, count):
         pass
 
 
 class Request(dbus.service.Object):
     @dbus.service.signal("org.freedesktop.portal.Request", signature="ua{sv}")
-    def Response(self, code, what):
+    def Response(self, code, results):
         pass
 
 
 class Portal(dbus.service.Object):
     @dbus.service.method("org.freedesktop.portal.FileChooser", in_signature="ssa{sv}", out_signature="o", sender_keyword="sender")
     def OpenFile(self, parent, title, options, sender=None):
-        said("chooser", title)
+        log_call("chooser", title)
         path = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{options['handle_token']}"
         request = Request(bus, path)
         GLib.timeout_add(300, lambda: request.Response(dbus.UInt32(0), {"uris": dbus.Array(["file://" + sys.argv[2].replace(" ", "%20")], signature="s")}))
@@ -143,9 +143,9 @@ class Portal(dbus.service.Object):
 
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
-names = [dbus.service.BusName(name, bus, replace_existing=True) for name in ("org.kde.kdeconnect", "org.freedesktop.portal.Desktop")]
+bus_names = [dbus.service.BusName(name, bus, replace_existing=True) for name in ("org.kde.kdeconnect", "org.freedesktop.portal.Desktop")]
 device = ROOT + "/devices/ada"
-there = [One(path) for path in [ROOT, device] + [f"{device}/{part}" for part in ("battery", "findmyphone", "ping", "clipboard", "share")]]
+device_objects = [KdeConnectObject(path) for path in [ROOT, device] + [f"{device}/{plugin}" for plugin in ("battery", "findmyphone", "ping", "clipboard", "share")]]
 portal = Portal(bus, "/org/freedesktop/portal/desktop")
-said("ready")
+log_call("ready")
 GLib.MainLoop().run()

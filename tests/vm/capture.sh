@@ -2,94 +2,93 @@
 # stand-ins; what captures leave out of the bar is looked at for real.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'end; kill $LISTENS 2>/dev/null; systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "${T:?}" "$XDG_RUNTIME_DIR/ostrobar/capture"' EXIT
-made() { printf '#!/bin/sh\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
-mkdir "$T/bin" "$T/shots" "$T/videos"; export PATH=$T/bin:$PATH; : >"$T/asked"; : >"$T/said"; : >"$T/pw"; magick -size 320x200 gradient:orange-navy "$T/shot.png"
-made slurp "echo slurp \$* >>$T/asked; cat >$T/boxes; [ ! -e $T/esc ] && echo '10,20 300x200'"
+trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "${TEST_DIR:?}" "$XDG_RUNTIME_DIR/ostrobar/capture"' EXIT
+make_stand_in() { printf '#!/bin/sh\n%s\n' "$2" >"$TEST_DIR/bin/$1"; chmod +x "$TEST_DIR/bin/$1"; }
+mkdir "$TEST_DIR/bin" "$TEST_DIR/shots" "$TEST_DIR/videos"; export PATH=$TEST_DIR/bin:$PATH; : >"$TEST_DIR/asked"; : >"$TEST_DIR/said"; : >"$TEST_DIR/pw"; magick -size 320x200 gradient:orange-navy "$TEST_DIR/shot.png"
+make_stand_in slurp "echo slurp \$* >>$TEST_DIR/asked; cat >$TEST_DIR/boxes; [ ! -e $TEST_DIR/esc ] && echo '10,20 300x200'"
 # The pill's pictures are made up. The test's own are real.
-GRIM=$(command -v grim); made grim "case \$* in *' -') echo grim \$* >>$T/asked; cat $T/shot.png ;; *) exec $GRIM \"\$@\" ;; esac"; made hyprpicker "echo hyprpicker \$* >>$T/asked; exec sleep 77"; made satty "echo satty \$* >>$T/asked"; made xdg-open "echo opened \$* >>$T/asked"; made wl-copy "cat >$T/copied; sleep 66 >/dev/null 2>&1 &"
-# The button that is used is written to $T/uses
-made notify-send "echo \$* >>$T/said; cat $T/uses 2>/dev/null; rm -f $T/uses"; made pw-dump "exec tail -n +1 -f $T/pw"
-cat >"$T/bin/gpu-screen-recorder" <<R
+REAL_GRIM=$(command -v grim); make_stand_in grim "case \$* in *' -') echo grim \$* >>$TEST_DIR/asked; cat $TEST_DIR/shot.png ;; *) exec $REAL_GRIM \"\$@\" ;; esac"; make_stand_in hyprpicker "echo hyprpicker \$* >>$TEST_DIR/asked; exec sleep 77"; make_stand_in satty "echo satty \$* >>$TEST_DIR/asked"; make_stand_in xdg-open "echo opened \$* >>$TEST_DIR/asked"; make_stand_in wl-copy "cat >$TEST_DIR/copied; sleep 66 >/dev/null 2>&1 &"
+# The button that is used is written to $TEST_DIR/uses
+make_stand_in notify-send "echo \$* >>$TEST_DIR/said; cat $TEST_DIR/uses 2>/dev/null; rm -f $TEST_DIR/uses"; make_stand_in pw-dump "exec tail -n +1 -f $TEST_DIR/pw"
+cat >"$TEST_DIR/bin/gpu-screen-recorder" <<R
 #!/bin/bash
 # Works as the real recorder: a recording is written when it is told to stop, but the replay buffer only when it is asked to
-echo "recorder \$*" >>$T/asked; [ -e $T/breaks ] && { echo "gsr error: made to fail"; exit 1; }
-for a in "\$@"; do [ "\$before" = -o ] && out=\$a; before=\$a; done
-[ -e $T/dies ] && { rm $T/dies; echo film >"\$out/Video_2026-01-01_00-00-00.mp4"; echo 'gsr info: new state: "streaming"'; sleep 3; exit 0; }
-trap 'case "\$*" in *" -r "*|*rtmp*) ;; *) echo film >"\$out" ;; esac; exit 0' INT
+echo "recorder \$*" >>$TEST_DIR/asked; [ -e $TEST_DIR/breaks ] && { echo "gsr error: made to fail"; exit 1; }
+for argument in "\$@"; do [ "\$previous" = -o ] && output_path=\$argument; previous=\$argument; done
+[ -e $TEST_DIR/dies ] && { rm $TEST_DIR/dies; echo film >"\$output_path/Video_2026-01-01_00-00-00.mp4"; echo 'gsr info: new state: "streaming"'; sleep 3; exit 0; }
+trap 'case "\$*" in *" -r "*|*rtmp*) ;; *) echo film >"\$output_path" ;; esac; exit 0' INT
 echo 'gsr info: new state: "streaming"'; while :; do sleep 0.1; done
 R
-cat >"$T/bin/gsr-cli" <<R
+cat >"$TEST_DIR/bin/gsr-cli" <<R
 #!/bin/sh
-echo "cli \$3" >>$T/asked; case \$3 in save-replay) echo film >$T/videos/Replay.mp4; echo $T/videos/Replay.mp4 ;; stop-replay-recording) echo film >$T/videos/Own.mp4; echo $T/videos/Own.mp4 ;; esac
+echo "cli \$3" >>$TEST_DIR/asked; case \$3 in save-replay) echo film >$TEST_DIR/videos/Replay.mp4; echo $TEST_DIR/videos/Replay.mp4 ;; stop-replay-recording) echo film >$TEST_DIR/videos/Own.mp4; echo $TEST_DIR/videos/Own.mp4 ;; esac
 R
-cat >"$T/bin/secret-tool" <<R
+cat >"$TEST_DIR/bin/secret-tool" <<R
 #!/bin/sh
-case \$1 in store) cat >$T/secret ;; lookup) [ -s $T/secret ] && cat $T/secret ;; clear) rm -f $T/secret ;; esac
+case \$1 in store) cat >$TEST_DIR/secret ;; lookup) [ -s $TEST_DIR/secret ] && cat $TEST_DIR/secret ;; clear) rm -f $TEST_DIR/secret ;; esac
 R
-REAL=$(command -v busctl); cat >"$T/bin/busctl" <<R
+REAL_BUSCTL=$(command -v busctl); cat >"$TEST_DIR/bin/busctl" <<R
 #!/bin/sh
-case "\$*" in *SearchItems*) [ -s $T/secret ] && echo 'aoao 1 "/one" 0' || echo 'aoao 0 0' ;; *) exec $REAL "\$@" ;; esac
+case "\$*" in *SearchItems*) [ -s $TEST_DIR/secret ] && echo 'aoao 1 "/one" 0' || echo 'aoao 0 0' ;; *) exec $REAL_BUSCTL "\$@" ;; esac
 R
-chmod +x "$T"/bin/*
-asked() { grep -c -- "$1" "$T/asked"; }
-last() { grep "^$1" "$T/asked" | tail -1; }
-mkconf() { config <<<"{ \"bar\": { \"left\": [{ \"capture\": { \"shotFolder\": \"$T/shots\", \"videoFolder\": \"$T/videos\"$1 } }, \"clock\"] }, \"hoverPeek\": true, \"theme\": \"gruvbox/light\"$2 }"; }
-name() { o bar navTo capture >/dev/null; sleep 0.4; on; key $ESC; }
-mkconf; begin; listen
-at() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + 14), round(t["y"] + t["height"] / 2))'; }
+chmod +x "$TEST_DIR"/bin/*
+request_count() { grep -c -- "$1" "$TEST_DIR/asked"; }
+last_request() { grep "^$1" "$TEST_DIR/asked" | tail -1; }
+configure_capture() { write_config <<<"{ \"bar\": { \"left\": [{ \"capture\": { \"shotFolder\": \"$TEST_DIR/shots\", \"videoFolder\": \"$TEST_DIR/videos\"$1 } }, \"clock\"] }, \"hoverPeek\": true, \"theme\": \"gruvbox/light\"$2 }"; }
+configure_capture; start_bar; record_focus
+open_point() { tab_value capture 'round(tab["x"] + 14), round(tab["y"] + tab["height"] / 2)'; }
 # The ■ is last on the tab.
-stopat() { o bar pills | python3 -c 'import json, sys; t = next(p for p in json.load(sys.stdin) if p["pill"] == "capture"); print(round(t["x"] + t["width"] - 13), round(t["y"] + t["height"] / 2))'; }
+stop_point() { tab_value capture 'round(tab["x"] + tab["width"] - 13), round(tab["y"] + tab["height"] / 2)'; }
 
 echo "== a screenshot"
-shot Virtual-1 capture-tab; echo edit >"$T/uses"; o capture shot area; ok "an area, on a screen that stands still" "$(soon 'asked "^grim"' 1) $(cut -d' ' -f1- "$T/asked" | grep '^hyprpicker\|^slurp\|^grim' | paste -sd';')" "1 hyprpicker -r -z;slurp -d;grim -g 10,20 300x200 -"; ok "and it moves again" "$(soon 'pgrep -fc "^sleep 77"' 0)" 0
-ok "saved, copied and told" "$(soon 'ls "$T/shots" | wc -l' 1) $(soon 'cmp "$T/copied" "$T/shot.png" && echo same' same) $(soon 'grep -c "The screenshot is saved" "$T/said"' 1)" "1 same 1"; ok "its button" "$(soon 'asked "^satty --filename $T/shots/"' 1)" 1
-o capture shot screen; ok "the screen" "$(soon 'last grim' 'grim -o Virtual-1 -')" "grim -o Virtual-1 -"
-kitty --class shotme sleep 20 >/dev/null 2>&1 & WINDOW=$!; sleep 2; want=$(hyprctl clients -j | python3 -c 'import json, sys; w = next(w for w in json.load(sys.stdin) if w["class"] == "shotme"); print("{},{} {}x{}".format(*w["at"], *w["size"]))')
-o capture shot window; ok "a window" "$(soon 'last slurp' 'slurp -r') $(grep -cx -- "$want" "$T/boxes")" "slurp -r 1"; kill $WINDOW
-sleep 1; N=$(ls "$T/shots" | wc -l); touch "$T/esc"; o capture shot area; sleep 1; ok "Esc saves nothing" "$(ls "$T/shots" | wc -l) $(grep -c "The screenshot failed" "$T/said")" "$N 0"; rm "$T/esc"
-ok "another word" "$(o capture shot all)" "ostrobar: shot area|window|screen"
-click $(at); sleep 0.6; shot Virtual-1 capture-card; ok "the last one is in the card" "$(reach 'Open the last')" "button: Open the last screenshot"; key $ESC; point 900 600
+screenshot Virtual-1 capture-tab; echo edit >"$TEST_DIR/uses"; ostrobar capture shot area; expect "an area, on a screen that stands still" "$(wait_until 'request_count "^grim"' 1) $(cut -d' ' -f1- "$TEST_DIR/asked" | grep '^hyprpicker\|^slurp\|^grim' | paste -sd';')" "1 hyprpicker -r -z;slurp -d;grim -g 10,20 300x200 -"; expect "and it moves again" "$(wait_until 'pgrep -fc "^sleep 77"' 0)" 0
+expect "saved, copied and told" "$(wait_until 'ls "$TEST_DIR/shots" | wc -l' 1) $(wait_until 'cmp "$TEST_DIR/copied" "$TEST_DIR/shot.png" && echo same' same) $(wait_until 'grep -c "The screenshot is saved" "$TEST_DIR/said"' 1)" "1 same 1"; expect "its button" "$(wait_until 'request_count "^satty --filename $TEST_DIR/shots/"' 1)" 1
+ostrobar capture shot screen; expect "the screen" "$(wait_until 'last_request grim' 'grim -o Virtual-1 -')" "grim -o Virtual-1 -"
+kitty --class shotme sleep 20 >/dev/null 2>&1 & WINDOW_PID=$!; sleep 2; window_box=$(hyprctl clients -j | python3 -c 'import json, sys; window = next(window for window in json.load(sys.stdin) if window["class"] == "shotme"); print("{},{} {}x{}".format(*window["at"], *window["size"]))')
+ostrobar capture shot window; expect "a window" "$(wait_until 'last_request slurp' 'slurp -r') $(grep -cx -- "$window_box" "$TEST_DIR/boxes")" "slurp -r 1"; kill $WINDOW_PID
+sleep 1; COUNT_BEFORE=$(ls "$TEST_DIR/shots" | wc -l); touch "$TEST_DIR/esc"; ostrobar capture shot area; sleep 1; expect "Esc saves nothing" "$(ls "$TEST_DIR/shots" | wc -l) $(grep -c "The screenshot failed" "$TEST_DIR/said")" "$COUNT_BEFORE 0"; rm "$TEST_DIR/esc"
+expect "another word" "$(ostrobar capture shot all)" "ostrobar: shot area|window|screen"
+click $(open_point); sleep 0.6; screenshot Virtual-1 capture-card; expect "the last one is in the card" "$(move_focus_to 'Open the last')" "button: Open the last screenshot"; press_key $ESC; move_cursor 900 600
 
 echo "== a recording"
-announced >/dev/null; o capture record; ok "an area, with the desktop's sound" "$(soon 'asked "^recorder"' 1) $(last recorder | cut -d' ' -f2-10)" "1 -w region -region 300x200+10+20 -a default_output -f 60 -o"; sleep 0.5; ok "said" "$(announced)" "The recording has started"
-sleep 1.5; shot Virtual-1 capture-recording; ok "in words, without the time" "$(name | grep -c 'Recording$')" 1
-end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording$')" 1; ok "and what was copied can still be pasted" "$([ "$(pgrep -fc "^sleep 66")" -gt 0 ] && echo yes)" yes; pkill -f "^sleep 66"
-click $(at); sleep 0.6; shot Virtual-1 capture-card-recording; ok "a click on the pill opens the card, and it goes on" "$(name | grep -c 'Recording$')" 1; key $ESC; point 900 600
-click $(stopat); point 900 600; ok "its ■ stops it, and it's saved" "$(soon 'grep -c "The recording is saved" "$T/said"' 1) $(cat "$T"/videos/*.mp4)" "1 film"; ok "the bar is as before" "$(soon 'name | grep -c Recording' 0)" 0
-touch "$T/breaks"; o capture record; ok "one that fails says why" "$(soon 'grep -o "The recording failed.*" "$T/said"' "The recording failed gsr error: made to fail")" "The recording failed gsr error: made to fail"; rm "$T/breaks"
-click $(at); sleep 0.5; reach 'Recording: Area' >/dev/null; key $RIGHT; ok "the screen, as a choice" "$(on)" "toggle button: Recording: Screen"; key $SPACE; ok "Record, apart from the choices" "$(reach 'Record$')" "button: Record"; shot Virtual-1 capture-chosen; N=$(asked '^recorder')
-key $SPACE; point 900 600; ok "it records what's chosen" "$(soon 'asked "^recorder"' $((N + 1))) $(last recorder | grep -c -- '-w region')" "$((N + 1)) 0"; o capture stop >/dev/null; ok "saved" "$(soon 'grep -c "The recording is saved" "$T/said"' 2)" 2
+take_announcements >/dev/null; ostrobar capture record; expect "an area, with the desktop's sound" "$(wait_until 'request_count "^recorder"' 1) $(last_request recorder | cut -d' ' -f2-10)" "1 -w region -region 300x200+10+20 -a default_output -f 60 -o"; sleep 0.5; expect "said" "$(take_announcements)" "The recording has started"
+sleep 1.5; screenshot Virtual-1 capture-recording; expect "in words, without the time" "$(tab_text capture 0.4 | grep -c 'Recording$')" 1
+stop_bar; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; sleep 2.5; record_focus; expect "it goes on over a restart" "$(tab_text capture 0.4 | grep -c 'Recording$')" 1; expect "and what was copied can still be pasted" "$([ "$(pgrep -fc "^sleep 66")" -gt 0 ] && echo yes)" yes; pkill -f "^sleep 66"
+click $(open_point); sleep 0.6; screenshot Virtual-1 capture-card-recording; expect "a click on the pill opens the card, and it goes on" "$(tab_text capture 0.4 | grep -c 'Recording$')" 1; press_key $ESC; move_cursor 900 600
+click $(stop_point); move_cursor 900 600; expect "its ■ stops it, and it's saved" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/said"' 1) $(cat "$TEST_DIR"/videos/*.mp4)" "1 film"; expect "the bar is as before" "$(wait_until 'tab_text capture 0.4 | grep -c Recording' 0)" 0
+touch "$TEST_DIR/breaks"; ostrobar capture record; expect "one that fails says why" "$(wait_until 'grep -o "The recording failed.*" "$TEST_DIR/said"' "The recording failed gsr error: made to fail")" "The recording failed gsr error: made to fail"; rm "$TEST_DIR/breaks"
+click $(open_point); sleep 0.5; move_focus_to 'Recording: Area' >/dev/null; press_key $RIGHT; expect "the screen, as a choice" "$(focused)" "toggle button: Recording: Screen"; press_key $SPACE; expect "Record, apart from the choices" "$(move_focus_to 'Record$')" "button: Record"; screenshot Virtual-1 capture-chosen; COUNT_BEFORE=$(request_count '^recorder')
+press_key $SPACE; move_cursor 900 600; expect "it records what's chosen" "$(wait_until 'request_count "^recorder"' $((COUNT_BEFORE + 1))) $(last_request recorder | grep -c -- '-w region')" "$((COUNT_BEFORE + 1)) 0"; ostrobar capture stop >/dev/null; expect "saved" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/said"' 2)" 2
 
 echo "== a count-in"
-mkconf ', "countIn": 3'; sleep 1.5; announced >/dev/null; o capture record; sleep 0.9; shot Virtual-1 capture-count; ok "said" "$(announced | cut -d';' -f1)" "Recording starts in 3 seconds"; N=$(asked '^recorder'); click $(stopat); point 900 600
-ok "cancelled by its ■" "$(announced | grep -o 'The countdown was cancelled')" "The countdown was cancelled"; sleep 3; ok "nothing began" "$(asked '^recorder')" "$N"; shot Virtual-1 capture-counted
-o capture record; ok "or it goes on" "$(soon 'asked "^recorder"' $((N + 1)))" $((N + 1)); o capture stop; ok "stopped" "$(soon 'grep -c "The recording is saved" "$T/said"' 3)" 3
+configure_capture ', "countIn": 3'; sleep 1.5; take_announcements >/dev/null; ostrobar capture record; sleep 0.9; screenshot Virtual-1 capture-count; expect "said" "$(take_announcements | cut -d';' -f1)" "Recording starts in 3 seconds"; COUNT_BEFORE=$(request_count '^recorder'); click $(stop_point); move_cursor 900 600
+expect "cancelled by its ■" "$(take_announcements | grep -o 'The countdown was cancelled')" "The countdown was cancelled"; sleep 3; expect "nothing began" "$(request_count '^recorder')" "$COUNT_BEFORE"; screenshot Virtual-1 capture-counted
+ostrobar capture record; expect "or it goes on" "$(wait_until 'request_count "^recorder"' $((COUNT_BEFORE + 1)))" $((COUNT_BEFORE + 1)); ostrobar capture stop; expect "stopped" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/said"' 3)" 3
 
 echo "== the replay buffer"
-ok "on" "$(o capture replay)" on; ok "it is" "$(soon 'o capture replayState' on)" on; ok "as it's set" "$(last recorder | grep -c -- '-w Virtual-1 -r 30 -replay-storage ram')" 1; sleep 0.5; shot Virtual-1 capture-replay
-o capture save; ok "saved" "$(soon 'grep -c "The replay is saved" "$T/said"' 1)" 1; ok "off" "$(o capture setReplay false) $(soon 'systemctl --user is-active ostrobar-replay' inactive)" "off inactive"
+expect "on" "$(ostrobar capture replay)" on; expect "it is" "$(wait_until 'ostrobar capture replayState' on)" on; expect "as it's set" "$(last_request recorder | grep -c -- '-w Virtual-1 -r 30 -replay-storage ram')" 1; sleep 0.5; screenshot Virtual-1 capture-replay
+ostrobar capture save; expect "saved" "$(wait_until 'grep -c "The replay is saved" "$TEST_DIR/said"' 1)" 1; expect "off" "$(ostrobar capture setReplay false) $(wait_until 'systemctl --user is-active ostrobar-replay' inactive)" "off inactive"
 
 echo "== streaming"
-o capture stream >/dev/null; ok "without an address" "$(soon 'grep -c "The live stream couldn.t start not set up yet" "$T/said"' 1)" 1
-click $(at); sleep 0.5; reach 'Set up' >/dev/null; key $SPACE; sleep 0.6; shot Virtual-1 capture-address; timeout 5 wtype made_up_key; key $ENTER; ok "its key goes into the keyring" "$(soon 'cat "$T/secret"' rtmp://live.twitch.tv/app/made_up_key)" rtmp://live.twitch.tv/app/made_up_key; ok "and not into a file or the log" "$(grep -rl made_up_key "$T/config" "$T/state" "$LOG" | wc -l)" 0; key $ESC; point 900 600
-ok "live" "$(o capture stream) $(soon 'o capture streamState' on)" "on on"; ok "there" "$(last recorder | grep -c 'rtmp://live.twitch.tv/app/made_up_key')" 1; sleep 1; shot Virtual-1 capture-live; ok "in words" "$(name | grep -c 'Live$')" 1; o capture stream >/dev/null; ok "ended" "$(soon 'o capture streamState' off)" off
+ostrobar capture stream >/dev/null; expect "without an address" "$(wait_until 'grep -c "The live stream couldn.t start not set up yet" "$TEST_DIR/said"' 1)" 1
+click $(open_point); sleep 0.5; move_focus_to 'Set up' >/dev/null; press_key $SPACE; sleep 0.6; screenshot Virtual-1 capture-address; timeout 5 wtype made_up_key; press_key $ENTER; expect "its key goes into the keyring" "$(wait_until 'cat "$TEST_DIR/secret"' rtmp://live.twitch.tv/app/made_up_key)" rtmp://live.twitch.tv/app/made_up_key; expect "and not into a file or the log" "$(grep -rl made_up_key "$TEST_DIR/config" "$TEST_DIR/state" "$BAR_LOG" | wc -l)" 0; press_key $ESC; move_cursor 900 600
+expect "live" "$(ostrobar capture stream) $(wait_until 'ostrobar capture streamState' on)" "on on"; expect "there" "$(last_request recorder | grep -c 'rtmp://live.twitch.tv/app/made_up_key')" 1; sleep 1; screenshot Virtual-1 capture-live; expect "in words" "$(tab_text capture 0.4 | grep -c 'Live$')" 1; ostrobar capture stream >/dev/null; expect "ended" "$(wait_until 'ostrobar capture streamState' off)" off
 
 echo "== another app has the screen"
-echo '[{"id": 7, "info": {"props": {"node.name": "xdph-streaming-1"}}}]' >>"$T/pw"; ok "said" "$(soon 'name | grep -c "recorded or shared"' 1)" 1; shot Virtual-1 capture-shared; echo '[{"id": 7, "info": null}]' >>"$T/pw"; ok "no more" "$(soon 'name | grep -c "recorded or shared"' 0)" 0
+echo '[{"id": 7, "info": {"props": {"node.name": "xdph-streaming-1"}}}]' >>"$TEST_DIR/pw"; expect "said" "$(wait_until 'tab_text capture 0.4 | grep -c "recorded or shared"' 1)" 1; screenshot Virtual-1 capture-shared; echo '[{"id": 7, "info": null}]' >>"$TEST_DIR/pw"; expect "no more" "$(wait_until 'tab_text capture 0.4 | grep -c "recorded or shared"' 0)" 0
 
 echo "== what captures leave out"
-dark() { "$GRIM" -g "${1:-2,2 200x26}" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
-point 900 600; ok "the bar is in them" "$(dark)" 0; click $(at); sleep 0.5; reach 'Hide the bar' >/dev/null; key $SPACE; key $ESC; point 900 600
-ok "written" "$(says captures)" '{"noBar": true}'; ok "the bar isn't" "$(soon dark 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; ok "nor when Hyprland has read its config again" "$(soon dark 1)" 1
-end; find "$T/state" -name choices.json -delete; D=$(dirname "$(find "$T/state" -name last.json | head -1)"); echo '{"screen": true, "sound": "both"}' >"$D/choices.json"; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen
-N=$(asked '^recorder'); o capture record; ok "the screen goes through the picker then" "$(soon 'asked "cli start-replay-recording"' 1) $(last recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
-sleep 0.5; o capture stop; ok "and is saved by its own name" "$(soon 'asked "cli stop-replay-recording"' 1) $(soon 'grep -c "The recording is saved" "$T/said"' 4) $(ls "$T/videos" | grep -c Own)" "1 4 0"
-touch "$T/dies"; N=$(ls "$T/videos" | wc -l); o capture record; ok "saved too when the recorder ends by itself" "$(soon 'grep -c "The recording is saved" "$T/said"' 5) $(($(ls "$T/videos" | wc -l) - N)) $(ls "$T/videos" | grep -c Video_2026-01-01)" "5 1 0"
-mkconf; ok "in them again" "$(soon dark 0)" 0
+is_area_black() { "$REAL_GRIM" -g "${1:-2,2 200x26}" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
+move_cursor 900 600; expect "the bar is in them" "$(is_area_black)" 0; click $(open_point); sleep 0.5; move_focus_to 'Hide the bar' >/dev/null; press_key $SPACE; press_key $ESC; move_cursor 900 600
+expect "written" "$(config_value captures)" '{"noBar": true}'; expect "the bar isn't" "$(wait_until is_area_black 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; expect "nor when Hyprland has read its config again" "$(wait_until is_area_black 1)" 1
+stop_bar; find "$TEST_DIR/state" -name choices.json -delete; CAPTURE_STATE_DIR=$(dirname "$(find "$TEST_DIR/state" -name last.json | head -1)"); echo '{"screen": true, "sound": "both"}' >"$CAPTURE_STATE_DIR/choices.json"; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; sleep 2.5; record_focus
+COUNT_BEFORE=$(request_count '^recorder'); ostrobar capture record; expect "the screen goes through the picker then" "$(wait_until 'request_count "cli start-replay-recording"' 1) $(last_request recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
+sleep 0.5; ostrobar capture stop; expect "and is saved by its own name" "$(wait_until 'request_count "cli stop-replay-recording"' 1) $(wait_until 'grep -c "The recording is saved" "$TEST_DIR/said"' 4) $(ls "$TEST_DIR/videos" | grep -c Own)" "1 4 0"
+touch "$TEST_DIR/dies"; COUNT_BEFORE=$(ls "$TEST_DIR/videos" | wc -l); ostrobar capture record; expect "saved too when the recorder ends by itself" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/said"' 5) $(($(ls "$TEST_DIR/videos" | wc -l) - COUNT_BEFORE)) $(ls "$TEST_DIR/videos" | grep -c Video_2026-01-01)" "5 1 0"
+configure_capture; expect "in them again" "$(wait_until is_area_black 0)" 0
 python3 - "$CONFIG" <<'P'
 import json, sys
-its = json.load(open(sys.argv[1])); its["captures"] = {"noBar": True}; json.dump(its, open(sys.argv[1], "w"))
+config = json.load(open(sys.argv[1])); config["captures"] = {"noBar": True}; json.dump(config, open(sys.argv[1], "w"))
 P
-ok "out of them" "$(soon dark 1)" 1; end; mkconf; begin; ok "turned off while the bar isn't running: in them again" "$(soon dark 0)" 0
-grep -a 'warn:\|error:\|WARN\|panicked\|CRITICAL' "$LOG" | head -5; echo "$BAD failed"
+expect "out of them" "$(wait_until is_area_black 1)" 1; stop_bar; configure_capture; start_bar; expect "turned off while the bar isn't running: in them again" "$(wait_until is_area_black 0)" 0
+grep -a 'warn:\|error:\|WARN\|panicked\|CRITICAL' "$BAR_LOG" | head -5; echo "$FAILED_COUNT failed"

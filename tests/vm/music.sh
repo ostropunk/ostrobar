@@ -1,34 +1,33 @@
 # bash tests/vm/music.sh: the playing track, its cards and commands: the real MPD with made-up tracks nobody hears, and another player.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'end; kill $MPD $MPRIS $APP 2>/dev/null; rm -rf "${T:?}"' EXIT
+trap 'stop_bar; kill $MPD_PID $MPRIS_PID $PLAYER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 export MPD_HOST=127.0.0.1 MPD_PORT=6611
-# mpd COMMAND…: sends a command to MPD and prints the answer
-mpd_() { python3 -c 'import socket, sys
-s = socket.create_connection(("127.0.0.1", 6611), 5); f = s.makefile("rw"); f.readline()
-for c in sys.argv[1:]:
-    f.write(c + "\n"); f.flush()
-    while not (l := f.readline().rstrip()).startswith(("OK", "ACK")) and l: print(l)
-    if l.startswith("ACK"): print(l)' "$@"; }
-is() { mpd_ status | sed -n "s/^$1: //p"; }
-where() { o bar pills | python3 -c 'import json, sys
-t = next(p for p in json.load(sys.stdin) if p["pill"] == "music"); print(round(t["x"] + '"$1"'), round(t["y"] + t["height"] / 2))'; }
-card() { o bar pills | python3 -c 'import json, sys; print(next(p for p in json.load(sys.stdin) if p["pill"] == "music")["open"])'; }
+# send_to_mpd COMMAND…: sends a command to MPD and prints the answer
+send_to_mpd() { python3 -c 'import socket, sys
+connection = socket.create_connection(("127.0.0.1", 6611), 5); stream = connection.makefile("rw"); stream.readline()
+for command in sys.argv[1:]:
+    stream.write(command + "\n"); stream.flush()
+    while not (line := stream.readline().rstrip()).startswith(("OK", "ACK")) and line: print(line)
+    if line.startswith("ACK"): print(line)' "$@"; }
+mpd_status() { send_to_mpd status | sed -n "s/^$1: //p"; }
+music_tab_point() { tab_value music "round(tab['x'] + $1), round(tab['y'] + tab['height'] / 2)"; }
+music_card_state() { tab_value music 'tab["open"]'; }
 
-M=$T/music; mkdir -p "$M" "$T/mpd/playlists"
+MUSIC_DIR=$TEST_DIR/music; mkdir -p "$MUSIC_DIR" "$TEST_DIR/mpd/playlists"
 for i in $(seq 1 30); do
-    name=$(printf 'Track %02d' "$i"); [ "$i" = 2 ] && name="A title that is so long that it never fits on the bar, nor in a card beside its buttons"
-    echo "file '$M/$i.flac'" >>"$T/all"
-    ffmpeg -v error -f lavfi -i "sine=frequency=$((200 + i * 20)):duration=240" -ar 44100 -sample_fmt s16 -metadata title="$name" \
-        -metadata artist="Made-up Band" -metadata album="Nothing Real" -metadata date=1999 -metadata track="$i" "$M/$(printf %02d "$i").flac" &
+    title=$(printf 'Track %02d' "$i"); [ "$i" = 2 ] && title="A title that is so long that it never fits on the bar, nor in a card beside its buttons"
+    echo "file '$MUSIC_DIR/$i.flac'" >>"$TEST_DIR/all"
+    ffmpeg -v error -f lavfi -i "sine=frequency=$((200 + i * 20)):duration=240" -ar 44100 -sample_fmt s16 -metadata title="$title" \
+        -metadata artist="Made-up Band" -metadata album="Nothing Real" -metadata date=1999 -metadata track="$i" "$MUSIC_DIR/$(printf %02d "$i").flac" &
     [ $((i % 4)) = 0 ] && wait
 done; wait
-magick -size 600x600 gradient:'#d08020'-'#204080' -fill white -draw 'circle 300,300 300,180' "$M/cover.jpg"
-cat >"$T/mpd.conf" <<C
-music_directory "$M"
-playlist_directory "$T/mpd/playlists"
-db_file "$T/mpd/db"
-state_file "$T/mpd/state"
+magick -size 600x600 gradient:'#d08020'-'#204080' -fill white -draw 'circle 300,300 300,180' "$MUSIC_DIR/cover.jpg"
+cat >"$TEST_DIR/mpd.conf" <<C
+music_directory "$MUSIC_DIR"
+playlist_directory "$TEST_DIR/mpd/playlists"
+db_file "$TEST_DIR/mpd/db"
+state_file "$TEST_DIR/mpd/state"
 bind_to_address "127.0.0.1"
 port "6611"
 audio_output {
@@ -36,72 +35,72 @@ audio_output {
     name "nobody"
 }
 C
-mpd --no-daemon "$T/mpd.conf" >"$T/mpd.log" 2>&1 & MPD=$!
-[ "$(soon 'mpd_ stats 2>/dev/null | sed -n "s/^songs: //p"' 30)" = 30 ] || { echo "MPD hasn't the tracks"; cat "$T/mpd.log"; exit 1; }
-mpd_ 'add "/"' 'save "Evening"' clear 'findadd title "Track 01"' 'save "One"' clear 'load "Evening"' 'play 0' 'pause 1'
-mpd-mpris -host 127.0.0.1 -port 6611 >"$T/mpris.log" 2>&1 & MPRIS=$!
+mpd --no-daemon "$TEST_DIR/mpd.conf" >"$TEST_DIR/mpd.log" 2>&1 & MPD_PID=$!
+[ "$(wait_until 'send_to_mpd stats 2>/dev/null | sed -n "s/^songs: //p"' 30)" = 30 ] || { echo "MPD hasn't the tracks"; cat "$TEST_DIR/mpd.log"; exit 1; }
+send_to_mpd 'add "/"' 'save "Evening"' clear 'findadd title "Track 01"' 'save "One"' clear 'load "Evening"' 'play 0' 'pause 1'
+mpd-mpris -host 127.0.0.1 -port 6611 >"$TEST_DIR/mpris.log" 2>&1 & MPRIS_PID=$!
 
-config <<<'{ "bar": { "left": [{ "player": ["clock", "music"] }] }, "hoverPeek": true }'
-begin; point 900 600
-[ "$(soon 'o bar pills | grep -c "\"music\""' 1)" = 1 ] || { echo "no music on the bar"; cat "$LOG"; exit 1; }
+write_config <<<'{ "bar": { "left": [{ "player": ["clock", "music"] }] }, "hoverPeek": true }'
+start_bar; move_cursor 900 600
+[ "$(wait_until 'ostrobar bar pills | grep -c "\"music\""' 1)" = 1 ] || { echo "no music on the bar"; cat "$BAR_LOG"; exit 1; }
 echo "== the tab and the commands"
-ok "it's paused" "$(soon 'o music playState' paused)" paused
-shot Virtual-1 music-paused
-ok "playPause says what it's then" "$(o music playPause)" playing; ok "and it plays" "$(soon 'is state' play)" play
-ok "setPlaying false" "$(o music setPlaying false)" paused; ok "paused" "$(soon 'is state' pause)" pause
-ok "nothing else than true or false" "$(o music setPlaying maybe | tail -1)" "ostrobar: true or false"
-o music setPlaying true >/dev/null; soon 'is state' play >/dev/null
-o music next >/dev/null; ok "next" "$(soon 'is song' 1)" 1; sleep 0.5; shot Virtual-1 music-long
-sleep 4; shot Virtual-1 music-long-moved
-o music previous >/dev/null; ok "previous" "$(soon 'is song' 0)" 0
+expect "it's paused" "$(wait_until 'ostrobar music playState' paused)" paused
+screenshot Virtual-1 music-paused
+expect "playPause says what it's then" "$(ostrobar music playPause)" playing; expect "and it plays" "$(wait_until 'mpd_status state' play)" play
+expect "setPlaying false" "$(ostrobar music setPlaying false)" paused; expect "paused" "$(wait_until 'mpd_status state' pause)" pause
+expect "nothing else than true or false" "$(ostrobar music setPlaying maybe | tail -1)" "ostrobar: true or false"
+ostrobar music setPlaying true >/dev/null; wait_until 'mpd_status state' play >/dev/null
+ostrobar music next >/dev/null; expect "next" "$(wait_until 'mpd_status song' 1)" 1; sleep 0.5; screenshot Virtual-1 music-long
+sleep 4; screenshot Virtual-1 music-long-moved
+ostrobar music previous >/dev/null; expect "previous" "$(wait_until 'mpd_status song' 0)" 0
 
 echo "== the pointer"
-PLAY=$(where '9 + 14 + 6 + 5'); REST=$(where 't["width"] - 30')
-click $PLAY; ok "its own part of the tab: paused" "$(soon 'is state' pause)" pause; sleep 0.6; ok "and no card" "$(card)" None
-click $PLAY; soon 'is state' play >/dev/null
-point 900 600; click $REST 0xC2; ok "the middle button" "$(soon 'is state' pause)" pause
-point $REST; ok "resting on it: its card" "$(soon card peek)" peek; sleep 0.6; shot Virtual-1 music-peek
-timeout 5 ydotool click 0xC2 >/dev/null; ok "the middle button on that too" "$(soon 'is state' play)" play
-point 900 600; ok "away: gone" "$(soon card None)" None; sleep 0.5
-for i in 1 2 3 4; do :; done; click $REST; for i in 1 2 3 4; do shot Virtual-1 "music-grows-$i"; done
-ok "a click: the player" "$(soon card full)" full; sleep 0.8; shot Virtual-1 music-full
+PLAY_POINT=$(music_tab_point '9 + 14 + 6 + 5'); TITLE_POINT=$(music_tab_point "tab['width'] - 30")
+click $PLAY_POINT; expect "its own part of the tab: paused" "$(wait_until 'mpd_status state' pause)" pause; sleep 0.6; expect "and no card" "$(music_card_state)" None
+click $PLAY_POINT; wait_until 'mpd_status state' play >/dev/null
+move_cursor 900 600; click $TITLE_POINT 0xC2; expect "the middle button" "$(wait_until 'mpd_status state' pause)" pause
+move_cursor $TITLE_POINT; expect "resting on it: its card" "$(wait_until music_card_state peek)" peek; sleep 0.6; screenshot Virtual-1 music-peek
+timeout 5 ydotool click 0xC2 >/dev/null; expect "the middle button on that too" "$(wait_until 'mpd_status state' play)" play
+move_cursor 900 600; expect "away: gone" "$(wait_until music_card_state None)" None; sleep 0.5
+for i in 1 2 3 4; do :; done; click $TITLE_POINT; for i in 1 2 3 4; do screenshot Virtual-1 "music-grows-$i"; done
+expect "a click: the player" "$(wait_until music_card_state full)" full; sleep 0.8; screenshot Virtual-1 music-full
 
 echo "== its keys"
-key $SPACE; ok "Space" "$(soon 'is state' pause)" pause
-key $RIGHT; ok "→: the next track" "$(soon 'is song' 1)" 1; key $LEFT; ok "←: the one before" "$(soon 'is song' 0)" 0
-key $ESC; ok "Esc closes it" "$(soon card None)" None
-listen; ok "the tab says whether it plays" "$(o bar navTo music >/dev/null; sleep 0.6; on | sed 's/playing\|paused/STATE/'; key $ESC)" "button: Music: STATE, Made-up Band, Track 01"
-o music toggle; soon card full >/dev/null; sleep 0.5
-to "*Shuffle*"; key $SPACE; ok "shuffle" "$(soon 'is random' 1)" 1; key $SPACE; ok "and not" "$(soon 'is random' 0)" 0
-to "*Repeat*"; key $SPACE; ok "repeat" "$(soon 'is repeat' 1)" 1; key $SPACE; ok "one" "$(soon 'is single' 1)" 1; ok "and it says so" "$(soon on "toggle button: Repeat one track")" "toggle button: Repeat one track"
-shot Virtual-1 music-repeat-one
-key $SPACE; ok "off" "$(soon 'echo "$(is repeat)$(is single)"' 00)" 00
-to "*Position*"; B=$(is elapsed); key $RIGHT; ok "→ on its line: 5 s on" "$(soon 'python3 -c "print(4 < $(is elapsed) - $B < 7)"' True)" True
-to "*Queue"; until on | grep -q '^group\|^list\|Track'; do key $TAB; [ $((N += 1)) -gt 8 ] && break; done
-key $DOWN $DOWN $ENTER; ok "the third of the queue" "$(soon 'is song' 2)" 2; sleep 0.4; shot Virtual-1 music-queue
-to "*Playlists*"; key $SPACE; sleep 0.4; shot Virtual-1 music-playlists
+press_key $SPACE; expect "Space" "$(wait_until 'mpd_status state' pause)" pause
+press_key $RIGHT; expect "→: the next track" "$(wait_until 'mpd_status song' 1)" 1; press_key $LEFT; expect "←: the one before" "$(wait_until 'mpd_status song' 0)" 0
+press_key $ESC; expect "Esc closes it" "$(wait_until music_card_state None)" None
+record_focus; expect "the tab says whether it plays" "$(tab_text music | sed 's/playing\|paused/STATE/')" "button: Music: STATE, Made-up Band, Track 01"
+ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.5
+tab_to "*Shuffle*"; press_key $SPACE; expect "shuffle" "$(wait_until 'mpd_status random' 1)" 1; press_key $SPACE; expect "and not" "$(wait_until 'mpd_status random' 0)" 0
+tab_to "*Repeat*"; press_key $SPACE; expect "repeat" "$(wait_until 'mpd_status repeat' 1)" 1; press_key $SPACE; expect "one" "$(wait_until 'mpd_status single' 1)" 1; expect "and it says so" "$(wait_until focused "toggle button: Repeat one track")" "toggle button: Repeat one track"
+screenshot Virtual-1 music-repeat-one
+press_key $SPACE; expect "off" "$(wait_until 'echo "$(mpd_status repeat)$(mpd_status single)"' 00)" 00
+tab_to "*Position*"; ELAPSED_BEFORE=$(mpd_status elapsed); press_key $RIGHT; expect "→ on its line: 5 s on" "$(wait_until 'python3 -c "print(4 < $(mpd_status elapsed) - $ELAPSED_BEFORE < 7)"' True)" True
+tab_to "*Queue"; until focused | grep -q '^group\|^list\|Track'; do press_key $TAB; [ $((QUEUE_ATTEMPTS += 1)) -gt 8 ] && break; done
+press_key $DOWN $DOWN $ENTER; expect "the third of the queue" "$(wait_until 'mpd_status song' 2)" 2; sleep 0.4; screenshot Virtual-1 music-queue
+tab_to "*Playlists*"; press_key $SPACE; sleep 0.4; screenshot Virtual-1 music-playlists
 # The keyboard also stops at the text beside it, so go past that.
-for _ in 1 2 3; do key $TAB; on | grep -q "^grouping" && break; done
-key $DOWN $ENTER; ok "a playlist in its place" "$(soon 'is playlistlength' 1)" 1; ok "that plays" "$(soon 'is state' play)" play
-sleep 0.4; shot Virtual-1 music-one
-to "*Queue*"; until [[ "$(on)" != *Playlists* ]]; do key $TAB; done
-key $ESC; soon card None >/dev/null
-mpd_ clear 'load "Evening"' 'play 14'; soon 'is song' 14 >/dev/null; o music toggle; soon card full >/dev/null; sleep 0.8; shot Virtual-1 music-middle
+for _ in 1 2 3; do press_key $TAB; focused | grep -q "^grouping" && break; done
+press_key $DOWN $ENTER; expect "a playlist in its place" "$(wait_until 'mpd_status playlistlength' 1)" 1; expect "that plays" "$(wait_until 'mpd_status state' play)" play
+sleep 0.4; screenshot Virtual-1 music-one
+tab_to "*Queue*"; until [[ "$(focused)" != *Playlists* ]]; do press_key $TAB; done
+press_key $ESC; wait_until music_card_state None >/dev/null
+send_to_mpd clear 'load "Evening"' 'play 14'; wait_until 'mpd_status song' 14 >/dev/null; ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.8; screenshot Virtual-1 music-middle
 # The current track is in the middle of the queue, so the row above it is the previous one.
-point 700 192; timeout 5 ydotool click 0xC0 >/dev/null; ok "a click on a track plays it" "$(soon '[ "$(is song)" != 14 ] && echo other' other)" other
-point 328 386; timeout 5 ydotool click 0xC0 >/dev/null; sleep 0.8; shot Virtual-1 music-alone
-ok "without the queue, and that's kept" "$(cat "$T"/state/*/pills/music/music.json)" '{"showQueue":false}'
+move_cursor 700 192; timeout 5 ydotool click 0xC0 >/dev/null; expect "a click on a track plays it" "$(wait_until '[ "$(mpd_status song)" != 14 ] && echo other' other)" other
+move_cursor 328 386; timeout 5 ydotool click 0xC0 >/dev/null; sleep 0.8; screenshot Virtual-1 music-alone
+expect "without the queue, and that's kept" "$(cat "$TEST_DIR"/state/*/pills/music/music.json)" '{"showQueue":false}'
 timeout 5 ydotool click 0xC0 >/dev/null; sleep 0.3
-o music toggle; ok "toggle closes it" "$(soon card None)" None
+ostrobar music toggle; expect "toggle closes it" "$(wait_until music_card_state None)" None
 
 echo "== another player"
-python3 "$REPO/tests/vm/mprisapp.py" browser >"$T/app" 2>&1 & APP=$!
-mpd_ 'pause 1'; soon 'wc -l <"$T/app"' 0 >/dev/null; sleep 1
-ok "the one that plays" "$(o music playPause)" paused; ok "is asked" "$(soon 'tail -1 "$T/app"' Paused)" Paused
-o music playPause >/dev/null; soon 'is state' play >/dev/null; mpd_ 'pause 1'; sleep 0.5
+python3 "$REPO/tests/vm/mprisapp.py" browser >"$TEST_DIR/app" 2>&1 & PLAYER_PID=$!
+send_to_mpd 'pause 1'; wait_until 'wc -l <"$TEST_DIR/app"' 0 >/dev/null; sleep 1
+expect "the one that plays" "$(ostrobar music playPause)" paused; expect "is asked" "$(wait_until 'tail -1 "$TEST_DIR/app"' Paused)" Paused
+ostrobar music playPause >/dev/null; wait_until 'mpd_status state' play >/dev/null; send_to_mpd 'pause 1'; sleep 0.5
 timeout 3 busctl --user call org.mpris.MediaPlayer2.browser /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Play; sleep 0.6
-o music toggle; soon card full >/dev/null; sleep 0.8; shot Virtual-1 music-other; o music toggle
-kill $APP; mpd_ stop; kill $MPRIS; ok "none at all" "$(soon 'o music playState' 'no player')" "no player"
-sleep 0.5; shot Virtual-1 music-none; kill $MPD; sleep 1.5
-ok "MPD gone: it goes on" "$(o music playState)" "no player"
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|mpd:\|players' "$LOG" | sort | uniq -c | head; echo "$BAD failed"
+ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.8; screenshot Virtual-1 music-other; ostrobar music toggle
+kill $PLAYER_PID; send_to_mpd stop; kill $MPRIS_PID; expect "none at all" "$(wait_until 'ostrobar music playState' 'no player')" "no player"
+sleep 0.5; screenshot Virtual-1 music-none; kill $MPD_PID; sleep 1.5
+expect "MPD gone: it goes on" "$(ostrobar music playState)" "no player"
+grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|mpd:\|players' "$BAR_LOG" | sort | uniq -c | head; echo "$FAILED_COUNT failed"

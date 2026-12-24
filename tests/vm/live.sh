@@ -1,27 +1,26 @@
 # bash tests/vm/live.sh: pills built, replaced, removed and added while the bar runs. The bar and the other pills run on.
 cd "$(dirname "$0")/../.." || exit 1
 cargo build --release 2>&1 | grep -E "^error" -A6; [ "${PIPESTATUS[0]}" = 0 ] || { echo "it doesn't build"; exit 1; }
-. tests/vm/probe.sh; SOURCE=pills/example/src/main.rs; cp "$SOURCE" "$T/source"
-trap 'end; cp "$T/source" "$SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${T:?}"' EXIT
-one() { cargo build --release -p "$1" 2>&1 | grep "Compiling" | sed 's/ *Compiling \([^ ]*\).*/\1/' | paste -sd' '; }
-others() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
-tabs() { "$BIN" bar pills | python3 -c 'import json, sys; print(*[p["pill"] for p in json.load(sys.stdin)])'; }
-one ostrobar-example >/dev/null   # The first time, this also builds what the pill depends on.
-config <<<'{ "bar": { "left": ["clock", "example"] } }'; begin; sleep 1; was=$(others); made=$(stat -c %Y "$BIN"); old=$(pill)
+. tests/vm/probe.sh; PILL_SOURCE=pills/example/src/main.rs; cp "$PILL_SOURCE" "$TEST_DIR/source"
+trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+build_package() { cargo build --release -p "$1" 2>&1 | grep "Compiling" | sed 's/ *Compiling \([^ ]*\).*/\1/' | paste -sd' '; }
+other_pids() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
+build_package ostrobar-example >/dev/null   # The first time, this also builds what the pill depends on.
+write_config <<<'{ "bar": { "left": ["clock", "example"] } }'; start_bar; sleep 1; pids_before=$(other_pids); bar_built_at=$(stat -c %Y "$BIN"); old_pid=$(example_pid)
 
 echo "== a new version"
-sed -i 's/"app"/"settings"/' "$SOURCE"; ok "only the pill is built" "$(one ostrobar-example)" ostrobar-example; sleep 2
-ok "the new one runs" "$([ "$(pill)" != "$old" ] && [ "$(pills)" = 1 ] && echo new)" new; ok "the bar and the clock run on" "$(others)" "$was"; ok "and the bar is the same file" "$(stat -c %Y "$BIN")" "$made"
+sed -i 's/"app"/"settings"/' "$PILL_SOURCE"; expect "only the pill is built" "$(build_package ostrobar-example)" ostrobar-example; sleep 2
+expect "the new one runs" "$([ "$(example_pid)" != "$old_pid" ] && [ "$(example_count)" = 1 ] && echo new)" new; expect "the bar and the clock run on" "$(other_pids)" "$pids_before"; expect "and the bar is the same file" "$(stat -c %Y "$BIN")" "$bar_built_at"
 
 echo "== removed, and back"
-config <<<'{ "bar": { "left": ["clock"] } }'; sleep 2; ok "off the bar: it ends" "$(pills) $(tabs)" "0 clock"
-config <<<'{ "bar": { "left": ["clock", "example"] } }'; sleep 2; mv target/release/ostrobar-example "$T/example"; pkill -x ostrobar-exampl; sleep 3
-ok "its program is gone: the others run on" "$(pills) $(others)" "0 $was"
-mv "$T/example" target/release/ostrobar-example; sleep 3; ok "it's back: it runs" "$(pills) $(others)" "1 $was"
+write_config <<<'{ "bar": { "left": ["clock"] } }'; sleep 2; expect "off the bar: it ends" "$(example_count) $(pills_on_bar)" "0 clock"
+write_config <<<'{ "bar": { "left": ["clock", "example"] } }'; sleep 2; mv target/release/ostrobar-example "$TEST_DIR/example"; pkill -x ostrobar-exampl; sleep 3
+expect "its program is gone: the others run on" "$(example_count) $(other_pids)" "0 $pids_before"
+mv "$TEST_DIR/example" target/release/ostrobar-example; sleep 3; expect "it's back: it runs" "$(example_count) $(other_pids)" "1 $pids_before"
 
 echo "== one from outside the repository"
-mkdir -p "$T/mine/src" "$T/config/ostrobar/pills/mine"; cp pills/example/src/main.rs "$T/mine/src"; cp Cargo.lock "$T/mine"
-cat >"$T/mine/Cargo.toml" <<C
+mkdir -p "$TEST_DIR/mine/src" "$TEST_DIR/config/ostrobar/pills/mine"; cp pills/example/src/main.rs "$TEST_DIR/mine/src"; cp Cargo.lock "$TEST_DIR/mine"
+cat >"$TEST_DIR/mine/Cargo.toml" <<C
 [package]
 name = "mine"
 version = "0.1.0"
@@ -30,36 +29,36 @@ edition = "2024"
 ostrobar-pill = { path = "$REPO/crates/pill" }
 ostrobar-protocol = { path = "$REPO/crates/protocol" }
 C
-(cd "$T/mine" && cargo build --offline --release 2>&1 | grep -E "^error" -A6)
-echo '{ "api": 1 }' >"$T/config/ostrobar/pills/mine/MineConfig.json"; config <<<'{ "bar": { "left": ["clock", "mine"] } }'; sleep 1; cp "$T/mine/target/release/mine" "$T/config/ostrobar/pills/mine/pill"; sleep 3
-ok "it's added while the bar runs" "$(tabs) $(others)" "clock mine $was"
+(cd "$TEST_DIR/mine" && cargo build --offline --release 2>&1 | grep -E "^error" -A6)
+echo '{ "api": 1 }' >"$TEST_DIR/config/ostrobar/pills/mine/MineConfig.json"; write_config <<<'{ "bar": { "left": ["clock", "mine"] } }'; sleep 1; cp "$TEST_DIR/mine/target/release/mine" "$TEST_DIR/config/ostrobar/pills/mine/pill"; sleep 3
+expect "it's added while the bar runs" "$(pills_on_bar) $(other_pids)" "clock mine $pids_before"
 
 echo "== a new bar"
-end; mkdir -p "$T/bin"; printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$T" >"$T/bin/notify-send"; chmod +x "$T/bin/notify-send"; : >"$T/said"; export PATH=$T/bin:$PATH
-runs() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
-replace() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
-config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; sleep 1; before=$(pgrep -x ostrobar-clock); LOCK=/var/lib/pacman/db.lck
-sudo touch $LOCK; replace; sleep 2; ok "not while pacman is at work" "$(runs)" "the old one"; sudo rm $LOCK
-ok "it takes the old one's place" "$(soon runs "the new one")" "the new one"; ok "with its pills, each once" "$(soon 'tabs 2>/dev/null' "clock notification") $(pgrep -xc ostrobar-clock) $([ "$(pgrep -x ostrobar-clock)" != "$before" ] && echo new)" "clock notification 1 new"
-ok "and says so, once" "$(soon 'grep -c "ostrobar has been updated" "$T/said"' 1)" 1
-was=$(pgrep -x ostrobar-clock); "$BIN" restart; ok "asked to, it starts again" "$(soon 'now=$(pgrep -x ostrobar-clock); [[ $now =~ ^[0-9]+$ && $now != "$was" ]] && echo new' new)" new
-ok "the same one: nothing's said of an update" "$(soon 'tabs 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$T/said")" "$(printf 'clock notification\n1')"
-config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace; sleep 2; ok "not when it isn't wanted" "$(runs)" "the old one"
+stop_bar; mkdir -p "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; : >"$TEST_DIR/said"; export PATH=$TEST_DIR/bin:$PATH
+running_version() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
+replace_program() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
+write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; sleep 1; clock_pid_before=$(pgrep -x ostrobar-clock); PACMAN_LOCK=/var/lib/pacman/db.lck
+sudo touch $PACMAN_LOCK; replace_program; sleep 2; expect "not while pacman is at work" "$(running_version)" "the old one"; sudo rm $PACMAN_LOCK
+expect "it takes the old one's place" "$(wait_until running_version "the new one")" "the new one"; expect "with its pills, each once" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification") $(pgrep -xc ostrobar-clock) $([ "$(pgrep -x ostrobar-clock)" != "$clock_pid_before" ] && echo new)" "clock notification 1 new"
+expect "and says so, once" "$(wait_until 'grep -c "ostrobar has been updated" "$TEST_DIR/said"' 1)" 1
+clock_pid_before=$(pgrep -x ostrobar-clock); "$BIN" restart; expect "asked to, it starts again" "$(wait_until 'clock_pid=$(pgrep -x ostrobar-clock); [[ $clock_pid =~ ^[0-9]+$ && $clock_pid != "$clock_pid_before" ]] && echo new' new)" new
+expect "the same one: nothing's said of an update" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$TEST_DIR/said")" "$(printf 'clock notification\n1')"
+write_config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace_program; sleep 2; expect "not when it isn't wanted" "$(running_version)" "the old one"
 
 echo "== what's new"
-end; cp CHANGELOG.md "$T/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/said"\ncase "$*" in *news=*) echo news;; esac\n' "$T" >"$T/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$T" >"$T/bin/xdg-open"; chmod +x "$T/bin/xdg-open"; : >"$T/said"
-config <<<'{ "bar": { "left": ["clock", "notification"] } }'; begin; soon 'tabs 2>/dev/null' "clock notification" >/dev/null; sleep 1; ok "nothing's new: nothing's said" "$(grep -c updated "$T/said")" 0
-end; trap 'end; cp "$T/source" "$SOURCE"; cp "$T/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${T:?}"' EXIT
-sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; begin
-ok "a new entry is told of" "$(soon 'grep -c "ostrobar has been updated • A made-up change" "$T/said"' 1)" 1; ok "its button opens what came, and only that" "$(soon 'cat "$T/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
-"$BIN" restart; sleep 2; ok "once" "$(grep -c "ostrobar has been updated" "$T/said")" 1; cp "$T/changelog" CHANGELOG.md
+stop_bar; cp CHANGELOG.md "$TEST_DIR/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/said"\ncase "$*" in *news=*) echo news;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; : >"$TEST_DIR/said"
+write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; wait_until 'pills_on_bar 2>/dev/null' "clock notification" >/dev/null; sleep 1; expect "nothing's new: nothing's said" "$(grep -c updated "$TEST_DIR/said")" 0
+stop_bar; trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cp "$TEST_DIR/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; start_bar
+expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been updated • A made-up change" "$TEST_DIR/said"' 1)" 1; expect "its button opens what came, and only that" "$(wait_until 'cat "$TEST_DIR/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
+"$BIN" restart; sleep 2; expect "once" "$(grep -c "ostrobar has been updated" "$TEST_DIR/said")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
 
 echo "== its log"
-end; config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; since=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR=$!; disown
-its() { "$BIN" log --since="$since" -o cat --no-pager "$@"; }
-answers() { soon '"$BIN" bar pills >/dev/null 2>&1 && echo yes' yes >/dev/null; }; answers
-ok "nobody reads its stderr: the journal does" "$(soon 'its | grep -c "^clock: started"' 1) $(its -p warning | grep -c '^clock: started') $(its -p warning | grep -c nosuch)" "1 0 1"
-"$BIN" restart; ok "after a restart too" "$(soon 'its | grep -c "^clock: started"' 2)" 2
-answers; "$BIN" report >"$T/report" 2>/dev/null; ok "a report" "$(grep -c '^## ' "$T/report") $(grep -oE '(on the bar|alone): .*' "$T/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$T/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
-end; "$BIN" report >"$T/report" 2>/dev/null; ok "without a bar" "$(grep -c "the bar doesn't answer" "$T/report")" 1
-grep -iE 'panick' "$LOG"; echo "$BAD failed"
+stop_bar; write_config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; log_start=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR_PID=$!; disown
+bar_journal() { "$BIN" log --since="$log_start" -o cat --no-pager "$@"; }
+wait_for_bar() { wait_until '"$BIN" bar pills >/dev/null 2>&1 && echo yes' yes >/dev/null; }; wait_for_bar
+expect "nobody reads its stderr: the journal does" "$(wait_until 'bar_journal | grep -c "^clock: started"' 1) $(bar_journal -p warning | grep -c '^clock: started') $(bar_journal -p warning | grep -c nosuch)" "1 0 1"
+"$BIN" restart; expect "after a restart too" "$(wait_until 'bar_journal | grep -c "^clock: started"' 2)" 2
+wait_for_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "a report" "$(grep -c '^## ' "$TEST_DIR/report") $(grep -oE '(on the bar|alone): .*' "$TEST_DIR/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$TEST_DIR/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
+stop_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "without a bar" "$(grep -c "the bar doesn't answer" "$TEST_DIR/report")" 1
+grep -iE 'panick' "$BAR_LOG"; echo "$FAILED_COUNT failed"
