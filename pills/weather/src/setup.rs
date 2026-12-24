@@ -5,12 +5,12 @@ use crate::{
     fetch::{self, Ask, Trouble},
     forecast::{Forecast, Shown, Step},
     service::Service,
-    view::all,
 };
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
     Units, Waker, Words, Work,
     parts::{TextField, aligned, button, column, line, row, small, text},
+    texts::join_filled,
     web,
 };
 use ostrobar_protocol::{
@@ -338,7 +338,7 @@ impl Setup {
             if let Some(town) = &self.town {
                 let name = text(town.location.name.clone(), TextSize::Title, "text");
                 let place = vec![name, small(town.region.clone(), "textDim")];
-                let spoken = all(&[town.location.name.clone(), town.region.clone()]);
+                let spoken = join_filled([town.location.name.clone(), town.region.clone()], ", ");
                 rows.push(aligned(0.5, Align::Start, place).id("town").spoken(spoken));
             }
             if self.town.is_some() || self.current.location.is_some() {
@@ -476,7 +476,7 @@ impl Setup {
                     there.map(|s| units.temperature(s.temperature)).unwrap_or_default(),
                     weather.map(|n| words.t(&format!("symbol.{n}"), &[])).unwrap_or_default(),
                 ];
-                (words.t("it_works_now", &[("now", all(&parts).into())]), "text")
+                (words.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
             }
         };
         let said = small(said, color).id("tried");
@@ -527,7 +527,7 @@ fn said(of: &Json, key: &str) -> String {
 fn region(of: &Json, keys: &[&str]) -> String {
     let mut parts: Vec<_> = keys.iter().map(|key| said(of, key)).collect();
     parts.dedup();
-    all(&parts)
+    join_filled(parts, ", ")
 }
 
 #[cfg(test)]

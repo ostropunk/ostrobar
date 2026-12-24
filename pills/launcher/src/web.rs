@@ -1,10 +1,11 @@
 //! Opens websites and web searches in the user's browser.
 
 use ostrobar_pill::{
+    asked,
     compositor::{self, Command, Window},
     launch,
 };
-use std::{process, thread, time::Duration};
+use std::{thread, time::Duration};
 
 /// How long the browser gets to open the tab, before its window is brought to the front.
 const OPENS: Duration = Duration::from_millis(500);
@@ -85,8 +86,8 @@ fn come_forward(browser: &str) {
 /// Returns the name of the default browser's desktop file, such as "zen". It is used to find the browser's
 /// window.
 fn default() -> Option<String> {
-    let out = process::Command::new("xdg-settings").args(["get", "default-web-browser"]).output().ok()?;
-    Some(String::from_utf8(out.stdout).ok()?.trim().trim_end_matches(".desktop").into())
+    let desktop_file = asked(&["xdg-settings", "get", "default-web-browser"])?;
+    Some(desktop_file.trim_end_matches(".desktop").into())
 }
 
 /// Finds the browser's window. The name of the window's app may be part of the browser's command, or the

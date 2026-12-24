@@ -1,6 +1,7 @@
 //! Searches for places by name, with Photon, which uses OpenStreetMap's data. Photon is told what is searched
 //! for, which area to prefer, the language, and which pill is asking.
 
+use crate::texts::{first_filled, join_filled};
 use crate::web;
 use serde_json::Value as Json;
 
@@ -50,25 +51,15 @@ fn found(answer: &Json) -> Vec<Spot> {
     let one = |feature: &Json| {
         let (about, at) = (&feature["properties"], &feature["geometry"]["coordinates"]);
         let its = |key: &str| about[key].as_str().unwrap_or_default();
-        let street = joined([its("street"), its("housenumber")], " ");
-        let name = first([its("name"), &street, its("city")]).to_owned();
+        let street = join_filled([its("street"), its("housenumber")], " ");
+        let name = first_filled([its("name"), &street, its("city")]).to_owned();
         let street = if its("name").is_empty() { "" } else { &street };
-        let town = first([its("city"), its("county")]);
-        let detail = joined([street, its("postcode"), town, its("country")], ", ");
+        let town = first_filled([its("city"), its("county")]);
+        let detail = join_filled([street, its("postcode"), town, its("country")], ", ");
         let at = (at[1].as_f64()?, at[0].as_f64()?);
         (!name.is_empty()).then_some(Spot { at, name, detail })
     };
     all.filter_map(one).collect()
-}
-
-/// Joins the texts that aren't empty, with `by` between them.
-pub fn joined<'a>(all: impl IntoIterator<Item = &'a str>, by: &str) -> String {
-    all.into_iter().filter(|one| !one.is_empty()).collect::<Vec<_>>().join(by)
-}
-
-/// Returns the first text that isn't empty.
-pub fn first<'a>(all: impl IntoIterator<Item = &'a str>) -> &'a str {
-    all.into_iter().find(|one| !one.is_empty()).unwrap_or_default()
 }
 
 /// Whether two points are so close that they are the same place.

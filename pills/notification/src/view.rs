@@ -4,6 +4,7 @@ use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
     Clock, Words, now,
     parts::{TextField, button, column, glyph, line, line_aligned, scroll, small, text},
+    texts::join_filled,
     today,
 };
 use ostrobar_protocol::{
@@ -207,7 +208,7 @@ impl Look<'_> {
         // A notification without a title is known by its text.
         let (title, body) = if title.is_empty() { (body, String::new()) } else { (title, body) };
         if gone {
-            return content.spoken(said(&[&app, &title, &time])).details(body);
+            return content.spoken(join_filled([&app, &title, &time], ", ")).details(body);
         }
         let press = Kind::Press {
             action: format!("open:{id}"),
@@ -215,8 +216,11 @@ impl Look<'_> {
             child: Box::new(content),
         };
         // "5 min" would be read again every minute, so a screen reader gets the time of day.
-        let details = said(&[&body, &self.came(note)]);
-        let press = Node::from(press).id(format!("open:{id}")).spoken(said(&[&app, &title])).details(details);
+        let details = join_filled([&body, &self.came(note)], ", ");
+        let press = Node::from(press)
+            .id(format!("open:{id}"))
+            .spoken(join_filled([&app, &title], ", "))
+            .details(details);
         let close = button("", "dismiss", &format!("dismiss:{id}")).id(format!("dismiss:{id}"));
         let close =
             close.spoken(format!("{}: {}", self.t("close"), if title.is_empty() { &app } else { &title }));
@@ -256,11 +260,6 @@ impl Look<'_> {
 
 fn rich(runs: Vec<Run>, size: TextSize, color: &str, lines: u16) -> Node {
     Kind::Rich { runs, size, color: Some(Color::theme(color)), lines: Some(lines) }.into()
-}
-
-/// Joins what a screen reader says, without the parts that are empty.
-fn said(parts: &[&str]) -> String {
-    parts.iter().copied().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")
 }
 
 fn count(node: &Node) -> usize {

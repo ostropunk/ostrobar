@@ -10,6 +10,7 @@ use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
     Clock, Sun, Units, Words,
     parts::{aligned, bold, button, capital, column, glyph, line, line_aligned, press, small, text},
+    texts::join_filled,
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -56,7 +57,7 @@ impl Now<'_> {
         let (icon, color, said, text_color, spoken) = match &self.forecast {
             Some(Forecast { now: Hour { step, night }, .. }) => {
                 let temperature = self.units.temperature(step.temperature);
-                let spoken = all(&[self.weather(step.symbol), temperature.clone()]);
+                let spoken = join_filled([self.weather(step.symbol), temperature.clone()], ", ");
                 (step.symbol.icon(*night), step.symbol.color(*night), temperature, "text", spoken)
             }
             None => {
@@ -131,7 +132,7 @@ impl Now<'_> {
         let text = parts.join("  ·  ");
         let color = Some(Color::theme(if old { "error" } else { "textDim" }));
         let text = Kind::Text { text, size: TextSize::Body, color, bold: true, wrap: false };
-        let place = Node::from(text).id("place").spoken(all(&parts)).grow();
+        let place = Node::from(text).id("place").spoken(join_filled(parts, ", ")).grow();
         if self.forecast.is_none() {
             return place;
         }
@@ -155,7 +156,7 @@ impl Now<'_> {
         let weather = self.weather(step.symbol);
         let feels = self.units.temperature(step.feels());
         let feels = self.words.t("feels_like", &[("temp", feels.into())]);
-        let spoken = all(&[temperature.clone(), weather.clone(), feels.clone()]);
+        let spoken = join_filled([temperature.clone(), weather.clone(), feels.clone()], ", ");
         let mut middle = vec![
             aligned(
                 0.5,
@@ -189,11 +190,12 @@ impl Now<'_> {
         if step.gust > step.wind + 2.0 {
             let gusts = |gust: String| self.words.t("gusts", &[("gust", gust.into())]);
             wind = format!("{wind}  ·  {}", gusts(format!("{:.0}", step.gust)));
-            wind_spoken = all(&[wind_spoken, gusts(metres(step.gust.round()))]);
+            wind_spoken = join_filled([wind_spoken, gusts(metres(step.gust.round()))], ", ");
         }
         let rain = self.words.t("mm", &[("n", number(step.rain).into())]);
         let chance = self.percent(step.chance);
-        let rain_spoken = all(&[format!("{}: {chance}", self.t("rain")), self.millimetres(step.rain)]);
+        let rain_spoken =
+            join_filled([format!("{}: {chance}", self.t("rain")), self.millimetres(step.rain)], ", ");
         let humidity = step.humidity.round();
         let detail = |id: &str, icon: &str, shown: String, spoken: String| {
             let parts =
@@ -251,13 +253,16 @@ impl Now<'_> {
             let temperature = self.units.temperature(step.temperature);
             let chance = if step.chance >= UNLIKELY { self.percent(step.chance) } else { String::new() };
             let rain = if step.rain > DRY_HOUR { step.rain } else { 0.0 };
-            let spoken = all(&[
-                self.clock.time(step.at),
-                temperature.clone(),
-                self.weather(step.symbol),
-                if rain > 0.0 { self.millimetres(rain) } else { String::new() },
-                if chance.is_empty() { String::new() } else { format!("{} {chance}", self.t("rain")) },
-            ]);
+            let spoken = join_filled(
+                [
+                    self.clock.time(step.at),
+                    temperature.clone(),
+                    self.weather(step.symbol),
+                    if rain > 0.0 { self.millimetres(rain) } else { String::new() },
+                    if chance.is_empty() { String::new() } else { format!("{} {chance}", self.t("rain")) },
+                ],
+                ", ",
+            );
             let mut parts = vec![
                 text(self.clock.hour(step.at, i == 0), TextSize::Tiny, "textDim"),
                 glyph(step.symbol.icon(*night), TextSize::Title, step.symbol.color(*night)),
@@ -303,7 +308,7 @@ impl Now<'_> {
             ];
             // A screen reader gets the weekday as a whole word.
             let when = if i < 2 { name.clone() } else { capital(&self.clock.written(day.date, "dddd d")) };
-            let spoken = format!("{when}: {}", all(&said));
+            let spoken = format!("{when}: {}", join_filled(said, ", "));
             let fallen = if rain > 0.0 {
                 self.words.t("mm", &[("n", self.words.number(rain, 1).into())])
             } else {
@@ -342,11 +347,6 @@ fn noon(date: Date) -> i64 {
 fn compass(degrees: f64) -> &'static str {
     const POINTS: [&str; 8] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
     POINTS[(degrees.rem_euclid(360.0) / 45.0).round() as usize % 8]
-}
-
-/// Joins the texts that aren't empty, with commas between them.
-pub fn all(parts: &[String]) -> String {
-    parts.iter().filter(|part| !part.is_empty()).map(String::as_str).collect::<Vec<_>>().join(", ")
 }
 
 /// Draws a bar for how much falls in an hour.

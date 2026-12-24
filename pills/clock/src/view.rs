@@ -2,11 +2,12 @@
 
 use crate::{
     alarms::{Alarm, Alarms},
-    timer::{State, Timer, said},
+    timer::{State, Timer},
 };
 use ostrobar_pill::{
     Clock, Words, days_ahead,
     parts::{aligned, bold, button, column, icon_chip, line, main_button, scroll, text},
+    texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -65,7 +66,7 @@ impl Now<'_> {
         let mut parts = vec![pair("clock", clock.time(self.now), None)];
         if self.timer.state != State::Ready {
             let (color, icon) = looks(self.timer.state);
-            let left = said(self.timer.left(self.now));
+            let left = padded_minutes_and_seconds(self.timer.left(self.now));
             let mut spoken = timer_spoken(self.words, clock, self.timer, self.now);
             if !matches!(self.timer.state, State::Running { .. }) {
                 spoken = format!("{spoken}, {}", self.how(clock));
@@ -374,7 +375,7 @@ pub fn timer_spoken(words: &Words, clock: &Clock, timer: &Timer, now: i64) -> St
         State::Running { ends } => {
             format!("{name}, {}", words.t("ends_at", &[("time", clock.time(ends).into())]))
         }
-        _ => format!("{name} {}", said(timer.left(now))),
+        _ => format!("{name} {}", padded_minutes_and_seconds(timer.left(now))),
     }
 }
 

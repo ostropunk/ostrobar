@@ -228,29 +228,6 @@ pub fn thin(shape: impl IntoIterator<Item = (f64, f64)>) -> Vec<(f64, f64)> {
     gpx::thin(shape, MOST)
 }
 
-/// Decodes a route in Google's encoded polyline format.
-pub fn polyline(text: &str, precision: i32) -> Vec<(f64, f64)> {
-    let mut bytes = text.bytes();
-    let mut number = || {
-        let (mut shift, mut read) = (0_u32, 0_i64);
-        loop {
-            let five = i64::from(bytes.next()?.checked_sub(63)?);
-            read |= (five & 0x1f).checked_shl(shift)?;
-            shift += 5;
-            if five < 0x20 {
-                return Some(if read & 1 == 1 { !(read >> 1) } else { read >> 1 });
-            }
-        }
-    };
-    let (mut lat, mut lon, mut all) = (0_i64, 0_i64, Vec::new());
-    let unit = 10_f64.powi(precision);
-    while let (Some(down), Some(along)) = (number(), number()) {
-        (lat, lon) = (lat.saturating_add(down), lon.saturating_add(along));
-        all.push((lat as f64 / unit, lon as f64 / unit));
-    }
-    all
-}
-
 /// Makes up a number for a direction when the provider has none. It is made from the direction's name, so it
 /// is the same each time.
 pub fn direction_of(name: &str) -> u32 {
@@ -272,13 +249,6 @@ pub fn checksum(text: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_way_as_text() {
-        let way = polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@", 5);
-        assert_eq!(way, [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]);
-        assert!(polyline("_p~iF", 5).is_empty() && polyline("é!~~~~~~~~~~~~~~~~~~~~", 5).is_empty());
-    }
 
     #[test]
     fn a_long_way_keeps_its_ends() {

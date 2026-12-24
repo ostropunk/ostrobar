@@ -3,11 +3,9 @@
 //! linked to, and that it must not be asked too often. A stop has the same id for departures and trips.
 
 use super::{Credit, Rates, Source, color, first, get, items, kinds, ms, ms_of, text};
-use crate::board::{
-    Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, polyline, thin,
-};
+use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, thin};
 use jiff::Timestamp;
-use ostrobar_pill::web::Request;
+use ostrobar_pill::{polyline, web::Request};
 use serde_json::Value as Json;
 
 pub struct Transitous;
@@ -131,7 +129,7 @@ impl Source for Transitous {
                 dep,
                 arr: ms(&x["endTime"]),
                 delay: if x["realTime"] == true && planned != 0 { minutes(dep - planned) } else { 0 },
-                shape: thin(polyline(way["points"].as_str().unwrap_or_default(), precision)),
+                shape: thin(polyline::decode(way["points"].as_str().unwrap_or_default(), precision)),
             }
         };
         let legs = |way: &Json| (items(&way["legs"]).map(one).collect(), None);

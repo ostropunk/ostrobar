@@ -5,6 +5,7 @@ use crate::recorder::Sound;
 use ostrobar_pill::{
     Words,
     parts::{bold, button, capital, chip, column, glyph, line, send_to, small, text},
+    texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -77,16 +78,6 @@ pub struct Shown<'a> {
     pub takers: &'a [Receiver],
 }
 
-/// Writes a length of time as "04:07", or as "1:04:07" if it is an hour or more.
-pub fn length(seconds: i64) -> String {
-    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{minutes:02}:{seconds:02}")
-    }
-}
-
 impl Shown<'_> {
     fn t(&self, key: &str) -> String {
         self.words.t(key, &[])
@@ -113,10 +104,10 @@ impl Shown<'_> {
         };
         if let Some(left) = self.counting {
             goes(left.to_string(), "recording_starts_soon");
-        } else if let Some(time) = self.recording.map(length) {
+        } else if let Some(time) = self.recording.map(padded_minutes_and_seconds) {
             goes(time, "recording");
         }
-        if let Some(time) = self.streaming.map(length) {
+        if let Some(time) = self.streaming.map(padded_minutes_and_seconds) {
             goes(format!("{} {time}", self.t("live_2")), "live");
         }
         if self.replaying {
@@ -199,7 +190,7 @@ impl Shown<'_> {
     }
 
     fn recording(&self) -> Vec<Node> {
-        if let Some(time) = self.recording.map(length) {
+        if let Some(time) = self.recording.map(padded_minutes_and_seconds) {
             let stop = button(format!("{} · {time}", self.t("stop")), "stop", "stop").id("stop");
             let stop = stop.spoken(self.of("recording", "stop"));
             return vec![line(1.0, vec![stop])];
@@ -282,7 +273,7 @@ impl Shown<'_> {
             all.push(Node::from(field).id("address"));
         } else {
             let mut buttons = Vec::new();
-            if let Some(time) = self.streaming.map(length) {
+            if let Some(time) = self.streaming.map(padded_minutes_and_seconds) {
                 let end = self.t("end_the_stream");
                 buttons.push(button(format!("{end} · {time}"), "stop", "stream").id("stream").spoken(end));
             } else if self.can_stream {

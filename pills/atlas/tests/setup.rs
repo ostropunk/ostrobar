@@ -1,12 +1,12 @@
 //! Runs the map's setup as a user would, in a made-up home folder. The PATH holds nothing but the stand-in
-//! programs that are made here.
+//! programs that are made here, and `timeout`, which stops a program that doesn't answer.
 
 #![allow(clippy::unwrap_used)]
 
 use std::{
     fs,
     io::Write,
-    os::unix::fs::PermissionsExt,
+    os::unix::fs::{PermissionsExt, symlink},
     path::Path,
     process::{Command, Stdio},
 };
@@ -29,6 +29,7 @@ fn places_open_in_the_map_until_thats_taken_back() {
         &format!("if [ $1 = query ]; then read -r it <'{at}'; echo \"$it\"; else echo \"$2\" >'{at}'; fi"),
     );
     program("sudo", "exit 1");
+    symlink("/usr/bin/timeout", home.join("bin/timeout")).unwrap();
     let run = |given: &[&str], answers: &str| {
         let pill = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut program = Command::new(env!("CARGO_BIN_EXE_ostrobar-atlas"));

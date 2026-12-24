@@ -15,6 +15,7 @@ use ostrobar_pill::{
         TextField, aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row,
         scroll, small, text, word, wrapped,
     },
+    texts::join_filled,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -169,7 +170,7 @@ impl Now<'_> {
                 });
             }
         }
-        joined(parts)
+        join_filled(parts, ", ")
     }
 
     /// Returns the rest that there is to say about a departure: the time, the delay, the platform and any
@@ -185,7 +186,7 @@ impl Now<'_> {
             parts.push(self.platform(d));
         }
         parts.extend(d.notes.iter().cloned());
-        joined(parts)
+        join_filled(parts, ", ")
     }
 
     // ── the tab ──
@@ -820,7 +821,10 @@ impl Now<'_> {
 
     /// Returns a journey's name for a screen reader. It has nothing that changes as time goes.
     fn journey_spoken(&self, journey: &Journey) -> String {
-        joined(vec![self.times_spoken(journey), if journey.best { self.t("best") } else { String::new() }])
+        join_filled(
+            [self.times_spoken(journey), if journey.best { self.t("best") } else { String::new() }],
+            ", ",
+        )
     }
 
     fn journey_details(&self, journey: &Journey) -> String {
@@ -834,7 +838,7 @@ impl Now<'_> {
         }];
         parts.extend([self.count("minutes", j.takes), self.changes_said(j.changes)]);
         parts.extend(rides(j).map(|leg| if leg.walk { self.t("walk") } else { leg.line.name.clone() }));
-        joined(parts)
+        join_filled(parts, ", ")
     }
 
     /// Returns the bottom row of the card, with the credits and how fresh the board is.
@@ -871,12 +875,6 @@ impl Now<'_> {
 /// Returns the legs of a journey, without walks that take no time.
 fn rides(journey: &Journey) -> impl Iterator<Item = &Leg> {
     journey.legs.iter().filter(|leg| !leg.walk || leg.dep != leg.arr)
-}
-
-/// Joins the parts of a sentence, without the empty ones.
-fn joined(mut parts: Vec<String>) -> String {
-    parts.retain(|part| !part.is_empty());
-    parts.join(", ")
 }
 
 /// Has a screen reader say the first of the results when they arrive.

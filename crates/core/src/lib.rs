@@ -42,6 +42,7 @@ pub mod steps;
 pub mod sun;
 pub mod terminal;
 pub mod text;
+pub mod texts;
 pub mod theme;
 
 pub use keep::keep;

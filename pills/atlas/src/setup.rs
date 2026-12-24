@@ -3,14 +3,13 @@
 
 use crate::locate::WHO;
 use ostrobar_pill::{
-    file,
+    asked, file,
     setup::{SetUp, Terminal},
 };
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 pub const SET_UP: SetUp = SetUp { status, choose, undo: Some(undo) };
@@ -39,8 +38,7 @@ fn kept(terminal: &Terminal) -> PathBuf {
 
 /// Returns the desktop file of the program that opens geo: links now. It is empty if there is none.
 fn handler() -> String {
-    let asked = Command::new("xdg-mime").args(["query", "default", LINKS]).stderr(Stdio::null()).output();
-    asked.map(|said| String::from_utf8_lossy(&said.stdout).trim().into()).unwrap_or_default()
+    asked(&["xdg-mime", "query", "default", LINKS]).unwrap_or_default()
 }
 
 fn geoclues_entry() -> String {

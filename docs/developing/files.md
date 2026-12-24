@@ -45,6 +45,7 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `setup` | Reads all of the user's files |
 | `folders` | Where the files are |
 | `files` | Saves a file without losing the old one if something goes wrong |
+| `texts` | Joins parts of a text, and writes lengths of time |
 | `config` | The settings, and what is wrong with them |
 | `edit` | Changes the settings file without touching the rest of it |
 | `text` | JSON with comments |
@@ -180,6 +181,7 @@ The kit: ready-made code for pills in Rust.
 | `sent` | Sends only what has changed |
 | `time`, `units` | Times, dates and temperatures as the user wants them |
 | `event`, `gpx`, `places` | Events, trips and places sent between pills |
+| `polyline` | Reads routes in the format that many services use |
 | `web` | Asks a service on the internet |
 | `file`, `shelf` | What a pill saves |
 | `steady` | Keeps a list still while its card is open |

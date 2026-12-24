@@ -5,6 +5,7 @@ use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
     Clock, Words,
     parts::{TextField, aligned, bold, button, column, glyph, line, scroll, small, text},
+    texts::join_filled,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -242,7 +243,7 @@ impl Shown<'_> {
 
 /// Joins the parts that aren't empty, for a screen reader.
 fn listed(parts: &[&str]) -> String {
-    parts.iter().map(|part| part.trim()).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")
+    join_filled(parts.iter().map(|part| part.trim()), ", ")
 }
 
 fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) -> Node {

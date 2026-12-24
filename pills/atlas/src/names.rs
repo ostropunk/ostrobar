@@ -9,7 +9,7 @@ use crate::{
     tiles::Tiles,
 };
 use cairo::{Context, Format, ImageSurface, LineCap, LineJoin, PathSegment};
-use ostrobar_pill::places::first;
+use ostrobar_pill::texts::first_filled;
 use pangocairo::{functions as text, pango};
 use std::{collections::HashMap, f64::consts::PI, sync::Arc};
 
@@ -95,8 +95,8 @@ pub fn gather(sheets: &[Sheet], &(z, x, y): &Data, language: &str) -> Vec<Name> 
             let its = match sheet.name.as_str() {
                 "housenumber" => one.text("housenumber"),
                 // A street's name is written as on its signs, not in the user's language.
-                "transportation_name" => first([one.text("name"), one.text("ref")]),
-                _ => first(keys.iter().map(|key| one.text(key))),
+                "transportation_name" => first_filled([one.text("name"), one.text("ref")]),
+                _ => first_filled(keys.iter().map(|key| one.text(key))),
             };
             if its.is_empty() || its.chars().count() > 80 {
                 continue;

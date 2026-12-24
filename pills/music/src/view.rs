@@ -5,6 +5,7 @@ use ostrobar_bus::players::Player;
 use ostrobar_pill::{
     Words,
     parts::{aligned, column, icon_chip, line},
+    texts::{join_filled, minutes_and_seconds},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -105,7 +106,7 @@ impl Music<'_> {
     /// would sound as if it were paused.
     fn said(&self) -> String {
         let Some(player) = self.player else { return self.t("nothing_playing") };
-        listed(&[&self.state(), &player.artist, &player.title])
+        join_filled([&self.state(), &player.artist, &player.title], ", ")
     }
 
     fn state(&self) -> String {
@@ -118,7 +119,7 @@ impl Music<'_> {
             0.5,
             vec![
                 rolling(self.title(), TextSize::Title, "text", true).id("title"),
-                rolling(joined(&[artist, album]), TextSize::Body, "textSoft", false).id("artist"),
+                rolling(join_filled([artist, album], DOT), TextSize::Body, "textSoft", false).id("artist"),
             ],
         );
         let buttons = line(0.5, vec![self.previous(), self.play(), self.next()]);
@@ -149,13 +150,14 @@ impl Music<'_> {
             rolling(self.title(), TextSize::Title, "text", true).id("title"),
             rolling(of(|player| &player.artist).into(), TextSize::Medium, "accent", false).id("artist"),
             rolling(
-                joined(&[of(|player| &player.album), of(|player| &player.year)]),
+                join_filled([of(|player| &player.album), of(|player| &player.year)], DOT),
                 TextSize::Body,
                 "textSoft",
                 false,
             )
             .id("album"),
-            rolling(joined(&[&number, &self.format()]), TextSize::Small, "textFaint", false).id("format"),
+            rolling(join_filled([&number, &self.format()], DOT), TextSize::Small, "textFaint", false)
+                .id("format"),
         ];
         let mut buttons = vec![self.previous(), self.play(), self.next()];
         if let Some(mpd) = self.mpd {
@@ -194,16 +196,17 @@ impl Music<'_> {
         };
         let about = match self.tab {
             Tab::Queue => {
-                let all = clock(mpd.queue.iter().map(|track| track.length).sum());
+                let all = length_of(mpd.queue.iter().map(|track| track.length).sum());
                 let from = match mpd.status.playlist.as_str() {
                     "" => String::new(),
                     playlist => self.words.t("from", &[("last_playlist", playlist.into())]),
                 };
-                joined(&[&self.count("tracks", mpd.queue.len()), &all, &from])
+                join_filled([&self.count("tracks", mpd.queue.len()), &all, &from], DOT)
             }
-            Tab::Playlists => {
-                joined(&[&self.count("saved_playlists", mpd.playlists.len()), &self.t("replace_queue_play")])
-            }
+            Tab::Playlists => join_filled(
+                [&self.count("saved_playlists", mpd.playlists.len()), &self.t("replace_queue_play")],
+                DOT,
+            ),
         };
         let top = line(
             1.5,
@@ -248,7 +251,8 @@ impl Music<'_> {
 
     fn playhead(&self) -> Node {
         let (at, length) = self.time();
-        let said = [("position", clock(at).as_str().into()), ("length", clock(length).as_str().into())];
+        let said =
+            [("position", length_of(at).as_str().into()), ("length", length_of(length).as_str().into())];
         let said = self.words.t("position_of", &said);
         let head =
             Kind::Playhead { at, length, runs: self.playing(), step: self.step, action: "seek".into() };
@@ -298,15 +302,15 @@ fn queue(all: &[Track], at: Option<usize>, playing: bool, state: &str) -> Vec<It
             true => if playing { "play" } else { "pause" }.into(),
             false => (i + 1).to_string(),
         };
-        let length = clock(track.length);
-        let said = || listed(&[&track.title, state, &track.artist, &track.album, &length]);
+        let length = length_of(track.length);
+        let said = || join_filled([&track.title, state, &track.artist, &track.album, &length], ", ");
         Item {
             id: i.to_string(),
             spoken: on.then(said),
             label: track.title.clone(),
             lead,
             on,
-            detail: joined(&[&track.artist, &track.album]),
+            detail: join_filled([&track.artist, &track.album], DOT),
             value: length,
             ..Item::default()
         }
@@ -318,25 +322,12 @@ fn rolling(text: String, size: TextSize, color: &str, bold: bool) -> Node {
     Kind::Rolling { text, size, color: Some(Color::theme(color)), bold }.into()
 }
 
-/// Joins the parts that aren't empty.
-fn joined(parts: &[&str]) -> String {
-    joined_with("  ·  ", parts)
-}
+/// What is put between texts on the same line.
+const DOT: &str = "  ·  ";
 
-/// The same for a screen reader.
-fn listed(parts: &[&str]) -> String {
-    joined_with(", ", parts)
-}
-
-fn joined_with(between: &str, parts: &[&str]) -> String {
-    parts.iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join(between)
-}
-
-/// Writes a length of time as "4:05", or as "1:02:05" if it is an hour or more.
-fn clock(seconds: f64) -> String {
-    let all = seconds.max(0.0) as u64;
-    let (h, m, s) = (all / 3600, all / 60 % 60, all % 60);
-    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
+/// Writes the length of a track, or a place in it.
+fn length_of(seconds: f64) -> String {
+    minutes_and_seconds(seconds as i64)
 }
 
 #[cfg(test)]

@@ -112,16 +112,6 @@ impl Timer {
     }
 }
 
-/// Writes a length of time, such as "03:05" or "1:02:05".
-pub fn said(seconds: i64) -> String {
-    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{minutes:02}:{seconds:02}")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,10 +195,5 @@ mod tests {
         assert_eq!(again(&timer, NOW + 60_000).state, State::Ready, "its systemd timer rang it");
         timer.run(false, NOW + 1000);
         assert_eq!(again(&timer, NOW + 999_000), timer);
-    }
-
-    #[test]
-    fn a_length_is_said_as_on_a_timer() {
-        assert_eq!([0, 5, 185, 3725].map(said), ["00:00", "00:05", "03:05", "1:02:05"]);
     }
 }

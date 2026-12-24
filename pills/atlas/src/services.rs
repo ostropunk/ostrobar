@@ -8,7 +8,8 @@ use crate::{
 use jiff::Timestamp;
 pub use ostrobar_pill::places::Spot;
 use ostrobar_pill::{
-    places::{self, first, joined},
+    places, polyline,
+    texts::{first_filled, join_filled},
     web,
 };
 use serde_json::{Value as Json, json};
@@ -115,12 +116,12 @@ pub fn whats_at(at: Point, language: &str) -> Answer<Option<Spot>> {
 fn named(answer: &Json, at: Point) -> Option<Spot> {
     let address = &answer["address"];
     let its = |key: &str| text(&address[key]);
-    let street = joined([its("road"), its("house_number")], " ");
+    let street = join_filled([its("road"), its("house_number")], " ");
     let whole = text(&answer["display_name"]).split(',').next().unwrap_or_default();
-    let name = first([text(&answer["name"]), &street, whole]).to_owned();
+    let name = first_filled([text(&answer["name"]), &street, whole]).to_owned();
     let street = if text(&answer["name"]).is_empty() { "" } else { &street };
-    let town = first([its("city"), its("town"), its("village")]);
-    let detail = joined([street, town, its("country")], ", ");
+    let town = first_filled([its("city"), its("town"), its("village")]);
+    let detail = join_filled([street, town, its("country")], ", ");
     (!name.is_empty()).then_some(Spot { at, name, detail })
 }
 
@@ -182,7 +183,7 @@ fn by_road(answer: &Json) -> Route {
         ..Route::default()
     };
     for leg in trip["legs"].as_array().into_iter().flatten() {
-        route.shape.extend(polyline(text(&leg["shape"]), 6));
+        route.shape.extend(polyline::decode(text(&leg["shape"]), 6));
         let turns = leg["maneuvers"].as_array().into_iter().flatten();
         route.steps.extend(turns.map(|turn| {
             let long = turn["length"].as_f64().unwrap_or_default() * 1000.0;
@@ -221,13 +222,13 @@ fn by_transit(answer: &Json, arrive: Option<i64>) -> Route {
     for leg in best["legs"].as_array().into_iter().flatten() {
         let shape = &leg["legGeometry"];
         let precision = shape["precision"].as_u64().unwrap_or(6);
-        route.shape.extend(polyline(text(&shape["points"]), precision as i32));
+        route.shape.extend(polyline::decode(text(&shape["points"]), precision as i32));
         let (to, at) = (name(&leg["to"]), moment(&leg["startTime"]));
         route.steps.push(if text(&leg["mode"]) == "WALK" {
             Step::Walk(to, at)
         } else {
             Step::Ride {
-                line: first([text(&leg["routeShortName"]), text(&leg["displayName"])]).into(),
+                line: first_filled([text(&leg["routeShortName"]), text(&leg["displayName"])]).into(),
                 headsign: text(&leg["headsign"]).into(),
                 from: name(&leg["from"]),
                 to,
@@ -238,46 +239,9 @@ fn by_transit(answer: &Json, arrive: Option<i64>) -> Route {
     route
 }
 
-/// Decodes a line in Google's encoded polyline format. The line ends at the first part that can't be read.
-fn polyline(text: &str, precision: i32) -> Vec<Point> {
-    let scale = 10_f64.powi(precision);
-    let mut bytes = text.bytes();
-    let mut next = || -> Option<i64> {
-        let (mut value, mut shift) = (0_i64, 0);
-        loop {
-            let part = i64::from(bytes.next()?.checked_sub(63)?);
-            value |= (part & 0x1f).checked_shl(shift)?;
-            shift += 5;
-            if part < 0x20 {
-                return Some(if value & 1 == 1 { !(value >> 1) } else { value >> 1 });
-            }
-            if shift > 60 {
-                return None;
-            }
-        }
-    };
-    let (mut lat, mut lon, mut all) = (0_i64, 0_i64, Vec::new());
-    while let (Some(dlat), Some(dlon)) = (next(), next()) {
-        (lat, lon) = (lat.wrapping_add(dlat), lon.wrapping_add(dlon));
-        let at = (lat as f64 / scale, lon as f64 / scale);
-        if at.0.abs() > 90.0 || at.1.abs() > 180.0 {
-            break;
-        }
-        all.push(at);
-    }
-    all
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_line_is_read() {
-        let line = polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@", 5);
-        assert_eq!(line, [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]);
-        assert!(polyline("\u{1}x", 5).is_empty() && polyline("~~~~~~~~~~~~~~~~~~", 6).is_empty());
-    }
 
     #[test]
     fn what_has_no_name_is_nothing() {

@@ -11,7 +11,7 @@ use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
 use ostrobar_pill::{
     Bar, Clock, Event, Program, Sent, Settings, Start, Waker, Words, file, first_of, is_on, now, number,
-    read_time, run, words,
+    read_time, run, texts::padded_minutes_and_seconds, words,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -26,7 +26,7 @@ use std::{
     process::ExitCode,
     sync::mpsc::{Receiver as Come, Sender, channel},
 };
-use timer::{MOST, State, Timer, said};
+use timer::{MOST, State, Timer};
 use view::{New, Page};
 
 /// How often the icon blinks while something rings, in milliseconds.
@@ -515,7 +515,9 @@ impl Pill {
     fn timer_says(&self) -> Says {
         Says {
             title: self.t("timer_finished"),
-            text: self.words.t("timer_is_done", &[("duration", said(self.timer.set).into())]),
+            text: self
+                .words
+                .t("timer_is_done", &[("duration", padded_minutes_and_seconds(self.timer.set).into())]),
             again: self.t("restart"),
             stop: self.t("stop"),
         }

@@ -3,6 +3,7 @@
 use crate::{centred::Centred, elements::RESTED, reader};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
+use ostrobar_core::texts::minutes_and_seconds;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -44,11 +45,9 @@ impl Head {
     }
 }
 
-/// Writes a time as "4:05" or "1:02:05".
-pub fn said(seconds: f64) -> String {
-    let all = seconds.max(0.0) as u64;
-    let (h, m, s) = (all / 3600, all / 60 % 60, all % 60);
-    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
+/// Writes a place in what is playing, such as "4:05".
+fn position_text(seconds: f64) -> String {
+    minutes_and_seconds(seconds as i64)
 }
 
 /// The timer for a widget that shows how far something has played. It runs out at the next whole second.
@@ -348,10 +347,10 @@ impl Seek {
         let (Some(head), Some([now, all])) = (self.imp().head.get(), &*self.imp().said.borrow()) else {
             return;
         };
-        now.set_text(&said(at));
-        all.set_text(&said(head.length()));
+        now.set_text(&position_text(at));
+        all.set_text(&position_text(head.length()));
         let scale = &self.imp().scale;
-        scale.update_property(&[gtk::accessible::Property::ValueText(&said(scale.value()))]);
+        scale.update_property(&[gtk::accessible::Property::ValueText(&position_text(scale.value()))]);
     }
 
     fn held(&self) -> bool {
@@ -399,11 +398,11 @@ impl Seek {
 
 #[cfg(test)]
 mod tests {
-    use super::{Head, said};
+    use super::{Head, position_text};
 
     #[test]
     fn times() {
-        assert_eq!([0.0, 65.9, 3725.0, -1.0].map(said), ["0:00", "1:05", "1:02:05", "0:00"]);
+        assert_eq!([0.0, 65.9, 3725.0, -1.0].map(position_text), ["0:00", "1:05", "1:02:05", "0:00"]);
     }
 
     #[test]

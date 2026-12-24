@@ -4,10 +4,10 @@
 //! them up. The set-up can turn on these three as well, and uses the same values.
 
 use crate::Got;
-use ostrobar_pill::file;
+use ostrobar_pill::{asked, file};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
-use std::{collections::BTreeMap, path::PathBuf, process::Command};
+use std::{collections::BTreeMap, path::PathBuf};
 
 /// The size of large text in percent.
 const LARGE: f64 = 125.0;
@@ -146,8 +146,7 @@ fn with_contrast(got: &Got) -> String {
 
 /// Runs gsettings and returns what it prints, or None if it fails.
 fn gsettings(args: &[&str]) -> Option<String> {
-    let out = Command::new("gsettings").args(args).output().ok().filter(|out| out.status.success())?;
-    Some(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+    asked(&[&["gsettings"], args].concat())
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Takes screenshots, and finds the folders where captures are saved.
 
-use ostrobar_pill::{clipboard, compositor};
+use ostrobar_pill::{asked, clipboard, compositor};
 use std::{
     env, fs,
     io::{self, Write},
@@ -127,8 +127,7 @@ pub fn folder(setting: &str, desktops: &str, within: &str) -> Result<PathBuf, Pa
 }
 
 fn desktop(name: &str) -> Option<PathBuf> {
-    let said = Command::new("xdg-user-dir").arg(name).stdin(Stdio::null()).output().ok()?;
-    let path = PathBuf::from(String::from_utf8(said.stdout).ok()?.trim());
+    let path = PathBuf::from(asked(&["xdg-user-dir", name])?);
     path.is_absolute().then_some(path)
 }
 

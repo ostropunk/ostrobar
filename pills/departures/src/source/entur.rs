@@ -3,11 +3,9 @@
 //! for departures and trips.
 
 use super::{Credit, Source, color, get, items, kinds, ms, ms_of, text};
-use crate::board::{
-    Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, polyline, thin,
-};
+use crate::board::{Board, Departure, Found, Goal, Leg, Line, Mode, Stop, When, direction_of, minutes, thin};
 use jiff::Timestamp;
-use ostrobar_pill::web::Request;
+use ostrobar_pill::{polyline, web::Request};
 use serde_json::{Value as Json, json};
 
 pub struct Entur;
@@ -155,7 +153,7 @@ impl Source for Entur {
                 dep,
                 arr: ms(&x["expectedEndTime"]),
                 delay: if x["realtime"] == true && planned != 0 { minutes(dep - planned) } else { 0 },
-                shape: thin(polyline(x["pointsOnLink"]["points"].as_str().unwrap_or_default(), 5)),
+                shape: thin(polyline::decode(x["pointsOnLink"]["points"].as_str().unwrap_or_default(), 5)),
             }
         };
         let legs = |pattern: &Json| (items(&pattern["legs"]).map(one).collect(), None);
