@@ -25,7 +25,7 @@ echo "== made with the keyboard"
 o bar navTo clock; sleep 0.4; key $SPACE; to "toggle button: Alarm"; key $SPACE; shot Virtual-1 none
 to "toggle button: 07:30"; key $SPACE; to "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0643"; to "toggle button: every day"; key $SPACE
 to "button: Add the alarm"; key $SPACE; ok "a typed time, every day" "$(kept)" "06:43*"; ok "its unit" "$(units)" "ostrobar-alarm-$(python3 -c "import json; print(json.load(open('$STATE/alarms.json'))[0]['id'])").timer waiting"; shot Virtual-1 one
-to "switch: 06:43, every day*"; key $SPACE; sleep 0.6; ok "off: no unit" "$(kept) $(units)" "06:43*- "; shot Virtual-1 off; key $SPACE
+to "switch: 06:43*"; key $SPACE; sleep 0.6; ok "off: no unit" "$(kept) $(units)" "06:43*- "; shot Virtual-1 off; key $SPACE
 to "toggle button: 06:43, every day"; key $SPACE; ok "once" "$(kept)" "06:43"; to "button: 06:43, Delete"; key $SPACE; ok "and gone" "$(kept)" ""; key $ESC $ESC; point 600 600
 
 echo "== by commands"

@@ -33,7 +33,9 @@ key() { for k in "$@"; do case $k in *+*) ydotool key ${k%+*}:1 ${k#*+}:1 ${k#*+
 # Run it after begin. It writes to $T/focus what a screen reader is told each time the keyboard moves
 gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 listen() { point 600 600; sleep 0.5; kill $LISTENS 2>/dev/null; python3 "$REPO/tests/vm/focus.py" >"$T/focus" 2>&1 & LISTENS=$!; sleep 2.5; }
-on() { grep -av "^said: " "$T/focus" | tail -1; }
+on() { grep -av "^said: \|^more: " "$T/focus" | tail -1; }
+# What is said after the name of where the keyboard is
+more() { grep -av "^said: " "$T/focus" | tail -1 | grep -a "^more: " | cut -c7-; }
 # What has been announced since the last time this was called
 announced() { grep -a "^said: " "$T/focus" | tail -n +$(($(cat "$T/said_n" 2>/dev/null || echo 0) + 1)) | cut -c7- | paste -sd';'; grep -ac "^said: " "$T/focus" >"$T/said_n"; }
 # to PATTERN: presses Tab until the keyboard is there, at most TABS times, and counts as a test. Use a button with Space. Press Enter in a field before typing

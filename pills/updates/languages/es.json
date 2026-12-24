@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, de {from} a {to}",
         "card.checking": "comprobando…",
         "card.checked": "comprobado {time}",
+        "up_to_date": "Todo está actualizado",
         "terminal.done": "Hecho. Pulsa Intro para cerrar",
         "notification.count": {
             "one": "{count} actualización",

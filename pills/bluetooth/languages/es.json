@@ -14,6 +14,8 @@
         "new": "nuevo: {name}",
         "disconnect": "Desconectar",
         "connect": "Conectar",
+        "couldn_t_connect": "No se pudo conectar con {name}. Comprueba que el dispositivo está encendido y cerca.",
+        "couldn_t_disconnect": "No se pudo desconectar {name}. Inténtalo de nuevo.",
         "pill_name": "Bluetooth",
         "description": "Muestra tus dispositivos Bluetooth y cuánta batería les queda.",
         "percent": "{n} %",

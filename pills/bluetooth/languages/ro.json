@@ -14,6 +14,8 @@
         "new": "nou: {name}",
         "disconnect": "Deconectează",
         "connect": "Conectează",
+        "couldn_t_connect": "Nu s-a putut face conectarea la {name}. Verifică dacă dispozitivul este pornit și în apropiere.",
+        "couldn_t_disconnect": "Nu s-a putut deconecta {name}. Încearcă din nou.",
         "pill_name": "Bluetooth",
         "description": "Arată dispozitivele tale Bluetooth și câtă baterie mai au.",
         "percent": "{n}%",

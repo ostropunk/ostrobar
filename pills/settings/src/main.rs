@@ -191,6 +191,11 @@ struct Settings {
     editor: Option<Editor>,
     /// The request to save the edited theme, and whether the theme has a name.
     keeping: Option<(u64, bool)>,
+    /// The theme was saved under a name. A screen reader says so when the page has been shown again, because
+    /// it stops talking when the keyboard focus moves.
+    is_kept: bool,
+    /// The action that was last given a key, such as "bar/bar.left".
+    new_key: Option<String>,
     picking: Option<Picking>,
     waker: Waker,
     /// The id of the node that gets the keyboard focus next time the card is shown, if the node that had it
@@ -257,6 +262,8 @@ impl Program for Settings {
             automations: automations::Draft::default(),
             editor: None,
             keeping: None,
+            is_kept: false,
+            new_key: None,
             picking: None,
             waker,
             back_to: None,
@@ -300,6 +307,7 @@ impl Program for Settings {
                 self.dates.forget();
                 self.privacy = Privacy::default();
                 self.automations = automations::Draft::default();
+                (self.is_kept, self.new_key) = (false, None);
                 // More of them may be installed before the card is opened next time.
                 (self.fonts, self.cursors, self.copied) = (None, None, None);
             }
@@ -327,6 +335,9 @@ impl Program for Settings {
                     }
                     self.offer(bar)?;
                     self.show(bar)?;
+                    if std::mem::take(&mut self.is_kept) {
+                        self.say(bar, self.words.t("the_theme_is_saved", &[]))?;
+                    }
                 }
                 Ok(apps) if request == self.apps_asked => {
                     self.apps = serde_json::from_value(apps).unwrap_or_default();
@@ -339,10 +350,15 @@ impl Program for Settings {
                 Ok(_) => {}
                 Err(why) => {
                     eprintln!("the bar didn't: {why}");
-                    if self.page == Page::Pills && request != self.installs_asked {
+                    if [self.asked, self.apps_asked, self.installs_asked].contains(&request) {
+                        return Ok(());
+                    }
+                    if self.page == Page::Pills {
                         self.failed = true;
                         self.show(bar)?;
                     }
+                    // Only that page shows it, and there it may be out of sight.
+                    self.say(bar, self.words.t("it_wasn_t_saved", &[]))?;
                 }
             },
             ToPill::ShowSettings { pill, instance } => {
@@ -382,6 +398,11 @@ impl Settings {
         self.words = words(surroundings);
         self.clock = Clock::new(surroundings, &Map::new());
         self.dates.set(surroundings);
+    }
+
+    /// Has a screen reader say something that the card doesn't show where the keyboard is.
+    fn say(&self, bar: &Bar, text: String) -> io::Result<()> {
+        bar.send(&FromPill::Announce { place: place(), text })
     }
 
     fn hello(&self, bar: &Bar) -> io::Result<()> {
@@ -475,6 +496,7 @@ impl Settings {
             Some(automations::Done::Shown) => return self.show(bar),
             None => return Ok(()),
         }
+        let added = (action == "add").then(|| [("index", all.len().into())]);
         let list = if all.is_empty() { Json::Null } else { Json::Array(all) };
         if list.is_null() {
             // Without automations there is nothing to follow, so the setting for that is removed as well.
@@ -483,13 +505,15 @@ impl Settings {
         self.manage(bar, "set", json!({ "key": "automations", "value": list }))?;
         // This is changed here at once, so that another change made before the bar answers starts from it.
         self.got.settings.insert("automations".into(), list);
-        self.show(bar)
+        self.show(bar)?;
+        added.map_or(Ok(()), |index| self.say(bar, self.words.t("automation_is_added", &index)))
     }
 
     /// Switches to another page.
     fn turn(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
         if page != self.page {
             self.leave_editor(bar)?;
+            self.new_key = None;
         }
         if page == Page::Pills && self.page != page {
             self.page = page;
@@ -540,14 +564,19 @@ impl Settings {
             result.err().iter().for_each(|why| eprintln!("the theme isn't kept: {why}"));
             return Ok(());
         };
+        let done = result.is_ok();
         match result {
             // The editor starts again from the saved theme, when the bar tells about it.
-            Ok(_) if named => self.editor = None,
+            Ok(_) if named => (self.editor, self.is_kept) = (None, true),
             Ok(theme) => editor.is_kept(theme.get("theme").and_then(Json::as_str).unwrap_or_default()),
             Err(why) => (editor.why, editor.changed) = (why, true),
         }
         // If the theme was saved under a name, the page is shown again when [`ToPill::Changed`] comes.
-        if self.editor.is_some() { self.show(bar) } else { Ok(()) }
+        if self.editor.is_none() {
+            return Ok(());
+        }
+        self.show(bar)?;
+        if done { self.say(bar, self.words.t("the_theme_is_saved", &[])) } else { Ok(()) }
     }
 
     /// Saves the edited theme, but not a colour that is still in the picker.
@@ -692,6 +721,7 @@ impl Settings {
         // A key is used exactly as it is written, so this comes before texts such as "true" are converted
         // below.
         if let Some((what @ ("key" | "unkey"), name)) = action.split_once(':') {
+            self.new_key = (what == "key").then(|| name.to_owned());
             let change = match &value {
                 Some(Value::Text(key)) if what == "key" => self.got.keys.with(name, key),
                 _ => self.got.keys.without(name),
@@ -950,7 +980,9 @@ impl Settings {
                 };
                 own::page(got, words, &now)
             }
-            Page::Keys => got.keys.page(words, self.copied.as_deref() == Some(keys::LINE)),
+            Page::Keys => {
+                got.keys.page(words, self.copied.as_deref() == Some(keys::LINE), self.new_key.as_deref())
+            }
             Page::Apps => apps::page(&self.apps, got, words, self.copied.as_deref()),
             Page::Access => self.installs.access(got, words),
             Page::Captures => self.installs.captures(got, words),

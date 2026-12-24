@@ -6,7 +6,8 @@
         "microphone_in_use": "mikrofonen används",
         "volume": "volym",
         "off": "av",
-        "mute": "Tyst",
+        "mute": "Stäng av ljudet",
+        "unmute": "Slå på ljudet",
         "output": "Utgång",
         "input": "Ingång",
         "microphone_in_use_2": "Mikrofonen används: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Visar volymen i procent bredvid ikonen.",
         "percent": "{n} %",
         "spoken.on": "{name}, på",
-        "spoken.off": "{name}, av",
         "setting.step": "Ändring per steg (%)",
         "setting.most": "Högsta volym (%)",
         "setting.most.note": "Den högsta volymen du kan ställa in med hjulet och piltangenterna, från 100 till 150. Reglaget stannar vid 100."

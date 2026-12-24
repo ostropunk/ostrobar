@@ -142,7 +142,10 @@ impl Program for Pill {
                     self.answer(bar, Answer::Stop)?;
                 }
             }
-            ToPill::Action { action, value, .. } => self.act(bar, &action, value)?,
+            ToPill::Action { place, action, value } => {
+                self.act(bar, &action, value)?;
+                self.say_new_time(bar, place, &action)?;
+            }
             ToPill::Parcel { request, id, parcel, .. } => {
                 let (info, why) = match self.receive(&id, &parcel) {
                     Ok(info) => (Some(info), String::new()),
@@ -335,6 +338,19 @@ impl Pill {
             _ => eprintln!("no action \"{action}\""),
         }
         Ok(())
+    }
+
+    /// Has a screen reader say the time that a button gave the timer or the new alarm. The digits themselves
+    /// can't announce it, because they change every second and can have the keyboard focus.
+    fn say_new_time(&self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
+        let time = || self.clock().time_of_day(self.new.minutes);
+        let text = match action.split_once(':').map_or(action, |(what, _)| what) {
+            "add" | "clear" | "reset" => view::timer_spoken(&self.words, &self.clock(), &self.timer, now()),
+            "new" => time(),
+            "addAlarm" => self.words.t("alarm_2", &[("time", time().into())]),
+            _ => return Ok(()),
+        };
+        bar.send(&FromPill::Announce { place, text })
     }
 
     /// Changes the time of the new alarm. It continues on the other side of midnight.

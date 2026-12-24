@@ -33,6 +33,7 @@
         "recording_starts_in_seconds": {
             "other": "{count}秒後に録画を開始します"
         },
+        "recording_starts_soon": "まもなく録画を開始します",
         "recording_started": "録画を開始しました",
         "count_in_cancelled": "カウントダウンをキャンセルしました",
         "the_last_capture_shown_in_its": "カードに表示される、最後の画像または録画",
@@ -50,12 +51,14 @@
         "no_sound": "音なし",
         "desktop_sound": "コンピューターの音",
         "microphone": "+ マイク",
+        "sound_and_microphone": "コンピューターの音とマイク",
         "stop_it_with_on_the_pill": "停止するにはピルの ■ を押します",
         "record": "録画",
         "replay": "リプレイ",
         "turn_off": "オフにする",
         "turn_on": "オンにする",
         "save_s": "{replay_seconds} 秒を保存",
+        "save_the_last_seconds": { "other": "直前の{count}秒を保存" },
         "the_last_seconds_of_the_screen": "画面の直前の {replay_seconds} 秒と、上で選んだ音声",
         "end_the_stream": "ライブ配信を終了",
         "go_live": "ライブ配信",

@@ -72,9 +72,10 @@ echo "== its keys"
 key $SPACE; ok "Space" "$(soon 'is state' pause)" pause
 key $RIGHT; ok "→: the next track" "$(soon 'is song' 1)" 1; key $LEFT; ok "←: the one before" "$(soon 'is song' 0)" 0
 key $ESC; ok "Esc closes it" "$(soon card None)" None
-listen; o music toggle; soon card full >/dev/null; sleep 0.5
+listen; ok "the tab says whether it plays" "$(o bar navTo music >/dev/null; sleep 0.6; on | sed 's/playing\|paused/STATE/'; key $ESC)" "button: Music: STATE, Made-up Band, Track 01"
+o music toggle; soon card full >/dev/null; sleep 0.5
 to "*Shuffle*"; key $SPACE; ok "shuffle" "$(soon 'is random' 1)" 1; key $SPACE; ok "and not" "$(soon 'is random' 0)" 0
-to "*Repeat*"; key $SPACE; ok "repeat" "$(soon 'is repeat' 1)" 1; key $SPACE; ok "one" "$(soon 'is single' 1)" 1
+to "*Repeat*"; key $SPACE; ok "repeat" "$(soon 'is repeat' 1)" 1; key $SPACE; ok "one" "$(soon 'is single' 1)" 1; ok "and it says so" "$(soon on "toggle button: Repeat one track")" "toggle button: Repeat one track"
 shot Virtual-1 music-repeat-one
 key $SPACE; ok "off" "$(soon 'echo "$(is repeat)$(is single)"' 00)" 00
 to "*Position*"; B=$(is elapsed); key $RIGHT; ok "→ on its line: 5 s on" "$(soon 'python3 -c "print(4 < $(is elapsed) - $B < 7)"' True)" True

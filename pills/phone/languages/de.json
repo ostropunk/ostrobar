@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n} %",
         "phone": "Handy",
+        "charging": "lädt",
         "sent_to_the_phone": "Ans Handy gesendet",
         "send_to_the_phone": "Ans Handy senden",
         "open_kde_connect": "KDE Connect öffnen",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Dein Handy ist nicht verbunden. Öffne KDE Connect auf dem Handy und ziehe zum Aktualisieren nach unten. Achte darauf, dass Handy und Computer im selben Netzwerk sind.",
         "search_again": "Noch einmal suchen",
         "ring": "Klingeln lassen",
+        "the_phone_is_ringing": "Das Handy klingelt",
         "send_files": "Dateien senden",
         "send_clipboard": "Zwischenablage senden",
+        "that_didn_t_work": "Das hat nicht geklappt. Öffne KDE Connect auf dem Handy und versuche es noch einmal.",
         "back": "Zurück",
         "new_message": "Neue Nachricht",
         "new": "Neu",
         "you": "Du: ",
+        "unread": "ungelesen",
+        "attachments": {
+            "one": "{count} Anhang",
+            "other": "{count} Anhänge"
+        },
         "loading": "Lädt…",
         "no_messages": "Noch keine Nachrichten",
         "reply_enter_sends": "Antworten (Enter zum Senden)",

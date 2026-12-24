@@ -180,6 +180,8 @@ pub struct Now<'a> {
     /// Any day in the month that is shown.
     pub month: Date,
     pub page: Page,
+    /// Whether a screen reader says the name of the month when it changes.
+    pub says_month: bool,
     /// The event that is open. It is shown instead of the list of events.
     pub event: Option<&'a Event>,
     /// The form. It is shown instead of the list and the event.
@@ -284,10 +286,12 @@ impl Now<'_> {
         let step = |icon: &str, action: &str, said: &str| {
             button(String::new(), icon, action).id(action).spoken(self.t(said))
         };
+        let mut name = bold(name, if full { TextSize::Title } else { TextSize::Body }, "text").grow();
+        name.announce = self.says_month;
         let heading = line(
             1.0,
             vec![
-                bold(name, if full { TextSize::Title } else { TextSize::Body }, "text").grow(),
+                name,
                 step("chevronLeft", "month:-1", "previous_month"),
                 button(self.t("today_2"), "", "today").id("today"),
                 step("chevronRight", "month:1", "next_month"),
@@ -368,6 +372,7 @@ impl Now<'_> {
             1.0,
             aligned(0.0, Align::Center, vec![number, marks]),
         )
+        .details(self.plans_spoken(day))
     }
 
     fn marks(&self, day: Date, dots: Option<&str>, color: &str, holiday: bool, here: bool) -> Node {
@@ -392,21 +397,20 @@ impl Now<'_> {
         line(0.0, vec![Node::from(Kind::Drawing { width, height, shapes, areas: Vec::new() }).spoken("")])
     }
 
-    /// Returns what a screen reader says about a day: the whole date and the events.
+    /// Returns a day's name for a screen reader: the whole date, and whether it is today.
     fn day_spoken(&self, day: Date) -> String {
-        let mut said = vec![capital(&self.clock.written(day, "dddd d MMMM yyyy"))];
-        if day == self.today {
-            said.push(self.t("today"));
-        }
-        let before = said.len();
-        said.extend(self.agenda.on(day).map(|event| {
+        let date = capital(&self.clock.written(day, "dddd d MMMM yyyy"));
+        if day == self.today { format!("{date}, {}", self.t("today")) } else { date }
+    }
+
+    /// Returns a day's events for a screen reader.
+    fn plans_spoken(&self, day: Date) -> String {
+        let plan = |event: &Event| {
             let title = self.title(event);
             if event.holiday { title } else { format!("{} {title}", self.start(event, day)) }
-        }));
-        if said.len() == before {
-            said.push(self.t("nothing_planned"));
-        }
-        said.join(", ")
+        };
+        let plans: Vec<_> = self.agenda.on(day).map(plan).collect();
+        if plans.is_empty() { self.t("nothing_planned") } else { plans.join(", ") }
     }
 
     // ── beside it ──
@@ -453,7 +457,7 @@ impl Now<'_> {
         }
         let mut list = list;
         if let Some(said) = self.said {
-            list.insert(0, small(self.t(said), "textSoft"));
+            list.insert(0, small(self.t(said), "textSoft").announce());
         }
         // Another day or week gets another id, so that its list starts at the top.
         let rows = number(self.settings, "rows", 6..=40) as u16;
@@ -666,15 +670,16 @@ impl Now<'_> {
     fn event_buttons(&self, event: &Event) -> Node {
         let doing =
             self.doing.map(|doing| self.t(if doing == Doing::Saving { "saving" } else { "deleting" }));
-        let why = self
-            .said
-            .map(|said| self.t(said))
-            .or_else(|| why_not(event, self.calendars).map(|why| self.t(why)));
-        let said = doing.or(why).map(|said| small(said, "textSoft"));
+        let news = doing.or_else(|| self.said.map(|said| self.t(said)));
+        let news = news.map(|said| small(said, "textSoft").announce());
+        let said = news.or_else(|| why_not(event, self.calendars).map(|why| small(self.t(why), "textSoft")));
         if self.asks_delete && self.doing.is_none() {
+            let (asks, cancel) = (self.t("delete_this_event"), self.t("cancel_2"));
+            // The keyboard focus moves to this button, so a screen reader says the question with it.
+            let spoken = format!("{asks} {cancel}");
             let buttons = vec![
-                bold(self.t("delete_this_event"), TextSize::Body, "text").grow(),
-                button(self.t("cancel_2"), "", "unconfirm").id("unconfirm"),
+                bold(asks, TextSize::Body, "text").grow(),
+                button(cancel, "", "unconfirm").id("unconfirm").spoken(spoken),
                 Node::from(Kind::Button {
                     label: self.t("delete"),
                     icon: "trash".into(),
@@ -719,15 +724,14 @@ impl Now<'_> {
         if !form.all_day {
             let time = |label: &str, minutes: u16, action: &str| {
                 // Only the times are shown. A screen reader also says what they are.
-                let said = self.words.t(label, &[("time", self.clock.time_of_day(minutes).into())]);
                 Node::from(Kind::TimeField { label: String::new(), minutes, action: action.into() })
                     .id(action)
-                    .spoken(said)
+                    .spoken(self.t(label))
             };
             times.extend([
-                time("starts_at", form.start, "start"),
+                time("starts", form.start, "start"),
                 small("–", "textSoft").spoken(""),
-                time("ends_at", form.end, "end"),
+                time("ends", form.end, "end"),
             ]);
         }
         rows.push(line(1.0, times));
@@ -748,7 +752,7 @@ impl Now<'_> {
             accent: true,
             listens: String::new(),
         };
-        let mut end = vec![small(said.unwrap_or_default(), "textSoft").grow()];
+        let mut end = vec![small(said.unwrap_or_default(), "textSoft").grow().announce()];
         end.extend([button(self.t("cancel_2"), "", "cancel").id("cancel"), Node::from(save).id("save")]);
         rows.push(line(1.0, end));
         column(2.0, rows)
@@ -908,10 +912,13 @@ mod tests {
         around: None,
     };
 
-    /// Returns everything that a screen reader reads in a part, in order.
+    /// Returns everything that a screen reader reads in a part, in order. The details come after a "|".
     fn said(show: &Show, part: Part) -> Vec<String> {
         fn all(node: &Node, out: &mut Vec<String>) {
             match (&node.spoken, &node.kind) {
+                (Some(spoken), _) if let Some(details) = &node.details => {
+                    out.push(format!("{spoken} | {details}"));
+                }
                 (Some(spoken), _) => out.push(spoken.clone()),
                 (
                     None,
@@ -951,6 +958,7 @@ mod tests {
             selected: show.selected,
             month: show.selected,
             page: show.page,
+            says_month: false,
             event: agenda.events().iter().find(|event| Some(event.uid.as_str()) == show.event),
             lists_keys: show.lists_keys,
             form: show.form.as_ref(),
@@ -985,10 +993,10 @@ mod tests {
         let has = |day: &str| assert!(said.iter().any(|one| one == day), "{day}: {said:?}");
         has("December 2026");
         has("Week 49");
-        has("Thursday 3 December 2026, 14:00 Dentist, 18:00 (no title)");
-        has("Friday 11 December 2026, all day Trip, … Night train");
-        has("Friday 25 December 2026, Christmas Day");
-        has("Thursday 17 December 2026, today, Nothing planned");
+        has("Thursday 3 December 2026 | 14:00 Dentist, 18:00 (no title)");
+        has("Friday 11 December 2026 | all day Trip, … Night train");
+        has("Friday 25 December 2026 | Christmas Day");
+        has("Thursday 17 December 2026, today | Nothing planned");
     }
 
     #[test]
@@ -1018,7 +1026,7 @@ mod tests {
     fn a_week_has_all_its_days() {
         let said = said(&Show { page: Page::Week, selected: date(2026, 12, 10), ..THURSDAY }, Part::Full);
         let at = said.iter().position(|one| one == "Week 50  ·  7 Dec – 13 Dec").unwrap();
-        assert_eq!(said[at + 4..at + 6], ["Monday 7 December 2026, 09:00 Stand-up", "09:00–09:15, Stand-up"]);
+        assert_eq!(said[at + 4..at + 6], ["Monday 7 December 2026", "09:00–09:15, Stand-up"]);
         assert!(said.iter().any(|one| one == "22:30–…, Night train"));
         assert!(said.iter().any(|one| one == "…–07:10, Night train"), "the day after too");
     }
@@ -1070,7 +1078,14 @@ mod tests {
         assert!(said[at].ends_with(" (25 minutes by public transport), bus 4"), "{}", said[at]);
         assert_eq!(
             said[at + 1..at + 7],
-            ["Remind me then", "Alarm", "Send the place to", "Map", "Send the event to", "Alarm"]
+            [
+                "Remind me then",
+                "Remind me then: Alarm",
+                "Send the place to",
+                "Send the place to: Map",
+                "Send the event to",
+                "Send the event to: Alarm"
+            ]
         );
     }
 
@@ -1089,7 +1104,7 @@ mod tests {
     #[test]
     fn deleting_is_asked_first() {
         let said = said(&Show { event: Some("dentist"), asks_delete: true, ..THURSDAY }, Part::Full);
-        assert_eq!(said[said.len() - 3..], ["Delete this event?", "Cancel", "Delete"]);
+        assert_eq!(said[said.len() - 3..], ["Delete this event?", "Delete this event? Cancel", "Delete"]);
     }
 
     #[test]
@@ -1100,10 +1115,7 @@ mod tests {
         let at = shown.iter().position(|one| one == "New event · Thu 3 Dec").expect("its heading");
         // The two text fields aren't in the list, because the bar reads their labels. The chips are "All day"
         // and then the calendars.
-        assert_eq!(
-            shown[at + 1..],
-            ["All day", "Starts 23:30", "Ends 00:30", "Home", "Work", "Cancel", "Save"]
-        );
+        assert_eq!(shown[at + 1..], ["All day", "Starts", "Ends", "Home", "Work", "Cancel", "Save"]);
         let mut moved = new;
         moved.start_at(10 * 60);
         assert_eq!((moved.start, moved.end), (600, 660), "it lasts as long");

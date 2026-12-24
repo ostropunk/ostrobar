@@ -7,6 +7,7 @@
         "volume": "äänenvoimakkuus",
         "off": "pois",
         "mute": "Mykistä",
+        "unmute": "Poista mykistys",
         "output": "Ulostulo",
         "input": "Sisääntulo",
         "microphone_in_use_2": "Mikrofoni käytössä: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Näyttää äänenvoimakkuuden prosentteina kuvakkeen vieressä.",
         "percent": "{n} %",
         "spoken.on": "{name}, päällä",
-        "spoken.off": "{name}, pois",
         "setting.step": "Muutos askelta kohti (%)",
         "setting.most": "Suurin voimakkuus (%)",
         "setting.most.note": "Suurin äänenvoimakkuus, jonka voit asettaa rullalla ja nuolinäppäimillä, 100–150. Liukusäädin pysähtyy arvoon 100."

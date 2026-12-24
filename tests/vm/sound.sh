@@ -56,8 +56,8 @@ shot Virtual-1 sound-over
 ok "the keyboard's still there" "$(on)" "slider: First"
 for _ in $(seq 10); do key $RIGHT; done; ok "not past 150" "$(vol ostrobar-test-one)" "150 150"
 key $LEFT; ok "←" "$(vol ostrobar-test-one)" "145 145"
-ok "the app" "$(reach "Mute: Player" $TAB)" "button: Mute: Player, off"
-key $SPACE; ok "muted by itself" "$(vol Player) $(vol ostrobar-test-one)" "100 100 muted 145 145"
+ok "the app" "$(reach "Mute: Player" $TAB)" "button: Mute: Player"
+key $SPACE; ok "muted by itself" "$(vol Player) $(vol ostrobar-test-one)" "100 100 muted 145 145"; ok "and the button says what it does now" "$(on)" "button: Unmute: Player"
 key $TAB $LEFT; ok "its own volume, and it's heard again" "$(vol Player) $(vol ostrobar-test-one)" "95 95 145 145"
 reach "Second" $TAB >/dev/null; key $SPACE; ok "another output, chosen" "$(soon default ostrobar-test-two)" ostrobar-test-two
 sleep 0.5; ok "the microphone is as it was" "$(hears)" 1; shot Virtual-1 sound-chosen

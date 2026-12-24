@@ -127,7 +127,7 @@ impl ScreenBar {
         self.fold_out(at);
         let peeks =
             imp.manner.borrow().as_ref().is_some_and(|m| m.keyboard_peek) && imp.fold.borrow().is_none();
-        if peeks && tab.cards.borrow().peek.is_some() {
+        if peeks && tab.cards().peek.is_some() {
             self.open(at, Part::Peek);
         } else {
             self.close();
@@ -147,7 +147,7 @@ impl ScreenBar {
     /// `click` is true, it is clicked instead.
     fn nav_in(&self, click: bool) {
         let Some((at, tab)) = self.imp().nav.get().and_then(|at| Some((at, self.tab(at)?))) else { return };
-        if tab.cards.borrow().view(Part::Full).is_some() {
+        if tab.cards().view(Part::Full).is_some() {
             self.open(at, Part::Full);
         } else if click {
             // The bar gives up the keyboard first, so that what the click opens can have it.

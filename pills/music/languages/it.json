@@ -8,6 +8,8 @@
         "key_toggle": "Apri la scheda della musica",
         "nothing_playing": "Niente in riproduzione",
         "music": "Musica",
+        "playing": "in riproduzione",
+        "paused": "in pausa",
         "previous": "Precedente",
         "pause": "Pausa",
         "play": "Riproduci",
@@ -15,6 +17,7 @@
         "track": "Brano {track_no}",
         "shuffle": "Casuale",
         "repeat": "Ripeti",
+        "repeat_one": "Ripeti un brano",
         "queue": "Coda",
         "tracks": {
             "one": "{count} brano",

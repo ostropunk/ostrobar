@@ -6,7 +6,8 @@
         "microphone_in_use": "microfono in uso",
         "volume": "volume",
         "off": "disattivato",
-        "mute": "Muto",
+        "mute": "Disattiva l’audio",
+        "unmute": "Riattiva l’audio",
         "output": "Uscita",
         "input": "Ingresso",
         "microphone_in_use_2": "Microfono in uso: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Mostra il volume in percentuale accanto all’icona.",
         "percent": "{n}%",
         "spoken.on": "{name}, attivo",
-        "spoken.off": "{name}, disattivato",
         "setting.step": "Variazione per scatto (%)",
         "setting.most": "Volume massimo (%)",
         "setting.most.note": "Il volume massimo che puoi impostare con la rotellina e le frecce, da 100 a 150. Il cursore si ferma a 100."

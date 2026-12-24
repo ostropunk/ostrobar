@@ -14,6 +14,8 @@
         "new": "nowe: {name}",
         "disconnect": "Rozłącz",
         "connect": "Połącz",
+        "couldn_t_connect": "Nie udało się połączyć: {name}. Sprawdź, czy urządzenie jest włączone i w pobliżu.",
+        "couldn_t_disconnect": "Nie udało się rozłączyć: {name}. Spróbuj ponownie.",
         "pill_name": "Bluetooth",
         "description": "Pokazuje twoje urządzenia Bluetooth i poziom ich baterii.",
         "percent": "{n}%",

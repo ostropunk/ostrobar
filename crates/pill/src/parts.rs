@@ -88,11 +88,14 @@ pub fn row(label: &str, value: String, icon: &str, action: &str) -> Node {
 /// Shows "Send to" and a button for each pill that can receive the thing. The button's action is `action` and
 /// the receiver's id, such as "send:phone.send".
 pub fn send_to(label: String, action: &str, takers: &[Receiver]) -> Node {
-    let mut children = vec![small(label, "textSoft")];
+    let mut children = vec![small(label.as_str(), "textSoft")];
     children.extend(takers.iter().map(|one| {
         let action = format!("{action}:{}", one.id);
-        let (label, icon) = (one.label.clone(), one.icon.clone());
-        Node::from(Kind::Chip { plain: false, label, icon, on: false, action: action.clone() }).id(action)
+        let (to, icon) = (one.label.clone(), one.icon.clone());
+        // A card can have several of these, with the same receivers.
+        let spoken = format!("{label}: {to}");
+        let chip = Kind::Chip { plain: false, label: to, icon, on: false, action: action.clone() };
+        Node::from(chip).id(action).spoken(spoken)
     }));
     Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into()
 }

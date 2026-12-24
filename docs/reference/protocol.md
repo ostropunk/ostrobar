@@ -226,6 +226,8 @@ A tab only uses `root` and `name`.
 |---|---|
 | `id`? | Its name. It is needed for `update`, and lets the bar remember where the keyboard is, what is typed and how far it is scrolled |
 | `spoken`? | [What a screen reader says](../how-to/write-for-a-screen-reader.md) instead of the text. `""` skips a decoration. On a container where nothing can be used, the whole container is read as one thing |
+| `details`? | What a screen reader says after the name, for what its user doesn't always want to hear |
+| `announce`? | In a card: `true` for a result or an error. A screen reader says it when it appears or changes while the card is open |
 | `grow`? | Takes the space that is left |
 | `back`? | In a card: an action that Esc sends instead of closing the card, for going back a step |
 | `wheel`? | An action for the mouse wheel. `value` is the number of steps, where up is positive. There must be another way to do the same thing. On a `slider`, ← and → send it too |

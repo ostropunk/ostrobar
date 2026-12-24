@@ -14,6 +14,8 @@
         "new": "neu: {name}",
         "disconnect": "Trennen",
         "connect": "Verbinden",
+        "couldn_t_connect": "Die Verbindung mit {name} ist fehlgeschlagen. Prüfe, ob das Gerät eingeschaltet und in der Nähe ist.",
+        "couldn_t_disconnect": "{name} konnte nicht getrennt werden. Versuche es noch einmal.",
         "pill_name": "Bluetooth",
         "description": "Zeigt deine Bluetooth-Geräte und wie viel Akku sie noch haben.",
         "percent": "{n} %",

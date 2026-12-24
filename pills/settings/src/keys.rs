@@ -2,7 +2,7 @@
 //! compositor's other keys are listed below them.
 
 use crate::pages::parts;
-use crate::parts::{button, column, faint, heading, line, named};
+use crate::parts::{button, column, copy_button, faint, heading, line, named};
 use ostrobar_pill::{Words, parts::small};
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
@@ -87,8 +87,9 @@ impl Keys {
         Some(json!({ "part": part.part, "action": action.action, "keys": keys }))
     }
 
-    /// Builds the page. `copied` is whether the line has just been copied.
-    pub fn page(&self, words: &Words, copied: bool) -> Node {
+    /// Builds the page. `copied` is whether the line has just been copied. `new` is the action that was last
+    /// given a key, and a screen reader says what is wrong with it.
+    pub fn page(&self, words: &Words, copied: bool, new: Option<&str>) -> Node {
         let t = |key: &str| words.t(key, &[]);
         let mut groups = vec![vec![faint(t("keys_intro"))]];
         for part in &self.parts {
@@ -99,12 +100,11 @@ impl Keys {
                 _ => words.t("a_card_s_keys", &[("pill", part.title.as_str().into())]),
             }));
             if let Some(needs) = self.needs.as_ref().filter(|_| part.part == DESKTOP) {
-                let icon = if copied { "check" } else { "clipboard" };
-                let copy = button("", icon, "copyLine").spoken(t("copy")).id("copyLine");
+                let copy = copy_button(words, None, copied, "copyLine");
                 all.push(faint(words.t("add_to_file", &[("file", needs.file.as_str().into())])));
                 all.push(line(1.0, vec![small(needs.line.clone(), "textSoft").grow(), copy]));
             }
-            all.extend(part.actions.iter().map(|action| row(&part.part, action, words)));
+            all.extend(part.actions.iter().map(|action| row(&part.part, action, words, new)));
             groups.push(all);
         }
         if !self.others.is_empty() {
@@ -122,7 +122,7 @@ fn stays(part: &str, action: &Action) -> bool {
     part == BAR && action.keys.len() == 1
 }
 
-fn row(part: &str, action: &Action, words: &Words) -> Node {
+fn row(part: &str, action: &Action, words: &Words, new: Option<&str>) -> Node {
     let name = format!("{part}/{}", action.action);
     let mut its = vec![named(action.label.clone()).grow()];
     if action.keys.is_empty() {
@@ -145,7 +145,11 @@ fn row(part: &str, action: &Action, words: &Words) -> Node {
     let said = words.t("add_a_key_to", &[("action", action.label.as_str().into())]);
     its.push(Node::from(listens).spoken(said).id(add));
     let mut all = vec![line(1.0, its).id(format!("keys {name}"))];
-    all.extend(action.wrong.iter().map(|wrong| small(format!("⚠ {wrong}"), "warning")));
+    all.extend(action.wrong.iter().map(|wrong| {
+        let mut why = small(format!("⚠ {wrong}"), "warning").spoken(wrong.as_str());
+        why.announce = new == Some(name.as_str());
+        why
+    }));
     column(0.5, all).id(format!("action {name}"))
 }
 

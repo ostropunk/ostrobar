@@ -14,6 +14,8 @@
         "new": "novo: {name}",
         "disconnect": "Desligar",
         "connect": "Ligar",
+        "couldn_t_connect": "Não foi possível ligar a {name}. Confirme que o dispositivo está em funcionamento e por perto.",
+        "couldn_t_disconnect": "Não foi possível desligar {name}. Tente de novo.",
         "pill_name": "Bluetooth",
         "description": "Mostra os seus dispositivos Bluetooth e quanta bateria lhes resta.",
         "percent": "{n}%",

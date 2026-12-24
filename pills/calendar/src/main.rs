@@ -127,6 +127,9 @@ struct Pill {
     month: Date,
     selected: Date,
     page: Page,
+    /// The user went to another month with a button or the wheel, so a screen reader says which one it is.
+    /// With the keys, the keyboard focus moves to a day, which is read with its month.
+    says_month: bool,
     /// The event that is open, as [`view::key`] writes it.
     event: Option<String>,
     lists_keys: bool,
@@ -186,6 +189,7 @@ impl Program for Pill {
             month: today,
             selected: today,
             page: Page::Day,
+            says_month: false,
             event: None,
             lists_keys: false,
             focus: None,
@@ -520,6 +524,7 @@ impl Pill {
     fn act(&mut self, bar: &Bar, place: Place, action: &str, value: Option<Value>) -> io::Result<()> {
         let (what, which) = action.split_once(':').unwrap_or((action, ""));
         let day = || which.parse::<Date>().ok();
+        self.says_month = matches!(what, "wheel" | "month" | "today");
         match (what, value) {
             ("wheel", Some(Value::Number(steps))) => self.step(-steps as i64),
             ("month", _) => self.step(which.parse().unwrap_or_default()),
@@ -579,7 +584,7 @@ impl Pill {
                 _ = self.form.as_mut().map(|form| form.end = minutes as u16)
             }
             ("calendar", _) => _ = self.form.as_mut().map(|form| form.calendar = which.into()),
-            ("save", _) => self.save(place),
+            ("save", _) => self.save(bar, place)?,
             ("send", _) => {
                 let (what, to) = which.split_once(':').unwrap_or_default();
                 self.send(bar, what, to)?;
@@ -708,10 +713,10 @@ impl Pill {
         self.focus(bar, place)
     }
 
-    fn save(&mut self, place: Place) {
-        let Some(form) = self.form.as_ref().filter(|form| !form.title.trim().is_empty()) else { return };
-        if self.doing.is_some() {
-            return;
+    fn save(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
+        let Some(form) = self.form.as_ref().filter(|_| self.doing.is_none()) else { return Ok(()) };
+        if form.title.trim().is_empty() {
+            return self.say(bar, place, "it_needs_a_title");
         }
         let said = Form {
             title: form.title.clone(),
@@ -724,11 +729,17 @@ impl Pill {
             Some(uid) => Change::Edit(uid.clone()),
             None => {
                 let calendar = self.calendars.iter().find(|one| one.name == form.calendar && !one.read_only);
-                let Some(calendar) = calendar else { return };
+                let Some(calendar) = calendar else { return Ok(()) };
                 Change::Add(calendar.folder.clone(), None)
             }
         };
         self.change(place, Doing::Saving, change, said);
+        Ok(())
+    }
+
+    /// Has a screen reader say something that the card doesn't show.
+    fn say(&self, bar: &Bar, place: Place, key: &str) -> io::Result<()> {
+        bar.send(&FromPill::Announce { place, text: self.t(key) })
     }
 
     fn change(&mut self, place: Place, doing: Doing, change: Change, form: Form) {
@@ -744,12 +755,13 @@ impl Pill {
     /// month. If the change failed, the form or the event stays as it was, and the card says why.
     fn changed(&mut self, bar: &Bar, changed: Changed) -> io::Result<()> {
         self.doing = None;
+        self.asks_delete = false;
         let deleting = changed.doing == Doing::Deleting;
+        let done = changed.done.is_ok();
         self.said = match changed.done {
             Ok(()) => {
                 self.read_again();
                 self.form = None;
-                self.asks_delete = false;
                 self.event = None;
                 self.focus = None;
                 deleting.then_some("deleted")
@@ -758,7 +770,13 @@ impl Pill {
             Err(Failed::Not) if deleting => Some("couldn_t_delete_the_event"),
             Err(Failed::Not) => Some("couldn_t_save_the_event"),
         };
-        self.focus(bar, changed.place)
+        // If the keyboard focus moved now, a screen reader would stop saying why it failed.
+        if !done && self.open.contains_key(&changed.place) {
+            return self.show(bar);
+        }
+        self.focus(bar, changed.place.clone())?;
+        // The card says when an event was deleted, but not when one was saved.
+        if done && !deleting { self.say(bar, changed.place, "saved") } else { Ok(()) }
     }
 
     /// Does what a shortcut stands for. `on` is the open event, or else the one that the keyboard focus is
@@ -771,6 +789,7 @@ impl Pill {
             _ => {}
         }
         self.focus = None;
+        self.says_month = false;
         match action {
             "keys" if self.lists_keys => return self.act(bar, place, "back", None),
             "keys" => self.lists_keys = true,
@@ -843,6 +862,7 @@ impl Pill {
                 selected: self.selected,
                 month: self.month,
                 page: self.page,
+                says_month: self.says_month,
                 event,
                 form: self.form.as_ref(),
                 asks_delete: self.asks_delete,

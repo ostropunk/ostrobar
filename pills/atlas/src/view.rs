@@ -161,22 +161,46 @@ impl Shown<'_> {
         if route.distance > 0.0 { format!("{time}  ·  {}", self.distance(route.distance)) } else { time }
     }
 
+    /// Returns where a step begins.
+    fn start(&self, name: &str) -> String {
+        if name.is_empty() { self.t("the_start") } else { name.to_owned() }
+    }
+
+    /// Returns where a step ends.
+    fn goal(&self, name: &str) -> String {
+        match self.place {
+            _ if !name.is_empty() => name.to_owned(),
+            Some(place) => place.name.clone(),
+            None => self.t("the_place"),
+        }
+    }
+
     fn step(&self, step: &Step) -> String {
-        let end = |name: &str, key: &str| if name.is_empty() { self.t(key) } else { name.to_owned() };
-        let goal = |name: &str| match self.place {
-            Some(place) if name.is_empty() => place.name.clone(),
-            _ => end(name, "the_place"),
-        };
         let time = |at: &Option<i64>| at.map(|at| format!("  {}", self.clock.time(at))).unwrap_or_default();
         match step {
             Step::Turn(text, far) if *far > 0.0 => format!("{text}  ({})", self.distance(*far)),
             Step::Turn(text, _) => text.clone(),
-            Step::Walk(to, at) => self.with("walk_to", "to", &goal(to)) + &time(at),
+            Step::Walk(to, at) => self.with("walk_to", "to", &self.goal(to)) + &time(at),
             Step::Ride { line, headsign, from, to, at } => {
                 let towards = if headsign.is_empty() { String::new() } else { format!(" → {headsign}") };
-                format!("{line}{towards}: {} → {}{}", end(from, "the_start"), goal(to), time(at))
+                format!("{line}{towards}: {} → {}{}", self.start(from), self.goal(to), time(at))
             }
         }
+    }
+
+    /// Returns a step for a screen reader, which would read the arrows aloud.
+    fn step_in_words(&self, step: &Step) -> String {
+        let Step::Ride { line, headsign, from, to, at } = step else { return self.step(step) };
+        let key = if headsign.is_empty() { "ride" } else { "ride_towards" };
+        let (from, to) = (self.start(from), self.goal(to));
+        let about = [
+            ("line", line.as_str().into()),
+            ("headsign", headsign.as_str().into()),
+            ("from", from.as_str().into()),
+            ("to", to.as_str().into()),
+        ];
+        let time = at.map(|at| format!(", {}", self.clock.time(at))).unwrap_or_default();
+        self.words.t(key, &about).trim_start().to_owned() + &time
     }
 
     // ── the map ──
@@ -193,8 +217,8 @@ impl Shown<'_> {
             action: action.into(),
         };
         let zoom = self.with("map_zoom", "zoom", &format!("{:.0}", self.zoom));
-        let said = if small { zoom } else { format!("{zoom}. {}", self.t("arrows_move_it_page_up_and")) };
-        Node::from(surface).id(action).spoken(said)
+        let surface = Node::from(surface).id(action).spoken(zoom);
+        if small { surface } else { surface.details(self.t("arrows_move_it_page_up_and")) }
     }
 
     fn rows(&self) -> u16 {
@@ -325,13 +349,15 @@ impl Shown<'_> {
         let field = self.field(false);
         let mut all = vec![field];
         if !self.note.is_empty() {
-            all.push(small(self.note, "textFaint").id("note"));
+            all.push(small(self.note, "textFaint").id("note").announce());
         }
         if self.search.is_on() {
             match &self.search.found {
                 Some(Ok(found)) if !found.is_empty() => all.push(self.found(found)),
-                Some(Ok(_)) => all.push(small(self.t("nothing_found"), "textFaint").id("none")),
-                Some(Err(e)) => all.push(small(e, "error").id("none")),
+                Some(Ok(_)) => {
+                    all.push(small(self.t("nothing_found"), "textFaint").id("none").announce());
+                }
+                Some(Err(e)) => all.push(small(e, "error").id("none").announce()),
                 None => {}
             }
             if matches!(&self.search.found, Some(Ok(found)) if !found.is_empty()) {
@@ -342,11 +368,16 @@ impl Shown<'_> {
             all.extend(self.about(place));
         }
         match self.route {
-            _ if self.routing => all.push(small(self.t("finding_a_route"), "textFaint").id("route")),
-            Some(Err(e)) => all.push(small(e, "error").id("route")),
+            _ if self.routing => {
+                all.push(small(self.t("finding_a_route"), "textFaint").id("route").announce());
+            }
+            Some(Err(e)) => all.push(small(e, "error").id("route").announce()),
             Some(Ok(route)) => {
-                all.push(bold(self.length(route), TextSize::Medium, "accent").id("route"));
-                let steps = route.steps.iter().map(|step| small(self.step(step), "textSoft")).collect();
+                let length = self.length(route);
+                let said = length.replace("  ·  ", ", ");
+                all.push(bold(length, TextSize::Medium, "accent").id("route").spoken(said).announce());
+                let step = |step| small(self.step(step), "textSoft").spoken(self.step_in_words(step));
+                let steps = route.steps.iter().map(step).collect();
                 let rows = self.rows().saturating_sub(BESIDE_STEPS).max(FEWEST);
                 all.push(scroll(rows, column(1.0, steps)).id("steps"));
             }
@@ -364,6 +395,8 @@ impl Shown<'_> {
             ..Item::default()
         };
         let items = found.iter().enumerate().map(item).collect();
+        let first = found.first().map_or("", |spot| spot.name.as_str());
+        let said = [("count", (found.len() as f64).into()), ("first", first.into())];
         Node::from(Kind::Choices {
             items,
             current: "0".into(),
@@ -375,7 +408,8 @@ impl Shown<'_> {
             alone: true,
         })
         .id("found")
-        .spoken(self.t("search_a_place"))
+        .spoken(self.words.t("places_found", &said))
+        .announce()
     }
 
     fn about(&self, place: &Spot) -> Vec<Node> {

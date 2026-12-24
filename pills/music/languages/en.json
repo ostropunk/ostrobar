@@ -8,6 +8,8 @@
         "key_toggle": "Open the music card",
         "nothing_playing": "Nothing is playing",
         "music": "Music",
+        "playing": "playing",
+        "paused": "paused",
         "previous": "Previous",
         "pause": "Pause",
         "play": "Play",
@@ -15,6 +17,7 @@
         "track": "Track {track_no}",
         "shuffle": "Shuffle",
         "repeat": "Repeat",
+        "repeat_one": "Repeat one track",
         "queue": "Queue",
         "tracks": {
             "one": "{count} track",

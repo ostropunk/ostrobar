@@ -6,7 +6,8 @@
         "microphone_in_use": "マイク使用中",
         "volume": "音量",
         "off": "オフ",
-        "mute": "ミュート",
+        "mute": "ミュートする",
+        "unmute": "ミュートを解除",
         "output": "出力",
         "input": "入力",
         "microphone_in_use_2": "マイク使用中：{recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "アイコンの横に、音量をパーセントで表示します。",
         "percent": "{n}%",
         "spoken.on": "{name}、オン",
-        "spoken.off": "{name}、オフ",
         "setting.step": "1段階の変化量 (%)",
         "setting.most": "最大音量 (%)",
         "setting.most.note": "ホイールと矢印キーで設定できる最大の音量です。100～150。スライダーは 100 までです。"

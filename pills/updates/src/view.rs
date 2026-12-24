@@ -80,18 +80,24 @@ impl Shown<'_> {
         view(column(2.0, all), self.t("name"))
     }
 
-    /// Tells when the last check was made, or what went wrong.
+    /// Tells when the last check was made, or what went wrong. A screen reader says it when a check begins and
+    /// ends, and then also how many updates there are.
     fn state(&self) -> Node {
+        self.says_state().id("state").announce()
+    }
+
+    fn says_state(&self) -> Node {
         if self.checking {
-            return small(self.t("card.checking"), "textFaint").id("state");
+            return small(self.t("card.checking"), "textFaint");
         }
         if let Some(failed) = self.failed() {
-            return small(failed.clone(), "warning").id("state").spoken(failed.replace(" · ", ", "));
+            return small(failed.clone(), "warning").spoken(failed.replace(" · ", ", "));
         }
         let time = self.clock.time(self.found.checked);
         let mut said = vec![self.words.t("card.checked", &[("time", time.as_str().into())])];
         said.extend(self.found.helper.clone());
-        small(said.join(" · "), "textFaint").id("state").spoken(said.join(", "))
+        let count = self.words.t("notification.count", &[("count", (self.found.count() as f64).into())]);
+        small(said.join(" · "), "textFaint").spoken(format!("{count}, {}", said.join(", ")))
     }
 
     fn package(&self, one: &Package) -> Node {

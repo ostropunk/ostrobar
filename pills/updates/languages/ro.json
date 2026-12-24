@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, de la {from} la {to}",
         "card.checking": "se verifică…",
         "card.checked": "verificat {time}",
+        "up_to_date": "Totul este la zi",
         "terminal.done": "Gata. Apasă Enter ca să închizi",
         "notification.count": {
             "one": "{count} actualizare",

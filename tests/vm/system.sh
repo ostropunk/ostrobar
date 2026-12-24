@@ -29,11 +29,12 @@ AT="$(there 'round(t["x"] + t["width"] / 2), round(t["y"] + t["height"] / 2)')"
 : >"$T/asked"; point $AT; ok "resting on it: its card" "$(soon 'there "t[\"open\"]"' peek)" peek
 ok "the GPU is followed, once" "$(soon gpus 1)" 1; ok "every second, and started once" "$(grep -o -- "-lms [0-9]*" "$T/asked")" "-lms 1000"
 point 900 600; ok "and no longer when it's closed" "$(soon gpus 0)" 0
-listen; click $AT; sleep 5; shot Virtual-1 system-card
+listen; ok "the tab says what the numbers are" "$(has "$(o bar navTo system >/dev/null; sleep 0.6; on; key $ESC)" 'System: CPU [0-9]+%, RAM [0-9]+%')" yes; point 900 600
+click $AT; sleep 5; shot Virtual-1 system-card
 ok "the CPU" "$(has "$(reach 'CPU [0-9]')" 'CPU [0-9]+%')" yes
 ok "the memory" "$(has "$(reach RAM)" 'RAM [0-9]+%, [0-9.]+ of [0-9.]+ gigabytes')" yes
 ok "the GPU" "$(has "$(reach RTX)" 'RTX 3080, 12%, 78°C$')" yes
-ok "the one that works" "$(has "$(reach busywork)" 'busywork, CPU [0-9.]+%, [0-9.]+ megabytes')" yes
+ok "the one that works" "$(has "$(reach busywork) $(more)" 'busywork CPU [0-9.]+%, [0-9.]+ megabytes')" yes
 ok "the bar's own" "$(has "$(reach 'this bar')" 'this bar: [0-9.]+ megabytes RAM, [0-9.]+% CPU')" yes
 A=$(used); sleep 5; B=$(used); echo "     its own CPU while the card is open: $(((B - A) * 2)) ‰ of a core"
 key $ESC; ok "Esc closes it" "$(soon 'there "t[\"open\"]"' None)" None; ok "and the GPU is left alone" "$(soon gpus 0)" 0

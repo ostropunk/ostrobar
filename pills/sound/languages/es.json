@@ -7,6 +7,7 @@
         "volume": "volumen",
         "off": "desactivado",
         "mute": "Silenciar",
+        "unmute": "Activar el sonido",
         "output": "Salida",
         "input": "Entrada",
         "microphone_in_use_2": "Micrófono en uso: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Muestra el volumen en porcentaje junto al icono.",
         "percent": "{n} %",
         "spoken.on": "{name}, activado",
-        "spoken.off": "{name}, desactivado",
         "setting.step": "Cambio por paso (%)",
         "setting.most": "Volumen máximo (%)",
         "setting.most.note": "El volumen más alto que puedes poner con la rueda y las flechas, de 100 a 150. El control deslizante llega hasta 100."

@@ -21,9 +21,14 @@
         "search_a_place": "Leita að stað",
         "click_for_the_map": "Smelltu til að opna kortið",
         "finding_where_you_are": "Leitar að staðsetningunni þinni…",
+        "your_position_was_found": "Staðsetningin þín fannst",
         "start_over_where_you_are": "Byrja upp á nýtt frá staðsetningunni þinni",
         "full_screen": "Allur skjárinn",
         "nothing_found": "Ekkert fannst",
+        "places_found": {
+            "one": "{count} staður fannst: {first}",
+            "other": "{count} staðir fundust. Sá fyrsti er {first}"
+        },
         "route_here_from": "Leið hingað frá {place}",
         "start_from_your_place_again": "Byrja aftur frá eigin staðsetningu",
         "by_car": "Á bíl",
@@ -34,6 +39,8 @@
         "finding_a_route": "Leitar að leið…",
         "the_place": "áfangastaður",
         "walk_to": "Ganga: {to}",
+        "ride": "{line} frá {from} til {to}",
+        "ride_towards": "{line} í átt að {headsign}, frá {from} til {to}",
         "the_start": "upphafsstaður",
         "map_layer": "Kortalag: {name}",
         "auto": "Sjálfvirkt",

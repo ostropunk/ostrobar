@@ -73,7 +73,7 @@ impl Privacy {
         }
 
         if let Some(said) = self.said.filter(|said| *said == LOCKED) {
-            places.push(small(t(said), "text").id("said"));
+            places.push(small(t(said), "text").id("said").announce());
         }
 
         let mut keeps = vec![t("your_places_and_where_things_were_sent")];
@@ -84,9 +84,11 @@ impl Privacy {
         kept.push(faint(t("your_settings_alarms_accounts_and_passwords")));
         kept.push(if self.asking {
             // The button that changes nothing takes the place of the one that was pressed, so that pressing
-            // it twice deletes nothing.
+            // it twice deletes nothing. The keyboard focus is then on it, so a screen reader says the question
+            // with it.
             let yes = button(t("yes_forget_it"), "trash", "forget").id("yes");
             let no = button(t("keep_it"), "", "keepIt").id("forget");
+            let no = no.spoken(format!("{} {}", t("forget_everything_asks"), t("keep_it")));
             line(1.0, vec![no, yes.spoken(t("yes_forget_everything_it_can_t"))])
         } else {
             let forget = button(t("forget_everything"), "trash", "askForget").id("forget");
@@ -95,7 +97,7 @@ impl Privacy {
         if self.asking {
             kept.push(faint(t("it_can_t_be_undone")));
         } else if let Some(said) = self.said.filter(|said| *said != LOCKED) {
-            kept.push(small(t(said), "text").id("said"));
+            kept.push(small(t(said), "text").id("said").announce());
         }
 
         let read = button(t("read_the_privacy_page"), "", "privacy").id("privacy");

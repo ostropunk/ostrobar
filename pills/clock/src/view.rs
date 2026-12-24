@@ -66,7 +66,10 @@ impl Now<'_> {
         if self.timer.state != State::Ready {
             let (color, icon) = looks(self.timer.state);
             let left = said(self.timer.left(self.now));
-            let spoken = format!("{} {left}, {}", self.t("timer"), self.how(clock));
+            let mut spoken = timer_spoken(self.words, clock, self.timer, self.now);
+            if !matches!(self.timer.state, State::Running { .. }) {
+                spoken = format!("{spoken}, {}", self.how(clock));
+            }
             let color = if self.dimmed { "textFaint" } else { color };
             parts.push(pair(icon, left, Some(color)).spoken(spoken));
         }
@@ -132,12 +135,13 @@ impl Now<'_> {
         self.view(column(2.0, all), Some("main"))
     }
 
-    /// While something rings, adds how many seconds are left until the panel closes by itself.
-    fn closes(&self, text: String) -> String {
-        let Some(until) = self.rings else { return text };
+    /// Shows a text, and while something rings, how many seconds are left until the panel closes by itself.
+    /// A screen reader doesn't say the seconds, because it would start again every second.
+    fn closes(&self, text: String) -> Node {
+        let Some(until) = self.rings else { return faint(text) };
         let seconds = (until - self.now + 999).div_euclid(1000).max(0);
         let closes = self.words.t("closes_in_s", &[("seconds_left", (seconds as f64).into())]);
-        format!("{text}  ·  {closes}")
+        faint(format!("{text}  ·  {closes}")).spoken(text)
     }
 
     fn timer_page(&self, clock: &Clock) -> Vec<Node> {
@@ -145,18 +149,15 @@ impl Now<'_> {
         let (color, _) = looks(self.timer.state);
         // A screen reader reads the time as a whole, so only the first part has a spoken text.
         let time = vec![
-            digits(format!("{:02}", left / 60), color).id("minutes").wheel("wheel:60").spoken(format!(
-                "{} {}",
-                self.t("timer"),
-                said(left)
-            )),
+            digits(format!("{:02}", left / 60), color)
+                .id("minutes")
+                .wheel("wheel:60")
+                .spoken(timer_spoken(self.words, clock, self.timer, self.now)),
             digits(":".into(), color).spoken(""),
             digits(format!("{:02}", left % 60), color).id("seconds").wheel("wheel:1").spoken(""),
         ];
-        let mut how = self.how(clock);
-        if self.timer.state == State::Rang {
-            how = self.closes(how);
-        }
+        let how = self.how(clock);
+        let how = if self.timer.state == State::Rang { self.closes(how) } else { faint(how) };
         let mut change = vec![button(self.t("clear"), "", "clear")];
         change.extend([-5, -1, 1, 5].map(|minutes| self.more(minutes, &format!("add:{}", minutes * 60))));
         let ready = self.timer.state == State::Ready;
@@ -184,7 +185,7 @@ impl Now<'_> {
         } else {
             vec![button(self.t("reset"), "restart", "reset"), main(self.t("start"), "play", "start")]
         };
-        vec![line(0.0, time), faint(how), line(1.0, change), line(1.0, presets), line(2.0, last)]
+        vec![line(0.0, time), how, line(1.0, change), line(1.0, presets), line(2.0, last)]
     }
 
     /// Creates a button such as "+5m". A screen reader says it in whole words.
@@ -227,7 +228,7 @@ impl Now<'_> {
         let how = match rings {
             Some(alarm) if alarm.label.is_empty() => self.closes(self.t("wake_up")),
             Some(alarm) => self.closes(alarm.label.clone()),
-            None => self.t("scroll_the_hours_or_minutes_then"),
+            None => faint(self.t("scroll_the_hours_or_minutes_then")),
         };
         let change = [-60, -5, 5, 60].map(|minutes| self.more(minutes, &format!("new:{minutes}")));
         let preset = |minutes: u16| {
@@ -263,13 +264,7 @@ impl Now<'_> {
                 main(String::new(), "plus", "addAlarm").spoken(self.t("add_the_alarm")),
             ]
         };
-        vec![
-            line(0.0, time),
-            faint(how),
-            line(1.0, change.into()),
-            line(1.0, presets.into()),
-            line(2.0, last),
-        ]
+        vec![line(0.0, time), how, line(1.0, change.into()), line(1.0, presets.into()), line(2.0, last)]
     }
 
     fn list(&self, clock: &Clock) -> Vec<Node> {
@@ -282,21 +277,26 @@ impl Now<'_> {
             let time = clock.time_of_day(alarm.minutes);
             let rings = self.ringing.iter().any(|a| a.id == *id);
             let how = if rings { self.t("ringing") } else { self.describe(alarm, clock) };
-            let how = if alarm.label.is_empty() { how } else { format!("{}  ·  {how}", alarm.label) };
+            let when = if rings { how.clone() } else { self.when_spoken(alarm, clock) };
+            let (name, how) = if alarm.label.is_empty() {
+                (time.clone(), how)
+            } else {
+                (format!("{time}, {}", alarm.label), format!("{}  ·  {how}", alarm.label))
+            };
             let on = alarm.due().is_some();
             let icon = if on || rings { "alarm" } else { "alarmOff" };
             let toggle =
                 Kind::Toggle { label: time.clone(), icon: icon.into(), on, action: format!("turn:{id}") };
             let every_day = format!("{time}, {}", self.t("every_day"));
             let parts = vec![
-                Node::from(toggle).id(format!("turn:{id}")).grow().spoken(format!("{time}, {how}")),
+                Node::from(toggle).id(format!("turn:{id}")).grow().spoken(name).details(when),
                 icon_chip("repeat", every_day, *daily, format!("daily:{id}")),
                 button(String::new(), "close", &format!("delete:{id}"))
                     .id(format!("delete:{id}"))
                     .spoken(format!("{time}, {}", self.t("delete"))),
             ];
             let color = if rings { "error" } else { "textFaint" };
-            // A screen reader has already read this together with the time.
+            // A screen reader has already read this with the switch.
             let how = text(how, TextSize::Small, color).spoken("");
             column(0.0, vec![line(2.0, parts), how]).id(format!("alarm:{id}"))
         };
@@ -314,12 +314,7 @@ impl Now<'_> {
         if !alarm.on {
             return self.t(if alarm.daily { "every_day_off" } else { "off" });
         }
-        let day = match days_ahead(alarm.at, self.now) {
-            _ if alarm.daily => self.t("every_day"),
-            0 => self.t("today"),
-            1 => self.t("tomorrow"),
-            _ => clock.short_date(alarm.at),
-        };
+        let day = self.day(alarm, clock);
         // Counts from the start of this minute, because that is what the clock shows.
         let minutes = (alarm.at - self.now + 59_999).div_euclid(60_000).max(0) as usize;
         let until = if minutes < 60 {
@@ -331,6 +326,26 @@ impl Now<'_> {
         format!("{day} · {}", self.words.t("in", &[("until_text", until.into())]))
     }
 
+    /// Returns the day of an alarm, such as "tomorrow" or "every day".
+    fn day(&self, alarm: &Alarm, clock: &Clock) -> String {
+        match days_ahead(alarm.at, self.now) {
+            _ if alarm.daily => self.t("every_day"),
+            0 => self.t("today"),
+            1 => self.t("tomorrow"),
+            _ => clock.short_date(alarm.at),
+        }
+    }
+
+    /// Describes when an alarm rings for a screen reader. It already says whether the alarm is on, and the
+    /// time that is left would be read again every minute. It is empty for one that is off and rings once.
+    fn when_spoken(&self, alarm: &Alarm, clock: &Clock) -> String {
+        match alarm.snoozed {
+            Some(_) => self.describe(alarm, clock),
+            None if alarm.on || alarm.daily => self.day(alarm, clock),
+            None => String::new(),
+        }
+    }
+
     fn view(&self, root: Node, focus: Option<&str>) -> View {
         View {
             root,
@@ -339,6 +354,18 @@ impl Now<'_> {
             style: Style::Panel,
             focus: focus.map(Into::into),
         }
+    }
+}
+
+/// Returns what a screen reader says about the timer: when it ends while it runs, and otherwise its time. The
+/// time that is left would be read again every second.
+pub fn timer_spoken(words: &Words, clock: &Clock, timer: &Timer, now: i64) -> String {
+    let name = words.t("timer", &[]);
+    match timer.state {
+        State::Running { ends } => {
+            format!("{name}, {}", words.t("ends_at", &[("time", clock.time(ends).into())]))
+        }
+        _ => format!("{name} {}", said(timer.left(now))),
     }
 }
 
@@ -367,4 +394,22 @@ fn main(label: String, icon: &str, action: &str) -> Node {
         listens: String::new(),
     })
     .id("main")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_pill::{Settings, words};
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn a_running_timer_isnt_read_every_second() {
+        let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
+        let (words, clock) = (words(&surroundings), Clock::new(&surroundings, &Settings::new()));
+        let said = |state, now| timer_spoken(&words, &clock, &Timer { set: 300, state }, now);
+        let running = State::Running { ends: 300_000 };
+        assert_eq!(said(running, 1_000), said(running, 2_000));
+        assert!(said(running, 1_000).starts_with("Timer, ends at "));
+        assert_eq!(said(State::Ready, 0), "Timer 05:00");
+    }
 }

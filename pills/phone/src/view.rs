@@ -69,7 +69,6 @@ impl Shown<'_> {
         let phone = self.phone;
         let color = if phone.reachable { "text" } else { "textFaint" };
         let mut parts = vec![glyph("phone", TextSize::Body, color)];
-        let mut said = vec![self.t("phone")];
         if let Some(battery) = phone.battery {
             let percent = self.words.t("percent", &[("n", f64::from(battery).into())]);
             let color = match battery {
@@ -78,12 +77,13 @@ impl Shown<'_> {
                 _ => "text",
             };
             let sign = if phone.charging { " ⚡" } else { "" };
-            parts.push(text(format!("{percent}{sign}"), TextSize::Body, color));
-            said.push(percent);
+            let said =
+                if phone.charging { format!("{percent}, {}", self.t("charging")) } else { percent.clone() };
+            parts.push(text(format!("{percent}{sign}"), TextSize::Body, color).spoken(said));
         }
         View {
             root: line(1.0, parts),
-            name: said.join(", "),
+            name: self.t("phone"),
             width: CardWidth::S,
             style: Style::Card,
             focus: None,
@@ -110,7 +110,7 @@ impl Shown<'_> {
                 () if self.searching => "looking_for_the_phone",
                 () => "the_phone_isn_t_reachable_from",
             };
-            all.push(small(self.t(why), "textSoft").id("why"));
+            all.push(small(self.t(why), "textSoft").id("why").announce());
             let mut ways = Vec::new();
             if !phone.id.is_empty() && !self.searching {
                 ways.push(button(self.t("search_again"), "refresh", "search").id("search"));
@@ -145,7 +145,8 @@ impl Shown<'_> {
                     None => self.t("no_messages"),
                 };
                 let list = if all.is_empty() {
-                    text(says, TextSize::Small, "textFaint").id("state")
+                    let state = text(says, TextSize::Small, "textFaint").id("state");
+                    if *loading { state } else { state.announce() }
                 } else {
                     let rows = all.iter().map(|one| self.thread(one)).collect();
                     scroll(ROWS, column(0.0, rows)).id("threads")
@@ -191,7 +192,21 @@ impl Shown<'_> {
         let action = format!("thread:{}", one.thread);
         Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child.into()) })
             .id(action)
-            .spoken([names, start, time].join(", "))
+            .spoken(listed(&[
+                &names,
+                &if unread { self.t("unread") } else { String::new() },
+                &start,
+                &self.attachments(one),
+                &time,
+            ]))
+    }
+
+    /// Says how many files a message has. The text is empty if there are none.
+    fn attachments(&self, one: &Message) -> String {
+        match one.attachments {
+            0 => String::new(),
+            count => self.words.t("attachments", &[("count", (count as f64).into())]),
+        }
     }
 
     /// Builds a message. Those that the user wrote are on the right, in the accent colour.
@@ -220,8 +235,14 @@ impl Shown<'_> {
         let time = self.clock.when(one.date);
         let from = if one.sent { self.t("you") } else { format!("{}: ", one.names.join(", ")) };
         let parts = vec![bubble.into(), text(&time, TextSize::Tiny, "textFaint")];
-        aligned(0.5, align, parts).id(format!("message:{i}")).spoken(format!("{from}{}, {time}", one.body))
+        let said = listed(&[&one.body, &self.attachments(one), &time]);
+        aligned(0.5, align, parts).id(format!("message:{i}")).spoken(format!("{from}{said}"))
     }
+}
+
+/// Joins the parts that aren't empty, for a screen reader.
+fn listed(parts: &[&str]) -> String {
+    parts.iter().map(|part| part.trim()).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")
 }
 
 fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) -> Node {
@@ -236,4 +257,25 @@ fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) ->
         ready: false,
     };
     Node::from(field).id(format!("{what}:{}", draft.round)).spoken(says)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_pill::words;
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn the_tab_says_that_the_phone_charges() {
+        let words = words(&Surroundings::default());
+        let said = |charging| {
+            let phone = Phone { reachable: true, battery: Some(80), charging, ..Phone::default() };
+            let at = At::Threads { all: &[], loading: false, error: None, from: None };
+            let shown =
+                Shown { words: &words, clock: &Clock::default(), phone: &phone, searching: false, at };
+            shown.tab().root.children()[1].spoken.clone()
+        };
+        assert_eq!(said(true).as_deref(), Some("80%, charging"));
+        assert_eq!(said(false).as_deref(), Some("80%"));
+    }
 }

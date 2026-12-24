@@ -67,7 +67,7 @@ ok "it couldn't be turned off: still on, and that's told" "$(nth 3) $(soon 'told
 echo "== what isn't to happen"
 sudo -n true && ok "(sudo asks for nothing here)" y y
 click $(at 4); ok "a script with sudo: no root" "$(soon 'told "root: the command"' 1) $(ls "$T" | grep -c rooted)" "1 0"
-click $(at 5); ok "one that takes the home away isn't run" "$(soon 'told "wipe: this is too dangerous.*mv ~ /nowhere"' 1) $(ls ~/still-here | wc -l)" "1 1"
+click $(at 5); ok "one that takes the home away isn't run" "$(soon 'told "wipe: this command is too dangerous.*mv ~ /nowhere"' 1) $(ls ~/still-here | wc -l)" "1 1"
 click $(at 6); ok "no command" "$(soon 'told "empty It has no command yet"' 1)" 1
 
 echo "== ⚙"
@@ -78,7 +78,7 @@ key $ESC $ESC; o settings close >/dev/null; sleep 0.5; click $(at 1); sleep 1
 o settings section pills >/dev/null; sleep 1; ok "add one" "$(to 'Add one')" 1; key $SPACE; sleep 0.5; shot Virtual-1 button-add; ok "where" "$(to 'left')" 1; key $SPACE
 ok "it's there, with an id of its own" "$(soon its 'left:lamp,plain,1 center:root,wipe,empty,slow right:files')" "left:lamp,plain,1 center:root,wipe,empty,slow right:files"; sleep 1; shot Virtual-1 button-added
 ok "remove it" "$(to 'Remove 1')" 1; key $SPACE; sleep 0.6; shot Virtual-1 button-warned; ok "it's asked first" "$(its)" "left:lamp,plain,1 center:root,wipe,empty,slow right:files"
-ok "the keyboard is on it, and says why" "$(on | grep -c "Without one, 1 is removed.*Keep it")" 1
+ok "the keyboard is on it, and says why" "$(on | grep -c "If you don't, 1 is removed.*Keep it")" 1
 ok "yes" "$(to 'Remove it anyway')" 1; key $SPACE; ok "gone from the config, the others stay" "$(soon its 'left:lamp,plain center:root,wipe,empty,slow right:files')" "left:lamp,plain center:root,wipe,empty,slow right:files"
 o settings close >/dev/null; rm -f ~/still-here
 

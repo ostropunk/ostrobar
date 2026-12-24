@@ -14,6 +14,8 @@
         "new": "ny: {name}",
         "disconnect": "Koble fra",
         "connect": "Koble til",
+        "couldn_t_connect": "Kunne ikke koble til {name}. Sjekk at enheten er slått på og i nærheten.",
+        "couldn_t_disconnect": "Kunne ikke koble fra {name}. Prøv igjen.",
         "pill_name": "Bluetooth",
         "description": "Viser Bluetooth-enhetene dine, og hvor mye batteri de har igjen.",
         "percent": "{n} %",

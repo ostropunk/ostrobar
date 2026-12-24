@@ -14,6 +14,8 @@
         "new": "uusi: {name}",
         "disconnect": "Katkaise",
         "connect": "Yhdistä",
+        "couldn_t_connect": "Yhteyttä ei saatu: {name}. Tarkista, että laite on päällä ja lähellä.",
+        "couldn_t_disconnect": "Yhteyttä ei voitu katkaista: {name}. Yritä uudelleen.",
         "pill_name": "Bluetooth",
         "description": "Näyttää Bluetooth-laitteesi ja kuinka paljon niiden akuissa on jäljellä.",
         "percent": "{n} %",

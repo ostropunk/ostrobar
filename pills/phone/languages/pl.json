@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "Telefon",
+        "charging": "ładuje się",
         "sent_to_the_phone": "Wysłano na telefon",
         "send_to_the_phone": "Wyślij na telefon",
         "open_kde_connect": "Otwórz KDE Connect",
@@ -11,12 +12,20 @@
         "the_phone_isn_t_reachable_from": "Telefon nie jest połączony. Otwórz KDE Connect na telefonie i pociągnij w dół, aby odświeżyć. Upewnij się, że telefon i komputer są w tej samej sieci.",
         "search_again": "Szukaj ponownie",
         "ring": "Uruchom dzwonek",
+        "the_phone_is_ringing": "Telefon dzwoni",
         "send_files": "Wyślij pliki",
         "send_clipboard": "Wyślij schowek",
+        "that_didn_t_work": "Nie udało się. Otwórz KDE Connect na telefonie i spróbuj ponownie.",
         "back": "Wstecz",
         "new_message": "Nowa wiadomość",
         "new": "Nowa",
         "you": "Ty: ",
+        "unread": "nieprzeczytane",
+        "attachments": {
+            "one": "{count} załącznik",
+            "few": "{count} załączniki",
+            "many": "{count} załączników"
+        },
         "loading": "Wczytywanie…",
         "no_messages": "Nie ma jeszcze wiadomości",
         "reply_enter_sends": "Odpowiedź (naciśnij Enter, aby wysłać)",

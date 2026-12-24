@@ -7,7 +7,11 @@ use crate::{
     pane::{Form, Pane},
     playhead::Tint,
 };
-use gtk::{accessible::Property, gdk, prelude::*};
+use gtk::{
+    accessible::{Property, State},
+    gdk,
+    prelude::*,
+};
 use gtk4 as gtk;
 use ostrobar_core::{keys::Key, side, spoken};
 use ostrobar_protocol::{
@@ -17,7 +21,10 @@ use ostrobar_protocol::{
     view::{Part, Style, View},
 };
 use serde_json::Value as Json;
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, Ref, RefCell},
+    rc::Rc,
+};
 
 /// What the user or the bar does with a pill, which the pill is told.
 #[derive(Debug, Clone)]
@@ -71,7 +78,9 @@ pub struct Tab {
     /// Whether the middle of this tab is at the middle of the screen, when its box is the one that is centred
     /// there.
     pub anchor: bool,
-    pub cards: Rc<RefCell<Cards>>,
+    cards: Rc<RefCell<Cards>>,
+    /// Whether the user has opened the card.
+    open: Rc<Cell<bool>>,
     /// Whether this tab is hidden before others when there is too little room.
     pub optional: bool,
     /// Whether this tab is hidden while a card from another box in its row is pinned.
@@ -149,7 +158,7 @@ impl Tab {
                 });
             }
         });
-        let cards = Rc::default();
+        let (cards, open) = Default::default();
         Self {
             button,
             pill: pill.into(),
@@ -157,6 +166,7 @@ impl Tab {
             id: None,
             anchor,
             cards,
+            open,
             optional: false,
             yields: false,
             says: Says::default(),
@@ -179,6 +189,30 @@ impl Tab {
             },
             _ => None,
         }
+    }
+
+    pub fn cards(&self) -> Ref<'_, Cards> {
+        self.cards.borrow()
+    }
+
+    pub fn set_cards(&self, cards: Cards) {
+        let had = self.cards.replace(cards).view(Part::Full).is_some();
+        if had != self.cards().view(Part::Full).is_some() {
+            self.tell_reader();
+        }
+    }
+
+    pub fn set_open(&self, open: bool) {
+        if self.open.replace(open) != open {
+            self.tell_reader();
+        }
+    }
+
+    /// Lets a screen reader say that the tab opens a card, and whether the card is open.
+    fn tell_reader(&self) {
+        let opens = self.cards().view(Part::Full).is_some();
+        self.button.update_property(&[Property::HasPopup(opens)]);
+        self.button.update_state(&[State::Expanded(opens.then(|| self.open.get()))]);
     }
 
     /// Whether this is the pill's tab at that place. If the place doesn't name a tab, any tab of the entry

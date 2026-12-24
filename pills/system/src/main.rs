@@ -13,6 +13,7 @@ use ostrobar_pill::{
 };
 use ostrobar_protocol::{
     message::{Place, Surroundings, ToPill},
+    node::Node,
     view as show,
 };
 use processes::Processes;
@@ -22,13 +23,18 @@ use std::{
     path::Path,
     process::ExitCode,
 };
-use view::{Load, Part};
+use view::{Load, Part, TAB};
 
 /// How much time the graphs show, in seconds.
 const GRAPHS: i64 = 120;
 /// How long after the card opens the processes are read a second time, in milliseconds. Their CPU use is the
 /// difference between two readings.
 const SOON: i64 = 500;
+/// How long a screen reader is told the same about the tab, in milliseconds.
+const STILL: i64 = 60_000;
+
+/// What a screen reader was first told about each element, by the element's id.
+type Told = BTreeMap<String, String>;
 
 struct Entry {
     show: Vec<Part>,
@@ -53,6 +59,11 @@ struct System {
     next: Option<i64>,
     /// When the processes are read a second time, soon after the card has opened.
     soon: Option<i64>,
+    /// What a screen reader has been told, for each entry. It would otherwise read what the keyboard is on
+    /// again with every update.
+    told: BTreeMap<String, Told>,
+    /// When the tab is told anew, if no card is open.
+    tells: i64,
     sent: Sent,
 }
 
@@ -78,6 +89,8 @@ impl Program for System {
             open: HashSet::new(),
             next: None,
             soon: None,
+            told: BTreeMap::new(),
+            tells: 0,
             sent: Sent::default(),
         };
         pill.set();
@@ -103,7 +116,12 @@ impl Program for System {
                 self.next = seen.then(now);
             }
             // The card isn't updated while it is closed, so it must be sent again before it opens.
-            ToPill::Prepare { .. } => self.sent.forget(show::Part::Peek),
+            ToPill::Prepare { .. } => {
+                self.sent.forget(show::Part::Peek);
+                if self.open.is_empty() {
+                    self.told.values_mut().for_each(|told| told.retain(|id, _| id == TAB));
+                }
+            }
             ToPill::Opened { place, .. } => {
                 if self.open.is_empty() {
                     self.processes.read();
@@ -151,6 +169,9 @@ impl Program for System {
         }
         if !self.open.is_empty() {
             self.find_gpu();
+        } else if self.tells <= now {
+            self.told.clear();
+            self.tells = now + STILL;
         }
         self.show(bar)
     }
@@ -172,6 +193,7 @@ impl System {
         // The entry with the shortest interval decides how often the computer is read.
         self.every = self.instances.values().map(|one| number(one, "interval", 1..=60)).min().unwrap_or(1);
         self.sent.forget(show::Part::Peek);
+        self.told.clear();
     }
 
     fn keeps(&self) -> usize {
@@ -202,6 +224,7 @@ impl System {
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let mut all = Vec::new();
+        let mut told = std::mem::take(&mut self.told);
         for (instance, entry) in &self.entries {
             let (place, load) = (Place::of(instance.clone()), self.load(entry.units));
             let mut views = vec![(show::Part::Tab, load.tab(&entry.show))];
@@ -209,8 +232,60 @@ impl System {
             if is_open || !self.sent.has(&place, show::Part::Peek) {
                 views.push((show::Part::Peek, load.card()));
             }
+            if self.surroundings.screen_reader {
+                let told = told.entry(instance.clone()).or_default();
+                views.iter_mut().for_each(|(_, view)| hold(&mut view.root, told));
+            }
             all.push((place, views));
         }
+        self.told = told;
         all.into_iter().try_for_each(|(place, views)| self.sent.show(bar, &place, views))
+    }
+}
+
+/// Gives each element the words that a screen reader was first told about it. What is seen still changes.
+fn hold(node: &mut Node, told: &mut Told) {
+    match (&node.id, &mut node.spoken, &mut node.details) {
+        // The name is what it is about, such as a process, and only the details are numbers.
+        (Some(id), Some(spoken), Some(details)) => {
+            let first = told.entry(format!("{id} {spoken}")).or_insert_with(|| details.clone());
+            details.clone_from(first);
+        }
+        (Some(id), Some(spoken), None) => {
+            let first = told.entry(id.clone()).or_insert_with(|| spoken.clone());
+            spoken.clone_from(first);
+        }
+        _ => {}
+    }
+    node.children_mut().iter_mut().for_each(|child| hold(child, told));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_pill::parts::{column, text};
+    use ostrobar_protocol::look::TextSize;
+
+    #[test]
+    fn a_screen_reader_is_told_the_same_while_the_numbers_change() {
+        let mut told = Told::new();
+        let mut held = |percent: &str| {
+            let cpu = text(percent, TextSize::Body, "text").id("cpu").spoken(format!("CPU {percent}"));
+            let mut root = column(0.0, vec![cpu]);
+            hold(&mut root, &mut told);
+            root.children()[0].clone()
+        };
+        held("5%");
+        let now = held("80%");
+        assert_eq!(now, text("80%", TextSize::Body, "text").id("cpu").spoken("CPU 5%"));
+
+        let mut first = |name: &str, load: &str| {
+            let mut row = text(name, TextSize::Body, "text").id("process:0").spoken(name).details(load);
+            hold(&mut row, &mut told);
+            [row.spoken, row.details].map(Option::unwrap_or_default)
+        };
+        first("editor", "5%");
+        assert_eq!(first("editor", "9%"), ["editor", "5%"]);
+        assert_eq!(first("game", "80%"), ["game", "80%"], "another process is never called by the old name");
     }
 }

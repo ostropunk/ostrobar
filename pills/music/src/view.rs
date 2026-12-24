@@ -98,7 +98,18 @@ impl Music<'_> {
         let (at, length) = self.time();
         let child = Box::new(line(1.5, parts));
         let root = Kind::Tinted { color: Color::theme("yellow"), at, length, runs: playing, child };
-        self.view(root.into(), CardWidth::S)
+        self.view(Node::from(root).spoken(self.said()), CardWidth::S)
+    }
+
+    /// Returns what a screen reader says for the tab. Its button is called "Pause" while the music plays, which
+    /// would sound as if it were paused.
+    fn said(&self) -> String {
+        let Some(player) = self.player else { return self.t("nothing_playing") };
+        listed(&[&self.state(), &player.artist, &player.title])
+    }
+
+    fn state(&self) -> String {
+        self.t(if self.playing() { "playing" } else { "paused" })
     }
 
     pub fn peek(&self) -> View {
@@ -149,9 +160,10 @@ impl Music<'_> {
         let mut buttons = vec![self.previous(), self.play(), self.next()];
         if let Some(mpd) = self.mpd {
             let status = &mpd.status;
-            let repeat = if status.single { "repeatOne" } else { "repeat" };
+            let (icon, name) = if status.single { ("repeatOne", "repeat_one") } else { ("repeat", "repeat") };
+            let repeat = icon_chip(icon, self.t(name), status.repeat || status.single, "repeat");
             buttons.insert(0, self.chip("shuffle", "shuffle", status.shuffle));
-            buttons.push(self.chip("repeat", repeat, status.repeat || status.single));
+            buttons.push(repeat);
             buttons.push(self.chip("queue", "queue", self.beside));
         }
         // The buttons are above the time, as on the small card.
@@ -204,7 +216,7 @@ impl Music<'_> {
         let (id, name, items, current) = match self.tab {
             Tab::Queue => {
                 let at = mpd.status.at;
-                let items = queue(&mpd.queue, at, mpd.status.playing);
+                let items = queue(&mpd.queue, at, mpd.status.playing, &self.state());
                 ("tracks", "tab.queue", items, at.unwrap_or(0).to_string())
             }
             Tab::Playlists => {
@@ -277,7 +289,8 @@ impl Music<'_> {
 }
 
 /// Returns the queue as items, with the current track marked. The id of an item is its place in the queue.
-fn queue(all: &[Track], at: Option<usize>, playing: bool) -> Vec<Item> {
+/// `state` says in words whether the current track is playing.
+fn queue(all: &[Track], at: Option<usize>, playing: bool, state: &str) -> Vec<Item> {
     let first = at.unwrap_or(0).saturating_sub(MOST / 2).min(all.len().saturating_sub(MOST));
     let item = |(i, track): (usize, &Track)| {
         let on = at == Some(i);
@@ -285,13 +298,16 @@ fn queue(all: &[Track], at: Option<usize>, playing: bool) -> Vec<Item> {
             true => if playing { "play" } else { "pause" }.into(),
             false => (i + 1).to_string(),
         };
+        let length = clock(track.length);
+        let said = || listed(&[&track.title, state, &track.artist, &track.album, &length]);
         Item {
             id: i.to_string(),
+            spoken: on.then(said),
             label: track.title.clone(),
             lead,
             on,
             detail: joined(&[&track.artist, &track.album]),
-            value: clock(track.length),
+            value: length,
             ..Item::default()
         }
     };
@@ -304,7 +320,16 @@ fn rolling(text: String, size: TextSize, color: &str, bold: bool) -> Node {
 
 /// Joins the parts that aren't empty.
 fn joined(parts: &[&str]) -> String {
-    parts.iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("  ·  ")
+    joined_with("  ·  ", parts)
+}
+
+/// The same for a screen reader.
+fn listed(parts: &[&str]) -> String {
+    joined_with(", ", parts)
+}
+
+fn joined_with(between: &str, parts: &[&str]) -> String {
+    parts.iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join(between)
 }
 
 /// Writes a length of time as "4:05", or as "1:02:05" if it is an hour or more.
@@ -322,12 +347,19 @@ mod tests {
     fn a_long_queue_is_shown_around_the_one_that_plays() {
         let all = vec![Track::default(); 5_000];
         let ids = |at| {
-            let items = queue(&all, at, true);
+            let items = queue(&all, at, true, "playing");
             (items.len(), items[0].id.clone(), items.iter().position(|item| item.on))
         };
         assert_eq!(ids(None), (MOST, "0".into(), None));
         assert_eq!(ids(Some(3)), (MOST, "0".into(), Some(3)));
         assert_eq!(ids(Some(2_000)), (MOST, "1250".into(), Some(750)));
         assert_eq!(ids(Some(4_999)), (MOST, "3500".into(), Some(1_499)));
+    }
+
+    #[test]
+    fn a_screen_reader_hears_which_one_plays() {
+        let track = |title: &str| Track { title: title.into(), length: 65.0, ..Track::default() };
+        let items = queue(&[track("One"), track("Two")], Some(1), false, "paused");
+        assert_eq!((items[0].said(), items[1].said()), ("One, 1:05".into(), "Two, paused, 1:05".into()));
     }
 }

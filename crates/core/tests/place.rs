@@ -73,3 +73,17 @@ fn a_tab_is_said_with_what_it_shows() {
     );
     assert_eq!(said("Mail", json!([{ "type": "badge", "count": 4 }])), "Mail: 4");
 }
+
+#[test]
+fn what_is_new_in_a_card_is_found() {
+    let news = |root: serde_json::Value| {
+        serde_json::from_value(root).map(|root| spoken::news(&root)).unwrap_or_default()
+    };
+    let card = json!({ "type": "column", "children": [
+        { "type": "text", "text": "Results" },
+        { "type": "text", "text": "Nothing found", "announce": true },
+        { "type": "line", "announce": true, "children": [{ "type": "text", "text": "2" }, { "type": "text", "text": "min", "spoken": "minutes" }] },
+        { "type": "text", "text": "", "announce": true },
+    ] });
+    assert_eq!(news(card), ["Nothing found", "2 minutes"]);
+}

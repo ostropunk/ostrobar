@@ -8,6 +8,8 @@
         "key_toggle": "Abrir o cartão de música",
         "nothing_playing": "Nada está a tocar",
         "music": "Música",
+        "playing": "a tocar",
+        "paused": "em pausa",
         "previous": "Anterior",
         "pause": "Pausa",
         "play": "Reproduzir",
@@ -15,6 +17,7 @@
         "track": "Faixa {track_no}",
         "shuffle": "Aleatório",
         "repeat": "Repetir",
+        "repeat_one": "Repetir uma faixa",
         "queue": "Fila",
         "tracks": {
             "one": "{count} faixa",

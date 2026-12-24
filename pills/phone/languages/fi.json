@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n} %",
         "phone": "Puhelin",
+        "charging": "latautuu",
         "sent_to_the_phone": "Lähetetty puhelimeen",
         "send_to_the_phone": "Lähetä puhelimeen",
         "open_kde_connect": "Avaa KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Puhelimeesi ei ole yhteyttä. Avaa puhelimessa KDE Connect ja päivitä vetämällä alas. Varmista, että puhelin ja tietokone ovat samassa verkossa.",
         "search_again": "Etsi uudelleen",
         "ring": "Laita soimaan",
+        "the_phone_is_ringing": "Puhelin soi",
         "send_files": "Lähetä tiedostoja",
         "send_clipboard": "Lähetä leikepöytä",
+        "that_didn_t_work": "Se ei onnistunut. Avaa puhelimessa KDE Connect ja yritä uudelleen.",
         "back": "Takaisin",
         "new_message": "Uusi viesti",
         "new": "Uusi",
         "you": "Sinä: ",
+        "unread": "lukematta",
+        "attachments": {
+            "one": "{count} liite",
+            "other": "{count} liitettä"
+        },
         "loading": "Ladataan…",
         "no_messages": "Ei vielä viestejä",
         "reply_enter_sends": "Vastaa (lähetä painamalla Enter)",

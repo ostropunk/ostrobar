@@ -6,7 +6,8 @@
         "microphone_in_use": "mikrofonen er i brug",
         "volume": "lydstyrke",
         "off": "fra",
-        "mute": "Lydløs",
+        "mute": "Slå lyden fra",
+        "unmute": "Slå lyden til",
         "output": "Udgang",
         "input": "Indgang",
         "microphone_in_use_2": "Mikrofonen er i brug: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Viser lydstyrken i procent ved siden af ikonet.",
         "percent": "{n} %",
         "spoken.on": "{name}, til",
-        "spoken.off": "{name}, fra",
         "setting.step": "Ændring pr. trin (%)",
         "setting.most": "Højeste lydstyrke (%)",
         "setting.most.note": "Den højeste lydstyrke, du kan indstille med hjulet og piletasterne, fra 100 til 150. Skyderen stopper ved 100."

@@ -21,9 +21,14 @@
         "search_a_place": "Search for a place",
         "click_for_the_map": "Click to open the map",
         "finding_where_you_are": "Finding your position…",
+        "your_position_was_found": "Your position was found",
         "start_over_where_you_are": "Start again from your position",
         "full_screen": "Full screen",
         "nothing_found": "Nothing found",
+        "places_found": {
+            "one": "{count} place found: {first}",
+            "other": "{count} places found. The first is {first}"
+        },
         "route_here_from": "Directions here from {place}",
         "start_from_your_place_again": "Start from your own position again",
         "by_car": "By car",
@@ -34,6 +39,8 @@
         "finding_a_route": "Finding a route…",
         "the_place": "the place",
         "walk_to": "Walk to {to}",
+        "ride": "{line} from {from} to {to}",
+        "ride_towards": "{line} towards {headsign}, from {from} to {to}",
         "the_start": "the start",
         "map_layer": "Map layer: {name}",
         "auto": "Auto",

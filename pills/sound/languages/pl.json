@@ -7,6 +7,7 @@
         "volume": "głośność",
         "off": "wyłączony",
         "mute": "Wycisz",
+        "unmute": "Wyłącz wyciszenie",
         "output": "Wyjście",
         "input": "Wejście",
         "microphone_in_use_2": "Mikrofon w użyciu: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Pokazuje obok ikony głośność w procentach.",
         "percent": "{n}%",
         "spoken.on": "{name}, włączone",
-        "spoken.off": "{name}, wyłączone",
         "setting.step": "Zmiana na krok (%)",
         "setting.most": "Największa głośność (%)",
         "setting.most.note": "Największa głośność, jaką można ustawić kółkiem i strzałkami, od 100 do 150. Suwak kończy się na 100."

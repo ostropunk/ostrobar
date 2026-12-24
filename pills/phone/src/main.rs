@@ -42,6 +42,8 @@ enum Done {
     /// Whether an SMS was sent. The draft is kept here, so that it can be restored if sending failed.
     Sent(To, Draft, Result<(), String>),
     Files(Vec<PathBuf>),
+    /// The phone was asked to do something. The text is the key of what to say if that went well.
+    Asked(&'static str, Result<(), String>),
     /// Something from another pill was sent on to the phone. The number is the request to answer.
     Given(u64, Parcel, Result<(), String>),
 }
@@ -81,6 +83,8 @@ struct Pill {
     draft: Draft,
     /// Unfinished messages that aren't on the card now, by conversation. None is the message to a new number.
     drafts: HashMap<Option<i64>, Draft>,
+    /// What a screen reader will be told once the card has been shown, because the card itself doesn't say it.
+    news: Vec<String>,
     sent: Sent,
 }
 
@@ -111,6 +115,7 @@ impl Program for Pill {
             new: false,
             draft: Draft::default(),
             drafts: HashMap::new(),
+            news: Vec::new(),
             sent: Sent::default(),
         };
         pill.hello(bar)?;
@@ -198,7 +203,8 @@ impl Program for Pill {
         if self.next <= now {
             self.look();
         }
-        self.show(bar)
+        self.show(bar)?;
+        self.tell(bar)
     }
 
     fn wakes(&self) -> Option<i64> {
@@ -299,11 +305,18 @@ impl Pill {
         if phone.is_empty() {
             return;
         }
-        std::thread::spawn(move || {
-            if let Err(e) = ask(&phone, &what) {
-                eprintln!("the phone: {e}");
+        let went_well = if what == Ask::Ring { "the_phone_is_ringing" } else { "sent_to_the_phone" };
+        self.work.start(move || Done::Asked(went_well, ask(&phone, &what)));
+    }
+
+    /// Tells a screen reader the news, where the card is open.
+    fn tell(&mut self, bar: &Bar) -> io::Result<()> {
+        for text in std::mem::take(&mut self.news) {
+            for place in &self.open {
+                bar.send(&FromPill::Announce { place: place.clone(), text: text.clone() })?;
             }
-        });
+        }
+        Ok(())
     }
 
     fn take(&mut self, bar: &Bar, done: Done) -> io::Result<()> {
@@ -317,6 +330,7 @@ impl Pill {
                 }
                 if came {
                     self.searching = None;
+                    self.news.push(format!("{}, {}", self.phone.name, self.words.t("reachable", &[])));
                     if !self.open.is_empty() {
                         self.load_threads();
                     }
@@ -347,6 +361,10 @@ impl Pill {
                 self.load_threads();
             }
             Done::Sent(to, draft, Err(e)) => self.not_sent(to, draft, &e),
+            Done::Asked(went_well, done) => {
+                let done = done.inspect_err(|e| eprintln!("the phone: {e}"));
+                self.news.push(self.words.t(if done.is_ok() { went_well } else { "that_didn_t_work" }, &[]));
+            }
             Done::Files(files) if files.is_empty() => {}
             Done::Files(files) => self.ask(connect::files(&files)),
             Done::Given(request, parcel, done) => {

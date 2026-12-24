@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n} %",
         "phone": "Telefon",
+        "charging": "lader",
         "sent_to_the_phone": "Sendt til telefonen",
         "send_to_the_phone": "Send til telefonen",
         "open_kde_connect": "Åbn KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Din telefon er ikke forbundet. Åbn KDE Connect på telefonen, og træk ned for at opdatere. Sørg for, at telefonen og computeren er på det samme netværk.",
         "search_again": "Søg igen",
         "ring": "Lad den ringe",
+        "the_phone_is_ringing": "Telefonen ringer",
         "send_files": "Send filer",
         "send_clipboard": "Send udklipsholderen",
+        "that_didn_t_work": "Det lykkedes ikke. Åbn KDE Connect på telefonen, og prøv igen.",
         "back": "Tilbage",
         "new_message": "Ny besked",
         "new": "Ny",
         "you": "Dig: ",
+        "unread": "ulæst",
+        "attachments": {
+            "one": "{count} vedhæftet fil",
+            "other": "{count} vedhæftede filer"
+        },
         "loading": "Indlæser…",
         "no_messages": "Ingen beskeder endnu",
         "reply_enter_sends": "Svar (tryk på Enter for at sende)",

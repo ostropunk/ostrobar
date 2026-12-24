@@ -8,6 +8,8 @@
         "key_toggle": "Åbn musikkortet",
         "nothing_playing": "Intet afspilles",
         "music": "Musik",
+        "playing": "afspilles",
+        "paused": "sat på pause",
         "previous": "Forrige",
         "pause": "Pause",
         "play": "Afspil",
@@ -15,6 +17,7 @@
         "track": "Nummer {track_no}",
         "shuffle": "Bland",
         "repeat": "Gentag",
+        "repeat_one": "Gentag ét nummer",
         "queue": "Kø",
         "tracks": {
             "one": "{count} nummer",

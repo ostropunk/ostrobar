@@ -1,7 +1,7 @@
 //! What the launcher shows: its tab, the field that appears when the user points at it, and the whole
 //! launcher.
 
-use crate::{Launcher, TABS, Tab, maths, web};
+use crate::{Launcher, TABS, Tab, answer_id, is_answer, maths, web};
 use ostrobar_pill::parts::{chip, column, glyph, line, text};
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
@@ -130,7 +130,7 @@ impl Launcher {
         let mut keys = vec![self.t(match self.tab {
             Tab::Apps if on == "url" => "enter_opens_in_the_browser",
             Tab::Apps if on == "web" => "enter_searches",
-            Tab::Apps if on != "calc" => "enter_starts",
+            Tab::Apps if !is_answer(on) => "enter_starts",
             _ => "enter_copies_2",
         })];
         if self.tab == Tab::Clipboard {
@@ -152,7 +152,8 @@ impl Launcher {
                     id: one.text.clone(),
                     label: one.text.clone(),
                     value: if tab == Tab::Kaomoji { one.name.clone() } else { String::new() },
-                    spoken: Some(format!("{} {}", one.text, one.name)),
+                    // A screen reader has a name of its own for many of the characters, so only one name is said.
+                    spoken: Some(if one.name.is_empty() { &one.text } else { &one.name }.clone()),
                     ..Item::default()
                 };
                 all.map(one).collect()
@@ -172,7 +173,8 @@ impl Launcher {
         let mut all = Vec::new();
         if let Some(expression) = maths::expression(&self.typed).filter(|_| !self.answer.1.is_empty()) {
             let says = self.words.t("enter_copies", &[("calc_expr", expression.into())]);
-            let mut answer = item("calc", format!("= {}", self.answer.1), says, "calculator", "aqua");
+            let mut answer =
+                item(&answer_id(&self.answer.1), format!("= {}", self.answer.1), says, "calculator", "aqua");
             answer.faint = self.answer.0 != expression;
             all.push(answer);
         }
@@ -199,12 +201,11 @@ impl Launcher {
         let clips = self.clips.as_deref().unwrap_or_default();
         let one = |clip: &crate::clips::Clip| {
             let hidden = || self.count("hidden_looks_like_a_password_characters", clip.text.chars().count());
-            let lines =
-                || clip.text.lines().map(str::trim).filter(|line| !line.is_empty()).collect::<Vec<_>>();
+            let lines: Vec<_> = clip.text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
             Item {
                 id: clip.id.clone(),
-                label: if clip.secret { format!("{HIDDEN}  {}", hidden()) } else { lines().join("  ⏎  ") },
-                spoken: clip.secret.then(hidden),
+                label: if clip.secret { format!("{HIDDEN}  {}", hidden()) } else { lines.join("  ⏎  ") },
+                spoken: Some(if clip.secret { hidden() } else { lines.join(", ") }),
                 picture: clip.picture.then(|| {
                     self.pictures.get(&clip.id).map(|file| file.to_string_lossy().into()).unwrap_or_default()
                 }),

@@ -18,7 +18,7 @@ use crate::{
 };
 use gtk::{
     AccessibleRole,
-    accessible::{Property, State},
+    accessible::{Property, Relation, State},
     gdk, glib, pango,
     prelude::*,
 };
@@ -101,6 +101,8 @@ pub struct Live {
     beside: Option<Centred>,
     actions: Rc<Actions>,
     children: Vec<Live>,
+    /// Its place in a list and how long the list is, for screen readers.
+    nth: Option<(i32, i32)>,
     /// For a table: what makes the parts of each column equally wide.
     columns: Vec<gtk::SizeGroup>,
     kit: Rc<Kit>,
@@ -215,7 +217,7 @@ impl Live {
             widget.add_controller(wheel(kit, &actions));
         }
         let (node, kit) = (node.clone(), kit.clone());
-        let live = Self { node, widget, target, beside, actions, children, columns, kit };
+        let live = Self { node, widget, target, beside, actions, children, nth: None, columns, kit };
         live.name();
         live
     }
@@ -252,6 +254,10 @@ impl Live {
             )
         {
             self.widget.update_state(&[State::Hidden(true)]);
+        }
+        match &self.node.details {
+            Some(details) => self.target.update_property(&[Property::Description(details)]),
+            None => self.target.reset_property(gtk::AccessibleProperty::Description),
         }
     }
 
@@ -430,6 +436,13 @@ impl Live {
             // Tells which item Enter would choose now.
             let said = choices.said().or_else(|| had.then(|| empty.to_owned()));
             said.iter().for_each(|said| announce(choices.upcast_ref(), said));
+        } else if let Kind::Choices { items: before, empty: why, .. } = &self.node.kind
+            && before.is_empty()
+            && items.is_empty()
+            && why != empty
+        {
+            // It is still empty, but for another reason, such as "No matches" after "Searching…".
+            announce(choices.upcast_ref(), empty);
         }
     }
 
@@ -483,6 +496,7 @@ impl Live {
                 }
             }
         }
+        number(new, &mut self.children);
     }
 
     /// Whether the keyboard focus is on the element or inside it, such as on a field's text or a drop-down's
@@ -786,6 +800,38 @@ fn only_read(kind: &Kind) -> bool {
             | Kind::Row { action: None, .. }
             | Kind::Meter { .. }
     )
+}
+
+/// Tells a screen reader the place of each element in a list, so that it can say "3 of 12". A list is what a
+/// column or a line has of rows to press, of chips, or of other things to press.
+fn number(container: &Kind, children: &mut [Live]) {
+    if !matches!(container, Kind::Column { .. } | Kind::Line { .. }) {
+        return;
+    }
+    let kind = |live: &Live| match live.node.kind {
+        Kind::Row { action: Some(_), .. } => Some(0),
+        Kind::Chip { .. } => Some(1),
+        Kind::Press { .. } => Some(2),
+        _ => None,
+    };
+    let kinds: Vec<_> = children.iter().map(kind).collect();
+    for (i, child) in children.iter_mut().enumerate() {
+        let same = |among: &[Option<u8>]| among.iter().filter(|kind| **kind == kinds[i]).count() as i32;
+        let nth = kinds[i].map(|_| (same(&kinds[..=i]), same(&kinds))).filter(|(_, all)| *all > 1);
+        if child.nth == nth {
+            continue;
+        }
+        child.nth = nth;
+        match nth {
+            Some((at, all)) => {
+                child.target.update_relation(&[Relation::PosInSet(at), Relation::SetSize(all)])
+            }
+            None => {
+                child.target.reset_relation(gtk::AccessibleRelation::PosInSet);
+                child.target.reset_relation(gtk::AccessibleRelation::SetSize);
+            }
+        }
+    }
 }
 
 /// Makes a group a single stop for the Tab key: its current element.

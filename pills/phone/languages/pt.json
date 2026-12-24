@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "Telemóvel",
+        "charging": "a carregar",
         "sent_to_the_phone": "Enviado para o telemóvel",
         "send_to_the_phone": "Enviar para o telemóvel",
         "open_kde_connect": "Abrir o KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "O seu telemóvel não está ligado. Abra o KDE Connect no telemóvel e puxe para baixo para atualizar. Confirme que o telemóvel e o computador estão na mesma rede.",
         "search_again": "Procurar outra vez",
         "ring": "Fazer tocar",
+        "the_phone_is_ringing": "O telemóvel está a tocar",
         "send_files": "Enviar ficheiros",
         "send_clipboard": "Enviar a área de transferência",
+        "that_didn_t_work": "Não funcionou. Abra o KDE Connect no telemóvel e tente de novo.",
         "back": "Voltar",
         "new_message": "Nova mensagem",
         "new": "Novo",
         "you": "Você: ",
+        "unread": "por ler",
+        "attachments": {
+            "one": "{count} anexo",
+            "other": "{count} anexos"
+        },
         "loading": "A carregar…",
         "no_messages": "Ainda não há mensagens",
         "reply_enter_sends": "Responder (prima Enter para enviar)",

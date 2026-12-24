@@ -21,9 +21,14 @@
         "search_a_place": "Sök en plats",
         "click_for_the_map": "Klicka för att öppna kartan",
         "finding_where_you_are": "Letar efter din position…",
+        "your_position_was_found": "Din position hittades",
         "start_over_where_you_are": "Börja om från din position",
         "full_screen": "Helskärm",
         "nothing_found": "Inget hittades",
+        "places_found": {
+            "one": "{count} plats hittades: {first}",
+            "other": "{count} platser hittades. Den första är {first}"
+        },
         "route_here_from": "Vägbeskrivning hit från {place}",
         "start_from_your_place_again": "Börja från din egen position igen",
         "by_car": "Med bil",
@@ -34,6 +39,8 @@
         "finding_a_route": "Letar efter en väg…",
         "the_place": "platsen",
         "walk_to": "Gå till {to}",
+        "ride": "{line} från {from} till {to}",
+        "ride_towards": "{line} mot {headsign}, från {from} till {to}",
         "the_start": "starten",
         "map_layer": "Kartlager: {name}",
         "auto": "Auto",

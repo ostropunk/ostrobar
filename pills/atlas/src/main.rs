@@ -290,6 +290,9 @@ impl Program for Pill {
                     });
                 }
                 Came::Located(asked, place) if asked == self.locating => {
+                    if place.is_ok() {
+                        self.say(bar, "your_position_was_found")?;
+                    }
                     self.note = match place {
                         Ok(at) => {
                             self.here = Some(Spot { at, name: self.t("where_you_are"), ..Spot::default() });
@@ -329,6 +332,12 @@ impl Drop for Pill {
 impl Pill {
     fn t(&self, key: &str) -> String {
         self.words.t(key, &[])
+    }
+
+    /// Has a screen reader say something that can't be read on the card.
+    fn say(&self, bar: &Bar, key: &str) -> io::Result<()> {
+        let say = |place: &Place| FromPill::Announce { place: place.clone(), text: self.t(key) };
+        self.open.keys().try_for_each(|place| bar.send(&say(place)))
     }
 
     fn number(&mut self) -> u64 {

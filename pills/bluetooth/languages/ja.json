@@ -14,6 +14,8 @@
         "new": "新規: {name}",
         "disconnect": "切断",
         "connect": "接続",
+        "couldn_t_connect": "{name} に接続できませんでした。デバイスの電源が入っていて、近くにあることを確認してください。",
+        "couldn_t_disconnect": "{name} を切断できませんでした。もう一度お試しください。",
         "pill_name": "Bluetooth",
         "description": "Bluetooth デバイスと、そのバッテリー残量を表示します。",
         "percent": "{n}%",

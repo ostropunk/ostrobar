@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "Sími",
+        "charging": "í hleðslu",
         "sent_to_the_phone": "Sent í símann",
         "send_to_the_phone": "Senda í símann",
         "open_kde_connect": "Opna KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Síminn þinn er ekki tengdur. Opnaðu KDE Connect í símanum og dragðu niður til að endurnýja. Gættu þess að síminn og tölvan séu á sama neti.",
         "search_again": "Leita aftur",
         "ring": "Láta hringja",
+        "the_phone_is_ringing": "Síminn hringir",
         "send_files": "Senda skrár",
         "send_clipboard": "Senda klippiborð",
+        "that_didn_t_work": "Það tókst ekki. Opnaðu KDE Connect í símanum og reyndu aftur.",
         "back": "Til baka",
         "new_message": "Ný skilaboð",
         "new": "Nýtt",
         "you": "Þú: ",
+        "unread": "ólesið",
+        "attachments": {
+            "one": "{count} viðhengi",
+            "other": "{count} viðhengi"
+        },
         "loading": "Hleður…",
         "no_messages": "Engin skilaboð enn",
         "reply_enter_sends": "Svara (ýttu á Enter til að senda)",

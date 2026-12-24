@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "Telefon",
+        "charging": "se încarcă",
         "sent_to_the_phone": "Trimis pe telefon",
         "send_to_the_phone": "Trimite pe telefon",
         "open_kde_connect": "Deschide KDE Connect",
@@ -11,12 +12,20 @@
         "the_phone_isn_t_reachable_from": "Telefonul tău nu este conectat. Deschide KDE Connect pe telefon și trage în jos ca să reîmprospătezi. Asigură-te că telefonul și calculatorul sunt în aceeași rețea.",
         "search_again": "Caută din nou",
         "ring": "Fă-l să sune",
+        "the_phone_is_ringing": "Telefonul sună",
         "send_files": "Trimite fișiere",
         "send_clipboard": "Trimite clipboardul",
+        "that_didn_t_work": "Nu a mers. Deschide KDE Connect pe telefon și încearcă din nou.",
         "back": "Înapoi",
         "new_message": "Mesaj nou",
         "new": "Nou",
         "you": "Tu: ",
+        "unread": "necitit",
+        "attachments": {
+            "one": "{count} atașament",
+            "few": "{count} atașamente",
+            "other": "{count} de atașamente"
+        },
         "loading": "Se încarcă…",
         "no_messages": "Niciun mesaj încă",
         "reply_enter_sends": "Răspuns (apasă Enter ca să trimiți)",

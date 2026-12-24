@@ -8,6 +8,8 @@
         "key_toggle": "Otwórz kartę muzyki",
         "nothing_playing": "Nic nie jest odtwarzane",
         "music": "Muzyka",
+        "playing": "odtwarzanie",
+        "paused": "pauza",
         "previous": "Poprzedni",
         "pause": "Pauza",
         "play": "Odtwórz",
@@ -15,6 +17,7 @@
         "track": "Utwór {track_no}",
         "shuffle": "Losowo",
         "repeat": "Powtarzaj",
+        "repeat_one": "Powtarzaj jeden utwór",
         "queue": "Kolejka",
         "tracks": {
             "one": "{count} utwór",

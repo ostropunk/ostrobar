@@ -11,6 +11,7 @@ use gtk::{accessible::Property, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::{Kind, Rect, ease},
+    spoken,
     steps::{self, Way},
     theme::Theme,
 };
@@ -202,6 +203,14 @@ impl Sheet {
         if *view == self.view {
             return;
         }
+        let before = spoken::news(&self.view.root);
+        self.renew(view);
+        // This comes last, because a screen reader stops talking when the keyboard focus moves.
+        let new = spoken::news(&view.root).into_iter().filter(|said| !before.contains(said));
+        new.for_each(|said| self.body.announce(&said, gtk::AccessibleAnnouncementPriority::Medium));
+    }
+
+    fn renew(&mut self, view: &View) {
         if view.name != self.view.name {
             if let (Some(parent), old) = (self.heading.parent(), self.heading.clone()) {
                 self.heading = self.kit.heading(&view.name);

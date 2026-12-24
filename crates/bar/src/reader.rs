@@ -3,7 +3,11 @@
 
 use gtk::gio::{self, BusNameWatcherFlags, BusType};
 use gtk4 as gtk;
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+    rc::Rc,
+};
 
 /// The names that the two use, in different versions.
 const NAMES: [&str; 4] = [
@@ -12,6 +16,15 @@ const NAMES: [&str; 4] = [
     "org.stormux.Cthulhu1.Service",
     "org.stormux.Cthulhu.Service",
 ];
+
+thread_local! {
+    static RUNS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether a screen reader is running now.
+pub fn runs() -> bool {
+    RUNS.get()
+}
 
 /// Calls `tell` when a screen reader starts, or if one is running already, and when the last one ends.
 pub fn follow(tell: impl Fn(bool) + 'static) {
@@ -27,6 +40,7 @@ pub fn follow(tell: impl Fn(bool) + 'static) {
             };
             (!before, !there.is_empty())
         };
+        RUNS.set(now);
         if now != before {
             tell(now);
         }

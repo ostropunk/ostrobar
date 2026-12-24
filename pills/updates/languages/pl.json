@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, z {from} na {to}",
         "card.checking": "sprawdzanie…",
         "card.checked": "sprawdzono {time}",
+        "up_to_date": "Wszystko jest aktualne",
         "terminal.done": "Gotowe. Naciśnij Enter, aby zamknąć",
         "notification.count": {
             "one": "{count} aktualizacja",

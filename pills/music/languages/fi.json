@@ -8,6 +8,8 @@
         "key_toggle": "Avaa musiikkikortti",
         "nothing_playing": "Mitään ei soi",
         "music": "Musiikki",
+        "playing": "soi",
+        "paused": "tauolla",
         "previous": "Edellinen",
         "pause": "Tauko",
         "play": "Toista",
@@ -15,6 +17,7 @@
         "track": "Kappale {track_no}",
         "shuffle": "Sekoita",
         "repeat": "Jatkuva toisto",
+        "repeat_one": "Toista yhtä kappaletta",
         "queue": "Jono",
         "tracks": {
             "one": "{count} kappale",

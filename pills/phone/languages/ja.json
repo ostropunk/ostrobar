@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "スマホ",
+        "charging": "充電中",
         "sent_to_the_phone": "スマホに送りました",
         "send_to_the_phone": "スマホに送る",
         "open_kde_connect": "KDE Connect を開く",
@@ -11,12 +12,18 @@
         "the_phone_isn_t_reachable_from": "スマホに接続していません。スマホで KDE Connect を開き、下に引いて更新してください。スマホとコンピューターが同じネットワークにあることを確認してください。",
         "search_again": "もう一度探す",
         "ring": "鳴らす",
+        "the_phone_is_ringing": "スマホが鳴っています",
         "send_files": "ファイルを送る",
         "send_clipboard": "クリップボードを送る",
+        "that_didn_t_work": "うまくいきませんでした。スマホで KDE Connect を開いて、もう一度お試しください。",
         "back": "戻る",
         "new_message": "新しいメッセージ",
         "new": "新規",
         "you": "自分：",
+        "unread": "未読",
+        "attachments": {
+            "other": "添付ファイル {count} 件"
+        },
         "loading": "読み込み中…",
         "no_messages": "メッセージはまだありません",
         "reply_enter_sends": "返信（Enter で送信）",

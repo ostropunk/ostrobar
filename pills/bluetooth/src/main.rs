@@ -47,6 +47,14 @@ struct Bluetooth {
     devices: Vec<Device>,
 }
 
+/// Finished work.
+struct Done {
+    /// The path of the device or adapter that it was for.
+    path: String,
+    /// The key of the text that says what went wrong, if something did.
+    failed: Option<&'static str>,
+}
+
 struct Entry {
     manager: String,
     low: u8,
@@ -61,8 +69,7 @@ struct Pill {
     open: Vec<Place>,
     /// The paths of the devices that are being connected or disconnected.
     busy: BTreeSet<String>,
-    /// Finished work. Each result is the path of the device or adapter that it was for.
-    work: Work<String>,
+    work: Work<Done>,
     sent: Sent,
 }
 
@@ -116,7 +123,8 @@ impl Program for Pill {
             self.bluetooth = now;
         }
         while let Some(done) = self.work.take() {
-            self.busy.remove(&done);
+            self.busy.remove(&done.path);
+            self.say_failed(bar, &done)?;
         }
         for (instance, entry) in &self.entries {
             let views = [(Part::Tab, self.tab(entry)), (Part::Peek, self.card(entry))];
@@ -197,7 +205,7 @@ impl Pill {
                 let on = !self.bluetooth.on;
                 self.work.start(move || {
                     tell(&adapter, bus::set(SERVICE, &adapter, ADAPTER, "Powered", on));
-                    adapter
+                    Done { path: adapter, failed: None }
                 });
             }
             "manager" => {
@@ -211,12 +219,16 @@ impl Pill {
                 let Some(device) = self.bluetooth.devices.iter().find(|one| one.path == path) else {
                     return Ok(());
                 };
-                let method = if device.connected { "Disconnect" } else { "Connect" };
+                let (method, wrong) = if device.connected {
+                    ("Disconnect", "couldn_t_disconnect")
+                } else {
+                    ("Connect", "couldn_t_connect")
+                };
                 if self.busy.insert(path.into()) {
                     let path = path.to_owned();
                     self.work.start(move || {
-                        tell(&path, bus::call(SERVICE, &path, DEVICE, method));
-                        path
+                        let is_done = tell(&path, bus::call(SERVICE, &path, DEVICE, method));
+                        Done { path, failed: (!is_done).then_some(wrong) }
                     });
                 }
             }
@@ -232,12 +244,23 @@ impl Pill {
     fn announce(&self, bar: &Bar, before: &Bluetooth, now: &Bluetooth) -> io::Result<()> {
         let new = |one: &&Device| !before.devices.iter().any(|was| was.path == one.path);
         for one in now.devices.iter().filter(new) {
-            let text = self.words.t("new", &[("name", one.name.as_str().into())]);
-            for place in &self.open {
-                bar.send(&FromPill::Announce { place: place.clone(), text: text.clone() })?;
-            }
+            self.say(bar, "new", one)?;
         }
         Ok(())
+    }
+
+    /// Tells screen readers that a device wasn't connected or disconnected. On the card, the device only goes
+    /// back to what it was.
+    fn say_failed(&self, bar: &Bar, done: &Done) -> io::Result<()> {
+        let device = self.bluetooth.devices.iter().find(|one| one.path == done.path);
+        done.failed.zip(device).map_or(Ok(()), |(key, device)| self.say(bar, key, device))
+    }
+
+    /// Has screen readers say a text about a device, where the card is open.
+    fn say(&self, bar: &Bar, key: &str, device: &Device) -> io::Result<()> {
+        let text = self.words.t(key, &[("name", device.name.as_str().into())]);
+        let say = |place: &Place| FromPill::Announce { place: place.clone(), text: text.clone() };
+        self.open.iter().try_for_each(|place| bar.send(&say(place)))
     }
 
     fn percent(&self, battery: u8) -> String {
@@ -330,10 +353,9 @@ impl Pill {
     }
 }
 
-fn tell<T>(what: &str, done: Result<T, String>) {
-    if let Err(e) = done {
-        eprintln!("{what}: {e}");
-    }
+/// Writes in the log what went wrong, if something did. Returns whether it was done.
+fn tell<T>(what: &str, done: Result<T, String>) -> bool {
+    done.inspect_err(|e| eprintln!("{what}: {e}")).is_ok()
 }
 
 #[cfg(test)]

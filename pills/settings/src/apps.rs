@@ -3,7 +3,7 @@
 
 use crate::{
     Got,
-    parts::{button, column, faint, line, toggle},
+    parts::{column, copy_button, faint, line, toggle},
 };
 use ostrobar_pill::{Words, parts::small};
 use ostrobar_protocol::node::Node;
@@ -66,8 +66,7 @@ pub fn page(all: &[App], got: &Got, words: &Words, copied: Option<&str>) -> Node
                 words.t("add_to_file", &[("file", needs.file.as_str().into())])
             }));
             let action = format!("copy:{}", app.app);
-            let icon = if copied == Some(app.app.as_str()) { "check" } else { "clipboard" };
-            let copy = button("", icon, &action).spoken(format!("{title}: {}", t("copy"))).id(action);
+            let copy = copy_button(words, Some(&title), copied == Some(app.app.as_str()), &action);
             its.push(line(1.0, vec![small(needs.line.clone(), "textSoft").grow(), copy]));
         }
         column(0.5, its).id(format!("app {}", app.app))

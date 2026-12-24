@@ -54,9 +54,9 @@ click $(at); sleep 0.6; shot Virtual-1 capture-card; ok "the last one is in the 
 
 echo "== a recording"
 announced >/dev/null; o capture record; ok "an area, with the desktop's sound" "$(soon 'asked "^recorder"' 1) $(last recorder | cut -d' ' -f2-10)" "1 -w region -region 300x200+10+20 -a default_output -f 60 -o"; sleep 0.5; ok "said" "$(announced)" "The recording has started"
-sleep 1.5; shot Virtual-1 capture-recording; ok "its time" "$(name | grep -c 'Recording, 00:0')" 1
-end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording, 00:')" 1
-click $(at); sleep 0.6; shot Virtual-1 capture-card-recording; ok "a click on the pill opens the card, and it goes on" "$(name | grep -c 'Recording, 00:')" 1; key $ESC; point 900 600
+sleep 1.5; shot Virtual-1 capture-recording; ok "in words, without the time" "$(name | grep -c 'Recording$')" 1
+end; "$BIN" >>"$LOG" 2>&1 & BAR=$!; disown; sleep 2.5; listen; ok "it goes on over a restart" "$(name | grep -c 'Recording$')" 1
+click $(at); sleep 0.6; shot Virtual-1 capture-card-recording; ok "a click on the pill opens the card, and it goes on" "$(name | grep -c 'Recording$')" 1; key $ESC; point 900 600
 click $(stopat); point 900 600; ok "its ■ stops it, and it's saved" "$(soon 'grep -c "The recording is saved" "$T/said"' 1) $(cat "$T"/videos/*.mp4)" "1 film"; ok "the bar is as before" "$(soon 'name | grep -c Recording' 0)" 0
 touch "$T/breaks"; o capture record; ok "one that fails says why" "$(soon 'grep -o "The recording failed.*" "$T/said"' "The recording failed gsr error: made to fail")" "The recording failed gsr error: made to fail"; rm "$T/breaks"
 click $(at); sleep 0.5; reach 'Recording: Area' >/dev/null; key $RIGHT; ok "the screen, as a choice" "$(on)" "toggle button: Recording: Screen"; key $SPACE; ok "Record, apart from the choices" "$(reach 'Record$')" "button: Record"; shot Virtual-1 capture-chosen; N=$(asked '^recorder')
@@ -74,7 +74,7 @@ o capture save; ok "saved" "$(soon 'grep -c "The replay is saved" "$T/said"' 1)"
 echo "== streaming"
 o capture stream >/dev/null; ok "without an address" "$(soon 'grep -c "The live stream couldn.t start not set up yet" "$T/said"' 1)" 1
 click $(at); sleep 0.5; reach 'Set up' >/dev/null; key $SPACE; sleep 0.6; shot Virtual-1 capture-address; timeout 5 wtype made_up_key; key $ENTER; ok "its key goes into the keyring" "$(soon 'cat "$T/secret"' rtmp://live.twitch.tv/app/made_up_key)" rtmp://live.twitch.tv/app/made_up_key; ok "and not into a file or the log" "$(grep -rl made_up_key "$T/config" "$T/state" "$LOG" | wc -l)" 0; key $ESC; point 900 600
-ok "live" "$(o capture stream) $(soon 'o capture streamState' on)" "on on"; ok "there" "$(last recorder | grep -c 'rtmp://live.twitch.tv/app/made_up_key')" 1; sleep 1; shot Virtual-1 capture-live; ok "in words" "$(name | grep -c 'Live, 00:0')" 1; o capture stream >/dev/null; ok "ended" "$(soon 'o capture streamState' off)" off
+ok "live" "$(o capture stream) $(soon 'o capture streamState' on)" "on on"; ok "there" "$(last recorder | grep -c 'rtmp://live.twitch.tv/app/made_up_key')" 1; sleep 1; shot Virtual-1 capture-live; ok "in words" "$(name | grep -c 'Live$')" 1; o capture stream >/dev/null; ok "ended" "$(soon 'o capture streamState' off)" off
 
 echo "== another app has the screen"
 echo '[{"id": 7, "info": {"props": {"node.name": "xdph-streaming-1"}}}]' >>"$T/pw"; ok "said" "$(soon 'name | grep -c "recorded or shared"' 1)" 1; shot Virtual-1 capture-shared; echo '[{"id": 7, "info": null}]' >>"$T/pw"; ok "no more" "$(soon 'name | grep -c "recorded or shared"' 0)" 0

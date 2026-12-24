@@ -711,7 +711,7 @@ impl App {
         let mut all = Vec::new();
         for ((screen, edge), window) in self.windows.borrow().iter() {
             for (tab, at, open) in window.bar.all() {
-                let cards = tab.cards.borrow();
+                let cards = tab.cards();
                 all.push(json!({
                     "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance, "tab": tab.id,
                     "x": at.x, "y": at.y, "width": at.w, "height": at.h,
@@ -741,10 +741,8 @@ impl App {
                     log::info!("{pill}: manages the bar");
                     self.managers.borrow_mut().insert(pill.into());
                 }
-                // The pill has just started, so the problems it reported before may no longer be there. The
-                // list is also made again because the button that opens a pill's settings is there only while
-                // a pill manages the bar.
-                self.wrong.borrow_mut().retain(|(whose, _), _| whose != pill);
+                // The list of problems is made again because the pill may have been started again, and because
+                // the button that opens a pill's settings is there only while a pill manages the bar.
                 if self.find_problems(&self.setup.borrow()) {
                     self.rows_again();
                 }
@@ -1146,6 +1144,7 @@ impl App {
     /// Forgets what a pill has said, when it has ended or was started again. Whatever still waits for an
     /// answer from it gets an error.
     fn forget(self: &Rc<Self>, pill: &str) {
+        self.wrong.borrow_mut().retain(|(whose, _), _| whose != pill);
         self.commands.borrow_mut().remove(pill);
         if self.managers.borrow_mut().remove(pill) {
             self.no_preview();
@@ -1726,7 +1725,7 @@ impl App {
                 _ => open_file(&file),
             }
         });
-        tab.cards.borrow_mut().peek = Some(own::problems(&problems, setup));
+        tab.set_cards(Cards { peek: Some(own::problems(&problems, setup)), ..Cards::default() });
         let said: Vec<_> = problems.iter().map(|p| setup.language.problem(p)).collect();
         let said = format!("{}: {}", setup.language.t("config_problems", &[]), said.join(". "));
         tab.problems(problems.len(), &said);
@@ -1786,7 +1785,7 @@ impl App {
                 _ => tab.show(view, None),
             },
         }
-        tab.cards.replace(cards);
+        tab.set_cards(cards);
     }
 
     /// Updates a pill's tabs on every bar.
@@ -1830,8 +1829,9 @@ impl App {
             }
             if let What::Says(message) = said.what {
                 // Draw what the pill sent before this message, so that the card opens with the newest
-                // content.
-                if let FromPill::Open { .. } = *message
+                // content, and so that the keyboard focus doesn't move after the announcement. A screen reader
+                // would stop talking.
+                if let FromPill::Open { .. } | FromPill::Announce { .. } = *message
                     && let Some(at) = changed.iter().position(|unit| *unit == said.unit)
                 {
                     self.redraw(&changed.remove(at));

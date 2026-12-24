@@ -410,7 +410,7 @@ impl Launcher {
     fn take(&mut self, bar: &Bar, place: Place, id: &str) -> io::Result<()> {
         let (browser, search) = self.entries.get(&place.instance).cloned().unwrap_or_default();
         match (self.tab, id) {
-            (Tab::Apps, "calc") => self.copy(self.answer.1.clone()),
+            (Tab::Apps, id) if is_answer(id) => self.copy(self.answer.1.clone()),
             (Tab::Apps, "url") => {
                 web::address(&self.typed).iter().for_each(|address| web::open(address, &browser));
             }
@@ -519,6 +519,16 @@ impl Launcher {
         }
         Ok(())
     }
+}
+
+/// Returns the id of an answer. Each answer has its own, because a screen reader is told about the first item
+/// when its id changes.
+fn answer_id(answer: &str) -> String {
+    format!("answer:{answer}")
+}
+
+fn is_answer(id: &str) -> bool {
+    id.starts_with("answer:")
 }
 
 /// Returns the id of the first item in the list.

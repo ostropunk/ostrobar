@@ -71,6 +71,14 @@ pub fn field(label: String, placeholder: String, text: String, action: &str) -> 
     .id(action)
 }
 
+/// Builds the button that copies a line, which has just been done if `copied`. `of` is what the line is for.
+pub fn copy_button(words: &Words, of: Option<&str>, copied: bool, action: &str) -> Node {
+    let (icon, says) = if copied { ("check", "copied") } else { ("clipboard", "copy") };
+    let says = words.t(says, &[]);
+    let says = of.map_or_else(|| says.clone(), |of| format!("{of}: {says}"));
+    button("", icon, action).spoken(says).id(action)
+}
+
 pub fn chip(label: String, icon: &str, on: bool, action: String) -> Node {
     Kind::Chip { plain: false, label, icon: icon.into(), on, action }.into()
 }

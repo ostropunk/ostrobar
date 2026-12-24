@@ -65,6 +65,9 @@ struct Pill {
     open: Vec<Place>,
     /// The groups of popups that the bar shows now.
     groups: BTreeSet<String>,
+    /// What a screen reader has already said in the open card about a notification, by its number. Its popup
+    /// is then silent, which may come only when the card has closed.
+    told: BTreeMap<i64, String>,
     /// The notifications that other pills have been asked about, by the number of the question.
     asked: BTreeMap<u64, i64>,
     questions: u64,
@@ -101,6 +104,7 @@ impl Program for Pill {
             replying: None,
             open: Vec::new(),
             groups: BTreeSet::new(),
+            told: BTreeMap::new(),
             asked: BTreeMap::new(),
             questions: 0,
             sent: Sent::default(),
@@ -280,11 +284,6 @@ impl Pill {
                 self.questions += 1;
                 self.asked.insert(self.questions, id);
                 bar.send(&FromPill::Ask { request: self.questions, question: NOTICE.into(), data })?;
-                if new && self.announce {
-                    for place in &self.open {
-                        bar.send(&FromPill::Announce { place: place.clone(), text: said.clone() })?;
-                    }
-                }
                 let back = self.list.get(id).map(|note| self.rules.keeps(note, &stream)).unwrap_or_default();
                 if back != Back::No {
                     self.list.hold_back(id, back);
@@ -292,6 +291,13 @@ impl Pill {
                 }
                 if pops && let Some(note) = self.list.get(id) {
                     self.popping.add(note, stream);
+                    if new
+                        && self.announce
+                        && let Some(place) = self.open.first().cloned()
+                    {
+                        self.told.insert(id, said.clone());
+                        bar.send(&FromPill::Announce { place, text: said })?;
+                    }
                 } else if transient {
                     self.dismiss(id, PASSED);
                 }
@@ -337,7 +343,15 @@ impl Pill {
         let which = parts.next().and_then(|which| which.parse::<usize>().ok());
         match (what, id) {
             ("dnd", _) => self.set_quiet(!self.quiet),
-            ("clear", _) => self.clear(),
+            ("clear", _) => {
+                self.clear();
+                // The rows stay in the open card, so it doesn't say that there are none.
+                if self.list.all().next().is_none() {
+                    self.show(bar)?;
+                    let text = self.words.t("no_notifications", &[]);
+                    bar.send(&FromPill::Announce { place, text })?;
+                }
+            }
             ("more", _) => bar.open(place, Part::Full)?,
             ("cancel", _) => self.replying = None,
             ("open", Some(id)) => self.activate(id),
@@ -409,6 +423,7 @@ impl Pill {
     fn dismiss(&mut self, id: i64, why: u32) {
         self.popping.remove(id);
         self.replying.take_if(|(replying, _)| *replying == id);
+        self.told.remove(&id);
         for note in self.list.remove(id) {
             // A notification from before a restart has no app that can be told.
             if note.id > 0 {
@@ -472,12 +487,14 @@ impl Pill {
                 let note = self.list.get(id)?;
                 let answered = replying(Shown::Popup) == Some(id);
                 let stays = note.is_critical() || answered;
+                let view = look.popup(note, answered);
+                let told = self.told.get(&id) == Some(&view.name);
                 Some(Popup {
                     id: id.to_string(),
-                    view: look.popup(note, answered),
+                    view,
                     seconds: (!stays).then_some(self.seconds),
                     urgent: note.is_critical(),
-                    silent: !self.announce,
+                    silent: !self.announce || told,
                 })
             };
             let popups: Vec<_> = self.popping.shown(&stream.name).filter_map(popup).collect();

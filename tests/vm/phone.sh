@@ -28,7 +28,7 @@ o phone ring >/dev/null; ok "it rings" "$(soon 'asked ring' 1)" 1
 
 echo "== its conversations"
 AT="$(there 'round(t["x"] + t["width"] / 2), round(t["y"] + t["height"] / 2)')"; listen; click $AT; sleep 2.5; shot Virtual-1 phone-card
-ok "the newest first, with its name" "$(reach Ada | sed 's/, [0-9:]*$//')" "button: Ada Made-up, Shall we meet at the library at six? I can bring the maps and the old notebook, if you bring the coffee."
+ok "the newest first, with its name" "$(reach Ada | sed 's/, [0-9:]*$//')" "button: Ada Made-up, unread, Shall we meet at the library at six? I can bring the maps and the old notebook, if you bring the coffee., 1 attachment"
 ok "and one by its number" "$(reach 0707 | sed 's/, [A-Z][a-z]* [0-9:]*$//')" "button: 0707654321, You: Thanks!"
 reach Ada $UP >/dev/null; key $SPACE; sleep 1.2; shot Virtual-1 phone-thread
 ok "the keyboard is in the answer's field" "$(on | grep -c 'Reply')" 1; write "See you there"; key $ENTER
@@ -42,7 +42,8 @@ ok "it's told" "$(soon 'wc -l <"$T/said"' 1) $(cut -d' ' -f6- "$T/said")" "1 The
 is '{}'; reach SMS $UP >/dev/null; key $RIGHT; key $SPACE; sleep 0.5; shot Virtual-1 phone-new; key $TAB; key $ENTER; ok "and back to be sent again" "$(soon "asked 'sms 9 0709998877 Hello'" 1)" 1; key $ESC; key $ESC; point 900 600
 
 echo "== files"
-listen; click $AT; sleep 0.5; reach "Send files" $TAB >/dev/null; key $SPACE; ok "a file that was chosen" "$(soon "asked 'links file://$(sed 's/ /%20/g' <<<"$T/a picture.png")'" 1)" 1
+listen; click $AT; sleep 0.5; reach "button: Ring" $TAB >/dev/null; announced >/dev/null; key $SPACE; sleep 0.5; ok "it rings, and that's said" "$(announced)" "The phone is ringing"
+reach "Send files" $TAB >/dev/null; key $SPACE; ok "a file that was chosen" "$(soon "asked 'links file://$(sed 's/ /%20/g' <<<"$T/a picture.png")'" 1)" 1
 
 echo "== from other pills"
 ok "it takes a place" "$(o giver targets geo)" "phone.send"; o giver send phone.send geo 'geo:59.3,18.1?q=59.3,18.1(Library)' >/dev/null; ok "for its map" "$(soon "asked 'link geo:59.3,18.1?q=59.3,18.1(Library)'" 1)" 1

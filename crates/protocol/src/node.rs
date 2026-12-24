@@ -19,6 +19,15 @@ pub struct Node {
     /// where nothing can be used, the whole container is read as one thing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spoken: Option<String>,
+    /// What a screen reader says after the name and what kind of element it is, for what the user doesn't
+    /// always want to hear. Users can turn it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<String>,
+    /// In a card, a screen reader says the element when it appears or changes while the card is open, such as
+    /// a result or an error. Don't use it on something that has the keyboard focus, because that is said
+    /// anyway, or on something that changes all the time.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub announce: bool,
     /// The element takes the space that is left in its container.
     #[serde(default, skip_serializing_if = "is_false")]
     pub grow: bool,
@@ -56,7 +65,18 @@ pub enum Only {
 
 impl From<Kind> for Node {
     fn from(kind: Kind) -> Self {
-        Self { id: None, spoken: None, grow: false, extra: false, only: None, wheel: None, back: None, kind }
+        Self {
+            id: None,
+            spoken: None,
+            details: None,
+            announce: false,
+            grow: false,
+            extra: false,
+            only: None,
+            wheel: None,
+            back: None,
+            kind,
+        }
     }
 }
 
@@ -67,6 +87,14 @@ impl Node {
     }
     pub fn spoken(mut self, words: impl Into<String>) -> Self {
         self.spoken = Some(words.into());
+        self
+    }
+    pub fn details(mut self, words: impl Into<String>) -> Self {
+        self.details = Some(words.into()).filter(|words| !words.is_empty());
+        self
+    }
+    pub fn announce(mut self) -> Self {
+        self.announce = true;
         self
     }
     pub fn grow(mut self) -> Self {

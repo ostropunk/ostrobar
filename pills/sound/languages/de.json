@@ -6,7 +6,8 @@
         "microphone_in_use": "Mikrofon in Benutzung",
         "volume": "Lautstärke",
         "off": "aus",
-        "mute": "Stumm",
+        "mute": "Stummschalten",
+        "unmute": "Ton einschalten",
         "output": "Ausgabe",
         "input": "Eingabe",
         "microphone_in_use_2": "Mikrofon in Benutzung: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Zeigt die Lautstärke in Prozent neben dem Symbol.",
         "percent": "{n} %",
         "spoken.on": "{name}, an",
-        "spoken.off": "{name}, aus",
         "setting.step": "Änderung pro Schritt (%)",
         "setting.most": "Höchste Lautstärke (%)",
         "setting.most.note": "Die höchste Lautstärke, die du mit dem Mausrad und den Pfeiltasten einstellen kannst, von 100 bis 150. Der Schieberegler endet bei 100."

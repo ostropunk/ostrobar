@@ -43,13 +43,13 @@ ok "not at once" "$(asked .)" 0
 ok "it checks" "$(soon 'asked checkupdates' 1 650)" 1; ok "the AUR too" "$(soon 'asked "yay -Qua"' 1)" 1; sleep 1; ok "nothing's new: nothing's said" "$(cat "$T/said")" ""
 ok "how many" "$(o updates count)" 3; ok "it's on the bar" "$(shown)" True; shot Virtual-1 updates-tab
 AT="$(there 'round(t["x"] + t["width"] / 2), round(t["y"] + t["height"] / 2)')"; listen; click $AT; sleep 0.6; shot Virtual-1 updates-card
-ok "when, and by what" "$(reach 'checked' $LEFT | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "label: checked TIME, yay"
+ok "when, and by what" "$(reach 'checked' $LEFT | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "label: 3 updates, checked TIME, yay"
 ok "the repositories" "$(reach Repositories)" "label: Repositories, 2"; ok "one of them" "$(reach firefox)" "label: firefox, from 133.0-1 to 134.0-1"
 ok "the AUR" "$(reach AUR)" "label: AUR, 1"; ok "and its one" "$(reach ostro)" "label: ostro-git, from r12.abc to r14.def"; key $ESC; point 900 600
 
 echo "== ↻"
-echo 'vim 9.1-1 -> 9.2-1' >>"$T/repositories"; listen; click $AT; reach "Check for updates" $TAB >/dev/null; key $SPACE; shot Virtual-1 updates-checking
-ok "a new one is found" "$(soon 'o updates count' 4)" 4; ok "and told" "$(soon 'cat "$T/said"' '-a ostrobar -i system-software-update -- 4 updates vim')" "-a ostrobar -i system-software-update -- 4 updates vim"; key $ESC; point 900 600
+echo 'vim 9.1-1 -> 9.2-1' >>"$T/repositories"; listen; click $AT; reach "Check for updates" $TAB >/dev/null; announced >/dev/null; key $SPACE; shot Virtual-1 updates-checking
+ok "a new one is found" "$(soon 'o updates count' 4)" 4; sleep 0.3; ok "and it's said" "$(announced | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "checking…;4 updates, checked TIME, yay"; ok "and told" "$(soon 'cat "$T/said"' '-a ostrobar -i system-software-update -- 4 updates vim')" "-a ostrobar -i system-software-update -- 4 updates vim"; key $ESC; point 900 600
 
 echo "== a check that fails"
 N=$(asked checkupdates); touch "$T/once"; o updates check >/dev/null

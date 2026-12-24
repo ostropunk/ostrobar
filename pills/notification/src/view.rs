@@ -147,8 +147,17 @@ impl Look<'_> {
         match minutes {
             ..1 => self.t("now"),
             1..60 => self.words.t("min_short", &[("count", (minutes as f64).into())]),
-            _ if today(note.time) == today(now()) => self.clock.time(note.time),
-            _ => format!("{} {}", self.clock.short_date(note.time), self.clock.time(note.time)),
+            _ => self.came(note),
+        }
+    }
+
+    /// Returns the time when the notification came, with the date if it wasn't today.
+    fn came(&self, note: &Note) -> String {
+        let time = self.clock.time(note.time);
+        if today(note.time) == today(now()) {
+            time
+        } else {
+            format!("{} {time}", self.clock.short_date(note.time))
         }
     }
 
@@ -195,18 +204,23 @@ impl Look<'_> {
             faint: gone,
         };
         let content = line(2.0, vec![picture.into(), column(0.5, words).grow()]);
+        // A notification without a title is known by its text.
+        let (title, body) = if title.is_empty() { (body, String::new()) } else { (title, body) };
         if gone {
-            return content.spoken([app, title, body, time].join(", "));
+            return content.spoken(said(&[&app, &title, &time])).details(body);
         }
         let press = Kind::Press {
             action: format!("open:{id}"),
             aside: Some(format!("dismiss:{id}")),
             child: Box::new(content),
         };
-        let says = [app, title, body, time].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>();
-        let press = Node::from(press).id(format!("open:{id}")).spoken(says.join(", ")).grow();
+        // "5 min" would be read again every minute, so a screen reader gets the time of day.
+        let details = said(&[&body, &self.came(note)]);
+        let press = Node::from(press).id(format!("open:{id}")).spoken(said(&[&app, &title])).details(details);
         let close = button("", "dismiss", &format!("dismiss:{id}")).id(format!("dismiss:{id}"));
-        let top = line_aligned(1.0, Align::Start, vec![press, close.spoken(self.t("close"))]);
+        let close =
+            close.spoken(format!("{}: {}", self.t("close"), if title.is_empty() { &app } else { &title }));
+        let top = line_aligned(1.0, Align::Start, vec![press.grow(), close]);
         let under = if replying { Some(self.field(note)) } else { self.buttons(note, at) };
         column(1.5, std::iter::once(top).chain(under).collect())
     }
@@ -252,10 +266,44 @@ fn rich(runs: Vec<Run>, size: TextSize, color: &str, lines: u16) -> Node {
     Kind::Rich { runs, size, color: Some(Color::theme(color)), lines: Some(lines) }.into()
 }
 
+/// Joins what a screen reader says, without the parts that are empty.
+fn said(parts: &[&str]) -> String {
+    parts.iter().copied().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")
+}
+
 fn count(node: &Node) -> usize {
     1 + node.children().iter().map(count).sum::<usize>()
 }
 
 fn view(root: Node, name: String, focus: Option<String>) -> View {
     View { root, name, width: CardWidth::S, style: Style::Card, focus }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use ostrobar_pill::{Settings, words};
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn what_is_said_of_a_notification() {
+        let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
+        let (words, clock) = (words(&surroundings), Clock::new(&surroundings, &Settings::new()));
+        let look = Look { words: &words, clock: &clock };
+        let (app, title, body) = ("Mail".into(), "Anna".into(), "Lunch?".into());
+        let mut note = Note { id: 1, app, title, body, time: now(), ..Note::default() };
+        let said = |note: &Note, id: &str| {
+            let shown = look.note(note, Shown::List, false);
+            let one = shown.find(id).unwrap().clone();
+            (one.spoken.unwrap(), one.details)
+        };
+        let time = clock.time(note.time);
+        assert_eq!(said(&note, "open:1"), ("Mail, Anna".into(), Some(format!("Lunch?, {time}"))));
+        assert_eq!(said(&note, "dismiss:1").0, "Close: Anna");
+        note.title.clear();
+        assert_eq!(said(&note, "open:1"), ("Mail, Lunch?".into(), Some(time)));
+        note.live.gone = true;
+        assert_eq!(look.note(&note, Shown::List, false).spoken.unwrap(), "Mail, Lunch?, closed");
+    }
 }

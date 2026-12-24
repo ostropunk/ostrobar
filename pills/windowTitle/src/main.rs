@@ -64,10 +64,7 @@ impl Program for WindowTitle {
                 self.sent.hide(bar, &place)?;
                 continue;
             }
-            let [first, rest] = halves(&self.title, *most);
-            // If there is too little room on the bar, only the first half is shown.
-            let root = line(0.0, vec![text(first), text(rest).extra()]);
-            let tab = view(root, self.words.t("window_title", &[]), CardWidth::S);
+            let tab = view(shown(&self.title, *most), self.words.t("window_title", &[]), CardWidth::S);
             self.sent.show(bar, &place, [(Part::Tab, tab)])?;
         }
         Ok(())
@@ -88,6 +85,13 @@ fn title(state: &State) -> String {
             && (screen.shown == window.workspace || screen.special.as_ref() == Some(&window.workspace))
     });
     if shown { window.title.clone() } else { String::new() }
+}
+
+/// Builds the title. If there is too little room on the bar, only the first half is shown.
+fn shown(title: &str, most: usize) -> Node {
+    let [first, rest] = halves(title, most);
+    // A screen reader would otherwise read the halves as two words.
+    line(0.0, vec![text(first), text(rest).extra()]).spoken(title)
 }
 
 /// Returns text in the bar's own colour.
@@ -118,6 +122,11 @@ mod tests {
         assert_eq!(halves("abcdef", 4), ["ab", "c…"]);
         assert_eq!(halves("abcd", 4), ["ab", "cd"]);
         assert_eq!(halves("åäö", 10), ["åäö", ""]);
+    }
+
+    #[test]
+    fn read_as_one_text() {
+        assert_eq!(shown("Firefox", 8).spoken.as_deref(), Some("Firefox"));
     }
 
     #[test]

@@ -7,6 +7,7 @@
         "volume": "volum",
         "off": "av",
         "mute": "Demp",
+        "unmute": "Slå på lyden",
         "output": "Utgang",
         "input": "Inngang",
         "microphone_in_use_2": "Mikrofonen er i bruk: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Viser volumet i prosent ved siden av ikonet.",
         "percent": "{n} %",
         "spoken.on": "{name}, på",
-        "spoken.off": "{name}, av",
         "setting.step": "Endring per trinn (%)",
         "setting.most": "Høyeste volum (%)",
         "setting.most.note": "Det høyeste volumet du kan stille inn med hjulet og piltastene, fra 100 til 150. Glidebryteren stopper på 100."

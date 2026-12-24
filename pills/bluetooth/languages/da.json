@@ -14,6 +14,8 @@
         "new": "ny: {name}",
         "disconnect": "Afbryd",
         "connect": "Forbind",
+        "couldn_t_connect": "Der kunne ikke oprettes forbindelse til {name}. Tjek, at enheden er tændt og i nærheden.",
+        "couldn_t_disconnect": "{name} kunne ikke afbrydes. Prøv igen.",
         "pill_name": "Bluetooth",
         "description": "Viser dine Bluetooth-enheder, og hvor meget batteri de har tilbage.",
         "percent": "{n} %",

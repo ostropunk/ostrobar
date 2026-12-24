@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}、{from} から {to} へ",
         "card.checking": "確認中…",
         "card.checked": "{time} に確認",
+        "up_to_date": "すべて最新です",
         "terminal.done": "完了しました。Enter を押すと閉じます",
         "notification.count": {
             "other": "アップデート {count} 件"

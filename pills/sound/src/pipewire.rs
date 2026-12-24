@@ -83,6 +83,21 @@ pub struct Node {
 }
 
 impl Node {
+    #[cfg(test)]
+    pub fn app(label: &str, media: &str) -> Self {
+        Self {
+            id: 1,
+            what: What::Player,
+            name: String::new(),
+            label: label.into(),
+            media: media.into(),
+            description: String::new(),
+            muted: false,
+            channels: vec![1.0],
+            device: None,
+        }
+    }
+
     pub fn volume(&self) -> f64 {
         if self.channels.is_empty() {
             return 0.0;

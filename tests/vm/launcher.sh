@@ -48,11 +48,12 @@ o launcher toggle; sleep 0.5; types "zebra hid"; key $ENTER; ok "a hidden one is
 
 echo "== maths and the web"
 o launcher search "6 * 7" ; sleep 1.5; shot Virtual-1 launcher-maths; key $ENTER; ok "the answer is copied" "$(soon 'wl-paste -n' 42)" 42
+o launcher toggle; sleep 0.4; announced >/dev/null; types "6*7" 1; types "+1" 1; ok "each new answer is said" "$(announced | grep -o '= 4[23]' | paste -sd' ')" "= 42 = 43"; key $ESC
 o launcher toggle; sleep 0.4; types "svt.se/a"; key $ENTER; ok "a website" "$(did 'xdg-open https://svt.se/a')" "xdg-open https://svt.se/a"
 
 echo "== symbols"
 o launcher mode emoji; sleep 2; shot Virtual-1 launcher-emoji
-types "red heart" 0.8; key $ENTER; ok "one by its name" "$(soon 'wl-paste -n' '❤️')" '❤️'
+announced >/dev/null; types "red heart" 0.8; ok "its name is said once" "$(announced | tr ";" "\n" | tail -1)" "red heart"; key $ENTER; ok "one by its name" "$(soon 'wl-paste -n' '❤️')" '❤️'
 ok "remembered" "$(soon 'kept recent' "['❤️']")" "['❤️']"
 o launcher toggle; sleep 0.5; types ":grinning face" 1; shot Virtual-1 launcher-colon; key $DOWN $RIGHT $LEFT $ENTER; ok "':' goes to emoji, and the arrows among them" "$(soon 'wl-paste -n' '😀')" '😀'
 o launcher mode emoji; sleep 0.8; key $ENTER; ok "the last copied is first" "$(soon 'wl-paste -n' '😀')" '😀'

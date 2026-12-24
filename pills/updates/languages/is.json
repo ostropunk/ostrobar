@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, úr {from} í {to}",
         "card.checking": "athugar…",
         "card.checked": "athugað {time}",
+        "up_to_date": "Allt er uppfært",
         "terminal.done": "Lokið. Ýttu á Enter til að loka",
         "notification.count": {
             "one": "{count} uppfærsla",

@@ -2,7 +2,7 @@
 
 use super::{
     Actions, Kit, Live, SEARCHED, WHOLE, announce, aside, breathing, chosen, compose, held, line_up, link_at,
-    measure, moved, name_list, place, stand_at, start_on_chosen,
+    measure, moved, name_list, number, place, stand_at, start_on_chosen,
 };
 use crate::{
     apps, area,
@@ -498,6 +498,7 @@ impl Maker<'_> {
             place(&made.widget, &node.kind, i, &child, None);
             made.children.push(child);
         }
+        number(&node.kind, &mut made.children);
         if let Kind::Group { current, .. } = &node.kind {
             stand_at(&made.children, current);
         }

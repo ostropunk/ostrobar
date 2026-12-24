@@ -21,9 +21,14 @@
         "search_a_place": "Søk etter et sted",
         "click_for_the_map": "Klikk for å åpne kartet",
         "finding_where_you_are": "Finner posisjonen din …",
+        "your_position_was_found": "Posisjonen din er funnet",
         "start_over_where_you_are": "Begynn på nytt fra posisjonen din",
         "full_screen": "Fullskjerm",
         "nothing_found": "Ingenting funnet",
+        "places_found": {
+            "one": "{count} sted funnet: {first}",
+            "other": "{count} steder funnet. Det første er {first}"
+        },
         "route_here_from": "Veibeskrivelse hit fra {place}",
         "start_from_your_place_again": "Start fra din egen posisjon igjen",
         "by_car": "Med bil",
@@ -34,6 +39,8 @@
         "finding_a_route": "Finner en rute …",
         "the_place": "stedet",
         "walk_to": "Gå til {to}",
+        "ride": "{line} fra {from} til {to}",
+        "ride_towards": "{line} mot {headsign}, fra {from} til {to}",
         "the_start": "starten",
         "map_layer": "Kartlag: {name}",
         "auto": "Auto",

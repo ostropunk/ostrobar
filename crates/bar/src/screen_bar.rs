@@ -450,7 +450,7 @@ impl ScreenBar {
     /// the old colours until then.
     fn open_again(&self, at: TabAt, mut sheet: Sheet) {
         let Some(tab) = self.tab(at) else { return sheet.take_out() };
-        let cards = tab.cards.borrow().clone();
+        let cards = tab.cards().clone();
         let Some(view) = cards.view(sheet.part) else {
             tab.tell(Use::Closed { by_tab: false });
             return sheet.take_out();
@@ -521,7 +521,7 @@ impl ScreenBar {
         let there = {
             let mut open = imp.open.borrow_mut();
             let Some(sheet) = open.as_mut() else { return };
-            let cards = tab.cards.borrow();
+            let cards = tab.cards();
             match cards.view(sheet.part).filter(|_| tab.button.is_visible()) {
                 Some(view) => {
                     sheet.set(view);
@@ -682,7 +682,7 @@ impl ScreenBar {
             tab.tell(Use::Action(action, None));
         } else if shown {
             self.close_by(true);
-        } else if tab.cards.borrow().view(Part::Full).is_some() {
+        } else if tab.cards().view(Part::Full).is_some() {
             self.open(at, Part::Full);
         } else {
             tab.tell(Use::Click(PointerButton::Left));
@@ -693,7 +693,7 @@ impl ScreenBar {
     fn sheet(&self, at: TabAt, part: Part) -> Option<Sheet> {
         let tab = self.tab(at)?;
         let manner = self.imp().manner.borrow().clone()?;
-        let cards = tab.cards.borrow().clone();
+        let cards = tab.cards().clone();
         let view = cards.view(part)?.clone();
         let kind = self.kind(&cards, &view);
         let grown =
@@ -741,7 +741,7 @@ impl ScreenBar {
             && !self.holds()
             && self.part_under().is_none()
             && open.is_none_or(|(o, part)| o != at && part != Part::Full)
-            && self.tab(at).is_some_and(|t| t.cards.borrow().peek.is_some())
+            && self.tab(at).is_some_and(|t| t.cards().peek.is_some())
     }
 
     pub fn open(&self, at: TabAt, part: Part) {
@@ -752,7 +752,7 @@ impl ScreenBar {
         let mut goes_on = None;
         let same = {
             let mut open = imp.open.borrow_mut();
-            let view = tab.cards.borrow().view(part).cloned();
+            let view = tab.cards().view(part).cloned();
             match open.as_mut().filter(|s| s.at == at && Some(&s.view) == view.as_ref()) {
                 Some(sheet) => {
                     sheet.part = part;
@@ -763,7 +763,7 @@ impl ScreenBar {
         };
         if !same {
             let ahead = imp.ahead.take().filter(|s| {
-                let fits = s.at == at && Some(&s.view) == tab.cards.borrow().view(part);
+                let fits = s.at == at && Some(&s.view) == tab.cards().view(part);
                 if !fits {
                     s.take_out();
                 }
@@ -821,9 +821,10 @@ impl ScreenBar {
     /// Opens a card because its pill asks for it. Returns false if the pill isn't on this bar, or has no such
     /// card.
     pub fn open_for(&self, pill: &str, place: &Place, part: Part) -> bool {
-        let at = self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
-            self.tab(*at).is_some_and(|t| t.at(pill, place) && t.cards.borrow().view(part).is_some())
-        });
+        let at =
+            self.imp().tabs_at.borrow().iter().map(|(at, _)| *at).find(|at| {
+                self.tab(*at).is_some_and(|t| t.at(pill, place) && t.cards().view(part).is_some())
+            });
         // A peek doesn't replace a card that is pinned.
         if let Some(at) = at.filter(|_| part == Part::Full || !self.pinned() && !self.blocked()) {
             self.open(at, part);
@@ -942,6 +943,8 @@ impl ScreenBar {
     /// Marks the tab whose card is open, and the other tabs in its box.
     fn mark_tabs(&self) {
         let open = self.imp().open.borrow().as_ref().map(|s| (s.at, s.kind, s.grown));
+        // A peek doesn't count as open here. It comes and goes as the user moves along the bar.
+        let pinned = open.filter(|_| self.pinned()).map(|open| open.0);
         // A tab that has grown into its card lies under the card, so clicks there are for the card.
         let is_card = open.filter(|open| open.2).map(|open| open.0);
         let open = open.filter(|open| !open.2).map(|(at, kind, _)| (at, kind));
@@ -949,6 +952,7 @@ impl ScreenBar {
             for (b, one) in row.iter().enumerate() {
                 for (t, tab) in one.tabs.iter().enumerate() {
                     let on = open.is_some_and(|(at, _)| at == (r, b, t));
+                    tab.set_open(pinned == Some((r, b, t)));
                     tab.button.set_can_target(is_card != Some((r, b, t)));
                     let near = open.is_some_and(|(at, kind)| kind == Kind::Card && (at.0, at.1) == (r, b));
                     for (class, is) in [("on", on), ("near", near && !on)] {
@@ -1086,7 +1090,7 @@ impl ScreenBar {
             if field {
                 // If the pill has a full card too, its fields are meant to be used there, so the peek isn't
                 // pinned.
-                if self.tab(at).is_some_and(|t| t.cards.borrow().full.is_none()) {
+                if self.tab(at).is_some_and(|t| t.cards().full.is_none()) {
                     self.open(at, Part::Full);
                     widget.grab_focus();
                 }

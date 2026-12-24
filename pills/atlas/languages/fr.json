@@ -21,9 +21,14 @@
         "search_a_place": "Rechercher un lieu",
         "click_for_the_map": "Cliquez pour ouvrir la carte",
         "finding_where_you_are": "Recherche de votre position…",
+        "your_position_was_found": "Votre position a été trouvée",
         "start_over_where_you_are": "Repartir de votre position",
         "full_screen": "Plein écran",
         "nothing_found": "Rien trouvé",
+        "places_found": {
+            "one": "{count} lieu trouvé : {first}",
+            "other": "{count} lieux trouvés. Le premier est {first}"
+        },
         "route_here_from": "Itinéraire jusqu’ici depuis {place}",
         "start_from_your_place_again": "Repartir de votre propre position",
         "by_car": "En voiture",
@@ -34,6 +39,8 @@
         "finding_a_route": "Recherche d’un itinéraire…",
         "the_place": "le lieu",
         "walk_to": "Marcher jusqu’à {to}",
+        "ride": "{line} depuis {from} jusqu’à {to}",
+        "ride_towards": "{line} en direction de {headsign}, depuis {from} jusqu’à {to}",
         "the_start": "le départ",
         "map_layer": "Couche de la carte : {name}",
         "auto": "Auto",

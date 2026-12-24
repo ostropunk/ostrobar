@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, versiosta {from} versioon {to}",
         "card.checking": "tarkistetaan…",
         "card.checked": "tarkistettu {time}",
+        "up_to_date": "Kaikki on ajan tasalla",
         "terminal.done": "Valmis. Sulje painamalla Enter",
         "notification.count": {
             "one": "{count} päivitys",

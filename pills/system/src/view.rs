@@ -32,6 +32,9 @@ const GRAPH: f32 = 34.0;
 /// The height of the bars for the cores.
 const CORES: f32 = 16.0;
 
+/// The id of what the tab shows.
+pub const TAB: &str = "tab";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     Cpu,
@@ -125,25 +128,28 @@ impl Load<'_> {
     pub fn tab(&self, show: &[Part]) -> View {
         let computer = self.computer;
         let part = |part: &Part| {
-            let (icon, said, color) = match part {
-                Part::Cpu => ("cpu", self.percent(computer.cpu, 0), self.cpu_color()),
+            // The icons aren't read aloud, so a screen reader gets the names in words.
+            let (icon, name, value, color) = match part {
+                Part::Cpu => ("cpu", "CPU ", self.percent(computer.cpu, 0), self.cpu_color()),
                 Part::Ram => {
                     let percent = computer.memory.percent();
-                    ("memory", self.percent(percent, 0), busy(percent))
+                    ("memory", "RAM ", self.percent(percent, 0), busy(percent))
                 }
                 Part::Temperature => {
                     let degrees = computer.cpu_temperature;
                     degrees?;
-                    ("temperature", self.degrees(degrees), heat(degrees))
+                    ("temperature", "", self.degrees(degrees), heat(degrees))
                 }
             };
             let icon = glyph(icon, TextSize::Body, "textDim");
-            Some(line(1.0, vec![icon, text(said, TextSize::Body, color)]))
+            let said = format!("{name}{value}");
+            Some((line(1.0, vec![icon, text(value, TextSize::Body, color)]), said))
         };
         // If there is too little room on the bar, only the first part is shown.
-        let parts = show.iter().filter_map(part).enumerate();
+        let (parts, said): (Vec<_>, Vec<_>) = show.iter().filter_map(part).unzip();
+        let parts = parts.into_iter().enumerate();
         let parts = parts.map(|(i, part)| if i == 0 { part } else { part.extra() }).collect();
-        self.view(line(1.5, parts))
+        self.view(line(1.5, parts).id(TAB).spoken(said.join(", ")))
     }
 
     pub fn card(&self) -> View {
@@ -241,8 +247,8 @@ impl Load<'_> {
                 aligned(0.0, Align::End, vec![text(self.size(used.memory), TextSize::Small, "textSoft")]),
             ];
             let cpu = self.percent(used.cpu, 1);
-            let said = format!("{}, CPU {cpu}, {}", used.name, self.size_in_words(used.memory));
-            line(3.0, parts).id(format!("process:{i}")).spoken(said)
+            let load = format!("CPU {cpu}, {}", self.size_in_words(used.memory));
+            line(3.0, parts).id(format!("process:{i}")).spoken(&*used.name).details(load)
         };
         let rows = Kind::Table { gap: 0.5, children: top.iter().enumerate().map(one).collect() };
         column(1.0, vec![heading, rows.into()])

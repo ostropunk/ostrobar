@@ -21,6 +21,17 @@ pub fn tab(view: &View) -> String {
     }
 }
 
+/// Returns the texts that are said when they change in an open card: those of the nodes with `announce`.
+pub fn news(root: &Node) -> Vec<String> {
+    let mut all = Vec::new();
+    if root.announce {
+        collect(root, &mut all);
+        return vec![all.join(" ")].into_iter().filter(|said| !said.is_empty()).collect();
+    }
+    root.children().iter().for_each(|child| all.extend(news(child)));
+    all
+}
+
 /// Collects the words of a node. If the node has a `spoken` text, that text replaces everything in the node.
 /// Otherwise the texts in it are used.
 fn collect(node: &Node, into: &mut Vec<String>) {
@@ -30,6 +41,8 @@ fn collect(node: &Node, into: &mut Vec<String>) {
         (None, Kind::Rich { runs, .. }) => runs.iter().map(|run| run.text.as_str()).collect(),
         (None, Kind::Badge { count }) => count.to_string(),
         (None, Kind::Meter { text: Some(text), .. }) => text.clone(),
+        (None, Kind::Row { label, value, .. }) if value.is_empty() => label.clone(),
+        (None, Kind::Row { label, value, .. }) => format!("{label}, {value}"),
         _ => return node.children().iter().for_each(|child| collect(child, into)),
     };
     let own = clean(&own);

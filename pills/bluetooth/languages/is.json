@@ -14,6 +14,8 @@
         "new": "nýtt: {name}",
         "disconnect": "Aftengja",
         "connect": "Tengja",
+        "couldn_t_connect": "Ekki tókst að tengjast {name}. Gættu þess að kveikt sé á tækinu og að það sé nálægt.",
+        "couldn_t_disconnect": "Ekki tókst að aftengja {name}. Reyndu aftur.",
         "pill_name": "Bluetooth",
         "description": "Sýnir Bluetooth-tækin þín og hve mikið er eftir á rafhlöðum þeirra.",
         "percent": "{n}%",

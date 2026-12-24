@@ -402,8 +402,8 @@ fn settings(pill: &Pill, several: bool, words: &Words, wrong: &Wrong) -> Vec<Nod
         all.push(column(0.5, vec![kept, faint(format!("{}\n{}", pill.gives, t(what)))]));
     }
     for extra in &pill.extras {
-        let says =
-            words.t(if extra.on { "extra_on" } else { "extra_off" }, &[("says", extra.says.as_str().into())]);
+        let says = [("label", t("extra").into()), ("choice", extra.says.as_str().into())];
+        let says = words.t("choice_in", &says);
         let on = toggle(t("extra"), extra.on, &format!("extra:{}", extra.id)).spoken(says);
         all.push(column(0.5, vec![on, faint(extra.says.clone())]));
     }

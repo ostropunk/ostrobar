@@ -8,6 +8,8 @@
         "key_toggle": "Opna tónlistarspjaldið",
         "nothing_playing": "Ekkert er í spilun",
         "music": "Tónlist",
+        "playing": "í spilun",
+        "paused": "í hléi",
         "previous": "Fyrra",
         "pause": "Hlé",
         "play": "Spila",
@@ -15,6 +17,7 @@
         "track": "Lag {track_no}",
         "shuffle": "Stokka",
         "repeat": "Endurtaka",
+        "repeat_one": "Endurtaka eitt lag",
         "queue": "Biðröð",
         "tracks": {
             "one": "{count} lag",

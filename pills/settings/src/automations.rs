@@ -504,7 +504,8 @@ pub fn page(got: &Got, words: &Words, clock: &Clock, draft: &Draft) -> Node {
     for (at, one) in all.iter().enumerate() {
         let its = form.one(at, all.len(), one.as_object().unwrap_or(&empty));
         parts.push(Kind::Separator.into());
-        parts.push(column(1.5, its).id(format!("automation {at}")));
+        let name = words.t("automation", &[("index", (at + 1).into())]);
+        parts.push(column(1.5, its).id(format!("automation {at}")).spoken(name));
     }
     parts.push(Kind::Separator.into());
     parts.push(line(0.0, vec![button(form.t("add_an_automation"), "plus", "auto:add").id("auto:add")]));
@@ -699,7 +700,7 @@ impl Form<'_> {
     fn look(&self, at: usize, one: &Object) -> Vec<Node> {
         let (theme, variant) = (text(one, "theme"), text(one, "variant"));
         let on = !theme.is_empty() || !variant.is_empty();
-        let mut all = vec![self.switch(self.t("theme"), on, at, "look")];
+        let mut all = vec![self.switch(self.t("theme"), on, at, "look").spoken(self.t("change_the_theme"))];
         if !on {
             return all;
         }
@@ -750,7 +751,8 @@ impl Form<'_> {
         ));
         let (mode, modes) = (text(one, "mode"), self.got.modes());
         if !modes.is_empty() || !mode.is_empty() {
-            all.push(self.switch(self.t("bar_mode"), !mode.is_empty(), at, "mode"));
+            let switch = self.switch(self.t("bar_mode"), !mode.is_empty(), at, "mode");
+            all.push(switch.spoken(self.t("change_the_bar_mode")));
         }
         if !mode.is_empty() {
             let options = modes.into_iter().map(|name| (name.clone(), name)).collect();
@@ -797,7 +799,7 @@ impl Form<'_> {
 
     fn wrong(&self, action: &str, says: &str) -> Option<Node> {
         let is = self.draft.wrong.as_deref().is_some_and(|wrong| action.strip_prefix("auto:") == Some(wrong));
-        is.then(|| small(self.t(if says.is_empty() { "not_a_number" } else { says }), "error"))
+        is.then(|| small(self.t(if says.is_empty() { "not_a_number" } else { says }), "error").announce())
     }
 
     fn part(&self, label: &str, part: &str) -> String {

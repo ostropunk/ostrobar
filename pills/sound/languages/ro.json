@@ -6,7 +6,8 @@
         "microphone_in_use": "microfonul este folosit",
         "volume": "volum",
         "off": "oprit",
-        "mute": "Silențios",
+        "mute": "Oprește sunetul",
+        "unmute": "Pornește sunetul",
         "output": "Ieșire",
         "input": "Intrare",
         "microphone_in_use_2": "Microfonul este folosit: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Arată volumul în procente lângă pictogramă.",
         "percent": "{n}%",
         "spoken.on": "{name}, pornit",
-        "spoken.off": "{name}, oprit",
         "setting.step": "Schimbare pe pas (%)",
         "setting.most": "Volum maxim (%)",
         "setting.most.note": "Cel mai mare volum pe care îl poți seta cu rotița și cu săgețile, de la 100 la 150. Glisorul se oprește la 100."

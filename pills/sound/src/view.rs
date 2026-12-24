@@ -82,7 +82,7 @@ pub fn tab(graph: &Graph, words: &Words, level: bool) -> View {
 pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
     let mut all = Vec::new();
     if let Some(out) = graph.output() {
-        all.push(volume(words, out, volume_icon(out)));
+        all.push(volume(words, out, volume_icon(out), &out.label));
     }
     all.extend(devices(graph, words, What::Output, graph.output()));
 
@@ -95,14 +95,15 @@ pub fn card(graph: &Graph, words: &Words, heard: f64) -> View {
         all.push(line(1.5, vec![glyph("mic", TextSize::Small, "error"), small(said, "error").grow()]));
     }
     if let Some(input) = graph.input() {
-        all.push(volume(words, input, if input.muted { "micOff" } else { "mic" }));
+        all.push(volume(words, input, if input.muted { "micOff" } else { "mic" }, &input.label));
         all.push(level(heard));
     }
     all.extend(devices(graph, words, What::Input, graph.input()));
 
     all.push(Kind::Separator.into());
     all.push(Kind::Heading { text: words.t("apps", &[]) }.into());
-    let apps: Vec<_> = graph.all(What::Player).map(|app| player(words, app)).collect();
+    let apps: Vec<_> = graph.all(What::Player).collect();
+    let apps: Vec<_> = apps.iter().zip(names(&apps)).map(|(app, name)| player(words, app, &name)).collect();
     if apps.is_empty() {
         all.push(small(words.t("no_apps_are_playing_sound", &[]), "textFaint"));
     } else if apps.len() > APPS {
@@ -127,11 +128,10 @@ pub fn level(heard: f64) -> Node {
 }
 
 /// Builds a mute button and a volume slider. The slider goes from 0 to 100 %, but the wheel and the arrow
-/// keys can go above that.
-fn volume(words: &Words, sound: &Sound, icon: &str) -> Node {
+/// keys can go above that. `name` is what a screen reader calls the sound.
+fn volume(words: &Words, sound: &Sound, icon: &str, name: &str) -> Node {
     let (id, volume) = (sound.id, sound.volume());
-    let muted = words.t("mute", &[]) + ": " + &sound.label;
-    let muted = words.t(if sound.muted { "spoken.on" } else { "spoken.off" }, &[("name", muted.into())]);
+    let press = format!("{}: {name}", words.t(if sound.muted { "unmute" } else { "mute" }, &[]));
     let slider = Kind::Slider {
         label: sound.label.clone(),
         value: (volume * 100.0).round(),
@@ -147,13 +147,34 @@ fn volume(words: &Words, sound: &Sound, icon: &str) -> Node {
         live: true,
         action: format!("volume:{id}"),
     };
-    let slider = Node::from(slider).id(format!("volume:{id}")).wheel(format!("step:{id}")).grow();
-    line(1.5, vec![button("", icon, &format!("mute:{id}")).spoken(muted).id(format!("mute:{id}")), slider])
+    let slider =
+        Node::from(slider).id(format!("volume:{id}")).spoken(name).wheel(format!("step:{id}")).grow();
+    line(1.5, vec![button("", icon, &format!("mute:{id}")).spoken(press).id(format!("mute:{id}")), slider])
+}
+
+/// Returns the names of the apps for a screen reader. An app can play several sounds, and those are told apart
+/// by what they play, or else by a number.
+fn names(apps: &[&Sound]) -> Vec<String> {
+    let name = |app: &&Sound| {
+        let has_more = apps.iter().filter(|one| one.label == app.label).count() > 1;
+        if has_more && !app.media.is_empty() {
+            format!("{}, {}", app.label, app.media)
+        } else {
+            app.label.clone()
+        }
+    };
+    let names: Vec<_> = apps.iter().map(name).collect();
+    let same = |among: &[String], name: &String| among.iter().filter(|one| *one == name).count();
+    let numbered = |(i, name): (usize, &String)| match same(&names, name) {
+        1 => name.clone(),
+        _ => format!("{name} {}", same(&names[..=i], name)),
+    };
+    names.iter().enumerate().map(numbered).collect()
 }
 
 /// Builds the volume of an app, and what the app is playing.
-fn player(words: &Words, app: &Sound) -> Node {
-    let mut both = vec![volume(words, app, volume_icon(app))];
+fn player(words: &Words, app: &Sound, name: &str) -> Node {
+    let mut both = vec![volume(words, app, volume_icon(app), name)];
     if !app.media.is_empty() {
         both.push(text(app.media.clone(), TextSize::Tiny, "textFaint"));
     }
@@ -192,4 +213,21 @@ pub fn indicator(words: &Words, sound: &Sound) -> FromPill {
     };
     let text = if sound.muted { words.t("muted", &[]) } else { percent(words, sound.volume()) };
     FromPill::Indicate { icon: icon.into(), level: sound.volume(), text, off: sound.muted }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_sounds_of_one_app_have_different_names() {
+        let app = |label: &str, media: &str| Sound::app(label, media);
+        let all = [app("Browser", "A film"), app("Browser", "A tune"), app("Player", "A tune")];
+        assert_eq!(names(&all.each_ref()), ["Browser, A film", "Browser, A tune", "Player"]);
+        let all = [app("Browser", "Playback"), app("Browser", "Playback"), app("Game", ""), app("Game", "")];
+        assert_eq!(
+            names(&all.each_ref()),
+            ["Browser, Playback 1", "Browser, Playback 2", "Game 1", "Game 2"]
+        );
+    }
 }

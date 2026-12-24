@@ -7,6 +7,7 @@
         "volume": "hljóðstyrkur",
         "off": "slökkt",
         "mute": "Þagga",
+        "unmute": "Kveikja á hljóði",
         "output": "Úttak",
         "input": "Inntak",
         "microphone_in_use_2": "Hljóðneminn er í notkun: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Sýnir hljóðstyrkinn í prósentum við hliðina á tákninu.",
         "percent": "{n}%",
         "spoken.on": "{name}, kveikt",
-        "spoken.off": "{name}, slökkt",
         "setting.step": "Breyting í hverju þrepi (%)",
         "setting.most": "Mesti hljóðstyrkur (%)",
         "setting.most.note": "Mesti hljóðstyrkur sem þú getur stillt með hjólinu og örvalyklunum, frá 100 til 150. Sleðinn stöðvast við 100."

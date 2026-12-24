@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n} %",
         "phone": "Telefon",
+        "charging": "laddar",
         "sent_to_the_phone": "Skickat till telefonen",
         "send_to_the_phone": "Skicka till telefonen",
         "open_kde_connect": "Öppna KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Telefonen är inte ansluten. Öppna KDE Connect på telefonen och dra nedåt för att uppdatera. Se till att telefonen och datorn är på samma nätverk.",
         "search_again": "Sök igen",
         "ring": "Låt ringa",
+        "the_phone_is_ringing": "Telefonen ringer",
         "send_files": "Skicka filer",
         "send_clipboard": "Skicka urklipp",
+        "that_didn_t_work": "Det gick inte. Öppna KDE Connect på telefonen och försök igen.",
         "back": "Tillbaka",
         "new_message": "Nytt meddelande",
         "new": "Nytt",
         "you": "Du: ",
+        "unread": "oläst",
+        "attachments": {
+            "one": "{count} bilaga",
+            "other": "{count} bilagor"
+        },
         "loading": "Hämtar…",
         "no_messages": "Inga meddelanden än",
         "reply_enter_sends": "Svara (tryck Enter för att skicka)",

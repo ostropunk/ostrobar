@@ -21,9 +21,13 @@
         "search_a_place": "場所を検索",
         "click_for_the_map": "クリックして地図を開く",
         "finding_where_you_are": "現在地を探しています…",
+        "your_position_was_found": "現在地が見つかりました",
         "start_over_where_you_are": "現在地からやり直す",
         "full_screen": "全画面",
         "nothing_found": "見つかりません",
+        "places_found": {
+            "other": "{count} か所見つかりました。最初は {first} です"
+        },
         "route_here_from": "{place} からここへの経路",
         "start_from_your_place_again": "出発地を現在地に戻す",
         "by_car": "車",
@@ -34,6 +38,8 @@
         "finding_a_route": "経路を検索中…",
         "the_place": "その場所",
         "walk_to": "{to} まで歩く",
+        "ride": "{line} {from} から {to} まで",
+        "ride_towards": "{line} {headsign} 行き、{from} から {to} まで",
         "the_start": "出発地",
         "map_layer": "地図レイヤー: {name}",
         "auto": "自動",

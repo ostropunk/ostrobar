@@ -21,9 +21,14 @@
         "search_a_place": "Søg efter et sted",
         "click_for_the_map": "Klik for at åbne kortet",
         "finding_where_you_are": "Finder din position …",
+        "your_position_was_found": "Din position er fundet",
         "start_over_where_you_are": "Start forfra fra din position",
         "full_screen": "Fuld skærm",
         "nothing_found": "Intet fundet",
+        "places_found": {
+            "one": "{count} sted fundet: {first}",
+            "other": "{count} steder fundet. Det første er {first}"
+        },
         "route_here_from": "Rutevejledning hertil fra {place}",
         "start_from_your_place_again": "Start fra din egen position igen",
         "by_car": "I bil",
@@ -34,6 +39,8 @@
         "finding_a_route": "Finder en rute …",
         "the_place": "stedet",
         "walk_to": "Gå til {to}",
+        "ride": "{line} fra {from} til {to}",
+        "ride_towards": "{line} mod {headsign}, fra {from} til {to}",
         "the_start": "starten",
         "map_layer": "Kortlag: {name}",
         "auto": "Auto",

@@ -21,9 +21,14 @@
         "search_a_place": "Hae paikkaa",
         "click_for_the_map": "Avaa kartta napsauttamalla",
         "finding_where_you_are": "Etsitään sijaintiasi…",
+        "your_position_was_found": "Sijaintisi löytyi",
         "start_over_where_you_are": "Aloita alusta sijainnistasi",
         "full_screen": "Koko näyttö",
         "nothing_found": "Mitään ei löytynyt",
+        "places_found": {
+            "one": "{count} paikka löytyi: {first}",
+            "other": "{count} paikkaa löytyi. Ensimmäinen on {first}"
+        },
         "route_here_from": "Reitti tänne, lähtöpaikka {place}",
         "start_from_your_place_again": "Aloita taas omasta sijainnistasi",
         "by_car": "Autolla",
@@ -34,6 +39,8 @@
         "finding_a_route": "Etsitään reittiä …",
         "the_place": "paikka",
         "walk_to": "Kävele kohteeseen {to}",
+        "ride": "{line}, mistä: {from}, mihin: {to}",
+        "ride_towards": "{line} suuntaan {headsign}, mistä: {from}, mihin: {to}",
         "the_start": "lähtö",
         "map_layer": "Karttataso: {name}",
         "auto": "Auto",

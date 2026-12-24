@@ -8,6 +8,8 @@
         "key_toggle": "Ouvrir la carte de la musique",
         "nothing_playing": "Aucune lecture en cours",
         "music": "Musique",
+        "playing": "en lecture",
+        "paused": "en pause",
         "previous": "Précédent",
         "pause": "Pause",
         "play": "Lecture",
@@ -15,6 +17,7 @@
         "track": "Piste {track_no}",
         "shuffle": "Aléatoire",
         "repeat": "Répéter",
+        "repeat_one": "Répéter une piste",
         "queue": "File d’attente",
         "tracks": {
             "one": "{count} piste",

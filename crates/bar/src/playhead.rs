@@ -1,6 +1,6 @@
 //! How far something has played. The time is counted on here between the messages from the pill.
 
-use crate::{centred::Centred, elements::RESTED};
+use crate::{centred::Centred, elements::RESTED, reader};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use std::{
@@ -287,6 +287,17 @@ impl Seek {
         new.append(&said[0]);
         new.append(scale);
         new.append(&said[1]);
+        // The slider may have been left behind by `tick`, and the keys move it from where it is.
+        let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let seek = new.downgrade();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            if !matches!(key, gdk::Key::Tab | gdk::Key::ISO_Left_Tab | gdk::Key::Escape) {
+                seek.upgrade().iter().for_each(Self::show);
+            }
+            glib::Propagation::Proceed
+        });
+        scale.add_controller(keys);
         imp.said.replace(Some(said));
         let seek = new.downgrade();
         scale.connect_value_changed(move |_| {
@@ -318,7 +329,18 @@ impl Seek {
     fn run(&self) {
         self.show();
         if let Some(head) = self.imp().head.get() {
-            follow(self, head, |seek| &seek.imp().ticking, Self::show);
+            follow(self, head, |seek| &seek.imp().ticking, Self::tick);
+        }
+    }
+
+    /// Shows the time as it goes. A screen reader would say a slider with the keyboard focus again each time it
+    /// moves, so then only the text is changed.
+    fn tick(&self) {
+        match self.imp().head.get() {
+            Some(head) if reader::runs() && self.imp().scale.has_focus() && !self.held() => {
+                self.say(head.now())
+            }
+            _ => self.show(),
         }
     }
 
@@ -328,6 +350,8 @@ impl Seek {
         };
         now.set_text(&said(at));
         all.set_text(&said(head.length()));
+        let scale = &self.imp().scale;
+        scale.update_property(&[gtk::accessible::Property::ValueText(&said(scale.value()))]);
     }
 
     fn held(&self) -> bool {

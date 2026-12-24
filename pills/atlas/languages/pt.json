@@ -21,9 +21,14 @@
         "search_a_place": "Procurar um local",
         "click_for_the_map": "Clique para abrir o mapa",
         "finding_where_you_are": "A procurar a sua posição…",
+        "your_position_was_found": "A sua posição foi encontrada",
         "start_over_where_you_are": "Recomeçar a partir da sua posição",
         "full_screen": "Ecrã inteiro",
         "nothing_found": "Nada encontrado",
+        "places_found": {
+            "one": "{count} local encontrado: {first}",
+            "other": "{count} locais encontrados. O primeiro é {first}"
+        },
         "route_here_from": "Como chegar aqui a partir de {place}",
         "start_from_your_place_again": "Voltar a partir da sua posição",
         "by_car": "De carro",
@@ -34,6 +39,8 @@
         "finding_a_route": "A procurar um percurso…",
         "the_place": "o local",
         "walk_to": "Caminhar até {to}",
+        "ride": "{line} de {from} até {to}",
+        "ride_towards": "{line} em direção a {headsign}, de {from} até {to}",
         "the_start": "o início",
         "map_layer": "Camada do mapa: {name}",
         "auto": "Auto",

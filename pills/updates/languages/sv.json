@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, från {from} till {to}",
         "card.checking": "kontrollerar…",
         "card.checked": "kontrollerat {time}",
+        "up_to_date": "Allt är uppdaterat",
         "terminal.done": "Klart. Tryck Enter för att stänga",
         "notification.count": {
             "one": "{count} uppdatering",

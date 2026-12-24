@@ -7,6 +7,7 @@
         "volume": "volume",
         "off": "off",
         "mute": "Mute",
+        "unmute": "Unmute",
         "output": "Output",
         "input": "Input",
         "microphone_in_use_2": "Microphone in use: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Shows the volume in percent next to the icon.",
         "percent": "{n}%",
         "spoken.on": "{name}, on",
-        "spoken.off": "{name}, off",
         "setting.step": "Change per step (%)",
         "setting.most": "Loudest (%)",
         "setting.most.note": "The highest volume you can set with the wheel and the arrow keys, from 100 to 150. The slider stops at 100."

@@ -8,6 +8,7 @@
         "card.package_spoken": "{name}, fra {from} til {to}",
         "card.checking": "tjekker…",
         "card.checked": "tjekket {time}",
+        "up_to_date": "Alt er opdateret",
         "terminal.done": "Færdig. Tryk på Enter for at lukke",
         "notification.count": {
             "one": "{count} opdatering",

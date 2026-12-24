@@ -410,7 +410,7 @@ impl Editor {
                 "builtin" => t("editor_why_builtin"),
                 other => other.into(),
             };
-            keep.push(small(why, "error"));
+            keep.push(small(why, "error").announce());
         }
         parts(vec![vec![ends], base, set, own, keep])
     }

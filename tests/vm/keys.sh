@@ -54,7 +54,7 @@ with '"keyboardPeek": false, "keyboardVim": true'; nav; key 38; is "vim's l" "bu
 echo '{ "bar": { "bar.right": ["n"],
 "bar.left": ["Left"], "bar.use": ["Space"], "bar.back": ["q"], "bar.next": ["n"] } }' >"$T/config/ostrobar/keys.json"; sleep 1.5
 nav; key 49; is "keys of your own, followed as they change" "button: List: 3 min"; key 16; sleep 0.2; wtype 'mine'; wtype -k Return; sleep 0.3; ok "to leave with too" "$(tail -1 "$T/under")" mine
-ok "what's wrong in them is said" "$(grep -c 'is both bar.right and bar.next' "$LOG")" 1; rm "$T/config/ostrobar/keys.json"; with '"keyboardStart": "grid"'
+ok "what's wrong in them is said" "$(grep -c 'is used for both bar.right and bar.next' "$LOG")" 1; rm "$T/config/ostrobar/keys.json"; with '"keyboardStart": "grid"'
 
 echo "== more bars"
 config <<<"{ \"keyboardStart\": \"left\", \"keyboardPeek\": false, \"bar\": { \"top\": { \"left\": [\"example\"] }, \"bottom\": { \"left\": [\"simple\"] }, \"side\": { \"left\": { \"top\": [\"grid\", $three] } } } }"; sleep 1.8

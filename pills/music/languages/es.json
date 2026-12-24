@@ -8,6 +8,8 @@
         "key_toggle": "Abrir la tarjeta de música",
         "nothing_playing": "No suena nada",
         "music": "Música",
+        "playing": "en reproducción",
+        "paused": "en pausa",
         "previous": "Anterior",
         "pause": "Pausa",
         "play": "Reproducir",
@@ -15,6 +17,7 @@
         "track": "Pista {track_no}",
         "shuffle": "Aleatorio",
         "repeat": "Repetir",
+        "repeat_one": "Repetir una pista",
         "queue": "Cola",
         "tracks": {
             "one": "{count} pista",

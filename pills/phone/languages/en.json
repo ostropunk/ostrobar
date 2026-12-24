@@ -3,6 +3,7 @@
     "text": {
         "percent": "{n}%",
         "phone": "Phone",
+        "charging": "charging",
         "sent_to_the_phone": "Sent to the phone",
         "send_to_the_phone": "Send to the phone",
         "open_kde_connect": "Open KDE Connect",
@@ -11,12 +12,19 @@
         "the_phone_isn_t_reachable_from": "Your phone isn't connected. Open KDE Connect on the phone and pull down to refresh. Make sure the phone and the computer are on the same network.",
         "search_again": "Search again",
         "ring": "Ring",
+        "the_phone_is_ringing": "The phone is ringing",
         "send_files": "Send files",
         "send_clipboard": "Send clipboard",
+        "that_didn_t_work": "That didn't work. Open KDE Connect on the phone and try again.",
         "back": "Back",
         "new_message": "New message",
         "new": "New",
         "you": "You: ",
+        "unread": "unread",
+        "attachments": {
+            "one": "{count} attachment",
+            "other": "{count} attachments"
+        },
         "loading": "Loading…",
         "no_messages": "No messages yet",
         "reply_enter_sends": "Reply (press Enter to send)",

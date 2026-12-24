@@ -7,6 +7,7 @@
         "volume": "volume",
         "off": "desligado",
         "mute": "Silenciar",
+        "unmute": "Ativar o som",
         "output": "Saída",
         "input": "Entrada",
         "microphone_in_use_2": "Microfone em uso: {recorder_names}",
@@ -21,7 +22,6 @@
         "setting.level.note": "Mostra o volume em percentagem ao lado do ícone.",
         "percent": "{n}%",
         "spoken.on": "{name}, ligado",
-        "spoken.off": "{name}, desligado",
         "setting.step": "Variação por passo (%)",
         "setting.most": "Volume máximo (%)",
         "setting.most.note": "O volume mais alto que pode definir com a roda e as setas, de 100 a 150. O controlo deslizante para em 100."

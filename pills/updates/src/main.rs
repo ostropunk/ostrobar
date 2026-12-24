@@ -10,7 +10,7 @@ use ostrobar_pill::{
     launch_in_terminal, notice, now, run, text_of, words,
 };
 use ostrobar_protocol::{
-    message::{Place, Surroundings, ToPill},
+    message::{FromPill, Place, Surroundings, ToPill},
     view::Part,
 };
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
@@ -176,6 +176,12 @@ impl Updates {
         for (instance, settings) in &self.instances {
             let place = Place::of(instance.clone());
             if self.found.count() == 0 && self.found.errors.is_empty() {
+                // The card goes away with the pill, so nothing is left there to read. The bar only says this if
+                // the card is open.
+                if self.sent.has(&place, Part::Peek) {
+                    let text = self.words.t("up_to_date", &[]);
+                    bar.send(&FromPill::Announce { place: place.clone(), text })?;
+                }
                 self.sent.hide(bar, &place)?;
                 continue;
             }

@@ -8,6 +8,8 @@
         "key_toggle": "Deschide cardul de muzică",
         "nothing_playing": "Nu se redă nimic",
         "music": "Muzică",
+        "playing": "se redă",
+        "paused": "în pauză",
         "previous": "Anteriorul",
         "pause": "Pauză",
         "play": "Redă",
@@ -15,6 +17,7 @@
         "track": "Piesa {track_no}",
         "shuffle": "Amestecă",
         "repeat": "Repetă",
+        "repeat_one": "Repetă o piesă",
         "queue": "Coadă",
         "tracks": {
             "one": "{count} piesă",
