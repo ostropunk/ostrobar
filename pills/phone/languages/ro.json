@@ -5,6 +5,8 @@
         "phone": "Telefon",
         "charging": "se încarcă",
         "sent_to_the_phone": "Trimis pe telefon",
+        "sending_to_the_phone": "Se trimite pe telefon",
+        "the_files_weren_t_sent": "Fișierele nu au fost trimise",
         "send_to_the_phone": "Trimite pe telefon",
         "open_kde_connect": "Deschide KDE Connect",
         "no_phone_paired_with_kde_connect": "Niciun telefon nu este asociat.",

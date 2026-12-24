@@ -44,6 +44,8 @@ enum Done {
     Files(Vec<PathBuf>),
     /// The phone was asked to do something. The text is the key of what to say if that went well.
     Asked(&'static str, Result<(), String>),
+    /// KDE Connect was asked to send the files with these names.
+    FilesSent(String, Result<(), String>),
     /// Something from another pill was sent on to the phone. The number is the request to answer.
     Given(u64, Parcel, Result<(), String>),
 }
@@ -309,6 +311,14 @@ impl Pill {
         self.work.start(move || Done::Asked(went_well, ask(&phone, &what)));
     }
 
+    fn send_files(&mut self, files: &[PathBuf]) {
+        let phone = self.phone.id.clone();
+        let names = files.iter().filter_map(|file| file.file_name());
+        let names = names.map(|name| name.to_string_lossy()).collect::<Vec<_>>().join(", ");
+        let files = connect::files(files);
+        self.work.start(move || Done::FilesSent(names, ask(&phone, &files)));
+    }
+
     /// Tells a screen reader the news, where the card is open.
     fn tell(&mut self, bar: &Bar) -> io::Result<()> {
         for text in std::mem::take(&mut self.news) {
@@ -366,7 +376,17 @@ impl Pill {
                 self.news.push(self.words.t(if done.is_ok() { went_well } else { "that_didn_t_work" }, &[]));
             }
             Done::Files(files) if files.is_empty() => {}
-            Done::Files(files) => self.ask(connect::files(&files)),
+            Done::Files(files) => self.send_files(&files),
+            // The card closed when the files were chosen, so a notification says how it went. KDE Connect sends
+            // the files by itself after this, and doesn't say when they have arrived.
+            Done::FilesSent(names, Ok(())) => {
+                notice::tell("phone", false, &self.words.t("sending_to_the_phone", &[]), &names);
+            }
+            Done::FilesSent(_, Err(e)) => {
+                eprintln!("the phone: {e}");
+                let title = self.words.t("the_files_weren_t_sent", &[]);
+                notice::tell("phone", false, &title, &self.words.t("that_didn_t_work", &[]));
+            }
             Done::Given(request, parcel, done) => {
                 let (info, why) = match done {
                     Ok(()) => (Some(self.words.t("sent_to_the_phone", &[])), String::new()),

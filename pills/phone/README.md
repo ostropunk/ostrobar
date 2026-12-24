@@ -16,7 +16,7 @@ For SMS, let the app read your messages. For names instead of numbers, also let 
 Click the pill to:
 
 - make the phone ring, so that you can find it
-- send files, or what you have copied
+- send files, or what you have copied. A notification says when the files are being sent, or that it didn't work
 - read your SMS, answer them, or write a new one
 - open KDE Connect
 

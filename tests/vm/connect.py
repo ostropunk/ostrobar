@@ -80,6 +80,8 @@ class One(dbus.service.Object):
 
     @dbus.service.method(DEVICE + ".share", in_signature="as")
     def shareUrls(self, links):
+        if state()["refuses"]:
+            raise dbus.DBusException("not connected")
         said("links", *links)
 
     @dbus.service.method(TALKS)

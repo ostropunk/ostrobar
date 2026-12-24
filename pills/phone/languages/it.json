@@ -5,6 +5,8 @@
         "phone": "Telefono",
         "charging": "in carica",
         "sent_to_the_phone": "Inviato al telefono",
+        "sending_to_the_phone": "Invio al telefono",
+        "the_files_weren_t_sent": "I file non sono stati inviati",
         "send_to_the_phone": "Invia al telefono",
         "open_kde_connect": "Apri KDE Connect",
         "no_phone_paired_with_kde_connect": "Nessun telefono è associato.",

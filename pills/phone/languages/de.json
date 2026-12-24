@@ -5,6 +5,8 @@
         "phone": "Handy",
         "charging": "lädt",
         "sent_to_the_phone": "Ans Handy gesendet",
+        "sending_to_the_phone": "Wird ans Handy gesendet",
+        "the_files_weren_t_sent": "Die Dateien wurden nicht gesendet",
         "send_to_the_phone": "Ans Handy senden",
         "open_kde_connect": "KDE Connect öffnen",
         "no_phone_paired_with_kde_connect": "Es ist kein Handy gekoppelt.",

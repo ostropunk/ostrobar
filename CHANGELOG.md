@@ -11,6 +11,7 @@ What changed from one version to the next. The newest is first.
 - **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.
 - **Screen readers**: they now say what changes in an open card, such as search results, errors and "Saved". Names are shorter, with the rest after them, and clocks and timers aren't read again every second. A pill's button says whether its card is open, and items in a list say which one they are and how many there are.
 - **Calendar**: the card shows when an event is saved, and that an event needs a title.
+- **Phone**: a notification says when your files are being sent to the phone, or that it didn't work.
 - **Mail**: a mail you are writing is saved in Drafts when you close the card, and the card asks what to do with it when you open it again. You can also continue on it from Drafts. Esc asks if you want to save it. Ctrl+Enter sends from every field, and you are asked if the subject is missing.
 
 ## 0.2.0

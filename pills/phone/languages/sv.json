@@ -5,6 +5,8 @@
         "phone": "Telefon",
         "charging": "laddar",
         "sent_to_the_phone": "Skickat till telefonen",
+        "sending_to_the_phone": "Skickar till telefonen",
+        "the_files_weren_t_sent": "Filerna skickades inte",
         "send_to_the_phone": "Skicka till telefonen",
         "open_kde_connect": "Öppna KDE Connect",
         "no_phone_paired_with_kde_connect": "Ingen telefon är parkopplad.",

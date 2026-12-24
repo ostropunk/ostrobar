@@ -44,6 +44,8 @@ is '{}'; reach SMS $UP >/dev/null; key $RIGHT; key $SPACE; sleep 0.5; shot Virtu
 echo "== files"
 listen; click $AT; sleep 0.5; reach "button: Ring" $TAB >/dev/null; announced >/dev/null; key $SPACE; sleep 0.5; ok "it rings, and that's said" "$(announced)" "The phone is ringing"
 reach "Send files" $TAB >/dev/null; key $SPACE; ok "a file that was chosen" "$(soon "asked 'links file://$(sed 's/ /%20/g' <<<"$T/a picture.png")'" 1)" 1
+told() { cut -d' ' -f6- "$T/said" | tail -1; }; ok "and that's told" "$(soon told "Sending to the phone a picture.png")" "Sending to the phone a picture.png"
+is '{"refuses": true}'; listen; click $AT; sleep 0.8; reach "Send files" $TAB >/dev/null; key $SPACE; ok "not sent: that's told too" "$(soon told "The files weren't sent That didn't work. Open KDE Connect on the phone and try again.")" "The files weren't sent That didn't work. Open KDE Connect on the phone and try again."; is '{}'
 
 echo "== from other pills"
 ok "it takes a place" "$(o giver targets geo)" "phone.send"; o giver send phone.send geo 'geo:59.3,18.1?q=59.3,18.1(Library)' >/dev/null; ok "for its map" "$(soon "asked 'link geo:59.3,18.1?q=59.3,18.1(Library)'" 1)" 1

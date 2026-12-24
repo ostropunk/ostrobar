@@ -5,6 +5,8 @@
         "phone": "Phone",
         "charging": "charging",
         "sent_to_the_phone": "Sent to the phone",
+        "sending_to_the_phone": "Sending to the phone",
+        "the_files_weren_t_sent": "The files weren't sent",
         "send_to_the_phone": "Send to the phone",
         "open_kde_connect": "Open KDE Connect",
         "no_phone_paired_with_kde_connect": "No phone is paired.",

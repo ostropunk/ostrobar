@@ -5,6 +5,8 @@
         "phone": "スマホ",
         "charging": "充電中",
         "sent_to_the_phone": "スマホに送りました",
+        "sending_to_the_phone": "スマホに送っています",
+        "the_files_weren_t_sent": "ファイルを送れませんでした",
         "send_to_the_phone": "スマホに送る",
         "open_kde_connect": "KDE Connect を開く",
         "no_phone_paired_with_kde_connect": "ペアリング済みのスマホはありません。",

@@ -5,6 +5,8 @@
         "phone": "Sími",
         "charging": "í hleðslu",
         "sent_to_the_phone": "Sent í símann",
+        "sending_to_the_phone": "Sendi í símann",
+        "the_files_weren_t_sent": "Skrárnar voru ekki sendar",
         "send_to_the_phone": "Senda í símann",
         "open_kde_connect": "Opna KDE Connect",
         "no_phone_paired_with_kde_connect": "Enginn sími er paraður.",
