@@ -6,7 +6,8 @@ mod pipewire;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Changer, Program, Sent, Settings, Start, Waker, Words, is_on, now, number, run, words,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Waker, Words, is_on, load_texts, now,
+    number_setting, run,
 };
 use ostrobar_protocol::{
     message::{Place, PointerButton, ToPill, Value},
@@ -33,14 +34,14 @@ struct Pill {
     entries: BTreeMap<String, Entry>,
     follower: Follower,
     graph: Graph,
-    changer: Changer<u32>,
+    changer: LatestCommandRunner<u32>,
     waker: Waker,
     /// The places where the pill's card is open. Only then is the microphone listened to.
     open: Vec<Place>,
     heard: Option<Level>,
     /// The last known state of the output and of the microphone.
     told: [Told; 2],
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -51,27 +52,27 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: entries(&instances),
             follower: Follower::start(waker.clone()),
             graph: Graph::default(),
-            changer: Changer::start(),
+            changer: LatestCommandRunner::start(),
             waker,
             open: Vec::new(),
             heard: None,
             told: [None; 2],
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = entries(&instances);
                 self.sent.retain_entries(&instances);
                 self.open.retain(|place| instances.contains_key(&place.instance));
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Opened { place, .. } if !self.open.contains(&place) => self.open.push(place),
             ToPill::Closed { place, .. } => self.open.retain(|one| *one != place),
             ToPill::Click { button: PointerButton::Middle, .. } => {
@@ -83,7 +84,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         self.graph.look(now());
         while let Some(said) = self.follower.take() {
             match said {
@@ -96,7 +97,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.graph.done_by()
     }
 }
@@ -105,8 +106,8 @@ fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
     let entry = |settings| Entry {
         osd: is_on(settings, "osd"),
         level: is_on(settings, "level"),
-        step: number(settings, "step", 1..=25) as f64 / 100.0,
-        most: number(settings, "most", 100..=150) as f64 / 100.0,
+        step: number_setting(settings, "step", 1..=25) as f64 / 100.0,
+        most: number_setting(settings, "most", 100..=150) as f64 / 100.0,
     };
     instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
 }

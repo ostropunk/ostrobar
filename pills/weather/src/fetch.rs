@@ -217,7 +217,7 @@ impl Fetches {
     /// Takes in the answers that have arrived. An answer that is no longer wanted is ignored.
     pub fn take(&mut self, now: i64) {
         let mut new = false;
-        while let Some((ask, came)) = self.work.take() {
+        while let Some((ask, came)) = self.work.take_result() {
             if let Some(got) = self.all.iter_mut().find(|got| got.ask == ask) {
                 new |= came.is_ok();
                 got.came(came, now);
@@ -248,7 +248,7 @@ impl Fetches {
 
     fn keep(&self) {
         let there: Vec<_> = self.all.iter().filter(|got| !got.steps.is_empty()).collect();
-        file::keep(&self.file, &there);
+        file::save(&self.file, &there);
     }
 }
 
@@ -267,7 +267,7 @@ pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
         Service::BuiltIn(source) => source,
         Service::Own(provider) => return fetch_own(provider, ask.place(), now),
     };
-    let mut agent = web::agent("weather");
+    let mut agent = web::user_agent("weather");
     if source.wants_contact() {
         let contact = contact_of(contact).unwrap_or_default();
         agent = format!("{agent} {}", contact.trim()).trim_end().into();
@@ -276,12 +276,14 @@ pub fn fetch(ask: &Ask, contact: &str, now: i64) -> Result<Vec<Step>, Trouble> {
         web::get(&service::address(source, ask.place(), &ask.model, now), &agent).map_err(|why| {
             eprintln!("{}: {why}", source.title());
             match why {
-                web::Trouble::Refused { text, .. } if text.to_uppercase().contains("OUT OF BOUNDS") => {
+                web::RequestError::ErrorStatus { text, .. }
+                    if text.to_uppercase().contains("OUT OF BOUNDS") =>
+                {
                     Trouble::Outside
                 }
                 // The service was asked too often, or the request was wrong. A service that is down is asked
                 // again sooner than this.
-                web::Trouble::Refused { status: 400..=499, .. } => Trouble::Refused,
+                web::RequestError::ErrorStatus { status: 400..=499, .. } => Trouble::Refused,
                 _ => Trouble::Away,
             }
         })?;

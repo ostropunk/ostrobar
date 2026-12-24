@@ -74,7 +74,7 @@ impl Load<'_> {
     }
 
     fn degrees(&self, celsius: Option<f64>) -> String {
-        celsius.map_or("–".into(), |celsius| self.units.temperature_in_full(celsius))
+        celsius.map_or("–".into(), |celsius| self.units.temperature_with_unit(celsius))
     }
 
     /// Writes a size as "512 MiB" or "15.6 GiB".

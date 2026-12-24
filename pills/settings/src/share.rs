@@ -86,7 +86,7 @@ impl Ledger {
         all.push(shared.clone());
         self.sent.retain(|_, sent| sent.is_shown(got) || all.iter().any(|newer| newer.replaced(sent)));
         self.sent.insert(id, shared);
-        file::keep(&self.file, &self.sent);
+        file::save(&self.file, &self.sent);
     }
 
     pub fn state(&self, id: &str, got: &Got) -> ParcelState {
@@ -100,7 +100,7 @@ impl Ledger {
     /// Removes a picture. Returns the pictures without it, for the config, or None if it is no longer in use.
     pub fn take_back(&mut self, id: &str, got: &Got) -> Option<Json> {
         let (sent, is_replaced) = self.remove(id)?;
-        file::keep(&self.file, &self.sent);
+        file::save(&self.file, &self.sent);
         let ends = !is_replaced && sent.is_shown(got);
         ends.then(|| got.pictures_at(&sent.theme, sent.before.as_deref().unwrap_or_default()))
     }

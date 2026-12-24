@@ -83,7 +83,7 @@ impl Switches {
         self.turn_in_other_apps(aid, on);
         let change = self.change(aid, on, got);
         if on {
-            file::keep(&self.file, &self.before);
+            file::save(&self.file, &self.before);
         }
         change
     }

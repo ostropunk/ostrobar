@@ -10,11 +10,11 @@
 mod keys;
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Words,
     compositor::{self, Compositor},
-    now,
+    load_texts, now,
     parts::{line, view},
-    run, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
@@ -50,7 +50,7 @@ struct LockKey {
     /// Which locks the pill may switch: [num, caps].
     can: [bool; 2],
     reads: u32,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -63,7 +63,7 @@ impl Program for LockKey {
         let compositor = compositor::current();
         let lights = keys::Lights::find();
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             keys: keys_of(&instances),
             seen: true,
             next: now() + EVERY,
@@ -72,17 +72,17 @@ impl Program for LockKey {
             can: keys::can_switch(compositor.as_deref()),
             compositor,
             reads: 0,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.keys = keys_of(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Seen { seen } => self.seen = seen,
             ToPill::Click { place, .. } => {
                 if let Some(&key) = self.keys.get(&place.instance).filter(|key| self.can[**key as usize]) {
@@ -97,8 +97,8 @@ impl Program for LockKey {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        if self.wakes().is_some_and(|next| next <= now()) {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.next_wake().is_some_and(|next| next <= now()) {
             self.next = now() + EVERY;
             self.look();
         }
@@ -115,13 +115,13 @@ impl Program for LockKey {
         Ok(())
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.seen.then_some(self.next)
     }
 }
 
 fn keys_of(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
-    let key = |settings| if text_of(settings, "key") == "caps" { Key::Caps } else { Key::Num };
+    let key = |settings| if text_setting(settings, "key") == "caps" { Key::Caps } else { Key::Num };
     instances.iter().map(|(name, settings)| (name.clone(), key(settings))).collect()
 }
 

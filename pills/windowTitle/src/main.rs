@@ -3,11 +3,11 @@
 //! still reports the window that was active last. The pill is hidden if there is no title to show.
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Words,
     compositor::{State, Watch},
-    number,
+    load_texts, number_setting,
     parts::{line, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -23,7 +23,7 @@ struct WindowTitle {
     most: BTreeMap<String, usize>,
     watch: Option<Watch>,
     title: String,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -34,27 +34,27 @@ impl Program for WindowTitle {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             most: most(&instances),
             watch: Watch::start(move || waker.wake()),
             title: String::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.most = most(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             _ => {}
         }
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
             self.title = title(&state);
         }
@@ -72,7 +72,7 @@ impl Program for WindowTitle {
 }
 
 fn most(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
-    let most = |settings: &Settings| number(settings, "most", 10..=200) as usize;
+    let most = |settings: &Settings| number_setting(settings, "most", 10..=200) as usize;
     instances.iter().map(|(name, settings)| (name.clone(), most(settings))).collect()
 }
 

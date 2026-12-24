@@ -2,10 +2,11 @@
 //! workspace, and starts the client there if the workspace is empty.
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words,
+    Bar, Program, SentViews, Settings, Start, Words,
     compositor::{self, Command, Compositor, Screen, State, Watch, Workspace},
+    load_texts,
     parts::{glyph, press_tab},
-    run, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     look::TextSize,
@@ -26,7 +27,7 @@ struct MusicClient {
     compositor: Option<Box<dyn Compositor>>,
     watch: Option<Watch>,
     state: State,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -37,22 +38,22 @@ impl Program for MusicClient {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: entries(&instances),
             compositor: compositor::current(),
             watch: Watch::start(move || waker.wake()),
             state: State::default(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = entries(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Action { place, .. } => {
                 if let Err(e) = self.press(&place.instance) {
                     eprintln!("the compositor didn't do it: {e}");
@@ -65,7 +66,7 @@ impl Program for MusicClient {
 
     /// Shows a tab of its own for each screen, because the background tells whether the workspace is shown on
     /// that screen.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
             self.state = state;
             self.sent.retain(|place| {
@@ -86,7 +87,7 @@ impl Program for MusicClient {
 }
 
 fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
-    let text = |settings, key| text_of(settings, key).trim().to_owned();
+    let text = |settings, key| text_setting(settings, key).trim().to_owned();
     let entry =
         |settings| Entry { workspace: text(settings, "workspace"), command: text(settings, "command") };
     instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()

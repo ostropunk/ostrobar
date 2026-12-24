@@ -2,7 +2,7 @@
 //! `"setup": true`. `ostrobar setup` then runs the pill's program with the argument `setup`, in the pill's
 //! folder.
 
-use crate::words_in;
+use crate::load_texts_in;
 use ostrobar_core::{Object, config, folders::Folders, language::Language, pills, problem::Say, terminal};
 use rustix::termios::{LocalModes, OptionalActions, tcgetattr, tcsetattr};
 use std::{
@@ -75,8 +75,8 @@ impl Terminal {
         let settings = env::var(pills::SETTINGS).unwrap_or_default();
         let folders = Folders::of_this_program()?;
         Ok(Self {
-            words: words_in("languages".as_ref(), &language),
-            bars: words_in(&folders.shipped.join("languages"), &language),
+            words: load_texts_in("languages".as_ref(), &language),
+            bars: load_texts_in(&folders.shipped.join("languages"), &language),
             dry,
             settings: config::object(&settings).unwrap_or_default(),
             folders,

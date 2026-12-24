@@ -22,7 +22,8 @@ impl Source for OpenMeteo {
     }
 
     fn address(&self, (lat, lon): (f64, f64), model: &str, _: Timestamp) -> String {
-        let model = if model.is_empty() { String::new() } else { format!("&models={}", web::escaped(model)) };
+        let model =
+            if model.is_empty() { String::new() } else { format!("&models={}", web::percent_encode(model)) };
         format!(
             "https://api.open-meteo.com/v1/forecast?latitude={lat:.4}&longitude={lon:.4}&forecast_days=8\
              &timezone=UTC&wind_speed_unit=ms&timeformat=unixtime&hourly=temperature_2m,\

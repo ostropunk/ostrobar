@@ -1,7 +1,7 @@
 //! Finds the cover of the playing track as a file. Many players give the address of a file, and others an
 //! address on the web, which is downloaded.
 
-use ostrobar_pill::{Shelf, Waker, Work, web};
+use ostrobar_pill::{RuntimeFolder, Waker, Work, web};
 use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
@@ -10,7 +10,7 @@ use std::{
 };
 
 pub struct Covers {
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     work: Work<(String, Option<PathBuf>)>,
     /// The web address that was last asked for.
     asked: String,
@@ -19,7 +19,7 @@ pub struct Covers {
 
 impl Covers {
     pub fn new(waker: Waker) -> Self {
-        Self { shelf: Shelf::new("music"), work: Work::new(waker), asked: String::new(), file: None }
+        Self { shelf: RuntimeFolder::new("music"), work: Work::new(waker), asked: String::new(), file: None }
     }
 
     /// Returns the path of the cover at this address, or an empty text while there is none.
@@ -37,10 +37,10 @@ impl Covers {
             let (shelf, address) = (self.shelf.clone(), self.asked.clone());
             self.work.start(move || {
                 let save = |path: &Path| {
-                    web::save(&address, &web::agent("music"), path)
+                    web::download(&address, &web::user_agent("music"), path)
                         .map_err(|e| io::Error::other(e.to_string()))
                 };
-                let file = shelf.put(&name(&address), save);
+                let file = shelf.save(&name(&address), save);
                 let file = file.inspect_err(|e| eprintln!("the cover: {e}")).ok();
                 (address, file)
             });
@@ -51,7 +51,7 @@ impl Covers {
     /// Returns true if a download has finished since the last call.
     pub fn take(&mut self) -> bool {
         let mut came = false;
-        while let Some((address, file)) = self.work.take() {
+        while let Some((address, file)) = self.work.take_result() {
             if address == self.asked {
                 self.file = file;
                 came = true;

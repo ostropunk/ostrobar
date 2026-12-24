@@ -184,10 +184,10 @@ impl Missing {
     /// called each time something has happened, and tells the bar only what has changed.
     pub fn tell(&mut self, bar: &Bar, now: BTreeMap<String, String>) -> io::Result<()> {
         for (entry, text) in now.iter().filter(|(entry, text)| self.0.get(*entry) != Some(*text)) {
-            bar.wrong(entry, vec![text.clone()])?;
+            bar.report_problems(entry, vec![text.clone()])?;
         }
         for entry in self.0.keys().filter(|entry| !now.contains_key(*entry)) {
-            bar.wrong(entry, Vec::new())?;
+            bar.report_problems(entry, Vec::new())?;
         }
         self.0 = now;
         Ok(())

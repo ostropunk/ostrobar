@@ -3,9 +3,9 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words, Work, launch, number,
+    Bar, Program, SentViews, Settings, Start, Words, Work, keep_order, launch, load_texts, number_setting,
     parts::{self, button, capital, column, glyph, line, small, text},
-    run, steady, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -70,7 +70,7 @@ struct Pill {
     /// The paths of the devices that are being connected or disconnected.
     busy: BTreeSet<String>,
     work: Work<Done>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -81,24 +81,24 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: entries(&instances),
             work: Work::new(waker.clone()),
             watch: Watch::start(SERVICE, WANTED, move || waker.wake()),
             bluetooth: Bluetooth::default(),
             open: Vec::new(),
             busy: BTreeSet::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = entries(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Opened { place, .. } if !self.open.contains(&place) => self.open.push(place),
             ToPill::Closed { place, .. } => {
                 self.open.retain(|one| *one != place);
@@ -112,7 +112,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(said) = self.watch.take() {
             let mut now = Bluetooth::read(&said);
             if !self.open.is_empty() {
@@ -122,7 +122,7 @@ impl Program for Pill {
             }
             self.bluetooth = now;
         }
-        while let Some(done) = self.work.take() {
+        while let Some(done) = self.work.take_result() {
             self.busy.remove(&done.path);
             self.say_failed(bar, &done)?;
         }
@@ -136,8 +136,8 @@ impl Program for Pill {
 
 fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
     let entry = |settings| Entry {
-        manager: text_of(settings, "manager").trim().into(),
-        low: number(settings, "low", 0..=100) as u8,
+        manager: text_setting(settings, "manager").trim().into(),
+        low: number_setting(settings, "low", 0..=100) as u8,
     };
     instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
 }
@@ -178,7 +178,7 @@ impl Bluetooth {
     /// those that are gone are marked, and new ones come last.
     fn on_open_card(mut self, before: Self) -> Self {
         let gone = |one: &mut Device| (one.connected, one.battery, one.gone) = (false, None, true);
-        self.devices = steady(before.devices, self.devices, |one| one.path.clone(), gone);
+        self.devices = keep_order(before.devices, self.devices, |one| one.path.clone(), gone);
         self
     }
 }

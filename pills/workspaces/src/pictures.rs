@@ -1,7 +1,7 @@
 //! Takes the pictures of windows for the card that stays open. They are kept in memory, in the session's
 //! runtime folder, and removed when the card closes.
 
-use ostrobar_pill::{Shelf, Waker, Work, compositor, now};
+use ostrobar_pill::{RuntimeFolder, Waker, Work, compositor, now};
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
 /// The largest size of a picture, in pixels. It is twice the size of a tile, for screens that are scaled to
@@ -14,7 +14,7 @@ const SETTLED: i64 = 500;
 type Taken = (u64, Vec<(String, PathBuf)>);
 
 pub struct Pictures {
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     work: Work<Taken>,
     /// Goes up each time a card opens or closes. Pictures that were taken for an earlier card are thrown
     /// away.
@@ -30,7 +30,7 @@ pub struct Pictures {
 impl Pictures {
     pub fn new(waker: Waker) -> Self {
         Self {
-            shelf: Shelf::new("workspaces"),
+            shelf: RuntimeFolder::new("workspaces"),
             work: Work::new(waker),
             opening: 0,
             open: None,
@@ -109,7 +109,7 @@ impl Pictures {
     /// Collects the pictures that have been taken. Returns true if there are any new ones.
     pub fn take(&mut self) -> bool {
         let mut some = false;
-        while let Some((opening, all)) = self.work.take() {
+        while let Some((opening, all)) = self.work.take_result() {
             for (window, path) in all {
                 if opening == self.opening && self.asked.contains(&window) {
                     self.taken.insert(window, path);
@@ -134,11 +134,16 @@ fn remove(path: &PathBuf) {
     let _ = fs::remove_file(path);
 }
 
-fn take(shelf: &Shelf, opening: u64, windows: &[String], all: &mut Vec<(String, PathBuf)>) -> io::Result<()> {
+fn take(
+    shelf: &RuntimeFolder,
+    opening: u64,
+    windows: &[String],
+    all: &mut Vec<(String, PathBuf)>,
+) -> io::Result<()> {
     let Some(compositor) = compositor::current() else { return Ok(()) };
     let mut failed = Ok(());
     compositor::picture::take(compositor.as_ref(), windows, SIZE, |window, picture| {
-        match shelf.put(&format!("{opening}-{window}.png"), |path| picture.save(path)) {
+        match shelf.save(&format!("{opening}-{window}.png"), |path| picture.save(path)) {
             Ok(path) => all.push((window.into(), path)),
             Err(e) => failed = Err(e),
         }

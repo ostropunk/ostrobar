@@ -10,7 +10,7 @@ use crate::{
     wire::Trouble,
 };
 use gio::glib;
-use ostrobar_pill::{Shelf, Waker};
+use ostrobar_pill::{RuntimeFolder, Waker};
 use std::{
     cell::Cell,
     collections::VecDeque,
@@ -264,7 +264,13 @@ pub struct Office {
 }
 
 impl Office {
-    pub fn start(account: Account, known: Known, shelf: Shelf, files: Shelf, waker: Waker) -> Self {
+    pub fn start(
+        account: Account,
+        known: Known,
+        shelf: RuntimeFolder,
+        files: RuntimeFolder,
+        waker: Waker,
+    ) -> Self {
         let ((jobs, come), (to, done)) = (channel(), channel());
         let tell = Tell(to, waker);
         // The clerk is created in the new thread, because a connection can't be moved between threads.
@@ -306,9 +312,9 @@ struct Clerk {
     raw: VecDeque<((String, u32), Vec<u8>)>,
     known: Known,
     /// The files with the open mail's pictures.
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     /// The attachments of the drafts that the user goes on writing.
-    files: Shelf,
+    files: RuntimeFolder,
     opened: u64,
     tell: Tell,
 }
@@ -653,7 +659,7 @@ impl Clerk {
         let mut files = Vec::new();
         if !saved.attachments.is_empty() {
             self.opened += 1;
-            let there = self.files.put(&self.opened.to_string(), |path| fs::create_dir(path))?;
+            let there = self.files.save(&self.opened.to_string(), |path| fs::create_dir(path))?;
             for file in &saved.attachments {
                 let what = attached(&raw, file.part).unwrap_or_default();
                 files.push(put(&there, &file.name, &what)?);

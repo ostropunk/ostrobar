@@ -5,8 +5,8 @@ use crate::change;
 use ostrobar_pill::{
     is_installed, keyring,
     setup::{SetUp, Terminal},
-    succeeds, text_of,
-    web::{self, Request, Trouble},
+    succeeds, text_setting,
+    web::{self, Request, RequestError},
 };
 use std::{
     fs,
@@ -56,7 +56,7 @@ fn khals(terminal: &Terminal) -> PathBuf {
 
 /// The folder for the calendars, as it is written in the setting. It can start with "~/".
 fn folder(terminal: &Terminal) -> &str {
-    text_of(&terminal.settings, "folder").trim_end_matches('/')
+    text_setting(&terminal.settings, "folder").trim_end_matches('/')
 }
 
 fn status(terminal: &Terminal) -> Option<String> {
@@ -257,10 +257,10 @@ fn takes(address: &str, user: &str, password: &str) -> Result<(), String> {
         method: "PROPFIND".into(),
         login: Some((user.into(), password.into())),
     };
-    match web::ask(&request, &web::agent("calendar")) {
+    match web::send(&request, &web::user_agent("calendar")) {
         // The server has moved the calendar to another address. It accepted the user, and vdirsyncer follows
         // the new address.
-        Ok(_) | Err(Trouble::Refused { status: 301 | 302 | 307 | 308, .. }) => Ok(()),
+        Ok(_) | Err(RequestError::ErrorStatus { status: 301 | 302 | 307 | 308, .. }) => Ok(()),
         Err(trouble) => Err(trouble.to_string()),
     }
 }

@@ -218,7 +218,7 @@ impl Setup {
         (self.search, self.said) = (Search::Runs, None);
         let (number, address) = (self.searches, address(&name, language));
         self.work.start(move || {
-            let answer = web::get(&address, &web::agent("weather"));
+            let answer = web::get(&address, &web::user_agent("weather"));
             let towns = answer.map_err(|why| eprintln!("the place search: {why}")).ok();
             News::Towns(number, towns.and_then(|answer| read(&answer)))
         });
@@ -249,7 +249,7 @@ impl Setup {
 
     /// Takes in the answers that have arrived, if they are still wanted.
     pub fn take(&mut self) {
-        while let Some(news) = self.work.take() {
+        while let Some(news) = self.work.take_result() {
             self.came(news);
         }
     }
@@ -490,8 +490,8 @@ fn address(name: &str, language: &str) -> String {
     let language = language.split(['-', '_']).next().unwrap_or_default();
     format!(
         "https://geocoding-api.open-meteo.com/v1/search?name={}&count={MOST}&language={}&format=json",
-        web::escaped(name),
-        web::escaped(language)
+        web::percent_encode(name),
+        web::percent_encode(language)
     )
 }
 
@@ -533,7 +533,7 @@ fn region(of: &Json, keys: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::{Bar, words};
+    use ostrobar_pill::{Bar, load_texts};
     use ostrobar_protocol::{check, message::Surroundings};
 
     /// 2026-11-25 14:40 UTC.
@@ -573,7 +573,7 @@ mod tests {
         }
         let mut all = Vec::new();
         for language in ["en", "ja"] {
-            let words = words(&Surroundings { language: language.into(), ..Surroundings::default() });
+            let words = load_texts(&Surroundings { language: language.into(), ..Surroundings::default() });
             let view = setup.view(&words, Units::default(), NOW);
             assert_eq!(check::view(&view), check::Report::default());
             all.clear();

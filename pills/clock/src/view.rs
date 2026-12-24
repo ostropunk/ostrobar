@@ -398,13 +398,13 @@ fn pair(icon: &str, text: String, color: Option<&str>) -> Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::{Settings, words};
+    use ostrobar_pill::{Settings, load_texts};
     use ostrobar_protocol::message::Surroundings;
 
     #[test]
     fn a_running_timer_isnt_read_every_second() {
         let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
-        let (words, clock) = (words(&surroundings), Clock::new(&surroundings, &Settings::new()));
+        let (words, clock) = (load_texts(&surroundings), Clock::new(&surroundings, &Settings::new()));
         let said = |state, now| timer_spoken(&words, &clock, &Timer { set: 300, state }, now);
         let running = State::Running { ends: 300_000 };
         assert_eq!(said(running, 1_000), said(running, 2_000));

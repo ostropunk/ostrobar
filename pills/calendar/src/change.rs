@@ -10,7 +10,7 @@ use ostrobar_pill::{
     event::{escaped, folded},
     files,
     home::expand,
-    moment,
+    time_on_date,
 };
 use std::{
     fs, io,
@@ -158,7 +158,7 @@ fn said(form: &Form, now: Timestamp, sequence: u32) -> Vec<String> {
             )
         }
         Some((start, end)) => {
-            let at = |minutes| Timestamp::from_millisecond(moment(form.day, minutes)).unwrap_or(now);
+            let at = |minutes| Timestamp::from_millisecond(time_on_date(form.day, minutes)).unwrap_or(now);
             let (from, mut to) = (at(start), at(end));
             if to <= from {
                 // An event at 23:00–01:00 ends on the next day.

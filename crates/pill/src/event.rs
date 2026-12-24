@@ -1,7 +1,7 @@
 //! A calendar event that one pill gives to another, as `text/calendar` (RFC 5545). Only the first event in
 //! the text is read.
 
-use crate::time::today;
+use crate::time::date_of;
 use jiff::{Span, Timestamp, civil::Date, tz::TimeZone};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -77,7 +77,7 @@ impl Event {
             at.strftime("%Y%m%dT%H%M%SZ").to_string()
         };
         let time = |name: &str, ms: i64| match self.all_day {
-            true => format!("{name};VALUE=DATE:{}", today(ms).strftime("%Y%m%d")),
+            true => format!("{name};VALUE=DATE:{}", date_of(ms).strftime("%Y%m%d")),
             false => format!("{name}:{}", utc(ms)),
         };
         let title = escaped(&self.title);
@@ -92,7 +92,7 @@ impl Event {
             format!("SUMMARY:{title}"),
         ];
         // A whole day without an end is one day long. It may not end on the day it starts.
-        if !self.all_day || today(self.end) > today(self.start) {
+        if !self.all_day || date_of(self.end) > date_of(self.start) {
             lines.push(time("DTEND", self.end));
         }
         if !self.location.is_empty() {
@@ -205,7 +205,7 @@ fn after(start: i64, seconds: i64, all_day: bool) -> Option<i64> {
         return start.checked_add(seconds.checked_mul(1000)?);
     }
     let days = Span::new().try_days(seconds / DAY).ok()?;
-    let date = today(start).checked_add(days).ok()?;
+    let date = date_of(start).checked_add(days).ok()?;
     Some(date.at(0, 0, 0, 0).to_zoned_datetime(TimeZone::system()).ok()?.timestamp().as_millisecond())
 }
 

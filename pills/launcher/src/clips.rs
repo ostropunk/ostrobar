@@ -2,7 +2,7 @@
 //! afterwards.
 
 use gdk_pixbuf::{Pixbuf, gio::Cancellable, gio::MemoryInputStream, glib::Bytes};
-use ostrobar_pill::{Shelf, launch};
+use ostrobar_pill::{RuntimeFolder, launch};
 use std::{
     collections::HashMap,
     fs,
@@ -160,11 +160,11 @@ impl Clip {
 
 /// Makes small files of the newest pictures. Returns the files by the ids of their entries. `opening` is the
 /// number of times that the card has been opened, and makes the file names unique.
-pub fn pictures(clips: &[Clip], shelf: &Shelf, opening: u64) -> HashMap<String, PathBuf> {
+pub fn pictures(clips: &[Clip], shelf: &RuntimeFolder, opening: u64) -> HashMap<String, PathBuf> {
     let newest = clips.iter().filter(|clip| clip.picture).take(PICTURES);
     let made = newest.filter_map(|clip| {
         let name = format!("{opening}-{}.png", clip.id);
-        let made = clip.small().and_then(|small| shelf.put(&name, |path| fs::write(path, small)));
+        let made = clip.small().and_then(|small| shelf.save(&name, |path| fs::write(path, small)));
         let made = made.inspect_err(|e| eprintln!("a picture of the clipboard's: {e}")).ok()?;
         Some((clip.id.clone(), made))
     });

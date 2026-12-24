@@ -74,7 +74,7 @@ pub fn find(text: &str, near: Option<(f64, f64)>, language: &str) -> Result<Spot
             ..geo
         }));
     }
-    let found = places::search(text, near, language, 1, &web::agent("calendar"));
+    let found = places::search(text, near, language, 1, &web::user_agent("calendar"));
     let found = found.map_err(|e| eprintln!("the place can't be searched: {e}"))?;
     // The place keeps the name that the event gives it.
     let geo = |spot: &places::Spot| Geo { lat: spot.at.0, lon: spot.at.1, name: text.into() };

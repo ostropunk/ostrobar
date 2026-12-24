@@ -13,7 +13,8 @@ mod window;
 use list::List;
 use mode::{Back, Rules};
 use ostrobar_pill::{
-    Bar, Clock, Program, Sent, Settings, Shelf, Start, Words, file, is_on, now, number, run, web, words,
+    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Words, file, is_on, load_texts, now,
+    number_setting, run, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill, Value},
@@ -71,7 +72,7 @@ struct Pill {
     /// The notifications that other pills have been asked about, by the number of the question.
     asked: BTreeMap<u64, i64>,
     questions: u64,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -87,7 +88,7 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let file = folder.join("quiet.json");
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             clock: Clock::new(&surroundings, &Settings::new()),
             rules: Rules::of(surroundings.mode.as_ref()),
             surroundings,
@@ -95,7 +96,7 @@ impl Program for Pill {
             seconds: 0.0,
             announce: true,
             streams: Vec::new(),
-            server: Server::start(waker, Shelf::new("notification")),
+            server: Server::start(waker, RuntimeFolder::new("notification")),
             other: None,
             list: List::read(&folder),
             popping: Popping::default(),
@@ -107,18 +108,18 @@ impl Program for Pill {
             told: BTreeMap::new(),
             asked: BTreeMap::new(),
             questions: 0,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.set(&instances);
         pill.greet(bar)?;
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => self.set(&instances),
             ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 let before = std::mem::replace(&mut self.surroundings, surroundings);
                 self.clock = Clock::new(&self.surroundings, &Settings::new());
                 self.greet(bar)?;
@@ -157,7 +158,7 @@ impl Program for Pill {
             ToPill::Key { action, at: Some(at), .. } if action == "notification.link" => {
                 let note = note_at(&at).and_then(|id| self.list.get(id));
                 let link = note.and_then(|note| note.pieces.iter().find_map(|piece| piece.link.as_ref()));
-                link.into_iter().for_each(|to| web::open(to));
+                link.into_iter().for_each(|to| web::open_in_browser(to));
             }
             ToPill::Answer { request, answer, last, .. } => {
                 let id = if last { self.asked.remove(&request) } else { self.asked.get(&request).copied() };
@@ -190,7 +191,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         for event in self.server.take() {
             self.happened(bar, event)?;
         }
@@ -199,7 +200,7 @@ impl Program for Pill {
 
     /// The card and the popups say how old a notification is, so they are updated every minute while they are
     /// shown.
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let shown = !self.open.is_empty() || !self.groups.is_empty();
         shown.then(|| now() / 60_000 * 60_000 + 60_000)
     }
@@ -223,7 +224,7 @@ impl Pill {
         self.sent.retain_entries(instances);
         // There is only one notification server, so the first entry's settings are used.
         if let Some(settings) = instances.values().next() {
-            self.seconds = number(settings, "popupSeconds", 1..=3_600) as f64;
+            self.seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
             self.announce = is_on(settings, "announce");
             self.streams = streams::read(settings);
             self.clock = Clock::new(&self.surroundings, settings);
@@ -372,7 +373,7 @@ impl Pill {
             }
             ("link", Some(id)) => {
                 let link = self.list.get(id).and_then(|note| note.pieces.get(which?)?.link.as_ref());
-                link.into_iter().for_each(|to| web::open(to));
+                link.into_iter().for_each(|to| web::open_in_browser(to));
             }
             _ => {}
         }
@@ -455,7 +456,7 @@ impl Pill {
 
     fn set_quiet(&mut self, quiet: bool) {
         self.quiet = quiet;
-        file::keep(&self.file, &quiet);
+        file::save(&self.file, &quiet);
         if quiet {
             self.drop_popups();
         }

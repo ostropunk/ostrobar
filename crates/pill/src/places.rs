@@ -34,7 +34,7 @@ pub fn search(
     agent: &str,
 ) -> Result<Vec<Spot>, String> {
     let what: String = what.trim().chars().take(LONGEST).collect();
-    let mut address = format!("{PHOTON}?q={}&limit={most}", web::escaped(&what));
+    let mut address = format!("{PHOTON}?q={}&limit={most}", web::percent_encode(&what));
     if let Some((lat, lon)) = near {
         address += &format!("&lat={lat}&lon={lon}");
     }

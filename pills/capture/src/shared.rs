@@ -1,7 +1,7 @@
 //! Knows whether another app is capturing the screen, such as a video call, OBS or a browser. The desktop's
 //! portal gives such an app the screen as a PipeWire stream, so this looks for those streams.
 
-use ostrobar_pill::{Running, Waker, keep};
+use ostrobar_pill::{ChildProgram, Waker, keep};
 use serde_json::Value as Json;
 use std::{
     collections::HashSet,
@@ -18,13 +18,13 @@ const STREAM: &str = "xdph";
 #[derive(Clone)]
 pub struct Shared {
     is: Arc<AtomicBool>,
-    program: Running,
+    program: ChildProgram,
 }
 
 impl Shared {
     /// Starts watching. `waker` is woken each time the answer changes.
     pub fn watch(waker: Waker) -> Self {
-        let new = Self { is: Arc::default(), program: Running::default() };
+        let new = Self { is: Arc::default(), program: ChildProgram::default() };
         let its = new.clone();
         keep("whether the screen is shared", move |started| {
             let output = its.program.start("pw-dump", &["--monitor", "--no-colors"])?;

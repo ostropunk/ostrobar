@@ -6,7 +6,7 @@ use ostrobar_pill::{
     Clock, Event, Geo, TerminalWindow,
     compositor::{self, Command},
     launch, launch_in_terminal,
-    web::escaped,
+    web::percent_encode,
 };
 use ostrobar_protocol::message::Parcel;
 
@@ -56,7 +56,7 @@ pub fn mailto(draft: &Draft) -> String {
     let asks = asks
         .iter()
         .filter(|(_, text)| !text.is_empty())
-        .map(|(name, text)| format!("{name}={}", escaped(text)));
+        .map(|(name, text)| format!("{name}={}", percent_encode(text)));
     let asks = asks.collect::<Vec<_>>().join("&");
     let to = if draft.to.contains('@') { draft.to.trim() } else { "" };
     format!("mailto:{to}{}{asks}", if asks.is_empty() { "" } else { "?" })

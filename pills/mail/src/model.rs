@@ -2,7 +2,7 @@
 
 use crate::html;
 use mail_parser::{AddressList, Message, MessageParser, MessagePart, PartKind};
-use ostrobar_pill::Shelf;
+use ostrobar_pill::RuntimeFolder;
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, fs, path::PathBuf};
 
@@ -147,7 +147,7 @@ pub struct Letter {
 
 impl Letter {
     /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
-    pub fn read(raw: &[u8], shelf: &Shelf, name: &str) -> Option<Self> {
+    pub fn read(raw: &[u8], shelf: &RuntimeFolder, name: &str) -> Option<Self> {
         let message = MessageParser::default().parse(raw)?;
         let mut new = Self {
             subject: one_line(message.subject().unwrap_or_default()),
@@ -163,7 +163,7 @@ impl Letter {
             if !is || !(1..=BIGGEST).contains(&part.decoded_len()) {
                 return None;
             }
-            let put = shelf.put(&format!("{name}-{}", part.id()), |path| fs::write(path, part.decoded()));
+            let put = shelf.save(&format!("{name}-{}", part.id()), |path| fs::write(path, part.decoded()));
             let path = put.map_err(|e| eprintln!("a picture: {e}")).ok()?;
             Some((part.content_id().unwrap_or_default().trim_matches(['<', '>']).to_owned(), path))
         });
@@ -336,7 +336,7 @@ mod tests {
 
     #[test]
     fn a_text_and_its_file() {
-        let letter = Letter::read(MIXED.as_bytes(), &Shelf::new("mail-test"), "1").expect("a mail");
+        let letter = Letter::read(MIXED.as_bytes(), &RuntimeFolder::new("mail-test"), "1").expect("a mail");
         assert_eq!((letter.body.trim(), &letter.from), ("Här is it", &ada()));
         let [file] = letter.attachments.as_slice() else { panic!("{:?}", letter.attachments) };
         assert_eq!((file.name.as_str(), file.size), ("a b.pdf", 5));
@@ -349,7 +349,7 @@ mod tests {
             --a\r\nContent-Type: text/plain\r\n\r\nHello\r\n\
             --a\r\nContent-Type: text/html; name=\"mail.html\"\r\n\r\n\
             <p>Hello</p><img src=\"https://example.org/a.png\" alt=\"A cat\">\r\n--a--\r\n";
-        let letter = Letter::read(mail.as_bytes(), &Shelf::new("mail-test-3"), "1").expect("a mail");
+        let letter = Letter::read(mail.as_bytes(), &RuntimeFolder::new("mail-test-3"), "1").expect("a mail");
         assert_eq!(letter.pictures, [Picture::Away("https://example.org/a.png".into(), "A cat".into())]);
     }
 
@@ -362,7 +362,7 @@ mod tests {
             --c\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"files.eml\"\r\n\r\n{inner}\r\n\
             --c\r\nContent-Type: text/csv\r\nContent-Disposition: attachment; filename=\"c.csv\"\r\n\r\n1,2\r\n--c--\r\n"
         );
-        let letter = Letter::read(mail.as_bytes(), &Shelf::new("mail-test-2"), "1").expect("a mail");
+        let letter = Letter::read(mail.as_bytes(), &RuntimeFolder::new("mail-test-2"), "1").expect("a mail");
         assert_eq!(letter.body.trim(), "See below");
         let [whole, table] = letter.attachments.as_slice() else { panic!("{:?}", letter.attachments) };
         assert_eq!((whole.name.as_str(), table.name.as_str()), ("files.eml", "c.csv"));
@@ -416,7 +416,7 @@ mod tests {
             "é",
             "Sat, 99 Dec 99999 99:99:99 +9999",
         ];
-        let shelf = Shelf::new("mail-fuzz");
+        let shelf = RuntimeFolder::new("mail-fuzz");
         ostrobar_fuzz::fuzz("mail", &[MIXED], &words, |input| {
             _ = Envelope::read(1, &[], input);
             _ = people(&String::from_utf8_lossy(input));

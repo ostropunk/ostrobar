@@ -15,8 +15,9 @@ use calendars::{Calendar, Colors};
 use change::{Change, Failed, Form};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Hello, Program, Sent, Settings, Start, Units, Words, Work, first_of, home::expand,
-    minutes, moment, notice, now, number, places, run, setup::set_up, text_of, today, words,
+    Bar, Clock, Geo, Hello, Program, SentViews, Settings, Start, Units, Words, Work, date_of, first_settings,
+    home::expand, load_texts, minutes_of_day, notice, now, number_setting, places, run, setup::set_up,
+    text_setting, time_on_date,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -155,7 +156,7 @@ struct Pill {
     places: Places,
     around: Around,
     open: HashMap<Place, Part>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 /// The text that says that an event can't be saved without a title.
@@ -167,9 +168,9 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let today = today(now());
+        let today = date_of(now());
         let pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             agenda: Agenda::default(),
@@ -202,13 +203,13 @@ impl Program for Pill {
             places: Places::default(),
             around: Around::default(),
             open: HashMap::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.greet(bar)?;
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
@@ -217,7 +218,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    self.words = words(&surroundings);
+                    self.words = load_texts(&surroundings);
                     self.greet(bar)?;
                 }
                 // The calendars' colours come from the theme, so they have to be chosen again.
@@ -306,9 +307,9 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
-        while let Some(done) = self.jobs.take() {
+        while let Some(done) = self.jobs.take_result() {
             match done {
                 Done::Changed(changed) => self.changed(bar, changed)?,
                 Done::Place(text, Ok(spot)) => self.places.put(&text, spot),
@@ -317,7 +318,7 @@ impl Program for Pill {
                 Done::Received(done, title) => {
                     self.read_again();
                     if let (Err(_), Some(title)) = (done, title) {
-                        notice::tell(ICON, false, &self.t("not_added_to_the_calendar"), &title);
+                        notice::show(ICON, false, &self.t("not_added_to_the_calendar"), &title);
                     }
                 }
                 Done::Read { request, from, to, agenda } => {
@@ -327,7 +328,7 @@ impl Program for Pill {
                 }
             }
         }
-        while let Some(came) = self.work.take() {
+        while let Some(came) = self.work.take_result() {
             self.reading = false;
             self.read = (!self.outdated).then_some((came.days, now));
             self.colors = came.colors;
@@ -338,16 +339,16 @@ impl Program for Pill {
         if self.due().is_some_and(|due| due <= now) {
             self.read();
         }
-        self.today = today(now);
+        self.today = date_of(now);
         self.look_around(bar)?;
         self.show(bar)
     }
 
     /// The pill wakes when the calendars should be read again, when the next event starts, and at midnight.
-    fn wakes(&self) -> Option<i64> {
-        let midnight = moment(self.today.saturating_add(1.day()), 0);
-        let next = self.agenda.next(self.today, minutes(now()));
-        let next = next.and_then(|event| Some(moment(event.first, event.times?.0)));
+    fn next_wake(&self) -> Option<i64> {
+        let midnight = time_on_date(self.today.saturating_add(1.day()), 0);
+        let next = self.agenda.next(self.today, minutes_of_day(now()));
+        let next = next.and_then(|event| Some(time_on_date(event.first, event.times?.0)));
         [Some(midnight), self.due(), next].into_iter().flatten().min()
     }
 }
@@ -356,7 +357,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn tell_not_sent(&self, receiver: &str) {
         let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::tell("dialog-warning", false, &title, "");
+        notice::show("dialog-warning", false, &title, "");
     }
 
     /// Says hello to the bar. The name of what other pills can send to is in the user's language, so this is
@@ -376,7 +377,7 @@ impl Pill {
     }
 
     fn settings(&self) -> &Settings {
-        first_of(&self.instances)
+        first_settings(&self.instances)
     }
 
     fn clock(&self) -> Clock {
@@ -395,7 +396,7 @@ impl Pill {
         match self.read {
             _ if self.reading => None,
             Some((days, at)) if days == self.days() => {
-                let after = number(self.settings(), "refreshAfter", 1..=1440) * MINUTE;
+                let after = number_setting(self.settings(), "refreshAfter", 1..=1440) * MINUTE;
                 (!self.open.is_empty()).then_some(at + after)
             }
             _ => Some(0),
@@ -462,7 +463,8 @@ impl Pill {
             let language = self.surroundings.language.clone();
             self.jobs.start(move || Done::Place(text.clone(), place::find(&text, near, &language)));
         }
-        let start = event.times.map(|(start, _)| moment(event.first, start)).filter(|start| *start > now());
+        let start =
+            event.times.map(|(start, _)| time_on_date(event.first, start)).filter(|start| *start > now());
         let place = match self.places.get(&event.location) {
             Some(Spot::Found(geo)) => Some(geo.clone()),
             _ => None,
@@ -485,14 +487,14 @@ impl Pill {
     /// leave.
     fn send(&mut self, bar: &Bar, what: &str, to: &str) -> io::Result<()> {
         let Some(event) = self.open_event().cloned() else { return Ok(()) };
-        let alarm = number(self.settings(), "alarmBefore", 0..=1440);
+        let alarm = number_setting(self.settings(), "alarmBefore", 0..=1440);
         let (kind, parcel) = match what {
             "event" => (EVENT, view::parcel(&event, alarm, None)),
             "leave" => {
                 let way = self.around.ways.first();
                 let before = way
                     .zip(event.times)
-                    .map(|(way, (start, _))| (moment(event.first, start) - way.leave) / MINUTE);
+                    .map(|(way, (start, _))| (time_on_date(event.first, start) - way.leave) / MINUTE);
                 (EVENT, before.and_then(|before| view::parcel(&event, before, Some("leave"))))
             }
             _ => match self.places.get(&event.location) {
@@ -621,7 +623,7 @@ impl Pill {
     /// Returns the calendar for new events. It is `"defaultCalendar"`, or else the first one that can be
     /// changed.
     fn home_calendar<'a>(&self, calendars: &'a [Calendar]) -> Option<&'a Calendar> {
-        let wanted = text_of(self.settings(), "defaultCalendar");
+        let wanted = text_setting(self.settings(), "defaultCalendar");
         let mut writable = calendars.iter().filter(|one| !one.read_only);
         writable.clone().find(|one| one.name == wanted).or_else(|| writable.next())
     }
@@ -685,7 +687,7 @@ impl Pill {
             return Ok(());
         };
         // Today, a new event starts at the next full hour. On other days, it starts at 9.
-        let hour = if self.selected == self.today { (minutes(now()) / 60 + 1).min(23) } else { 9 };
+        let hour = if self.selected == self.today { (minutes_of_day(now()) / 60 + 1).min(23) } else { 9 };
         self.event = None;
         self.lists_keys = false;
         self.open_form(Editing::new(None, calendar, hour * 60), bar, place)
@@ -860,7 +862,7 @@ impl Pill {
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {
         let event = self.open_event();
-        let minutes = minutes(now());
+        let minutes = minutes_of_day(now());
         let mut all = Vec::new();
         for (instance, settings) in &self.instances {
             let shown = view::Now {
@@ -906,6 +908,6 @@ impl Pill {
 
 /// Returns the folder with the calendars. "~/" stands for the user's home folder.
 pub fn folder(settings: &Settings) -> PathBuf {
-    let said = text_of(settings, "folder");
+    let said = text_setting(settings, "folder");
     std::env::home_dir().map_or_else(|| said.into(), |home| expand(said, &home))
 }

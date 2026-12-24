@@ -8,7 +8,7 @@ mod view;
 use covers::Covers;
 use mpd::{Ask, Mpd, Now};
 use ostrobar_bus::players::{self, Player, Players};
-use ostrobar_pill::{Bar, Program, Sent, Settings, Start, Words, file, number, run, words};
+use ostrobar_pill::{Bar, Program, SentViews, Settings, Start, Words, file, load_texts, number_setting, run};
 use ostrobar_protocol::{
     message::{Place, PointerButton, ToPill, Value},
     view::Part,
@@ -48,7 +48,7 @@ struct Pill {
     /// Something has changed since the pill was last shown. This has to be tracked, because the position in a
     /// playing track makes every new view differ from the last.
     changed: bool,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -60,7 +60,7 @@ impl Program for Pill {
         bar.hello(&COMMANDS, Vec::new())?;
         let file = folder.join("music.json");
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: steps(&instances),
             watch: Players::start({
                 let waker = waker.clone();
@@ -75,11 +75,11 @@ impl Program for Pill {
             file,
             open: Vec::new(),
             changed: true,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = steps(&instances);
@@ -88,7 +88,7 @@ impl Program for Pill {
                 self.changed = true;
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.changed = true;
             }
             ToPill::Opened { place, part, .. } => {
@@ -107,7 +107,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(players) = self.watch.take() {
             (self.players, self.changed) = (players, true);
         }
@@ -120,7 +120,7 @@ impl Program for Pill {
 }
 
 fn steps(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, f64> {
-    let step = |settings| number(settings, "step", 1..=60) as f64;
+    let step = |settings| number_setting(settings, "step", 1..=60) as f64;
     instances.iter().map(|(name, settings)| (name.clone(), step(settings))).collect()
 }
 
@@ -174,7 +174,7 @@ impl Pill {
             }),
             ("queue", _) => {
                 self.kept.show_queue = !self.kept.show_queue;
-                file::keep(&self.file, &self.kept);
+                file::save(&self.file, &self.kept);
             }
             ("tracks", Some(Value::Text(at))) => {
                 self.asks.ask(at.parse().map(Ask::Play).into_iter().collect());

@@ -6,8 +6,8 @@ mod shot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Program, Sent, Settings, Start, Words, Work, compositor, file, first_of, keyring, launch,
-    notice, now, number, run, stamp, text_of, words,
+    Bar, Hello, Program, SentViews, Settings, Start, Words, Work, compositor, file, file_name_time,
+    first_settings, keyring, launch, load_texts, notice, now, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, Receiver, ToPill, Value},
@@ -109,7 +109,7 @@ struct Pill {
     can_stream: bool,
     asks: Option<Service>,
     said: Option<&'static str>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -119,7 +119,7 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             instances,
             choices: file::read(&folder.join("choices.json")),
             work: Work::new(waker.clone()),
@@ -140,7 +140,7 @@ impl Program for Pill {
             can_stream: false,
             asks: None,
             said: None,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         bar.hello_with(Hello { commands: &COMMANDS, manages: true, ..Hello::default() })?;
         pill.ask_left_out(bar)?;
@@ -148,13 +148,13 @@ impl Program for Pill {
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
                 self.instances = instances;
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Changed => self.ask_left_out(bar)?,
             ToPill::Managed { result: Ok(told), .. } if told["settings"].is_object() => {
                 let is = |key: &str| told["settings"]["captures"][key] == true;
@@ -191,15 +191,15 @@ impl Program for Pill {
             }
             ToPill::Forget => {
                 self.last = None;
-                file::keep(&self.folder.join("last.json"), &self.last);
+                file::save(&self.folder.join("last.json"), &self.last);
             }
             _ => {}
         }
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(done) = self.work.take() {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        while let Some(done) = self.work.take_result() {
             self.take(bar, done)?;
         }
         let now = now();
@@ -215,7 +215,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let tick = self.going.keys().any(|kind| *kind != Kind::Replay).then(|| (now() / SECOND + 1) * SECOND);
         let looks = (!self.going.is_empty() && !self.looking).then_some(self.looks);
         let count = self.count.as_ref().map(|count| count.next);
@@ -227,7 +227,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn tell_not_sent(&self, receiver: &str) {
         let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::tell("dialog-warning", false, &title, "");
+        notice::show("dialog-warning", false, &title, "");
     }
 
     fn t(&self, key: &str) -> String {
@@ -236,7 +236,7 @@ impl Pill {
 
     /// The settings of the first entry. They decide what all the entries share.
     fn settings(&self) -> &Settings {
-        first_of(&self.instances)
+        first_settings(&self.instances)
     }
 
     fn act(&mut self, bar: &Bar, place: &Place, action: &str, value: Option<Value>) -> io::Result<()> {
@@ -389,18 +389,18 @@ impl Pill {
 
     fn choose(&mut self, choices: Choices) {
         self.choices = choices;
-        file::keep(&self.folder.join("choices.json"), &choices);
+        file::save(&self.folder.join("choices.json"), &choices);
     }
 
     /// Returns the folder where captures are saved. If nothing can be saved there, it notifies the user and
     /// returns None.
     fn folder(&self, setting: &str, desktops: &str, within: &str, failed: &str) -> Option<PathBuf> {
-        let folder = shot::folder(text_of(self.settings(), setting), desktops, within);
+        let folder = shot::folder(text_setting(self.settings(), setting), desktops, within);
         folder
             .map_err(|folder| {
                 let about =
                     [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting.into())];
-                notice::tell("dialog-error", true, &self.t(failed), &self.words.t("cant_save_in", &about));
+                notice::show("dialog-error", true, &self.t(failed), &self.words.t("cant_save_in", &about));
             })
             .ok()
     }
@@ -414,7 +414,7 @@ impl Pill {
         let Some(folder) = self.folder("shotFolder", "PICTURES", &within, "the_screenshot_failed") else {
             return Ok(());
         };
-        let file = shot::fresh(&folder, &stamp(now()), "png");
+        let file = shot::fresh(&folder, &file_name_time(now()), "png");
         let wait = if self.close(bar)? { GONE } else { Duration::ZERO };
         self.work.start(move || {
             thread::sleep(wait);
@@ -432,7 +432,7 @@ impl Pill {
         }
         let from = if self.choices.screen { self.screen() } else { Some(Source::Area) };
         let (Some(from), Some(folder)) = (from, self.videos("the_recording_failed")) else { return Ok(()) };
-        let file = shot::fresh(&folder, &stamp(now()), "mp4");
+        let file = shot::fresh(&folder, &file_name_time(now()), "mp4");
         let (sound, wait) = (self.choices.sound, if self.close(bar)? { GONE } else { Duration::ZERO });
         self.busy.insert(kind);
         self.work.start(move || {
@@ -459,7 +459,7 @@ impl Pill {
     }
 
     fn set_replay(&mut self, on: bool) {
-        let seconds = number(self.settings(), "replaySeconds", 5..=3_600);
+        let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
         self.set_going(Kind::Replay, on, |pill| {
             let (from, sound) = (pill.screen()?, pill.choices.sound);
             let folder = pill.videos("the_replay_couldn_t_be_saved")?;
@@ -468,7 +468,7 @@ impl Pill {
     }
 
     fn set_stream(&mut self, on: bool) {
-        let bitrate = number(self.settings(), "streamBitrate", 100..=100_000);
+        let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
         self.set_going(Kind::Stream, on, |pill| {
             let (from, sound) = (pill.screen()?, pill.choices.sound);
             Some(Box::new(move || {
@@ -504,12 +504,12 @@ impl Pill {
     fn save(&self) {
         let failed = self.t("the_replay_couldn_t_be_saved");
         if !self.going.contains_key(&Kind::Replay) {
-            return notice::tell("video-x-generic", false, &failed, &self.t("the_replay_buffer_isn_t_on"));
+            return notice::show("video-x-generic", false, &failed, &self.t("the_replay_buffer_isn_t_on"));
         }
         let (saved, offers) = (self.t("replay_saved"), self.offers("open"));
         thread::spawn(move || match recorder::save_replay() {
             Ok(file) => offer("video-x-generic", &saved, &file, &offers),
-            Err(e) => notice::tell("dialog-error", true, &failed, &e),
+            Err(e) => notice::show("dialog-error", true, &failed, &e),
         });
     }
 
@@ -580,7 +580,7 @@ impl Pill {
             Done::Shot(Ok(None)) => {}
             Done::Shot(Ok(Some(file))) => {
                 self.last = Some(file.clone());
-                file::keep(&self.folder.join("last.json"), &self.last);
+                file::save(&self.folder.join("last.json"), &self.last);
                 let saved = self.t("screenshot_saved");
                 let mut offers = self.offers("edit");
                 offers.retain(|(what, _)| *what != "edit" || ostrobar_pill::is_installed("satty"));
@@ -588,7 +588,7 @@ impl Pill {
             }
             Done::Shot(Err(e)) => self.failed("the_screenshot_failed", &e),
             Done::Picked(Ok(Some(ready))) => {
-                let count = number(self.settings(), "countIn", 0..=60);
+                let count = number_setting(self.settings(), "countIn", 0..=60);
                 if count == 0 {
                     self.begin(ready, Duration::ZERO);
                 } else {
@@ -655,7 +655,7 @@ impl Pill {
     fn failed(&self, title: &str, why: &str) {
         let unset = self.t("not_set_up_yet");
         let why = if why.is_empty() && title == fails(Kind::Stream) { &unset } else { why };
-        notice::tell("dialog-error", true, &self.t(title), why);
+        notice::show("dialog-error", true, &self.t(title), why);
     }
 
     /// Tells screen readers what happened. Others can see it on the tab.
@@ -683,8 +683,8 @@ impl Pill {
                     && self.busy.is_empty(),
                 sound: self.choices.sound,
                 screen: self.choices.screen,
-                count_in: number(settings, "countIn", 0..=60),
-                replay_seconds: number(settings, "replaySeconds", 5..=3_600),
+                count_in: number_setting(settings, "countIn", 0..=60),
+                replay_seconds: number_setting(settings, "replaySeconds", 5..=3_600),
                 can_stream: self.can_stream,
                 asks: self.asks,
                 said: self.said,
@@ -743,7 +743,7 @@ fn is_address(address: &str) -> bool {
 /// Shows a notification about a saved file, waits for the user's answer, and does what they chose.
 fn offer(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)]) {
     let path = file.to_string_lossy();
-    match notice::ask(icon, title, &name(file), buttons).as_deref() {
+    match notice::show_with_buttons(icon, title, &name(file), buttons).as_deref() {
         Some("edit") => {
             let copies = ["--copy-command", "wl-copy", "--early-exit"];
             launch(&[&["satty", "--filename", &path, "--output-filename", &path], &copies[..]].concat());

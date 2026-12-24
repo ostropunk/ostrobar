@@ -23,7 +23,7 @@ use editor::Editor;
 use installs::Installs;
 use ostrobar_pill::parts::scroll;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Start, Waker, Words, clipboard, is_installed, notice, run, words,
+    Bar, Clock, Hello, Program, Start, Waker, Words, clipboard, is_installed, load_texts, notice, run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
@@ -247,7 +247,7 @@ fn main() -> ExitCode {
 impl Program for Settings {
     fn start(bar: &Bar, Start { surroundings, folder, waker, .. }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             got: Got::default(),
             page: Page::Theme,
             chosen: None,
@@ -288,7 +288,7 @@ impl Program for Settings {
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Surroundings { surroundings } => {
                 self.surrounded(&surroundings);
@@ -388,14 +388,14 @@ impl Program for Settings {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         self.picked(bar)
     }
 }
 
 impl Settings {
     fn surrounded(&mut self, surroundings: &Surroundings) {
-        self.words = words(surroundings);
+        self.words = load_texts(surroundings);
         self.clock = Clock::new(surroundings, &Map::new());
         self.dates.set(surroundings);
     }
@@ -432,7 +432,7 @@ impl Settings {
             share::Sent::One(path) if !self.got.theme.name.is_empty() => path,
             share::Sent::Many => {
                 let why = self.words.t("wallpaper_one_picture", &[]);
-                notice::tell("image-x-generic", false, &self.words.t("wallpaper", &[]), &why);
+                notice::show("image-x-generic", false, &self.words.t("wallpaper", &[]), &why);
                 return not(&why);
             }
             _ => return not("no picture there"),

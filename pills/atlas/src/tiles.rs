@@ -298,7 +298,7 @@ impl Tiles {
     /// or room to ask for more.
     pub fn take(&mut self) -> bool {
         let mut any = false;
-        while let Some(came) = self.work.as_ref().and_then(Work::take) {
+        while let Some(came) = self.work.as_ref().and_then(Work::take_result) {
             any = true;
             self.busy -= usize::from(came.fetched);
             for (data, sheets, names) in came.data {
@@ -404,7 +404,7 @@ fn fetch(all: &[Group], osm: &str) {
         Some((address, file.with_extension("part")))
     });
     let asked: Vec<_> = asked.collect();
-    if let Err(e) = web::save_all(&asked, &web::agent("atlas")) {
+    if let Err(e) = web::download_all(&asked, &web::user_agent("atlas")) {
         eprintln!("some of the map can't be had: {e}");
     }
     let came = files.iter().filter(|file| fs::rename(file.with_extension("part"), file).is_ok()).count();
@@ -430,12 +430,12 @@ fn data_address() -> Option<String> {
     if before.is_some() && is_younger(&file, WHERE_FRESH) {
         return before;
     }
-    match web::get(WHERE, &web::agent("atlas")) {
+    match web::get(WHERE, &web::user_agent("atlas")) {
         Ok(text) => {
             let its: Json = serde_json::from_str(&text).unwrap_or_default();
             let new = address(&its);
             if new.is_some() {
-                kept::keep(&file, &its);
+                kept::save(&file, &its);
             }
             new.or(before)
         }

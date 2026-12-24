@@ -13,11 +13,11 @@
 //!         bar.hello(&[], Vec::new())?;
 //!         Ok(Self)
 //!     }
-//!     fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+//!     fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
 //!         Ok(()) // Handle changed settings, pressed buttons and so on.
 //!     }
-//!     fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-//!         Ok(()) // Show a tab for each entry in start.instances, with `Sent`.
+//!     fn update(&mut self, bar: &Bar) -> io::Result<()> {
+//!         Ok(()) // Show a tab for each entry in start.instances, with `SentViews`.
 //!     }
 //! }
 //!
@@ -28,12 +28,13 @@
 //!
 //! `pills/example` is a complete pill.
 
-mod changer;
+mod child_program;
 pub mod clipboard;
 pub mod event;
 pub mod file;
 pub mod gpx;
-mod held;
+mod keep_order;
+mod latest_command;
 mod launch;
 mod memory;
 pub mod notice;
@@ -42,21 +43,21 @@ pub mod places;
 pub mod polyline;
 mod program;
 pub mod provider;
-mod running;
-mod sent;
+mod runtime_folder;
+mod sent_tabs;
+mod sent_views;
 mod settings;
 pub mod setup;
-mod shelf;
-mod steady;
-mod tabs;
+mod shared_values;
 mod time;
 mod units;
 pub mod web;
 mod work;
 
-pub use changer::Changer;
+pub use child_program::ChildProgram;
 pub use event::Event;
-pub use held::Held;
+pub use keep_order::keep_order;
+pub use latest_command::LatestCommandRunner;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with};
 /// The compositor's screens, workspaces and windows. [`compositor::Watch`] tells when they change.
 pub use ostrobar_compositor as compositor;
@@ -66,13 +67,15 @@ pub use ostrobar_core::{files, home, keep, keyring, texts};
 pub use ostrobar_protocol::geo::Geo;
 pub use program::{Program, Start, run};
 pub use provider::Provider;
-pub use running::Running;
-pub use sent::Sent;
-pub use settings::{Settings, first_of, is_on, list_of, number, text_of};
-pub use shelf::Shelf;
-pub use steady::steady;
-pub use tabs::Tabs;
-pub use time::{Clock, days_ahead, minutes, moment, next_at, now, read_time, stamp, today};
+pub use runtime_folder::RuntimeFolder;
+pub use sent_tabs::SentTabs;
+pub use sent_views::SentViews;
+pub use settings::{Settings, first_settings, is_on, list_setting, number_setting, text_setting};
+pub use shared_values::SharedValues;
+pub use time::{
+    Clock, date_of, days_ahead, file_name_time, minutes_of_day, next_time_of_day, now, read_time,
+    time_on_date,
+};
 pub use units::Units;
 pub use work::Work;
 
@@ -104,7 +107,7 @@ pub use ostrobar_core::{language::Language as Words, problem::Say};
 #[derive(Debug, Default)]
 pub struct Bar {
     /// Bytes that have arrived but haven't been read as messages yet.
-    come: Vec<u8>,
+    unread: Vec<u8>,
     timer: Option<OwnedFd>,
     waker: Option<Arc<OwnedFd>>,
 }
@@ -136,11 +139,11 @@ impl Waker {
 
 /// What [`Bar::next_by`] returns.
 #[derive(Debug)]
-pub enum Next {
+pub enum NextEvent {
     Message(Box<ToPill>),
     /// There is no message, but the pill should check what it has to do. The time has come, the computer's
     /// clock was changed, the computer has been asleep, or a [`Waker`] was used.
-    Time,
+    Wake,
     /// The bar has closed, or has asked the pill to end.
     End,
 }
@@ -151,7 +154,7 @@ pub enum Next {
 ///
 /// The desktop's portals refuse to work with such a program. What needs them must be started as a program of
 /// its own, as `ostrobar_bus::files::choose_apart` does.
-pub fn private() {
+pub fn protect_memory() {
     use rustix::process::{DumpableBehavior, set_dumpable_behavior};
     if let Err(e) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
         eprintln!("its memory can't be kept from other programs: {e}");
@@ -168,10 +171,10 @@ impl Bar {
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> io::Result<Option<ToPill>> {
         loop {
-            match self.next_by(None)? {
-                Next::Message(message) => return Ok(Some(*message)),
-                Next::Time => {}
-                Next::End => return Ok(None),
+            match self.next_until(None)? {
+                NextEvent::Message(message) => return Ok(Some(*message)),
+                NextEvent::Wake => {}
+                NextEvent::End => return Ok(None),
             }
         }
     }
@@ -179,27 +182,27 @@ impl Bar {
     /// Waits for the next message, but no longer than until `time`, in milliseconds as from [`now`]. Use it
     /// in a pill that also does things by itself. The time follows the computer's clock, so if it passes
     /// while the computer is asleep, the pill is told when the computer wakes.
-    pub fn next_by(&mut self, time: Option<i64>) -> io::Result<Next> {
+    pub fn next_until(&mut self, time: Option<i64>) -> io::Result<NextEvent> {
         loop {
-            while let Some(end) = self.come.iter().position(|byte| *byte == b'\n') {
-                let line: Vec<u8> = self.come.drain(..=end).collect();
+            while let Some(end) = self.unread.iter().position(|byte| *byte == b'\n') {
+                let line: Vec<u8> = self.unread.drain(..=end).collect();
                 match serde_json::from_slice(&line) {
-                    Ok(ToPill::Bye) => return Ok(Next::End),
+                    Ok(ToPill::Bye) => return Ok(NextEvent::End),
                     Ok(ToPill::Ping { request }) => self.send(&FromPill::Pong { request })?,
                     Ok(ToPill::Unknown) => {}
-                    Ok(message) => return Ok(Next::Message(Box::new(message))),
+                    Ok(message) => return Ok(NextEvent::Message(Box::new(message))),
                     Err(e) => eprintln!("a message from the bar that can't be read: {e}"),
                 }
             }
             if self.wait(time)? {
-                return Ok(Next::Time);
+                return Ok(NextEvent::Wake);
             }
-            let start = self.come.len();
-            self.come.resize(start + 64 * 1024, 0);
-            let read = retry(|| rustix::io::read(io::stdin(), &mut self.come[start..]))?;
-            self.come.truncate(start + read);
+            let start = self.unread.len();
+            self.unread.resize(start + 64 * 1024, 0);
+            let read = retry(|| rustix::io::read(io::stdin(), &mut self.unread[start..]))?;
+            self.unread.truncate(start + read);
             if read == 0 {
-                return Ok(Next::End);
+                return Ok(NextEvent::End);
             }
         }
     }
@@ -208,11 +211,11 @@ impl Bar {
     /// returns true.
     fn wait(&mut self, time: Option<i64>) -> io::Result<bool> {
         let stdin = io::stdin();
-        let mut all = vec![PollFd::new(&stdin, PollFlags::IN)];
-        all.extend(self.waker.as_deref().map(|waker| PollFd::new(waker, PollFlags::IN)));
+        let mut sources = vec![PollFd::new(&stdin, PollFlags::IN)];
+        sources.extend(self.waker.as_deref().map(|waker| PollFd::new(waker, PollFlags::IN)));
         let Some(time) = time else {
-            retry(|| poll(&mut all, None))?;
-            return Ok(all[0].revents().is_empty() && self.woken()?);
+            retry(|| poll(&mut sources, None))?;
+            return Ok(sources[0].revents().is_empty() && self.reset_waker()?);
         };
         let timer = match &mut self.timer {
             Some(timer) => timer,
@@ -228,14 +231,14 @@ impl Bar {
             Err(rustix::io::Errno::CANCELED) => return Ok(true),
             other => other?,
         };
-        all.push(PollFd::new(&*timer, PollFlags::IN));
-        retry(|| poll(&mut all, None))?;
+        sources.push(PollFd::new(&*timer, PollFlags::IN));
+        retry(|| poll(&mut sources, None))?;
         // Messages come before the time. The time isn't lost, because it is found again on the next call.
-        Ok(all[0].revents().is_empty() && self.woken()?)
+        Ok(sources[0].revents().is_empty() && self.reset_waker()?)
     }
 
     /// Returns whether another thread has woken the pill, and resets it for the next time.
-    fn woken(&self) -> io::Result<bool> {
+    fn reset_waker(&self) -> io::Result<bool> {
         if let Some(waker) = &self.waker {
             match retry(|| rustix::io::read(&**waker, &mut [0; 8])) {
                 Ok(_) | Err(rustix::io::Errno::AGAIN) => {}
@@ -262,8 +265,8 @@ impl Bar {
     }
 
     /// Reports what is wrong with an entry's settings. The bar shows it under ⚠.
-    pub fn wrong(&self, instance: &str, says: Vec<String>) -> io::Result<()> {
-        self.send(&FromPill::Wrong { instance: instance.into(), says })
+    pub fn report_problems(&self, instance: &str, problems: Vec<String>) -> io::Result<()> {
+        self.send(&FromPill::Wrong { instance: instance.into(), says: problems })
     }
 
     pub fn close(&self, place: &Place) -> io::Result<()> {
@@ -277,8 +280,8 @@ impl Bar {
 
     /// Opens or closes the card, for a command. `open` is the place whose card is open. If there is none, the
     /// card of the entry `first` opens on the screen that the user is on.
-    pub fn toggle(&self, open: Option<&Place>, first: Option<&String>) -> io::Result<()> {
-        match (open, first) {
+    pub fn toggle(&self, open: Option<&Place>, first_instance: Option<&String>) -> io::Result<()> {
+        match (open, first_instance) {
             (Some(place), _) => self.close(place),
             (None, Some(instance)) => self.open(Place::of(instance.clone()), Part::Full),
             (None, None) => Ok(()),
@@ -286,10 +289,10 @@ impl Bar {
     }
 
     pub fn send(&self, message: &FromPill) -> io::Result<()> {
-        let mut to = io::stdout().lock();
-        serde_json::to_writer(&mut to, message)?;
-        to.write_all(b"\n")?;
-        to.flush()
+        let mut stdout = io::stdout().lock();
+        serde_json::to_writer(&mut stdout, message)?;
+        stdout.write_all(b"\n")?;
+        stdout.flush()
     }
 
     /// Answers the bar's `hello`. `commands` can be run from outside with `ostrobar <pill> <command>`, and
@@ -313,9 +316,9 @@ impl Bar {
 }
 
 /// Runs a system call again if a signal interrupted it.
-fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Result<T> {
+fn retry<T>(mut call: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Result<T> {
     loop {
-        match what() {
+        match call() {
             Err(rustix::io::Errno::INTR) => {}
             done => return done,
         }
@@ -325,11 +328,11 @@ fn retry<T>(mut what: impl FnMut() -> rustix::io::Result<T>) -> rustix::io::Resu
 /// Reads the pill's texts in the user's language, from its `languages` folder. [`Language::t`] finds a text
 /// by its key, and uses English if it isn't translated. The path is relative, since the bar starts each pill
 /// in its own folder.
-pub fn words(surroundings: &Surroundings) -> Language {
-    words_in("languages".as_ref(), &surroundings.language).with_locale(&surroundings.locale)
+pub fn load_texts(surroundings: &Surroundings) -> Language {
+    load_texts_in("languages".as_ref(), &surroundings.language).with_locale(&surroundings.locale)
 }
 
-fn words_in(folder: &Path, code: &str) -> Language {
+fn load_texts_in(folder: &Path, code: &str) -> Language {
     let file = |code: &str| {
         let path = folder.join(format!("{code}.json"));
         let text = folders::read(&path).ok().flatten()?;

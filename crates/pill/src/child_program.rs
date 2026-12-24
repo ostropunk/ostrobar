@@ -8,20 +8,20 @@ use std::{
 
 /// A program that is stopped when the pill ends.
 #[derive(Debug, Default, Clone)]
-pub struct Running(Arc<Mutex<Option<Child>>>);
+pub struct ChildProgram(Arc<Mutex<Option<Child>>>);
 
-impl Running {
+impl ChildProgram {
     /// Starts a program, and stops the one before it. Returns the new one's stdout.
     pub fn start(&self, program: &str, args: &[&str]) -> io::Result<ChildStdout> {
         let mut child =
             Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).spawn()?;
-        let says = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        self.end();
+        let stdout = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        self.stop();
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(child);
-        Ok(says)
+        Ok(stdout)
     }
 
-    pub fn end(&self) {
+    pub fn stop(&self) {
         if let Some(mut child) = self.0.lock().unwrap_or_else(PoisonError::into_inner).take() {
             // The program may already have ended by itself.
             let _ = child.kill();

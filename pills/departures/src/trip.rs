@@ -5,7 +5,7 @@ use crate::{
     timetable::GRACE,
 };
 use jiff::{Timestamp, ToSpan, tz::TimeZone};
-use ostrobar_pill::minutes;
+use ostrobar_pill::minutes_of_day;
 
 const MINUTE: i64 = 60_000;
 const DAY: u16 = 24 * 60;
@@ -72,7 +72,7 @@ impl Trip {
 
     pub fn set_mode(&mut self, mode: Mode, now: i64) {
         if self.mode == Mode::Now && mode != Mode::Now {
-            let next = (minutes(now) / QUARTER + 1) * QUARTER;
+            let next = (minutes_of_day(now) / QUARTER + 1) * QUARTER;
             (self.tomorrow, self.minutes) = (next >= DAY, next % DAY);
         }
         self.mode = mode;
@@ -165,7 +165,7 @@ mod tests {
         assert_eq!(trip.when(NOW), Some(When { at: NOW + 15 * MINUTE, arrive: true }));
         trip.tomorrow = true;
         assert_eq!(trip.when(NOW).map(|when| when.at), Some(NOW + (15 + 24 * 60) * MINUTE));
-        let late = NOW + (23 * 60 + 50 - i64::from(minutes(NOW))) * MINUTE;
+        let late = NOW + (23 * 60 + 50 - i64::from(minutes_of_day(NOW))) * MINUTE;
         let mut trip = Trip::default();
         trip.set_mode(Mode::Leave, late);
         assert_eq!((trip.tomorrow, trip.minutes, trip.due), (true, 0, None), "nowhere to go yet");

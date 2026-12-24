@@ -9,37 +9,37 @@ use std::{
 /// Runs work on threads and collects the results. The pill is woken each time one is ready.
 #[derive(Debug)]
 pub struct Work<T> {
-    done: (Sender<T>, Receiver<T>),
+    results: (Sender<T>, Receiver<T>),
     waker: Waker,
 }
 
 impl<T: Send + 'static> Work<T> {
     pub fn new(waker: Waker) -> Self {
-        Self { done: channel(), waker }
+        Self { results: channel(), waker }
     }
 
-    pub fn start(&self, what: impl FnOnce() -> T + Send + 'static) {
-        let (done, waker) = (self.done.0.clone(), self.waker.clone());
+    pub fn start(&self, task: impl FnOnce() -> T + Send + 'static) {
+        let (sender, waker) = (self.results.0.clone(), self.waker.clone());
         thread::spawn(move || {
             // If nobody receives the result, it is no longer wanted.
-            let _ = done.send(what());
+            let _ = sender.send(task());
             waker.wake();
         });
     }
 
     /// Starts work that may end without a result.
-    pub fn start_maybe(&self, what: impl FnOnce() -> Option<T> + Send + 'static) {
-        let (done, waker) = (self.done.0.clone(), self.waker.clone());
+    pub fn start_optional(&self, task: impl FnOnce() -> Option<T> + Send + 'static) {
+        let (sender, waker) = (self.results.0.clone(), self.waker.clone());
         thread::spawn(move || {
-            if let Some(came) = what()
-                && done.send(came).is_ok()
+            if let Some(result) = task()
+                && sender.send(result).is_ok()
             {
                 waker.wake();
             }
         });
     }
 
-    pub fn take(&self) -> Option<T> {
-        self.done.1.try_recv().ok()
+    pub fn take_result(&self) -> Option<T> {
+        self.results.1.try_recv().ok()
     }
 }

@@ -10,19 +10,19 @@ use std::{
 /// The pill's folder for its pictures, which only the user can read. It is emptied by `clear`, and also when
 /// it is created, because a pill that crashed may have left pictures there.
 #[derive(Debug, Clone)]
-pub struct Shelf(Option<PathBuf>);
+pub struct RuntimeFolder(Option<PathBuf>);
 
-impl Shelf {
+impl RuntimeFolder {
     pub fn new(pill: &str) -> Self {
         let runtime = std::env::var_os("XDG_RUNTIME_DIR");
-        let new = Self(runtime.map(|runtime| PathBuf::from(runtime).join("ostrobar").join(pill)));
-        new.clear();
-        new
+        let folder = Self(runtime.map(|runtime| PathBuf::from(runtime).join("ostrobar").join(pill)));
+        folder.clear();
+        folder
     }
 
-    /// Saves a picture. `write` gets the path to write to, and `put` returns the same path when the picture is there.
+    /// Saves a picture. `write` gets the path to write to, and `save` returns the same path when the picture is there.
     /// The bar doesn't read a path twice, so a new picture needs a new name.
-    pub fn put(&self, name: &str, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
+    pub fn save(&self, name: &str, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
         let folder = self.0.as_ref().ok_or_else(|| io::Error::other("there's no XDG_RUNTIME_DIR"))?;
         DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
         let path = folder.join(name);
@@ -31,8 +31,9 @@ impl Shelf {
     }
 
     pub fn clear(&self) {
-        let gone = self.0.as_ref().map_or(Ok(()), fs::remove_dir_all);
-        if let Err(e) = gone.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) {
+        let removed = self.0.as_ref().map_or(Ok(()), fs::remove_dir_all);
+        if let Err(e) = removed.or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+        {
             eprintln!("the pictures aren't removed: {e}");
         }
     }

@@ -13,19 +13,19 @@ pub struct Units {
 
 impl Units {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
-        let all = formats::own_first(settings, "units", &surroundings.units);
-        Self { fahrenheit: formats::is_fahrenheit(&all, &surroundings.locale) }
+        let formats = formats::own_first(settings, "units", &surroundings.units);
+        Self { fahrenheit: formats::is_fahrenheit(&formats, &surroundings.locale) }
     }
 
     /// Turns degrees Celsius into what is shown, such as "12°" or "54°".
     pub fn temperature(self, celsius: f64) -> String {
-        let shown = formats::degrees(celsius, self.fahrenheit);
+        let degrees = formats::degrees(celsius, self.fahrenheit);
         // The cast to a whole number avoids "-0°".
-        format!("{}°", shown.round() as i64)
+        format!("{}°", degrees.round() as i64)
     }
 
     /// The same with the unit, such as "54°C".
-    pub fn temperature_in_full(self, celsius: f64) -> String {
+    pub fn temperature_with_unit(self, celsius: f64) -> String {
         format!("{}{}", self.temperature(celsius), if self.fahrenheit { "F" } else { "C" })
     }
 }

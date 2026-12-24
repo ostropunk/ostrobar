@@ -5,7 +5,7 @@ use crate::{
     board::{Board, Departure},
     source::Rates,
 };
-use ostrobar_pill::{Settings, number, steady};
+use ostrobar_pill::{Settings, keep_order, number_setting};
 
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
@@ -25,10 +25,10 @@ pub struct Limits {
 impl Limits {
     pub fn new(settings: &Settings) -> Self {
         Self {
-            low: number(settings, "boardLow", 5..=120) * MINUTE,
-            old: number(settings, "boardOld", 5..=240) * MINUTE,
-            open: number(settings, "openAfter", 30..=3600) * SECOND,
-            line: number(settings, "lineAfter", 30..=3600) * SECOND,
+            low: number_setting(settings, "boardLow", 5..=120) * MINUTE,
+            old: number_setting(settings, "boardOld", 5..=240) * MINUTE,
+            open: number_setting(settings, "openAfter", 30..=3600) * SECOND,
+            line: number_setting(settings, "lineAfter", 30..=3600) * SECOND,
         }
     }
 }
@@ -111,7 +111,7 @@ impl Timetable {
         let Some(mut board) = board else { return };
         if let Some(before) = self.board.take().filter(|_| open) {
             board.departures =
-                steady(before.departures, board.departures, Departure::key, |one| one.gone = true);
+                keep_order(before.departures, board.departures, Departure::key, |one| one.gone = true);
         }
         (self.board, self.at) = (Some(board), now);
     }

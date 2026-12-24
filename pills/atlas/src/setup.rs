@@ -90,7 +90,7 @@ fn links(terminal: &Terminal) -> Result<(), String> {
         let put =
             fs::create_dir_all(path.parent().unwrap_or(Path::new("/"))).and_then(|()| fs::write(&path, text));
         put.map_err(|e| format!("{}: {e}", path.display()))?;
-        file::keep(&kept(terminal), &Before { handler: now, ..file::read(&kept(terminal)) });
+        file::save(&kept(terminal), &Before { handler: now, ..file::read(&kept(terminal)) });
     }
     terminal.run(&["xdg-mime", "default", DESKTOP, LINKS]);
     Ok(())
@@ -120,7 +120,7 @@ fn where_am_i(terminal: &Terminal) {
         && terminal.run(&["sudo", "sh", "-c", &add, "sh", &entry])
         && !terminal.dry
     {
-        file::keep(&kept(terminal), &Before { geoclue: true, ..file::read(&kept(terminal)) });
+        file::save(&kept(terminal), &Before { geoclue: true, ..file::read(&kept(terminal)) });
     }
 }
 

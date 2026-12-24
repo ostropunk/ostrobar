@@ -299,12 +299,12 @@ impl Shown<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::words;
+    use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
 
     #[test]
     fn the_times_are_shown_but_not_said() {
-        let words = words(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let words = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
         let shown = |seconds| Shown {
             words: &words,
             counting: None,

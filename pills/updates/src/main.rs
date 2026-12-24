@@ -6,8 +6,8 @@ mod view;
 
 use check::{Found, check, helper};
 use ostrobar_pill::{
-    Bar, Clock, Program, Sent, Settings, Start, TerminalWindow, Words, Work, file, first_of,
-    launch_in_terminal, notice, now, run, text_of, words,
+    Bar, Clock, Program, SentViews, Settings, Start, TerminalWindow, Words, Work, file, first_settings,
+    launch_in_terminal, load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{FromPill, Place, Surroundings, ToPill},
@@ -41,7 +41,7 @@ struct Updates {
     checking: bool,
     /// When the pill makes its next check by itself. None if it won't.
     next: Option<i64>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -53,7 +53,7 @@ impl Program for Updates {
         bar.hello(&["check", "update", "count"], Vec::new())?;
         let kept = folder.join("updates.json");
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             found: Found { told: file::read(&kept), ..Found::default() },
@@ -61,11 +61,11 @@ impl Program for Updates {
             work: Work::new(waker),
             checking: false,
             next: Some(now() + SETTLED),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 let before = self.every();
@@ -77,19 +77,19 @@ impl Program for Updates {
                 }
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.surroundings = surroundings;
             }
             ToPill::Action { action, .. } if action == "check" => self.check(),
             ToPill::Action { action, place, .. } if action == "update" => {
-                self.update();
+                self.install_updates();
                 bar.close_for_window(&place)?;
             }
             ToPill::Call { request, command, .. } => {
                 let mut said = String::new();
                 match command.as_str() {
                     "check" => self.check(),
-                    "update" => self.update(),
+                    "update" => self.install_updates(),
                     "count" => said = self.found.count().to_string(),
                     _ => return bar.reply(request, false, said),
                 }
@@ -100,10 +100,10 @@ impl Program for Updates {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        if let Some((found, new)) = self.work.take() {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        if let Some((found, new)) = self.work.take_result() {
             self.checking = false;
-            file::keep(&self.kept, &found.told);
+            file::save(&self.kept, &found.told);
             self.found = found;
             self.tell(&new);
         }
@@ -123,7 +123,7 @@ impl Program for Updates {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.next
     }
 }
@@ -131,13 +131,13 @@ impl Program for Updates {
 impl Updates {
     /// Returns a setting from the first entry, because there is only one check for all the entries.
     fn setting(&self, key: &str) -> &str {
-        text_of(first_of(&self.instances), key)
+        text_setting(first_settings(&self.instances), key)
     }
 
     /// Returns the time between checks, in milliseconds. Returns None if the pill should only check after it
     /// starts.
     fn every(&self) -> Option<i64> {
-        let hours = first_of(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
+        let hours = first_settings(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
         hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR as f64) as i64)
     }
 
@@ -159,10 +159,10 @@ impl Updates {
         let more = if new.len() > NAMED { " …" } else { "" };
         let names = new.iter().take(NAMED).map(String::as_str).collect::<Vec<_>>().join(", ");
         let title = self.words.t("notification.count", &count);
-        notice::tell("system-software-update", false, &title, &format!("{names}{more}"));
+        notice::show("system-software-update", false, &title, &format!("{names}{more}"));
     }
 
-    fn update(&self) {
+    fn install_updates(&self) {
         let command = helper(self.setting("helper"))
             .map_or_else(|| "sudo pacman -Syu".into(), |helper| format!("{helper} -Syu"));
         let title = self.words.t("name", &[]);

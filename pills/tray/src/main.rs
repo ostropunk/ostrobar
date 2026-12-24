@@ -8,9 +8,9 @@ mod watcher;
 use host::{Ask, Host, Item};
 use menu::Entry;
 use ostrobar_pill::{
-    Bar, Program, Settings, Start, Tabs, list_of,
+    Bar, Program, SentTabs, Settings, Start, list_setting, load_texts,
     parts::{column, line, scroll, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
@@ -37,7 +37,7 @@ struct Tray {
     /// The menu that is open: the number of its icon, and the ids of the submenus that the user has gone
     /// into.
     open: Option<(u64, Vec<i32>)>,
-    tabs: Tabs,
+    tabs: SentTabs,
 }
 
 fn main() -> ExitCode {
@@ -49,23 +49,23 @@ impl Program for Tray {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
             host: Host::start(waker),
-            back: words(&surroundings).t("back", &[]),
+            back: load_texts(&surroundings).t("back", &[]),
             light: surroundings.light,
             entries: hidden(&instances),
             items: Vec::new(),
             open: None,
-            tabs: Tabs::default(),
+            tabs: SentTabs::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = hidden(&instances);
                 self.tabs.retain(|name| instances.contains_key(name));
             }
             ToPill::Surroundings { surroundings } => {
-                (self.back, self.light) = (words(&surroundings).t("back", &[]), surroundings.light);
+                (self.back, self.light) = (load_texts(&surroundings).t("back", &[]), surroundings.light);
             }
             ToPill::Click { place, button } => self.clicked(bar, place, button)?,
             ToPill::Opened { place, part: Part::Full, .. } => {
@@ -86,7 +86,7 @@ impl Program for Tray {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(items) = self.host.take() {
             self.items = items;
         }
@@ -95,7 +95,7 @@ impl Program for Tray {
 }
 
 fn hidden(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Vec<String>> {
-    let hidden = |settings| list_of(settings, "hiddenIds").map(Into::into).collect();
+    let hidden = |settings| list_setting(settings, "hiddenIds").map(Into::into).collect();
     instances.iter().map(|(name, settings)| (name.clone(), hidden(settings))).collect()
 }
 

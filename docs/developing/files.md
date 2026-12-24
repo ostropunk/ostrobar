@@ -177,22 +177,23 @@ The kit: ready-made code for pills in Rust.
 
 | File | What it does |
 |---|---|
-| `program`, `running` | The main loop, and the connection to the bar |
+| `program` | The main loop. The connection to the bar is in `lib` |
+| `child_program` | Another program that runs for as long as the pill needs it |
 | `parts` | Ready-made pieces of a view |
 | `settings`, `setup` | Reading settings, and a set-up in the terminal |
-| `sent` | Sends only what has changed |
+| `sent_views` | Sends only what has changed |
 | `time`, `units` | Times, dates and temperatures as the user wants them |
 | `event`, `gpx`, `places` | Events, trips and places sent between pills |
 | `polyline` | Reads routes in the format that many services use |
 | `web` | Asks a service on the internet |
-| `file`, `shelf` | What a pill saves |
-| `steady` | Keeps a list still while its card is open |
+| `file`, `runtime_folder` | What a pill saves |
+| `keep_order` | Keeps a list still while its card is open |
 | `notice` | Notifications |
 | `clipboard` | Copies to the clipboard |
 | `work` | Work on another thread |
 | `memory` | Gives back memory that isn't needed |
-| `tabs` | Pills with several tabs |
-| `launch`, `changer` | Starting other programs, and programs that change something while a slider moves |
+| `sent_tabs` | Pills with several tabs |
+| `launch`, `latest_command` | Starting other programs, and programs that change something while a slider moves |
 
 To see what the bar makes of your settings, without starting it or writing anything:
 

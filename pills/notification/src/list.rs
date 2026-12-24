@@ -2,7 +2,7 @@
 //! before the pill was restarted.
 
 use crate::{mode::Back, note::Note};
-use ostrobar_pill::{file, steady};
+use ostrobar_pill::{file, keep_order};
 use std::path::{Path, PathBuf};
 
 /// The most notifications that are saved.
@@ -130,11 +130,11 @@ impl List {
     fn changed(&mut self) {
         if let Some(still) = self.still.take() {
             let now = self.all().cloned().collect();
-            self.still = Some(steady(still, now, |note| note.id, |note| note.live.gone = true));
+            self.still = Some(keep_order(still, now, |note| note.id, |note| note.live.gone = true));
         }
         let kept = self.one_each().filter(|note| !note.elsewhere);
         let kept = kept.filter(|note| !note.live.unkept && !note.live.transient);
-        file::keep(&self.file, &kept.take(KEPT).collect::<Vec<_>>());
+        file::save(&self.file, &kept.take(KEPT).collect::<Vec<_>>());
     }
 }
 

@@ -21,7 +21,8 @@ use ostrobar_bus::{
     notices::{self, Notice, Used},
 };
 use ostrobar_pill::{
-    Bar, Clock, Next, Settings, Shelf, Waker, Words, Work, file, notice, now, text_of, web, words,
+    Bar, Clock, NextEvent, RuntimeFolder, Settings, Waker, Words, Work, file, load_texts, notice, now,
+    text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -79,9 +80,9 @@ struct Pill {
     folder: PathBuf,
     waker: Waker,
     work: Work<Came>,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     /// The attachments of the drafts that the user goes on writing.
-    files: Shelf,
+    files: RuntimeFolder,
     account: Option<Account>,
     office: Option<Office>,
     known: Known,
@@ -115,20 +116,20 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
     // This must be done before the pill has a password in its memory.
-    ostrobar_pill::private();
+    ostrobar_pill::protect_memory();
     let mut bar = Bar::connect();
     let surroundings = Surroundings::default();
     let waker = bar.waker()?;
     let mut pill = Pill {
-        words: words(&surroundings),
+        words: load_texts(&surroundings),
         clock: Clock::new(&surroundings, &Settings::default()),
         surroundings,
         instances: BTreeMap::new(),
         folder: PathBuf::new(),
         work: Work::new(waker.clone()),
         waker,
-        shelf: Shelf::new("mail"),
-        files: Shelf::new("mail-drafts"),
+        shelf: RuntimeFolder::new("mail"),
+        files: RuntimeFolder::new("mail-drafts"),
         account: None,
         office: None,
         known: Arc::new(Mutex::new(Contacts::default())),
@@ -150,10 +151,10 @@ fn main() -> io::Result<()> {
         sent: HashMap::new(),
     };
     loop {
-        match bar.next_by(pill.next())? {
-            Next::End => return Ok(()),
-            Next::Time => pill.look_around(&bar)?,
-            Next::Message(message) => pill.hear(&bar, *message)?,
+        match bar.next_until(pill.next())? {
+            NextEvent::End => return Ok(()),
+            NextEvent::Wake => pill.look_around(&bar)?,
+            NextEvent::Message(message) => pill.hear(&bar, *message)?,
         }
         pill.show(&bar)?;
     }
@@ -189,7 +190,7 @@ impl Pill {
     }
 
     fn greet(&mut self, bar: &Bar, surroundings: Surroundings) -> io::Result<()> {
-        self.words = words(&surroundings);
+        self.words = load_texts(&surroundings);
         self.clock = Clock::new(&surroundings, &Settings::default());
         self.surroundings = surroundings;
         let receiver = |id: &str, types: &[&str], questions: &[&str]| Receiver {
@@ -294,7 +295,7 @@ impl Pill {
             ToPill::Forget => {
                 locked(&self.known).forget();
                 self.trusted.clear();
-                file::keep(&self.folder.join("pictures.json"), &self.trusted);
+                file::save(&self.folder.join("pictures.json"), &self.trusted);
             }
             _ => {}
         }
@@ -508,7 +509,7 @@ impl Pill {
             "always" => {
                 if let Some(letter) = &self.client.letter {
                     self.trusted.insert(letter.from.addr.to_lowercase());
-                    file::keep(&self.folder.join("pictures.json"), &self.trusted);
+                    file::save(&self.folder.join("pictures.json"), &self.trusted);
                 }
                 self.fetch_pictures();
             }
@@ -554,7 +555,7 @@ impl Pill {
         let Some(writing) = &mut self.client.writing else { return Ok(()) };
         let is_changed = !writing.sending && !writing.draft.is_empty() && writing.draft != writing.saved;
         let settings = self.instances.get(&place.instance);
-        match settings.map(|settings| text_of(settings, UNSAVED)).unwrap_or_default() {
+        match settings.map(|settings| text_setting(settings, UNSAVED)).unwrap_or_default() {
             _ if !is_changed => self.leave(bar, false),
             SAVE => self.leave(bar, true),
             DISCARD => self.leave(bar, false),
@@ -734,7 +735,7 @@ impl Pill {
                 self.compose(bar, Draft { to, ..Draft::default() })
             }
             None => {
-                web::open(link);
+                web::open_in_browser(link);
                 self.close(bar)
             }
         }
@@ -762,9 +763,9 @@ impl Pill {
             let Picture::Away(address, _) = picture else { continue };
             let (ask, shelf, address) = (self.letter, self.shelf.clone(), address.clone());
             self.work.start(move || {
-                let got = shelf.put(&format!("web-{ask}-{i}"), |path| {
-                    let agent = web::agent("mail");
-                    web::save(&address, &agent, path).map_err(|e| io::Error::other(format!("{e:?}")))
+                let got = shelf.save(&format!("web-{ask}-{i}"), |path| {
+                    let agent = web::user_agent("mail");
+                    web::download(&address, &agent, path).map_err(|e| io::Error::other(format!("{e:?}")))
                 });
                 Came::Picture(ask, i, got.map_err(|e| eprintln!("a picture from the web: {e}")).ok())
             });
@@ -878,7 +879,7 @@ impl Pill {
     }
 
     fn look_around(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(came) = self.work.take() {
+        while let Some(came) = self.work.take_result() {
             match came {
                 Came::Files(files) => {
                     if let Some(writing) = &mut self.client.writing {
@@ -1151,7 +1152,7 @@ impl Pill {
         if self.quick.remove(&ask).is_some() {
             if let Some(e) = why {
                 let says = self.words.t("couldn_t_send_the_reply", &[("error", e.as_str().into())]);
-                notice::tell("mail-message-new", true, &self.t("mail"), &says);
+                notice::show("mail-message-new", true, &self.t("mail"), &says);
             }
             return;
         }
@@ -1183,14 +1184,14 @@ impl Pill {
         let text = if mail.subject.is_empty() { self.t("no_subject") } else { mail.subject };
         let (app, open, reply) = (self.t("mail"), self.t("open"), self.t("reply"));
         let field = self.words.t("reply_to", &[("name", title.as_str().into())]);
-        self.work.start_maybe(move || {
+        self.work.start_optional(move || {
             let notice = Notice {
                 app: &app,
                 icon: "mail-unread",
                 entry: ENTRY,
                 category: "email.arrived",
                 title: &title,
-                text: &notice::plain(&text),
+                text: &notice::escape(&text),
                 open: &open,
                 reply: &reply,
                 field: &field,

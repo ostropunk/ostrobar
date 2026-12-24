@@ -15,8 +15,8 @@ use chart::{Inks, Look, Pane, Point, Scene};
 use names::Board;
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Geo, Held, Hello, Program, Sent, Settings, Shelf, Start, Words, Work, gpx, is_on, list_of,
-    notice, now, places, run, text_of, web, words,
+    Bar, Clock, Geo, Hello, Program, RuntimeFolder, SentViews, Settings, SharedValues, Start, Words, Work,
+    gpx, is_on, list_setting, load_texts, notice, now, places, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -78,7 +78,7 @@ struct Pill {
     settings: Settings,
     instances: Vec<String>,
     /// The colour schemes that automations have set. A scheme from before is empty if there was none.
-    held: Held<String>,
+    held: SharedValues<String>,
     /// The bar's place, as the bar last reported it.
     bar_place: Option<Location>,
     /// Where geoclue found the computer. None until the user has asked for it.
@@ -108,7 +108,7 @@ struct Pill {
     board: Board,
     maps: HashMap<(Place, bool), Map>,
     drawn: i64,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     open: HashMap<Place, Part>,
     /// The pills that can receive a place, and those that can receive a route.
     takers: Vec<Receiver>,
@@ -121,7 +121,7 @@ struct Pill {
     searching: u64,
     planning: u64,
     locating: u64,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -130,15 +130,15 @@ fn main() -> ExitCode {
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let held = Held::<String>::read(folder.join("atlas-share.json"));
+        let held = SharedValues::<String>::read(folder.join("atlas-share.json"));
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             clock: Clock::new(&surroundings, &Settings::default()),
             surroundings,
             settings: Settings::default(),
             instances: Vec::new(),
             // What an automation has set still holds after a restart.
-            scheme: held.newest().and_then(|its| Scheme::named(its)),
+            scheme: held.latest().and_then(|its| Scheme::named(its)),
             held,
             bar_place: None,
             here: None,
@@ -161,7 +161,7 @@ impl Program for Pill {
             board: Board::default(),
             maps: HashMap::new(),
             drawn: 0,
-            shelf: Shelf::new("atlas"),
+            shelf: RuntimeFolder::new("atlas"),
             open: HashMap::new(),
             takers: Vec::new(),
             route_takers: Vec::new(),
@@ -171,7 +171,7 @@ impl Program for Pill {
             searching: 0,
             planning: 0,
             locating: 0,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.take_settings(instances);
         pill.greet(bar)?;
@@ -179,7 +179,7 @@ impl Program for Pill {
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => self.take_settings(instances),
             ToPill::Surroundings { surroundings } => {
@@ -187,7 +187,7 @@ impl Program for Pill {
                     // The names on the tiles are in the old language.
                     self.tiles.clear();
                 }
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.clock = Clock::new(&surroundings, &Settings::default());
                 self.surroundings = surroundings;
                 self.redraw();
@@ -238,12 +238,12 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(before) = self.held.take_back(&id) {
+                if let Some(before) = self.held.withdraw(&id) {
                     self.set_scheme(Scheme::named(&before));
                 }
             }
             ToPill::ParcelState { request, id, .. } => {
-                let state = if self.held.has(&id) { ParcelState::Active } else { ParcelState::Unknown };
+                let state = if self.held.contains(&id) { ParcelState::Active } else { ParcelState::Unknown };
                 bar.send(&FromPill::ParcelState { request, state })?;
             }
             ToPill::Question { request, question, data, .. } => {
@@ -266,7 +266,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let came = self.tiles.take();
         if came && self.open.is_empty() {
             // These tiles were still on their way when the last card closed.
@@ -278,7 +278,7 @@ impl Program for Pill {
             self.due = None;
             self.find();
         }
-        while let Some(came) = self.work.take() {
+        while let Some(came) = self.work.take_result() {
             match came {
                 Came::Found(asked, found) if asked == self.searching => {
                     self.search.found = Some(found.map_err(|error| self.no_answer("the search", &error)));
@@ -322,7 +322,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let draws = self.maps.values().any(|map| map.old).then_some(self.drawn + FRAME);
         draws.into_iter().chain(self.due).min()
     }
@@ -339,7 +339,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn tell_not_sent(&self, receiver: &str) {
         let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::tell("dialog-warning", false, &title, "");
+        notice::show("dialog-warning", false, &title, "");
     }
 
     fn t(&self, key: &str) -> String {
@@ -393,12 +393,12 @@ impl Pill {
     // ── settings ──
 
     fn setting(&self, key: &str) -> &str {
-        text_of(&self.settings, key)
+        text_setting(&self.settings, key)
     }
 
     /// Returns the layers that the user has chosen to have, in the order of `LAYERS`.
     fn layers(&self) -> Vec<&'static Layer> {
-        let is_wanted = |layer: &&Layer| list_of(&self.settings, "layers").any(|id| id == layer.id);
+        let is_wanted = |layer: &&Layer| list_setting(&self.settings, "layers").any(|id| id == layer.id);
         LAYERS.iter().filter(is_wanted).collect()
     }
 
@@ -525,7 +525,7 @@ impl Pill {
                     self.send_on(bar, which, gpx::KIND, data, place.name.clone())?;
                 }
             }
-            "credit" if which.starts_with("https://") => web::open(which),
+            "credit" if which.starts_with("https://") => web::open_in_browser(which),
             _ => {}
         }
         Ok(())
@@ -573,7 +573,7 @@ impl Pill {
             _ => {
                 let Some(scheme) = Scheme::named(&parcel.data) else { return Ok(false) };
                 let now = self.scheme.map_or("", Scheme::id).to_owned();
-                self.held.put(id.into(), now, scheme.id().into());
+                self.held.set(id.into(), now, scheme.id().into());
                 self.set_scheme(Some(scheme));
                 Ok(true)
             }
@@ -906,11 +906,12 @@ impl Pill {
                     continue;
                 }
             };
-            let wish = Wish { osm: text_of(&self.settings, "tiles"), language: &self.surroundings.language };
+            let wish =
+                Wish { osm: text_setting(&self.settings, "tiles"), language: &self.surroundings.language };
             self.tiles.want(&missing, wish);
             self.drawn = now();
             let name = if key.1 { "small" } else { "map" };
-            let path = self.shelf.put(name, |path| {
+            let path = self.shelf.save(name, |path| {
                 // The picture is written to another file first, so that the bar never reads half a picture.
                 let new = path.with_extension("new");
                 fs::write(&new, &pixels)?;

@@ -12,11 +12,11 @@ use std::{
 };
 
 /// The views that were last sent for each place, so that only changes are sent. A pill with several tabs uses
-/// [`Tabs`](crate::Tabs) instead.
+/// [`SentTabs`](crate::SentTabs) instead.
 #[derive(Debug, Default)]
-pub struct Sent(HashMap<Place, HashMap<Part, View>>);
+pub struct SentViews(HashMap<Place, HashMap<Part, View>>);
 
-impl Sent {
+impl SentViews {
     pub fn show(
         &mut self,
         bar: &Bar,
@@ -25,22 +25,22 @@ impl Sent {
     ) -> io::Result<()> {
         views
             .into_iter()
-            .filter_map(|(part, view)| self.another(place, part, view))
+            .filter_map(|(part, view)| self.show_if_changed(place, part, view))
             .try_for_each(|m| bar.send(&m))
     }
 
     /// Removes the pill from a place, because there is nothing to show there.
     pub fn hide(&mut self, bar: &Bar, place: &Place) -> io::Result<()> {
-        self.hidden(place).map_or(Ok(()), |message| bar.send(&message))
+        self.hide_if_shown(place).map_or(Ok(()), |message| bar.send(&message))
     }
 
     /// Replaces a single element, wherever a view has one with the same id. The rest of the view isn't sent
     /// again.
     pub fn update(&mut self, bar: &Bar, part: Part, node: &Node) -> io::Result<()> {
-        self.updated(part, node).iter().try_for_each(|message| bar.send(message))
+        self.replace_node(part, node).iter().try_for_each(|message| bar.send(message))
     }
 
-    fn another(&mut self, place: &Place, part: Part, view: View) -> Option<FromPill> {
+    fn show_if_changed(&mut self, place: &Place, part: Part, view: View) -> Option<FromPill> {
         let views = self.0.entry(place.clone()).or_default();
         if views.get(&part) == Some(&view) {
             return None;
@@ -50,22 +50,22 @@ impl Sent {
     }
 
     /// A place without views is already hidden.
-    fn hidden(&mut self, place: &Place) -> Option<FromPill> {
+    fn hide_if_shown(&mut self, place: &Place) -> Option<FromPill> {
         let before = self.0.insert(place.clone(), HashMap::new());
         before.is_none_or(|views| !views.is_empty()).then(|| FromPill::Hide { place: place.clone() })
     }
 
-    fn updated(&mut self, part: Part, node: &Node) -> Vec<FromPill> {
+    fn replace_node(&mut self, part: Part, node: &Node) -> Vec<FromPill> {
         let Some(id) = &node.id else { return Vec::new() };
-        let mut all = Vec::new();
+        let mut messages = Vec::new();
         for (place, views) in &mut self.0 {
-            let there = views.get_mut(&part).and_then(|view| view.root.find_mut(id));
-            if let Some(there) = there.filter(|there| *there != node) {
+            let shown = views.get_mut(&part).and_then(|view| view.root.find_mut(id));
+            if let Some(there) = shown.filter(|there| *there != node) {
                 there.clone_from(node);
-                all.push(FromPill::Update { place: place.clone(), part, nodes: vec![node.clone()] });
+                messages.push(FromPill::Update { place: place.clone(), part, nodes: vec![node.clone()] });
             }
         }
-        all
+        messages
     }
 
     pub fn has(&self, place: &Place, part: Part) -> bool {
@@ -80,8 +80,8 @@ impl Sent {
     }
 
     /// Forgets the places that are gone. `stays` says which ones are left.
-    pub fn retain(&mut self, stays: impl Fn(&Place) -> bool) {
-        self.0.retain(|place, _| stays(place));
+    pub fn retain(&mut self, is_left: impl Fn(&Place) -> bool) {
+        self.0.retain(|place, _| is_left(place));
     }
 
     /// Forgets the places of entries that are gone.
@@ -101,54 +101,58 @@ mod tests {
     use crate::parts::{column, text, view};
     use ostrobar_protocol::look::{CardWidth, TextSize};
 
-    fn says(count: &str) -> View {
+    fn view_with(count: &str) -> View {
         let count = text(count, TextSize::Body, "text").id("count");
         view(column(1.0, vec![count, text("rest", TextSize::Body, "text")]), "a".into(), CardWidth::S)
     }
 
     #[test]
     fn only_what_is_another_is_sent() {
-        let (mut sent, a, b) = (Sent::default(), Place::of("a"), Place::of("b"));
-        assert!(matches!(sent.another(&a, Part::Tab, says("1")), Some(FromPill::Show { .. })));
-        assert_eq!(sent.another(&a, Part::Tab, says("1")), None);
+        let (mut sent, a, b) = (SentViews::default(), Place::of("a"), Place::of("b"));
+        assert!(matches!(sent.show_if_changed(&a, Part::Tab, view_with("1")), Some(FromPill::Show { .. })));
+        assert_eq!(sent.show_if_changed(&a, Part::Tab, view_with("1")), None);
         assert!(
-            sent.another(&b, Part::Tab, says("1")).is_some()
-                && sent.another(&a, Part::Peek, says("1")).is_some()
+            sent.show_if_changed(&b, Part::Tab, view_with("1")).is_some()
+                && sent.show_if_changed(&a, Part::Peek, view_with("1")).is_some()
         );
-        assert!(sent.another(&a, Part::Tab, says("2")).is_some());
+        assert!(sent.show_if_changed(&a, Part::Tab, view_with("2")).is_some());
         sent.forget(Part::Tab);
         assert!(!sent.has(&a, Part::Tab) && sent.has(&a, Part::Peek));
-        assert!(sent.another(&a, Part::Tab, says("2")).is_some(), "the bar's was another");
+        assert!(sent.show_if_changed(&a, Part::Tab, view_with("2")).is_some(), "the bar's was another");
         sent.retain_entries(&BTreeMap::from([("b".to_owned(), ())]));
-        assert!(!sent.has(&a, Part::Tab) && sent.another(&a, Part::Tab, says("2")).is_some());
+        assert!(!sent.has(&a, Part::Tab) && sent.show_if_changed(&a, Part::Tab, view_with("2")).is_some());
     }
 
     #[test]
     fn hidden_once_and_then_shown_whole() {
-        let (mut sent, a) = (Sent::default(), Place::of("a"));
+        let (mut sent, a) = (SentViews::default(), Place::of("a"));
         assert_eq!(
-            sent.hidden(&a),
+            sent.hide_if_shown(&a),
             Some(FromPill::Hide { place: a.clone() }),
             "also when nothing was shown yet"
         );
-        assert_eq!(sent.hidden(&a), None);
-        assert!(sent.another(&a, Part::Tab, says("1")).is_some());
+        assert_eq!(sent.hide_if_shown(&a), None);
+        assert!(sent.show_if_changed(&a, Part::Tab, view_with("1")).is_some());
         sent.forget(Part::Tab);
-        assert!(sent.hidden(&a).is_some(), "forgotten isn't hidden");
-        assert!(sent.another(&a, Part::Tab, says("1")).is_some(), "the bar has dropped it");
+        assert!(sent.hide_if_shown(&a).is_some(), "forgotten isn't hidden");
+        assert!(sent.show_if_changed(&a, Part::Tab, view_with("1")).is_some(), "the bar has dropped it");
     }
 
     #[test]
     fn one_node_where_it_is_and_when_its_another() {
-        let mut sent = Sent::default();
+        let mut sent = SentViews::default();
         for place in ["a", "b"] {
-            sent.another(&Place::of(place), Part::Peek, says("1"));
+            sent.show_if_changed(&Place::of(place), Part::Peek, view_with("1"));
         }
         let node = text("2", TextSize::Body, "text").id("count");
-        assert_eq!(sent.updated(Part::Tab, &node), []);
-        assert_eq!(sent.updated(Part::Peek, &node).len(), 2);
-        assert_eq!(sent.updated(Part::Peek, &node), []);
-        assert_eq!(sent.updated(Part::Peek, &node.clone().id("gone")), []);
-        assert_eq!(sent.another(&Place::of("a"), Part::Peek, says("2")), None, "the view has it");
+        assert_eq!(sent.replace_node(Part::Tab, &node), []);
+        assert_eq!(sent.replace_node(Part::Peek, &node).len(), 2);
+        assert_eq!(sent.replace_node(Part::Peek, &node), []);
+        assert_eq!(sent.replace_node(Part::Peek, &node.clone().id("gone")), []);
+        assert_eq!(
+            sent.show_if_changed(&Place::of("a"), Part::Peek, view_with("2")),
+            None,
+            "the view has it"
+        );
     }
 }

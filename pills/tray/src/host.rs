@@ -7,7 +7,7 @@ use gio::{
     SignalSubscription, glib,
 };
 use glib::{Variant, VariantDict, prelude::*};
-use ostrobar_pill::{Shelf, Waker, compositor::picture::Picture, keep};
+use ostrobar_pill::{RuntimeFolder, Waker, compositor::picture::Picture, keep};
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeSet, hash_map::DefaultHasher},
@@ -115,7 +115,7 @@ struct Held {
 
 struct Tray {
     bus: DBusConnection,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     /// The files of the pictures that are in use.
     pictures: RefCell<BTreeSet<PathBuf>>,
     held: RefCell<Vec<Rc<Held>>>,
@@ -142,7 +142,7 @@ fn follow(
         began();
         let tray = Rc::new(Tray {
             bus: bus.clone(),
-            shelf: Shelf::new("tray"),
+            shelf: RuntimeFolder::new("tray"),
             pictures: RefCell::default(),
             held: RefCell::default(),
             count: Cell::default(),
@@ -367,7 +367,7 @@ impl Tray {
     fn keep(&self, data: &[u8], write: impl FnOnce(&Path) -> io::Result<()>) -> Option<String> {
         let mut hash = DefaultHasher::new();
         data.hash(&mut hash);
-        let kept = self.shelf.put(&format!("{:016x}.png", hash.finish()), write);
+        let kept = self.shelf.save(&format!("{:016x}.png", hash.finish()), write);
         let path = kept.map_err(|e| eprintln!("a picture: {e}")).ok()?;
         self.pictures.borrow_mut().insert(path.clone());
         Some(path.to_str()?.into())

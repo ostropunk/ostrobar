@@ -1,6 +1,6 @@
 //! Reads an NVIDIA GPU through `nvidia-smi`, which reports again and again by itself.
 
-use ostrobar_pill::{Running, Waker};
+use ostrobar_pill::{ChildProgram, Waker};
 use std::{
     io::{self, BufRead, BufReader},
     sync::{Arc, Mutex, PoisonError},
@@ -22,7 +22,7 @@ pub struct Gpu {
 #[derive(Debug)]
 pub struct Nvidia {
     latest: Arc<Mutex<Option<Gpu>>>,
-    running: Running,
+    running: ChildProgram,
 }
 
 impl Nvidia {
@@ -30,7 +30,7 @@ impl Nvidia {
     pub fn start(every: i64, waker: Waker) -> io::Result<Self> {
         let every = (every * 1000).to_string();
         let wanted = "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total";
-        let running = Running::default();
+        let running = ChildProgram::default();
         let says = running.start("nvidia-smi", &[wanted, "--format=csv,noheader,nounits", "-lms", &every])?;
         let latest = Arc::new(Mutex::new(None));
         let its = latest.clone();
@@ -53,7 +53,7 @@ impl Nvidia {
 
 impl Drop for Nvidia {
     fn drop(&mut self) {
-        self.running.end();
+        self.running.stop();
     }
 }
 

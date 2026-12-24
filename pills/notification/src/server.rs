@@ -9,7 +9,7 @@ use gio::{
     DBusNodeInfo, glib,
 };
 use glib::{Variant, VariantDict, prelude::*};
-use ostrobar_pill::{Shelf, Waker, compositor::picture::Picture, keep, now};
+use ostrobar_pill::{RuntimeFolder, Waker, compositor::picture::Picture, keep, now};
 use std::{
     cell::Cell,
     fs, io,
@@ -73,7 +73,7 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn start(waker: Waker, shelf: Shelf) -> Self {
+    pub fn start(waker: Waker, shelf: RuntimeFolder) -> Self {
         let come = Arc::new(Mutex::new(Vec::new()));
         let (say, said) = async_channel::unbounded();
         let its = come.clone();
@@ -100,7 +100,7 @@ impl Server {
 /// Runs until the bus is gone.
 fn serve(
     tell: Rc<dyn Fn(Event)>,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     said: async_channel::Receiver<Say>,
     began: &mut dyn FnMut(),
 ) -> Result<(), glib::Error> {
@@ -152,7 +152,7 @@ fn serve(
         .unwrap_or_else(|e| Err(glib::Error::new(gio::IOErrorEnum::Failed, &e.to_string())))
 }
 
-fn answer(bus: &DBusConnection, tell: Rc<dyn Fn(Event)>, shelf: Shelf) -> Result<(), glib::Error> {
+fn answer(bus: &DBusConnection, tell: Rc<dyn Fn(Event)>, shelf: RuntimeFolder) -> Result<(), glib::Error> {
     let about = DBusNodeInfo::for_xml(ABOUT)?;
     let Some(about) = about.lookup_interface(NAME) else { return Ok(()) };
     let count = Cell::new(0_u32);
@@ -193,7 +193,7 @@ fn answer(bus: &DBusConnection, tell: Rc<dyn Fn(Event)>, shelf: Shelf) -> Result
 }
 
 /// Reads what an app sent with `Notify`. Also returns the number of the sender's process, if the app gave it.
-fn read(said: &Variant, shelf: &Shelf, count: &Cell<u32>) -> Option<(Note, Option<u32>)> {
+fn read(said: &Variant, shelf: &RuntimeFolder, count: &Cell<u32>) -> Option<(Note, Option<u32>)> {
     let text = |i| said.try_child_value(i)?.get::<String>();
     let replaces: u32 = said.try_child_value(1)?.get()?;
     let hints = VariantDict::new(Some(&said.try_child_value(6).filter(|h| h.type_().as_str() == "a{sv}")?));
@@ -255,7 +255,7 @@ fn path(said: &str) -> String {
 /// Saves a picture that was sent as pixels, and returns its path. The values are the width, the height, the
 /// length of a row in bytes, whether there is transparency, the bits for each colour, the number of colours,
 /// and the bytes.
-fn drawn(said: &Variant, id: u32, shelf: &Shelf) -> Option<String> {
+fn drawn(said: &Variant, id: u32, shelf: &RuntimeFolder) -> Option<String> {
     let number = |i| said.try_child_value(i)?.get::<i32>();
     let (width, height, row, bits, colors) = (number(0)?, number(1)?, number(2)?, number(4)?, number(5)?);
     let fits = (1..=MOST).contains(&width) && (1..=MOST).contains(&height);
@@ -273,7 +273,7 @@ fn drawn(said: &Variant, id: u32, shelf: &Shelf) -> Option<String> {
     }
     let picture = Picture::new(width as u32, height as u32, pixels)?;
     // Each picture gets a new name, because the bar doesn't read the same path twice.
-    let kept = shelf.put(&format!("{id}-{}.png", now()), |path| picture.save(path));
+    let kept = shelf.save(&format!("{id}-{}.png", now()), |path| picture.save(path));
     let path = kept.map_err(|e| eprintln!("a picture: {e}")).ok()?;
     path.to_str().map(Into::into)
 }
@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn what_an_app_says() {
         let count = Cell::new(4);
-        let shelf = Shelf::new("notification-test");
+        let shelf = RuntimeFolder::new("notification-test");
         let of = |said: &str| read(&Variant::parse(None, said).unwrap(), &shelf, &count);
         let said = "('App', uint32 3, 'file:///a%20b.png', ' Hi  there ', '<b>x</b>', ['default', 'Open', 'inline-reply', 'Reply', 'ok', 'OK'],
             {'urgency': <byte 2>, 'sender-pid': <int64 77>, 'resident': <true>, 'x-kde-reply-placeholder-text': <'Say'>}, -1)";

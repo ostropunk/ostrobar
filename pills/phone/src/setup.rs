@@ -5,7 +5,7 @@ use crate::connect::{self, about, devices};
 use ostrobar_pill::{
     is_installed,
     setup::{SetUp, Terminal},
-    succeeds, text_of,
+    succeeds, text_setting,
 };
 use std::{env, thread, time::Duration};
 
@@ -102,7 +102,7 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
         let Some(one) = pair(terminal) else { return Ok(()) };
         paired.push(one);
     }
-    let setting = text_of(&terminal.settings, "device").to_owned();
+    let setting = text_setting(&terminal.settings, "device").to_owned();
     if !setting.is_empty() && !paired.iter().any(|one| one.id == setting) {
         let values = [("setting", setting.as_str().into())];
         println!("\n{}", terminal.t("config_json_names_the_device_which", &values));

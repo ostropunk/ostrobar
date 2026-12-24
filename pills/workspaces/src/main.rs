@@ -7,11 +7,11 @@
 mod pictures;
 
 use ostrobar_pill::{
-    Bar, Program, Settings, Start, Tabs, Words,
+    Bar, Program, SentTabs, Settings, Start, Words,
     compositor::{self, Command, Compositor, State, Watch, Window, Workspace},
-    is_on, list_of,
+    is_on, list_setting, load_texts,
     parts::{column, line, scroll, text, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -43,7 +43,7 @@ struct Workspaces {
     watch: Option<Watch>,
     state: State,
     pictures: Pictures,
-    tabs: Tabs,
+    tabs: SentTabs,
 }
 
 fn main() -> ExitCode {
@@ -54,23 +54,23 @@ impl Program for Workspaces {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: entries(&instances),
             compositor: compositor::current(),
             pictures: Pictures::new(waker.clone()),
             watch: Watch::start(move || waker.wake()),
             state: State::default(),
-            tabs: Tabs::default(),
+            tabs: SentTabs::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = entries(&instances);
                 self.tabs.retain(|name| instances.contains_key(name));
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Action { place, action, value } => self.act(bar, place, &action, value)?,
             ToPill::Click { place, button: PointerButton::Right } => {
                 if self.opens(&place) {
@@ -92,7 +92,7 @@ impl Program for Workspaces {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let state = self.watch.as_ref().and_then(Watch::take);
         let changed = state.is_some();
         self.state = state.unwrap_or_else(|| std::mem::take(&mut self.state));
@@ -107,14 +107,14 @@ impl Program for Workspaces {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.pictures.again()
     }
 }
 
 fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Entry> {
     let entry = |settings| Entry {
-        hidden: list_of(settings, "hidden").map(Into::into).collect(),
+        hidden: list_setting(settings, "hidden").map(Into::into).collect(),
         preview: is_on(settings, "preview"),
         thumbnails: is_on(settings, "thumbnails"),
     };
@@ -399,7 +399,7 @@ mod tests {
     #[test]
     fn a_card_only_for_one_not_shown_with_windows() {
         let (state, entry) = (state(), Entry { hidden: Vec::new(), preview: true, thumbnails: true });
-        let words = words(&Surroundings::default());
+        let words = load_texts(&Surroundings::default());
         assert!(peek(&state, &state.workspaces[4], &entry, &words).is_some(), "1: not shown, a window");
         assert!(peek(&state, &state.workspaces[3], &entry, &words).is_none(), "2: shown");
         assert!(peek(&state, &state.workspaces[2], &entry, &words).is_none(), "10: no windows");

@@ -4,7 +4,7 @@ use ostrobar_pill::{
     asked,
     compositor::{self, Command, Window},
     launch,
-    web::escaped,
+    web::percent_encode,
 };
 use std::{thread, time::Duration};
 
@@ -57,7 +57,7 @@ pub fn search(words: &str, browser: &str, place: &str) {
         return come_forward(browser);
     }
     let place = if place.is_empty() { SEARCH } else { place };
-    open(&place.replacen("%s", &escaped(words), 1), browser);
+    open(&place.replacen("%s", &percent_encode(words), 1), browser);
 }
 
 /// Brings the browser's window to the front. The tab opens in a window that is already there, and that window
@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn words_in_an_address() {
-        assert_eq!(escaped("å b&c"), "%C3%A5%20b%26c");
+        assert_eq!(percent_encode("å b&c"), "%C3%A5%20b%26c");
     }
 
     #[test]

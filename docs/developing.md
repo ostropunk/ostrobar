@@ -97,7 +97,7 @@ A running bar starts the new version by itself. The bar and the other pills don'
 - **Only `crates/bar` may use GTK.** Only an adapter in `crates/compositor` may know about a certain compositor, such as Hyprland.
 - **Old and new versions must work together.** If a message or field is unknown, it is ignored. The version number of the protocol only changes when that isn't
   enough.
-- **A list doesn't move while its card is open**, so that nobody clicks on the wrong thing. The kit has `steady` for this.
+- **A list doesn't move while its card is open**, so that nobody clicks on the wrong thing. The kit has `keep_order` for this.
 
 ### What people see and hear
 

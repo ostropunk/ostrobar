@@ -171,7 +171,7 @@ impl Shown<'_> {
         }
         all.extend(self.newest.iter().map(|mail| {
             let (from, when, subject) =
-                (mail.from.who(), self.clock.when(mail.date), self.subject(&mail.subject));
+                (mail.from.who(), self.clock.arrival_time(mail.date), self.subject(&mail.subject));
             let top =
                 vec![bold(from, TextSize::Body, "text").grow(), text(&when, TextSize::Small, "textFaint")];
             let child = column(0.0, vec![line(1.0, top), text(&subject, TextSize::Small, "textDim")]);
@@ -337,7 +337,7 @@ impl Shown<'_> {
         } else {
             mail.from.who().to_owned()
         };
-        let (when, subject) = (self.clock.when(mail.date), self.subject(&mail.subject));
+        let (when, subject) = (self.clock.arrival_time(mail.date), self.subject(&mail.subject));
         let open =
             self.client.letter.as_ref().is_some_and(|one| one.uid == mail.uid && one.folder == page.folder);
         // A screen reader says in words what the icons show. Most of it comes last, so that those who move
@@ -664,7 +664,7 @@ mod tests {
         let sizes = |language: &str, locale: &str| {
             let surroundings =
                 Surroundings { language: language.into(), locale: locale.into(), ..Default::default() };
-            let words = ostrobar_pill::words(&surroundings);
+            let words = ostrobar_pill::load_texts(&surroundings);
             [12, 340_900, 2_500_000].map(|bytes| size_text(&words, bytes))
         };
         assert_eq!(sizes("en", "en_GB"), ["12 B", "340 kB", "2.5 MB"]);

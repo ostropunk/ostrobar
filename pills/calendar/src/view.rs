@@ -8,11 +8,12 @@ use crate::{
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Clock, Event as Sent, Settings, Sun, Units, Words, moment, now, number,
+    Clock, Event as Sent, Settings, Sun, Units, Words, now, number_setting,
     parts::{
         TextField, aligned, bold, button, capital, chip, column, glyph, line, main_button, scroll, send_to,
         small, text,
     },
+    time_on_date,
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},
@@ -142,8 +143,8 @@ pub fn parcel(event: &Event, alarm: i64, part: Option<&str>) -> Option<Parcel> {
     if let Some(part) = part {
         uid = format!("{uid}-{part}");
     }
-    let start = moment(event.first, start);
-    let end = moment(event.last, end).max(start);
+    let start = time_on_date(event.first, start);
+    let end = time_on_date(event.last, end).max(start);
     let sent = Sent {
         uid,
         title: event.title.clone(),
@@ -233,15 +234,15 @@ impl Now<'_> {
 
     fn tab(&self) -> Node {
         let icon = || glyph("calendar", TextSize::Body, "text");
-        let date = text(self.clock.day(self.today), TextSize::Body, "text");
-        let mut whole = vec![icon(), text(self.clock.whole_day(self.today), TextSize::Body, "text")];
+        let date = text(self.clock.date_without_year(self.today), TextSize::Body, "text");
+        let mut whole = vec![icon(), text(self.clock.date_with_year(self.today), TextSize::Body, "text")];
         whole.extend(self.next().map(|next| text(next, TextSize::Body, "textSoft")));
         let ways = vec![
             line(1.0, vec![icon(), date]).only(Only::Across),
             self.page().only(Only::Side),
             line(1.5, whole).only(Only::Folded),
         ];
-        line(0.0, ways).spoken(capital(&self.clock.written(self.today, "dddd d MMMM yyyy")))
+        line(0.0, ways).spoken(capital(&self.clock.format_date(self.today, "dddd d MMMM yyyy")))
     }
 
     /// Draws a page of a calendar with today's number on it, for a bar at the side of the screen.
@@ -271,8 +272,8 @@ impl Now<'_> {
         let event = self.agenda.next(self.today, self.minutes)?;
         let day = match (event.first - self.today).get_days() {
             0 => String::new(),
-            1..7 => self.clock.written(event.first, "ddd"),
-            _ => self.clock.day(event.first),
+            1..7 => self.clock.format_date(event.first, "ddd"),
+            _ => self.clock.date_without_year(event.first),
         };
         let time = event.times.map_or(String::new(), |(start, _)| self.clock.time_of_day(start));
         let mut title = self.title(event);
@@ -285,7 +286,7 @@ impl Now<'_> {
     // ── the month ──
 
     fn month(&self, full: bool) -> Node {
-        let name = capital(&self.clock.written(self.month, "LLLL yyyy"));
+        let name = capital(&self.clock.format_date(self.month, "LLLL yyyy"));
         let step = |icon: &str, action: &str, said: &str| {
             button(String::new(), icon, action).id(action).spoken(self.t(said))
         };
@@ -312,7 +313,7 @@ impl Now<'_> {
         }
         for day in &days[..7] {
             let color = if is_sunday(*day) { "red" } else { "textDim" };
-            let short: String = self.clock.written(*day, "ddd").chars().take(2).collect();
+            let short: String = self.clock.format_date(*day, "ddd").chars().take(2).collect();
             cells.push(centred(vec![text(capital(&short), TextSize::Small, color)]));
         }
         cells.iter_mut().for_each(|cell| cell.spoken = Some(String::new()));
@@ -402,7 +403,7 @@ impl Now<'_> {
 
     /// Returns a day's name for a screen reader: the whole date, and whether it is today.
     fn day_spoken(&self, day: Date) -> String {
-        let date = capital(&self.clock.written(day, "dddd d MMMM yyyy"));
+        let date = capital(&self.clock.format_date(day, "dddd d MMMM yyyy"));
         if day == self.today { format!("{date}, {}", self.t("today")) } else { date }
     }
 
@@ -440,7 +441,7 @@ impl Now<'_> {
 
     fn agenda(&self) -> Node {
         let (name, list) = match self.page {
-            Page::Day => (capital(&self.clock.written(self.selected, "dddd d MMMM")), self.one_day()),
+            Page::Day => (capital(&self.clock.format_date(self.selected, "dddd d MMMM")), self.one_day()),
             Page::Week => self.week(),
         };
         let mut heading = vec![
@@ -463,7 +464,7 @@ impl Now<'_> {
             list.insert(0, small(self.t(said), "textSoft").announce());
         }
         // Another day or week gets another id, so that its list starts at the top.
-        let rows = number(self.settings, "rows", 6..=40) as u16;
+        let rows = number_setting(self.settings, "rows", 6..=40) as u16;
         let list = scroll(rows, column(1.0, list));
         column(2.0, vec![line(1.0, heading), list.id(format!("agenda:{:?}:{}", self.page, self.selected))])
     }
@@ -482,7 +483,7 @@ impl Now<'_> {
         let first = month::week_of(self.selected, self.clock.week_start);
         let last = first.saturating_add(6.days());
         let mut name =
-            format!("{} – {}", self.clock.written(first, "d MMM"), self.clock.written(last, "d MMM"));
+            format!("{} – {}", self.clock.format_date(first, "d MMM"), self.clock.format_date(last, "d MMM"));
         if self.clock.week_numbers {
             let week = month::number(first, self.clock.week_start).to_string();
             name = format!("{}  ·  {name}", self.words.t("week_2", &[("week", week.into())]));
@@ -490,7 +491,7 @@ impl Now<'_> {
         let mut list = Vec::new();
         for day in first.series(1.day()).take(7) {
             let color = if day == self.today { "highlight" } else { "textSoft" };
-            let date = bold(capital(&self.clock.written(day, "dddd d MMM")), TextSize::Body, color);
+            let date = bold(capital(&self.clock.format_date(day, "dddd d MMM")), TextSize::Body, color);
             let id = format!("show:{day}");
             let heading = Kind::Press { action: id.clone(), aside: None, child: Box::new(date) };
             let heading = Node::from(heading).id(id).spoken(self.day_spoken(day)).grow();
@@ -572,7 +573,7 @@ impl Now<'_> {
     }
 
     fn open_event(&self, event: &Event) -> Node {
-        let date = |day| capital(&self.clock.written(day, "dddd d MMMM"));
+        let date = |day| capital(&self.clock.format_date(day, "dddd d MMMM"));
         let when = match event.times {
             None if event.first == event.last => format!("{}, {}", date(event.first), self.t("all_day")),
             None => format!("{} – {}", date(event.first), date(event.last)),
@@ -616,7 +617,7 @@ impl Now<'_> {
             about.push(small(event.description.clone(), "textSoft"));
         }
         let title = line(2.0, vec![self.bar(event), Node::from(title).grow()]);
-        let rows = number(self.settings, "rows", 6..=40) as u16;
+        let rows = number_setting(self.settings, "rows", 6..=40) as u16;
         let about = scroll(rows, column(1.5, about)).id("about");
         column(2.0, vec![title, about, self.event_buttons(event)])
     }
@@ -698,7 +699,7 @@ impl Now<'_> {
     /// Shows the form for a new event on the chosen day, or for changing the open one. It has the title,
     /// whether the event lasts all day, its times, the calendar if the event is new, and the location.
     fn form(&self, form: &Editing) -> Node {
-        let day = self.clock.written(self.selected, "ddd d MMM");
+        let day = self.clock.format_date(self.selected, "ddd d MMM");
         let heading = if form.uid.is_some() { "edit_event" } else { "new_event" };
         let heading = self.words.t(heading, &[("day", day.into())]);
         let field = |label: &str, what: &str, text: &str| {
@@ -868,7 +869,7 @@ fn condition(word: &str) -> (&'static str, &'static str) {
 mod tests {
     use super::*;
     use jiff::civil::date;
-    use ostrobar_pill::words;
+    use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
     use serde_json::json;
 
@@ -935,7 +936,7 @@ mod tests {
         };
         let calendars = [calendar("Holidays", true), calendar("Home", false), calendar("Work", false)];
         let now = Now {
-            words: &words(&surroundings),
+            words: &load_texts(&surroundings),
             clock: Clock::new(&surroundings, &settings),
             units: Units::new(&surroundings, &settings),
             settings: &settings,

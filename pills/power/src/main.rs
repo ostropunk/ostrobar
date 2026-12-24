@@ -1,9 +1,9 @@
 //! Locks, suspends, hibernates, restarts or shuts down the computer, from the card.
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words, launch, now,
+    Bar, Program, SentViews, Settings, Start, Words, launch, load_texts, now,
     parts::{capital, column, glyph, view},
-    run, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
@@ -41,7 +41,7 @@ struct Pill {
     entries: BTreeMap<String, String>,
     /// The action that was pressed once: the entry, the action's name, and until when a second press counts.
     armed: Option<(String, &'static str, i64)>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -51,17 +51,17 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
-        let words = words(&surroundings);
-        Ok(Self { words, entries: locks(&instances), armed: None, sent: Sent::default() })
+        let words = load_texts(&surroundings);
+        Ok(Self { words, entries: locks(&instances), armed: None, sent: SentViews::default() })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = locks(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Closed { .. } => self.armed = None,
             ToPill::Action { place, action, .. } => self.act(bar, place, &action)?,
             _ => {}
@@ -69,18 +69,21 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         self.armed.take_if(|(_, _, until)| *until <= now());
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.armed.as_ref().map(|(_, _, until)| *until)
     }
 }
 
 fn locks(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
-    instances.iter().map(|(name, settings)| (name.clone(), text_of(settings, "lock").to_owned())).collect()
+    instances
+        .iter()
+        .map(|(name, settings)| (name.clone(), text_setting(settings, "lock").to_owned()))
+        .collect()
 }
 
 impl Pill {

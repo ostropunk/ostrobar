@@ -10,7 +10,7 @@ use crate::{
     trip::{self, Outcome, Trip},
 };
 use ostrobar_pill::{
-    Clock, Settings, Words, number,
+    Clock, Settings, Words, number_setting,
     parts::{
         TextField, aligned, bold, button, capital, chip, column, glyph, line, line_aligned, press, row,
         scroll, small, text, word, wrapped,
@@ -404,7 +404,7 @@ impl Now<'_> {
     }
 
     fn scrolled(&self, id: &str, child: Node) -> Node {
-        let rows = number(self.settings, "rows", 6..=40) as u16;
+        let rows = number_setting(self.settings, "rows", 6..=40) as u16;
         scroll(rows, child).id(id)
     }
 
@@ -916,7 +916,7 @@ mod tests {
         board::{Board, Goal, Journey, journeys},
         source::{Service, built_in},
     };
-    use ostrobar_pill::words;
+    use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
     use serde_json::{Value as Json, json};
 
@@ -953,7 +953,7 @@ mod tests {
     fn views(pill: &Pill, language: &str) -> [View; 2] {
         let surroundings =
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
-        let words = words(&surroundings);
+        let words = load_texts(&surroundings);
         let colors =
             json!({ "metro": "blue", "train": "purple", "tram": "yellow", "bus": "red", "ship": "aqua" });
         let mut settings = Settings::new();
@@ -1076,7 +1076,7 @@ mod tests {
     #[test]
     fn it_wakes_as_a_minute_goes() {
         let pill = pill(|_| {});
-        let words = words(&Surroundings::default());
+        let words = load_texts(&Surroundings::default());
         let settings = Settings::new();
         let source = Service::named("sl");
         let changes = |now, open| {

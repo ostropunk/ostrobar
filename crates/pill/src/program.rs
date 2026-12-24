@@ -1,6 +1,6 @@
 //! The main loop, which is the same for every pill.
 
-use crate::{Bar, Next, Settings, Waker, memory};
+use crate::{Bar, NextEvent, Settings, Waker, memory};
 use ostrobar_protocol::message::{Surroundings, ToPill};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
@@ -12,7 +12,7 @@ pub struct Start {
     pub surroundings: Surroundings,
     /// The pill's own folder, where it can save things.
     pub folder: PathBuf,
-    /// Lets the pill's threads wake it. [`Program::follow`] is then called.
+    /// Lets the pill's threads wake it. [`Program::update`] is then called.
     pub waker: Waker,
 }
 
@@ -22,22 +22,22 @@ pub trait Program: Sized {
     fn start(bar: &Bar, start: Start) -> io::Result<Self>;
 
     /// A message has come from the bar.
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()>;
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()>;
 
-    /// Called after the start, after each message, when the time in `wakes` has come, and when a thread has
+    /// Called after the start, after each message, when the time in `next_wake` has come, and when a thread has
     /// woken the pill. Here the pill collects new results and shows what has changed, with
-    /// [`Sent`](crate::Sent).
-    fn follow(&mut self, bar: &Bar) -> io::Result<()>;
+    /// [`SentViews`](crate::SentViews).
+    fn update(&mut self, bar: &Bar) -> io::Result<()>;
 
     /// When the pill next has something to do by itself, in milliseconds as from [`now`](crate::now).
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         None
     }
 }
 
 /// Runs a pill until the bar asks it to end. It is all that a pill's `main` needs.
 pub fn run<P: Program>() -> ExitCode {
-    match until_the_end::<P>(&mut Bar::connect()) {
+    match run_until_end::<P>(&mut Bar::connect()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");
@@ -46,12 +46,12 @@ pub fn run<P: Program>() -> ExitCode {
     }
 }
 
-fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
+fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
     let mut pill: Option<P> = None;
     loop {
         let mut closed = false;
-        match bar.next_by(pill.as_ref().and_then(P::wakes))? {
-            Next::Message(message) => match (*message, &mut pill) {
+        match bar.next_until(pill.as_ref().and_then(P::next_wake))? {
+            NextEvent::Message(message) => match (*message, &mut pill) {
                 (ToPill::Hello { instances, surroundings, state_dir, .. }, _) => {
                     let start =
                         Start { instances, surroundings, folder: state_dir.into(), waker: bar.waker()? };
@@ -59,16 +59,16 @@ fn until_the_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
                 }
                 (message, Some(pill)) => {
                     closed = matches!(message, ToPill::Closed { .. });
-                    pill.hear(bar, message)?;
+                    pill.handle_message(bar, message)?;
                 }
                 (_, None) => {}
             },
-            Next::Time => {}
+            NextEvent::Wake => {}
             // The pill cleans up after itself when it is dropped.
-            Next::End => return Ok(()),
+            NextEvent::End => return Ok(()),
         }
         if let Some(pill) = &mut pill {
-            pill.follow(bar)?;
+            pill.update(bar)?;
         }
         if closed {
             memory::give_back();

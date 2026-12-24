@@ -178,7 +178,7 @@ impl Shown<'_> {
 
     fn thread(&self, one: &Message) -> Node {
         let unread = !one.read && !one.sent;
-        let (names, time) = (one.names.join(", "), self.clock.when(one.date));
+        let (names, time) = (one.names.join(", "), self.clock.arrival_time(one.date));
         let start: String =
             one.body.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(BEGINNING).collect();
         let start = if one.sent { format!("{}{start}", self.t("you")) } else { start };
@@ -233,7 +233,7 @@ impl Shown<'_> {
         }
         let child = Box::new(line(1.0, parts));
         let bubble = Kind::Frame { color: Some(Color::theme(ground)), padding: 2.0, child };
-        let time = self.clock.when(one.date);
+        let time = self.clock.arrival_time(one.date);
         let from = if one.sent { self.t("you") } else { format!("{}: ", one.names.join(", ")) };
         let parts = vec![bubble.into(), text(&time, TextSize::Tiny, "textFaint")];
         let said = listed(&[&one.body, &self.attachments(one), &time]);
@@ -260,12 +260,12 @@ fn field(what: &str, draft: &Draft, opened: &str, says: String, action: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::words;
+    use ostrobar_pill::load_texts;
     use ostrobar_protocol::message::Surroundings;
 
     #[test]
     fn the_tab_says_that_the_phone_charges() {
-        let words = words(&Surroundings::default());
+        let words = load_texts(&Surroundings::default());
         let said = |charging| {
             let phone = Phone { reachable: true, battery: Some(80), charging, ..Phone::default() };
             let at = At::Threads { all: &[], loading: false, error: None, from: None };

@@ -1,6 +1,6 @@
 //! Gets the sound as numbers from `cava`, which can print the bars instead of drawing them.
 
-use ostrobar_pill::{Running, Waker};
+use ostrobar_pill::{ChildProgram, Waker};
 use std::{
     fs,
     io::{self, BufRead, BufReader},
@@ -30,7 +30,7 @@ struct Heard {
 #[derive(Debug)]
 pub struct Sound {
     heard: Arc<Mutex<Heard>>,
-    running: Running,
+    running: ChildProgram,
 }
 
 impl Sound {
@@ -40,7 +40,7 @@ impl Sound {
             fs::create_dir_all(folder)?;
         }
         fs::write(file, config(manner))?;
-        let running = Running::default();
+        let running = ChildProgram::default();
         let says = running.start("cava", &["-p", &file.to_string_lossy()])?;
         let heard = Arc::new(Mutex::new(Heard::default()));
         let its = heard.clone();
@@ -67,7 +67,7 @@ impl Sound {
 
 impl Drop for Sound {
     fn drop(&mut self) {
-        self.running.end();
+        self.running.stop();
     }
 }
 

@@ -2,9 +2,9 @@
 
 use ostrobar_bus::{Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, Sent, Start, Words,
+    Bar, Program, SentViews, Start, Words, load_texts,
     parts::{capital, glyph, line, text, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -33,7 +33,7 @@ struct Network {
     watch: Watch,
     /// None if NetworkManager isn't running.
     online: Option<State>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -44,27 +44,27 @@ impl Program for Network {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             instances: instances.into_keys().collect(),
             watch: Watch::start(SERVICE, WANTED, move || waker.wake()),
             online: None,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
                 self.instances = instances.into_keys().collect();
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             _ => {}
         }
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(said) = self.watch.take() {
             self.online = online(&said);
         }

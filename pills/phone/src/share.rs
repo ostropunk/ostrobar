@@ -1,7 +1,7 @@
 //! Handles what other pills send to the phone.
 
 use crate::connect::{Ask, files};
-use ostrobar_pill::{Event, Geo, Shelf, gpx, now};
+use ostrobar_pill::{Event, Geo, RuntimeFolder, gpx, now};
 use ostrobar_protocol::message::{Parcel, Receiver};
 use std::{fs, path::PathBuf};
 
@@ -24,7 +24,7 @@ pub fn receiver(label: String) -> Receiver {
 /// Returns what to ask the phone to do with something from another pill, or None if it can't be sent. What
 /// the phone will open is checked first: a place and an event are read and written anew, so that nothing else
 /// comes along, and a link must be a web address.
-pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
+pub fn asks(parcel: &Parcel, shelf: &RuntimeFolder) -> Option<Ask> {
     match parcel.kind.as_str() {
         "notification" => Some(Ask::Ping(parcel.data.chars().take(LONGEST).collect())),
         "text/plain" => Some(Ask::Text(parcel.data.clone())),
@@ -40,7 +40,7 @@ pub fn asks(parcel: &Parcel, shelf: &Shelf) -> Option<Ask> {
         // The event is sent as a file, and the phone's calendar offers to add it.
         "text/calendar" => {
             let (name, event) = calendar_file(&parcel.data)?;
-            let file = shelf.put(&name, |path| fs::write(path, event));
+            let file = shelf.save(&name, |path| fs::write(path, event));
             let file = file.inspect_err(|e| eprintln!("the event isn't written: {e}")).ok()?;
             Some(files(&[file]))
         }
@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn only_what_a_phone_may_open() {
-        let shelf = Shelf::new("phone-test");
+        let shelf = RuntimeFolder::new("phone-test");
         let ask = |kind: &str, data: &str| {
             let parcel = Parcel { kind: kind.into(), data: data.into(), label: String::new(), key: None };
             asks(&parcel, &shelf)

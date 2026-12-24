@@ -8,18 +8,18 @@ use std::{collections::BTreeMap, ops::RangeInclusive, sync::LazyLock};
 pub type Settings = ostrobar_core::Object;
 
 /// Reads a whole number, and keeps it within the range that makes sense for the setting.
-pub fn number(settings: &Settings, key: &str, within: RangeInclusive<i64>) -> i64 {
+pub fn number_setting(settings: &Settings, key: &str, range: RangeInclusive<i64>) -> i64 {
     let number = settings.get(key).and_then(Json::as_f64).unwrap_or_default();
-    (number as i64).clamp(*within.start(), *within.end())
+    (number as i64).clamp(*range.start(), *range.end())
 }
 
 /// Reads a text.
-pub fn text_of<'a>(settings: &'a Settings, key: &str) -> &'a str {
+pub fn text_setting<'a>(settings: &'a Settings, key: &str) -> &'a str {
     settings.get(key).and_then(Json::as_str).unwrap_or_default()
 }
 
 /// Reads a list of texts.
-pub fn list_of<'a>(settings: &'a Settings, key: &str) -> impl Iterator<Item = &'a str> {
+pub fn list_setting<'a>(settings: &'a Settings, key: &str) -> impl Iterator<Item = &'a str> {
     settings.get(key).and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str)
 }
 
@@ -30,7 +30,7 @@ pub fn is_on(settings: &Settings, key: &str) -> bool {
 
 /// Returns the first entry's settings. Use it for something that the pill only has one of, no matter how many
 /// entries it has.
-pub fn first_of(instances: &BTreeMap<String, Settings>) -> &Settings {
+pub fn first_settings(instances: &BTreeMap<String, Settings>) -> &Settings {
     static NONE: LazyLock<Settings> = LazyLock::new(Settings::new);
     instances.values().next().unwrap_or(&NONE)
 }
@@ -44,18 +44,21 @@ mod tests {
     fn what_is_missing_or_of_another_kind_is_nothing() {
         let settings = json!({ "most": 500.7, "name": " a ", "off": false, "on": true, "odd": "no", "all": ["a", 1, "b"] });
         let settings = settings.as_object().cloned().unwrap_or_default();
-        assert_eq!((number(&settings, "most", 1..=90), number(&settings, "name", 1..=90)), (90, 1));
-        assert_eq!((text_of(&settings, "name"), text_of(&settings, "most")), (" a ", ""));
+        assert_eq!(
+            (number_setting(&settings, "most", 1..=90), number_setting(&settings, "name", 1..=90)),
+            (90, 1)
+        );
+        assert_eq!((text_setting(&settings, "name"), text_setting(&settings, "most")), (" a ", ""));
         assert_eq!(["off", "on", "odd", "gone"].map(|key| is_on(&settings, key)), [false, true, true, true]);
-        assert_eq!(list_of(&settings, "all").collect::<Vec<_>>(), ["a", "b"]);
-        assert_eq!(list_of(&settings, "name").count(), 0);
+        assert_eq!(list_setting(&settings, "all").collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(list_setting(&settings, "name").count(), 0);
     }
 
     #[test]
     fn the_first_entry_or_nothing() {
         let entry = |n: i64| json!({ "n": n }).as_object().cloned().unwrap_or_default();
         let all = BTreeMap::from([("clock 2".to_owned(), entry(2)), ("clock".to_owned(), entry(1))]);
-        assert_eq!(number(first_of(&all), "n", 0..=9), 1);
-        assert!(first_of(&BTreeMap::new()).is_empty());
+        assert_eq!(number_setting(first_settings(&all), "n", 0..=9), 1);
+        assert!(first_settings(&BTreeMap::new()).is_empty());
     }
 }

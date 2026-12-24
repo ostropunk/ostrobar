@@ -10,32 +10,32 @@ use std::{
 /// Runs the programs on another thread, one at a time. If several are waiting for the same thing (`K`), only
 /// the newest is run, because a moving slider asks for more changes than there is time for.
 #[derive(Debug)]
-pub struct Changer<K>(Sender<(K, Vec<String>)>);
+pub struct LatestCommandRunner<K>(Sender<(K, Vec<String>)>);
 
-impl<K: Ord + Send + 'static> Changer<K> {
+impl<K: Ord + Send + 'static> LatestCommandRunner<K> {
     pub fn start() -> Self {
-        let (ask, asked) = channel::<(K, Vec<String>)>();
+        let (sender, receiver) = channel::<(K, Vec<String>)>();
         thread::spawn(move || {
-            while let Ok(first) = asked.recv() {
-                let all: BTreeMap<_, _> = std::iter::once(first).chain(asked.try_iter()).collect();
-                for program in all.into_values() {
+            while let Ok(first) = receiver.recv() {
+                let latest: BTreeMap<_, _> = std::iter::once(first).chain(receiver.try_iter()).collect();
+                for program in latest.into_values() {
                     run(&program);
                 }
             }
         });
-        Self(ask)
+        Self(sender)
     }
 
     /// Runs `program`, which is the name of the program followed by its arguments.
-    pub fn run(&self, what: K, program: Vec<String>) {
-        let _ = self.0.send((what, program));
+    pub fn run(&self, target: K, program: Vec<String>) {
+        let _ = self.0.send((target, program));
     }
 }
 
 fn run(program: &[String]) {
     let Some((name, args)) = program.split_first() else { return };
     match Command::new(name).args(args).stdin(Stdio::null()).stdout(Stdio::null()).status() {
-        Ok(how) if !how.success() => eprintln!("{name} {}: {how}", args.join(" ")),
+        Ok(status) if !status.success() => eprintln!("{name} {}: {status}", args.join(" ")),
         Ok(_) => {}
         Err(e) => eprintln!("{name}: {e}"),
     }

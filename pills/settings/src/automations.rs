@@ -392,7 +392,7 @@ fn number(said: &str) -> Option<Json> {
 }
 
 fn change_repeat(one: &mut Object, part: &str, said: &str) -> Option<()> {
-    change_repeat_on(one, part, said, ostrobar_pill::today(ostrobar_pill::now()))
+    change_repeat_on(one, part, said, ostrobar_pill::date_of(ostrobar_pill::now()))
 }
 
 fn change_repeat_on(one: &mut Object, part: &str, said: &str, today: Date) -> Option<()> {
@@ -648,7 +648,7 @@ impl Form<'_> {
             "month" if !repeat.contains_key("days") => {
                 self.words.t("day_n", &[("n", f64::from(start.day()).into())])
             }
-            "year" if !repeat.contains_key("between") => self.clock.written(start, "d MMMM"),
+            "year" if !repeat.contains_key("between") => self.clock.format_date(start, "d MMMM"),
             _ => String::new(),
         });
         all.extend(start.filter(|day| !day.is_empty()).map(faint));
@@ -660,9 +660,9 @@ impl Form<'_> {
                 let day = (first + i) % 7;
                 let name = WEEKDAYS[(day + 6) % 7];
                 // 1 January 2023 was a Sunday, so adding `day` gives a date on the right weekday.
-                let short = self.clock.written(Date::constant(2023, 1, 1 + day as i8), "ddd");
+                let short = self.clock.format_date(Date::constant(2023, 1, 1 + day as i8), "ddd");
                 let chip = self.chip(short, on.iter().any(|one| one == name), at, &format!("repeat.{name}"));
-                chip.spoken(self.clock.weekday(day as u8))
+                chip.spoken(self.clock.weekday_name(day as u8))
             });
             all.push(chips(String::new(), days.collect()));
         }

@@ -6,9 +6,10 @@ mod light;
 
 use light::{Light, Lights, Which};
 use ostrobar_pill::{
-    Bar, Changer, Held, Program, Sent, Settings, Start, Words, Work, first_of, is_on, now, number,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Words, Work, first_settings,
+    is_on, load_texts, now, number_setting,
     parts::{glyph, line, text, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -35,7 +36,7 @@ struct Pill {
     /// How much one step changes the brightness, in percent.
     step: f64,
     lights: Lights,
-    changer: Changer<Which>,
+    changer: LatestCommandRunner<Which>,
     /// Readings of the lights. Each result includes the time when the reading began.
     reading: Work<(i64, Lights)>,
     reads: bool,
@@ -47,8 +48,8 @@ struct Pill {
     /// Other pills have been told that there is a screen whose brightness they can set.
     offered: bool,
     /// The screen's brightness that other pills have set, in percent.
-    held: Held<f64>,
-    sent: Sent,
+    held: SharedValues<f64>,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -59,11 +60,11 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let (entries, step) = entries(&instances);
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries,
             step,
             lights: Lights::default(),
-            changer: Changer::start(),
+            changer: LatestCommandRunner::start(),
             reading: Work::new(waker),
             reads: false,
             read_at: 0,
@@ -71,22 +72,22 @@ impl Program for Pill {
             seen: false,
             moment: None,
             offered: false,
-            held: Held::read(folder.join("brightness.json")),
-            sent: Sent::default(),
+            held: SharedValues::read(folder.join("brightness.json")),
+            sent: SentViews::default(),
         };
         pill.greet(bar)?;
         pill.read();
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 (self.entries, self.step) = entries(&instances);
                 self.sent.retain_entries(&instances);
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.greet(bar)?;
             }
             ToPill::Seen { seen } => self.seen = seen,
@@ -118,7 +119,7 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(before) = self.held.take_back(&id) {
+                if let Some(before) = self.held.withdraw(&id) {
                     self.change(Which::Screen, |light| light.set(before));
                 }
             }
@@ -127,9 +128,9 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         self.moment.take_if(|until| *until <= now());
-        while let Some((began, read)) = self.reading.take() {
+        while let Some((began, read)) = self.reading.take_result() {
             self.reads = false;
             // A light that was set in the meantime is newer than what was read, so such a reading is ignored.
             if began >= self.set_at + SETTLES || self.set_at == 0 {
@@ -146,7 +147,7 @@ impl Program for Pill {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         [self.read_due(), self.moment].into_iter().flatten().min()
     }
 }
@@ -155,7 +156,7 @@ impl Program for Pill {
 /// first entry.
 fn entries(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
     let osd = instances.iter().map(|(name, settings)| (name.clone(), is_on(settings, "osd")));
-    (osd.collect(), number(first_of(instances), "step", 1..=25) as f64)
+    (osd.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
 }
 
 impl Pill {
@@ -254,7 +255,7 @@ impl Pill {
     fn receive(&mut self, id: String, parcel: &Parcel) -> Option<String> {
         let to = parcel.data.parse::<u8>().ok().filter(|to| parcel.kind == KIND && (1..=100).contains(to))?;
         let now = self.lights.screen.as_ref().map(Light::percent)?;
-        self.held.put(id, now, to.into());
+        self.held.set(id, now, to.into());
         self.change(Which::Screen, |light| light.set(to.into()));
         self.lights.screen.as_ref().map(|light| self.percent(light))
     }

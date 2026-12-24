@@ -307,7 +307,8 @@ impl Now<'_> {
                 if rain > 0.0 { self.millimetres(rain) } else { String::new() },
             ];
             // A screen reader gets the weekday as a whole word.
-            let when = if i < 2 { name.clone() } else { capital(&self.clock.written(day.date, "dddd d")) };
+            let when =
+                if i < 2 { name.clone() } else { capital(&self.clock.format_date(day.date, "dddd d")) };
             let spoken = format!("{when}: {}", join_filled(said, ", "));
             let fallen = if rain > 0.0 {
                 self.words.t("mm", &[("n", self.words.number(rain, 1).into())])
@@ -385,7 +386,7 @@ fn rounded(x: f32, y: f32, width: f32, height: f32, color: &str) -> Shape {
 mod tests {
     use super::*;
     use crate::forecast::Shown;
-    use ostrobar_pill::{Settings, words};
+    use ostrobar_pill::{Settings, load_texts};
     use ostrobar_protocol::{check, message::Surroundings};
 
     /// 2026-11-25 14:40 UTC.
@@ -394,7 +395,7 @@ mod tests {
     fn views(language: &str, change: impl FnOnce(&mut Now)) -> [View; 2] {
         let surroundings =
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
-        let words = words(&surroundings);
+        let words = load_texts(&surroundings);
         let steps = crate::service::sample().unwrap_or_default();
         let mut now = Now {
             words: &words,

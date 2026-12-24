@@ -1,7 +1,7 @@
 //! The alarms. Each one rings once or every day. Times are in milliseconds since 1970. The functions are
 //! given the current time, so that the tests don't have to wait.
 
-use ostrobar_pill::{minutes, next_at};
+use ostrobar_pill::{minutes_of_day, next_time_of_day};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -46,7 +46,7 @@ impl Alarms {
     /// Adds an alarm at a time of day. If there already is one at that time without a label, it is turned on
     /// instead.
     pub fn add(&mut self, minutes: u16, daily: bool, now: i64) {
-        let at = next_at(minutes, now);
+        let at = next_time_of_day(minutes, now);
         match self.0.iter_mut().find(|a| a.minutes == minutes && a.label.is_empty()) {
             Some(there) => {
                 there.daily = daily;
@@ -73,7 +73,7 @@ impl Alarms {
         }
         let label = label.into();
         self.put(
-            Alarm { minutes: minutes(at), daily: false, on: true, at, snoozed: None, label, ..alarm },
+            Alarm { minutes: minutes_of_day(at), daily: false, on: true, at, snoozed: None, label, ..alarm },
             now,
         );
     }
@@ -104,7 +104,7 @@ impl Alarms {
             alarm.on = on;
             alarm.snoozed = None;
             if on {
-                alarm.at = next_at(alarm.minutes, now);
+                alarm.at = next_time_of_day(alarm.minutes, now);
             }
         }
     }
@@ -135,7 +135,7 @@ impl Alarms {
             alarm.snoozed = None;
             if alarm.at <= now {
                 alarm.on &= alarm.daily;
-                alarm.at = next_at(alarm.minutes, now);
+                alarm.at = next_time_of_day(alarm.minutes, now);
             }
         }
         due
@@ -178,7 +178,7 @@ mod tests {
         let made = alarms.made_by("calendar:1").cloned().unwrap_or_default();
         assert_eq!(
             (made.label.as_str(), made.at, made.minutes),
-            ("Dentist, again", at + 60_000, minutes(at + 60_000))
+            ("Dentist, again", at + 60_000, minutes_of_day(at + 60_000))
         );
         // The same event from another pill shares the alarm. Another title or another day gets an alarm of
         // its own.
@@ -189,7 +189,7 @@ mod tests {
         alarms.add_for("mail:11", "Lunch", at + DAY, NOW);
         assert_eq!(alarms.0.len(), 4);
         // An alarm that the user adds at the same time doesn't replace the event's alarm.
-        alarms.add(minutes(at + 60_000), true, NOW);
+        alarms.add(minutes_of_day(at + 60_000), true, NOW);
         assert_eq!(alarms.0.len(), 5);
     }
 

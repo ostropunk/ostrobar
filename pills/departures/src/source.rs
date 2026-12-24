@@ -128,7 +128,7 @@ impl Service {
 /// Asks the provider and reads the answer. Returns None if that failed, and writes the reason to the log.
 /// This can take a while.
 fn ask<T>(source: &dyn Source, request: &Request, read: impl Fn(&Json) -> Option<T>) -> Option<T> {
-    let said = web::ask(request, &web::agent("departures"));
+    let said = web::send(request, &web::user_agent("departures"));
     let said = said.map_err(|e| eprintln!("{}: {e}", source.name())).ok()?;
     let given = serde_json::from_str(&said).ok().and_then(|answer| read(&answer));
     if given.is_none() {
@@ -193,7 +193,8 @@ pub fn trip(
 // ── for the sources ──
 
 fn get(address: &str, asks: &[(&str, &str)]) -> Request {
-    let asks: Vec<_> = asks.iter().map(|(key, value)| format!("{key}={}", web::escaped(value))).collect();
+    let asks: Vec<_> =
+        asks.iter().map(|(key, value)| format!("{key}={}", web::percent_encode(value))).collect();
     Request { address: format!("{address}?{}", asks.join("&")), ..Request::default() }
 }
 

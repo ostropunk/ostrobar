@@ -101,7 +101,7 @@ const ICON: &str = "alarm-symbolic";
 
 /// Shows a notification without buttons.
 pub fn tell(title: &str, text: &str) {
-    notice::tell(ICON, false, title, text);
+    notice::show(ICON, false, title, text);
 }
 
 /// A notification with buttons. It is removed when this is dropped.
@@ -122,7 +122,7 @@ impl Notice {
         if to.is_some() {
             command.args(["-A", &format!("again={}", says.again), "-A", &format!("stop={}", says.stop)]);
         }
-        command.args(["--", &says.title, &notice::plain(&says.text)]).stdout(Stdio::piped());
+        command.args(["--", &says.title, &notice::escape(&says.text)]).stdout(Stdio::piped());
         let own = shown.clone();
         // It waits for the answer, so it needs a thread of its own.
         thread::spawn(move || follow(command, &own, to));

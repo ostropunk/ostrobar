@@ -7,9 +7,9 @@
 mod guard;
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Words, Work, notice, now, number,
+    Bar, Program, SentViews, Settings, Start, Words, Work, load_texts, notice, now, number_setting,
     parts::{glyph, press_tab},
-    run, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     look::TextSize,
@@ -50,11 +50,11 @@ struct Entry {
 
 impl Entry {
     fn new(settings: &Settings) -> Self {
-        let text = |key| text_of(settings, key).trim().to_owned();
+        let text = |key| text_setting(settings, key).trim().to_owned();
         let name = Some(text("name")).filter(|name| !name.is_empty()).unwrap_or_else(|| text("id"));
-        let refused = guard::refuses(text_of(settings, "check"));
+        let refused = guard::refuses(text_setting(settings, "check"));
         let check = if refused.is_some() { String::new() } else { text("check") };
-        let every = number(settings, "checkEvery", 1..=3600) * 1000;
+        let every = number_setting(settings, "checkEvery", 1..=3600) * 1000;
         Self { refused, name, icon: text("icon"), on: text("on"), off: text("off"), check, every }
     }
 
@@ -159,7 +159,7 @@ struct Buttons {
     number: u64,
     seen: bool,
     work: Work<Done>,
-    sent: Sent,
+    sent: SentViews,
     /// The problems that the bar was last told about, by instance.
     told: BTreeMap<String, Vec<String>>,
 }
@@ -172,19 +172,19 @@ impl Program for Buttons {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         let mut buttons = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             all: BTreeMap::new(),
             number: 0,
             seen: true,
             work: Work::new(waker),
-            sent: Sent::default(),
+            sent: SentViews::default(),
             told: BTreeMap::new(),
         };
         buttons.read(&instances);
         Ok(buttons)
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.read(&instances);
@@ -192,7 +192,7 @@ impl Program for Buttons {
                 // The bar also forgets the problems of entries that are gone.
                 self.told.retain(|instance, _| instances.contains_key(instance));
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Seen { seen } => self.seen = seen,
             ToPill::Action { place, .. } => self.click(&place.instance),
             _ => {}
@@ -200,15 +200,15 @@ impl Program for Buttons {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(done) = self.work.take() {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        while let Some(done) = self.work.take_result() {
             self.done(done);
         }
         self.check();
         for (instance, button) in &self.all {
             let wrong = self.wrong(&button.entry);
             if self.told.get(instance).map_or(!wrong.is_empty(), |told| *told != wrong) {
-                bar.wrong(instance, wrong.clone())?;
+                bar.report_problems(instance, wrong.clone())?;
                 self.told.insert(instance.clone(), wrong);
             }
             let icon = glyph(&button.entry.icon, TextSize::Body, "buttonText");
@@ -218,7 +218,7 @@ impl Program for Buttons {
         Ok(())
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.all.values().filter_map(Button::due).min().filter(|_| self.seen)
     }
 }
@@ -265,7 +265,7 @@ impl Buttons {
     }
 
     fn refuse(&self, name: &str, part: &str) {
-        notice::tell("dialog-warning", false, &self.words.t("it_isn_t_run", &[("name", name.into())]), part);
+        notice::show("dialog-warning", false, &self.words.t("it_isn_t_run", &[("name", name.into())]), part);
     }
 
     fn click(&mut self, instance: &str) {
@@ -281,7 +281,7 @@ impl Buttons {
         let was = button.is_on;
         self.number += 1;
         let Some(line) = button.run(self.number, now()) else {
-            return notice::tell("dialog-information", false, &name, &self.words.t("no_command_yet", &[]));
+            return notice::show("dialog-information", false, &name, &self.words.t("no_command_yet", &[]));
         };
         if let Some(part) = guard::refuses(&line) {
             (button.runs, button.is_on) = (None, was);
@@ -317,7 +317,7 @@ impl Buttons {
                 }
                 if tells {
                     let title = self.words.t("it_didn_t_work", &[("name", run.name.as_str().into())]);
-                    notice::tell("dialog-error", false, &title, &run.line);
+                    notice::show("dialog-error", false, &title, &run.line);
                 }
             }
         }

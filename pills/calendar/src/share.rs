@@ -3,7 +3,7 @@
 
 use crate::{agenda::Agenda, change::Form};
 use jiff::{ToSpan, civil::Date};
-use ostrobar_pill::{Event, file, minutes, moment, today};
+use ostrobar_pill::{Event, date_of, file, minutes_of_day, time_on_date};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::{collections::BTreeMap, path::PathBuf};
@@ -43,7 +43,7 @@ impl Ledger {
             Some(shared) => _ = self.sent.insert(id.into(), shared),
             None => _ = self.sent.remove(id),
         }
-        file::keep(&self.file, &self.sent);
+        file::save(&self.file, &self.sent);
     }
 }
 
@@ -51,25 +51,26 @@ impl Ledger {
 /// that day or the next.
 pub fn form(event: &Event, no_title: String) -> Form {
     let title = if event.title.trim().is_empty() { no_title } else { event.title.clone() };
-    let times = (!event.all_day).then(|| (minutes(event.start), minutes(event.end.max(event.start))));
+    let times =
+        (!event.all_day).then(|| (minutes_of_day(event.start), minutes_of_day(event.end.max(event.start))));
     let (location, alarm) = (event.location.clone(), event.alarm.map(|a| a.max(0)));
-    Form { title, day: today(event.start), times, location, alarm }
+    Form { title, day: date_of(event.start), times, location, alarm }
 }
 
 /// Reads a question `{ "from": ms, "to": ms }`. Returns the two times and their days, or `None` if the times
 /// are wrong or too far apart.
 pub fn days(data: &Json) -> Option<(i64, i64, Date, Date)> {
     let (from, to) = (data["from"].as_i64()?, data["to"].as_i64()?);
-    (from > 0 && to > from && to - from <= MOST_DAYS * DAY).then(|| (from, to, today(from), today(to)))
+    (from > 0 && to > from && to - from <= MOST_DAYS * DAY).then(|| (from, to, date_of(from), date_of(to)))
 }
 
 /// Returns the events that take place between two times, in the format that automations read.
 pub fn events(agenda: &Agenda, from: i64, to: i64, no_title: &str) -> Json {
     let all = agenda.events().iter().filter_map(|event| {
-        let start = moment(event.first, event.times.map_or(0, |(start, _)| start));
+        let start = time_on_date(event.first, event.times.map_or(0, |(start, _)| start));
         let end = match event.times {
-            Some((_, end)) => moment(event.last, end),
-            None => moment(event.last.saturating_add(1.day()), 0),
+            Some((_, end)) => time_on_date(event.last, end),
+            None => time_on_date(event.last.saturating_add(1.day()), 0),
         };
         let title = if event.title.is_empty() { no_title } else { &event.title };
         (end > from && start < to).then(|| {
@@ -96,10 +97,11 @@ mod tests {
         let (first, last) = ("2026-11-30".parse().unwrap(), "2027-01-10".parse().unwrap());
         let agenda = Agenda::new(listed, first, last);
         let day: Date = "2026-12-03".parse().unwrap();
-        let answer = events(&agenda, moment(day, 0), moment(day.saturating_add(1.day()), 0), "(no title)");
+        let answer =
+            events(&agenda, time_on_date(day, 0), time_on_date(day.saturating_add(1.day()), 0), "(no title)");
         let titles: Vec<_> =
             answer.as_array().unwrap().iter().map(|e| e["title"].as_str().unwrap()).collect();
         assert_eq!(titles, ["Dentist", "(no title)"]);
-        assert_eq!(answer[0]["start"], moment(day, 14 * 60));
+        assert_eq!(answer[0]["start"], time_on_date(day, 14 * 60));
     }
 }

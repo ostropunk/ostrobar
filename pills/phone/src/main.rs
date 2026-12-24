@@ -10,8 +10,8 @@ mod view;
 use connect::{Ask, Phone, ask, look};
 use ostrobar_pill::setup::set_up;
 use ostrobar_pill::{
-    Bar, Clock, Program, Sent, Settings, Shelf, Start, Words, Work, first_of, launch, notice, now, run,
-    text_of, words,
+    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Words, Work, first_settings, launch,
+    load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Surroundings, ToPill, Value},
@@ -63,7 +63,7 @@ struct Pill {
     words: Words,
     instances: BTreeMap<String, Settings>,
     work: Work<Done>,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     phone: Phone,
     looking: bool,
     /// The bar has been told that other pills can send things to the phone.
@@ -87,7 +87,7 @@ struct Pill {
     drafts: HashMap<Option<i64>, Draft>,
     /// What a screen reader will be told once the card has been shown, because the card itself doesn't say it.
     news: Vec<String>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -97,11 +97,11 @@ fn main() -> ExitCode {
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             work: Work::new(waker),
-            shelf: Shelf::new("phone"),
+            shelf: RuntimeFolder::new("phone"),
             phone: Phone::default(),
             looking: false,
             offered: false,
@@ -118,14 +118,14 @@ impl Program for Pill {
             draft: Draft::default(),
             drafts: HashMap::new(),
             news: Vec::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.hello(bar)?;
         pill.look();
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
@@ -133,7 +133,7 @@ impl Program for Pill {
                 self.look();
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.surroundings = surroundings;
                 self.hello(bar)?;
             }
@@ -193,8 +193,8 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        while let Some(done) = self.work.take() {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        while let Some(done) = self.work.take_result() {
             self.take(bar, done)?;
         }
         let now = now();
@@ -209,7 +209,7 @@ impl Program for Pill {
         self.tell(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         Some(self.searching.unwrap_or(i64::MAX).min(self.next))
     }
 }
@@ -293,7 +293,7 @@ impl Pill {
         }
         self.looking = true;
         // There is only one phone, so the first entry decides which it is.
-        let wanted = text_of(first_of(&self.instances), "device").to_owned();
+        let wanted = text_setting(first_settings(&self.instances), "device").to_owned();
         self.work.start(move || Done::Looked(look(&wanted)));
     }
 
@@ -380,12 +380,12 @@ impl Pill {
             // The card closed when the files were chosen, so a notification says how it went. KDE Connect sends
             // the files by itself after this, and doesn't say when they have arrived.
             Done::FilesSent(names, Ok(())) => {
-                notice::tell("phone", false, &self.words.t("sending_to_the_phone", &[]), &names);
+                notice::show("phone", false, &self.words.t("sending_to_the_phone", &[]), &names);
             }
             Done::FilesSent(_, Err(e)) => {
                 eprintln!("the phone: {e}");
                 let title = self.words.t("the_files_weren_t_sent", &[]);
-                notice::tell("phone", false, &title, &self.words.t("that_didn_t_work", &[]));
+                notice::show("phone", false, &title, &self.words.t("that_didn_t_work", &[]));
             }
             Done::Given(request, parcel, done) => {
                 let (info, why) = match done {
@@ -395,7 +395,7 @@ impl Pill {
                 // A notification, such as an alarm, is seen on the phone itself, so it isn't confirmed here.
                 if let Some(title) = info.as_ref().filter(|_| parcel.kind != "notification") {
                     let text = if parcel.label.is_empty() { &parcel.data } else { &parcel.label };
-                    notice::tell("phone", false, title, text);
+                    notice::show("phone", false, title, text);
                 }
                 bar.send(&FromPill::Receipt { request, info, why })?;
             }
@@ -473,7 +473,7 @@ impl Pill {
         };
         let title = self.words.t("the_message_wasn_t_sent", &[]);
         let about = [("who", who.as_str().into()), ("error", error.into())];
-        notice::tell("phone", false, &title, &self.words.t("not_sent_kept", &about));
+        notice::show("phone", false, &title, &self.words.t("not_sent_kept", &about));
         let is_open = whom.is_some() && self.whom() == whom || whom.is_none() && self.new;
         if !is_open {
             self.drafts.entry(whom).or_insert(draft);

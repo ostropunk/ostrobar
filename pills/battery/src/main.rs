@@ -3,9 +3,9 @@
 
 use ostrobar_bus::{self as bus, Objects, Wanted, Watch};
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Waker, Words, Work, notice, number,
+    Bar, Program, SentViews, Settings, Start, Waker, Words, Work, load_texts, notice, number_setting,
     parts::{bold, capital, column, glyph, line, small, text, view},
-    run, words,
+    run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -80,7 +80,7 @@ struct Pill {
     health: Option<u8>,
     read_health: Work<Option<u8>>,
     warned: bool,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -91,7 +91,7 @@ impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&["get"], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             entries: warn_at(&instances),
             watch: follow(SERVICE, WANTED, &waker),
             battery: None,
@@ -101,17 +101,17 @@ impl Program for Pill {
             read_health: Work::new(waker.clone()),
             waker,
             warned: false,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = warn_at(&instances);
                 self.sent.retain_entries(&instances);
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             ToPill::Action { action, .. } if self.profiles.all.contains(&action) => {
                 // The chip has already changed in the bar because of the click, so the card must be sent
                 // again to show the real profile.
@@ -128,7 +128,7 @@ impl Program for Pill {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(said) = self.watch.take() {
             let battery = Battery::read(&said);
             if battery.is_some() && self.battery.is_none() {
@@ -137,7 +137,7 @@ impl Program for Pill {
             }
             self.battery = battery;
         }
-        if let Some(health) = self.read_health.take() {
+        if let Some(health) = self.read_health.take_result() {
             self.health = health;
         }
         if let Some(said) = self.watch_profiles.as_ref().and_then(Watch::take) {
@@ -154,7 +154,7 @@ fn follow(service: &'static str, wanted: Wanted, waker: &Waker) -> Watch {
 }
 
 fn warn_at(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, u8> {
-    let warn_at = |settings| number(settings, "warnAt", 0..=100) as u8;
+    let warn_at = |settings| number_setting(settings, "warnAt", 0..=100) as u8;
     instances.iter().map(|(name, settings)| (name.clone(), warn_at(settings))).collect()
 }
 
@@ -274,7 +274,7 @@ impl Pill {
         if let Some(battery) = low.filter(|_| !self.warned) {
             let what = [("pct", self.percent(battery.percent).into())];
             let text = self.words.t("left_plug_in_the_charger", &what);
-            notice::tell("battery-caution", true, &self.t("battery_low"), &text);
+            notice::show("battery-caution", true, &self.t("battery_low"), &text);
         }
         self.warned = low.is_some();
     }

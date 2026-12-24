@@ -63,7 +63,7 @@ impl Contacts {
             return;
         }
         self.make_room();
-        file::keep(&self.file, &self.all);
+        file::save(&self.file, &self.all);
     }
 
     /// If there are too many people, removes the least used until [`LEFT`] remain. Many may have been used equally

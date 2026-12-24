@@ -3,7 +3,9 @@
 mod sound;
 
 use ostrobar_bus::players::Players;
-use ostrobar_pill::{Bar, Program, Settings, Start, Waker, now, number, parts::view, run, text_of, words};
+use ostrobar_pill::{
+    Bar, Program, Settings, Start, Waker, load_texts, now, number_setting, parts::view, run, text_setting,
+};
 use ostrobar_protocol::{
     look::{CardWidth, Color},
     message::{FromPill, Place, ToPill},
@@ -46,7 +48,7 @@ impl Program for Cava {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            name: words(&surroundings).t("audio_bars", &[]),
+            name: load_texts(&surroundings).t("audio_bars", &[]),
             still: surroundings.reduce_motion,
             manner: manner(&instances),
             entries: ways(&instances),
@@ -64,7 +66,7 @@ impl Program for Cava {
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = ways(&instances);
@@ -75,7 +77,7 @@ impl Program for Cava {
                 }
             }
             ToPill::Surroundings { surroundings } => {
-                self.name = words(&surroundings).t("audio_bars", &[]);
+                self.name = load_texts(&surroundings).t("audio_bars", &[]);
                 self.still = surroundings.reduce_motion;
                 // If the bars should no longer be shown, the list is still needed to hide them.
                 if self.is_shown() {
@@ -88,7 +90,7 @@ impl Program for Cava {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(players) = self.players.take() {
             self.plays = players.iter().any(|player| player.playing && is_here(&player.name));
         }
@@ -96,14 +98,14 @@ impl Program for Cava {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.waits
     }
 }
 
 /// Returns the direction in which each entry's bars grow.
 fn ways(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Grow> {
-    let way = |settings| match text_of(settings, "direction") {
+    let way = |settings| match text_setting(settings, "direction") {
         "down" => Grow::Down,
         "center" => Grow::Center,
         _ => Grow::Up,
@@ -115,8 +117,8 @@ fn ways(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Grow> {
 /// decide.
 fn manner(instances: &BTreeMap<String, Settings>) -> Option<Manner> {
     instances.values().next().map(|settings| Manner {
-        bars: number(settings, "bars", 2..=64) as usize,
-        framerate: number(settings, "framerate", 10..=60),
+        bars: number_setting(settings, "bars", 2..=64) as usize,
+        framerate: number_setting(settings, "framerate", 10..=60),
     })
 }
 

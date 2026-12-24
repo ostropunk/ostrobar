@@ -2,7 +2,7 @@
 
 use crate::symbol::Symbol;
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
-use ostrobar_pill::{Settings, Sun, number};
+use ostrobar_pill::{Settings, Sun, number_setting};
 use serde::{Deserialize, Serialize};
 
 const HOUR: i64 = 60 * 60_000;
@@ -71,7 +71,7 @@ pub struct Shown {
 
 impl Shown {
     pub fn new(settings: &Settings) -> Self {
-        let many = |key, most| number(settings, key, 1..=most) as usize;
+        let many = |key, most| number_setting(settings, key, 1..=most) as usize;
         Self { hours: many("hours", 24), days: many("days", 14) }
     }
 }

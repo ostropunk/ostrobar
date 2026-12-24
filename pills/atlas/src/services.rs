@@ -85,7 +85,7 @@ pub struct Route {
 type Answer<T> = Result<T, String>;
 
 fn get(address: &str) -> Answer<Json> {
-    let text = web::get(address, &web::agent("atlas")).map_err(|e| e.to_string())?;
+    let text = web::get(address, &web::user_agent("atlas")).map_err(|e| e.to_string())?;
     serde_json::from_str(&text).map_err(|_| "the answer isn't JSON".into())
 }
 
@@ -95,7 +95,7 @@ fn text(json: &Json) -> &str {
 
 /// Searches for places by the typed text, with nearby places first.
 pub fn search(what: &str, near: Point, language: &str) -> Answer<Vec<Spot>> {
-    places::search(what, Some(near), language, FOUND, &web::agent("atlas"))
+    places::search(what, Some(near), language, FOUND, &web::user_agent("atlas"))
 }
 
 /// Returns what is at a point. Returns None if nothing there has a name.
@@ -108,8 +108,10 @@ pub fn whats_at(at: Point, language: &str) -> Answer<Option<Spot>> {
         *last = Some(Instant::now());
     }
     let (lat, lon) = at;
-    let asks =
-        format!("lat={lat}&lon={lon}&format=jsonv2&zoom=18&accept-language={}", web::escaped(language));
+    let asks = format!(
+        "lat={lat}&lon={lon}&format=jsonv2&zoom=18&accept-language={}",
+        web::percent_encode(language)
+    );
     Ok(named(&get(&format!("{NOMINATIM}?{asks}"))?, at))
 }
 
@@ -136,10 +138,10 @@ pub fn route(from: Point, to: Point, mode: Mode, language: &str, arrive: Option<
                 from.1,
                 to.0,
                 to.1,
-                web::escaped(language)
+                web::percent_encode(language)
             );
             if let Some(by) = arrive.and_then(|at| Timestamp::from_second(at / 1000).ok()) {
-                address += &format!("&time={}&arriveBy=true", web::escaped(&by.to_string()));
+                address += &format!("&time={}&arriveBy=true", web::percent_encode(&by.to_string()));
             }
             Ok(by_transit(&get(&address)?, arrive))
         }
@@ -156,7 +158,7 @@ pub fn route(from: Point, to: Point, mode: Mode, language: &str, arrive: Option<
                 "units": "kilometers",
                 "language": spoken(language),
             });
-            let answer = get(&format!("{VALHALLA}?json={}", web::escaped(&about.to_string())))?;
+            let answer = get(&format!("{VALHALLA}?json={}", web::percent_encode(&about.to_string())))?;
             let mut route = by_road(&answer);
             route.start = arrive.map(|at| at - route.duration * 1000);
             Ok(route)

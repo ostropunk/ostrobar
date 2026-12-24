@@ -1,7 +1,7 @@
 //! Shows the name of the compositor's keybind mode, which Hyprland calls a submap. The pill is hidden when no
 //! mode is active.
 
-use ostrobar_pill::{Bar, Program, Sent, Start, Words, compositor::Watch, parts::view, run, words};
+use ostrobar_pill::{Bar, Program, SentViews, Start, Words, compositor::Watch, load_texts, parts::view, run};
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
     message::{Place, ToPill},
@@ -15,7 +15,7 @@ struct Submap {
     instances: Vec<String>,
     watch: Option<Watch>,
     mode: String,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -26,27 +26,27 @@ impl Program for Submap {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&[], Vec::new())?;
         Ok(Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             instances: instances.into_keys().collect(),
             watch: Watch::start(move || waker.wake()),
             mode: String::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
         })
     }
 
-    fn hear(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, _: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
                 self.instances = instances.into_keys().collect();
             }
-            ToPill::Surroundings { surroundings } => self.words = words(&surroundings),
+            ToPill::Surroundings { surroundings } => self.words = load_texts(&surroundings),
             _ => {}
         }
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(Watch::take) {
             self.mode = state.mode;
         }

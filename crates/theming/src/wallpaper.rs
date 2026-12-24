@@ -142,7 +142,7 @@ fn themes(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
     let new = file.with_extension("new");
     let fetched = fs::create_dir_all(file.parent().unwrap_or(&desk.data))
         .map_err(|e| e.to_string())
-        .and_then(|()| web::save(url, &web::agent("theme"), &new).map_err(|e| e.to_string()))
+        .and_then(|()| web::download(url, &web::user_agent("theme"), &new).map_err(|e| e.to_string()))
         .and_then(|()| if is_picture(&new) { Ok(()) } else { Err("it isn't a picture".into()) })
         .and_then(|()| fs::rename(&new, &file).map_err(|e| e.to_string()));
     if let Err(e) = fetched {

@@ -1,7 +1,7 @@
 //! Talks to PipeWire through its own programs. `pw-dump` reports each change, `pw-cli` and `wpctl` make
 //! changes, and `pw-record` is used to measure how loud the microphone is.
 
-use ostrobar_pill::{Running, Waker, keep};
+use ostrobar_pill::{ChildProgram, Waker, keep};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::{
@@ -278,7 +278,7 @@ fn records(app: &str, of_output: &str, filter: &str) -> bool {
 #[derive(Debug)]
 pub struct Follower {
     says: Receiver<Said>,
-    running: Running,
+    running: ChildProgram,
 }
 
 #[derive(Debug)]
@@ -291,7 +291,7 @@ pub enum Said {
 impl Follower {
     pub fn start(waker: Waker) -> Self {
         let (tell, says) = channel();
-        let running = Running::default();
+        let running = ChildProgram::default();
         let its = running.clone();
         keep("PipeWire", move |began| {
             let dump = its.start("pw-dump", &["--monitor", "--no-colors"])?;
@@ -320,7 +320,7 @@ impl Follower {
 
 impl Drop for Follower {
     fn drop(&mut self) {
-        self.running.end();
+        self.running.stop();
     }
 }
 
@@ -329,7 +329,7 @@ impl Drop for Follower {
 #[derive(Debug)]
 pub struct Level {
     peak: Arc<AtomicU32>,
-    running: Running,
+    running: ChildProgram,
 }
 
 const RATE: usize = 8000;
@@ -338,7 +338,7 @@ const A_SECOND: usize = 10;
 impl Level {
     pub fn start(waker: Waker) -> io::Result<Self> {
         let (rate, own) = (RATE.to_string(), format!("{{ application.name={OWN} node.name={OWN}-level }}"));
-        let running = Running::default();
+        let running = ChildProgram::default();
         let mut sound = running.start(
             "pw-record",
             &[
@@ -377,7 +377,7 @@ impl Level {
 
 impl Drop for Level {
     fn drop(&mut self) {
-        self.running.end();
+        self.running.stop();
     }
 }
 

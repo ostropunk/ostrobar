@@ -215,7 +215,8 @@ fn source(desk: &Desk) -> Result<PathBuf, String> {
 /// Downloads Bibata, and unpacks only its licence and the parts that are used.
 fn fetch(into: &Path) -> Result<(), String> {
     let archive = into.join("bibata.tar.gz");
-    web::save(&format!("{ARCHIVE}{COMMIT}"), &web::agent("theme"), &archive).map_err(|e| e.to_string())?;
+    web::download(&format!("{ARCHIVE}{COMMIT}"), &web::user_agent("theme"), &archive)
+        .map_err(|e| e.to_string())?;
     let mut tar = Command::new("tar");
     tar.args(["--extract", "--gzip", "--strip-components=1", "--wildcards", "--file"]).arg(&archive);
     tar.arg("--directory").arg(into);

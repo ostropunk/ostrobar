@@ -10,8 +10,8 @@ mod view;
 use alarms::{Alarm, Alarms};
 use backup::{Backup, Wanted};
 use ostrobar_pill::{
-    Bar, Clock, Event, Program, Sent, Settings, Start, Waker, Words, file, first_of, is_on, now, number,
-    read_time, run, texts::padded_minutes_and_seconds, words,
+    Bar, Clock, Event, Program, SentViews, Settings, Start, Waker, Words, file, first_settings, is_on,
+    load_texts, now, number_setting, read_time, run, texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill, Value},
@@ -65,7 +65,7 @@ struct Pill {
     open: HashSet<Place>,
     /// The pill has asked the bar to open the panel, and it isn't open yet.
     asked: bool,
-    sent: Sent,
+    sent: SentViews,
     /// Notifications that wait for the bar to say which pills can take them, by the number of the request.
     elsewhere: HashMap<u64, Parcel>,
     request: u64,
@@ -85,7 +85,7 @@ impl Program for Pill {
         let kept_alarms: Alarms = file::read(&folder.join("alarms.json"));
         let rang = folder.join("rang");
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             timer: Timer::restored(kept.clone(), now()),
@@ -103,7 +103,7 @@ impl Program for Pill {
             new: New { minutes: 7 * 60, daily: false },
             open: HashSet::new(),
             asked: false,
-            sent: Sent::default(),
+            sent: SentViews::default(),
             elsewhere: HashMap::new(),
             request: 0,
             folder,
@@ -113,7 +113,7 @@ impl Program for Pill {
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
@@ -122,7 +122,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    self.words = words(&surroundings);
+                    self.words = load_texts(&surroundings);
                     self.greet(bar)?;
                 }
                 self.surroundings = surroundings;
@@ -191,7 +191,7 @@ impl Program for Pill {
     }
 
     /// Rings what is due, saves what has changed, and shows it.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Ok(answer) = self.answers.1.try_recv()
             && self.ring.is_some()
         {
@@ -205,11 +205,11 @@ impl Program for Pill {
             self.close(bar)?;
         }
         if self.kept != self.timer {
-            file::keep(&self.folder.join("timer.json"), &self.timer);
+            file::save(&self.folder.join("timer.json"), &self.timer);
             self.kept = self.timer.clone();
         }
         if self.kept_alarms != self.alarms {
-            file::keep(&self.folder.join("alarms.json"), &self.alarms);
+            file::save(&self.folder.join("alarms.json"), &self.alarms);
             self.kept_alarms = self.alarms.clone();
         }
         let wanted = Some(self.wanted());
@@ -221,7 +221,7 @@ impl Program for Pill {
     }
 
     /// Returns when there is something to do or to show next.
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let now = now();
         let minute = (now.div_euclid(60_000) + 1) * 60_000;
         let ring = self.ring.as_ref().map(|ring| {
@@ -267,7 +267,7 @@ impl Pill {
 
     /// Returns how the first entry writes times. It is used for texts that aren't shown on the bar.
     fn clock(&self) -> Clock {
-        Clock::new(&self.surroundings, first_of(&self.instances))
+        Clock::new(&self.surroundings, first_settings(&self.instances))
     }
 
     /// Makes an alarm of an event from another pill. It rings at the event's reminder, or at its start if it
@@ -535,7 +535,7 @@ impl Pill {
 
     /// Reads a setting from the first entry, since there is only one timer and one list of alarms.
     fn number(&self, key: &str, within: RangeInclusive<i64>) -> i64 {
-        number(first_of(&self.instances), key, within)
+        number_setting(first_settings(&self.instances), key, within)
     }
 
     fn snooze(&self) -> i64 {

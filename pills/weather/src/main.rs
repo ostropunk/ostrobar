@@ -12,8 +12,8 @@ use fetch::{Ask, Fetches, Got, Wanted};
 use forecast::{Forecast, Shown};
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Sent, Settings, Start, Units, Waker, Words, now, number, provider::Missing,
-    run, text_of, web, words,
+    Bar, Clock, Hello, Program, SentViews, Settings, Start, Units, Waker, Words, load_texts, now,
+    number_setting, provider::Missing, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Location, Place, Receiver, Surroundings, ToPill, Value},
@@ -42,7 +42,7 @@ struct Pill {
     /// The requests of other pills that have asked for the weather. They wait here until the forecast is
     /// fresh enough to answer with.
     asked: Vec<u64>,
-    sent: Sent,
+    sent: SentViews,
     /// The setup that is open in one entry's card, where the user chooses another place or service.
     setup: Option<Setup>,
     waker: Waker,
@@ -72,22 +72,22 @@ fn told(forecast: &Forecast) -> Json {
 
 /// Returns the service, the model and the contact that an entry uses.
 fn source(settings: &Settings) -> (Service, &str, &str) {
-    let service = Service::named(text_of(settings, "provider"));
-    let model = if service.has_models() { text_of(settings, "model") } else { "" };
-    (service, model, text_of(settings, "contact"))
+    let service = Service::named(text_setting(settings, "provider"));
+    let model = if service.has_models() { text_setting(settings, "model") } else { "" };
+    (service, model, text_setting(settings, "contact"))
 }
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             location: None,
             seen: false,
             fetches: Fetches::new(folder.join("forecasts.json"), waker.clone(), now()),
             asked: Vec::new(),
-            sent: Sent::default(),
+            sent: SentViews::default(),
             setup: None,
             waker,
             request: 0,
@@ -97,7 +97,7 @@ impl Program for Pill {
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
@@ -107,7 +107,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    self.words = words(&surroundings);
+                    self.words = load_texts(&surroundings);
                     self.greet(bar)?;
                 }
                 self.surroundings = surroundings;
@@ -140,7 +140,7 @@ impl Program for Pill {
                 let credits = service.map(Service::credits).unwrap_or_default();
                 let which = action.strip_prefix("credit:").and_then(|i| i.parse::<usize>().ok());
                 if let Some((_, page)) = which.and_then(|i| credits.get(i)) {
-                    web::open(page);
+                    web::open_in_browser(page);
                 }
             }
             ToPill::Action { action, value, .. } => {
@@ -180,7 +180,7 @@ impl Program for Pill {
 
     /// Runs after everything that happens. It takes in the answers that have arrived, asks for what is due,
     /// and shows the result.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.fetches.take(now);
         if self.seen && self.may_ask() {
@@ -199,7 +199,7 @@ impl Program for Pill {
     }
 
     /// Returns when to wake next. While the pill isn't visible, it sleeps until the bar sends something.
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let now = now();
         let turns = (now.div_euclid(HALF_HOUR) + 1) * HALF_HOUR;
         let due = self.fetches.due(now).filter(|_| self.may_ask());
@@ -313,7 +313,7 @@ impl Pill {
             Wanted {
                 ask: Ask::new(service, model, place.lat, place.lon),
                 contact: contact.into(),
-                every: number(settings, "refresh", 10..=360) * 60_000,
+                every: number_setting(settings, "refresh", 10..=360) * 60_000,
             }
         };
         let wanted: Vec<_> = self.instances.values().map(one).collect();

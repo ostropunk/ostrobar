@@ -67,7 +67,7 @@ impl Dates {
             (value, words.t(key, &[("time", self.with("clock", value).time(at).into())]))
         };
         let faces = vec![face("24h", "24_hour"), face("12h", "12_hour")];
-        let language = if usual.twelve { "12h" } else { "24h" };
+        let language = if usual.twelve_hour { "12h" } else { "24h" };
         let clock = follows(t("clock"), faces, language, got, ("dateTime", "clock"));
 
         // The language's own format is left out if one of the others looks the same.
@@ -103,7 +103,7 @@ impl Dates {
         let days = [("monday", 1), ("sunday", 0), ("saturday", 6)];
         let language =
             days.iter().find(|(_, day)| *day == usual.week_start).map_or("monday", |(name, _)| name);
-        let days = days.iter().map(|(name, day)| (*name, capital(&usual.weekday(*day)))).collect();
+        let days = days.iter().map(|(name, day)| (*name, capital(&usual.weekday_name(*day)))).collect();
         let week = vec![
             follows(t("week_starts_on"), days, language, got, ("dateTime", "weekStart")),
             toggle(

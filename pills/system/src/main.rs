@@ -9,7 +9,8 @@ mod view;
 use computer::Computer;
 use gpu::{Gpu, Nvidia};
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start, Units, Waker, Words, list_of, now, number, run, words,
+    Bar, Program, SentViews, Settings, Start, Units, Waker, Words, list_setting, load_texts, now,
+    number_setting, run,
 };
 use ostrobar_protocol::{
     message::{Place, Surroundings, ToPill},
@@ -64,7 +65,7 @@ struct System {
     told: BTreeMap<String, Told>,
     /// When the tab is told anew, if no card is open.
     tells: i64,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -75,7 +76,7 @@ impl Program for System {
     fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
         bar.hello(&["get"], Vec::new())?;
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             instances,
             entries: BTreeMap::new(),
@@ -91,14 +92,14 @@ impl Program for System {
             soon: None,
             told: BTreeMap::new(),
             tells: 0,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.set();
         pill.read();
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
@@ -106,7 +107,7 @@ impl Program for System {
                 self.set();
             }
             ToPill::Surroundings { surroundings } => {
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.surroundings = surroundings;
                 self.set();
             }
@@ -149,7 +150,7 @@ impl Program for System {
         Ok(())
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         if self.next.is_some_and(|next| next <= now) {
             self.next = Some(now + self.every * 1000);
@@ -176,7 +177,7 @@ impl Program for System {
         self.show(bar)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         self.next.into_iter().chain(self.soon).min()
     }
 }
@@ -184,14 +185,15 @@ impl Program for System {
 impl System {
     fn set(&mut self) {
         let entry = |settings: &Settings| Entry {
-            show: list_of(settings, "show").filter_map(Part::named).collect(),
+            show: list_setting(settings, "show").filter_map(Part::named).collect(),
             units: Units::new(&self.surroundings, settings),
         };
         self.entries =
             self.instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect();
         self.open.retain(|place| self.instances.contains_key(&place.instance));
         // The entry with the shortest interval decides how often the computer is read.
-        self.every = self.instances.values().map(|one| number(one, "interval", 1..=60)).min().unwrap_or(1);
+        self.every =
+            self.instances.values().map(|one| number_setting(one, "interval", 1..=60)).min().unwrap_or(1);
         self.sent.forget(show::Part::Peek);
         self.told.clear();
     }

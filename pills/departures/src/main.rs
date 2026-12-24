@@ -13,8 +13,8 @@ mod view;
 use board::{Board, Destination, Goal, Journey, Stop, When};
 use kept::{Kept, Place as StopPlace};
 use ostrobar_pill::{
-    Bar, Clock, Geo, Program, Sent, Settings, Start, Words, Work, file, first_of, gpx, notice, now, number,
-    provider::Missing, run, text_of, web, words,
+    Bar, Clock, Geo, Program, SentViews, Settings, Start, Words, Work, file, first_settings, gpx, load_texts,
+    notice, now, number_setting, provider::Missing, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{FromPill, Parcel, Place, Receiver, Surroundings, ToPill, Value},
@@ -100,7 +100,7 @@ struct Pill {
     open: HashSet<Place>,
     /// When the first of the open cards was opened. Departures that have left since then stay on the card.
     opened: Option<i64>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -109,16 +109,16 @@ fn main() -> ExitCode {
 
 /// Returns the provider that an entry uses.
 fn source_of(settings: &Settings) -> Service {
-    Service::named(text_of(settings, "provider"))
+    Service::named(text_setting(settings, "provider"))
 }
 
 impl Program for Pill {
     fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
         let file = folder.join("departures.json");
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
-            source: source_of(first_of(&instances)),
+            source: source_of(first_settings(&instances)),
             offers_trips: false,
             missing: Missing::default(),
             instances,
@@ -140,14 +140,14 @@ impl Program for Pill {
             seen: false,
             open: HashSet::new(),
             opened: None,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.take_settings();
         pill.greet(bar)?;
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.instances = instances;
@@ -156,7 +156,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => {
                 if surroundings.language != self.surroundings.language {
-                    self.words = words(&surroundings);
+                    self.words = load_texts(&surroundings);
                     self.greet(bar)?;
                 }
                 self.surroundings = surroundings;
@@ -236,10 +236,10 @@ impl Program for Pill {
 
     /// Runs after everything that happens. It takes in the answers that have arrived, asks for what is due,
     /// and shows the result.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.look_at_provider(bar)?;
-        while let Some(came) = self.work.take() {
+        while let Some(came) = self.work.take_result() {
             match came {
                 // An answer for a stop that the board is no longer at is ignored.
                 Came::Board(stop, board) if self.stop().is_some_and(|now| now.is(&stop)) => {
@@ -276,7 +276,7 @@ impl Program for Pill {
         self.show(bar, now)
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         let now = now();
         let changes = self
             .instances
@@ -295,7 +295,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn tell_not_sent(&self, receiver: &str) {
         let title = self.words.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::tell("dialog-warning", false, &title, "");
+        notice::show("dialog-warning", false, &title, "");
     }
 
     fn greet(&mut self, bar: &Bar) -> io::Result<()> {
@@ -330,7 +330,7 @@ impl Pill {
     }
 
     fn settings(&self) -> &Settings {
-        first_of(&self.instances)
+        first_settings(&self.instances)
     }
 
     /// Takes in the settings, where the provider, the home stop and the walk may have changed.
@@ -342,7 +342,7 @@ impl Pill {
             self.start_over();
         }
         self.home = self.settings().get("stop").and_then(|stop| StopPlace::read(stop, source));
-        let walk = number(self.settings(), "walk", 0..=kept::LONGEST_WALK);
+        let walk = number_setting(self.settings(), "walk", 0..=kept::LONGEST_WALK);
         let home = self.home.clone();
         self.change(|kept| _ = kept.take(home, walk));
     }
@@ -368,7 +368,7 @@ impl Pill {
         let before = self.kept.clone();
         how(&mut self.kept);
         if self.kept != before {
-            file::keep(&self.file, &self.kept);
+            file::save(&self.file, &self.kept);
         }
         if self.kept.stop.as_ref().map(|stop| &stop.id) != before.stop.as_ref().map(|stop| &stop.id) {
             self.start_over();
@@ -559,7 +559,7 @@ impl Pill {
             if left > 0 {
                 text = format!("{text} {}", self.words.t("in_min", &[("left", left.to_string().into())]));
             }
-            notice::tell("mark-location-symbolic", true, &self.words.t("time_to_go", &[]), &text);
+            notice::show("mark-location-symbolic", true, &self.words.t("time_to_go", &[]), &text);
         }
     }
 
@@ -660,7 +660,7 @@ impl Pill {
             ("credit", _) => {
                 let credit = which.parse().ok().and_then(|i: usize| self.source.credits().get(i).copied());
                 if let Some((_, page)) = credit.filter(|(_, page)| !page.is_empty()) {
-                    web::open(page);
+                    web::open_in_browser(page);
                 }
             }
             _ => {}

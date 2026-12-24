@@ -2,9 +2,9 @@
 //! however many screens it is on, so a click on one screen shows on all of them.
 
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Start,
+    Bar, Program, SentViews, Settings, Start, load_texts,
     parts::{line, view},
-    run, text_of, words,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -19,7 +19,7 @@ struct Example {
     /// Each entry in config.json, with its settings.
     instances: BTreeMap<String, Settings>,
     clicks: BTreeMap<String, u32>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -29,10 +29,10 @@ fn main() -> ExitCode {
 impl Program for Example {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.hello(&["count", "reset"], Vec::new())?;
-        Ok(Self { surroundings, instances, clicks: BTreeMap::new(), sent: Sent::default() })
+        Ok(Self { surroundings, instances, clicks: BTreeMap::new(), sent: SentViews::default() })
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.sent.retain_entries(&instances);
@@ -53,10 +53,10 @@ impl Program for Example {
     }
 
     /// Called after the start and after each message. It shows whatever has changed.
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        let name = words(&self.surroundings).t("pill_name", &[]);
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        let name = load_texts(&self.surroundings).t("pill_name", &[]);
         for (instance, settings) in &self.instances {
-            let said = match text_of(settings, "text") {
+            let said = match text_setting(settings, "text") {
                 "" => &name,
                 said => said,
             };

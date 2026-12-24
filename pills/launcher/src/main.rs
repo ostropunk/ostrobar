@@ -14,7 +14,8 @@ mod web;
 use apps::App;
 use clips::Clip;
 use ostrobar_pill::{
-    Bar, Program, Sent, Settings, Shelf, Start, Words, Work, clipboard, file, now, run, text_of, words,
+    Bar, Program, RuntimeFolder, SentViews, Settings, Start, Words, Work, clipboard, file, load_texts, now,
+    run, text_setting,
 };
 use ostrobar_protocol::{
     message::{Place, PointerButton, Surroundings, ToPill, Value},
@@ -115,7 +116,7 @@ struct Launcher {
     drop_symbols: Option<i64>,
     clips: Option<Vec<Clip>>,
     pictures: HashMap<String, PathBuf>,
-    shelf: Shelf,
+    shelf: RuntimeFolder,
     opening: u64,
     open: Option<(Place, Part)>,
     tab: Tab,
@@ -131,7 +132,7 @@ struct Launcher {
     first: Option<String>,
     /// Something was copied, and the tab shows that until this time.
     copied: Option<i64>,
-    sent: Sent,
+    sent: SentViews,
 }
 
 fn main() -> ExitCode {
@@ -143,7 +144,7 @@ impl Program for Launcher {
         bar.hello(&["toggle", "mode", "search"], Vec::new())?;
         let file = folder.join("launcher.json");
         let mut pill = Self {
-            words: words(&surroundings),
+            words: load_texts(&surroundings),
             surroundings,
             entries: entries(&instances),
             kept: file::read(&file),
@@ -158,7 +159,7 @@ impl Program for Launcher {
             drop_symbols: None,
             clips: None,
             pictures: HashMap::new(),
-            shelf: Shelf::new("launcher"),
+            shelf: RuntimeFolder::new("launcher"),
             opening: 0,
             open: None,
             tab: Tab::Apps,
@@ -168,14 +169,14 @@ impl Program for Launcher {
             at: String::new(),
             first: None,
             copied: None,
-            sent: Sent::default(),
+            sent: SentViews::default(),
         };
         pill.find_apps();
         pill.show(bar)?;
         Ok(pill)
     }
 
-    fn hear(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
+    fn handle_message(&mut self, bar: &Bar, message: ToPill) -> io::Result<()> {
         match message {
             ToPill::Settings { instances } => {
                 self.entries = entries(&instances);
@@ -185,7 +186,7 @@ impl Program for Launcher {
                 if surroundings.language != self.surroundings.language {
                     self.symbols = None;
                 }
-                self.words = words(&surroundings);
+                self.words = load_texts(&surroundings);
                 self.surroundings = surroundings;
             }
             ToPill::Prepare { .. } => self.find_apps(),
@@ -244,13 +245,13 @@ impl Program for Launcher {
         self.show(bar)
     }
 
-    fn follow(&mut self, bar: &Bar) -> io::Result<()> {
-        // `hear` already shows the changes from a message. Doing it here too would build the whole list twice
+    fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        // `handle_message` already shows the changes from a message. Doing it here too would build the whole list twice
         // for each key.
         if self.look() { self.show(bar) } else { Ok(()) }
     }
 
-    fn wakes(&self) -> Option<i64> {
+    fn next_wake(&self) -> Option<i64> {
         [self.copied, self.drop_symbols].into_iter().flatten().min()
     }
 }
@@ -263,7 +264,7 @@ impl Drop for Launcher {
 }
 
 fn entries(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, (String, String)> {
-    let text = |settings, key| text_of(settings, key).trim().to_owned();
+    let text = |settings, key| text_setting(settings, key).trim().to_owned();
     let entry = |settings| (text(settings, "browser"), text(settings, "search"));
     instances.iter().map(|(name, settings)| (name.clone(), entry(settings))).collect()
 }
@@ -273,7 +274,7 @@ impl Launcher {
     /// to show.
     fn look(&mut self) -> bool {
         let mut some = false;
-        while let Some(done) = self.work.take() {
+        while let Some(done) = self.work.take_result() {
             some = true;
             match done {
                 Done::Apps(apps) => (self.apps, self.looking) = (apps, false),
@@ -468,7 +469,7 @@ impl Launcher {
     }
 
     fn keep(&self) {
-        file::keep(&self.file, &self.kept);
+        file::save(&self.file, &self.kept);
     }
 
     /// Opens the launcher on a tab. If that tab is already open, the launcher is closed.

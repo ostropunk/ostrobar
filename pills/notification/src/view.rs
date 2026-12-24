@@ -2,10 +2,9 @@
 
 use crate::note::{Note, Piece, cut, first};
 use ostrobar_pill::{
-    Clock, Words, now,
+    Clock, Words, date_of, now,
     parts::{TextField, button, column, glyph, line, line_aligned, scroll, small, text},
     texts::join_filled,
-    today,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -155,7 +154,7 @@ impl Look<'_> {
     /// Returns the time when the notification came, with the date if it wasn't today.
     fn came(&self, note: &Note) -> String {
         let time = self.clock.time(note.time);
-        if today(note.time) == today(now()) {
+        if date_of(note.time) == date_of(now()) {
             time
         } else {
             format!("{} {time}", self.clock.short_date(note.time))
@@ -274,13 +273,13 @@ fn view(root: Node, name: String, focus: Option<String>) -> View {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use ostrobar_pill::{Settings, words};
+    use ostrobar_pill::{Settings, load_texts};
     use ostrobar_protocol::message::Surroundings;
 
     #[test]
     fn what_is_said_of_a_notification() {
         let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
-        let (words, clock) = (words(&surroundings), Clock::new(&surroundings, &Settings::new()));
+        let (words, clock) = (load_texts(&surroundings), Clock::new(&surroundings, &Settings::new()));
         let look = Look { words: &words, clock: &clock };
         let (app, title, body) = ("Mail".into(), "Anna".into(), "Lunch?".into());
         let mut note = Note { id: 1, app, title, body, time: now(), ..Note::default() };
