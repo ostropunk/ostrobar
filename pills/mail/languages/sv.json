@@ -19,6 +19,7 @@
         "archived": "Arkiverat",
         "deleted": "Raderat",
         "add_a_recipient": "Lägg till en mottagare",
+        "ask_for_subject": "Mejlet saknar ämne. Skriv ett, eller skicka igen utan.",
         "sent": "Skickat",
         "attach_files": "Bifoga filer",
         "picture": "bild",

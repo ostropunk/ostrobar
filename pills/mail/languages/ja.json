@@ -19,6 +19,7 @@
         "archived": "アーカイブしました",
         "deleted": "削除しました",
         "add_a_recipient": "宛先を追加",
+        "ask_for_subject": "件名がありません。入力するか、もう一度送信すると件名なしで送られます。",
         "sent": "送信しました",
         "attach_files": "ファイルを添付",
         "picture": "画像",

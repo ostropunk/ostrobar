@@ -481,7 +481,7 @@ impl Pill {
                 if !typed.is_empty() {
                     self.typed("body", typed);
                 }
-                self.send();
+                self.send(bar)?;
             }
             "cancel" => {
                 self.client.writing = None;
@@ -510,7 +510,7 @@ impl Pill {
                 self.ask(Job::Original { ask, folder, uid });
             }
             // This is Ctrl+Enter in one of the fields above the mail's text. The text itself sends its own action.
-            "send" => self.send(),
+            "send" => self.send(bar)?,
             "compose" => {
                 self.write(Draft::default());
                 self.open_card(bar)?;
@@ -677,20 +677,28 @@ impl Pill {
         writing.people.clear();
     }
 
-    fn send(&mut self) {
+    /// Sends the draft. If it has no subject, the user is first asked for one.
+    fn send(&mut self, bar: &Bar) -> io::Result<()> {
         let ask = self.number();
-        let Some(writing) = &mut self.client.writing else { return };
+        let Some(writing) = &mut self.client.writing else { return Ok(()) };
         if writing.sending {
-            return;
+            return Ok(());
         }
         if writing.draft.recipients().is_empty() {
             self.client.said = self.t("add_a_recipient");
-            return;
+            return Ok(());
+        }
+        if writing.draft.subject.trim().is_empty() && !writing.asked {
+            writing.asked = true;
+            self.client.focus = Some(format!("subject:{}", writing.round));
+            self.client.said = self.t("ask_for_subject");
+            return self.open_card(bar);
         }
         writing.sending = true;
         let draft = Box::new(writing.draft.clone());
         self.client.said.clear();
         self.ask(Job::Send { ask, draft });
+        Ok(())
     }
 
     /// Removes a mail from the list at once, before the server has done it. The next mail in the list is

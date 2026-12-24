@@ -19,6 +19,7 @@
         "archived": "Archived",
         "deleted": "Deleted",
         "add_a_recipient": "Add a recipient",
+        "ask_for_subject": "There is no subject. Write one, or send again without it.",
         "sent": "Sent",
         "attach_files": "Attach files",
         "picture": "picture",

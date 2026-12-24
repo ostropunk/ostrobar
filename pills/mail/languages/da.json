@@ -19,6 +19,7 @@
         "archived": "Arkiveret",
         "deleted": "Slettet",
         "add_a_recipient": "Tilføj en modtager",
+        "ask_for_subject": "Mailen har intet emne. Skriv et, eller send igen uden.",
         "sent": "Sendt",
         "attach_files": "Vedhæft filer",
         "picture": "billede",

@@ -19,6 +19,7 @@
         "archived": "Arkivert",
         "deleted": "Slettet",
         "add_a_recipient": "Legg til en mottaker",
+        "ask_for_subject": "E-posten har ikke noe emne. Skriv et, eller send igjen uten.",
         "sent": "Sendt",
         "attach_files": "Legg ved filer",
         "picture": "bilde",

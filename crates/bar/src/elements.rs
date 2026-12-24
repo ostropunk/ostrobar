@@ -27,6 +27,7 @@ use make::{Made, Maker};
 use ostrobar_core::{
     card::Rect,
     clock,
+    pairs::{self, Step},
     steps::{Layout, Spot, Way},
     theme::Theme,
 };
@@ -473,30 +474,61 @@ impl Live {
     fn set_children(&mut self, new: &Kind) {
         let holder = Node::from(new.clone());
         let nodes = holder.children();
-        for gone in self.children.drain(nodes.len().min(self.children.len())..) {
-            take_out(&self.widget, &gone.widget);
-        }
-        for (i, node) in nodes.iter().enumerate() {
-            let Some(child) = self.children.get_mut(i) else {
-                let child = Self::new(node, &self.kit);
-                place(&self.widget, new, i, &child, None);
-                self.children.push(child);
-                continue;
-            };
-            let (old, focused) = (child.widget.clone(), child.has_keyboard());
-            if child.set(node) {
-                place(&self.widget, new, i, child, Some(&old));
-                if focused {
-                    child.target.grab_focus();
-                    // GTK selects all the text of a field that gets the focus, and the next letter would then
-                    // replace it.
-                    if let Some(field) = child.target.downcast_ref::<gtk::Entry>() {
-                        field.set_position(-1);
+        // In a grid, the place of an element is given by its number, so there they are all matched by it.
+        let by_place = self.widget.is::<gtk::Grid>();
+        let id = |node: &'_ Node| node.id.clone().filter(|_| !by_place);
+        let was: Vec<_> = self.children.iter().map(|c| id(&c.node)).collect();
+        let is: Vec<_> = nodes.iter().map(id).collect();
+        let was: Vec<_> = was.iter().map(Option::as_deref).collect();
+        let is: Vec<_> = is.iter().map(Option::as_deref).collect();
+        let steps = pairs::steps(&was, &is);
+        let mut old = std::mem::take(&mut self.children).into_iter();
+        let mut left = None;
+        for step in steps {
+            let i = self.children.len();
+            match step {
+                Step::Remove => {
+                    let Some(gone) = old.next() else { continue };
+                    if gone.has_keyboard() {
+                        left = Some(i);
                     }
+                    take_out(&self.widget, &gone.widget);
+                }
+                Step::Insert => {
+                    let child = Self::new(&nodes[i], &self.kit);
+                    place(&self.widget, new, i, &child, None);
+                    // It is now last, but some of the old ones come after it.
+                    if old.len() > 0 {
+                        child.widget.insert_after(&self.widget, self.children.last().map(|c| &c.widget));
+                    }
+                    self.children.push(child);
+                }
+                Step::Keep => {
+                    let Some(mut child) = old.next() else { continue };
+                    let (before, focused) = (child.widget.clone(), child.has_keyboard());
+                    if child.set(&nodes[i]) {
+                        place(&self.widget, new, i, &child, Some(&before));
+                        if focused {
+                            child.take_keyboard();
+                        }
+                    }
+                    self.children.push(child);
                 }
             }
         }
+        // The element that had the keyboard focus is gone, so the focus goes to the one that took its place.
+        if let Some(next) = left.and_then(|i| self.children.get(i)) {
+            next.take_keyboard();
+        }
         number(new, &mut self.children);
+    }
+
+    fn take_keyboard(&self) {
+        self.target.grab_focus();
+        // GTK selects all the text of a field that gets the focus, and the next letter would then replace it.
+        if let Some(field) = self.target.downcast_ref::<gtk::Entry>() {
+            field.set_position(-1);
+        }
     }
 
     /// Whether the keyboard focus is on the element or inside it, such as on a field's text or a drop-down's

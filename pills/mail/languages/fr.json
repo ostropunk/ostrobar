@@ -19,6 +19,7 @@
         "archived": "Archivé",
         "deleted": "Supprimé",
         "add_a_recipient": "Ajouter un destinataire",
+        "ask_for_subject": "Il n’y a pas d’objet. Écrivez-en un, ou envoyez de nouveau sans objet.",
         "sent": "Envoyé",
         "attach_files": "Joindre des fichiers",
         "picture": "image",

@@ -140,7 +140,7 @@ key 29+28; told "Add a recipient" 1 "Ctrl+Enter without a recipient: that's told
 timeout 5 wtype "made"; sleep 0.8; shot Virtual-1 mail-suggest; key $ENTER; sleep 0.5; key $TAB; timeout 5 wtype "Hi there"; key $TAB; timeout 5 wtype "Some text"; sleep 0.6; shot Virtual-1 mail-compose; key 29+28
 has 'cat "$T/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion is taken"
 has 'cat "$T/sent/2"' "Subject: Hi there" "the subject"; has 'cat "$T/sent/2"' "Some text" "and the text"
-key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB $TAB; timeout 5 wtype "Gone"; key 29+28; sleep 1.2; shot Virtual-1 mail-refused
+key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; key $TAB; timeout 5 wtype "Gone"; key $TAB 29+28; sleep 1.2; shot Virtual-1 mail-refused
 has on "Your mail" "refused: it's still there"; has 'grep "^said: " "$T/focus"' "nobody here" "and why is told"; key $ESC; sleep 0.6
 
 echo "== files, moving"
@@ -160,7 +160,7 @@ mail 40 "Di Made-up <di@example.org>" "Just now"; sleep 2.5; shot Virtual-1 mail
 ok "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-popups')" 1
 o notification reply; sleep 0.8; timeout 5 wtype "On my way"; key $ENTER
 has 'cat "$T/sent/3"' "On my way" "it's answered in the notification"; has 'cat "$T/sent/3"' "RCPT TO:<di@example.org>" "to its sender"
-o mail compose; sleep 1; timeout 5 wtype "to@example.org"; key 29+28; has 'cat "$T/sent/4"' "RCPT TO:<to@example.org>" "Ctrl+Enter sends from To"
+o mail compose; sleep 1; timeout 5 wtype "to@example.org"; key 29+28; has on "Subject" "without a subject: the keyboard goes there"; has more "There is no subject" "and why is said"; shot Virtual-1 mail-subject; ok "it is not sent yet" "$(ls "$T/sent" | wc -l)" 3; key 29+28; has 'cat "$T/sent/4"' "RCPT TO:<to@example.org>" "once more sends it without"
 o mail compose; sleep 1; timeout 5 wtype "s@example.org"; sleep 0.6; shot Virtual-1 mail-suggests-below; key $TAB; timeout 5 wtype "Quick one"; key 29+28; has 'cat "$T/sent/5"' "Subject: Quick one" "and from Subject, with all that's typed"
 o mail compose; sleep 1; timeout 5 wtype "t@example.org"; key $TAB; timeout 5 wtype "Kept"; key $TAB; timeout 5 wtype "Body too"; sleep 0.8; reach "Cc" $TAB >/dev/null; key $SPACE; sleep 0.6; timeout 5 wtype "copy@example.org"; key 29+28; has 'cat "$T/sent/6"' "RCPT TO:<copy@example.org>" "and from Cc"
 has 'cat "$T/sent/6"' "Subject: Kept" "adding Cc keeps the subject"; has 'cat "$T/sent/6"' "Body too" "and the text"; key $ESC $ESC

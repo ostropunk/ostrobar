@@ -19,6 +19,7 @@
         "archived": "Arkistoitu",
         "deleted": "Poistettu",
         "add_a_recipient": "Lisää vastaanottaja",
+        "ask_for_subject": "Aihe puuttuu. Kirjoita aihe tai lähetä uudelleen ilman sitä.",
         "sent": "Lähetetty",
         "attach_files": "Liitä tiedostoja",
         "picture": "kuva",

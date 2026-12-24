@@ -228,6 +228,7 @@ impl Sheet {
             hold(&self.body, &self.live);
         }
         self.view = view.clone();
+        let focused = self.body.root().and_then(|root| root.focus());
         // The element that had the keyboard focus is now at another place, for example because a list was
         // sorted again. The focus goes along with it.
         if let (Some(way), Some(names)) = (&had, &names)
@@ -237,7 +238,10 @@ impl Sheet {
             && !self.live.grouped(way)
             && let Some(there) = self.live.find(id)
         {
-            there.grab_focus();
+            // A field that already has the focus would get all its text selected.
+            if !focused.is_some_and(|focus| focus == *there || focus.is_ancestor(there)) {
+                there.grab_focus();
+            }
             return;
         }
         // The element that had the keyboard focus is gone. The focus goes to the nearest one, or else to

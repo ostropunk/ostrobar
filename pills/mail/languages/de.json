@@ -19,6 +19,7 @@
         "archived": "Archiviert",
         "deleted": "Gelöscht",
         "add_a_recipient": "Empfänger hinzufügen",
+        "ask_for_subject": "Der Betreff fehlt. Gib einen ein oder sende noch einmal ohne.",
         "sent": "Gesendet",
         "attach_files": "Dateien anhängen",
         "picture": "Bild",

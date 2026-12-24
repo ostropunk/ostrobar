@@ -58,6 +58,9 @@ pub struct Writing {
     /// to To.
     pub people: Vec<Person>,
     pub in_cc: bool,
+    /// The user has tried to send the mail without a subject, and has been asked for one. The next time, the
+    /// mail is sent without it.
+    pub asked: bool,
 }
 
 /// The state of the full card.
@@ -481,7 +484,7 @@ impl Shown<'_> {
     }
 
     fn compose(&self, writing: &Writing, rows: u16) -> Node {
-        let Writing { draft, opened, round, with_cc, sending, people, in_cc } = writing;
+        let Writing { draft, opened, round, with_cc, sending, people, in_cc, asked } = writing;
         let field = |name: &str, key: &str, text: &str, picks: bool| {
             let field = Kind::TextField {
                 label: self.t(key),
@@ -515,20 +518,17 @@ impl Shown<'_> {
             Node::from(choices).id("people").spoken(self.t("add_a_recipient"))
         };
         let (asks_to, asks_cc) = (!people.is_empty() && !in_cc, !people.is_empty() && *in_cc);
-        // Each address field is in a column with its suggestions. If the suggestions were beside the other
-        // fields, those would move when the suggestions go away. The bar would then make them again, and the
-        // letter that was just typed would be lost.
-        let with_people = |field: Node, asks: bool| {
-            let mut both = vec![field];
-            both.extend(asks.then(suggested));
-            column(1.5, both)
-        };
-        let mut addresses = vec![with_people(field("to", "to_2", &opened.to, asks_to), asks_to)];
+        let mut all = vec![field("to", "to_2", &opened.to, asks_to)];
+        all.extend(asks_to.then(suggested));
         if *with_cc {
-            addresses.push(with_people(field("cc", "cc_2", &opened.cc, asks_cc), asks_cc));
+            all.push(field("cc", "cc_2", &opened.cc, asks_cc));
+            all.extend(asks_cc.then(suggested));
         }
-        let mut all = vec![column(1.5, addresses)];
-        all.push(field("subject", "subject", &opened.subject, false));
+        // The keyboard focus moves here when the pill asks for a subject. A screen reader then stops reading
+        // the question, so it is said with the field too.
+        let asks =
+            if *asked && draft.subject.trim().is_empty() { self.t("ask_for_subject") } else { String::new() };
+        all.push(field("subject", "subject", &opened.subject, false).details(asks));
         let area = Kind::TextArea {
             label: String::new(),
             text: opened.body.clone(),

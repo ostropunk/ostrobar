@@ -25,6 +25,7 @@ pub mod layout;
 pub mod location;
 pub mod manage;
 pub mod own_theme;
+pub mod pairs;
 pub mod pills;
 pub mod place;
 pub mod problem;

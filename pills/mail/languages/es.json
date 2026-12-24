@@ -19,6 +19,7 @@
         "archived": "Archivado",
         "deleted": "Eliminado",
         "add_a_recipient": "Añadir un destinatario",
+        "ask_for_subject": "Falta el asunto. Escribe uno o vuelve a enviar sin él.",
         "sent": "Enviado",
         "attach_files": "Adjuntar archivos",
         "picture": "imagen",
