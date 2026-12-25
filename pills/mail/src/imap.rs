@@ -133,6 +133,12 @@ impl Imap {
         }
     }
 
+    #[cfg(test)]
+    pub fn with_idle(mut self) -> Self {
+        self.capabilities.push("IDLE".into());
+        self
+    }
+
     pub fn supports(&self, capability: &str) -> bool {
         self.capabilities.iter().any(|known_capability| known_capability == capability)
     }

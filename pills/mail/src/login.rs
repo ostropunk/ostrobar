@@ -229,11 +229,12 @@ impl Login {
 
 impl LoginState {
     fn note_success(&mut self) {
+        // The other connection may be waiting. Without a failed login it isn't, and then this mustn't count: the
+        // connection that has just logged in may be lost at once, and has to wait before it tries again.
+        self.interruptions += u64::from(self.failed_logins > 0);
         (self.failed_logins, self.refused_logins, self.has_given_up) = (0, 0, false);
         self.next_try_at = 0;
         self.problem.clear();
-        // The other connection may be waiting.
-        self.interruptions += 1;
     }
 
     /// Returns how much of the pause is left, in milliseconds. The clock can be set back during a pause, but the pause

@@ -1023,7 +1023,10 @@ impl InboxWatcher {
 mod tests {
     use super::*;
     use crate::test_server;
-    use std::time::Instant;
+    use std::{
+        net::{Shutdown, TcpStream},
+        time::Instant,
+    };
 
     #[test]
     fn folders_and_what_they_are_for() {
@@ -1054,6 +1057,17 @@ mod tests {
     struct FakeServer {
         sent_passwords: Mutex<Vec<String>>,
         answer: Mutex<Option<ConnectionProblem>>,
+        after_login: Mutex<AfterLogin>,
+    }
+
+    /// What the server does after a login that works.
+    #[derive(Default)]
+    enum AfterLogin {
+        #[default]
+        IsSilent,
+        HangsUp,
+        /// It has room for one connection, and a new login throws out the last one. Holds the server's end of it.
+        ThrowsOutTheLast(Option<TcpStream>),
     }
 
     impl FakeServer {
@@ -1075,8 +1089,24 @@ mod tests {
             if !matches!(answer, Some(ConnectionProblem::Lost(_))) {
                 self.sent_passwords.lock().unwrap().push(password.into());
             }
-            // After the login, the connection answers a few commands and is then lost.
-            answer.map_or_else(|| Ok(Imap::on_connection(test_server::start(&[]).0)), Err)
+            if let Some(problem) = answer {
+                return Err(problem);
+            }
+            let hang_up = |stream: &TcpStream| stream.shutdown(Shutdown::Both).unwrap_or_default();
+            let connection = match &mut *self.after_login.lock().unwrap() {
+                AfterLogin::IsSilent => test_server::start(&[]).0,
+                AfterLogin::HangsUp => {
+                    let (connection, stream) = test_server::start_accepting();
+                    hang_up(&stream);
+                    connection
+                }
+                AfterLogin::ThrowsOutTheLast(last_stream) => {
+                    let (connection, stream) = test_server::start_accepting();
+                    last_stream.replace(stream).iter().for_each(hang_up);
+                    connection
+                }
+            };
+            Ok(Imap::on_connection(connection).with_idle())
         }
 
         fn sent_count(&self) -> usize {
@@ -1199,6 +1229,38 @@ mod tests {
         worker.login.end_pause();
         thread::sleep(Duration::from_millis(100));
         assert!(server.sent_count() > sent_count, "it doesn't wait for 600 ms");
+    }
+
+    /// Returns how many logins there are in a second, and at most how many there may be if each connection waits before
+    /// it logs in again. The wait is 50 ms where it is 30 s.
+    fn logins_in_a_second(after_login: AfterLogin, connection_count: usize) -> (usize, usize) {
+        let (mut worker, server, events) = worker_and_server();
+        let reconnect_delay = Duration::from_millis(50);
+        worker.login = Arc::new(Login::with_reconnect_delay(reconnect_delay));
+        *server.after_login.lock().unwrap() = after_login;
+        log_in(&worker, "made up");
+        start_watcher(&mut worker);
+        let started_at = Instant::now();
+        while started_at.elapsed() < Duration::from_secs(1) {
+            // The pill counts the unread mails each time the inbox has changed.
+            if let Ok(MailEvent::InboxChanged) = events.recv_timeout(Duration::from_millis(5)) {
+                _ = worker.read_unread();
+            }
+        }
+        let waits = started_at.elapsed().as_millis() / reconnect_delay.as_millis();
+        (server.sent_count(), 1 + connection_count * (1 + usize::try_from(waits).unwrap()))
+    }
+
+    #[test]
+    fn a_server_that_hangs_up_after_the_login_isnt_flooded() {
+        let (login_count, max_count) = logins_in_a_second(AfterLogin::HangsUp, 1);
+        assert!((3..=max_count).contains(&login_count), "{login_count} logins, and not {max_count}");
+    }
+
+    #[test]
+    fn two_connections_dont_throw_each_other_out_all_the_time() {
+        let (login_count, max_count) = logins_in_a_second(AfterLogin::ThrowsOutTheLast(None), 2);
+        assert!((3..=max_count).contains(&login_count), "{login_count} logins, and not {max_count}");
     }
 
     #[test]
