@@ -192,7 +192,7 @@
         "captures_show_it": "Visível",
         "captures_leave_it_out": "Oculto",
         "captures_show_a_black_box": "Retângulo preto",
-        "menus_and_titles_can_show": "A margem de um menu aberto pode continuar visível, mesmo que a aplicação esteja oculta ou seja um retângulo preto. Num grupo de janelas, os títulos das janelas ocultas também podem ser vistos.",
+        "menus_and_titles_can_show": "A borda de um menu aberto pode continuar visível, mesmo que a aplicação esteja oculta ou seja um retângulo preto. Num grupo de janelas, os títulos das janelas ocultas também podem ser vistos.",
         "some_programs_show_everything": "Alguns programas mostram tudo na mesma, por exemplo alguns de controlo remoto. O mesmo faz um projetor que duplica o seu ecrã.",
         "without_the_capture_plugin_what_s": "O que oculta aparece como uma área preta, que pode cobrir todo o ecrã. Instale o plugin de captura para mostrar antes o que está por trás.",
         "install_the_capture_plugin": "Instalar o plugin de captura…",

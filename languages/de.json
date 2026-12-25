@@ -113,7 +113,7 @@
         "problem.keys_hidden": "keys.json: {key} für {action} funktioniert in Karten nicht, weil die Leiste die Taste dort für {other} verwendet.",
         "problem.keys_taken": "keys.json: {key} für {action} führt in hyprland.lua schon {does} aus, deshalb verwendet die Leiste die Taste nicht.",
         "problem.unknown_capture_choice": "„{setting}“ kann nicht „{value}“ sein. Es wird in Bildschirmfotos und Aufnahmen ausgeblendet, bis du es auf einen dieser Werte änderst: {choices}.",
-        "problem.wrong_captures": "\"{setting}\" ist falsch geschrieben. Die Leiste und die Benachrichtigungen sind in Aufnahmen ausgeblendet, bis du es korrigierst.",
+        "problem.wrong_captures": "„{setting}“ ist falsch angegeben. Die Leiste und die Popup-Benachrichtigungen werden in Bildschirmfotos und Aufnahmen ausgeblendet, bis du es korrigierst.",
         "problem.wrong_kind": "„{setting}“ sollte {want} sein, ist aber {got}. Der Standardwert wird verwendet.",
         "problem.row_not_a_list": "bar.{row} sollte eine Liste sein",
         "problem.pill_no_file": "Deine Pille „{pill}“ hat kein Programm. Sie braucht eine Datei namens {file}, oder pill.py, wenn sie in Python geschrieben ist.",

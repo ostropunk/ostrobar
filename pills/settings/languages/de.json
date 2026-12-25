@@ -3,7 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Du kannst ein Bild aus einer anderen Pille senden, um es als Hintergrundbild für dein aktuelles Thema zu verwenden.",
         "add_to_file": "In {file} einfügen:",
-        "hyprland_doesnt_load_what_is_hidden": "Hyprland lädt die Datei der Leiste noch nicht. Was ausgeblendet ist, kann deshalb kurz zu sehen sein, wenn Hyprland seine Konfiguration liest.",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland lädt die Datei der Leiste noch nicht. Was ausgeblendet ist, kann deshalb jedes Mal kurz zu sehen sein, wenn Hyprland seine Konfiguration liest.",
         "run_once_in_a_terminal": "Einmal in einem Terminal ausführen:",
         "wallpaper_for": "Hintergrundbild für {theme}",
         "wallpaper_one_picture": "Du kannst nur ein Bild als Hintergrundbild verwenden",
@@ -192,7 +192,7 @@
         "captures_show_it": "Sichtbar",
         "captures_leave_it_out": "Ausgeblendet",
         "captures_show_a_black_box": "Schwarzer Kasten",
-        "menus_and_titles_can_show": "Der Rand eines offenen Menüs kann trotzdem zu sehen sein, obwohl die App ausgeblendet oder ein schwarzer Kasten ist. In einer Gruppe von Fenstern können auch die Titel ausgeblendeter Fenster zu sehen sein.",
+        "menus_and_titles_can_show": "Der Rand eines offenen Menüs kann zu sehen sein, auch wenn die App ausgeblendet oder ein schwarzer Kasten ist. In einer Gruppe von Fenstern können auch die Titel ausgeblendeter Fenster zu sehen sein.",
         "some_programs_show_everything": "Manche Programme zeigen trotzdem alles, zum Beispiel einige zur Fernsteuerung. Das gilt auch für einen Projektor, der deinen Bildschirm spiegelt.",
         "without_the_capture_plugin_what_s": "Was du ausblendest, ist als schwarze Fläche zu sehen, die den ganzen Bildschirm bedecken kann. Installiere das Aufnahme-Plugin, damit stattdessen zu sehen ist, was dahinter ist.",
         "install_the_capture_plugin": "Aufnahme-Plugin installieren…",
