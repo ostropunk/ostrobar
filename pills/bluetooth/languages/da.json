@@ -5,7 +5,7 @@
         "on": "til",
         "off": "fra",
         "bluetooth_settings": "Bluetooth-indstillinger",
-        "no_paired_devices": "Ingen parrede enheder. Du kan parre en i Blueman",
+        "no_paired_devices": "Ingen parrede enheder. Du kan parre en i dit Bluetooth-program",
         "bluetooth_is_off": "Bluetooth er slået fra",
         "connecting": "forbinder…",
         "disconnecting": "afbryder…",

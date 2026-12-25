@@ -5,7 +5,7 @@
         "on": "kveikt",
         "off": "slökkt",
         "bluetooth_settings": "Bluetooth-stillingar",
-        "no_paired_devices": "Engin pöruð tæki. Þú getur parað tæki í Blueman",
+        "no_paired_devices": "Engin pöruð tæki. Þú getur parað tæki í Bluetooth-forritinu þínu",
         "bluetooth_is_off": "Slökkt er á Bluetooth",
         "connecting": "tengist…",
         "disconnecting": "aftengist…",

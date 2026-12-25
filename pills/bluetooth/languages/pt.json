@@ -5,7 +5,7 @@
         "on": "ativado",
         "off": "desativado",
         "bluetooth_settings": "Definições de Bluetooth",
-        "no_paired_devices": "Nenhum dispositivo emparelhado. Pode emparelhar um no Blueman",
+        "no_paired_devices": "Nenhum dispositivo emparelhado. Pode emparelhar um no seu programa de Bluetooth",
         "bluetooth_is_off": "O Bluetooth está desativado",
         "connecting": "a ligar…",
         "disconnecting": "a desligar…",
