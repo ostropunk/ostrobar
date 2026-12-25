@@ -20,9 +20,9 @@ for line in sys.stdin:
             receiver("good", types=["text/plain", "text/calendar"], questions=["weather", "leave-by"]), receiver("silent", types=["text/plain"], questions=["weather"]),
             receiver("dies", types=["text/plain"]), receiver("show", types=["geo"], shows=True), receiver("off", types=["text/plain"]), receiver("note", types=["notification"]), receiver("route", types=["application/gpx+xml"]),
             {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
-        send(msg="show", place={"instance": "taker"}, part="tab", view={"name": "Taker", "root": {"type": "text", "text": "taker"}})
-    elif kind == "seen" and "VISIBILITY_LOG" in os.environ:
-        open(os.environ["VISIBILITY_LOG"], "a").write(f'{message["seen"]}\n')
+        send(msg="show", place={"instance": "taker"}, part="tab", view={"title": "Taker", "root": {"type": "text", "text": "taker"}})
+    elif kind == "visible" and "VISIBILITY_LOG" in os.environ:
+        open(os.environ["VISIBILITY_LOG"], "a").write(f'{message["visible"]}\n')
     elif kind == "surroundings" and "SCREEN_READER_LOG" in os.environ:
         open(os.environ["SCREEN_READER_LOG"], "a").write(f'{message["surroundings"].get("screenReader", False)}\n')
     elif kind == "ping":
@@ -39,7 +39,7 @@ for line in sys.stdin:
         if message["receiver"] != "taker.silent":
             # A test can make it refuse everything, by creating this file.
             is_accepted = parcel["data"] != "bad" and not os.path.exists(os.environ["MESSAGE_LOG"] + ".refuse")
-            send(msg="receipt", request=message["request"], info="kept" if is_accepted else None, why="" if is_accepted else "not that one")
+            send(msg="receipt", request=message["request"], info="kept" if is_accepted else None, reason="" if is_accepted else "not that one")
     elif kind == "withdraw":
         message_log.write(f'withdrawn {message["id"]}\n')
     elif kind == "parcelState":

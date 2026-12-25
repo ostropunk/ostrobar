@@ -17,7 +17,7 @@ card = {"type": "column", "children": [
     {"type": "row", "label": "Its own fallback", "app": "nothing-there", "icon": "folder"}]}
 with open(sys.argv[1], "w") as file:
     for part, root in (("tab", tab), ("peek", card)):
-        print(json.dumps({"msg": "show", "part": part, "view": {"name": "Apps", "root": root}}), file=file)
+        print(json.dumps({"msg": "show", "part": part, "view": {"title": "Apps", "root": root}}), file=file)
 P
 write_config <<<'{ "bar": { "left": [{ "recorded": { "play": "icons" } }] } }'
 move_cursor 600 600; start_bar

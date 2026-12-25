@@ -44,7 +44,7 @@ for line in sys.stdin:
             print(json.dumps({"msg": "open" if extra else "close", "place": {"instance": instance}, **extra}), flush=True)
         print(json.dumps({"msg": "reply", "request": message["request"], "ok": True, "text": ""}), flush=True)
         continue
-    if kind not in ("hello", "ping", "seen", "surroundings", "settings"):
+    if kind not in ("hello", "ping", "visible", "surroundings", "settings"):
         if isinstance(message.get("value"), dict):
             message["value"] = "(a secret, %d long)" % len(message["value"]["secret"])
         place = message.pop("place", {})

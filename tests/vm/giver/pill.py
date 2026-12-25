@@ -17,7 +17,7 @@ for line in sys.stdin:
         send(msg="hello", api=1, commands=["targets", "labels", "send", "withdraw", "state", "ask", "open", "close", "fail", "manage", "set", "words"])
         root = {"type": "text", "text": "giver"}
         for part in ("tab", "full"):
-            send(msg="show", place={"instance": "giver"}, part=part, view={"name": "Giver", "root": root})
+            send(msg="show", place={"instance": "giver"}, part=part, view={"title": "Giver", "root": root})
     elif kind == "ping":
         send(msg="pong", request=message["request"])
     elif kind == "bye":
@@ -27,7 +27,7 @@ for line in sys.stdin:
         command, args = message["command"], message["args"]
         calls[request_number] = (message["request"], [command])
         if command in ("targets", "labels"):
-            send(msg="targets", request=request_number, type=args[0])
+            send(msg="receivers", request=request_number, type=args[0])
         elif command == "send":
             send(msg="send", request=request_number, to=args[0], parcel={"type": args[1], "data": args[2], "key": "k"})
         elif command == "state":
@@ -47,10 +47,10 @@ for line in sys.stdin:
             elif command in ("open", "close"):
                 send(msg=command, place={"instance": "giver"}, **({"part": "full"} if command == "open" else {}))
             send(msg="reply", request=message["request"], ok=command != "fail", text=f"{command}ed")
-    elif kind in ("targets", "sent", "state", "answer", "managed"):
+    elif kind in ("receivers", "sent", "state", "answer", "managed"):
         request, command_and_answers = calls[message["request"]]
-        if kind == "targets":
-            text = ",".join(receiver["label" if command_and_answers[0] == "labels" else "id"] for receiver in message["targets"])
+        if kind == "receivers":
+            text = ",".join(receiver["label" if command_and_answers[0] == "labels" else "id"] for receiver in message["receivers"])
         elif kind == "sent":
             text = f'{message["id"]} {message["info"]}'
         elif kind == "state":

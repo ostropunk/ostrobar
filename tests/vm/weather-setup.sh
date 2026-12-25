@@ -123,12 +123,12 @@ for line in sys.stdin:
     message = json.loads(line)
     if message["msg"] == "hello":
         send(msg="hello", api=1, needs=["location"])
-        send(msg="show", place={"instance": "mover"}, part="tab", view={"name": "Mover", "root": {"type": "text", "text": "m"}})
-        send(msg="move", request=1, location={"name": "Away", "lat": 1, "lon": 2})
-    elif message["msg"] == "kept":
+        send(msg="show", place={"instance": "mover"}, part="tab", view={"title": "Mover", "root": {"type": "text", "text": "m"}})
+        send(msg="setBarLocation", request=1, location={"name": "Away", "lat": 1, "lon": 2})
+    elif message["msg"] == "saved":
         print("told:", message["outcome"], file=sys.stderr, flush=True)
 P
 chmod +x "$TEST_DIR/config/ostrobar/pills/mover/pill"; write_config <<<'{ "bar": { "left": ["clock", "weather", "mover"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 3
 expect "it may not" "$(grep -c 'told: refused' "$BAR_LOG") $(ostrobar location get)" "1 Teststad 10.5 20.25"
 expect_none "nothing says where in the log" 'Testby|60\.17|24\.94|example\.org' <(cat "$TEST_DIR/bin/curl" "$TEST_DIR/agents") "$BAR_LOG"
-finish 'mover: may not move the bar' 'mover: told: refused'
+finish 'mover: may not change the bar.s location' 'mover: told: refused'

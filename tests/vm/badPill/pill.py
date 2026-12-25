@@ -8,7 +8,7 @@ def send(**message):
 
 def show(text, **extra):
     root = {"type": "text", "text": text, **extra}
-    send(msg="show", place={"instance": "badPill"}, part="tab", view={"name": "Bad", "root": root})
+    send(msg="show", place={"instance": "badPill"}, part="tab", view={"title": "Bad", "root": root})
 
 
 for line in sys.stdin:

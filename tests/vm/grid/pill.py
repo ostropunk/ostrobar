@@ -21,7 +21,7 @@ def show():
         {"type": "line", "gap": 4, "children": [{**month, "grow": True}, {**events, "grow": True}]},
         {"type": "frame", "child": {"type": "text", "text": "A note in a frame, long enough to go on over several lines of the card so it's seen that it does.", "wrap": True}}]}
     for part in ("tab", "full"):
-        view = {"name": "Grid", "width": "M", "root": root if part == "full" else {"type": "text", "text": "grid"}}
+        view = {"title": "Grid", "width": "M", "root": root if part == "full" else {"type": "text", "text": "grid"}}
         print(json.dumps({"msg": "show", "place": {"instance": "grid"}, "part": part, "view": view}), flush=True)
 
 
