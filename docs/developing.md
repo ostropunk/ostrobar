@@ -13,6 +13,7 @@ More pages:
 - [Where things are in the code](developing/files.md)
 - [Tests](developing/tests.md)
 - [Names in the code](developing/names.md)
+- [What others may see](developing/captures.md): a design for private pills and apps, not built yet
 - [The protocol](reference/protocol.md): the messages between the bar and a pill
 - [Sharing between pills](reference/sharing.md): how pills send things to each other
 - [Write for a screen reader](how-to/write-for-a-screen-reader.md)
