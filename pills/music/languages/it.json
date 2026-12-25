@@ -36,6 +36,6 @@
         "pill_name": "Musica",
         "description": "Mostra che cosa è in riproduzione, in qualsiasi lettore musicale o browser. Aprila per vedere la copertina, mettere in pausa e spostarti nel brano.",
         "setting.seekSeconds": "Salto (secondi)",
-        "setting.seekSeconds.note": "Di quanto ← e → si spostano nel brano."
+        "setting.seekSeconds.note": "Di quanto ← e → si spostano nel brano quando la tastiera è sulla linea del tempo."
     }
 }

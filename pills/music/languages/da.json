@@ -36,6 +36,6 @@
         "pill_name": "Musik",
         "description": "Viser, hvad der spiller, i enhver musikafspiller eller browser. Åbn pillen for at se omslaget, sætte på pause og springe i nummeret.",
         "setting.seekSeconds": "Spring (sekunder)",
-        "setting.seekSeconds.note": "Hvor langt ← og → springer i nummeret."
+        "setting.seekSeconds.note": "Hvor langt ← og → springer i nummeret, når tastaturet er på tidslinjen."
     }
 }

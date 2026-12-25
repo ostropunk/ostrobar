@@ -33,6 +33,6 @@
         "pill_name": "Musik",
         "description": "Zeigt, was gerade läuft, in jedem Musikprogramm oder Browser. Öffne die Pille, um das Cover zu sehen, zu pausieren und im Titel zu springen.",
         "setting.seekSeconds": "Springen (Sekunden)",
-        "setting.seekSeconds.note": "Wie weit ← und → im Titel springen."
+        "setting.seekSeconds.note": "Wie weit ← und → im Titel springen, wenn die Tastatur auf der Zeitleiste ist."
     }
 }

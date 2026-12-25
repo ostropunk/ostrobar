@@ -36,6 +36,6 @@
         "pill_name": "Música",
         "description": "Muestra lo que suena en cualquier reproductor de música o navegador. Ábrela para ver la portada, pausar y moverte por la pista.",
         "setting.seekSeconds": "Saltar (segundos)",
-        "setting.seekSeconds.note": "Cuánto se mueven ← y → en la pista."
+        "setting.seekSeconds.note": "Cuánto se mueven ← y → en la pista cuando el teclado está en la línea de tiempo."
     }
 }

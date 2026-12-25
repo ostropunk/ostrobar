@@ -36,6 +36,6 @@
         "pill_name": "Música",
         "description": "Mostra o que está a tocar, em qualquer leitor de música ou navegador. Abra-a para ver a capa, pôr em pausa e avançar ou recuar na faixa.",
         "setting.seekSeconds": "Saltar (segundos)",
-        "setting.seekSeconds.note": "Quanto ← e → avançam ou recuam na faixa."
+        "setting.seekSeconds.note": "Quanto ← e → avançam ou recuam na faixa quando o teclado está na linha do tempo."
     }
 }
