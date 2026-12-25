@@ -179,7 +179,7 @@ package_ostrobar-music() {
 }
 
 package_ostrobar-musicclient() {
-  pkgdesc='ostrobar: A button that shows your music client on a special workspace of its own'
+  pkgdesc='ostrobar: A button that shows your music player on a special workspace of its own'
   depends=("ostrobar=$pkgver-$pkgrel" rmpc kitty hyprland)
   _pill musicClient
 }

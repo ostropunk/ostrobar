@@ -15,8 +15,8 @@ import pills  # noqa: E402
 
 PILL = """
 package_{package}() {{
-  pkgdesc={about}
-  depends=({needs})
+  pkgdesc={description}
+  depends=({dependencies})
   _pill {pill}
 }}
 """
@@ -26,20 +26,20 @@ def quoted(text):
     return "'" + text.replace("'", "'\\''") + "'"
 
 
-def about(pill):
+def package_description(pill):
     """Returns the pill's description as pacman wants it: one line in English, without a full stop."""
     toml = tomllib.loads((pills.REPO / "pills" / pill / "Cargo.toml").read_text(encoding="utf-8"))
     return "ostrobar: " + toml["package"]["description"].rstrip(".")
 
 
 def main():
-    every = pills.pills()
+    all_pills = pills.pills()
     text = (HERE / "PKGBUILD.in").read_text(encoding="utf-8")
-    names = "\n".join(f"  {pills.package(pill)}" for pill in every)
+    names = "\n".join(f"  {pills.package(pill)}" for pill in all_pills)
     text = text.replace("@PILLS@", names)
-    for pill in every:
-        needs = " ".join([f'"{pills.BAR}=$pkgver-$pkgrel"', *pills.needs(pill)])
-        text += PILL.format(package=pills.package(pill), about=quoted(about(pill)), needs=needs, pill=pill)
+    for pill in all_pills:
+        dependencies = " ".join([f'"{pills.BAR}=$pkgver-$pkgrel"', *pills.dependencies(pill)])
+        text += PILL.format(package=pills.package(pill), description=quoted(package_description(pill)), dependencies=dependencies, pill=pill)
     (HERE / "PKGBUILD").write_text(text, encoding="utf-8")
 
 

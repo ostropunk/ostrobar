@@ -8,6 +8,6 @@ root=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 cargo build --release --locked
 out=${CARGO_TARGET_DIR:-target}/release
-python3 packaging/pills.py catalogue --built >"$out/pills.json"
+python3 packaging/pills.py catalogue --without-packages >"$out/pills.json"
 python3 packaging/licences.py >"$out/crates.txt"
 packaging/lay-out.sh "$out" "$root"

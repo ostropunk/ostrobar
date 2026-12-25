@@ -13,22 +13,22 @@ built=$1 root=$2
 shift 2
 lib=$root/lib/ostrobar share=$root/share/ostrobar
 
-program() { install -Dm755 -t "$lib" "$built/$1"; }
+install_program() { install -Dm755 -t "$lib" "$built/$1"; }
 
-pill() {
+install_pill() {
     local to=$share/pills/$1 file
-    program "ostrobar-$1"
+    install_program "ostrobar-$1"
     for file in "pills/$1/"*Config.json "pills/$1/README.md" "pills/$1/install.sh"; do
         [ ! -f "$file" ] || install -Dm644 -t "$to" "$file"
     done
     install -Dm644 -t "$to/languages" "pills/$1/languages/"*.json
 }
 
-bar() {
-    program ostrobar
-    program ostrobar-theming
-    program ostrobar-setup
-    pill settings
+install_bar() {
+    install_program ostrobar
+    install_program ostrobar-theming
+    install_program ostrobar-setup
+    install_pill settings
     install -d "$root/bin" "$share/docs"
     ln -sfn ../lib/ostrobar/ostrobar "$root/bin/ostrobar"
     install -Dm644 packaging/ostrobar.bash "$root/share/bash-completion/completions/ostrobar"
@@ -39,12 +39,12 @@ bar() {
 }
 
 case ${1:-} in
-    "") bar
+    "") install_bar
         for name in $(python3 packaging/pills.py list); do
-            [ "$name" = settings ] || pill "$name"
+            [ "$name" = settings ] || install_pill "$name"
         done ;;
-    bar) bar ;;
-    pill) pill "$2"
+    bar) install_bar ;;
+    pill) install_pill "$2"
         install -Dm644 -t "$root/share/licenses/ostrobar-$2" LICENSE ;;
     *) sed -n '2,10p' "$0" >&2; exit 2 ;;
 esac

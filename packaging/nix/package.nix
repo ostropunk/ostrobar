@@ -22,7 +22,7 @@ rustPlatform.buildRustPackage {
     runHook preInstall
     # cargo puts the programs in target/<platform>/release.
     out_=$(dirname "$(find target -path '*/release/ostrobar' -type f | head -1)")
-    python3 packaging/pills.py catalogue --built >$out_/pills.json
+    python3 packaging/pills.py catalogue --without-packages >$out_/pills.json
     python3 packaging/licences.py >$out_/crates.txt
     bash packaging/lay-out.sh $out_ $out
     runHook postInstall
