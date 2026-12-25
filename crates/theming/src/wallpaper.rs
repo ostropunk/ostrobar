@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, is_installed, read_or_empty, remove_file, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use ostrobar_core::home::expand;
 use ostrobar_pill::web;
@@ -32,14 +32,16 @@ const PICTURE_SIGNATURES: [(usize, &[u8]); 7] = [
 /// The size of a gradient when the size of the screens isn't known.
 const DEFAULT_SCREEN_SIZE: (u32, u32) = (2560, 1600);
 /// How much of the accent colour there is in the middle of a gradient, from 0 to 1.
-const GLOW_SHARE: f64 = 0.27;
+const GLOW_STRENGTH: f64 = 0.27;
 
-/// Sets the wallpaper. This always gets the order. If the wallpaper is left out of the theme, the user's
+/// Sets the wallpaper. This always gets the request. If the wallpaper is left out of the theme, the user's
 /// "default" picture is used.
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    let Some(order) = order.filter(|_| is_installed("hyprpaper") || !desk.is_live) else { return Ok(false) };
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    let Some(theme_request) = theme_request.filter(|_| is_installed("hyprpaper") || !desk.is_live) else {
+        return Ok(false);
+    };
     let mut problems = Vec::new();
-    let Some(picture) = choose_picture(desk, order, &mut problems)? else {
+    let Some(picture) = choose_picture(desk, theme_request, &mut problems)? else {
         return if problems.is_empty() { Ok(false) } else { Err(problems.join("; ")) };
     };
     let picture = fs::canonicalize(&picture).map_err(|e| format!("{}: {e}", picture.display()))?;
@@ -62,12 +64,12 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         return Ok(has_changed);
     }
     if has_changed {
-        reload(desk, Some(order));
+        reload(desk, Some(theme_request));
     }
     Err(problems.join("; "))
 }
 
-pub fn reload(desk: &Desk, _: Option<&Order>) {
+pub fn reload(desk: &Desk, _: Option<&ThemeRequest>) {
     if let Ok(picture) = fs::read_link(desk.output.join(LINK_NAME)) {
         desk.run_command(&["hyprctl", "hyprpaper", "wallpaper", &format!(",{}", picture.display())]);
     }
@@ -75,19 +77,23 @@ pub fn reload(desk: &Desk, _: Option<&Order>) {
 
 /// Chooses the picture. If one that is named doesn't exist, that is added to `problems`, and the next one is
 /// tried.
-fn choose_picture(desk: &Desk, order: &Order, problems: &mut Vec<String>) -> Result<Option<PathBuf>, String> {
-    let own_pictures = &order.wallpaper.pictures;
-    let is_themed = order.is_app_themed("wallpaper");
-    let scheme = order.theme.split('/').next().unwrap_or_default();
-    let keys = [order.theme.as_str(), scheme, order.scheme(), "default"];
+fn choose_picture(
+    desk: &Desk,
+    theme_request: &ThemeRequest,
+    problems: &mut Vec<String>,
+) -> Result<Option<PathBuf>, String> {
+    let own_pictures = &theme_request.wallpaper.pictures;
+    let is_themed = theme_request.is_app_themed("wallpaper");
+    let scheme = theme_request.theme.split('/').next().unwrap_or_default();
+    let keys = [theme_request.theme.as_str(), scheme, theme_request.light_or_dark(), "default"];
     let keys = keys.into_iter().filter(|key| is_themed || *key == "default");
     let named_paths = keys.filter_map(|key| Some((key, own_pictures.get(key)?.as_str()?)));
     let automation_path =
-        order.wallpaper.now.as_deref().filter(|_| is_themed).map(|path| ("automations", path));
+        theme_request.wallpaper.now.as_deref().filter(|_| is_themed).map(|path| ("automations", path));
     for (key, path) in
         automation_path.into_iter().chain(named_paths).filter(|(_, path)| !path.trim().is_empty())
     {
-        match picture_at(&desk.home, path.trim(), &order.theme) {
+        match picture_at(&desk.home, path.trim(), &theme_request.theme) {
             Some(picture) => return Ok(Some(picture)),
             None => problems.push(format!("no picture at {path} ({key})")),
         }
@@ -95,12 +101,12 @@ fn choose_picture(desk: &Desk, order: &Order, problems: &mut Vec<String>) -> Res
     if !is_themed {
         return Ok(None);
     }
-    match theme_picture(desk, order) {
+    match theme_picture(desk, theme_request) {
         Ok(Some(picture)) => return Ok(Some(picture)),
         Ok(None) => {}
         Err(e) => problems.push(e),
     }
-    make_gradient(desk, order).map(Some)
+    make_gradient(desk, theme_request).map(Some)
 }
 
 /// Returns the picture at a path. If the path is a folder, it is one of the pictures in it, and always the
@@ -124,8 +130,8 @@ fn is_picture_extension(extension: &OsStr) -> bool {
 
 /// Returns the theme's own picture. It is downloaded the first time, and again if the theme gets another
 /// address.
-fn theme_picture(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> {
-    let url = match &order.wallpaper.theme {
+fn theme_picture(desk: &Desk, theme_request: &ThemeRequest) -> Result<Option<PathBuf>, String> {
+    let url = match &theme_request.wallpaper.theme {
         Json::String(url) => url.as_str(),
         details => details["url"].as_str().unwrap_or_default(),
     };
@@ -141,8 +147,10 @@ fn theme_picture(desk: &Desk, order: &Order) -> Result<Option<PathBuf>, String> 
         .and_then(OsStr::to_str)
         .unwrap_or("jpg")
         .to_lowercase();
-    let file =
-        desk.data.join("ostrobar/wallpapers").join(format!("{}.{extension}", order.theme.replace('/', "-")));
+    let file = desk
+        .data
+        .join("ostrobar/wallpapers")
+        .join(format!("{}.{extension}", theme_request.theme.replace('/', "-")));
     let url_file = file.with_extension(format!("{extension}.url"));
     if file.is_file() && read_or_empty(&url_file)?.trim() == url {
         return Ok(Some(file));
@@ -178,9 +186,10 @@ fn is_picture(file: &Path) -> bool {
 
 /// Makes a gradient from one corner to the other, from the colour of raised surfaces to the background
 /// colour, with a glow of the accent colour in the middle.
-fn make_gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
+fn make_gradient(desk: &Desk, theme_request: &ThemeRequest) -> Result<PathBuf, String> {
     let (width, height) = largest_screen_size(desk);
-    let [top, bottom, glow] = [order.rgb("bgHigh")?, order.rgb("bg")?, order.rgb("accent")?];
+    let [top, bottom, glow] =
+        [theme_request.rgb("bgHigh")?, theme_request.rgb("bg")?, theme_request.rgb("accent")?];
     let name =
         [top, bottom, glow].concat().iter().map(|channel| format!("{channel:02x}")).collect::<String>();
     let file = desk.output.join(format!("{LINK_NAME}-{width}x{height}-{name}.png"));
@@ -197,7 +206,7 @@ fn make_gradient(desk: &Desk, order: &Order) -> Result<PathBuf, String> {
             let noise = f64::from((x * 5 + y * 3) % 8 * 8 + (x * 3 + y * 7) % 8) / 64.0;
             for i in 0..3 {
                 let base = f64::from(top[i]) * (1.0 - blend) + f64::from(bottom[i]) * blend;
-                let color = base + (f64::from(glow[i]) - base) * GLOW_SHARE * (1.0 - distance);
+                let color = base + (f64::from(glow[i]) - base) * GLOW_STRENGTH * (1.0 - distance);
                 pixels.push((color + noise).min(255.0) as u8);
             }
         }
@@ -243,74 +252,74 @@ fn remove_old_gradients(folder: &Path, kept_picture: &Path) -> Result<(), String
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
     use serde_json::json;
 
     fn linked_picture(home: &TestHome) -> PathBuf {
-        fs::read_link(home.0.output.join(LINK_NAME)).unwrap()
+        fs::read_link(home.desk.output.join(LINK_NAME)).unwrap()
     }
 
     #[test]
     fn the_first_existing_picture_is_used() {
         let home = TestHome::new("wallpaper");
         let make_file = |name: &str| {
-            write_if_changed(&home.1.join(name), "x").unwrap();
-            fs::canonicalize(home.1.join(name)).unwrap()
+            write_if_changed(&home.folder.join(name), "x").unwrap();
+            fs::canonicalize(home.folder.join(name)).unwrap()
         };
         let (snow, nord, light) = (make_file("snow.png"), make_file("walls/b.PNG"), make_file("light.jpg"));
         make_file("walls/notes.txt");
-        let mut order = sample_order("nord/dark", false, "#ff8000");
-        order.wallpaper.pictures =
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.wallpaper.pictures =
             serde_json::from_value(json!({ "nord": "~/walls/", "light": light, "default": light })).unwrap();
-        let update = |order: &Order| update_files(&home.0, Some(order));
-        assert_eq!((update(&order), update(&order)), (Ok(true), Ok(false)));
+        let update = |theme_request: &ThemeRequest| update_files(&home.desk, Some(theme_request));
+        assert_eq!((update(&theme_request), update(&theme_request)), (Ok(true), Ok(false)));
         assert_eq!(linked_picture(&home), nord);
-        order.wallpaper.now = Some("~/snow.png".into());
-        assert_eq!((update(&order), linked_picture(&home)), (Ok(true), snow));
+        theme_request.wallpaper.now = Some("~/snow.png".into());
+        assert_eq!((update(&theme_request), linked_picture(&home)), (Ok(true), snow));
         // A picture that doesn't exist is reported, and the next one is used.
-        order.wallpaper.now = Some("~/gone.png".into());
-        assert!(update(&order).is_err_and(|e| e.contains("gone.png (automations)")));
+        theme_request.wallpaper.now = Some("~/gone.png".into());
+        assert!(update(&theme_request).is_err_and(|e| e.contains("gone.png (automations)")));
         assert_eq!(linked_picture(&home), nord);
         // When the wallpaper is left out of the theme, the user's default picture is used, whatever else
         // there is.
-        order.apps.insert("wallpaper".into(), json!(false));
-        assert_eq!((update(&order), linked_picture(&home)), (Ok(true), light));
+        theme_request.apps.insert("wallpaper".into(), json!(false));
+        assert_eq!((update(&theme_request), linked_picture(&home)), (Ok(true), light));
     }
 
     #[test]
     fn the_theme_picture_or_a_gradient_is_used() {
         let home = TestHome::new("gradient");
-        let mut order = sample_order("nord/dark", false, "#ff8000");
-        order.wallpaper.theme = json!({ "url": "https://example.org/full/default.jpg" });
-        assert_eq!(update_files(&home.0, Some(&order)), Ok(true), "a test fetches nothing");
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.wallpaper.theme = json!({ "url": "https://example.org/full/default.jpg" });
+        assert_eq!(update_files(&home.desk, Some(&theme_request)), Ok(true), "a test fetches nothing");
         let first_picture = linked_picture(&home);
         let picture = png::Decoder::new(io::BufReader::new(fs::File::open(&first_picture).unwrap()))
             .read_info()
             .unwrap();
         assert_eq!((picture.info().width, picture.info().height), DEFAULT_SCREEN_SIZE);
-        order.colors.insert("accent".into(), "#00ff00".into());
-        assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+        theme_request.colors.insert("accent".into(), "#00ff00".into());
+        assert_eq!(update_files(&home.desk, Some(&theme_request)), Ok(true));
         assert!(!first_picture.exists() && linked_picture(&home).exists());
         // The picture that was downloaded earlier.
-        let downloaded_picture = home.0.data.join("ostrobar/wallpapers/nord-dark.jpg");
+        let downloaded_picture = home.desk.data.join("ostrobar/wallpapers/nord-dark.jpg");
         write_if_changed(&downloaded_picture, "x").unwrap();
         write_if_changed(
             &downloaded_picture.with_extension("jpg.url"),
             "https://example.org/full/default.jpg\n",
         )
         .unwrap();
-        assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+        assert_eq!(update_files(&home.desk, Some(&theme_request)), Ok(true));
         assert_eq!(linked_picture(&home), fs::canonicalize(downloaded_picture).unwrap());
-        order.wallpaper.theme = json!("http://example.org/a.jpg");
-        assert!(update_files(&home.0, Some(&order)).is_err());
+        theme_request.wallpaper.theme = json!("http://example.org/a.jpg");
+        assert!(update_files(&home.desk, Some(&theme_request)).is_err());
     }
 
     #[test]
     fn a_web_page_is_not_a_picture() {
         let home = TestHome::new("picture");
         let is_picture_data = |bytes: &[u8]| {
-            fs::write(home.1.join("a"), bytes).unwrap();
-            is_picture(&home.1.join("a"))
+            fs::write(home.folder.join("a"), bytes).unwrap();
+            is_picture(&home.folder.join("a"))
         };
         assert!(
             is_picture_data(b"\x89PNG\r\n\x1a\n0123456789")
@@ -320,7 +329,7 @@ mod tests {
         assert!(
             !is_picture_data(b"<!DOCTYPE html><html>")
                 && !is_picture_data(b"")
-                && !is_picture(&home.1.join("none"))
+                && !is_picture(&home.folder.join("none"))
         );
     }
 }

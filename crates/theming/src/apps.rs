@@ -5,7 +5,7 @@ use crate::{
     App, chromium, cursor,
     desk::{ChangeResult, Desk, is_installed, read_or_empty, split_section},
     fastfetch, gtk, hyprlock, mozilla,
-    order::Order,
+    order::ThemeRequest,
     qt, sddm, wallpaper, yazi,
 };
 use std::os::unix::fs::FileTypeExt;
@@ -28,52 +28,52 @@ pub const ALL: [App; 28] = [
     App { name: "hyprlock", update_files: hyprlock::update_files, reload: needs_no_reload },
     App {
         name: "firefox",
-        update_files: |desk, order| mozilla::update_files(&mozilla::FIREFOX, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::FIREFOX, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "librewolf",
-        update_files: |desk, order| mozilla::update_files(&mozilla::LIBREWOLF, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::LIBREWOLF, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "floorp",
-        update_files: |desk, order| mozilla::update_files(&mozilla::FLOORP, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::FLOORP, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "waterfox",
-        update_files: |desk, order| mozilla::update_files(&mozilla::WATERFOX, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::WATERFOX, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "zen",
-        update_files: |desk, order| mozilla::update_files(&mozilla::ZEN, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::ZEN, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "thunderbird",
-        update_files: |desk, order| mozilla::update_files(&mozilla::THUNDERBIRD, desk, order),
+        update_files: |desk, theme_request| mozilla::update_files(&mozilla::THUNDERBIRD, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "chromium",
-        update_files: |desk, order| chromium::update_files(&chromium::CHROMIUM, desk, order),
+        update_files: |desk, theme_request| chromium::update_files(&chromium::CHROMIUM, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "chrome",
-        update_files: |desk, order| chromium::update_files(&chromium::CHROME, desk, order),
+        update_files: |desk, theme_request| chromium::update_files(&chromium::CHROME, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "brave",
-        update_files: |desk, order| chromium::update_files(&chromium::BRAVE, desk, order),
+        update_files: |desk, theme_request| chromium::update_files(&chromium::BRAVE, desk, theme_request),
         reload: needs_no_reload,
     },
     App {
         name: "edge",
-        update_files: |desk, order| chromium::update_files(&chromium::EDGE, desk, order),
+        update_files: |desk, theme_request| chromium::update_files(&chromium::EDGE, desk, theme_request),
         reload: needs_no_reload,
     },
     App { name: "cursor", update_files: cursor::update_files, reload: cursor::reload },
@@ -84,30 +84,30 @@ pub const ALL: [App; 28] = [
 ];
 
 /// Used for apps that notice when their file changes, or that read it the next time they start.
-fn needs_no_reload(_: &Desk, _: Option<&Order>) {}
+fn needs_no_reload(_: &Desk, _: Option<&ThemeRequest>) {}
 
 /// Makes or removes a single file that the app's own config includes.
-fn update_single_file(desk: &Desk, order: Option<&Order>, name: &str) -> ChangeResult {
-    match order {
-        Some(order) => desk.make_file(name, name, order),
+fn update_single_file(desk: &Desk, theme_request: Option<&ThemeRequest>, name: &str) -> ChangeResult {
+    match theme_request {
+        Some(theme_request) => desk.make_file(name, name, theme_request),
         None => desk.remove_files(&[name]),
     }
 }
 
-fn update_kitty(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    update_single_file(desk, order, "kitty.conf")
+fn update_kitty(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    update_single_file(desk, theme_request, "kitty.conf")
 }
 
-fn reload_kitty(desk: &Desk, _: Option<&Order>) {
+fn reload_kitty(desk: &Desk, _: Option<&ThemeRequest>) {
     desk.run_command(&["pkill", "-USR1", "-x", "kitty"]);
 }
 
-fn update_hyprland(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    update_single_file(desk, order, "hyprland.lua")
+fn update_hyprland(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    update_single_file(desk, theme_request, "hyprland.lua")
 }
 
-fn reload_hyprland(desk: &Desk, order: Option<&Order>) {
-    match order {
+fn reload_hyprland(desk: &Desk, theme_request: Option<&ThemeRequest>) {
+    match theme_request {
         Some(_) => desk.run_command(&["hyprctl", "eval", &lua_to_run(desk, "hyprland.lua")]),
         None => desk.run_command(&["hyprctl", "reload", "config-only"]),
     }
@@ -120,37 +120,37 @@ fn lua_to_run(desk: &Desk, name: &str) -> String {
 
 /// Copies the user's starship.toml, with the theme's colours as its palette. Starship reads the file at every
 /// prompt.
-fn update_starship(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    let Some(order) = order else { return desk.remove_files(&["starship.toml"]) };
+fn update_starship(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    let Some(theme_request) = theme_request else { return desk.remove_files(&["starship.toml"]) };
     let (_, own_config) =
         split_section(&read_or_empty(&desk.config.join("starship.toml"))?, "palettes.ostrobar");
-    let palette = desk.fill_template("starship.toml", order)?;
+    let palette = desk.fill_template("starship.toml", theme_request)?;
     crate::desk::write_if_changed(
         &desk.output.join("starship.toml"),
         &format!("{}\n\n{palette}", own_config.trim_end()),
     )
 }
 
-fn update_cava(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+fn update_cava(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let link = desk.config.join("cava/themes/ostrobar");
-    match order {
-        Some(order) => Ok(desk.make_file("cava", "cava", order)? | desk.link(&link, "cava")?),
+    match theme_request {
+        Some(theme_request) => Ok(desk.make_file("cava", "cava", theme_request)? | desk.link(&link, "cava")?),
         None => Ok(desk.unlink(&link, "cava")? | desk.remove_files(&["cava"])?),
     }
 }
 
-fn reload_cava(desk: &Desk, _: Option<&Order>) {
+fn reload_cava(desk: &Desk, _: Option<&ThemeRequest>) {
     desk.run_command(&["pkill", "-USR2", "-x", "cava"]);
 }
 
-fn update_nvim(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    update_single_file(desk, order, "nvim.lua")
+fn update_nvim(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    update_single_file(desk, theme_request, "nvim.lua")
 }
 
 /// Tells every open nvim through its socket. The change is sent as an expression and not as key presses, so
 /// it doesn't disturb what the user is doing there.
-fn reload_nvim(desk: &Desk, order: Option<&Order>) {
-    let lua = match order {
+fn reload_nvim(desk: &Desk, theme_request: Option<&ThemeRequest>) {
+    let lua = match theme_request {
         Some(_) => lua_to_run(desk, "nvim.lua"),
         None => "vim.cmd.colorscheme(\"default\")".into(),
     };
@@ -169,11 +169,11 @@ fn reload_nvim(desk: &Desk, order: Option<&Order>) {
 /// The user's mpv.conf includes the first file, and mpv finds the other two through links. If mpv is left out
 /// of the theme, the first file stays but is empty, because mpv would complain if a file that it includes
 /// didn't exist.
-fn update_mpv(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+fn update_mpv(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     const OPTION_FILES: [(&str, &str); 2] =
         [("osc.conf", "mpv-osc.conf"), ("console.conf", "mpv-console.conf")];
-    let mut has_changed = match order {
-        Some(order) => desk.make_file("mpv.conf", "mpv.conf", order)?,
+    let mut has_changed = match theme_request {
+        Some(theme_request) => desk.make_file("mpv.conf", "mpv.conf", theme_request)?,
         None if desk.output.join("mpv.conf").exists() => crate::desk::write_if_changed(
             &desk.output.join("mpv.conf"),
             "# mpv: left out of the bar's theme\n",
@@ -182,51 +182,53 @@ fn update_mpv(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     };
     for (option, name) in OPTION_FILES {
         let link = desk.config.join("mpv/script-opts").join(option);
-        has_changed |= match order {
-            Some(order) => desk.make_file(name, name, order)? | desk.link(&link, name)?,
+        has_changed |= match theme_request {
+            Some(theme_request) => desk.make_file(name, name, theme_request)? | desk.link(&link, name)?,
             None => desk.unlink(&link, name)? | desk.remove_files(&[name])?,
         };
     }
     Ok(has_changed)
 }
 
-fn update_qutebrowser(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    update_single_file(desk, order, "qutebrowser.py")
+fn update_qutebrowser(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    update_single_file(desk, theme_request, "qutebrowser.py")
 }
 
 /// Only tells qutebrowser if it is running, because the command would start it otherwise. `--clear` also
 /// removes the theme's colours.
-fn reload_qutebrowser(desk: &Desk, order: Option<&Order>) {
+fn reload_qutebrowser(desk: &Desk, theme_request: Option<&ThemeRequest>) {
     if desk.command_output(&["pgrep", "-x", "qutebrowser"]).is_some() {
-        let command = if order.is_some() { ":config-source" } else { ":config-source --clear" };
+        let command = if theme_request.is_some() { ":config-source" } else { ":config-source --clear" };
         desk.run_command(&["qutebrowser", command]);
     }
 }
 
-fn update_swayimg(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    update_single_file(desk, order, "swayimg.lua")
+fn update_swayimg(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    update_single_file(desk, theme_request, "swayimg.lua")
 }
 
 /// Snaps uses GTK 4's colours, but only those of the current theme. It reads its file again whenever the file
 /// changes.
-fn update_snaps(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+fn update_snaps(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let link = desk.config.join("snaps/style.css");
-    match order {
+    match theme_request {
         Some(_) if !is_installed("snaps") => Ok(false),
-        Some(order) => Ok(desk.make_file("snaps.css", "gtk4.css", order)? | desk.link(&link, "snaps.css")?),
+        Some(theme_request) => {
+            Ok(desk.make_file("snaps.css", "gtk4.css", theme_request)? | desk.link(&link, "snaps.css")?)
+        }
         None => Ok(desk.unlink(&link, "snaps.css")? | desk.remove_files(&["snaps.css"])?),
     }
 }
 
 /// The colours of Hyprland's own windows. A window that is open watches the link and not the file, so the
 /// link is replaced when the file has changed.
-fn update_hyprtoolkit(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+fn update_hyprtoolkit(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     const CONFIG_FILE: &str = "hyprtoolkit.conf";
     let link = desk.config.join("hypr").join(CONFIG_FILE);
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         return Ok(desk.unlink(&link, CONFIG_FILE)? | desk.remove_files(&[CONFIG_FILE])?);
     };
-    let has_changed = desk.make_file(CONFIG_FILE, CONFIG_FILE, order)?;
+    let has_changed = desk.make_file(CONFIG_FILE, CONFIG_FILE, theme_request)?;
     let is_link_new = desk.link(&link, CONFIG_FILE)?;
     if has_changed && !is_link_new {
         desk.replace_link(&link, CONFIG_FILE)?;
@@ -238,42 +240,46 @@ fn update_hyprtoolkit(desk: &Desk, order: Option<&Order>) -> ChangeResult {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{apply_theme, desk::tests::TestHome, order::tests::sample_order};
+    use crate::{apply_theme, desk::tests::TestHome, order::tests::sample_theme_request};
     use serde_json::json;
     use std::fs;
 
     #[test]
     fn every_app_is_themed_and_restored_once() {
         let home = TestHome::new("apps");
-        let desk = &home.0;
+        let desk = &home.desk;
         fs::create_dir_all(desk.config.join("yazi")).unwrap();
-        let mut order = sample_order("nord/dark", false, "#ff8000");
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
         // Some apps only get their files if they are installed or have been started. Snaps is left out
         // because the result would depend on the machine.
-        order.apps.insert("snaps".into(), json!(false));
+        theme_request.apps.insert("snaps".into(), json!(false));
         // The drawings for the mouse pointer aren't in the repository.
-        order.apps.insert("cursor".into(), json!(false));
+        theme_request.apps.insert("cursor".into(), json!(false));
         let changed_count = ALL.len() - 13;
-        let results = apply_theme(desk, &order);
+        let results = apply_theme(desk, &theme_request);
         assert!(results.iter().all(Result::is_ok), "{results:?}");
         assert_eq!(results.len(), changed_count);
-        assert_eq!(apply_theme(desk, &order), [], "the same again");
+        assert_eq!(apply_theme(desk, &theme_request), [], "the same again");
         for file in desk.output.read_dir().unwrap().flatten().filter(|entry| entry.path().is_file()) {
             // A picture isn't text, so it is skipped.
             let text = String::from_utf8(fs::read(file.path()).unwrap()).unwrap_or_default();
             assert!(!text.contains("{{"), "{:?}", file.path());
         }
-        order.theme = "other/dark".into();
+        theme_request.theme = "other/dark".into();
         assert_eq!(
-            apply_theme(desk, &order).len(),
+            apply_theme(desk, &theme_request).len(),
             changed_count - 2,
             "all but fastfetch and the gradient say its name"
         );
         for app in &ALL {
-            order.apps.insert(app.name.into(), json!(false));
+            theme_request.apps.insert(app.name.into(), json!(false));
         }
-        assert_eq!(apply_theme(desk, &order).len(), changed_count - 1, "there's no wallpaper to go back to");
-        assert_eq!(apply_theme(desk, &order), [], "let go once");
+        assert_eq!(
+            apply_theme(desk, &theme_request).len(),
+            changed_count - 1,
+            "there's no wallpaper to go back to"
+        );
+        assert_eq!(apply_theme(desk, &theme_request), [], "let go once");
         let links =
             ["cava/themes/ostrobar", "mpv/script-opts/osc.conf", "gtk-4.0/gtk.css", "hypr/hyprtoolkit.conf"];
         assert!(links.iter().all(|link| !desk.config.join(link).is_symlink()));
@@ -282,13 +288,14 @@ mod tests {
     #[test]
     fn one_failure_does_not_stop_the_others() {
         let home = TestHome::new("trouble");
-        let desk = &home.0;
+        let desk = &home.desk;
         fs::create_dir_all(desk.config.join("hypr")).unwrap();
         fs::write(desk.config.join("hypr/hyprtoolkit.conf"), "mine").unwrap();
-        let mut order = sample_order("nord/dark", false, "#ff8000");
-        order.apps.insert("nope".into(), json!(true));
-        order.apps.insert("cursor".into(), json!(false));
-        let problems: Vec<_> = apply_theme(desk, &order).into_iter().filter_map(Result::err).collect();
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.apps.insert("nope".into(), json!(true));
+        theme_request.apps.insert("cursor".into(), json!(false));
+        let problems: Vec<_> =
+            apply_theme(desk, &theme_request).into_iter().filter_map(Result::err).collect();
         assert!(
             problems.len() == 2
                 && problems[0].starts_with("nope:")
@@ -301,12 +308,12 @@ mod tests {
     #[test]
     fn starship_keeps_the_rest_of_the_users_config() {
         let home = TestHome::new("starship");
-        let desk = &home.0;
+        let desk = &home.desk;
         fs::create_dir_all(&desk.config).unwrap();
         let own_config =
             "palette = \"ostrobar\"\n\n[palettes.ostrobar]\nold = \"#111111\"\n\n[character]\nx = 1\n";
         fs::write(desk.config.join("starship.toml"), own_config).unwrap();
-        update_starship(desk, Some(&sample_order("nord/dark", false, "#ff8000"))).unwrap();
+        update_starship(desk, Some(&sample_theme_request("nord/dark", false, "#ff8000"))).unwrap();
         let written_config = read_or_empty(&desk.output.join("starship.toml")).unwrap();
         assert!(
             written_config.starts_with("palette = \"ostrobar\"\n\n[character]\nx = 1\n\n")
@@ -320,9 +327,9 @@ mod tests {
     fn an_open_hyprtoolkit_window_sees_a_new_link() {
         use std::os::unix::fs::MetadataExt;
         let home = TestHome::new("toolkit");
-        let link = home.0.config.join("hypr/hyprtoolkit.conf");
+        let link = home.desk.config.join("hypr/hyprtoolkit.conf");
         let inode_with_color = |color| {
-            update_hyprtoolkit(&home.0, Some(&sample_order("nord/dark", false, color))).unwrap();
+            update_hyprtoolkit(&home.desk, Some(&sample_theme_request("nord/dark", false, color))).unwrap();
             fs::symlink_metadata(&link).unwrap().ino()
         };
         let first_inode = inode_with_color("#ff8000");

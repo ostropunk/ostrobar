@@ -3,7 +3,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, fs, path::Path};
@@ -14,9 +14,9 @@ const LAYOUT_VARIABLE: &str = "$LAYOUT";
 
 /// If hyprlock is left out of the theme, the file stays but is empty, because hyprlock would complain if a
 /// file that it includes didn't exist.
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let path = desk.output.join(CONFIG);
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         return if path.exists() {
             write_if_changed(&path, "# hyprlock: left out of the bar's theme\n")
         } else {
@@ -30,12 +30,12 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     let layout_text = if keyboard_layouts.is_empty() {
         LAYOUT_VARIABLE.into()
     } else {
-        LayoutNames::read(&order.language).layout_label(&keyboard_layouts)
+        LayoutNames::read(&theme_request.language).layout_label(&keyboard_layouts)
     };
-    let date_text = date_command(&order.long_date, &order.locale);
+    let date_text = date_command(&theme_request.long_date, &theme_request.locale);
     let extra_values =
-        [("password", order.password.as_str()), ("layout", &layout_text), ("date", &date_text)];
-    write_if_changed(&path, &desk.fill_template_with(CONFIG, order, &extra_values)?)
+        [("password", theme_request.password.as_str()), ("layout", &layout_text), ("date", &date_text)];
+    write_if_changed(&path, &desk.fill_template_with(CONFIG, theme_request, &extra_values)?)
 }
 
 /// Returns the command that prints the date. hyprlock runs it every minute.

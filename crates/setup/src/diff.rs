@@ -57,7 +57,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_what_changed() {
+    fn only_changed_lines_are_shown() {
         assert!(changed_lines("a\nb\n", "a\nb\n").is_empty());
         assert_eq!(changed_lines("a\nb\nc\nd\n", "a\nx\nc\ny\nd\n"), ["- b", "+ x", "+ y"]);
         assert_eq!(changed_lines("", "a\n"), ["+ a"]);

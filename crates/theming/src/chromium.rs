@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use serde_json::{Map, Value as Json, json};
 use std::path::{Path, PathBuf};
@@ -33,10 +33,14 @@ const THEME_SETTINGS: [([&str; 3], u8); 2] =
 /// The settings that each profile had before. A setting that didn't exist is null.
 type EarlierSettings = Map<String, Json>;
 
-pub fn update_files(app: &ChromiumBrowser, desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(
+    app: &ChromiumBrowser,
+    desk: &Desk,
+    theme_request: Option<&ThemeRequest>,
+) -> ChangeResult {
     let saved_file = desk.output.join(format!("{}-before.json", app.name));
     let browser_profiles = find_profiles(&desk.config.join(app.folder));
-    if browser_profiles.is_empty() || order.is_none() && !saved_file.exists() {
+    if browser_profiles.is_empty() || theme_request.is_none() && !saved_file.exists() {
         return Ok(false);
     }
     let read_json = |path: &Path| {
@@ -53,7 +57,7 @@ pub fn update_files(app: &ChromiumBrowser, desk: &Desk, order: Option<&Order>) -
             .or_insert_with(|| json!({}))
             .as_object_mut()
             .ok_or("what it was before can't be read")?;
-        if order.is_some() {
+        if theme_request.is_some() {
             apply_settings(&mut new_settings, earlier_settings)
         } else {
             restore_settings(&mut new_settings, earlier_settings)
@@ -69,13 +73,13 @@ pub fn update_files(app: &ChromiumBrowser, desk: &Desk, order: Option<&Order>) -
         );
     }
     // The earlier settings are saved before anything is changed.
-    if order.is_some() && !changed_files.is_empty() {
+    if theme_request.is_some() && !changed_files.is_empty() {
         write_if_changed(&saved_file, &all_earlier.to_string())?;
     }
     for (path, new_settings) in &changed_files {
         write_if_changed(path, &new_settings.to_string())?;
     }
-    if order.is_none() {
+    if theme_request.is_none() {
         remove_file(&saved_file)?;
     }
     Ok(!changed_files.is_empty())
@@ -143,13 +147,13 @@ fn restore_settings(settings: &mut Json, earlier_settings: &EarlierSettings) {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
     use std::fs;
 
     #[test]
     fn settings_are_restored_exactly() {
         let home = TestHome::new("chromium");
-        let folder = home.0.config.join("chromium");
+        let folder = home.desk.config.join("chromium");
         let cases = [
             ("Default", r#"{"browser":{"theme":{"color_scheme2":2}},"z":1,"a":"13394839123456789"}"#),
             ("Profile 1", r#"{"z":{"b":1.5},"extensions":{"settings":{}}}"#),
@@ -160,19 +164,19 @@ mod tests {
             fs::write(folder.join(name).join("Preferences"), text).unwrap();
         }
         let read_preferences = |name: &str| read_or_empty(&folder.join(name).join("Preferences")).unwrap();
-        let order = sample_order("nord/dark", false, "#ff8000");
-        assert_eq!(update_files(&CHROMIUM, &home.0, None), Ok(false));
-        assert_eq!(update_files(&CHROMIUM, &home.0, Some(&order)), Ok(true));
-        assert_eq!(update_files(&CHROMIUM, &home.0, Some(&order)), Ok(false));
+        let theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        assert_eq!(update_files(&CHROMIUM, &home.desk, None), Ok(false));
+        assert_eq!(update_files(&CHROMIUM, &home.desk, Some(&theme_request)), Ok(true));
+        assert_eq!(update_files(&CHROMIUM, &home.desk, Some(&theme_request)), Ok(false));
         for name in ["Default", "Profile 1"] {
             let settings: Json = serde_json::from_str(&read_preferences(name)).unwrap();
             assert_eq!(settings["extensions"]["theme"]["system_theme"], 1);
             assert_eq!(settings["browser"]["theme"]["color_scheme2"], 0);
         }
-        assert_eq!(update_files(&CHROMIUM, &home.0, None), Ok(true));
+        assert_eq!(update_files(&CHROMIUM, &home.desk, None), Ok(true));
         for (name, text) in cases {
             assert_eq!(read_preferences(name), text);
         }
-        assert_eq!(update_files(&BRAVE, &home.0, Some(&order)), Ok(false), "not there");
+        assert_eq!(update_files(&BRAVE, &home.desk, Some(&theme_request)), Ok(false), "not there");
     }
 }

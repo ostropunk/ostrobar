@@ -4,7 +4,7 @@
 use crate::{
     desk::{ChangeResult, Desk, write_if_changed},
     logo::{self, DEFAULT_WIDTH},
-    order::Order,
+    order::ThemeRequest,
 };
 use serde_json::json;
 
@@ -44,15 +44,15 @@ const MODULES: [&str; 29] = [
     "colors",
 ];
 
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let folder = desk.config.join("fastfetch");
     let link = folder.join("config.jsonc");
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         return Ok(desk.unlink(&link, CONFIG)? | desk.remove_files(&[CONFIG, LOGO])?);
     };
     let text_picture = logo::read_text_picture(&desk.templates)?;
-    let lines = logo::draw_still_pill(&text_picture, order, DEFAULT_WIDTH)?;
-    let color = |name| order.rgb(name).map(|[r, g, b]| format!("38;2;{r};{g};{b}"));
+    let lines = logo::draw_still_pill(&text_picture, theme_request, DEFAULT_WIDTH)?;
+    let color = |name| theme_request.rgb(name).map(|[r, g, b]| format!("38;2;{r};{g};{b}"));
     let config = json!({
         "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
         "logo": {

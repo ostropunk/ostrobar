@@ -13,7 +13,7 @@ use serde::Deserialize;
 /// if there is none.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub struct StoredPlaces {
+pub struct LocationStorage {
     bar: String,
     home: String,
     at_home: bool,
@@ -35,7 +35,7 @@ pub struct Privacy {
 impl Privacy {
     pub fn page(&self, bar_state: &BarState, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
-        let StoredPlaces { bar, home, at_home } = &bar_state.places;
+        let LocationStorage { bar, home, at_home } = &bar_state.places;
         let yes_no_choice = |label: &str, yes_text: String, no_text: String, is_yes: bool, action: &str| {
             drop_down(
                 t(label),

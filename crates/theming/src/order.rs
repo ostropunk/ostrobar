@@ -1,4 +1,4 @@
-//! The order, which is what the bar asks for, and filling in templates with it.
+//! The theme request, which is what the bar asks for, and filling in templates with it.
 
 use ostrobar_core::theme::Rgb;
 use serde::Deserialize;
@@ -10,7 +10,7 @@ const DIM_FACTORS: (f64, f64) = (0.78, 0.94);
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Order {
+pub struct ThemeRequest {
     /// The name of the theme, such as "everforest/dark".
     pub theme: String,
     pub light: bool,
@@ -81,7 +81,7 @@ pub struct Icons {
     pub dark: Option<String>,
 }
 
-impl Order {
+impl ThemeRequest {
     pub fn is_app_themed(&self, app: &str) -> bool {
         self.apps.get(app) != Some(&Json::Bool(false))
     }
@@ -103,7 +103,7 @@ impl Order {
         if self.light { &icons.light } else { &icons.dark }.as_deref().unwrap_or("hicolor")
     }
 
-    pub fn scheme(&self) -> &'static str {
+    pub fn light_or_dark(&self) -> &'static str {
         if self.light { "light" } else { "dark" }
     }
 
@@ -136,7 +136,7 @@ impl Order {
     fn value(&self, name: &str) -> Result<String, String> {
         Ok(match name {
             "theme" => self.theme.clone(),
-            "scheme" => self.scheme().into(),
+            "scheme" => self.light_or_dark().into(),
             "font" => self.font().into(),
             "monoFont" => self.mono_font().into(),
             "fontSize" => self.font_size().to_string(),
@@ -181,9 +181,9 @@ pub mod tests {
     use super::*;
     use serde_json::json;
 
-    /// Returns an order with every colour that the templates can use. All of them are `color`, except the
+    /// Returns a request with every colour that the templates can use. All of them are `color`, except the
     /// background.
-    pub fn sample_order(theme: &str, light: bool, color: &str) -> Order {
+    pub fn sample_theme_request(theme: &str, light: bool, color: &str) -> ThemeRequest {
         let names = "text textDim textSoft textFaint accent highlight success warning error border bgRaised bgHigh bgSelect \
                      textOnAccent red orange yellow green aqua blue purple";
         let mut colors: BTreeMap<_, _> = names.split(' ').map(|name| (name.into(), color.into())).collect();
@@ -191,12 +191,12 @@ pub mod tests {
         let desktop = json!({ "font": { "family": "Inter", "monospace": "Mono", "size": 11 }, "nvim": "nord",
                               "icons": { "dark": "Papirus-Dark", "light": "Papirus-Light" } });
         let desktop = serde_json::from_value(desktop).unwrap();
-        Order { theme: theme.into(), light, colors, desktop, ..Order::default() }
+        ThemeRequest { theme: theme.into(), light, colors, desktop, ..ThemeRequest::default() }
     }
 
     #[test]
     fn a_template_is_filled() {
-        let dark_order = sample_order("nord/dark", false, "#ff8000");
+        let dark_order = sample_theme_request("nord/dark", false, "#ff8000");
         let filled = dark_order.fill_template("{{theme}} {{ accent }} {{accent:hex}} {{accent:rgb}} {{bg:dim}} {{barFont}} {{fontSize}} {{icons}}");
         assert_eq!(filled.unwrap(), "nord/dark #ff8000 ff8000 255,128,0 #23292e Inter 11 Papirus-Dark");
         assert_eq!(dark_order.fill_template("{ {x} } }}").unwrap(), "{ {x} } }}");
@@ -208,7 +208,7 @@ pub mod tests {
     #[test]
     fn only_false_leaves_an_app_out() {
         let apps = serde_json::from_value(json!({ "kitty": false, "gtk": true })).unwrap();
-        let order = Order { apps, ..Order::default() };
-        assert_eq!(["kitty", "gtk", "qt"].map(|app| order.is_app_themed(app)), [false, true, true]);
+        let theme_request = ThemeRequest { apps, ..ThemeRequest::default() };
+        assert_eq!(["kitty", "gtk", "qt"].map(|app| theme_request.is_app_themed(app)), [false, true, true]);
     }
 }

@@ -7,7 +7,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use ostrobar_core::theme;
 use ostrobar_pill::web;
@@ -61,23 +61,23 @@ const HUE_DEGREES: [(&str, f64); 7] = [
 
 type Rgb = [u8; 3];
 
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let icons = desk.data.join("icons");
     let stable_folder = icons.join(STABLE_THEME);
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         let existed = stable_folder.exists();
         remove_old_themes(&icons, None)?;
         remove_folder(&stable_folder)?;
         return Ok(existed);
     };
-    let chosen_theme = order.cursor.theme.trim();
+    let chosen_theme = theme_request.cursor.theme.trim();
     let is_installed = chosen_theme.is_empty() || is_theme_installed(desk, chosen_theme);
     if !chosen_theme.is_empty() && is_installed {
         let has_changed = link_stable_theme(&stable_folder, chosen_theme, false)?;
         remove_old_themes(&icons, None)?;
-        return Ok(has_changed | save_earlier_and_check_told(desk, chosen_theme)?);
+        return Ok(has_changed | save_earlier_and_check_if_new(desk, chosen_theme)?);
     }
-    let colors = PointerColors::new(order)?;
+    let colors = PointerColors::new(theme_request)?;
     let name = colors.theme_name();
     let mut has_changed = false;
     if !icons.join(&name).join("index.theme").exists() {
@@ -86,7 +86,7 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
     }
     has_changed |= link_stable_theme(&stable_folder, &name, true)?;
     remove_old_themes(&icons, Some(&name))?;
-    has_changed |= save_earlier_and_check_told(desk, &name)?;
+    has_changed |= save_earlier_and_check_if_new(desk, &name)?;
     if is_installed {
         Ok(has_changed)
     } else {
@@ -95,9 +95,9 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
 }
 
 /// Tells Hyprland, and GTK, whose apps draw the pointer themselves.
-pub fn reload(desk: &Desk, order: Option<&Order>) {
+pub fn reload(desk: &Desk, theme_request: Option<&ThemeRequest>) {
     let earlier_theme_file = desk.output.join(EARLIER_THEME_FILE);
-    let name = match order {
+    let name = match theme_request {
         Some(_) => inherited_theme(&desk.data.join("icons").join(STABLE_THEME)),
         None => read_or_empty(&earlier_theme_file)
             .ok()
@@ -115,20 +115,20 @@ pub fn reload(desk: &Desk, order: Option<&Order>) {
         desk.runtime.as_ref().filter(|_| desk.is_live).map(|folder| folder.join(TOLD_THEME_FILE))
     {
         // If this can't be written, the pointer is just set once more at the next start.
-        _ = if order.is_some() {
+        _ = if theme_request.is_some() {
             write_if_changed(&told_theme_file, &name)
         } else {
             remove_file(&told_theme_file)
         };
     }
-    if order.is_none() {
+    if theme_request.is_none() {
         _ = remove_file(&earlier_theme_file);
     }
 }
 
 /// Whether this login session hasn't been told about this pointer theme. The first time, this also saves
 /// which pointer the user had before the bar's.
-fn save_earlier_and_check_told(desk: &Desk, name: &str) -> ChangeResult {
+fn save_earlier_and_check_if_new(desk: &Desk, name: &str) -> ChangeResult {
     let earlier_theme_file = desk.output.join(EARLIER_THEME_FILE);
     if !desk.is_live {
         return Ok(false);
@@ -341,16 +341,17 @@ struct PointerColors {
 }
 
 impl PointerColors {
-    fn new(order: &Order) -> Result<Self, String> {
+    fn new(theme_request: &ThemeRequest) -> Result<Self, String> {
         let chosen_or_default = |chosen: &str, default_name: &str| {
             let chosen = chosen.trim();
             let hex = chosen.strip_prefix('#').filter(|hex| hex.len() == 6).and_then(parse_hex);
-            hex.map_or_else(|| order.rgb(chosen).or_else(|_| order.rgb(default_name)), Ok)
+            hex.map_or_else(|| theme_request.rgb(chosen).or_else(|_| theme_request.rgb(default_name)), Ok)
         };
-        let hues = HUE_DEGREES.iter().filter_map(|(name, _)| Some((*name, order.rgb(name).ok()?))).collect();
+        let hues =
+            HUE_DEGREES.iter().filter_map(|(name, _)| Some((*name, theme_request.rgb(name).ok()?))).collect();
         Ok(Self {
-            body: chosen_or_default(&order.cursor.color, "accent")?,
-            outline: chosen_or_default(&order.cursor.outline, "text")?,
+            body: chosen_or_default(&theme_request.cursor.color, "accent")?,
+            outline: chosen_or_default(&theme_request.cursor.outline, "text")?,
             hues,
         })
     }
@@ -612,7 +613,7 @@ fn xcursor_file(shape: &PointerShape, drawings: &[String]) -> Result<Vec<u8>, St
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
 
     const DRAWING_SVG: &str = r##"<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
 <rect width="256" height="256" fill="#00FF00"/><g filter="url(#a)"/><path d="M0 0" stroke="#0000FF" fill="white"/></svg>"##;
@@ -620,8 +621,8 @@ mod tests {
     /// Returns a home folder with simple drawings, arranged in the same way as Bibata's.
     fn home_with_drawings(name: &str) -> TestHome {
         let mut home = TestHome::new(name);
-        home.0.templates = home.1.join("templates");
-        let folder = home.0.templates.join("cursor");
+        home.desk.templates = home.folder.join("templates");
+        let folder = home.desk.templates.join("cursor");
         let build_text = "[cursors]\n[cursors.fallback_settings]\nx_hotspot = 128\ny_hotspot = 128\nx11_delay = 40\n\n\
             [cursors.arrow]\npng = 'arrow.png'\nx_hotspot = 55\ny_hotspot = 17\nx11_name = 'left_ptr'\nx11_symlinks = [\n  \
             \"default\",\n  'top_left_arrow'\n]\n\n[cursors.wait]\npng = 'wait-*.png'\nx11_name = 'wait'\n";
@@ -635,29 +636,29 @@ mod tests {
     #[test]
     fn shapes_are_read_from_the_build_file() {
         let home = home_with_drawings("shapes");
-        let shapes = read_shapes(&home.0.templates.join("cursor")).unwrap();
+        let shapes = read_shapes(&home.desk.templates.join("cursor")).unwrap();
         let [arrow, wait] = &shapes[..] else { panic!("{shapes:?}") };
         assert_eq!((arrow.name.as_str(), arrow.tip), ("left_ptr", (55.0 / 256.0, 17.0 / 256.0)));
         assert_eq!(arrow.aliases, ["default", "top_left_arrow"]);
         assert_eq!((wait.tip, wait.delay_ms, wait.drawings.len()), ((0.5, 0.5), 40, 2));
         assert!(wait.drawings[0].ends_with("wait-01.svg") && wait.aliases.is_empty());
-        assert!(read_shapes(&home.1).is_err());
+        assert!(read_shapes(&home.folder).is_err());
     }
 
     #[test]
     fn colors_come_from_the_theme_or_the_user() {
-        let mut order = sample_order("nord/dark", false, "#ff8000");
-        order.colors.insert("text".into(), "#ffffff".into());
-        let theme_colors = PointerColors::new(&order).unwrap();
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.colors.insert("text".into(), "#ffffff".into());
+        let theme_colors = PointerColors::new(&theme_request).unwrap();
         let drawing = theme_colors.recolor(DRAWING_SVG);
         assert!(
             drawing.contains("fill=\"#FF8000\"") && drawing.contains("stroke=\"#FFFFFF\" fill=\"#FFFFFF\"")
         );
         assert!(drawing.contains("url(#a)"));
-        order.colors.insert("blue".into(), "#0000aa".into());
-        order.cursor.color = "#000000".into();
-        order.cursor.outline = "nonsense".into();
-        let own_colors = PointerColors::new(&order).unwrap();
+        theme_request.colors.insert("blue".into(), "#0000aa".into());
+        theme_request.cursor.color = "#000000".into();
+        theme_request.cursor.outline = "nonsense".into();
+        let own_colors = PointerColors::new(&theme_request).unwrap();
         assert_eq!((own_colors.body, own_colors.outline), ([0; 3], [255; 3]));
         assert_eq!(
             (own_colors.themed_color([0x32, 0xA0, 0xDA]), own_colors.themed_color([128; 3])),
@@ -669,12 +670,12 @@ mod tests {
     #[test]
     fn themes_are_made_kept_and_removed() {
         let home = home_with_drawings("cursor");
-        let icons = home.0.data.join("icons");
+        let icons = home.desk.data.join("icons");
         fs::create_dir_all(icons.join("ostrobar-cursor-old")).unwrap();
         fs::create_dir_all(icons.join("Mine/cursors")).unwrap();
-        let mut order = sample_order("nord/dark", false, "#ff8000");
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
         assert_eq!(
-            (update_files(&home.0, Some(&order)), update_files(&home.0, Some(&order))),
+            (update_files(&home.desk, Some(&theme_request)), update_files(&home.desk, Some(&theme_request))),
             (Ok(true), Ok(false))
         );
         let stable_folder = icons.join(STABLE_THEME);
@@ -705,20 +706,22 @@ mod tests {
             "a ZIP that's whole"
         );
 
-        order.cursor.theme = "Nowhere".into();
-        assert!(update_files(&home.0, Some(&order)).is_err() && made_folder.exists());
-        order.cursor.theme = "Mine".into();
-        assert_eq!(update_files(&home.0, Some(&order)), Ok(true));
+        theme_request.cursor.theme = "Nowhere".into();
+        assert!(update_files(&home.desk, Some(&theme_request)).is_err() && made_folder.exists());
+        theme_request.cursor.theme = "Mine".into();
+        assert_eq!(update_files(&home.desk, Some(&theme_request)), Ok(true));
         assert!(!made_folder.exists() && !stable_folder.join("manifest.hl").exists());
         assert_eq!(inherited_theme(&stable_folder).as_deref(), Some("Mine"));
-        assert_eq!((update_files(&home.0, None), update_files(&home.0, None)), (Ok(true), Ok(false)));
+        assert_eq!((update_files(&home.desk, None), update_files(&home.desk, None)), (Ok(true), Ok(false)));
         assert!(!stable_folder.exists() && icons.join("Mine").exists());
     }
 
     #[test]
     fn a_test_downloads_nothing() {
         let mut home = TestHome::new("nofetch");
-        home.0.templates = home.1.join("none");
-        assert!(update_files(&home.0, Some(&sample_order("nord/dark", false, "#ff8000"))).is_err());
+        home.desk.templates = home.folder.join("none");
+        assert!(
+            update_files(&home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000"))).is_err()
+        );
     }
 }

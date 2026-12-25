@@ -19,7 +19,7 @@ const MIN_LIGHTNESS_DIFFERENCE: f64 = 0.1;
 /// `monochrome` has a single hue, and its colours differ in lightness alone (after Ostwald).
 pub const HARMONIES: [&str; 7] =
     ["complementary", "analogous", "triadic", "split", "monochrome", "chord", "chordMirror"];
-/// How far the named hues are moved towards the harmony's hues when `has_set_palette` is true, as a share of the
+/// How far the named hues are moved towards the harmony's hues when `has_matching_colors` is true, as a share of the
 /// way. Robert Henri's students laid out their palettes like that. `MEANING_HUE_SHIFT` is for error, success and
 /// warning, which move less, so that red still looks red.
 const HUE_SHIFT: f64 = 0.5;
@@ -55,7 +55,7 @@ pub struct Recipe {
     pub harmony: String,
     pub is_light: bool,
     /// Whether the named hues are moved towards the harmony, see `HUE_SHIFT`.
-    pub has_set_palette: bool,
+    pub has_matching_colors: bool,
     /// The colours that the user has set by hand, which are used unchanged.
     pub fixed_colors: Colors,
 }
@@ -290,7 +290,7 @@ pub fn make_theme(recipe: &Recipe) -> (Colors, ReadabilityChecks) {
     let tint = (0.01 + base.c * 0.12).clamp(0.01, 0.03);
     let named_hue = |name: &str, share: f64| {
         let original_hue = NAMED_HUES.iter().find(|(hue, _)| *hue == name).map_or(0.0, |(_, h)| *h);
-        if recipe.has_set_palette { shifted_hue(original_hue, harmony_hues, share) } else { original_hue }
+        if recipe.has_matching_colors { shifted_hue(original_hue, harmony_hues, share) } else { original_hue }
     };
     let mut colors = Colors::new();
     let mut add_color = |name: &str, color: String| {
@@ -504,7 +504,7 @@ mod tests {
     }
 
     #[test]
-    fn the_harmonies() {
+    fn harmonies_give_the_right_hues() {
         let chord = harmony_hues(25.0, "chord");
         assert!(
             is_near_hue(chord[1], PAINTER_HUES[3]) && is_near_hue(chord[2], PAINTER_HUES[7]),
@@ -529,7 +529,7 @@ mod tests {
             base: "#83c092".into(),
             harmony: "triadic".into(),
             is_light: false,
-            has_set_palette: false,
+            has_matching_colors: false,
             fixed_colors: fixed_colors(&[
                 ("red", "#FF0000"),
                 ("accent", "#123456"),
@@ -580,7 +580,7 @@ mod tests {
                         base: base.clone(),
                         harmony: (*harmony).into(),
                         is_light,
-                        has_set_palette,
+                        has_matching_colors: has_set_palette,
                         fixed_colors: Colors::new(),
                     },
                 )

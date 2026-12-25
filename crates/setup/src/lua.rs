@@ -98,7 +98,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_variable_that_is_set() {
+    fn the_value_of_a_variable_is_found() {
         let text = "-- hl.env(\"TERMINAL\", \"foot\")\n  hl.env(\"TERMINAL\", \"kitty -1\") -- \"mine\"\nhl.env(\"XCURSOR_SIZE\", \"24\")\n";
         assert_eq!(environment_variable(text, "TERMINAL").map(|(_, value)| value), Some("kitty -1"));
         assert_eq!(environment_variable(text, "EDITOR"), None);

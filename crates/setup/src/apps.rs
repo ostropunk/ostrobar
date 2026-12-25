@@ -168,7 +168,7 @@ pub fn setting_changes(run: &Run, chosen_apps: &ChosenApps) -> Object {
 }
 
 /// Adds the packages that the chosen apps need to `needed`.
-pub fn add_packages(run: &Run, chosen_apps: &ChosenApps, needed: &mut NeededPackages) {
+pub fn add_needed_packages(run: &Run, chosen_apps: &ChosenApps, needed: &mut NeededPackages) {
     for app in reach::known_apps().iter().filter(|app| chosen_apps.contains(app.app)) {
         if app.is_installed && !app.title.is_empty()
             || app.app == login::SDDM && login::needs_no_login_screen()
@@ -400,10 +400,11 @@ fn offer_autoconfig(run: &Run, desk: &Desk, chosen_apps: &ChosenApps) {
     let join_titles = |titles: Vec<&str>| titles.join(&and_text);
     let joined_titles = join_titles(browsers.iter().map(|(title, _)| *title).collect());
     let names_value = || [("names", joined_titles.as_str().into())];
-    let own_folder = run.folders.theme_templates_folder().join("apps/autoconfig");
+    let shipped_folder = run.folders.theme_templates_folder().join("apps/autoconfig");
     let is_same_file = |(name, copy): &(&str, &str)| {
-        std::fs::read(copy)
-            .is_ok_and(|copy| std::fs::read(own_folder.join(name)).is_ok_and(|own_folder| own_folder == copy))
+        std::fs::read(copy).is_ok_and(|copy| {
+            std::fs::read(shipped_folder.join(name)).is_ok_and(|shipped_copy| shipped_copy == copy)
+        })
     };
     let titles_without: Vec<_> = browsers
         .iter()
@@ -431,7 +432,7 @@ fn offer_autoconfig(run: &Run, desk: &Desk, chosen_apps: &ChosenApps) {
     } else if AUTOCONFIG_FILES.iter().any(|(_, copy)| Path::new(copy).exists()) {
         println!("{}", run.t("an_earlier_version_of_it_is", &[]));
     }
-    let script = own_folder.join("install.sh").display().to_string();
+    let script = shipped_folder.join("install.sh").display().to_string();
     if !run.is_dry_run && run.ask_yes_no(&run.t("install_it_now_sudo_asks_for", &[]), false) {
         if run.run_command(&["sudo", "sh", &script]) {
             println!("  {}", run.t("restart_2", &names_value()));

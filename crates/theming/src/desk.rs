@@ -1,7 +1,7 @@
 //! Where the apps' files are, and how they are written. A file is only written when it changes, it is always
 //! replaced as a whole, and the user's own files are never overwritten.
 
-use crate::order::Order;
+use crate::order::ThemeRequest;
 use ostrobar_core::{files, programs::output_of};
 use std::{
     env, fs, io,
@@ -58,24 +58,24 @@ impl Desk {
         })
     }
 
-    pub fn fill_template(&self, template: &str, order: &Order) -> Result<String, String> {
-        self.fill_template_with(template, order, &[])
+    pub fn fill_template(&self, template: &str, theme_request: &ThemeRequest) -> Result<String, String> {
+        self.fill_template_with(template, theme_request, &[])
     }
 
     pub fn fill_template_with(
         &self,
         template: &str,
-        order: &Order,
+        theme_request: &ThemeRequest,
         extra_values: &[(&str, &str)],
     ) -> Result<String, String> {
         let path = self.templates.join(template);
         let text = fs::read_to_string(&path).map_err(describe_error(&path))?;
-        order.fill_template_with(&text, extra_values).map_err(|e| format!("{template}: {e}"))
+        theme_request.fill_template_with(&text, extra_values).map_err(|e| format!("{template}: {e}"))
     }
 
     /// Makes a file from a template. Returns true if the file changed.
-    pub fn make_file(&self, name: &str, template: &str, order: &Order) -> ChangeResult {
-        write_if_changed(&self.output.join(name), &self.fill_template(template, order)?)
+    pub fn make_file(&self, name: &str, template: &str, theme_request: &ThemeRequest) -> ChangeResult {
+        write_if_changed(&self.output.join(name), &self.fill_template(template, theme_request)?)
     }
 
     /// Removes files that were made here. Returns true if any of them existed.
@@ -240,29 +240,32 @@ pub mod tests {
     use super::*;
 
     /// A desktop in a temporary folder, which is removed when this is dropped.
-    pub struct TestHome(pub Desk, pub PathBuf);
+    pub struct TestHome {
+        pub desk: Desk,
+        pub folder: PathBuf,
+    }
 
     impl TestHome {
         pub fn new(name: &str) -> Self {
-            let home = env::temp_dir().join(format!("ostrobar-theming-{name}-{}", std::process::id()));
-            _ = fs::remove_dir_all(&home);
-            fs::create_dir_all(&home).unwrap();
+            let folder = env::temp_dir().join(format!("ostrobar-theming-{name}-{}", std::process::id()));
+            _ = fs::remove_dir_all(&folder);
+            fs::create_dir_all(&folder).unwrap();
             let desk = Desk {
-                home: home.clone(),
-                config: home.join("config"),
-                data: home.join("data"),
+                home: folder.clone(),
+                config: folder.join("config"),
+                data: folder.join("data"),
                 runtime: None,
-                output: home.join("state/ostrobar/theme"),
+                output: folder.join("state/ostrobar/theme"),
                 templates: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../theming"),
                 is_live: false,
             };
-            Self(desk, home)
+            Self { desk, folder }
         }
     }
 
     impl Drop for TestHome {
         fn drop(&mut self) {
-            _ = fs::remove_dir_all(&self.1);
+            _ = fs::remove_dir_all(&self.folder);
         }
     }
 
@@ -279,7 +282,7 @@ pub mod tests {
     #[test]
     fn only_our_links_are_replaced() {
         let home = TestHome::new("links");
-        let (desk, link_path) = (&home.0, home.1.join("config/app/style.css"));
+        let (desk, link_path) = (&home.desk, home.folder.join("config/app/style.css"));
         assert_eq!(
             (desk.link(&link_path, "a"), desk.link(&link_path, "a"), desk.link(&link_path, "b")),
             (Ok(true), Ok(false), Ok(true))
@@ -302,7 +305,7 @@ pub mod tests {
     #[test]
     fn files_are_written_through_links_and_only_when_changed() {
         let home = TestHome::new("write");
-        let (real_file, link) = (home.1.join("dotfiles/conf"), home.1.join("conf"));
+        let (real_file, link) = (home.folder.join("dotfiles/conf"), home.folder.join("conf"));
         assert_eq!(
             (write_if_changed(&real_file, "a"), write_if_changed(&real_file, "a")),
             (Ok(true), Ok(false))

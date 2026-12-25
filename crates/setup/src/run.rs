@@ -1,7 +1,7 @@
 //! One run of the set-up, step by step: what the user is asked, and what is done with the answers.
 
 use crate::{
-    access::{self, Access},
+    access::{self, AidChoices},
     apps,
     ask::{Asker, Item},
     bars,
@@ -299,7 +299,7 @@ impl Run {
             .iter()
             .filter(|kind| chosen_pills.contains(&kind.name) || service_pills.contains(&kind.name))
             .collect();
-        new_text = self.with_extras(&new_text, &running_kinds)?;
+        new_text = self.with_chosen_extras(&new_text, &running_kinds)?;
         new_text = self.with_pills(&new_text, &chosen_pills, &service_pills, &known_pills)?;
 
         self.print_heading(2, "the_apps_that_follow_the_theme");
@@ -309,7 +309,7 @@ impl Run {
             new_text = edited_or_error(edit::change_object(&new_text, "themeApps", &theme_app_changes))?;
         }
         println!("\n{}", self.t_bold("the_theme"));
-        new_text = self.with_look(&new_text, &language, &access)?;
+        new_text = self.with_chosen_theme_and_keys(&new_text, &language, &access)?;
 
         let config_path = self.short_path(&self.folders.user_config());
         self.asker.print_heading(3, &self.t("your_config", &[("config_path", config_path.into())]));
@@ -322,8 +322,8 @@ impl Run {
             let reason = self.t("language", &[("who", self.asker.language_name(&language).into())]);
             needed.entry(package).or_default().push(reason);
         }
-        apps::add_packages(self, &themed_apps, &mut needed);
-        access.add_packages(self, &mut needed);
+        apps::add_needed_packages(self, &themed_apps, &mut needed);
+        access.add_needed_packages(self, &mut needed);
         packages::install_packages(self, needed);
         let running_pills: PillNames = running_kinds.iter().map(|kind| kind.name.clone()).collect();
         self.offer_pill_set_ups(&running_pills)?;
@@ -379,7 +379,7 @@ impl Run {
         )?;
         self.confirm_and_write_config(&new_text)?;
         let mut needed = NeededPackages::new();
-        access.add_packages(self, &mut needed);
+        access.add_needed_packages(self, &mut needed);
         packages::install_packages(self, needed);
         access::set_up_aids(self, &access)?;
         access::show_first_keys(self, &access);
@@ -519,13 +519,13 @@ impl Run {
         let path = self.short_path(&self.folders.user_config());
         println!("\n{} ({path}): {place}", self.t_bold("your_config_can_t_be_read"));
         let last_good_text = folders::read_file(&self.folders.last_good_config()).ok().flatten();
-        let last_good_text = last_good_text.filter(|label| config::read_object(label).is_ok());
+        let last_good_text = last_good_text.filter(|text| config::read_object(text).is_ok());
         let restore_choice = last_good_text.as_ref().map(|_| ("restore", "go_back_to_the_last_version"));
         let choices = restore_choice
             .into_iter()
             .chain([("defaults", "start_over_from_the_defaults_an"), ("stop", "stop_here_and_fix_it_by")]);
         let items: Vec<_> =
-            choices.map(|(choice, file_text)| Item::new(choice, &self.t(file_text, &[]), "")).collect();
+            choices.map(|(choice, text_key)| Item::new(choice, &self.t(text_key, &[]), "")).collect();
         let new_text = match self.asker.choose_one("", &items, "stop").as_str() {
             "restore" => last_good_text.unwrap_or_default(),
             "defaults" => edit::NEW_CONFIG_TEXT.into(),
@@ -601,7 +601,7 @@ impl Run {
 
     /// Asks what the pills should give each other. The items that are on are chosen at first, or all of them
     /// if the config doesn't have "extras".
-    fn with_extras(&self, text: &str, kinds: &[&AvailablePill]) -> Result<String, String> {
+    fn with_chosen_extras(&self, text: &str, kinds: &[&AvailablePill]) -> Result<String, String> {
         let extras = kinds.iter().flat_map(|kind| {
             kind.extras.iter().map(move |(id, description)| Item::new(id, &kind.title, description))
         });
@@ -705,13 +705,18 @@ impl Run {
         Ok(new_text)
     }
 
-    fn with_look(&self, text: &str, language: &str, access: &Access) -> Result<String, String> {
+    fn with_chosen_theme_and_keys(
+        &self,
+        text: &str,
+        language: &str,
+        aid_choices: &AidChoices,
+    ) -> Result<String, String> {
         let themes: Vec<_> =
             self.folders.theme_names().iter().map(|name| Item::new(name, name, "")).collect();
         let theme = self.asker.choose_one(
             &format!("{}:", self.t("the_theme", &[])),
             &themes,
-            &access.suggested_theme(self.config.text_setting("theme")),
+            &aid_choices.suggested_theme(self.config.text_setting("theme")),
         );
         println!("\n{}: {}", self.t_bold("the_cards"), self.t("a_pill_s_card_opens_on", &[]));
         let opens_on_hover =
@@ -728,7 +733,7 @@ impl Run {
             ("keyboardVim", json!(uses_vim_keys)),
         ];
         let new_text =
-            self.with_settings(text, chosen_settings.into_iter().chain(access.bar_settings(self)))?;
+            self.with_settings(text, chosen_settings.into_iter().chain(aid_choices.bar_settings(self)))?;
         // A language that differs from the system's is written even if it is the default. Otherwise the next
         // run would suggest the system's language.
         if self.starting_language() == language && self.config.text_setting("language") == language {

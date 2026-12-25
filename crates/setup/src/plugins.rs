@@ -78,12 +78,12 @@ fn offer_plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), S
         return Ok(());
     }
     let library_file = run.folders.data.join("ostrobar").join(plugin.name).join(plugin.library_name);
-    let is_loaded = lua::has_code(&hyprland::config_text(run), plugin.library_name);
+    let has_load_line = lua::has_code(&hyprland::config_text(run), plugin.library_name);
     let name_value = || ("name", "hyprland.lua".into());
     let accessibility = run.t("accessibility", &[]);
     let values = [("captures", "\"captures\"".into()), ("access", accessibility.into()), name_value()];
     println!("\n{}: {}", run.t_bold(plugin.title_key), run.t(plugin.about_key, &values));
-    if is_loaded && library_file.exists() {
+    if has_load_line && library_file.exists() {
         println!("  ✓ {}", run.t("loads_it_already", &[name_value()]));
         return Ok(());
     }
@@ -100,7 +100,7 @@ fn offer_plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), S
     }
     let folder = library_file.parent().map(|folder| run.short_path(folder)).unwrap_or_default();
     println!("  {}", run.t("built_in", &[("home_path", folder.into())]));
-    if is_loaded {
+    if has_load_line {
         return Ok(());
     }
     let path = binds::path_in_lua(&library_file, &run.home());

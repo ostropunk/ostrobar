@@ -15,7 +15,7 @@ use std::{
 };
 
 /// The names of the bar's own cursor themes begin with this.
-const OWN_CURSOR_PREFIX: &str = "ostrobar-cursor";
+const BAR_CURSOR_PREFIX: &str = "ostrobar-cursor";
 const SCREEN_RATIO: f32 = 16.0 / 9.0;
 
 #[derive(Debug, Default, Deserialize)]
@@ -199,7 +199,7 @@ fn cursor_themes_in(folders: &[PathBuf]) -> Vec<String> {
     let names = entries
         .filter(|entry| is_cursor_theme(&entry.path()))
         .map(|entry| entry.file_name().to_string_lossy().into_owned());
-    let mut theme_names: Vec<_> = names.filter(|name| !name.starts_with(OWN_CURSOR_PREFIX)).collect();
+    let mut theme_names: Vec<_> = names.filter(|name| !name.starts_with(BAR_CURSOR_PREFIX)).collect();
     theme_names.sort_by_key(|name| name.to_lowercase());
     theme_names.dedup();
     theme_names

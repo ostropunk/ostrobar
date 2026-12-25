@@ -3,7 +3,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_always, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 
 struct QtTool {
@@ -33,14 +33,16 @@ const TOOLS: [QtTool; 2] = [
 
 type Sections<'a> = [(&'a str, Vec<(&'a str, String)>)];
 
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    TOOLS.iter().try_fold(false, |has_changed, tool| Ok(has_changed | update_tool(tool, desk, order)?))
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    TOOLS
+        .iter()
+        .try_fold(false, |has_changed, tool| Ok(has_changed | update_tool(tool, desk, theme_request)?))
 }
 
-fn update_tool(tool: &QtTool, desk: &Desk, order: Option<&Order>) -> ChangeResult {
+fn update_tool(tool: &QtTool, desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let config = desk.config.join(tool.config_file);
     let text = read_or_empty(&config)?;
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         let is_removed = desk.remove_files(tool.scheme_files)?;
         if is_removed && !text.is_empty() {
             write_if_changed(
@@ -55,7 +57,7 @@ fn update_tool(tool: &QtTool, desk: &Desk, order: Option<&Order>) -> ChangeResul
         .scheme_files
         .iter()
         .position(|name| text.lines().any(|line| line == format!("color_scheme_path={}", scheme_path(name))));
-    let colors = desk.fill_template(tool.template, order)?;
+    let colors = desk.fill_template(tool.template, theme_request)?;
     let next_index = match current_index {
         Some(index) if read_or_empty(&desk.output.join(tool.scheme_files[index]))? == colors => index,
         Some(index) => (index + 1) % tool.scheme_files.len(),
@@ -63,13 +65,13 @@ fn update_tool(tool: &QtTool, desk: &Desk, order: Option<&Order>) -> ChangeResul
     };
     let name = tool.scheme_files[next_index];
     let is_colors_changed = write_if_changed(&desk.output.join(name), &colors)?;
-    let font = |family: &str| format!("\"{family},{},{}\"", order.font_size(), tool.font_suffix);
+    let font = |family: &str| format!("\"{family},{},{}\"", theme_request.font_size(), tool.font_suffix);
     let appearance = vec![
         ("custom_palette", "true".into()),
         ("color_scheme_path", scheme_path(name)),
-        ("icon_theme", order.icons().into()),
+        ("icon_theme", theme_request.icons().into()),
     ];
-    let fonts = vec![("general", font(order.font())), ("fixed", font(order.mono_font()))];
+    let fonts = vec![("general", font(theme_request.font())), ("fixed", font(theme_request.mono_font()))];
     let sections = [("Appearance", appearance), ("Fonts", fonts)];
     let is_already_set =
         |(key, value): &(&str, String)| text.lines().any(|line| line == format!("{key}={value}"));
@@ -114,7 +116,7 @@ fn set_values(text: &str, sections: &Sections) -> String {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
 
     #[test]
     fn the_rest_of_the_file_stays() {
@@ -132,8 +134,8 @@ mod tests {
     fn each_change_is_a_new_path_for_qt_6() {
         let home = TestHome::new("qt");
         let scheme_after = |color| {
-            update_files(&home.0, Some(&sample_order("nord/dark", false, color))).unwrap();
-            let text = read_or_empty(&home.0.config.join("qt6ct/qt6ct.conf")).unwrap();
+            update_files(&home.desk, Some(&sample_theme_request("nord/dark", false, color))).unwrap();
+            let text = read_or_empty(&home.desk.config.join("qt6ct/qt6ct.conf")).unwrap();
             text.lines()
                 .find(|line| line.starts_with("color_scheme_path="))
                 .unwrap()

@@ -14,7 +14,7 @@ const MAX_LOG_LINES: usize = 40;
 pub fn print_report(run: &mut Run) -> Result<(), String> {
     let loaded_settings = LoadedSettings::read(run.folders.clone());
     let bar_program = run.folders.programs.join("ostrobar").display().to_string();
-    let output_of = |command: &[&str]| output_of(command).filter(|output_of| !output_of.is_empty());
+    let output_of = |command: &[&str]| output_of(command).filter(|output| !output.is_empty());
     let text_or = |text: String, fallback: &str| if text.is_empty() { fallback.to_owned() } else { text };
     let first_line_of =
         |command: &[&str]| output_of(command).and_then(|output| output.lines().next().map(str::to_owned));

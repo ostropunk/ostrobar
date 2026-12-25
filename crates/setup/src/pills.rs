@@ -20,9 +20,10 @@ use std::{
 
 /// Adds a pill at the end of a row, and installs its package. `row_parts` is the path to the row in the config,
 /// such as "bar/right" or "monitors/DP-1/left".
-pub fn add_pill(run: &mut Run, name: &str, row_name: Option<&str>) -> Result<(), String> {
+pub fn add_pill(run: &mut Run, name: &str, given_row_path: Option<&str>) -> Result<(), String> {
     let Some(kind) = find_pill(run, name)? else { return Ok(()) };
-    let row_path = row_name.map_or_else(|| rows::default_row_path(run.effective_config()), str::to_owned);
+    let row_path =
+        given_row_path.map_or_else(|| rows::default_row_path(run.effective_config()), str::to_owned);
     let row_parts: Vec<_> = row_path.split('/').collect();
     let (_, bar) = row_parts.split_last().ok_or("no row")?;
     if rows::is_pill_on_bar(run.effective_config(), bar, name) {

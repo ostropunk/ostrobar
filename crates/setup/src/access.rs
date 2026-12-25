@@ -62,7 +62,7 @@ const APPLICATIONS_SCHEMA: &str = "org.gnome.desktop.a11y.applications";
 const INTERFACE_SCHEMA: &str = "org.gnome.desktop.interface";
 
 #[derive(Default)]
-pub struct Access {
+pub struct AidChoices {
     aids: PillNames,
     /// The aids that were set up before this run.
     earlier_aids: PillNames,
@@ -71,7 +71,7 @@ pub struct Access {
     wants_browser: bool,
 }
 
-impl Access {
+impl AidChoices {
     pub fn has_aid(&self, aid: &str) -> bool {
         self.aids.contains(aid)
     }
@@ -108,7 +108,7 @@ impl Access {
         )
     }
 
-    pub fn add_packages(&self, run: &Run, needed: &mut NeededPackages) {
+    pub fn add_needed_packages(&self, run: &Run, needed: &mut NeededPackages) {
         let mut packages = Vec::new();
         if self.has_aid(SCREEN_READER) {
             packages.extend(READER_PACKAGES);
@@ -130,7 +130,7 @@ fn text_scale(run: &Run) -> i64 {
 
 /// Asks which aids the user needs. A single question comes first, with "no" as the usual answer. It is "yes"
 /// if some aids are set up already, or if a screen reader is reading the console.
-pub fn ask_for_aids(run: &Run) -> Access {
+pub fn ask_for_aids(run: &Run) -> AidChoices {
     let earlier_aids = aids_in_use(run, &hyprland::config_text(run));
     println!("\n{}: {}", run.t_bold("accessibility_3"), run.t("a_screen_reader_zoom_large_text", &[]));
     let console_reader =
@@ -140,7 +140,7 @@ pub fn ask_for_aids(run: &Run) -> Access {
     }
     let uses_aids = !earlier_aids.is_empty() || console_reader.is_some();
     if !run.ask_yes_no(&run.t("do_you_use_accessibility_aids", &[]), uses_aids) {
-        return Access { earlier_aids, ..Access::default() };
+        return AidChoices { earlier_aids, ..AidChoices::default() };
     }
     println!("{}\n", run.t("what_do_you_need_nothing_is", &[]));
     let group_name = |key: &str| run.t(&format!("a11y_group.{key}"), &[]);
@@ -152,17 +152,17 @@ pub fn ask_for_aids(run: &Run) -> Access {
     preselected.extend(console_reader.map(|_| SCREEN_READER.to_owned()));
     let chosen_aids = run.choose_many(&run.t("what_do_you_need", &[]), &items, preselected);
     println!("  {}", run.t("hearing_visual_alerts_sticky_or_slow", &[]));
-    let mut access = Access { aids: chosen_aids, earlier_aids, ..Access::default() };
-    if access.has_aid(SCREEN_READER) {
-        access.terminal = Some(choose_terminal(run));
+    let mut aid_choices = AidChoices { aids: chosen_aids, earlier_aids, ..AidChoices::default() };
+    if aid_choices.has_aid(SCREEN_READER) {
+        aid_choices.terminal = Some(choose_terminal(run));
         if has_program(BROWSER) {
             println!("  ✓ {}", run.t("firefox_is_installed_of_the_browsers", &[]));
         } else {
-            access.wants_browser =
+            aid_choices.wants_browser =
                 run.ask_yes_no(&format!("  {}", run.t("firefox_is_the_browser_orca_reads", &[])), true);
         }
     }
-    access
+    aid_choices
 }
 
 fn aid_name(run: &Run, aid: &str) -> String {
@@ -193,12 +193,12 @@ fn is_large(size: &str) -> bool {
     size.parse::<u32>().is_ok_and(|size| size >= LARGE_CURSOR_SIZE)
 }
 
-fn program_name(command: &str) -> &str {
+fn first_word(command: &str) -> &str {
     command.split_whitespace().next().unwrap_or_default()
 }
 
 fn is_readable_terminal(command: &str) -> bool {
-    READABLE_TERMINALS.iter().any(|(name, _)| *name == program_name(command))
+    READABLE_TERMINALS.iter().any(|(name, _)| *name == first_word(command))
 }
 
 /// Returns a terminal that a screen reader can read: the one that is set as the user's terminal, otherwise
@@ -208,7 +208,7 @@ fn choose_terminal(run: &Run) -> String {
         lua::environment_variable(&hyprland::config_text(run), "TERMINAL").map(|(_, value)| value.to_owned());
     let configured = configured.or_else(|| env::var("TERMINAL").ok()).unwrap_or_default();
     if is_readable_terminal(&configured) {
-        let program = program_name(&configured).to_owned();
+        let program = first_word(&configured).to_owned();
         println!("  ✓ {}", run.t("the_terminal_works_with_a_screen", &[("current", configured.into())]));
         return program;
     }
@@ -222,21 +222,21 @@ fn choose_terminal(run: &Run) -> String {
 }
 
 /// Sets up what the chosen aids need outside the bar.
-pub fn set_up_aids(run: &mut Run, access: &Access) -> Result<(), String> {
-    if !access.aids.is_empty() {
+pub fn set_up_aids(run: &mut Run, aid_choices: &AidChoices) -> Result<(), String> {
+    if !aid_choices.aids.is_empty() {
         println!("\n{}:", run.t_bold("accessibility_3"));
-        set_up_hyprland(run, access)?;
-        if access.has_aid(SCREEN_READER) {
+        set_up_hyprland(run, aid_choices)?;
+        if aid_choices.has_aid(SCREEN_READER) {
             offer_console_speech(run);
         }
-        set_up_desktop_settings(run, access);
-        if access.has_aid(SCREEN_READER) {
+        set_up_desktop_settings(run, aid_choices);
+        if aid_choices.has_aid(SCREEN_READER) {
             set_up_chromium(run)?;
         }
         println!("  {}", run.t("it_takes_effect_when_you_log", &[]));
     }
     let unticked_aids: Vec<_> =
-        access.earlier_aids.difference(&access.aids).map(|aid| aid_name(run, aid)).collect();
+        aid_choices.earlier_aids.difference(&aid_choices.aids).map(|aid| aid_name(run, aid)).collect();
     if !unticked_aids.is_empty() {
         println!(
             "\n{}",
@@ -246,24 +246,24 @@ pub fn set_up_aids(run: &mut Run, access: &Access) -> Result<(), String> {
     Ok(())
 }
 
-fn set_up_hyprland(run: &mut Run, access: &Access) -> Result<(), String> {
+fn set_up_hyprland(run: &mut Run, aid_choices: &AidChoices) -> Result<(), String> {
     let file = hyprland::config_file(run);
     let Some(lua) = folders::read_file(&file).ok().flatten() else { return Ok(()) };
     let mut edits = LuaEdits { run, lua: &lua, added_lines: Vec::new(), changed_lines: Vec::new() };
-    if let Some(terminal) = &access.terminal {
+    if let Some(terminal) = &aid_choices.terminal {
         edits.set_terminal(terminal);
         edits.start_screen_reader();
     }
-    if access.has_aid(ZOOM) {
+    if aid_choices.has_aid(ZOOM) {
         edits.add_zoom_keys();
     }
-    if access.has_aid(BIG_CURSOR) {
+    if aid_choices.has_aid(BIG_CURSOR) {
         edits.enlarge_cursor();
     }
-    if access.has_aid(REDUCED_MOTION) {
+    if aid_choices.has_aid(REDUCED_MOTION) {
         edits.turn_off_animations();
     }
-    if access.has_aid(ON_SCREEN_KEYBOARD) {
+    if aid_choices.has_aid(ON_SCREEN_KEYBOARD) {
         edits.start_on_screen_keyboard();
     }
     let LuaEdits { added_lines, changed_lines, .. } = edits;
@@ -321,7 +321,7 @@ impl LuaEdits<'_> {
     /// Sets the terminal that programs open, and the terminal that the config's own key opens.
     fn set_terminal(&mut self, new_terminal: &str) {
         match lua::environment_variable(self.lua, "TERMINAL") {
-            Some((_, current)) if program_name(current) == new_terminal => {
+            Some((_, current)) if first_word(current) == new_terminal => {
                 let values = [("name", "hyprland.lua".into()), ("cur", current.into())];
                 println!("  ✓ {}", self.run.t("sets_the_terminal_already", &values));
             }
@@ -416,7 +416,7 @@ fn offer_console_speech(run: &Run) {
 }
 
 /// Changes GNOME's settings, which GTK, Qt, Orca and squeekboard read.
-fn set_up_desktop_settings(run: &mut Run, access: &Access) {
+fn set_up_desktop_settings(run: &mut Run, aid_choices: &AidChoices) {
     if !has_program("gsettings") {
         return;
     }
@@ -430,7 +430,7 @@ fn set_up_desktop_settings(run: &mut Run, access: &Access) {
         (REDUCED_MOTION, INTERFACE_SCHEMA, "enable-animations", "false"),
         (BIG_CURSOR, INTERFACE_SCHEMA, "cursor-size", cursor_size.as_str()),
     ];
-    let chosen_settings = all_settings.into_iter().filter(|(aid, ..)| access.has_aid(aid));
+    let chosen_settings = all_settings.into_iter().filter(|(aid, ..)| aid_choices.has_aid(aid));
     let changed_settings: Vec<_> = chosen_settings
         .filter_map(|(_, schema, key, value)| {
             let current = crate::changes::desktop_setting(schema, key)?;
@@ -475,8 +475,8 @@ fn set_up_chromium(run: &mut Run) -> Result<(), String> {
 
 /// Tells the user which keys to begin with. This comes last because a screen reader on the console reads it
 /// just before the user enters the desktop.
-pub fn show_first_keys(run: &Run, access: &Access) {
-    if !access.has_aid(SCREEN_READER) {
+pub fn show_first_keys(run: &Run, aid_choices: &AidChoices) {
+    if !aid_choices.has_aid(SCREEN_READER) {
         return;
     }
     println!(
@@ -496,7 +496,7 @@ pub fn show_first_keys(run: &Run, access: &Access) {
     if does_key_run(ORCA_KEY, ORCA) {
         println!("  {}", run.t("super_alt_s_orca_off_and", &[]));
     }
-    if access.has_aid(ZOOM) && does_key_run(ZOOM_KEY, "zoom") {
+    if aid_choices.has_aid(ZOOM) && does_key_run(ZOOM_KEY, "zoom") {
         println!("  {}", run.t("super_alt_8_zoom_on_and", &[]));
     }
 }
@@ -549,10 +549,10 @@ mod tests {
 
     #[test]
     fn high_contrast_keeps_light_or_dark() {
-        let access = Access { aids: [CONTRAST.to_owned()].into(), ..Access::default() };
-        assert_eq!(access.suggested_theme("nord/light"), "highcontrast/light");
-        assert_eq!(access.suggested_theme("nord/dark"), "highcontrast/dark");
-        assert_eq!(access.suggested_theme("highcontrast/light"), "highcontrast/light");
-        assert_eq!(Access::default().suggested_theme("nord/light"), "nord/light");
+        let aid_choices = AidChoices { aids: [CONTRAST.to_owned()].into(), ..AidChoices::default() };
+        assert_eq!(aid_choices.suggested_theme("nord/light"), "highcontrast/light");
+        assert_eq!(aid_choices.suggested_theme("nord/dark"), "highcontrast/dark");
+        assert_eq!(aid_choices.suggested_theme("highcontrast/light"), "highcontrast/light");
+        assert_eq!(AidChoices::default().suggested_theme("nord/light"), "nord/light");
     }
 }

@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, remove_file, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use std::{
     fs,
@@ -26,16 +26,16 @@ pub fn is_set_up() -> bool {
 }
 
 /// The login screen belongs to the whole machine, so a test doesn't change it.
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
-    if desk.is_live { update_folder(desk, order, Path::new(LOGIN_SCREEN_FOLDER)) } else { Ok(false) }
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    if desk.is_live { update_folder(desk, theme_request, Path::new(LOGIN_SCREEN_FOLDER)) } else { Ok(false) }
 }
 
-fn update_folder(desk: &Desk, order: Option<&Order>, folder: &Path) -> ChangeResult {
+fn update_folder(desk: &Desk, theme_request: Option<&ThemeRequest>, folder: &Path) -> ChangeResult {
     let config_file = folder.join(CONFIG_FILE);
     if !config_file.exists() {
         return Ok(false);
     }
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         // With an empty file, the login screen uses the colours that it comes with.
         let has_changed = write_if_changed(&config_file, "")?;
         remove_other_pictures(folder, "")?;
@@ -50,17 +50,18 @@ fn update_folder(desk: &Desk, order: Option<&Order>, folder: &Path) -> ChangeRes
     let output = desk.command_output(&["localectl", "status"]).unwrap_or_default();
     let layout = output.lines().find_map(|line| line.trim().strip_prefix("X11 Layout:")).map(str::trim);
     let layout = layout.filter(|layout| *layout != "(unset)").unwrap_or_default();
-    let mut text = format!("# written by ostrobar whenever its theme changes: {}\n[General]\n", order.theme);
+    let mut text =
+        format!("# written by ostrobar whenever its theme changes: {}\n[General]\n", theme_request.theme);
     let mut add_setting =
         |key: &str, value: &str| text += &format!("{key}={}\n", value.replace(['\n', '\r'], " "));
     for name in COLORS {
-        add_setting(name, &order.fill_template(&format!("{{{{{name}}}}}"))?);
+        add_setting(name, &theme_request.fill_template(&format!("{{{{{name}}}}}"))?);
     }
-    add_setting("font", &order.fill_template("{{barFont}}")?);
+    add_setting("font", &theme_request.fill_template("{{barFont}}")?);
     add_setting("background", &picture_path);
-    add_setting("locale", &order.locale);
+    add_setting("locale", &theme_request.locale);
     add_setting("layout", layout);
-    order.login.iter().for_each(|(key, value)| add_setting(key, value));
+    theme_request.login.iter().for_each(|(key, value)| add_setting(key, value));
     let has_changed = write_if_changed(&config_file, &text)?;
     remove_other_pictures(folder, &picture_name)?;
     Ok(has_changed)
@@ -104,20 +105,23 @@ mod tests {
     use super::*;
     use crate::{
         desk::{read_or_empty, tests::TestHome},
-        order::tests::sample_order,
+        order::tests::sample_theme_request,
     };
 
     #[test]
     fn the_config_and_the_wallpaper_are_written() {
         let home = TestHome::new("sddm");
-        let (desk, folder) = (&home.0, home.1.join("sddm"));
-        let mut order = sample_order("nord/dark", false, "#ff8000");
-        order.login.insert("welcome".into(), "Hello\nthere".into());
-        assert_eq!(update_folder(desk, Some(&order), &folder), Ok(false), "not installed");
+        let (desk, folder) = (&home.desk, home.folder.join("sddm"));
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.login.insert("welcome".into(), "Hello\nthere".into());
+        assert_eq!(update_folder(desk, Some(&theme_request), &folder), Ok(false), "not installed");
         write_if_changed(&folder.join(CONFIG_FILE), "").unwrap();
-        assert_eq!(update_files(desk, Some(&order)), Ok(false), "a test's desktop");
+        assert_eq!(update_files(desk, Some(&theme_request)), Ok(false), "a test's desktop");
         assert_eq!(
-            (update_folder(desk, Some(&order), &folder), update_folder(desk, Some(&order), &folder)),
+            (
+                update_folder(desk, Some(&theme_request), &folder),
+                update_folder(desk, Some(&theme_request), &folder)
+            ),
             (Ok(true), Ok(false))
         );
         let text = read_or_empty(&folder.join(CONFIG_FILE)).unwrap();
@@ -125,9 +129,9 @@ mod tests {
         assert!(text.contains("\nwelcome=Hello there\n"));
         let picture_count = || folder.read_dir().unwrap().count() - 1;
         for name in ["a.PNG", "b.jpg"] {
-            write_if_changed(&home.1.join(name), name).unwrap();
-            desk.replace_link_to(&desk.output.join("wallpaper"), &home.1.join(name)).unwrap();
-            assert_eq!((update_folder(desk, Some(&order), &folder), picture_count()), (Ok(true), 1));
+            write_if_changed(&home.folder.join(name), name).unwrap();
+            desk.replace_link_to(&desk.output.join("wallpaper"), &home.folder.join(name)).unwrap();
+            assert_eq!((update_folder(desk, Some(&theme_request), &folder), picture_count()), (Ok(true), 1));
         }
         assert_eq!((update_folder(desk, None, &folder), picture_count()), (Ok(true), 0));
         assert_eq!(read_or_empty(&folder.join(CONFIG_FILE)), Ok(String::new()));

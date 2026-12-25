@@ -72,7 +72,7 @@ pub struct Editor {
     lightness: f64,
     harmony: String,
     is_light: bool,
-    has_set_palette: bool,
+    has_matching_colors: bool,
     fixed_colors: Colors,
     /// The colour whose row is shown.
     edited_color: String,
@@ -127,7 +127,7 @@ impl Editor {
             lightness: 0.7,
             harmony: HARMONIES[0].into(),
             is_light: bar_state.theme.light,
-            has_set_palette: false,
+            has_matching_colors: false,
             fixed_colors: Colors::new(),
             edited_color: String::new(),
             picker_color: None,
@@ -141,7 +141,7 @@ impl Editor {
                 if HARMONIES.contains(&recipe.harmony.as_str()) {
                     editor.harmony = recipe.harmony;
                 }
-                (editor.has_set_palette, editor.fixed_colors) = (recipe.set, recipe.pins);
+                (editor.has_matching_colors, editor.fixed_colors) = (recipe.set, recipe.pins);
             }
             None => _ = accent_color.map(|accent_color| editor.set_base(accent_color)),
         }
@@ -164,7 +164,7 @@ impl Editor {
         self.saved_recipe = Some(SavedRecipe {
             base: recipe.base,
             harmony: recipe.harmony,
-            set: recipe.has_set_palette,
+            set: recipe.has_matching_colors,
             pins: recipe.fixed_colors,
         });
     }
@@ -190,7 +190,7 @@ impl Editor {
             base: self.base_color(),
             harmony,
             is_light: self.is_light,
-            has_set_palette: self.has_set_palette,
+            has_matching_colors: self.has_matching_colors,
             fixed_colors,
         }
     }
@@ -222,7 +222,7 @@ impl Editor {
     pub fn theme_to_save(&self, is_named: bool) -> Json {
         let recipe = self.recipe();
         let mut saved_recipe = json!({ "base": recipe.base, "harmony": recipe.harmony });
-        if recipe.has_set_palette {
+        if recipe.has_matching_colors {
             saved_recipe["set"] = true.into();
         }
         if !recipe.fixed_colors.is_empty() {
@@ -300,7 +300,7 @@ impl Editor {
             "lightness" => self.lightness = number? / 100.0,
             "harmony" => self.harmony = text.into(),
             "light" => self.is_light = text == "true",
-            "set" => self.has_set_palette = matches!(value, Some(ElementValue::Bool(true))),
+            "set" => self.has_matching_colors = matches!(value, Some(ElementValue::Bool(true))),
             "color" => {
                 self.use_color(color_name, text);
                 return Some(ActionResult::Redraw);
@@ -391,7 +391,7 @@ impl Editor {
         base_nodes.push(drop_down(t("variant"), variants, &self.is_light.to_string(), "editor:light"));
 
         let palette_nodes = vec![
-            toggle(t("editor_set_palette"), self.has_set_palette, "editor:set"),
+            toggle(t("editor_set_palette"), self.has_matching_colors, "editor:set"),
             help_text(t("editor_set_palette_note")),
         ];
 

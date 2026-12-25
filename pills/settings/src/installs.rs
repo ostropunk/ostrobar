@@ -46,7 +46,7 @@ impl SetupState {
 
     /// Builds the page with the accessibility aids. The ones that are only settings have a switch each, and
     /// the others are set up in a terminal.
-    pub fn access_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
+    pub fn accessibility_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
         let mut parts: Vec<_> = Aid::ALL
             .iter()

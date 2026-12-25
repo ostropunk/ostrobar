@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 use std::path::{Path, PathBuf};
 
@@ -58,7 +58,7 @@ const PROFILE_FILES: [(&str, &str); 3] = [
     ("user.js", "user.js"),
 ];
 
-pub fn update_files(app: &MozillaApp, desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(app: &MozillaApp, desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let [newer, older] = &app.profile_folders(desk);
     let folder = if newer.join("profiles.ini").exists() { newer } else { older };
     let found_profile = default_profile(folder)?;
@@ -67,7 +67,7 @@ pub fn update_files(app: &MozillaApp, desk: &Desk, order: Option<&Order>) -> Cha
         ["dark", "light"].map(|scheme_name| format!("{}-{scheme_name}.css", app.name)),
     );
     let shipped_files = desk.templates.join("apps").join(app.shipped_folder);
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         let mut is_removed = desk.remove_files(&[&combined_file, &scheme_files[0], &scheme_files[1]])?;
         if let Some(profile) = &found_profile {
             is_removed |= desk.unlink(&profile.join("chrome/ostrobar.css"), &combined_file)?;
@@ -81,9 +81,11 @@ pub fn update_files(app: &MozillaApp, desk: &Desk, order: Option<&Order>) -> Cha
         // If the folder doesn't exist, the app isn't installed or has never been started.
         return if folder.is_dir() { Err(format!("no profile in {}", folder.display())) } else { Ok(false) };
     };
-    let scheme = order.scheme();
-    let (colors, rules) =
-        (desk.fill_template("mozilla.css", order)?, desk.fill_template(app.rules_template, order)?);
+    let scheme = theme_request.light_or_dark();
+    let (colors, rules) = (
+        desk.fill_template("mozilla.css", theme_request)?,
+        desk.fill_template(app.rules_template, theme_request)?,
+    );
     // The rules only apply together with the colours for the same scheme. The other scheme keeps the app's
     // own look until it has had a theme.
     let text = format!(
@@ -132,11 +134,11 @@ fn default_profile(folder: &Path) -> Result<Option<PathBuf>, String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
     use std::fs;
 
     fn make_profiles(home: &TestHome) -> PathBuf {
-        let folder = home.0.home.join(".mozilla/firefox");
+        let folder = home.desk.home.join(".mozilla/firefox");
         fs::create_dir_all(folder.join("b.default")).unwrap();
         let profiles =
             "[Profile1]\nName=old\nPath=a.old\n\n[Profile0]\nName=default\nPath=b.default\nDefault=1\n";
@@ -152,18 +154,20 @@ mod tests {
         fs::create_dir_all(folder.join("c.release")).unwrap();
         fs::write(folder.join("installs.ini"), "[4F96D1932A9F858E]\nDefault=c.release\nLocked=1\n").unwrap();
         assert_eq!(default_profile(&folder), Ok(Some(folder.join("c.release"))));
-        assert_eq!(default_profile(&home.1.join("none")), Ok(None));
+        assert_eq!(default_profile(&home.folder.join("none")), Ok(None));
     }
 
     #[test]
     fn files_are_linked_and_unlinked() {
         let home = TestHome::new("firefox");
         let profile = make_profiles(&home).join("b.default");
-        let (dark_order, light_order) =
-            (sample_order("nord/dark", false, "#ff8000"), sample_order("nord/light", true, "#0080ff"));
-        assert_eq!(update_files(&FIREFOX, &home.0, Some(&dark_order)), Ok(true));
-        assert_eq!(update_files(&FIREFOX, &home.0, Some(&dark_order)), Ok(false));
-        assert_eq!(update_files(&FIREFOX, &home.0, Some(&light_order)), Ok(true));
+        let (dark_order, light_order) = (
+            sample_theme_request("nord/dark", false, "#ff8000"),
+            sample_theme_request("nord/light", true, "#0080ff"),
+        );
+        assert_eq!(update_files(&FIREFOX, &home.desk, Some(&dark_order)), Ok(true));
+        assert_eq!(update_files(&FIREFOX, &home.desk, Some(&dark_order)), Ok(false));
+        assert_eq!(update_files(&FIREFOX, &home.desk, Some(&light_order)), Ok(true));
         let css = read_or_empty(&profile.join("chrome/ostrobar.css")).unwrap();
         for scheme in ["dark", "light"] {
             assert_eq!(
@@ -177,9 +181,9 @@ mod tests {
             PROFILE_FILES.iter().all(|(link_path, _)| profile.join(link_path).is_file()),
             "the links go somewhere"
         );
-        assert_eq!(update_files(&FIREFOX, &home.0, None), Ok(true));
+        assert_eq!(update_files(&FIREFOX, &home.desk, None), Ok(true));
         assert!(PROFILE_FILES.iter().all(|(link_path, _)| !profile.join(link_path).is_symlink()));
-        assert_eq!(update_files(&FIREFOX, &home.0, None), Ok(false));
+        assert_eq!(update_files(&FIREFOX, &home.desk, None), Ok(false));
     }
 
     #[test]
@@ -188,11 +192,14 @@ mod tests {
         let profile = make_profiles(&home).join("b.default");
         fs::create_dir_all(profile.join("chrome")).unwrap();
         fs::write(profile.join("chrome/userChrome.css"), "mine").unwrap();
-        assert!(update_files(&FIREFOX, &home.0, Some(&sample_order("nord/dark", false, "#ff8000"))).is_err());
+        assert!(
+            update_files(&FIREFOX, &home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000")))
+                .is_err()
+        );
         assert_eq!(read_or_empty(&profile.join("chrome/userChrome.css")), Ok("mine".into()));
         assert!(profile.join("user.js").is_symlink());
         assert_eq!(
-            update_files(&ZEN, &home.0, Some(&sample_order("nord/dark", false, "#ff8000"))),
+            update_files(&ZEN, &home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000"))),
             Ok(false),
             "not there"
         );

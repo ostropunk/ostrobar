@@ -64,7 +64,7 @@ pub struct BarState {
     others: Vec<own::UnusedPill>,
     /// The bars that a pill can be added to.
     bars: Vec<own::Bar>,
-    places: privacy::StoredPlaces,
+    places: privacy::LocationStorage,
     automations: AutomationState,
     wallpaper: desktop::Wallpaper,
     keys: keys::Keys,
@@ -190,7 +190,7 @@ struct SettingsPill {
     privacy: Privacy,
     /// The request about the user's places that is waiting for an answer, and the key of the text to show if
     /// it fails.
-    place_request: Option<(u64, &'static str)>,
+    location_request: Option<(u64, &'static str)>,
     date_time_format: DateTimeFormat,
     automation_draft: automations::Draft,
     /// The theme editor, while its page is shown.
@@ -263,7 +263,7 @@ impl Program for SettingsPill {
             invalid_action: None,
             dates: Dates::default(),
             privacy: Privacy::default(),
-            place_request: None,
+            location_request: None,
             date_time_format: DateTimeFormat::new(&surroundings, &Map::new()),
             automation_draft: automations::Draft::default(),
             editor: None,
@@ -309,7 +309,7 @@ impl Program for SettingsPill {
             // The card is only closed while the user picks a colour, so nothing is reset.
             ToPill::Closed { .. } if self.color_pick.is_some() => {}
             ToPill::Closed { .. } => {
-                self.leave_editor(bar)?;
+                self.save_and_leave_editor(bar)?;
                 self.dates.reset();
                 self.privacy = Privacy::default();
                 self.automation_draft = automations::Draft::default();
@@ -318,9 +318,9 @@ impl Program for SettingsPill {
                 (self.fonts, self.cursor_themes, self.copied_line_id) = (None, None, None);
             }
             ToPill::Managed { request, result }
-                if self.place_request.is_some_and(|(place_request, _)| place_request == request) =>
+                if self.location_request.is_some_and(|(place_request, _)| place_request == request) =>
             {
-                self.handle_place_result(bar, result.is_ok())?;
+                self.handle_location_result(bar, result.is_ok())?;
             }
             ToPill::Managed { request, result } if self.pending_pictures.contains_key(&request) => {
                 self.handle_picture_result(bar, request, result.map(drop))?;
@@ -392,7 +392,7 @@ impl Program for SettingsPill {
             }
             ToPill::Withdraw { id, .. } => {
                 if let Some(theme_pictures) = self.received_pictures.take_back(&id, &self.bar_state) {
-                    self.send_pictures(bar, theme_pictures)?;
+                    self.save_wallpaper_pictures(bar, theme_pictures)?;
                 }
             }
             ToPill::Call { request, command, args } => self.run_command(bar, request, &command, &args)?,
@@ -464,7 +464,7 @@ impl SettingsPill {
         let theme_name =
             current_theme.map_or_else(String::new, |theme| format!("{} {}", theme.title, theme.variant));
         let receipt_text = self.texts.t("wallpaper_for", &[("theme", theme_name.into())]);
-        let config_request = self.send_pictures(bar, picture.theme_pictures(&self.bar_state))?;
+        let config_request = self.save_wallpaper_pictures(bar, picture.theme_pictures(&self.bar_state))?;
         self.pending_pictures.insert(
             config_request,
             PendingPicture { sender_request: request, parcel_id, picture, receipt_text },
@@ -495,7 +495,7 @@ impl SettingsPill {
         self.request_state(bar)
     }
 
-    fn send_pictures(&mut self, bar: &Bar, theme_pictures: Json) -> io::Result<u64> {
+    fn save_wallpaper_pictures(&mut self, bar: &Bar, theme_pictures: Json) -> io::Result<u64> {
         let change = json!({ "key": "wallpaper", "member": "pictures", "value": theme_pictures });
         let request = self.send_request(bar, "set", change)?;
         // This is changed here at once, so that another change made before the bar answers starts from it.
@@ -514,7 +514,7 @@ impl SettingsPill {
         }
         // The page with the pills only needs the command that starts the set-up.
         let has_command = self.page == Page::Pills && self.setup_state.has_command();
-        if matches!(self.page, Page::Access | Page::Captures | Page::Pills) && !has_command {
+        if matches!(self.page, Page::Accessibility | Page::Captures | Page::Pills) && !has_command {
             self.setup_request = self.send_request(bar, "setUp", Json::Null)?;
         }
         Ok(())
@@ -553,7 +553,7 @@ impl SettingsPill {
     /// Switches to another page.
     fn switch_page(&mut self, bar: &Bar, page: Page) -> io::Result<()> {
         if page != self.page {
-            self.leave_editor(bar)?;
+            self.save_and_leave_editor(bar)?;
             self.new_key_action = None;
         }
         if page == Page::Pills && self.page != page {
@@ -628,7 +628,7 @@ impl SettingsPill {
     }
 
     /// Saves the edited theme, but not a colour that is still in the picker.
-    fn leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
+    fn save_and_leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
         self.save_theme(bar, false)?;
         if self.editor.take().is_some_and(|editor| editor.is_previewing()) {
             self.send_request(bar, "preview", Json::Null)?;
@@ -728,7 +728,7 @@ impl SettingsPill {
 
     /// Sends a request about the user's places. The answer may take a while, because the user may have to
     /// unlock the keyring. `failure_text_key` is the key of the text to show if it fails.
-    fn request_place_change(
+    fn request_location_change(
         &mut self,
         bar: &Bar,
         command: &str,
@@ -736,13 +736,13 @@ impl SettingsPill {
         failure_text_key: &'static str,
     ) -> io::Result<()> {
         self.privacy = Privacy::default();
-        self.place_request = Some((self.send_request(bar, command, data)?, failure_text_key));
+        self.location_request = Some((self.send_request(bar, command, data)?, failure_text_key));
         self.show_card_and_peek(bar)
     }
 
     /// Shows the result of a request about the places.
-    fn handle_place_result(&mut self, bar: &Bar, has_succeeded: bool) -> io::Result<()> {
-        let Some((_, failure_text_key)) = self.place_request.take() else { return Ok(()) };
+    fn handle_location_result(&mut self, bar: &Bar, has_succeeded: bool) -> io::Result<()> {
+        let Some((_, failure_text_key)) = self.location_request.take() else { return Ok(()) };
         let is_forget_request = failure_text_key == privacy::PLACES_NOT_FORGOTTEN;
         self.privacy.result_text_key = if has_succeeded {
             is_forget_request.then_some(privacy::FORGOTTEN)
@@ -831,7 +831,7 @@ impl SettingsPill {
                 self.show_card_and_peek(bar)?;
             }
             ("atHome", Some(ElementValue::Text(is_home))) => {
-                self.request_place_change(
+                self.request_location_change(
                     bar,
                     "place",
                     json!({ "atHome": is_home == "true" }),
@@ -839,10 +839,10 @@ impl SettingsPill {
                 )?;
             }
             ("intoKeyring", _) => {
-                self.request_place_change(bar, "place", json!(action), privacy::KEYRING_LOCKED)?
+                self.request_location_change(bar, "place", json!(action), privacy::KEYRING_LOCKED)?
             }
             ("forget", _) => {
-                self.request_place_change(bar, "forget", Json::Null, privacy::PLACES_NOT_FORGOTTEN)?
+                self.request_location_change(bar, "forget", Json::Null, privacy::PLACES_NOT_FORGOTTEN)?
             }
             ("lens:on", Some(ElementValue::Bool(is_on))) => {
                 self.send_request(bar, "lens", json!(if *is_on { "on" } else { "off" }))?;
@@ -877,7 +877,7 @@ impl SettingsPill {
                     _ => "",
                 };
                 let pictures = self.bar_state.pictures_with_own(path);
-                self.send_pictures(bar, pictures)?;
+                self.save_wallpaper_pictures(bar, pictures)?;
             }
             ("restore:pointer", _) => {
                 for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
@@ -1084,7 +1084,7 @@ impl SettingsPill {
                 self.new_key_action.as_deref(),
             ),
             Page::Apps => apps::page(&self.apps, bar_state, texts, self.copied_line_id.as_deref()),
-            Page::Access => self.setup_state.access_page(bar_state, texts),
+            Page::Accessibility => self.setup_state.accessibility_page(bar_state, texts),
             Page::Captures => self.setup_state.captures_page(bar_state, texts),
             Page::Automations => {
                 automations::page(bar_state, texts, &self.date_time_format, &self.automation_draft)

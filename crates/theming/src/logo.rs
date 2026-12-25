@@ -1,7 +1,7 @@
 //! Draws the bar's pill in 3D for a terminal: a capsule that is tilted and turned, made of half block
 //! characters in 24-bit colour.
 
-use crate::order::Order;
+use crate::order::ThemeRequest;
 use std::{f64::consts::PI, path::Path};
 
 /// The text on the pill. It is an 8-bit PGM picture with the same proportions as the pill. `split` is how far
@@ -41,7 +41,7 @@ struct RayHit {
     shine: f64,
 }
 
-struct PillColors {
+struct LogoColors {
     left: Rgb,
     right: Rgb,
     left_text: Rgb,
@@ -123,24 +123,33 @@ fn capsule_hit(origin: Point, direction: Point, half_length: f64) -> Option<Poin
 }
 
 /// Returns the lines of the pill standing still. Each line is `width` columns wide.
-pub fn draw_still_pill(file: &[u8], order: &Order, width: usize) -> Result<Vec<String>, String> {
-    Ok(Pill::new(file, order, width, DEFAULT_POSE)?.frame(RESTING_ROLL))
+pub fn draw_still_pill(
+    file: &[u8],
+    theme_request: &ThemeRequest,
+    width: usize,
+) -> Result<Vec<String>, String> {
+    Ok(LogoPill::new(file, theme_request, width, DEFAULT_POSE)?.frame(RESTING_ROLL))
 }
 
-pub struct Pill<'a> {
+pub struct LogoPill<'a> {
     text_picture: TextPicture<'a>,
-    colors: PillColors,
+    colors: LogoColors,
     /// The rays that meet the pill, for each dot. Every line of text has two rows of dots, one above the
     /// other. When the pill rolls, only the text on it moves, so the rays can be kept.
     ray_hits: Vec<Vec<Vec<RayHit>>>,
 }
 
-impl<'a> Pill<'a> {
+impl<'a> LogoPill<'a> {
     /// Prepares a pill. `pose` is how much it is tilted and turned, in degrees.
-    pub fn new(file: &'a [u8], order: &Order, width: usize, pose: (f64, f64)) -> Result<Self, String> {
+    pub fn new(
+        file: &'a [u8],
+        theme_request: &ThemeRequest,
+        width: usize,
+        pose: (f64, f64),
+    ) -> Result<Self, String> {
         let text_picture = parse_text_picture(file).ok_or("the logo's words can't be read")?;
-        let color_of = |name| order.rgb(name).map(|rgb| rgb.map(f64::from));
-        let colors = PillColors {
+        let color_of = |name| theme_request.rgb(name).map(|rgb| rgb.map(f64::from));
+        let colors = LogoColors {
             left: color_of("bgHigh")?,
             right: color_of("accent")?,
             left_text: color_of("text")?,
@@ -246,13 +255,14 @@ fn text_line(above: &[Option<[u8; 3]>], below: &[Option<[u8; 3]>]) -> String {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::order::tests::sample_order;
+    use crate::order::tests::sample_theme_request;
 
     #[test]
     fn every_line_has_the_given_width() {
         let picture_file =
             std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../theming/fastfetch/words.pgm")).unwrap();
-        let lines = draw_still_pill(&picture_file, &sample_order("nord/dark", false, "#ff8000"), 60).unwrap();
+        let lines =
+            draw_still_pill(&picture_file, &sample_theme_request("nord/dark", false, "#ff8000"), 60).unwrap();
         assert_eq!(lines.len(), 12);
         for line in lines {
             let column_count: usize = line
@@ -262,7 +272,8 @@ mod tests {
             assert_eq!(column_count, 60);
         }
         assert!(
-            draw_still_pill(b"P5\n2 2\n255\n", &sample_order("nord/dark", false, "#ff8000"), 60).is_err()
+            draw_still_pill(b"P5\n2 2\n255\n", &sample_theme_request("nord/dark", false, "#ff8000"), 60)
+                .is_err()
         );
     }
 }

@@ -333,7 +333,7 @@ mod tests {
     #[test]
     fn a_missing_line_is_reported() {
         let home = TestHome::new("reach");
-        let desk = &home.0;
+        let desk = &home.desk;
         let missing_line_of = |app: &str| {
             apps_installed_by(desk, |_| true)
                 .into_iter()

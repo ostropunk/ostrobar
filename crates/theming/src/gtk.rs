@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::Order,
+    order::ThemeRequest,
 };
 
 const INDEX_FILE: &str = "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Ostrobar\nComment=The bar's theme on adw-gtk3\n\n\
@@ -12,10 +12,10 @@ const INDEX_FILE: &str = "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Ostrobar
 const SETTINGS_SCHEMA: &str = "org.gnome.desktop.interface";
 const GTK4_SCHEME_FILES: [&str; 2] = ["gtk-4-dark.css", "gtk-4-light.css"];
 
-pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
+pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
     let theme_folder = desk.data.join("themes/Ostrobar");
     let (gtk3_link, gtk4_link) = (theme_folder.join("gtk-3.0/gtk.css"), desk.config.join("gtk-4.0/gtk.css"));
-    let Some(order) = order else {
+    let Some(theme_request) = theme_request else {
         let mut is_removed = desk.unlink(&gtk4_link, "gtk-4.css")?;
         if desk.unlink(&gtk3_link, "gtk-3.css")? {
             remove_file(&theme_folder.join("index.theme"))?;
@@ -27,10 +27,11 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         return Ok(is_removed
             | desk.remove_files(&["gtk-3.css", "gtk-4.css", GTK4_SCHEME_FILES[0], GTK4_SCHEME_FILES[1]])?);
     };
-    let mut changed = desk.make_file("gtk-3.css", "gtk3.css", order)?;
+    let mut changed = desk.make_file("gtk-3.css", "gtk3.css", theme_request)?;
     changed |= write_if_changed(&theme_folder.join("index.theme"), INDEX_FILE)?;
     changed |= desk.link(&gtk3_link, "gtk-3.css")?;
-    changed |= desk.make_file(&format!("gtk-4-{}.css", order.scheme()), "gtk4.css", order)?;
+    changed |=
+        desk.make_file(&format!("gtk-4-{}.css", theme_request.light_or_dark()), "gtk4.css", theme_request)?;
     let scheme_texts = GTK4_SCHEME_FILES
         .iter()
         .map(|name| read_or_empty(&desk.output.join(name)))
@@ -43,27 +44,29 @@ pub fn update_files(desk: &Desk, order: Option<&Order>) -> ChangeResult {
         desk.command_output(&["gsettings", "get", SETTINGS_SCHEMA, key])
             .is_some_and(|current| current.trim_matches('\'') != value)
     };
-    Ok(changed || desktop_settings(order).iter().any(is_different))
+    Ok(changed || desktop_settings(theme_request).iter().any(is_different))
 }
 
-fn desktop_settings(order: &Order) -> [(&'static str, String); 4] {
-    let size = order.font_size();
+fn desktop_settings(theme_request: &ThemeRequest) -> [(&'static str, String); 4] {
+    let size = theme_request.font_size();
     [
-        ("color-scheme", format!("prefer-{}", order.scheme())),
-        ("icon-theme", order.icons().into()),
-        ("font-name", format!("{} {size}", order.font())),
-        ("monospace-font-name", format!("{} {size}", order.mono_font())),
+        ("color-scheme", format!("prefer-{}", theme_request.light_or_dark())),
+        ("icon-theme", theme_request.icons().into()),
+        ("font-name", format!("{} {size}", theme_request.font())),
+        ("monospace-font-name", format!("{} {size}", theme_request.mono_font())),
     ]
 }
 
-pub fn reload(desk: &Desk, order: Option<&Order>) {
-    let is_light = order.is_some_and(|order| order.light);
+pub fn reload(desk: &Desk, theme_request: Option<&ThemeRequest>) {
+    let is_light = theme_request.is_some_and(|theme_request| theme_request.light);
     let adw_theme = if is_light { "adw-gtk3" } else { "adw-gtk3-dark" };
-    let theme_name = if order.is_some() { "Ostrobar" } else { adw_theme };
+    let theme_name = if theme_request.is_some() { "Ostrobar" } else { adw_theme };
     let set_setting =
         |key: &str, value: &str| desk.run_command(&["gsettings", "set", SETTINGS_SCHEMA, key, value]);
-    match order {
-        Some(order) => desktop_settings(order).iter().for_each(|(key, value)| set_setting(key, value)),
+    match theme_request {
+        Some(theme_request) => {
+            desktop_settings(theme_request).iter().for_each(|(key, value)| set_setting(key, value))
+        }
         None => set_setting("color-scheme", "prefer-dark"),
     }
     // GTK 3 only reads a theme again when the name of the theme changes, so another name is set first.
@@ -73,9 +76,9 @@ pub fn reload(desk: &Desk, order: Option<&Order>) {
         ("gtk-theme-name", theme_name.to_owned()),
         ("gtk-application-prefer-dark-theme", u8::from(!is_light).to_string()),
     ];
-    if let Some(order) = order {
-        ini_values.push(("gtk-icon-theme-name", order.icons().into()));
-        ini_values.push(("gtk-font-name", format!("{} {}", order.font(), order.font_size())));
+    if let Some(theme_request) = theme_request {
+        ini_values.push(("gtk-icon-theme-name", theme_request.icons().into()));
+        ini_values.push(("gtk-font-name", format!("{} {}", theme_request.font(), theme_request.font_size())));
     }
     for file in ["gtk-3.0/settings.ini", "gtk-4.0/settings.ini"].map(|file| desk.config.join(file)) {
         let result = read_or_empty(&file).and_then(|text| {
@@ -106,16 +109,16 @@ fn update_known_settings(text: &str, values: &[(&str, String)]) -> Option<String
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_order};
+    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
 
     #[test]
     fn the_last_light_and_dark_themes_are_kept() {
         let home = TestHome::new("gtk");
-        let css = || read_or_empty(&home.0.config.join("gtk-4.0/gtk.css")).unwrap();
-        update_files(&home.0, Some(&sample_order("nord/dark", false, "#ff8000"))).unwrap();
-        update_files(&home.0, Some(&sample_order("nord/light", true, "#0080ff"))).unwrap();
+        let css = || read_or_empty(&home.desk.config.join("gtk-4.0/gtk.css")).unwrap();
+        update_files(&home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000"))).unwrap();
+        update_files(&home.desk, Some(&sample_theme_request("nord/light", true, "#0080ff"))).unwrap();
         assert!(css().contains("nord/dark") && css().contains("nord/light"));
-        update_files(&home.0, Some(&sample_order("dracula/dark", false, "#ff8000"))).unwrap();
+        update_files(&home.desk, Some(&sample_theme_request("dracula/dark", false, "#ff8000"))).unwrap();
         assert!(!css().contains("nord/dark") && css().contains("nord/light"));
     }
 

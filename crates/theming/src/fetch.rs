@@ -3,8 +3,8 @@
 
 use crate::{
     desk::write_if_changed,
-    logo::{self, COLUMNS_BESIDE, LINES_ABOVE, Pill, RESTING_ROLL},
-    order::Order,
+    logo::{self, COLUMNS_BESIDE, LINES_ABOVE, LogoPill, RESTING_ROLL},
+    order::ThemeRequest,
 };
 use ostrobar_core::{
     folders::Folders,
@@ -71,8 +71,8 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     let options = parse_options(arguments)?;
     let folders = Folders::of_this_program()?;
     let text_picture = logo::read_text_picture(&folders.theme_templates_folder())?;
-    let order = theme_order(folders.clone(), options.theme.as_deref())?;
-    let pill = Pill::new(&text_picture, &order, options.width, (options.tilt, options.yaw))?;
+    let theme_request = theme_request(folders.clone(), options.theme.as_deref())?;
+    let pill = LogoPill::new(&text_picture, &theme_request, options.width, (options.tilt, options.yaw))?;
     let still_lines = pill.frame(RESTING_ROLL);
     if options.is_still || options.is_pill_only {
         println!("{}", still_lines.join("\n"));
@@ -139,7 +139,7 @@ fn parse_options(arguments: &[String]) -> Result<FetchOptions, String> {
 }
 
 /// Returns the colours of a theme, or of the bar's current theme if none is given.
-fn theme_order(folders: Folders, theme_name: Option<&str>) -> Result<Order, String> {
+fn theme_request(folders: Folders, theme_name: Option<&str>) -> Result<ThemeRequest, String> {
     let mut loaded_settings = LoadedSettings::read(folders);
     if let Some(theme_name) = theme_name {
         loaded_settings.choose_theme_for_now(theme_name)?;
@@ -169,7 +169,7 @@ fn fastfetch_command(logo_path: &str, options: &FetchOptions, line_count: usize)
 /// Lets the pill roll first, and then writes fastfetch's output over it. fastfetch replaces this program, so
 /// that it finds the user's own shell when it looks for the program that started it.
 fn roll_before_fastfetch(
-    pill: &Pill,
+    pill: &LogoPill,
     options: &FetchOptions,
     command: &[String],
     still_lines: &[String],
@@ -191,7 +191,7 @@ fn roll_before_fastfetch(
 /// Runs fastfetch first, and then lets the pill roll on top of what it wrote. fastfetch is started by a
 /// shell, so that it reports the user's shell here too.
 fn roll_above_fastfetch(
-    pill: &Pill,
+    pill: &LogoPill,
     options: &FetchOptions,
     command: &[String],
     still_lines: &[String],
@@ -226,7 +226,7 @@ fn terminal_rows() -> Option<usize> {
 }
 
 /// Rolls the pill, quickly at first and then slower until it stops.
-fn roll_to_a_stop(pill: &Pill, options: &FetchOptions, position: ScreenPosition) {
+fn roll_to_a_stop(pill: &LogoPill, options: &FetchOptions, position: ScreenPosition) {
     let last_frame = (options.seconds * FRAMES_PER_SECOND).max(2.0) as u32;
     for frame_number in 0..=last_frame {
         let remaining = (1.0 - f64::from(frame_number) / f64::from(last_frame)).powi(3);
@@ -236,7 +236,7 @@ fn roll_to_a_stop(pill: &Pill, options: &FetchOptions, position: ScreenPosition)
 
 /// Rolls the pill until a key is pressed, and then on until its front is visible. The pill looks the same
 /// after every half turn, so each frame of a half turn is only made once.
-fn roll_until_key(pill: &Pill, options: &FetchOptions, position: ScreenPosition) {
+fn roll_until_key(pill: &LogoPill, options: &FetchOptions, position: ScreenPosition) {
     let key_reader = KeyReader::new();
     let frame_count = (options.seconds * FRAMES_PER_SECOND).max(8.0) as usize;
     let mut frames: Vec<Vec<String>> = Vec::new();
