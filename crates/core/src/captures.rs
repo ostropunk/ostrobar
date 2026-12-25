@@ -14,35 +14,63 @@ use std::collections::{BTreeMap, BTreeSet};
 /// [`PASSWORD_PROMPTS`].
 pub const PASSWORD_PROMPTS_NAME: &str = "passwordPrompts";
 
-/// The window classes of the programs that ask for a password.
-const PASSWORD_PROMPTS: [&str; 13] = [
-    "gcr-prompter",
-    "hyprpolkitagent",
-    "lxqt-openssh-askpass",
-    "lxqt-policykit-agent",
-    "mate-polkit",
-    "org.gnupg.pinentry-qt",
-    "org.gnupg.pinentry-qt5",
-    "org.kde.ksshaskpass",
-    "org.kde.polkit-kde-authentication-agent-1",
-    "pinentry-gnome3",
-    "pinentry-gtk",
-    "pinentry-qt",
-    "polkit-gnome-authentication-agent-1",
+/// The window classes of the programs that ask for a password. The comment beside each says where the name comes from. A
+/// wrong name means that a password window is shown, so add none from memory. A window with GTK or Qt is named after the
+/// program's file when the program sets no name.
+const PASSWORD_PROMPTS: [&str; 16] = [
+    "gcr-prompter",           // GNOME's keyring and pinentry-gnome3. The program's file, gcr 3.41.2
+    "hyprpolkitagent",        // appClass in src/ui/Dialog.cpp
+    "lxqt-openssh-askpass",   // The program's file in CMakeLists.txt
+    "lxqt-policykit-agent",   // The program's file in CMakeLists.txt
+    "org.gnupg.pinentry-qt",  // setDesktopFileName in qt/main.cpp
+    "org.gnupg.pinentry-qt5", // setDesktopFileName in qt5/main.cpp
+    "org.kde.ksecretd",       // KDE's wallet. KAboutData in src/runtime/ksecretd/main.cpp
+    "org.kde.ksshaskpass",    // KAboutData in src/main.cpp
+    "org.kde.kwalletd6",      // KDE's older wallet. KAboutData in kwallet 6.5
+    "org.kde.polkit-kde-authentication-agent-1", // KAboutData in main.cpp
+    "pinentry",               // The link that Debian starts pinentry-gtk-2 through
+    "pinentry-gtk",           // The program's file in Arch
+    "pinentry-gtk-2",         // The program's file in gtk+-2/Makefile.am
+    "pinentry-qt",            // The program's file, for X11
+    "polkit-gnome-authentication-agent-1", // The program's file in src/Makefile.am
+    "polkit-mate-authentication-agent-1", // The program's file in src/Makefile.am
 ];
 
-/// The window classes of password managers. The bar suggests leaving them out.
-const PASSWORD_MANAGERS: [&str; 9] = [
-    "1password",
-    "bitwarden",
-    "com.bitwarden.desktop",
-    "org.gnome.seahorse.Application",
-    "org.gnome.World.Secrets",
-    "org.kde.kwalletmanager",
-    "org.keepassxc.KeePassXC",
-    "proton-pass",
-    "Proton Pass",
+/// The password managers that the bar suggests leaving out, each with all the names that its windows can have. The first
+/// one is written in the setting. The same holds here: none from memory.
+const PASSWORD_MANAGERS: [&[&str]; 7] = [
+    // StartupWMClass in its desktop file for Flathub. The second is the desktop file's own name in 1Password's package,
+    // and isn't confirmed as a window class.
+    &["1Password", "com.onepassword.OnePassword"],
+    // desktopName in apps/desktop/src/package.json, which Electron uses as the window's name.
+    &["bitwarden"],
+    // application_id in meson.build: now, and up to version 43.
+    &["org.gnome.Seahorse", "org.gnome.seahorse.Application"],
+    // application_id in meson.build.
+    &["org.gnome.World.Secrets"],
+    // KAboutData in src/manager/main.cpp.
+    &["org.kde.kwalletmanager"],
+    // setDesktopFileName in src/main.cpp, and StartupWMClass in its desktop file for X11.
+    &["org.keepassxc.KeePassXC", "keepassxc"],
+    // StartupWMClass in its desktop file for Flathub, and the name that Flathub's build gives the window.
+    &["Proton Pass", "me.proton.Pass"],
 ];
+
+/// Returns all names that the windows of this app can have. Upper and lower case are the same.
+fn names_of_app(name: &str) -> Vec<&str> {
+    if name == PASSWORD_PROMPTS_NAME {
+        return PASSWORD_PROMPTS.to_vec();
+    }
+    find_manager(name).map_or_else(|| vec![name], <[_]>::to_vec)
+}
+
+fn find_manager(name: &str) -> Option<&'static [&'static str]> {
+    PASSWORD_MANAGERS.into_iter().find(|names| contains_name(names, name))
+}
+
+fn contains_name(names: &[&str], name: &str) -> bool {
+    names.iter().any(|known_name| known_name.eq_ignore_ascii_case(name))
+}
 
 /// What captures show of something.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -152,10 +180,7 @@ impl CaptureSettings {
     /// Returns the window classes of the apps with this visibility.
     pub fn window_classes(&self, visibility: Visibility) -> BTreeSet<&str> {
         let apps = self.apps.iter().filter(|(_, app)| **app == visibility).map(|(name, _)| name.as_str());
-        apps.flat_map(
-            |name| if name == PASSWORD_PROMPTS_NAME { PASSWORD_PROMPTS.to_vec() } else { vec![name] },
-        )
-        .collect()
+        apps.flat_map(names_of_app).collect()
     }
 }
 
@@ -196,6 +221,9 @@ pub struct ListedPart {
     pub visibility: Visibility,
     /// Whether it says that it shows private things, or is known to do so.
     pub is_suggested: bool,
+    /// Whether the app has a window open now that the bar recognises. It is always false for a pill.
+    #[serde(default)]
+    pub is_open: bool,
 }
 
 /// What a pill that manages the bar gets as "captures".
@@ -249,24 +277,34 @@ impl CaptureSummary {
                 visibility: visibility_of(&settings.pills, &name),
                 is_suggested: pills::read_pill_config(folders, &name).get("private")
                     == Some(&Json::Bool(true)),
+                is_open: false,
                 name,
             }
         };
-        let installed_managers = PASSWORD_MANAGERS.iter().filter(|name| app_title(name).is_some());
-        let mut app_names: BTreeSet<_> = open_apps.into_iter().filter(|name| !name.is_empty()).collect();
+        let open_apps: BTreeSet<_> = open_apps.into_iter().filter(|name| !name.is_empty()).collect();
+        // An app with several names is listed once, under the name in the setting if there is one.
+        let listed_name = |name: &str| {
+            let names = names_of_app(name);
+            let in_setting = settings.apps.keys().find(|key| contains_name(&names, key));
+            in_setting.map_or_else(|| names[0].to_owned(), Clone::clone)
+        };
+        let is_prompt = |name: &String| contains_name(&PASSWORD_PROMPTS, name);
+        let installed_managers =
+            PASSWORD_MANAGERS.into_iter().filter(|names| names.iter().any(|name| app_title(name).is_some()));
+        let mut app_names: BTreeSet<_> =
+            open_apps.iter().filter(|name| !is_prompt(name)).map(|name| listed_name(name)).collect();
         app_names.extend(settings.apps.keys().cloned());
-        app_names.extend(installed_managers.map(|&name| name.to_owned()));
+        app_names.extend(installed_managers.map(|names| listed_name(names[0])));
         app_names.insert(PASSWORD_PROMPTS_NAME.to_owned());
         let describe_app = |name: String| {
             let is_prompts = name == PASSWORD_PROMPTS_NAME;
+            let window_names = names_of_app(&name);
+            let title = window_names.iter().find_map(|name| app_title(name));
             ListedPart {
-                title: if is_prompts {
-                    String::new()
-                } else {
-                    app_title(&name).unwrap_or_else(|| name.clone())
-                },
+                title: if is_prompts { String::new() } else { title.unwrap_or_else(|| name.clone()) },
                 visibility: visibility_of(&settings.apps, &name),
-                is_suggested: is_prompts || PASSWORD_MANAGERS.contains(&name.as_str()),
+                is_suggested: is_prompts || find_manager(&name).is_some(),
+                is_open: open_apps.iter().any(|open_app| contains_name(&window_names, open_app)),
                 name,
             }
         };

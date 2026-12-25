@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Se nascondi un’app, vengono nascoste anche la barra e tutte le notifiche a comparsa, perché possono mostrare le finestre e i messaggi dell’app. Puoi disattivarlo qui sopra.",
         "hiding_a_pill_hides_the_bar": "Se nascondi una pillola, viene nascosta tutta la barra, e anche tutte le notifiche a comparsa.",
         "what_is_suggested_can_be_private": "Ciò che la barra consiglia di nascondere può mostrare cose private, come messaggi e password.",
+        "the_bar_recognises": "Tra le finestre aperte ora la barra riconosce: {names}.",
+        "nothing_suggested_is_open": "Niente di ciò che la barra consiglia di nascondere è aperto ora. Apri un gestore di password e torna qui per vedere se la barra lo riconosce.",
         "hide_all_that_is_suggested": "Nascondi tutto ciò che è consigliato",
         "windows_that_ask_for_a_password": "Finestre che chiedono una password",
         "apps_in_captures": "App",

@@ -127,6 +127,8 @@ One place in `config.json`, for all captures:
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
 - A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something.
 - Under `apps`, the name is the class of the app's windows. `passwordPrompts` stands for all windows that ask for a password.
+- The names of windows are only taken from a program's own source or desktop file, and the source is written beside each in `crates/core/src/captures.rs`. The page in ⚙ says which
+  of them it recognises among the windows open now. A program that has several names, such as one for X11, is hidden under all of them.
 - A pill suggests that it is private with `"private": true` in its `<Name>Config.json`. For apps, the bar has a short list, with password managers and windows that ask
   for a password. **A suggestion changes nothing by itself.** Without the plugin, a single private pill turns the whole screen black in every screenshot, and nobody
   should get that without having chosen it. ⚙ marks what is suggested in words, and one button follows all suggestions.

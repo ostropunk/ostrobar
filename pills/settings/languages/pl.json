@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Jeśli ukryjesz aplikację, ukryte zostaną też pasek i wszystkie wyskakujące powiadomienia, bo mogą pokazywać okna i wiadomości tej aplikacji. Możesz to wyłączyć powyżej.",
         "hiding_a_pill_hides_the_bar": "Jeśli ukryjesz pigułkę, ukryty zostanie cały pasek, a także wszystkie wyskakujące powiadomienia.",
         "what_is_suggested_can_be_private": "To, co pasek zaleca ukryć, może pokazywać prywatne rzeczy, na przykład wiadomości i hasła.",
+        "the_bar_recognises": "Wśród otwartych teraz okien pasek rozpoznaje: {names}.",
+        "nothing_suggested_is_open": "Nic z tego, co pasek zaleca ukryć, nie jest teraz otwarte. Otwórz menedżer haseł i wróć tutaj, aby zobaczyć, czy pasek go rozpoznaje.",
         "hide_all_that_is_suggested": "Ukryj wszystko, co zalecane",
         "windows_that_ask_for_a_password": "Okna, które pytają o hasło",
         "apps_in_captures": "Aplikacje",

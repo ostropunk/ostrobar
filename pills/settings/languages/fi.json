@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Jos piilotat sovelluksen, myös palkki ja kaikki ponnahtavat ilmoitukset piilotetaan, koska ne voivat näyttää sovelluksen ikkunoita ja viestejä. Voit poistaa tämän käytöstä yllä.",
         "hiding_a_pill_hides_the_bar": "Jos piilotat pillerin, koko palkki ja myös kaikki ponnahtavat ilmoitukset piilotetaan.",
         "what_is_suggested_can_be_private": "Se, mitä palkki suosittelee piilottamaan, voi näyttää yksityisiä asioita, kuten viestejä ja salasanoja.",
+        "the_bar_recognises": "Palkki tunnistaa nyt avoinna olevista ikkunoista nämä: {names}.",
+        "nothing_suggested_is_open": "Mikään siitä, mitä palkki suosittelee piilottamaan, ei ole nyt auki. Avaa salasanojen hallintaohjelma ja palaa tänne katsomaan, tunnistaako palkki sen.",
         "hide_all_that_is_suggested": "Piilota kaikki suositellut",
         "windows_that_ask_for_a_password": "Ikkunat, jotka kysyvät salasanaa",
         "apps_in_captures": "Sovellukset",

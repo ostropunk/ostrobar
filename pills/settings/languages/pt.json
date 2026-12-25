@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Se ocultar uma aplicação, também são ocultadas a barra e todas as notificações pop-up, porque podem mostrar as janelas e as mensagens da aplicação. Pode desativar isto acima.",
         "hiding_a_pill_hides_the_bar": "Se ocultar uma pílula, é ocultada toda a barra, e também todas as notificações pop-up.",
         "what_is_suggested_can_be_private": "O que a barra recomenda ocultar pode mostrar coisas privadas, como mensagens e palavras-passe.",
+        "the_bar_recognises": "Entre as janelas abertas agora, a barra reconhece: {names}.",
+        "nothing_suggested_is_open": "Nada do que a barra recomenda ocultar está aberto agora. Abra um gestor de palavras-passe e volte aqui para ver se a barra o reconhece.",
         "hide_all_that_is_suggested": "Ocultar tudo o que é recomendado",
         "windows_that_ask_for_a_password": "Janelas que pedem uma palavra-passe",
         "apps_in_captures": "Aplicações",

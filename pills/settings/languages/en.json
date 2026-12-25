@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "If you hide an app, the bar and all notification popups are hidden too, since they can show the app's windows and messages. You can turn that off above.",
         "hiding_a_pill_hides_the_bar": "If you hide a pill, the whole bar is hidden, and so are all notification popups.",
         "what_is_suggested_can_be_private": "What the bar suggests hiding can show private things, such as messages and passwords.",
+        "the_bar_recognises": "The bar recognises these among the windows open now: {names}.",
+        "nothing_suggested_is_open": "Nothing that the bar suggests hiding is open now. Open a password manager and come back here to see whether the bar recognises it.",
         "hide_all_that_is_suggested": "Hide all that is suggested",
         "windows_that_ask_for_a_password": "Windows that ask for a password",
         "apps_in_captures": "Apps",

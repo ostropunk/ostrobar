@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Ef þú felur forrit eru stikan og allar tilkynningar sem birtast á skjánum líka faldar, því þær geta sýnt glugga og skilaboð forritsins. Þú getur slökkt á því hér fyrir ofan.",
         "hiding_a_pill_hides_the_bar": "Ef þú felur pillu er öll stikan falin og líka allar tilkynningar sem birtast á skjánum.",
         "what_is_suggested_can_be_private": "Það sem stikan mælir með að fela getur sýnt einkamál, svo sem skilaboð og lykilorð.",
+        "the_bar_recognises": "Stikan þekkir þessa glugga af þeim sem eru opnir núna: {names}.",
+        "nothing_suggested_is_open": "Ekkert af því sem stikan mælir með að fela er opið núna. Opnaðu lykilorðastjóra og komdu aftur hingað til að sjá hvort stikan þekkir hann.",
         "hide_all_that_is_suggested": "Fela allt sem mælt er með",
         "windows_that_ask_for_a_password": "Gluggar sem biðja um lykilorð",
         "apps_in_captures": "Forrit",

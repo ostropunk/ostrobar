@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Wenn du eine App ausblendest, werden auch die Leiste und alle eingeblendeten Benachrichtigungen ausgeblendet, weil sie Fenster und Nachrichten der App zeigen können. Du kannst das oben ausschalten.",
         "hiding_a_pill_hides_the_bar": "Wenn du eine Pille ausblendest, wird die ganze Leiste ausgeblendet, und auch alle eingeblendeten Benachrichtigungen.",
         "what_is_suggested_can_be_private": "Was die Leiste auszublenden empfiehlt, kann Privates zeigen, zum Beispiel Nachrichten und Passwörter.",
+        "the_bar_recognises": "Die Leiste erkennt unter den jetzt offenen Fenstern: {names}.",
+        "nothing_suggested_is_open": "Nichts von dem, was die Leiste auszublenden empfiehlt, ist jetzt offen. Öffne einen Passwortmanager und komm hierher zurück, um zu sehen, ob die Leiste ihn erkennt.",
         "hide_all_that_is_suggested": "Alles Empfohlene ausblenden",
         "windows_that_ask_for_a_password": "Fenster, die nach einem Passwort fragen",
         "apps_in_captures": "Apps",

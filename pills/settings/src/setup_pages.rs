@@ -85,10 +85,13 @@ impl SetupState {
         let is_hidden = |visibility| visibility != Visibility::Shown;
         parts.push(toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar"));
         parts.push(toggle(t("no_notifications_in_captures"), is_hidden(summary.popups), "captures:popups"));
+        let title_of = |part: &ListedPart| {
+            let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
+            if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() }
+        };
         // What the bar suggests is said with a word in the name, so that a screen reader says it too.
         let name_with_suggestion = |part: &ListedPart| {
-            let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
-            let title = if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() };
+            let title = title_of(part);
             if part.is_suggested { texts.t("suggested_name", &[("name", title.into())]) } else { title }
         };
         if captures::has_unfollowed_suggestions(summary) {
@@ -103,6 +106,14 @@ impl SetupState {
         }));
         parts.push(heading(t("apps_in_captures")));
         parts.push(help_text(t("hiding_an_app_hides_the_bar")));
+        // A wrong name for a window would hide nothing, so the page says which ones the bar recognises.
+        let recognised_apps = summary.apps.iter().filter(|app| app.is_suggested && app.is_open);
+        let recognised_titles: Vec<_> = recognised_apps.map(title_of).collect();
+        parts.push(help_text(if recognised_titles.is_empty() {
+            t("nothing_suggested_is_open")
+        } else {
+            texts.t("the_bar_recognises", &[("names", recognised_titles.join(", ").into())])
+        }));
         let choices = [
             (Visibility::Shown, "captures_show_it"),
             (Visibility::LeftOut, "captures_leave_it_out"),
@@ -151,7 +162,8 @@ mod tests {
                 "bar": "shown", "popups": "shown", "leavesSomethingOut": false,
                 "pills": [{ "name": "mail", "title": "Mail", "visibility": mail, "isSuggested": true },
                     { "name": "clock", "title": "Clock", "visibility": "shown", "isSuggested": false }],
-                "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true }],
+                "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true, "isOpen": app == "leftOut" },
+                    { "name": "org.example.App", "title": "App", "visibility": "shown", "isSuggested": false, "isOpen": true }],
             });
             let summary = serde_json::from_value(summary).unwrap();
             let root = SetupState::default().captures_page(Some(&summary), &texts);
@@ -177,7 +189,10 @@ mod tests {
             ("Windows that ask for a password (best hidden)", "leftOut", 3)
         );
         assert!(root.find("hideSuggested").is_some());
+        let says = |root: &Node, text: &str| serde_json::to_string(root).unwrap().contains(text);
+        assert!(says(&root, "among the windows open now: Windows that ask for a password."));
         let root = page("leftOut", "blackBox");
+        assert!(says(&root, "Nothing that the bar suggests hiding is open now."));
         assert!(toggle_of(&root, "capturedPill:mail").1 && root.find("hideSuggested").is_none());
     }
 }

@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Dacă ascunzi o aplicație, se ascund și bara și toate notificările pop-up, pentru că pot arăta ferestrele și mesajele aplicației. Poți dezactiva asta mai sus.",
         "hiding_a_pill_hides_the_bar": "Dacă ascunzi o pastilă, se ascunde toată bara, precum și toate notificările pop-up.",
         "what_is_suggested_can_be_private": "Ce recomandă bara să ascunzi poate arăta lucruri private, cum ar fi mesaje și parole.",
+        "the_bar_recognises": "Dintre ferestrele deschise acum, bara recunoaște: {names}.",
+        "nothing_suggested_is_open": "Nimic din ce recomandă bara să ascunzi nu este deschis acum. Deschide un manager de parole și revino aici ca să vezi dacă bara îl recunoaște.",
         "hide_all_that_is_suggested": "Ascunde tot ce este recomandat",
         "windows_that_ask_for_a_password": "Ferestre care cer o parolă",
         "apps_in_captures": "Aplicații",

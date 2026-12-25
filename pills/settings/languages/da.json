@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Hvis du skjuler en app, skjules baren og alle notifikationer, der dukker op, også, fordi de kan vise appens vinduer og beskeder. Du kan slå det fra ovenfor.",
         "hiding_a_pill_hides_the_bar": "Hvis du skjuler en pille, skjules hele baren og også alle notifikationer, der dukker op.",
         "what_is_suggested_can_be_private": "Det, baren foreslår at skjule, kan vise private ting, for eksempel beskeder og adgangskoder.",
+        "the_bar_recognises": "Baren genkender disse blandt de vinduer, der er åbne nu: {names}.",
+        "nothing_suggested_is_open": "Intet af det, baren foreslår at skjule, er åbent nu. Åbn en adgangskodeadministrator, og kom tilbage hertil for at se, om baren genkender den.",
         "hide_all_that_is_suggested": "Skjul alt, der foreslås",
         "windows_that_ask_for_a_password": "Vinduer, der beder om en adgangskode",
         "apps_in_captures": "Apps",

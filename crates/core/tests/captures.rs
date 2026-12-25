@@ -4,7 +4,7 @@
 
 use ostrobar_core::{
     Object,
-    captures::{CaptureSettings, CaptureSummary, Visibility},
+    captures::{CaptureSettings, CaptureSummary, ListedPart, Visibility},
     entries,
     folders::Folders,
     loaded_settings::LoadedSettings,
@@ -174,4 +174,52 @@ fn the_summary_lists_what_can_be_left_out() {
     );
     assert_eq!([&summary["bar"], &summary["popups"]], [&json!("leftOut"), &json!("leftOut")]);
     assert_eq!(summary["leavesSomethingOut"], json!(true));
+}
+
+/// Returns the apps in the summary as (name, title, is hidden, is suggested, is open).
+fn listed_apps(captures: &Json, open_apps: &[&str]) -> Vec<(String, String, bool, bool, bool)> {
+    let loaded_settings = settings_with_config("listed", "{}");
+    let summary = CaptureSummary::new(
+        &capture_settings(captures.clone()),
+        &loaded_settings.folders,
+        "en",
+        &[],
+        open_apps.iter().map(|&name| name.to_owned()),
+        |app| (app.to_lowercase() == "keepassxc").then(|| "KeePassXC".to_owned()),
+    );
+    let describe = |app: ListedPart| {
+        (app.name, app.title, app.visibility != Visibility::Shown, app.is_suggested, app.is_open)
+    };
+    summary.apps.into_iter().map(describe).collect()
+}
+
+/// The same program has another name in X11, in an older version or from Flathub.
+#[test]
+fn a_password_manager_is_hidden_under_all_its_names() {
+    for name in ["org.keepassxc.KeePassXC", "keepassxc", "KeePassXC"] {
+        let settings = capture_settings(json!({ "apps": { name: "leftOut" } }));
+        let classes = settings.window_classes(Visibility::LeftOut);
+        assert_eq!(classes, ["org.keepassxc.KeePassXC", "keepassxc"].into(), "{name}");
+    }
+}
+
+#[test]
+fn an_app_with_several_names_is_listed_once_and_recognised() {
+    let app = |name: &str, title: &str, is_hidden, is_suggested, is_open| {
+        (name.to_owned(), title.to_owned(), is_hidden, is_suggested, is_open)
+    };
+    let prompts = |is_open| app("passwordPrompts", "", false, true, is_open);
+    assert_eq!(
+        listed_apps(&json!({}), &["KeePassXC", "GCR-prompter"]),
+        [prompts(true), app("org.keepassxc.KeePassXC", "KeePassXC", false, true, true)]
+    );
+    // The name that the user has written stays, or the choice couldn't be changed on the page.
+    assert_eq!(
+        listed_apps(&json!({ "apps": { "keepassxc": "leftOut" } }), &["org.keepassxc.KeePassXC"]),
+        [prompts(false), app("keepassxc", "KeePassXC", true, true, true)]
+    );
+    assert_eq!(
+        listed_apps(&json!({}), &["org.example.App"])[2],
+        app("org.example.App", "org.example.App", false, false, true)
+    );
 }

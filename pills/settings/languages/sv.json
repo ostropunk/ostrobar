@@ -180,6 +180,8 @@
         "hiding_an_app_hides_the_bar": "Om du döljer en app döljs även baren och alla aviseringar som dyker upp, eftersom de kan visa appens fönster och meddelanden. Du kan stänga av det här ovanför.",
         "hiding_a_pill_hides_the_bar": "Om du döljer ett piller döljs hela baren, och även alla aviseringar som dyker upp.",
         "what_is_suggested_can_be_private": "Det som baren föreslår att du döljer kan visa privata saker, som meddelanden och lösenord.",
+        "the_bar_recognises": "Baren känner igen de här bland fönstren som är öppna nu: {names}.",
+        "nothing_suggested_is_open": "Inget av det som baren föreslår att du döljer är öppet nu. Öppna en lösenordshanterare och kom tillbaka hit för att se om baren känner igen den.",
         "hide_all_that_is_suggested": "Dölj allt som föreslås",
         "windows_that_ask_for_a_password": "Fönster som frågar efter lösenord",
         "apps_in_captures": "Appar",
