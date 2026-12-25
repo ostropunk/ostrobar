@@ -355,10 +355,13 @@ impl CaptureSummary {
         Some(if is_on { true.into() } else { Json::Null })
     }
 
-    /// Adds an app to those that are shown when only chosen apps are, or removes it. Returns what to write as "chosenApps".
+    /// Adds an app to those that are shown when only chosen apps are, or removes it. Returns what to write as "chosenApps",
+    /// or null if none is left.
     pub fn choose_app(&mut self, name: &str, is_chosen: bool) -> Json {
         self.apps.iter_mut().filter(|app| app.name == name).for_each(|app| app.is_chosen = is_chosen);
-        self.apps.iter().filter(|app| app.is_chosen).map(|app| app.name.as_str()).collect()
+        let chosen_names: Vec<_> =
+            self.apps.iter().filter(|app| app.is_chosen).map(|app| app.name.as_str()).collect();
+        if chosen_names.is_empty() { Json::Null } else { chosen_names.into() }
     }
 
     /// Returns the apps that can be shown when only chosen apps are: all but those that the user has hidden and the windows that

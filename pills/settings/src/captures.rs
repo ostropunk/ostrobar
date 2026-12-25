@@ -131,6 +131,11 @@ mod tests {
         assert_eq!(change("chosenApp", "b", true), [("chosenApps", json!(["b"]))]);
         assert_eq!(change("chosenApp", "a", true), [("chosenApps", json!(["a", "b"]))]);
         assert_eq!(change("chosenApp", "b", false), [("chosenApps", json!(["a"]))]);
+        assert_eq!(
+            change("chosenApp", "a", false),
+            [("chosenApps", Json::Null)],
+            "none is the same as no setting"
+        );
         // It can always be turned off, and the choice of apps stays.
         assert_eq!(change("onlyChosenApps", "", false), [("onlyChosenApps", Json::Null)]);
     }
