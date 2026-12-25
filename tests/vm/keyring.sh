@@ -35,7 +35,8 @@ save_testby; expect "kept, without asking" "$(saved_location) $(prompt_count) $(
 
 echo "== locked"
 ostrobar location set Annan 1 1 >/dev/null; lock_keyring; save_testby; screenshot Virtual-1 keyring-asks; expect "it asks, with the keyboard, and the card's still open" "$(prompt_count) $(prompt_has_keyboard) $(is_card_open)" "1 1 1"
-press_key $ESC; sleep 2; screenshot Virtual-1 keyring-cancelled; expect "cancelled: the card has the keyboard, and says so" "$(is_card_open) $(move_focus_to "keyring wasn")" "1 label: The keyring wasn't unlocked. Nothing was changed."
+press_key $ESC; expect_output_soon "cancelled: a screen reader is told" 'cat "$TEST_DIR/focus"' "^said: .*The keyring wasn't unlocked. Nothing was changed."; screenshot Virtual-1 keyring-cancelled
+expect "the card has the keyboard, still on Save" "$(is_card_open) $(focused)" "1 button: Save"; expect "and the card says so too" "$(move_focus_to "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."
 move_focus_to Save >/dev/null; press_key $SPACE; sleep 3; wtype hemligt; press_key $ENTER; sleep 3; screenshot Virtual-1 keyring-unlocked; expect "unlocked: it's kept" "$(saved_location) $(is_card_open)" "$TESTBY_JSON 1"; press_key $ESC $ESC
 lock_keyring; ostrobar settings section privacy >/dev/null; sleep 1; move_focus_to "^button: Forget" $TAB >/dev/null; press_key $SPACE; move_focus_to Yes $TAB >/dev/null; press_key $SPACE; sleep 3
 expect "⚙ lets it ask too" "$(prompt_count)" 1; wtype hemligt; press_key $ENTER; sleep 3; expect "Forget removes the place from both the keyring and the config" "$(saved_location)$(grep -c '"location"' "$CONFIG")" 0; press_key $ESC $ESC
