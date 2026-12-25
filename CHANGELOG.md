@@ -32,6 +32,7 @@ What changed from one version to the next. The newest is first.
 - **Night light**: a pause only lasts for the night when you made it, so the next evening `ostrobar nightLight` no longer says that it is paused.
 - **Several tabs in a pill**: if there is no room for one of them, the others are still updated.
 - **What you have typed stays**: a text with several lines, such as a mail you are writing, no longer goes back to an earlier text in the card when the theme changes or the card gets another size.
+- **Rounded corners**: `look.radius` is at most half of your own `pillHeight`, and not of the theme's.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

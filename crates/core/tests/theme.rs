@@ -90,6 +90,9 @@ fn a_size_out_of_range_cannot_turn_the_bar_inside_out() {
         (24, 8),
         "at most half the pill's height; not a number: the theme's"
     );
+    let radius_with = |look: serde_json::Value| theme_with(&json!({ "look": look })).sizes.radius;
+    assert_eq!(radius_with(json!({ "radius": 12, "pillHeight": 16 })), 8, "half of the user's own height");
+    assert_eq!(radius_with(json!({ "radius": 12, "pillHeight": 40 })), 12);
 }
 
 #[test]
