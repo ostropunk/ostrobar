@@ -116,6 +116,11 @@ pub fn send_command(words: &[String]) -> glib::ExitCode {
             eprintln!("ostrobar: the bar isn't running");
             glib::ExitCode::FAILURE
         }
+        Err(e) if e.matches(gio::IOErrorEnum::TimedOut) || e.matches(gio::DBusError::NoReply) => {
+            // The bar may still do what it was asked to.
+            eprintln!("ostrobar: the bar didn't answer in {} seconds", time_limit_ms / 1_000);
+            glib::ExitCode::FAILURE
+        }
         Err(e) => {
             eprintln!("ostrobar: the bar can't be asked: {}", e.message());
             glib::ExitCode::FAILURE
