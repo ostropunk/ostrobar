@@ -103,6 +103,8 @@ impl Prompter {
             .css_classes(["speech"])
             .wrap(true)
             .wrap_mode(pango::WrapMode::WordChar)
+            // Otherwise a long line makes the box wider than it should be. The label still fills the box.
+            .max_width_chars(1)
             .xalign(0.0)
             .valign(gtk::Align::Start)
             .margin_start(mark_width)
@@ -133,7 +135,7 @@ impl Prompter {
         if settings.is_mirrored {
             text_page.add_css_class("mirrored");
         }
-        let new_line = || gtk::Label::builder().wrap(true).css_classes(["state"]).build();
+        let new_line = || gtk::Label::builder().wrap(true).max_width_chars(1).css_classes(["state"]).build();
         let (captures_label, state_label) = (new_line(), new_line());
         captures_label.set_label(captures_text);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
