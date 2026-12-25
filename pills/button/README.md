@@ -35,6 +35,8 @@ When you click a switch, this happens:
 2. It runs **On** or **Off**, whichever is right.
 3. It runs the check again.
 
+While you are away, and while the screens are off, the check isn't run. It is run at once when you come back.
+
 Without a check, the switch only remembers what you clicked last, and it is off each time the bar starts.
 
 ## In the settings file
