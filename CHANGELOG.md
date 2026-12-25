@@ -28,6 +28,7 @@ What changed from one version to the next. The newest is first.
 - **Deleting for good**: you are asked before a mail in the trash is deleted for good.
 - **Replies in notifications**: a reply to a mail that couldn't be sent is no longer lost. You find it in the mail card.
 - **Weather**: the card tells the truth if your place was saved but not your contact details.
+- **When to leave**: the calendar names the place that the trip starts from, and only says "home" if it is your home.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

@@ -95,6 +95,7 @@
         "not_found_on_the_map": "impossibile trovare il luogo",
         "minutes": {"one": "{count} minuto", "other": "{count} minuti"},
         "leave_home_at": "Esci di casa alle {time} ({minutes} {mode})",
+        "leave_place_at": "Parti alle {time} da {place} ({minutes} {mode})",
         "finding_the_way_from_home": "ricerca del percorso da casa…",
         "no_way_there_found": "Non è stato trovato nessun percorso",
         "reminder_then": "Ricordamelo in quel momento",

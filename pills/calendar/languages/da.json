@@ -95,6 +95,7 @@
         "not_found_on_the_map": "stedet kan ikke findes",
         "minutes": {"one": "{count} minut", "other": "{count} minutter"},
         "leave_home_at": "Tag af sted hjemmefra {time} ({minutes} {mode})",
+        "leave_place_at": "Tag af sted fra {place} {time} ({minutes} {mode})",
         "finding_the_way_from_home": "finder vej hjemmefra…",
         "no_way_there_found": "Der blev ikke fundet nogen vej dertil",
         "reminder_then": "Påmind mig da",

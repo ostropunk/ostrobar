@@ -95,6 +95,7 @@
         "not_found_on_the_map": "the place can't be found",
         "minutes": {"one": "{count} minute", "other": "{count} minutes"},
         "leave_home_at": "Leave home at {time} ({minutes} {mode})",
+        "leave_place_at": "Leave {place} at {time} ({minutes} {mode})",
         "finding_the_way_from_home": "finding the way from home…",
         "no_way_there_found": "No way there was found",
         "reminder_then": "Remind me then",

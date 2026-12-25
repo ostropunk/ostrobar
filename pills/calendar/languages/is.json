@@ -95,6 +95,7 @@
         "not_found_on_the_map": "staðurinn finnst ekki",
         "minutes": {"one": "{count} mínúta", "other": "{count} mínútur"},
         "leave_home_at": "Farðu að heiman kl. {time} ({minutes} {mode})",
+        "leave_place_at": "Farðu af stað kl. {time}, frá: {place} ({minutes} {mode})",
         "finding_the_way_from_home": "leitar að leið að heiman…",
         "no_way_there_found": "Engin leið þangað fannst",
         "reminder_then": "Minna mig á það þá",
