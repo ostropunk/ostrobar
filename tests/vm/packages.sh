@@ -31,8 +31,8 @@ expect "the pills are those in /usr" "$(for pid in $(pgrep -P $BAR_PID -f ostrob
 expect "one that isn't installed is said, with its package" "$(ostrobar config problems | grep -c ostrobar-battery)" 1
 timeout 300 $PACMAN -S ostrobar-battery >>"$TEST_DIR/install" 2>&1; sleep 4
 expect "installed meanwhile, it comes" "$(pgrep -f '^/usr/lib/ostrobar/ostrobar-battery' | wc -l), $(ostrobar config problems | grep -c battery)" "1, 0"
-ostrobar settings section theme; sleep 1; expect "⚙ opens" "$(card_state | grep -c full)" 1; screenshot Virtual-1 settings; ostrobar settings close
-ostrobar theme set gruvbox/light >/dev/null; sleep 1; expect "its themes" "$(ostrobar theme get)" gruvbox/light
+ostrobar settings section theme; sleep 1; expect "the settings open in the installed bar" "$(card_state | grep -c full)" 1; screenshot Virtual-1 settings; ostrobar settings close
+ostrobar theme set gruvbox/light >/dev/null; sleep 1; expect "the installed bar can change to another theme" "$(ostrobar theme get)" gruvbox/light
 expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|found" "$BAR_LOG" | cut -c1-160 | head -5
 
 echo "== set up"
@@ -49,7 +49,7 @@ expect "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$
   printf 'theme:.*number\t%s\n' "$(item_number '2. The apps' nord/dark)"; printf 'arrows too\ty\nStop it from starting\ty\nStart the bar\tn\nUse it\tn\n'; } >"$TEST_DIR/answers"
 run_setup; grep -a "never asked" "$TEST_DIR/said"
 expect "the packages came" "$(pacman -Qq | grep '^ostrobar' | paste -sd' ')" "ostrobar ostrobar-clock ostrobar-lockkey"
-expect "the config" "$(python3 -c 'import json, re, sys; config = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(config["theme"], config["keyboardVim"], config["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
+expect "the set-up writes the chosen theme, keys and pills in the config" "$(python3 -c 'import json, re, sys; config = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(config["theme"], config["keyboardVim"], config["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
 expect "Hyprland's: no waybar, and the bar" "$(grep -c '^    -- hl.exec_cmd("waybar")' "$HYPRLAND_CONFIG"), $(grep -c '^    hl.exec_cmd("ostrobar")' "$HYPRLAND_CONFIG")" "1, 1"
 Hyprland --verify-config -c "$HYPRLAND_CONFIG" >"$TEST_DIR/verified" 2>&1; expect "Hyprland can read it" "$?" 0; grep -iE "error" "$TEST_DIR/verified" | head -3
 expect "Hyprland and the terminal read the theme" "$(grep -c '/theme/hyprland.lua\|"ostrobar-cursor"' "$HYPRLAND_CONFIG"), $(grep -c '/theme/kitty.conf' "$TEST_DIR/config/kitty/kitty.conf")" "3, 1"
@@ -61,7 +61,7 @@ expect "its keys are where the line says" "$([ -s "$TEST_DIR/state/ostrobar/keys
 printf 'Use it\tn\n' >"$TEST_DIR/answers"; run_setup
 expect "once more: nothing to do" "$(grep -ac 'don.t need to change\|packages are installed\|already starts when you log in\|shortcuts are already in\|bar is running' "$TEST_DIR/said")" 5
 stop_bar; run_setup --undo
-expect "taken back" "$(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(ls "$CONFIG" "$TEST_DIR/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
+expect "'setup --undo' puts Hyprland's config back and removes the files" "$(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(ls "$CONFIG" "$TEST_DIR/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
 
 echo "== a system where Hyprland was never started"
 rm -f "$HYPRLAND_CONFIG"
@@ -76,11 +76,11 @@ expect "recorded from now on" "$(pgrep -fc '^wl-paste .*cliphist store')" 2; pki
 expect "the keyboard is the system's" "$(sed -n 's/^ *kb_layout *= *"\([^"]*\)".*/\1/p' "$HYPRLAND_CONFIG")" "$(localectl status | sed -n 's/^ *X11 Layout: *//p' | grep -v unset | grep . || awk -v keymap="$(localectl status | sed -n 's/^ *VC Keymap: *//p')" '$1 == keymap { print $2; is_found = 1 } END { if (!is_found) print "us" }' /usr/share/systemd/kbd-model-map)"
 expect "the login screen in the bar's look" "$(sed -n 's/^Current=//p' /etc/sddm.conf.d/ostrobar.conf), $(stat -c %U /usr/share/sddm/themes/ostrobar/Main.qml /var/lib/ostrobar-sddm | paste -sd' ')" "ostrobar, root $USER"
 expect "the config by hand" "$(grep -ac 'there is no ⚙ on your bar\|Later, by hand' "$TEST_DIR/said")" 2
-run_setup --undo; expect "taken back" "$(ls "$HYPRLAND_CONFIG" "$CONFIG" "$TEST_DIR/config/cliphist/config" 2>/dev/null | wc -l)" 0
+run_setup --undo; expect "'setup --undo' removes the Hyprland config that it made" "$(ls "$HYPRLAND_CONFIG" "$CONFIG" "$TEST_DIR/config/cliphist/config" 2>/dev/null | wc -l)" 0
 
 sudo /usr/share/ostrobar/theming/apps/sddm/install.sh --remove >/dev/null; expect "the login screen as it was" "$(ls -d /etc/sddm.conf.d/ostrobar.conf /var/lib/ostrobar-sddm 2>/dev/null | wc -l)" 0
 
 echo "== removed"
 sudo pacman --noconfirm -Rn ostrobar ostrobar-clock ostrobar-launcher ostrobar-lockkey >/dev/null 2>&1
-expect "nothing's left" "$(ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l)" 0
+expect "no folder or program is left when the packages are removed" "$(ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l)" 0
 echo "$FAILED_COUNT failed"

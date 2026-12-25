@@ -23,8 +23,8 @@ tab_to "toggle button: Klocka: *"; expect "24 hours, with a star" "$(focused | s
 echo "== chosen"
 # Wait for the next minute. The lists are then made again while the keyboard is in them.
 sleep $((61 - 10#$(date +%S)))
-press_key $SPACE $DOWN $ENTER; sleep 1; expect "12 hours" "$(date_settings)" '"dateTime": { "clock": "12h" }'; expect "the keyboard's still on it" "$(focused_again | sed 's/(.*)/(T)/')" "toggle button: Klocka: 12-timmars (T)"
-tab_to "toggle button: Datum: *"; expect "ISO when nothing's said" "$(focused)" "toggle button: Datum: $(date +%F)"; press_key $SPACE $DOWN $ENTER; sleep 1; expect "day first" "$(date_settings)" '"dateTime": { "clock": "12h", "date": "dmy" }'; expect "shown as it looks" "$(focused_again)" "toggle button: Datum: $(date +%d/%m/%Y)"
+press_key $SPACE $DOWN $ENTER; sleep 1; expect "choosing the 12-hour clock is written in the config" "$(date_settings)" '"dateTime": { "clock": "12h" }'; expect "the keyboard's still on it" "$(focused_again | sed 's/(.*)/(T)/')" "toggle button: Klocka: 12-timmars (T)"
+tab_to "toggle button: Datum: *"; expect "ISO when nothing's said" "$(focused)" "toggle button: Datum: $(date +%F)"; press_key $SPACE $DOWN $ENTER; sleep 1; expect "choosing the day first is written in the config" "$(date_settings)" '"dateTime": { "clock": "12h", "date": "dmy" }'; expect "shown as it looks" "$(focused_again)" "toggle button: Datum: $(date +%d/%m/%Y)"
 screenshot Virtual-1 dates-chosen
 
 echo "== a pattern of one's own"
@@ -33,7 +33,7 @@ tab_to "text: Ditt eget"; wtype "dddd d MMMM"; sleep 0.6; screenshot Virtual-1 d
 press_key $ENTER; sleep 1; expect "Enter: it's kept" "$(date_settings)" '"dateTime": { "clock": "12h", "date": "dddd d MMMM" }'; expect "still in the field" "$(focused)" "text: Ditt eget"
 
 echo "== the week"
-tab_to "toggle button: Veckan börjar på: *"; expect "Monday in Sweden" "$(focused)" "toggle button: Veckan börjar på: Måndag *"; press_key $SPACE $DOWN $ENTER; sleep 1; expect "Sunday" "$(date_settings | grep -o '"weekStart.*')" '"weekStart": "sunday" }'
+tab_to "toggle button: Veckan börjar på: *"; expect "Monday in Sweden" "$(focused)" "toggle button: Veckan börjar på: Måndag *"; press_key $SPACE $DOWN $ENTER; sleep 1; expect "choosing Sunday as the first day of the week is written in the config" "$(date_settings | grep -o '"weekStart.*')" '"weekStart": "sunday" }'
 tab_to "switch: Veckonummer*"; press_key $SPACE; sleep 1; expect "no week numbers" "$(date_settings | grep -o '"weekN.*')" '"weekNumbers": false }'; press_key $SPACE; sleep 1; expect "again: the default isn't written" "$(date_settings | grep -c weekN)" 0
 screenshot Virtual-1 dates-week; ostrobar settings close; sleep 0.5
 
@@ -50,7 +50,7 @@ echo "== a pill in Python"
 sed -i 's/"left": \["clock"\]/"left": ["clock", "pythonExample"]/' "$CONFIG"; sleep 2
 # What the card says about when it last checked
 python_pill_line() { ostrobar bar navTo pythonExample >/dev/null; sleep 0.5; press_key $DOWN; sleep 0.8; move_focus_to "$1"; press_key $ESC $ESC; sleep 0.3; }
-checked_line=$(python_pill_line kollad); screenshot Virtual-1 dates-python; expect "24 hours" "$(echo "$checked_line" | grep -cE ' [0-9]{2}:[0-9]{2}$')" 1
+checked_line=$(python_pill_line kollad); screenshot Virtual-1 dates-python; expect "the Python pill shows the time with 24 hours" "$(echo "$checked_line" | grep -cE ' [0-9]{2}:[0-9]{2}$')" 1
 
 echo "== in American English"
 sed -i 's/"sv"/"en"/' "$CONFIG"; sleep 1.5; ostrobar settings section dateTime; sleep 0.8; screenshot Virtual-1 dates-en

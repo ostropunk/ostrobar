@@ -15,12 +15,12 @@ python3 "$REPO/tests/vm/service.py" $PROFILES "{\"$UPOWER_PATH/PowerProfiles\": 
 sleep 1; record_focus; start_bar
 
 echo "== the tab"
-expect "its level" "$(tab_text battery)" "button: Battery, 62%, on battery"; expect "from outside" "$(ostrobar battery get)" "62% · on battery · 2 hours 15 minutes left"
+expect "the tab says the level and that it's on battery" "$(tab_text battery)" "button: Battery, 62%, on battery"; expect "'battery get' prints the level and the time left" "$(ostrobar battery get)" "62% · on battery · 2 hours 15 minutes left"
 
 echo "== the card"
 move_cursor 600 600; click 25 17; sleep 0.8; screenshot Virtual-1 battery
 expect "what it draws, and its health" "$(move_focus_to health $UP)" "label: 8.2 watts · battery health 91%"
-expect "the profiles there are" "$(move_focus_to "Power saver" >/dev/null; move_focus_to Balanced $RIGHT)" "toggle button: Balanced"; expect "no others" "$(move_focus_to Performance $TAB | grep -c Performance)" 0
+expect "the profiles there are" "$(move_focus_to "Power saver" >/dev/null; move_focus_to Balanced $RIGHT)" "toggle button: Balanced"; expect "the profile Performance, which the computer lacks, isn't offered" "$(move_focus_to Performance $TAB | grep -c Performance)" 0
 move_focus_to "Power saver" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "one is chosen" "$(cat "$TEST_DIR/asked")" "set $UPOWER_PATH/PowerProfiles ActiveProfile power-saver"; screenshot Virtual-1 battery-saver; press_key $ESC; move_cursor 600 600
 
 echo "== low, and charging"
@@ -28,11 +28,11 @@ expect "nothing's said yet" "$(cat "$TEST_DIR/said")" ""
 change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"Percentage\": 10.0}]"; change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"Percentage\": 9.0}]"; screenshot Virtual-1 battery-low
 expect "it's said, once" "$(cat "$TEST_DIR/said")" "-a ostrobar -i battery-caution -u critical -- The battery is low 10% left. Plug in the charger."
 change_service "[\"$UPOWER_PATH\", \"$UPOWER\", {\"OnBattery\": false}]"; change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"State\": 1, \"TimeToFull\": 3600}]"
-expect "charging" "$(tab_text battery)" "button: Battery, 9%, charging"; expect "until it's full" "$(ostrobar battery get)" "9% · charging · full in 1 hour"; screenshot Virtual-1 battery-charging
+expect "the tab says that the battery is charging" "$(tab_text battery)" "button: Battery, 9%, charging"; expect "until it's full" "$(ostrobar battery get)" "9% · charging · full in 1 hour"; screenshot Virtual-1 battery-charging
 change_service "[\"$UPOWER_PATH\", \"$UPOWER\", {\"OnBattery\": true}]"; change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"State\": 2}]"; expect "and low again" "$(wc -l <"$TEST_DIR/said")" 2
 
 echo "== none"
 change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"IsPresent\": false}]"; expect "it isn't there" "$(ostrobar battery get) $(is_on_bar battery)" "no battery 0"
-change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"IsPresent\": true}]"; expect "and back" "$(is_on_bar battery)" 1
+change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"IsPresent\": true}]"; expect "a battery that's put back is on the bar again" "$(is_on_bar battery)" 1
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

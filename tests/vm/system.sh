@@ -28,9 +28,9 @@ expect "the GPU is followed, once" "$(wait_until nvidia_smi_count 1)" 1; expect 
 move_cursor 900 600; expect "and no longer when it's closed" "$(wait_until nvidia_smi_count 0)" 0
 record_focus; expect "the tab says what the numbers are" "$(matches "$(tab_text system)" 'System: CPU [0-9]+%, RAM [0-9]+%')" yes; move_cursor 900 600
 click $SYSTEM_POINT; sleep 5; screenshot Virtual-1 system-card
-expect "the CPU" "$(matches "$(move_focus_to 'CPU [0-9]')" 'CPU [0-9]+%')" yes
-expect "the memory" "$(matches "$(move_focus_to RAM)" 'RAM [0-9]+%, [0-9.]+ of [0-9.]+ gigabytes')" yes
-expect "the GPU" "$(matches "$(move_focus_to RTX)" 'RTX 3080, 12%, 78°C$')" yes
+expect "the card says how much the CPU is used" "$(matches "$(move_focus_to 'CPU [0-9]')" 'CPU [0-9]+%')" yes
+expect "the card says how much memory is used, of how much" "$(matches "$(move_focus_to RAM)" 'RAM [0-9]+%, [0-9.]+ of [0-9.]+ gigabytes')" yes
+expect "the card says the GPU's load and temperature" "$(matches "$(move_focus_to RTX)" 'RTX 3080, 12%, 78°C$')" yes
 expect "the one that works" "$(matches "$(move_focus_to busywork) $(focused_description)" 'busywork CPU [0-9.]+%, [0-9.]+ megabytes')" yes
 expect "the bar's own" "$(matches "$(move_focus_to 'this bar')" 'this bar: [0-9.]+ megabytes RAM, [0-9.]+% CPU')" yes
 TICKS_BEFORE=$(cpu_ticks); sleep 5; TICKS_AFTER=$(cpu_ticks); echo "     its own CPU while the card is open: $(((TICKS_AFTER - TICKS_BEFORE) * 2)) ‰ of a core"

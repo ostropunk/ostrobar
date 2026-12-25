@@ -38,20 +38,20 @@ start_keepassxc; expect "it asks once it's there" "$(wait_until prompt_count 1 1
 
 echo "== unlocked later than D-Bus waits for an answer"
 sleep $((27 - (SECONDS - ASKED_AT))); expect "its window is there, and only one" "$(prompt_count)" 1
-unlock_database; expect "it's gone" "$(wait_until prompt_count 0)" 0; expect "and the bar knows where it is" "$(wait_until 'ostrobar location get' "Testby 60.17 24.94")" "Testby 60.17 24.94"; expect "and the home, read at the same time" "$(ostrobar location home)" "Hemma 61.5 25.5"
-expect "nothing was given up" "$(failed_lookup_count)" 2
+unlock_database; expect "the window that asks closes when the password is right" "$(wait_until prompt_count 0)" 0; expect "and the bar knows where it is" "$(wait_until 'ostrobar location get' "Testby 60.17 24.94")" "Testby 60.17 24.94"; expect "and the home, read at the same time" "$(ostrobar location home)" "Hemma 61.5 25.5"
+expect "only the two lookups before KeePassXC started have failed" "$(failed_lookup_count)" 2
 
 echo "== locked when a place is kept"
 keepassxc --lock >/dev/null 2>&1; sleep 1
 ostrobar location set Annan 1 2 >"$TEST_DIR/set" 2>&1 & SET_PID=$!
-expect "it asks" "$(wait_until prompt_count 1 100)" 1; sleep 0.5; screenshot Virtual-1 keepassxc-locked; unlock_database; expect "it's gone" "$(wait_until prompt_count 0)" 0; screenshot Virtual-1 keepassxc-kept; wait $SET_PID; cat "$TEST_DIR/set"
+expect "KeePassXC asks when a place is kept while it's locked" "$(wait_until prompt_count 1 100)" 1; sleep 0.5; screenshot Virtual-1 keepassxc-locked; unlock_database; expect "the window closes after the password, when a place is kept" "$(wait_until prompt_count 0)" 0; screenshot Virtual-1 keepassxc-kept; wait $SET_PID; cat "$TEST_DIR/set"
 expect "kept there, not in config.json" "$(grep -c '"location": "keyring"' "$CONFIG") $(grep -c Annan "$CONFIG")" "1 0"; expect "the new one" "$(ostrobar location get)" "Annan 1 2"
 
 echo "== the bar's updated while it's locked"
 running_version() { [ "$(stat -Lc %i "/proc/$BAR_PID/exe")" = "$(stat -c %i "$BIN")" ] && echo new || echo old; }
 replace_program() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 keepassxc --lock >/dev/null 2>&1; sleep 1; replace_program; expect "the new one runs" "$(wait_until running_version new)" new; sleep 3; screenshot Virtual-1 keepassxc-updated
-expect "nobody's asked" "$(prompt_count)" 0; expect "it knows the place still" "$(ostrobar location get)" "Annan 1 2"
+expect "an update of the bar while it's locked asks nothing" "$(prompt_count)" 0; expect "it knows the place still" "$(ostrobar location get)" "Annan 1 2"
 ostrobar capture toggle >/dev/null; sleep 2; expect "nor by the card that only wants to know if there's a stream address" "$(prompt_count) $(pgrep -xc busctl)" "0 0"; press_key $ESC
 expect "that isn't shown to other programs" "$(tr '\0' '\n' </proc/$BAR_PID/environ | grep -c Annan) $(readlink /proc/$BAR_PID/fd/0)" "0 /dev/null"
 
@@ -61,13 +61,13 @@ expect "the update waits" "$(running_version), $(prompt_count)" "old, 1"; unlock
 expect "one window, and it's gone" "$(prompt_count) $(pgrep -xc busctl)" "0 0"; expect "it knows the place" "$(ostrobar location get)" "Annan 1 2"
 
 echo "== nobody answers"
-keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "it asks" "$(wait_until prompt_count 1 100)" 1; sleep 1; pkill -x busctl; sleep 1; replace_program
+keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "KeePassXC asks when the bar is restarted while it's locked (nobody answers)" "$(wait_until prompt_count 1 100)" 1; sleep 1; pkill -x busctl; sleep 1; replace_program
 expect "updated after that" "$(wait_until running_version new)" new; sleep 3; expect "it doesn't ask again" "$(pgrep -xc busctl)" 0; unlock_database; expect "the window still answers" "$(wait_until prompt_count 0)" 0
 
 echo "== nobody answers, and it's unlocked later"
-keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "it asks" "$(wait_until prompt_count 1 100)" 1; sleep 1; FAILED_BEFORE=$(failed_lookup_count); rm -f "$TEST_DIR/fetched"; pkill -x busctl
+keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "KeePassXC asks when the bar is restarted while it's locked (unlocked later)" "$(wait_until prompt_count 1 100)" 1; sleep 1; FAILED_BEFORE=$(failed_lookup_count); rm -f "$TEST_DIR/fetched"; pkill -x busctl
 expect "it gives up" "$(wait_until failed_lookup_count $((FAILED_BEFORE + 2)) 150)" $((FAILED_BEFORE + 2)); expect "the weather has no place" "$(is_weather_fetched)" 0
-unlock_database; expect "unlocked" "$(wait_until prompt_count 0)" 0; expect "the weather is told, and no card was opened" "$(wait_until is_weather_fetched 1)" 1; sleep 2
+unlock_database; expect "the right password closes KeePassXC's window" "$(wait_until prompt_count 0)" 0; expect "the weather is told, and no card was opened" "$(wait_until is_weather_fetched 1)" 1; sleep 2
 expect "nobody was asked again, nothing's read for ever" "$(prompt_count) $(failed_lookup_count)" "0 $((FAILED_BEFORE + 2))"
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

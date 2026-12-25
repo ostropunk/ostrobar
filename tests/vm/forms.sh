@@ -19,7 +19,7 @@ automations_setting() { config_value automations; }
 echo "== the first automation"
 ostrobar settings section automations; sleep 0.8; expect "nothing's written by looking" "$(automations_setting)" null
 tab_to "button: Add an automation"; press_key $SPACE; sleep 0.8
-expect "added" "$(automations_setting)" '[{"from": "sunset", "to": "sunrise", "variant": "dark"}]'; screenshot Virtual-1 automation
+expect "adding an automation writes one with the usual values" "$(automations_setting)" '[{"from": "sunset", "to": "sunrise", "variant": "dark"}]'; screenshot Virtual-1 automation
 tab_to "toggle button: When: *"; expect "its time, in words" "$(focused)" "toggle button: When: When it's dark"
 tab_to "toggle button: Starts: *"; press_key $SPACE $UP $ENTER; sleep 0.6; expect "before, and not how long: nothing's written" "$(automations_setting)" '[{"from": "sunset", "to": "sunrise", "variant": "dark"}]'
 tab_to "*Starts: how long before*"; replace_text 0:45; expect "how long before" "$(automations_setting)" '[{"from": "sunset-00:45", "to": "sunrise", "variant": "dark"}]'
@@ -27,7 +27,7 @@ replace_text soon; expect "not a time: as it was" "$(automations_setting)" '[{"f
 tab_to "toggle button: Repeats: *"; press_key $SPACE $DOWN $ENTER; sleep 0.6
 expect "every week: today" "$(automations_setting | grep -o '"repeat".*')" "\"repeat\": {\"every\": \"week\", \"days\": [\"$(LC_ALL=C date +%a | tr A-Z a-z)\"]}}]"
 tab_to "toggle button: rain"; press_key $SPACE; sleep 0.5; expect "in the rain" "$(automations_setting | grep -o '"weather": [^,}]*')" '"weather": "rain"'
-tab_to "*Temperature: below"; replace_text -3; expect "below -3" "$(automations_setting | grep -o '"temperature": {[^}]*}')" '"temperature": {"below": -3}'
+tab_to "*Temperature: below"; replace_text -3; expect "a temperature limit of -3 is written in the config" "$(automations_setting | grep -o '"temperature": {[^}]*}')" '"temperature": {"below": -3}'
 tab_to "*: Night light"; press_key $SPACE; sleep 0.5; expect "a warm screen" "$(automations_setting | grep -o '"nightLight": [0-9]*')" '"nightLight": 3500'
 tab_to "*: Start"; press_key $SPACE; sleep 0.5; expect "a command: nothing yet" "$(automations_setting | grep -c launch)" 0; screenshot Virtual-1 filled
 tab_to "text: Start"; replace_text true; expect "and now there is" "$(automations_setting | grep -o '"launch": "[^"]*"')" '"launch": "true"'
@@ -48,8 +48,8 @@ echo "== the pointer"
 tab_to "*: Cursor"; press_key $SPACE; sleep 1; expect "follows the theme" "$(config_value themeApps)" '{"cursor": true}'
 tab_to "toggle button: Cursor: *"; press_key $SPACE; sleep 0.4; screenshot Virtual-1 pointers; choose_zebra_cursor() { attempts=0; until [ "$(config_value cursorTheme)" = '"Zebra"' ] || [ $((attempts += 1)) -gt 8 ]; do press_key $DOWN $ENTER; sleep 0.5; press_key $SPACE; done; }; choose_zebra_cursor
 press_key $ESC; expect "an installed one" "$(config_value cursorTheme)" '"Zebra"'
-ostrobar settings section theme; sleep 0.6; tab_to "button: Cursor: Restore default"; press_key $SPACE; sleep 0.8; expect "the theme's" "$(config_value cursorTheme)" null
-tab_to "toggle button: Contrast: *"; press_key $SPACE $DOWN $ENTER; sleep 0.8; expect "readable" "$(config_value contrast)" '"readable"'; press_key $SPACE $UP $ENTER; sleep 0.8; expect "as the theme has it" "$(config_value contrast)" null
+ostrobar settings section theme; sleep 0.6; tab_to "button: Cursor: Restore default"; press_key $SPACE; sleep 0.8; expect "restoring the cursor removes it from the config" "$(config_value cursorTheme)" null
+tab_to "toggle button: Contrast: *"; press_key $SPACE $DOWN $ENTER; sleep 0.8; expect "choosing readable contrast is written in the config" "$(config_value contrast)" '"readable"'; press_key $SPACE $UP $ENTER; sleep 0.8; expect "as the theme has it" "$(config_value contrast)" null
 
 echo "== the apps' fonts"
 ostrobar settings section look; sleep 0.8; LAST_FONT=$(fc-list --format '%{family[0]}\n' | sort -u | tail -1); echo "     $(fc-list --format '%{family[0]}\n' | sort -u | wc -l) of them, the last is $LAST_FONT"

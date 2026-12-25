@@ -37,16 +37,16 @@ expect "isn't shown: it may be updated by now" "$(ostrobar updates count) $(is_s
 
 echo "== by itself, a minute after it started"
 expect "not at once" "$(request_count .)" 0
-expect "it checks" "$(wait_until 'request_count checkupdates' 1 650)" 1; expect "the AUR too" "$(wait_until 'request_count "yay -Qua"' 1)" 1; sleep 1; expect "nothing's new: nothing's said" "$(cat "$TEST_DIR/said")" ""
-expect "how many" "$(ostrobar updates count)" 3; expect "it's on the bar" "$(is_shown)" True; screenshot Virtual-1 updates-tab
+expect "the first check is made a minute after the start" "$(wait_until 'request_count checkupdates' 1 650)" 1; expect "the AUR too" "$(wait_until 'request_count "yay -Qua"' 1)" 1; sleep 1; expect "nothing's new: nothing's said" "$(cat "$TEST_DIR/said")" ""
+expect "'updates count' prints 3" "$(ostrobar updates count)" 3; expect "it's on the bar" "$(is_shown)" True; screenshot Virtual-1 updates-tab
 UPDATES_POINT="$(tab_center updates)"; record_focus; click $UPDATES_POINT; sleep 0.6; screenshot Virtual-1 updates-card
 expect "when, and by what" "$(move_focus_to 'checked' $LEFT | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "label: 3 updates, checked TIME, yay"
-expect "the repositories" "$(move_focus_to Repositories)" "label: Repositories, 2"; expect "one of them" "$(move_focus_to firefox)" "label: firefox, from 133.0-1 to 134.0-1"
-expect "the AUR" "$(move_focus_to AUR)" "label: AUR, 1"; expect "and its one" "$(move_focus_to ostro)" "label: ostro-git, from r12.abc to r14.def"; press_key $ESC; move_cursor 900 600
+expect "the card counts the updates from the repositories" "$(move_focus_to Repositories)" "label: Repositories, 2"; expect "one of them" "$(move_focus_to firefox)" "label: firefox, from 133.0-1 to 134.0-1"
+expect "the card counts the updates from the AUR" "$(move_focus_to AUR)" "label: AUR, 1"; expect "and its one" "$(move_focus_to ostro)" "label: ostro-git, from r12.abc to r14.def"; press_key $ESC; move_cursor 900 600
 
 echo "== ↻"
 echo 'vim 9.1-1 -> 9.2-1' >>"$TEST_DIR/repositories"; record_focus; click $UPDATES_POINT; move_focus_to "Check for updates" $TAB >/dev/null; take_announcements >/dev/null; press_key $SPACE; screenshot Virtual-1 updates-checking
-expect "a new one is found" "$(wait_until 'ostrobar updates count' 4)" 4; sleep 0.3; expect "and it's said" "$(take_announcements | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "checking…;4 updates, checked TIME, yay"; expect "and told" "$(wait_until 'cat "$TEST_DIR/said"' '-a ostrobar -i system-software-update -- 4 updates vim')" "-a ostrobar -i system-software-update -- 4 updates vim"; press_key $ESC; move_cursor 900 600
+expect "a new one is found" "$(wait_until 'ostrobar updates count' 4)" 4; sleep 0.3; expect "and it's said" "$(take_announcements | sed 's/[0-9][0-9]*:[0-9][0-9]/TIME/')" "checking…;4 updates, checked TIME, yay"; expect "a notification says that there's a new update" "$(wait_until 'cat "$TEST_DIR/said"' '-a ostrobar -i system-software-update -- 4 updates vim')" "-a ostrobar -i system-software-update -- 4 updates vim"; press_key $ESC; move_cursor 900 600
 
 echo "== a check that fails"
 CHECKS_BEFORE=$(request_count checkupdates); touch "$TEST_DIR/once"; ostrobar updates check >/dev/null
@@ -58,15 +58,15 @@ ostrobar bar navTo updates >/dev/null; sleep 0.6; expect "it says why" "$(focuse
 
 echo "== the update"
 CHECKS_BEFORE=$(request_count checkupdates); move_cursor 900 600; record_focus; click $UPDATES_POINT; move_focus_to "Update\$" $TAB >/dev/null; press_key $SPACE
-expect "a terminal" "$(wait_until update_window_titles Updates)" Updates; expect "the card is closed" "$(wait_until 'tab_value updates "tab and tab[\"open\"]"' None)" None; expect "it ran" "$(wait_until 'request_count "yay -Syu"' 1)" 1
+expect "Update opens a terminal" "$(wait_until update_window_titles Updates)" Updates; expect "the card is closed" "$(wait_until 'tab_value updates "tab and tab[\"open\"]"' None)" None; expect "the terminal runs yay -Syu" "$(wait_until 'request_count "yay -Syu"' 1)" 1
 expect "it's checked again" "$(wait_until 'request_count checkupdates' $((CHECKS_BEFORE + 1)))" $((CHECKS_BEFORE + 1)); expect "nothing waits: it's gone from the bar" "$(wait_until is_shown False)" False; screenshot Virtual-1 updates-terminal
-expect "the terminal waits" "$(update_window_titles)" Updates; move_cursor 900 600; press_key $ENTER; expect "for Enter" "$(wait_until update_window_titles "")" ""
+expect "the terminal waits" "$(update_window_titles)" Updates; move_cursor 900 600; press_key $ENTER; expect "Enter closes the terminal when the update is done" "$(wait_until update_window_titles "")" ""
 
 echo "== without a helper, and very many"
 for number in $(seq 700); do echo "package-$number 1.$number-1 -> 2.$number-1"; done >"$TEST_DIR/repositories"; echo 'ostro-git r12.abc -> r14.def' >"$TEST_DIR/aur"
 write_config <<<'{ "bar": { "left": ["clock", { "updates": { "helper": "none" } }] }, "language": "sv" }'
 sleep 1.5; ostrobar updates check >/dev/null; expect "the AUR isn't asked" "$(wait_until 'ostrobar updates count' 700)" 700
 click $UPDATES_POINT; sleep 1; screenshot Virtual-1 updates-many; expect "a card all the same" "$(tab_value updates 'tab["open"]')" full
-press_key $ESC; ostrobar updates update >/dev/null; expect "by pacman" "$(wait_until 'request_count "sudo pacman -Syu"' 1)" 1; wait_until update_window_titles Uppdateringar >/dev/null; press_key $ENTER
+press_key $ESC; ostrobar updates update >/dev/null; expect "without a helper, the update is made with pacman" "$(wait_until 'request_count "sudo pacman -Syu"' 1)" 1; wait_until update_window_titles Uppdateringar >/dev/null; press_key $ENTER
 grep -iE 'warn|error|panick|refus|isn.t drawn' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

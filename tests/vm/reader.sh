@@ -11,11 +11,11 @@ bar_config='"bar": { "left": ["taker"], "right": ["settings"] }'
 write_config <<<"{ $bar_config }"; start_bar
 
 for service_name in org.gnome.Orca1.Service org.gnome.Orca.Service org.stormux.Cthulhu1.Service org.stormux.Cthulhu.Service; do
-    start_screen_reader $service_name; expect_told "$service_name is there" True; kill $SCREEN_READER_PID; expect_told "and gone" False
+    start_screen_reader $service_name; expect_told "$service_name is there" True; kill $SCREEN_READER_PID; expect_told "the pill is told when $service_name ends" False
 done
 write_config <<<"{ $bar_config, \"screenReader\": true }"; expect_told "the config says so" True
 start_screen_reader org.gnome.Orca1.Service; sleep 0.5; kill $SCREEN_READER_PID; sleep 0.5; expect_told "whatever comes and goes" True
-write_config <<<"{ $bar_config }"; expect_told "found again" False
+write_config <<<"{ $bar_config }"; expect_told "without the setting, the pill is told that no screen reader runs" False
 ostrobar settings section bar; sleep 0.8; screenshot Virtual-1 reader-settings
 press_key $ESC $ESC
 
@@ -28,8 +28,8 @@ rows = len(set(re.findall(r'"id": "(row\d+)"', open("$RECORDINGS/list.jsonl").re
 print(f"1 of {rows}")
 P
 )"
-press_key $DOWN; expect "the next" "$(focused_details | cut -d' ' -f1)" 2
-press_key $ESC; expect "closed again" "$(focused_details)" "opens a card, closed"; press_key $ESC
+press_key $DOWN; expect "↓ goes to the second in the list, with its number" "$(focused_details | cut -d' ' -f1)" 2
+press_key $ESC; expect "after Esc the pill says that its card is closed" "$(focused_details)" "opens a card, closed"; press_key $ESC
 
 grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

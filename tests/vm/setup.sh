@@ -72,8 +72,8 @@ wtype "Test & by"; expect "nothing's sent as it's typed" "$(wc -l <"$TEST_DIR/as
 expect "it's sent as it is" "$(request_count 'name=Test%20%26%20by&count=8&language=en')" 1
 expect "two by that name, told apart" "$(move_focus_to Nyland)" "button: Testby, Nyland, Finland"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 setup-picked
 expect "the keyboard's on it" "$(focused)" "label: Testby, Nyland, Finland"; expect "the country's service is suggested" "$(move_focus_to 'Weather service' | grep -c 'Weather service: FMI (made for this country)')" 1; expect "and tried, there" "$(request_count 'fmi.fi.*latlon=60.1700,24.9400')" 1
-expect "it works" "$(move_focus_to 'Forecast found')" "label: Forecast found: 7°, Clear sky"; expect "nothing's written yet" "$(cmp "$CONFIG" "$TEST_DIR/first" && echo same)$(ls "$TEST_DIR/keyring")" same
-move_focus_to Save >/dev/null; expect "save" "$(focused)" "button: Save"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-saved
+expect "the card says that a forecast was found for the new place" "$(move_focus_to 'Forecast found')" "label: Forecast found: 7°, Clear sky"; expect "nothing's written yet" "$(cmp "$CONFIG" "$TEST_DIR/first" && echo same)$(ls "$TEST_DIR/keyring")" same
+move_focus_to Save >/dev/null; expect "the keyboard reaches Save when the forecast was found" "$(focused)" "button: Save"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-saved
 expect "the place is in the keyring" "$(config_value location) $(cat "$TEST_DIR/keyring/location")" '"keyring" {"name":"Testby","lat":60.17,"lon":24.94}'
 expect "the service in the config, without the other's model" "$(config_value bar)" '{"left": ["clock", {"weather": {"provider": "fmi"}}]}'; expect "the comments are there" "$(grep -c '// mine\|// two' "$CONFIG")" 2
 expect "the card's open, with the weather there" "$(ostrobar bar pills | grep -c '"open":"full"') $(focus_place_line)" "1 label: Testby, FMI"
@@ -81,14 +81,14 @@ expect "the one that was tried is the one that's shown" "$(request_count fmi.fi)
 
 echo "== what doesn't work"
 search_place Nothing; screenshot Virtual-1 setup-nothing; expect "nothing by that name" "$(move_focus_to 'Nothing found')" "label: Nothing found. Try another spelling, or a bigger place nearby."; press_key $ESC $ESC
-echo away >"$TEST_DIR/mode"; search_place Testby; expect "no search" "$(move_focus_to "The search can't")" "label: The search can't be reached. Try again later."; press_key $ESC $ESC
+echo away >"$TEST_DIR/mode"; search_place Testby; expect "the card says so when the place search can't be reached" "$(move_focus_to "The search can't")" "label: The search can't be reached. Try again later."; press_key $ESC $ESC
 echo outside >"$TEST_DIR/mode"; ostrobar location set Testby 1 1 >/dev/null; sleep 1; cp "$CONFIG" "$TEST_DIR/was"; search_place Testby; move_focus_to Nyland >/dev/null; press_key $SPACE; sleep 1.2; screenshot Virtual-1 setup-outside
 expect "no forecast there" "$(move_focus_to 'has no')" "label: FMI has no forecast for Testby. Choose another service"; expect "can't be saved" "$(for _ in 1 2 3 4 5; do press_key $DOWN; focused; done | grep -c Save)" 0
 rm "$TEST_DIR/mode"; ostrobar weather setup >/dev/null; sleep 0.5; press_key $ESC $ESC; expect "closed: nothing's changed" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
 
 echo "== a keyring that stays locked, and none"
 touch "$TEST_DIR/locked"; search_place Testby; move_focus_to France >/dev/null; press_key $SPACE; sleep 1.2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-locked
-expect "locked" "$(move_focus_to "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."; expect "nor is it" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
+expect "with a locked keyring, the card says that nothing was changed" "$(move_focus_to "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."; expect "nor is it" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
 rm "$TEST_DIR/locked"; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "unlocked, the second time" "$(grep -c '45.5' "$TEST_DIR/keyring/location") $(config_value bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; press_key $ESC $ESC
 rm "$TEST_DIR/keyring/location"; cp "$TEST_DIR/first" "$CONFIG"; touch "$TEST_DIR/none"; sleep 1.5; search_place Testby; move_focus_to Nyland >/dev/null; press_key $SPACE; sleep 1.2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-text
 expect "none: as text, and it's said" "$(config_value location) $(move_focus_to 'Saved without' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved without encryption in config.json, since there is no keyring.'
@@ -111,7 +111,7 @@ ostrobar settings section privacy >/dev/null; sleep 1; move_focus_to "^button: F
 expect "Forget everything takes it too" "$(ls "$TEST_DIR/keyring") $(config_value bar) $(config_value location)" ' {"left": ["clock", {"weather": {"provider": "metno"}}], "right": ["settings"]} null'; press_key $ESC $ESC
 
 echo "== with the mouse"
-move_cursor "$(tab_center_x weather)" 17; sleep 1; screenshot Virtual-1 setup-hover; expect "hovered" "$(ostrobar bar pills | grep -c '"open":"peek"')" 1; move_cursor 600 600; sleep 1
+move_cursor "$(tab_center_x weather)" 17; sleep 1; screenshot Virtual-1 setup-hover; expect "resting the mouse on the weather's tab opens its small card" "$(ostrobar bar pills | grep -c '"open":"peek"')" 1; move_cursor 600 600; sleep 1
 
 echo "== a pill that moves the bar by itself"
 mkdir -p "$TEST_DIR/config/ostrobar/pills/mover"; echo '{ "api": 1 }' >"$TEST_DIR/config/ostrobar/pills/mover/MoverConfig.json"

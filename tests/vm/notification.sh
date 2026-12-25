@@ -17,31 +17,31 @@ configure_notifications; record_focus; start_bar; python3 "$REPO/tests/vm/noteap
 sleep 3; BELL_X=$(tab_center_x notification)
 
 echo "== popups"
-take_announcements >/dev/null; send_notifications '{"title": "Anna", "body": "Lunch at <b>twelve</b>?", "picture": true}'; expect "one comes" "$(popup_boxes | wc -l)" 1; screenshot Virtual-1 note-popup
-expect "it's said" "$(take_announcements)" "Notification from App: Anna. Lunch at twelve?"
+take_announcements >/dev/null; send_notifications '{"title": "Anna", "body": "Lunch at <b>twelve</b>?", "picture": true}'; expect "a new notification pops up" "$(popup_boxes | wc -l)" 1; screenshot Virtual-1 note-popup
+expect "a screen reader is told the new notification, without its markup" "$(take_announcements)" "Notification from App: Anna. Lunch at twelve?"
 expect "it goes by itself" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0) $(take_app_events)" "0 "
 expect "and is in the bell" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 1"
 move_cursor 600 600; send_notifications '{"title": "Kept", "body": "Under the pointer"}'; read -r x y width height < <(popup_boxes); move_cursor $((x + 40)) $((y + 20)); sleep 2.5; expect "it stays under the pointer" "$(popup_boxes | wc -l)" 1; move_cursor 600 600; expect "and goes after" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0)" 0
 send_notifications '{"title": "One"}' '{"title": "Two"}' '{"title": "Three"}' '{"title": "Four"}' '{"title": "Five"}' '{"title": "Six", "hints": {"urgency": 2}, "body": "Critical"}'; screenshot Virtual-1 note-many
-sleep 5; read -r x y width height < <(popup_boxes); expect "at most four; only the critical one stays" "$((height < 100))" 1; screenshot Virtual-1 note-critical
+sleep 5; read -r x y width height < <(popup_boxes); expect "after five seconds only the critical popup is left" "$((height < 100))" 1; screenshot Virtual-1 note-critical
 read -r x y width height < <(popup_boxes); click $((x + 60)) $((y + height / 2)) 0xC1; expect "a right click closes it" "$(wait_until 'popup_boxes | wc -l' 0) $(take_app_events)" "0 closed 8 2"
-send_notifications '{"title": "Back", "replaces": 1, "body": "Changed"}'; expect "a changed one pops again" "$(popup_boxes | wc -l)" 1; expect "its number" "$(grep -c "sent 1$" "$TEST_DIR/app")" 1; take_app_events >/dev/null
+send_notifications '{"title": "Back", "replaces": 1, "body": "Changed"}'; expect "a changed one pops again" "$(popup_boxes | wc -l)" 1; expect "the changed notification keeps its number" "$(grep -c "sent 1$" "$TEST_DIR/app")" 1; take_app_events >/dev/null
 read -r x y width height < <(popup_boxes); click $((x + 60)) $((y + height / 2)); expect "a click: done" "$(wait_until 'popup_boxes | wc -l' 0) $(take_app_events)" "0 closed 1 2"
 
 echo "== how its text looks, and a link in it"
 send_notifications '{"title": "Bold", "picture": true, "icon": "kitty", "body": "<a href=\"https://example.org/page\">A link first</a>, <b>bold</b>, <i>italic</i> and <u>underlined</u>, then enough words that it goes on over several lines and has to end somewhere, since a popup has no room for more than three lines of text whatever an app may think of that, or so one hopes when it is this long"}'; screenshot Virtual-1 note-rich
-read -r x y width height < <(popup_boxes); expect "three lines" "$((height < 130))" 1; click $((x + 90)) $((y + 54)); expect "the link is what's opened" "$(cat "$TEST_DIR/opened")" "https://example.org/page"; expect "not the notification" "$(take_app_events)" ""
-press_key $ESC; click $((x + width - 25)) $((y + 23)); expect "closed" "$(take_app_events)" "closed 9 2"; move_cursor 600 600
+read -r x y width height < <(popup_boxes); expect "a long text is cut, so the popup is no higher than three lines" "$((height < 130))" 1; click $((x + 90)) $((y + 54)); expect "the link is what's opened" "$(cat "$TEST_DIR/opened")" "https://example.org/page"; expect "not the notification" "$(take_app_events)" ""
+press_key $ESC; click $((x + width - 25)) $((y + 23)); expect "the × on the popup closes it, and its app is told" "$(take_app_events)" "closed 9 2"; move_cursor 600 600
 
 echo "== buttons and answers"
 send_notifications '{"title": "Bo", "body": "Hi", "actions": ["default", "Show", "read", "Mark as read", "inline-reply", "Answer"], "hints": {"x-kde-reply-placeholder-text": "Say it"}}'; screenshot Virtual-1 note-reply
 ostrobar notification reply >/dev/null; sleep 0.6; expect "the keyboard is in its field" "$(focused)" "text: Say it"; screenshot Virtual-1 note-field
-press_key 35 23 $ENTER; expect "sent" "$(take_app_events)" "replied 10 hi;closed 10 2"; expect "gone" "$(wait_until 'popup_boxes | wc -l' 0)" 0
+press_key 35 23 $ENTER; expect "Enter sends the reply to the app, and the notification is closed" "$(take_app_events)" "replied 10 hi;closed 10 2"; expect "the popup goes when the reply has been sent" "$(wait_until 'popup_boxes | wc -l' 0)" 0
 send_notifications '{"title": "Bo", "body": "Again", "actions": ["default", "Show", "inline-reply", "Answer"]}'; move_cursor 600 600; ostrobar notification reply >/dev/null; sleep 0.6; press_key $ESC; sleep 2.6; expect "Esc: not answered, and it goes by itself" "$(popup_boxes | wc -l) $(take_app_events)" "0 "
 ostrobar notification open; expect "opened: its app is told" "$(take_app_events)" "action 11 default;closed 11 2"
 
 echo "== the list"
-move_cursor $BELL_X 17; click $BELL_X 17; sleep 0.6; expect "open" "$(card_state)" '"open":"full"'; screenshot Virtual-1 note-list; take_announcements >/dev/null
+move_cursor $BELL_X 17; click $BELL_X 17; sleep 0.6; expect "a click on the bell opens the list" "$(card_state)" '"open":"full"'; screenshot Virtual-1 note-list; take_announcements >/dev/null
 send_notifications '{"title": "Late", "body": "While it is open"}'; expect "a new one is said" "$(take_announcements)" "Notification from App: Late. While it is open"; expect "no popup over the card" "$(popup_boxes | wc -l)" 0
 send_notifications '{"close": 3}'; screenshot Virtual-1 note-still; expect "its app takes one back" "$(take_app_events)" "closed 3 3"
 move_focus_to "Five" >/dev/null; echo "     the keyboard is on: $(focused)"; press_key 111; expect "Delete closes it" "$(take_app_events)" "closed 7 2"; send_notifications '{"title": "Linked", "body": "See <a href=\"https://example.org/two\">this</a>"}'; move_focus_to "Linked" >/dev/null; press_key 24; expect "a link with the keyboard" "$(tail -1 "$TEST_DIR/opened")" "https://example.org/two"; send_notifications '{"close": 13}'; take_app_events >/dev/null
@@ -54,7 +54,7 @@ send_notifications '{"title": "Loud", "hints": {"urgency": 2}}'; expect "a criti
 ostrobar share send do-not-disturb on >/dev/null; sleep 0.8; screenshot Virtual-1 note-asks; read -r x y width height < <(popup_boxes); click $((x + 70)) $((y + 81)); sleep 0.5; move_cursor 600 600; expect "from another, when the user says so" "$(ostrobar notification dndState)" on
 stop_bar; start_bar; sleep 1; expect "it's kept over a restart" "$(ostrobar notification dndState)" on; ostrobar notification setDnd false >/dev/null
 expect "and the notifications" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 8"; click $BELL_X 17; sleep 0.5; screenshot Virtual-1 note-restart; press_key $ESC; move_cursor 600 600
-ostrobar notification clear; expect "cleared" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 0"
+ostrobar notification clear; expect "'notification clear' empties the list" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 0"
 
 echo "== an app without answers of its own (Signal): pasted into its window"
 cat >"$TEST_DIR/chat.py" <<'P'
@@ -67,10 +67,10 @@ def start(app):
 app = Gtk.Application(application_id=sys.argv[1]); app.connect("activate", start); app.run()
 P
 active_window_class() { timeout 5 hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("class"))'; }
-python3 "$TEST_DIR/chat.py" org.test.signal >"$TEST_DIR/signal" 2>/dev/null & SIGNAL_PID=$!; expect "its window" "$(wait_until active_window_class org.test.signal)" org.test.signal; timeout 3 wl-copy "as before" >/dev/null 2>&1
+python3 "$TEST_DIR/chat.py" org.test.signal >"$TEST_DIR/signal" 2>/dev/null & SIGNAL_PID=$!; expect "the chat app's window is there, with the focus" "$(wait_until active_window_class org.test.signal)" org.test.signal; timeout 3 wl-copy "as before" >/dev/null 2>&1
 python3 "$TEST_DIR/chat.py" org.test.other >/dev/null 2>&1 & OTHER_APP_PID=$!; expect "another has the keyboard" "$(wait_until active_window_class org.test.other)" org.test.other
 send_notifications '{"title": "Dora", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal"}, "actions": ["default", "Show"]}'; ostrobar notification reply >/dev/null; sleep 0.5; press_key 35 23 $ENTER
-expect "it's there" "$(wait_until 'cat "$TEST_DIR/signal"' "got hi")" "got hi"; expect "the keyboard is back" "$(wait_until active_window_class org.test.other)" org.test.other; expect "and the clipboard" "$(wait_until 'timeout 3 wl-paste -n' "as before")" "as before"
+expect "the reply is pasted and sent in the chat app" "$(wait_until 'cat "$TEST_DIR/signal"' "got hi")" "got hi"; expect "the keyboard is back" "$(wait_until active_window_class org.test.other)" org.test.other; expect "and the clipboard" "$(wait_until 'timeout 3 wl-paste -n' "as before")" "as before"
 send_notifications '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; ostrobar notification reply >/dev/null; sleep 0.5; expect "in the field" "$(focused)" "text: Reply to Eva…"; screenshot Virtual-1 note-over; move_cursor 300 500; click 300 500; move_cursor 600 600; expect "a click elsewhere: not answered" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0) $(timeout 5 hyprctl layers | grep -c ostrobar-around)" "0 0"
 kill $SIGNAL_PID $OTHER_APP_PID; take_app_events >/dev/null
 
@@ -79,7 +79,7 @@ write_config <<<'{ "barEdge": "left", "bar": { "left": ["notification"], "right"
 
 echo "== a place of its own, over all, and without a bell"
 configure_notifications ', "streams": [{ "name": "chat", "apps": ["^chat"], "where": { "corner": "bottom-left", "x": 40, "y": 30 }, "overlay": true }]'; sleep 1.5
-send_notifications '{"title": "There", "app": "Chatter"}' '{"title": "Here"}'; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-streams; expect "two places" "$(popup_boxes | wc -l)" 2; sleep 3
+send_notifications '{"title": "There", "app": "Chatter"}' '{"title": "Here"}'; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-streams; expect "popups of two groups are shown in two places" "$(popup_boxes | wc -l)" 2; sleep 3
 write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["clock"] }, "services": [{ "notification": { "popupSeconds": 3 } }] }'; sleep 2
 send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes | wc -l)" 1; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-corner
 

@@ -55,8 +55,8 @@ WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\
 write_config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.3, \"lon\": 18.1 }, \"bar\": { \"left\": [\"clock\", { \"calendar\": { \"folder\": \"$TEST_DIR/calendars\" } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"taker.good\": true, \"taker.show\": true, \"calendar.add\": true }}"; start_bar; record_focus
 
 echo "== the tab, and the month under it"
-expect "read once" "$(khal_run_count)" 1
-ostrobar bar navTo calendar >/dev/null; sleep 0.6; expect "the date" "$(focused)" "button: Calendar: $(english_date today)"; screenshot Virtual-1 calendar-tab
+expect "khal is run only once" "$(khal_run_count)" 1
+ostrobar bar navTo calendar >/dev/null; sleep 0.6; expect "the tab says today's date" "$(focused)" "button: Calendar: $(english_date today)"; screenshot Virtual-1 calendar-tab
 ostrobar calendar peek >/dev/null; sleep 1; screenshot Virtual-1 calendar-peek; expect "nothing new to read" "$(khal_run_count)" 1
 press_key $ESC $ESC
 
@@ -81,7 +81,7 @@ runs_before=$(khal_run_count); press_key 49; sleep 1.2; screenshot Virtual-1 cal
 press_key 32; press_key 49; sleep 1.2; expect "n: another month is read" "$([ "$(khal_run_count)" -gt "$runs_before" ] && echo yes)" yes; screenshot Virtual-1 calendar-month
 # A button with a shortcut shows it when the pointer rests on the button. "+" has "c"
 move_cursor 862 50; move_cursor 863 51; sleep 1.5; screenshot Virtual-1 calendar-tip
-press_key 20; sleep 1; expect "t: today" "$(focused | grep -c "$(english_date today)")" 1
+press_key 20; sleep 1; expect "t goes back to today" "$(focused | grep -c "$(english_date today)")" 1
 press_key 42+12; sleep 0.5; screenshot Virtual-1 calendar-keys; echo "     $(focused)"
 press_key $ESC; sleep 0.5; expect "Esc: the keys go, the card stays" "$(focused | grep -c "$(english_date today)")$(card_state)" '1"open":"full"'
 
@@ -91,7 +91,7 @@ press_key $ESC; sleep 0.5; expect "Esc: the form goes, the card stays" "$(focuse
 press_key 46; sleep 0.5; take_announcements >/dev/null; wtype -k Return; sleep 0.6; expect "no title: it's said" "$(take_announcements)" "The event needs a title"; screenshot Virtual-1 calendar-no-title; wtype -k Return; sleep 0.6; expect "again: said again" "$(take_announcements)" "The event needs a title"
 wtype 'Lunch'; sleep 0.6; screenshot Virtual-1 calendar-title; move_focus_to Location $TAB >/dev/null; wtype 'Café 9'; wtype -k Return; sleep 1.5; expect "it says that it's saved" "$(take_announcements | grep -o 'Saved' | wc -l)" 1; screenshot Virtual-1 calendar-saved
 new_event=$(grep -l 'SUMMARY:Lunch' "$TEST_DIR"/calendars/*/*.ics); expect "written into the first calendar" "$(dirname "$new_event")" "$TEST_DIR/calendars/home"; cat "$new_event"
-expect "with the place" "$(grep -c 'LOCATION:Café 9' "$new_event")" 1; expect "and synced" "$(cat "$TEST_DIR/synced")" "sync calendar/home"
+expect "with the place" "$(grep -c 'LOCATION:Café 9' "$new_event")" 1; expect "a new event runs the sync command for its calendar" "$(cat "$TEST_DIR/synced")" "sync calendar/home"
 sleep 1; expect "it's read again, the keyboard on the day" "$(focused_details | grep -c 'Lunch')" 1
 press_key $ENTER; echo "     $(move_focus_to 'Lunch')"; press_key 18; sleep 0.5; screenshot Virtual-1 calendar-edit; expect "e: the form, filled in" "$(focused | grep -c 'Title')" 1
 press_key 29+30; wtype 'Lunch with Ann'; wtype -k Return; sleep 1.5
@@ -118,13 +118,13 @@ python3 - "$CONFIG" <<'P'
 import json, sys
 config = json.load(open(sys.argv[1])); config["bar"]["left"][1]["calendar"]["rows"] = 12; json.dump(config, open(sys.argv[1], "w"))
 P
-sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "said on the bar's side too" "$(grep -c panicked "$BAR_LOG")" 0
+sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "the bar's log has no crash" "$(grep -c panicked "$BAR_LOG")" 0
 press_key $ESC $ESC; echo ok >"$TEST_DIR/mode"; ostrobar calendar open >/dev/null; sleep 1.2; expect "opened again it's read again" "$(focused_details | grep -c '20:00 New')" 1
 press_key $ESC $ESC
 echo "== from other pills"
 # event_ics UID TITLE: an event today at 15:00–16:00, with a reminder 10 minutes before
 event_ics() { python3 -c 'import datetime as dt, sys; start = dt.datetime.now().astimezone().replace(hour=15, minute=0, second=0, microsecond=0); utc_text = lambda time: time.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ"); print("\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:" + sys.argv[1], "SUMMARY:" + sys.argv[2], "DTSTART:" + utc_text(start), "DTEND:" + utc_text(start + dt.timedelta(hours=1)), "BEGIN:VALARM", "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]))' "$@"; }
-receipt=$(ostrobar giver send calendar.add text/calendar "$(event_ics sent1 Ferry)"); expect "taken" "${receipt#* }" "In the calendar"; sleep 1.5
+receipt=$(ostrobar giver send calendar.add text/calendar "$(event_ics sent1 Ferry)"); expect "an event sent by another pill is added to the calendar" "${receipt#* }" "In the calendar"; sleep 1.5
 expect "into the first calendar, under its own UID, with its reminder" "$(grep -c 'SUMMARY:Ferry\|TRIGGER:-PT10M' "$TEST_DIR/calendars/home/sent1.ics")" 2
 second_receipt=$(ostrobar giver send calendar.add text/calendar "$(event_ics sent2 'Later ferry')"); sleep 1.5
 expect "sent again: the same id, and it replaces the first" "${second_receipt%% *} $(ls "$TEST_DIR/calendars/home" | grep -c sent1) $(ls "$TEST_DIR/calendars/home" | grep -c sent2)" "${receipt%% *} 0 1"
@@ -146,9 +146,9 @@ expect "when to leave, asked from home" "$(grep -c '^asked leave-by .*"arrive": 
 echo "     $(move_focus_to 'The good' $TAB)"; press_key $SPACE; sleep 0.8
 expect "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/calendar .*UID:concert-leave.*TRIGGER:-PT30M' <<<"$(tr -d '\r\n' <"$MESSAGE_LOG")")" 1
 echo "     $(move_focus_to 'The show' $TAB)"; press_key $SPACE; sleep 0.8; screenshot Virtual-1 calendar-sent
-expect "the place" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$MESSAGE_LOG")" 1
+expect "an event's place is sent to the map" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$MESSAGE_LOG")" 1
 printf '#!/bin/sh\necho "$*" >>"%s/notified"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; touch "$MESSAGE_LOG.refuse"; press_key $SPACE; sleep 0.8; expect "refused: that's told" "$(grep -c "The show: it wasn't sent. Try again." "$TEST_DIR/notified")" 1; rm "$MESSAGE_LOG.refuse"
-ostrobar calendar open >/dev/null; sleep 0.3; expect "searched once" "$(grep -c 'q=Main%20street%201&' "$TEST_DIR/asked")" 1
+ostrobar calendar open >/dev/null; sleep 0.3; expect "an event's place is searched for only once" "$(grep -c 'q=Main%20street%201&' "$TEST_DIR/asked")" 1
 press_key $ESC $ESC
 # In another language, the text for sending things to the pill has the pill's name in that language
 write_config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; expect "its name for the others, in the new language" "$(ostrobar giver labels text/calendar | grep -o Kalender)" Kalender

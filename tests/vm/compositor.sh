@@ -39,14 +39,14 @@ expect "back with it" "$(ostrobar bar pills | grep -c windowTitle)" 1
 echo "== the submap"
 timeout 5 hyprctl eval 'hl.define_submap("resize", function() hl.bind("escape", hl.dsp.submap("reset")) end)' >/dev/null
 timeout 5 hyprctl dispatch 'hl.dsp.submap("resize")' >/dev/null; sleep 0.6
-expect "its name" "$(ostrobar bar pills | grep -c submap)" 1
+expect "the pill is on the bar while a submap is active" "$(ostrobar bar pills | grep -c submap)" 1
 screenshot Virtual-1 compositor-submap
 timeout 5 hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null; sleep 0.6
-expect "gone again" "$(ostrobar bar pills | grep -c submap)" 0
+expect "the pill leaves the bar when the submap ends" "$(ostrobar bar pills | grep -c submap)" 0
 
 echo "== the lock keys"
 # Read the lights before any key is pressed, because the compositor sets them again each time.
-expect "off" "$(tab_text lockKey)" "button: Caps Lock, off"
+expect "the Caps Lock pill says off at the start" "$(tab_text lockKey)" "button: Caps Lock, off"
 expect "each its own key" "$(ostrobar bar navTo lockKey >/dev/null; sleep 0.6; press_key $RIGHT; focused; press_key $ESC)" "button: Num Lock, off"
 set_caps_light 1; screenshot Virtual-1 compositor-caps; expect "a light read" "$(tab_text lockKey)" "button: Caps Lock, on"
 set_caps_light 0; expect "and off again" "$(tab_text lockKey)" "button: Caps Lock, off"

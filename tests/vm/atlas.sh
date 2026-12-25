@@ -145,25 +145,25 @@ requests_before=$(wc -l <"$TEST_DIR/asked"); press_key $ESC; sleep 0.6; ostrobar
 
 echo "== search and routes"
 timeout 5 wtype /; expect_match focused "Search for a place" "/ comes to the search"; take_announcements >/dev/null; timeout 5 wtype "castle"; expect_match 'cat "$TEST_DIR/asked"' "photon.*q=castle&limit=8&lat=" "asked when the typing rests"; sleep 0.6; screenshot Virtual-1 atlas-found; expect "what was found is said" "$(take_announcements)" "2 places found. The first is Castle"
-expect "once" "$(grep -c photon "$TEST_DIR/asked")" 1; press_key $ENTER; expect_match atlas_place "^Castle" "Enter takes the first"; expect_match focused "Castle" "the keyboard is on it"; screenshot Virtual-1 atlas-place
+expect "the place search is asked only once for what was typed" "$(grep -c photon "$TEST_DIR/asked")" 1; press_key $ENTER; expect_match atlas_place "^Castle" "Enter takes the first"; expect_match focused "Castle" "the keyboard is on it"; screenshot Virtual-1 atlas-place
 move_focus_to "By bike" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/asked"' '"costing":"bicycle"' "a way there"; sleep 1; expect "and it's said" "$(take_announcements | tr ";" "\n" | tail -1)" "10 min, 3.4 km"; screenshot Virtual-1 atlas-route
 move_focus_to "Public transport" $TAB >/dev/null; attempts=0; until [ "$(grep -c transitous "$TEST_DIR/asked")" -gt 0 ] || [ $((attempts += 1)) -gt 4 ]; do press_key $SPACE; move_focus_to "Public transport" $TAB >/dev/null; done; expect_match 'cat "$TEST_DIR/asked"' "transitous.*toPlace=59.35,18.1" "by public transport"; sleep 1; screenshot Virtual-1 atlas-transit
-move_focus_to "The show" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$MESSAGE_LOG"' "taker.show from atlas: geo geo:59.35,18.1" "sent on"
+move_focus_to "The show" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$MESSAGE_LOG"' "taker.show from atlas: geo geo:59.35,18.1" "the place is sent to the chosen pill"
 move_focus_to "The route" $TAB >/dev/null; screenshot Virtual-1 atlas-send-route; press_key $SPACE; expect_match 'cat "$MESSAGE_LOG"' '<type>transit</type>.*lat="59.35" lon="18.1"' "and the route"
-press_key $ESC; move_cursor 640 16; sleep 1.2; screenshot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; expect_match focused "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; expect_match 'cat "$TEST_DIR/asked"' "q=nowhere" "all of it"; sleep 1.5; expect "that nothing was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Nothing found"; screenshot Virtual-1 atlas-nothing
+press_key $ESC; move_cursor 640 16; sleep 1.2; screenshot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; expect_match focused "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; expect_match 'cat "$TEST_DIR/asked"' "q=nowhere" "the search in the large map has the letters typed in both cards"; sleep 1.5; expect "that nothing was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Nothing found"; screenshot Virtual-1 atlas-nothing
 touch "$TEST_DIR/away"; press_key 29+30; timeout 5 wtype "harbour"; sleep 1.5; expect "no answer: that's said, and what to do" "$(take_announcements | tr ";" "\n" | tail -1)" "The service didn't answer. Check your internet connection, and try again."; screenshot Virtual-1 atlas-no-answer; rm "$TEST_DIR/away"
 move_cursor 900 780; press_key $ESC $ESC
 
 echo "== the rest of it"
-ostrobar atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; move_focus_to "Map layer: Terrain" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/asked"' "opentopomap.org/1" "another layer"
-expect "light" "$(ostrobar atlas scheme light)" light; sleep 1.5; screenshot Virtual-1 atlas-light; expect "it is" "$(picture_brightness atlas-light $CARD_AREA)" light; ostrobar atlas scheme "" >/dev/null
+ostrobar atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; move_focus_to "Map layer: Terrain" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/asked"' "opentopomap.org/1" "choosing Terrain fetches tiles from OpenTopoMap"
+expect "'atlas scheme light' answers light" "$(ostrobar atlas scheme light)" light; sleep 1.5; screenshot Virtual-1 atlas-light; expect "the map is drawn light after 'atlas scheme light'" "$(picture_brightness atlas-light $CARD_AREA)" light; ostrobar atlas scheme "" >/dev/null
 press_key 87; sleep 1.2; screenshot Virtual-1 atlas-whole; press_key 87; sleep 0.5
-: >"$TEST_DIR/clue"; move_focus_to "Start over" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/told"' "^stop" "geoclue is asked, and left"; sleep 0.6; expect "that it was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Your position was found"; screenshot Virtual-1 atlas-here; expect "by its name" "$(grep -c "DesktopId ostrobar" "$TEST_DIR/told")" 1; expect "no place" "$(atlas_place)" ""
+: >"$TEST_DIR/clue"; move_focus_to "Start over" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/told"' "^stop" "geoclue is asked, and left"; sleep 0.6; expect "that it was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Your position was found"; screenshot Virtual-1 atlas-here; expect "by its name" "$(grep -c "DesktopId ostrobar" "$TEST_DIR/told")" 1; expect "Start over clears the chosen place" "$(atlas_place)" ""
 rm "$TEST_DIR/clue"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 atlas-nowhere; press_key $ESC
 
 echo "== from others"
 expect "a geo: address" "$(ostrobar atlas open "geo:59.4,18.2?q=The%20pier"; atlas_place)" "$(printf 'The pier\t59.4 18.2')"; expect_match focused "The pier" "its card is open"; press_key $ESC
-expect "not one" "$(ostrobar atlas open "here" | grep -c "no geo")" 1
+expect "'atlas open' refuses an address that isn't geo:" "$(ostrobar atlas open "here" | grep -c "no geo")" 1
 echo "== home"
 stop_bar; grep -iE "panick|warn:|error:|refused" "$BAR_LOG" | grep -v "Gdk" | sort | uniq -c | head
 write_config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; start_bar; record_focus
@@ -171,10 +171,10 @@ for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrob
 for _ in $(seq 30); do press_key $TAB; done; expect "no address, no coordinates" "$(grep -aE "Made-up|bench|59\.4" "$TEST_DIR/focus" | sort -u)" ""; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
 
 echo "== in the theme's colours"
-stop_bar; : >"$TEST_DIR/asked"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_match 'cat "$TEST_DIR/asked"' "openfreemap.org/planet$" "where the data is"; expect_match 'cat "$TEST_DIR/asked"' "/planet/made/13/" "the data"
+stop_bar; : >"$TEST_DIR/asked"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_match 'cat "$TEST_DIR/asked"' "openfreemap.org/planet$" "where the data is"; expect_match 'cat "$TEST_DIR/asked"' "/planet/made/13/" "the map in the theme's colours fetches its data"
 sleep 1.2; screenshot Virtual-1 atlas-themed; expect "dark, as the theme" "$(picture_brightness atlas-themed $CARD_AREA)" dark; expect "no tiles with it" "$(grep -c '\.png$' "$TEST_DIR/asked")" 0
 press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "each of the data once" "$(grep pbf "$TEST_DIR/asked" | sort | uniq -d)" ""; expect "and where it is" "$(grep -c 'planet$' "$TEST_DIR/asked")" 1
-: >"$TEST_DIR/asked"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/asked")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "light" "$(picture_brightness atlas-themed-light $CARD_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/asked")" ""
+: >"$TEST_DIR/asked"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/asked")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "the map in the theme's colours is light after 'atlas scheme light'" "$(picture_brightness atlas-themed-light $CARD_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/asked")" ""
 expect "who made it" "$(move_focus_to OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; press_key $ESC
 expect "the keyboard goes to what's there" "$(grep -c "focus: no" "$BAR_LOG")" 0
 grep -iE "panick|warn:|error:|refused" "$BAR_LOG" | grep -v "Gdk" | sort | uniq -c | head

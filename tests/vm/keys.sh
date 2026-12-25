@@ -18,18 +18,18 @@ start_bar; record_focus
 
 echo "== on the bar"
 toggle_bar_focus; expect_focused "it starts at the left" "button: Example"; screenshot Virtual-1 ring
-press_key $RIGHT; expect_focused "→" "button: List: 3 min"; expect "its card opens for a look" "$(take_messages)" "1 opened, peek, rows: 28"; screenshot Virtual-1 peek
+press_key $RIGHT; expect_focused "→ goes from the first pill to the next" "button: List: 3 min"; expect "its card opens for a look" "$(take_messages)" "1 opened, peek, rows: 28"; screenshot Virtual-1 peek
 press_key $RIGHT $RIGHT $RIGHT; expect_focused "→ over to the other end" "button: Grid"; press_key $RIGHT; expect_focused "past one that can't be used" "button: Simple"
-press_key $RIGHT; expect_focused "and round" "button: Example"; press_key $LEFT; expect_focused "← round the other way" "button: Simple"
+press_key $RIGHT; expect_focused "→ on the last pill goes round to the first" "button: Example"; press_key $LEFT; expect_focused "← round the other way" "button: Simple"
 press_key $TAB $SHIFT+$TAB $SHIFT+$TAB; expect_focused "Tab and Shift+Tab too" "button: Grid"
 take_messages >/dev/null; press_key $ESC; sleep 0.3; wtype 'back'; wtype -k Return; sleep 0.3; expect "Esc gives the keyboard back" "$(tail -1 "$TEST_DIR/under")" back
 toggle_bar_focus; expect_focused "it starts at the left again" "button: Example"; toggle_bar_focus; wtype 'again'; wtype -k Return; sleep 0.3; expect "the command gives it back too" "$(tail -1 "$TEST_DIR/under")" again
 toggle_bar_focus; press_key $ENTER; sleep 0.3; wtype 'clicked'; wtype -k Return; sleep 0.4; expect "Enter on one without a card clicks it, and lets go" "$(tail -1 "$TEST_DIR/under")" clicked
 
 echo "== in a card"
-toggle_bar_focus; press_key $RIGHT $DOWN; expect_focused "↓ goes in, where the pill says" "button: Line 1, 3 min"; press_key $DOWN $DOWN; expect_focused "↓ ↓" "button: Line 3, 9 min"; screenshot Virtual-1 row
-press_key $UP $UP $UP; expect_focused "↑ up to the buttons" "toggle button: All"; press_key $RIGHT; expect_focused "→" "toggle button: Late"; take_messages >/dev/null; press_key $SPACE; expect "a chip says that it's on" "$(take_messages)" "1 action, action: late, value: true"; press_key $SPACE; press_key $RIGHT; expect_focused "→" "button: Refresh"; take_messages >/dev/null; press_key $SPACE; expect "Space uses it" "$(take_messages)" "1 action, action: refresh"
-press_key $UP $UP; expect_focused "↑ out to the bar" "button: List: 3 min"; expect "closes it" "$(take_messages)" "1 closed"
+toggle_bar_focus; press_key $RIGHT $DOWN; expect_focused "↓ goes in, where the pill says" "button: Line 1, 3 min"; press_key $DOWN $DOWN; expect_focused "↓ twice goes to the third line" "button: Line 3, 9 min"; screenshot Virtual-1 row
+press_key $UP $UP $UP; expect_focused "↑ up to the buttons" "toggle button: All"; press_key $RIGHT; expect_focused "→ goes to the next button in the card (All to Late)" "toggle button: Late"; take_messages >/dev/null; press_key $SPACE; expect "a chip says that it's on" "$(take_messages)" "1 action, action: late, value: true"; press_key $SPACE; press_key $RIGHT; expect_focused "→ goes to the button after that (Late to Refresh)" "button: Refresh"; take_messages >/dev/null; press_key $SPACE; expect "Space uses it" "$(take_messages)" "1 action, action: refresh"
+press_key $UP $UP; expect_focused "↑ out to the bar" "button: List: 3 min"; expect "going out of the card to the bar closes it" "$(take_messages)" "1 closed"
 press_key $DOWN; for i in $(seq 30); do ydotool key $DOWN:1 $DOWN:0; sleep 0.03; done; sleep 0.4; expect_focused "a long list is scrolled" "button: Line 30, 90 min"; screenshot Virtual-1 scrolled
 press_key $ESC; expect_focused "Esc: back on its tab" "button: List: 3 min"
 press_key $RIGHT $ENTER; press_key $TAB; echo "     in the drawing: $(focused)"; press_key $TAB $TAB; echo "     and on: $(focused)"; press_key $ESC; take_messages >/dev/null
@@ -50,7 +50,7 @@ click 130 17; sleep 0.4; toggle_bar_focus; press_key $ESC; expect_focused "the c
 
 echo "== the settings, and your keys"
 move_cursor 600 600
-configure_bar '"keyboardPeek": false, "keyboardVim": true'; toggle_bar_focus; press_key 38; expect_focused "vim's l" "button: List: 3 min"; expect "no card by itself" "$(take_messages)" ""; screenshot Virtual-1 no-peek; press_key 36 36; expect_focused "and j" "button: Line 2, 6 min"; press_key $ESC $ESC
+configure_bar '"keyboardPeek": false, "keyboardVim": true'; toggle_bar_focus; press_key 38; expect_focused "l goes to the next pill with keyboardVim" "button: List: 3 min"; expect "no card by itself" "$(take_messages)" ""; screenshot Virtual-1 no-peek; press_key 36 36; expect_focused "j goes into the card and down with keyboardVim" "button: Line 2, 6 min"; press_key $ESC $ESC
 echo '{ "bar": { "bar.right": ["n"],
 "bar.left": ["Left"], "bar.use": ["Space"], "bar.back": ["q"], "bar.next": ["n"] } }' >"$TEST_DIR/config/ostrobar/keys.json"; sleep 1.5
 toggle_bar_focus; press_key 49; expect_focused "keys of your own, followed as they change" "button: List: 3 min"; press_key 16; sleep 0.2; wtype 'mine'; wtype -k Return; sleep 0.3; expect "to leave with too" "$(tail -1 "$TEST_DIR/under")" mine
@@ -59,7 +59,7 @@ expect "what's wrong in them is said" "$(grep -c 'is used for both bar.right and
 echo "== more bars"
 write_config <<<"{ \"keyboardStart\": \"left\", \"keyboardPeek\": false, \"bar\": { \"top\": { \"left\": [\"example\"] }, \"bottom\": { \"left\": [\"simple\"] }, \"side\": { \"left\": { \"top\": [\"grid\", $recorded_pills] } } } }"; sleep 1.8
 toggle_bar_focus; expect_focused "the top one first" "button: Example: Example 1"; press_key $F6; expect_focused "F6: the left one" "button: Grid"; press_key $DOWN; expect_focused "↓ goes along it" "button: List: 3 min"; press_key $RIGHT; expect_focused "→ into the screen" "button: Line 1, 3 min"; press_key $LEFT; expect_focused "← and back" "button: List: 3 min"
-press_key $F6; expect_focused "F6: the bottom one" "button: Simple"; press_key $UP; echo "     ↑ into it: $(focused)"; press_key $ESC $F6; expect_focused "and round" "button: Example: Example 1"; press_key $SHIFT+$F6; expect_focused "Shift+F6" "button: Simple"; press_key $ESC
+press_key $F6; expect_focused "F6: the bottom one" "button: Simple"; press_key $UP; echo "     ↑ into it: $(focused)"; press_key $ESC $F6; expect_focused "F6 on the last bar goes round to the first" "button: Example: Example 1"; press_key $SHIFT+$F6; expect_focused "Shift+F6 goes to the bar before, round from the first to the last" "button: Simple"; press_key $ESC
 add_screen BIG 2560x1440@60 1280x0; write_config <<<'{ "keyboardStart": "left", "bar": { "left": ["example"] }, "monitors": { "BIG": { "left": ["simple"] } } }'; sleep 1.8; move_cursor 2000 900; sleep 0.3; toggle_bar_focus; expect_focused "the bar on the screen you're on" "button: Simple"; press_key $ESC
 
 expect "every stop has a name" "$(grep -c 'no name' "$TEST_DIR/focus")" 0

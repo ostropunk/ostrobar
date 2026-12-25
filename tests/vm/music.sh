@@ -44,15 +44,15 @@ write_config <<<'{ "bar": { "left": [{ "player": ["clock", "music"] }] }, "hover
 start_bar; move_cursor 900 600
 [ "$(wait_until 'ostrobar bar pills | grep -c "\"music\""' 1)" = 1 ] || { echo "no music on the bar"; cat "$BAR_LOG"; exit 1; }
 echo "== the tab and the commands"
-expect "it's paused" "$(wait_until 'ostrobar music playState' paused)" paused
+expect "'music playState' says paused at the start" "$(wait_until 'ostrobar music playState' paused)" paused
 screenshot Virtual-1 music-paused
 expect "playPause says what it's then" "$(ostrobar music playPause)" playing; expect "and it plays" "$(wait_until 'mpd_status state' play)" play
-expect "setPlaying false" "$(ostrobar music setPlaying false)" paused; expect "paused" "$(wait_until 'mpd_status state' pause)" pause
+expect "'music setPlaying false' answers paused" "$(ostrobar music setPlaying false)" paused; expect "'music setPlaying false' pauses MPD" "$(wait_until 'mpd_status state' pause)" pause
 expect "nothing else than true or false" "$(ostrobar music setPlaying maybe | tail -1)" "ostrobar: true or false"
 ostrobar music setPlaying true >/dev/null; wait_until 'mpd_status state' play >/dev/null
-ostrobar music next >/dev/null; expect "next" "$(wait_until 'mpd_status song' 1)" 1; sleep 0.5; screenshot Virtual-1 music-long
+ostrobar music next >/dev/null; expect "'music next' goes to the second track" "$(wait_until 'mpd_status song' 1)" 1; sleep 0.5; screenshot Virtual-1 music-long
 sleep 4; screenshot Virtual-1 music-long-moved
-ostrobar music previous >/dev/null; expect "previous" "$(wait_until 'mpd_status song' 0)" 0
+ostrobar music previous >/dev/null; expect "'music previous' goes back to the first track" "$(wait_until 'mpd_status song' 0)" 0
 
 echo "== the pointer"
 PLAY_POINT=$(music_tab_point '9 + 14 + 6 + 5'); TITLE_POINT=$(music_tab_point "tab['width'] - 30")
@@ -61,27 +61,27 @@ click $PLAY_POINT; wait_until 'mpd_status state' play >/dev/null
 move_cursor 900 600; click $TITLE_POINT 0xC2; expect "the middle button" "$(wait_until 'mpd_status state' pause)" pause
 move_cursor $TITLE_POINT; expect "resting on it: its card" "$(wait_until music_card_state peek)" peek; sleep 0.6; screenshot Virtual-1 music-peek
 timeout 5 ydotool click 0xC2 >/dev/null; expect "the middle button on that too" "$(wait_until 'mpd_status state' play)" play
-move_cursor 900 600; expect "away: gone" "$(wait_until music_card_state None)" None; sleep 0.5
+move_cursor 900 600; expect "the small card closes when the mouse leaves it" "$(wait_until music_card_state None)" None; sleep 0.5
 for i in 1 2 3 4; do :; done; click $TITLE_POINT; for i in 1 2 3 4; do screenshot Virtual-1 "music-grows-$i"; done
 expect "a click: the player" "$(wait_until music_card_state full)" full; sleep 0.8; screenshot Virtual-1 music-full
 
 echo "== its keys"
-press_key $SPACE; expect "Space" "$(wait_until 'mpd_status state' pause)" pause
+press_key $SPACE; expect "Space in the player pauses MPD" "$(wait_until 'mpd_status state' pause)" pause
 press_key $RIGHT; expect "→: the next track" "$(wait_until 'mpd_status song' 1)" 1; press_key $LEFT; expect "←: the one before" "$(wait_until 'mpd_status song' 0)" 0
 press_key $ESC; expect "Esc closes it" "$(wait_until music_card_state None)" None
 record_focus; expect "the tab says whether it plays" "$(tab_text music | sed 's/playing\|paused/STATE/')" "button: Music: STATE, Made-up Band, Track 01"
 ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.5
-tab_to "*Shuffle*"; press_key $SPACE; expect "shuffle" "$(wait_until 'mpd_status random' 1)" 1; press_key $SPACE; expect "and not" "$(wait_until 'mpd_status random' 0)" 0
-tab_to "*Repeat*"; press_key $SPACE; expect "repeat" "$(wait_until 'mpd_status repeat' 1)" 1; press_key $SPACE; expect "one" "$(wait_until 'mpd_status single' 1)" 1; expect "and it says so" "$(wait_until focused "toggle button: Repeat one track")" "toggle button: Repeat one track"
+tab_to "*Shuffle*"; press_key $SPACE; expect "the Shuffle button turns shuffle on in MPD" "$(wait_until 'mpd_status random' 1)" 1; press_key $SPACE; expect "the Shuffle button turns shuffle off again" "$(wait_until 'mpd_status random' 0)" 0
+tab_to "*Repeat*"; press_key $SPACE; expect "the first press on Repeat repeats the queue" "$(wait_until 'mpd_status repeat' 1)" 1; press_key $SPACE; expect "the second press on Repeat repeats one track" "$(wait_until 'mpd_status single' 1)" 1; expect "and it says so" "$(wait_until focused "toggle button: Repeat one track")" "toggle button: Repeat one track"
 screenshot Virtual-1 music-repeat-one
-press_key $SPACE; expect "off" "$(wait_until 'echo "$(mpd_status repeat)$(mpd_status single)"' 00)" 00
+press_key $SPACE; expect "the third press on Repeat turns repeat off" "$(wait_until 'echo "$(mpd_status repeat)$(mpd_status single)"' 00)" 00
 tab_to "*Position*"; ELAPSED_BEFORE=$(mpd_status elapsed); press_key $RIGHT; expect "→ on its line: 5 s on" "$(wait_until 'python3 -c "print(4 < $(mpd_status elapsed) - $ELAPSED_BEFORE < 7)"' True)" True
 tab_to "*Queue"; until focused | grep -q '^group\|^list\|Track'; do press_key $TAB; [ $((QUEUE_ATTEMPTS += 1)) -gt 8 ] && break; done
 press_key $DOWN $DOWN $ENTER; expect "the third of the queue" "$(wait_until 'mpd_status song' 2)" 2; sleep 0.4; screenshot Virtual-1 music-queue
 tab_to "*Playlists*"; press_key $SPACE; sleep 0.4; screenshot Virtual-1 music-playlists
 # The keyboard also stops at the text beside it, so go past that.
 for _ in 1 2 3; do press_key $TAB; focused | grep -q "^grouping" && break; done
-press_key $DOWN $ENTER; expect "a playlist in its place" "$(wait_until 'mpd_status playlistlength' 1)" 1; expect "that plays" "$(wait_until 'mpd_status state' play)" play
+press_key $DOWN $ENTER; expect "a playlist in its place" "$(wait_until 'mpd_status playlistlength' 1)" 1; expect "the chosen playlist starts playing" "$(wait_until 'mpd_status state' play)" play
 sleep 0.4; screenshot Virtual-1 music-one
 tab_to "*Queue*"; until [[ "$(focused)" != *Playlists* ]]; do press_key $TAB; done
 press_key $ESC; wait_until music_card_state None >/dev/null
@@ -96,7 +96,7 @@ ostrobar music toggle; expect "toggle closes it" "$(wait_until music_card_state 
 echo "== another player"
 python3 "$REPO/tests/vm/mprisapp.py" browser >"$TEST_DIR/app" 2>&1 & PLAYER_PID=$!
 send_to_mpd 'pause 1'; wait_until 'wc -l <"$TEST_DIR/app"' 0 >/dev/null; sleep 1
-expect "the one that plays" "$(ostrobar music playPause)" paused; expect "is asked" "$(wait_until 'tail -1 "$TEST_DIR/app"' Paused)" Paused
+expect "the one that plays" "$(ostrobar music playPause)" paused; expect "the other player is asked to pause" "$(wait_until 'tail -1 "$TEST_DIR/app"' Paused)" Paused
 ostrobar music playPause >/dev/null; wait_until 'mpd_status state' play >/dev/null; send_to_mpd 'pause 1'; sleep 0.5
 timeout 3 busctl --user call org.mpris.MediaPlayer2.browser /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Play; sleep 0.6
 ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.8; screenshot Virtual-1 music-other; ostrobar music toggle

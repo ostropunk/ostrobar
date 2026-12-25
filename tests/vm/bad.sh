@@ -25,14 +25,14 @@ start_unharmed() {
 run_case() {
 case $1 in
 limits) start_unharmed limits
-    expect "two scopes" "$(scope_count)" 2
+    expect "each of the two pills has a systemd scope of its own" "$(scope_count)" 2
     scope_dir=$(ls -d "$CGROUP_SLICE"/*badPill.scope); expect "64 MB, half a core, no swap" "$(cat $scope_dir/memory.max $scope_dir/cpu.max $scope_dir/memory.swap.max | tr '\n' ' ')" "67108864 50000 100000 0 "
     scope_dir=$(ls -d "$CGROUP_SLICE"/*example.scope); expect "the usual ones" "$(cat $scope_dir/memory.max $scope_dir/cpu.max | tr '\n' ' ')" "536870912 100000 100000 " ;;
 crash) start_unharmed crash; configure_fault crash; sleep 2.2; screenshot_bar_ends crash-waits; sleep 22
-    expect "started five times, then no more" "$(log_count 'badPill: ended')" 5; expect "said so" "$(log_count 'it stays stopped')" 1
+    expect "started five times, then no more" "$(log_count 'badPill: ended')" 5; expect "the log says that the crashing pill stays stopped" "$(log_count 'it stays stopped')" 1
     expect "its own words are in the log" "$(log_count 'badPill: on purpose')" 5; screenshot_bar_ends crash-stopped; expect_example_unharmed
     click 1255 17; sleep 0.5; screenshot_bar_ends crash-card "0,0 400x34"; ydotool key 57:1 57:0; sleep 0.6; expect "the button on its card starts it again" "$(log_count 'badPill: ended')" 6 ;;
-once) start_unharmed once; configure_fault once; sleep 3; screenshot_bar_ends once; expect "one crash, and then it's well" "$(log_count 'badPill: ended') $(log_count 'stays stopped')" "1 0"; expect "it runs" "$([ -n "$(bad_pill_pid)" ] && echo yes)" yes; expect_example_unharmed ;;
+once) start_unharmed once; configure_fault once; sleep 3; screenshot_bar_ends once; expect "one crash, and then it's well" "$(log_count 'badPill: ended') $(log_count 'stays stopped')" "1 0"; expect "the pill that crashed once runs again" "$([ -n "$(bad_pill_pid)" ] && echo yes)" yes; expect_example_unharmed ;;
 nonsense) start_unharmed nonsense; configure_fault nonsense; sleep 2; screenshot_bar_ends nonsense; grep 'badPill' "$BAR_LOG" | cut -c1-150
     expect "still the same program" "$(log_count 'badPill: ended')" 0; expect_example_unharmed ;;
 "nothing good") echo "== nothing good"; configure_fault "nothing good"; start_bar; sleep 1; screenshot_bar_ends nothing-good; EXAMPLE_PID=$(example_pid); MEMORY_BEFORE=$(bar_memory_mb)
@@ -43,7 +43,7 @@ flood) start_unharmed flood; configure_fault flood; sleep 4; screenshot_bar_ends
 memory) start_unharmed memory; configure_fault memory; sleep 4; grep 'badPill: ended' "$BAR_LOG" | head -1; expect "stopped at its limit" "$(($(log_count 'more than its 64 MB') > 0))" 1; expect_example_unharmed ;;
 processor) start_unharmed processor; configure_fault processor; sleep 1.5; cpu_used=$(cpu_percent "$(bad_pill_pid)"); expect "held to half a core ($cpu_used %)" "$((cpu_used < 60))" 1; expect_example_unharmed ;;
 hang) start_unharmed hang; configure_fault hang; sleep 1.5; pid_before=$(bad_pill_pid); move_cursor 600 400; screenshot_bar_ends hang-before; click 1255 17; sleep 1; expect_example_unharmed; sleep 4.5; screenshot_bar_ends hang; expect "said not to answer" "$(log_count "badPill: doesn't answer")" 1
-    sleep 11; screenshot_bar_ends hang-after; expect "started again" "$(log_count "badPill: ended (it didn't answer)") $([ "$(bad_pill_pid)" != "$pid_before" ] && [ -n "$(bad_pill_pid)" ] && echo other)" "1 other"; expect_example_unharmed ;;
+    sleep 11; screenshot_bar_ends hang-after; expect "a pill that doesn't answer is ended and started again" "$(log_count "badPill: ended (it didn't answer)") $([ "$(bad_pill_pid)" != "$pid_before" ] && [ -n "$(bad_pill_pid)" ] && echo other)" "1 other"; expect_example_unharmed ;;
 slow) start_unharmed slow; configure_fault slow; sleep 1.5; pid_before=$(bad_pill_pid); click 1255 17; sleep 5.5; screenshot_bar_ends slow; sleep 4; screenshot_bar_ends slow-after; expect "marked, and well again by itself" "$(log_count "doesn't answer") $(bad_pill_pid)" "1 $pid_before"; expect_example_unharmed ;;
 helper) start_unharmed helper; configure_fault helper; sleep 1.5; expect "what it started is gone with it" "$(pgrep -fc '^sleep 1234')" 0; expect_example_unharmed ;;
 stay) start_unharmed stay; configure_fault stay; sleep 1.5; stuck_pid=$(bad_pill_pid); remove_bad_pill; sleep 3.5; expect "one that won't end is ended" "$(kill -0 $stuck_pid 2>/dev/null && echo there || echo gone)" gone; expect_example_unharmed

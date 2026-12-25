@@ -34,7 +34,7 @@ print(f"{x},{y} {x},{y + 60}")'); tab_point=${tab_point/,/ } card_point=${card_p
 
 echo "== a window that opens elsewhere"
 pin_card; open_window Silent "3 silent"; sleep 0.5; expect "the card stays" "$(card_state)" '"open":"full"'
-open_window Again "3 silent"; sleep 0.5; expect "and again" "$(card_state)" '"open":"full"'
+open_window Again "3 silent"; sleep 0.5; expect "the pinned card stays when a second window opens elsewhere" "$(card_state)" '"open":"full"'
 pkill -f "title Again"; wait_for_output 0 window_count Again >/dev/null; sleep 0.3; expect "one closes there" "$(card_state)" '"open":"full"'
 move_cursor 600 600; press_key $ESC; expect "it has the keyboard: Esc closes it" "$(wait_for_output '' card_state)" ""
 

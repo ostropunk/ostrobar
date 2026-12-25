@@ -37,15 +37,15 @@ ostrobar location set Annan 1 1 >/dev/null; lock_keyring; save_testby; screensho
 press_key $ESC; sleep 2; screenshot Virtual-1 keyring-cancelled; expect "cancelled: the card has the keyboard, and says so" "$(is_card_open) $(move_focus_to "keyring wasn")" "1 label: The keyring wasn't unlocked. Nothing was changed."
 move_focus_to Save >/dev/null; press_key $SPACE; sleep 3; wtype hemligt; press_key $ENTER; sleep 3; screenshot Virtual-1 keyring-unlocked; expect "unlocked: it's kept" "$(saved_location) $(is_card_open)" "$TESTBY_JSON 1"; press_key $ESC $ESC
 lock_keyring; ostrobar settings section privacy >/dev/null; sleep 1; move_focus_to "^button: Forget" $TAB >/dev/null; press_key $SPACE; move_focus_to Yes $TAB >/dev/null; press_key $SPACE; sleep 3
-expect "⚙ lets it ask too" "$(prompt_count)" 1; wtype hemligt; press_key $ENTER; sleep 3; expect "forgotten" "$(saved_location)$(grep -c '"location"' "$CONFIG")" 0; press_key $ESC $ESC
+expect "⚙ lets it ask too" "$(prompt_count)" 1; wtype hemligt; press_key $ENTER; sleep 3; expect "Forget removes the place from both the keyring and the config" "$(saved_location)$(grep -c '"location"' "$CONFIG")" 0; press_key $ESC $ESC
 
 echo "== locked when the bar starts"
-ostrobar location set Testby 60.17 24.94 >/dev/null; stop_bar; lock_keyring; start_bar; sleep 3; expect "it asks" "$(prompt_count)" 1
+ostrobar location set Testby 60.17 24.94 >/dev/null; stop_bar; lock_keyring; start_bar; sleep 3; expect "the keyring asks for its password when the bar starts" "$(prompt_count)" 1
 wtype hemligt; press_key $ENTER; sleep 3; expect "and the bar knows where it is" "$(ostrobar location get)" "Testby 60.17 24.94"
 
 echo "== nobody answers, and it's unlocked later, for another program"
 # Remove the saved forecast, so that the weather fetches a new one as soon as it knows the place.
-stop_bar; lock_keyring; find "$TEST_DIR/state" -path '*weather*' -type f -delete; start_bar; sleep 3; expect "it asks" "$(prompt_count)" 1; press_key $ESC; sleep 3; rm -f "$FETCH_LOG"; sleep 2; expect "the weather has no place" "$(ls "$FETCH_LOG" 2>/dev/null)" ""
+stop_bar; lock_keyring; find "$TEST_DIR/state" -path '*weather*' -type f -delete; start_bar; sleep 3; expect "the keyring asks for its password when the bar starts (cancelled this time)" "$(prompt_count)" 1; press_key $ESC; sleep 3; rm -f "$FETCH_LOG"; sleep 2; expect "the weather has no place" "$(ls "$FETCH_LOG" 2>/dev/null)" ""
 saved_location >"$TEST_DIR/other" & sleep 2; wtype hemligt; press_key $ENTER; expect "the weather is told, and no card was opened" "$(wait_until 'ls "$FETCH_LOG" 2>/dev/null' "$FETCH_LOG")" "$FETCH_LOG"
 expect "nobody was asked again" "$(prompt_count)" 0
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head

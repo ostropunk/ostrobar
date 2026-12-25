@@ -9,8 +9,8 @@ bar_config='"bar": { "left": ["clock", "example", "giver", "taker"] }, "giveWay"
 echo "== away"
 write_config <<<"{ $bar_config, \"awayAfter\": 0.05 }"; move_cursor 600 600; start_bar; expect_told "at its start" True
 sleep 3; expect_told "no input for 3 s" False
-move_cursor 610 600; sleep 0.5; expect_told "back" True
-sleep 4; expect_told "away again" False
+move_cursor 610 600; sleep 0.5; expect_told "the pill is told that it's seen again when the mouse moves" True
+sleep 4; expect_told "the pill is told again after 4 s without input" False
 write_config <<<"{ $bar_config, \"awayAfter\": 0 }"; sleep 1.5; expect_told "never away: back at once" True; sleep 4; expect_told "and not again" ""
 
 echo "== no room"

@@ -47,7 +47,7 @@ LOCATION_SETTING='"location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 }'
 
 echo "== a place written in the config"
 write_config <<<"{ \"language\": \"sv\", \"bar\": { \"left\": [\"clock\", \"weather\"] }, $LOCATION_SETTING }"; start_bar_and_record_focus; wait_for_requests 1
-expect "asked once" "$(request_count)" 1; expect "for that place" "$(requested_place)" "lon/20.2500/lat/10.5000"
+expect "the weather is fetched only once at the start" "$(request_count)" 1; expect "for that place" "$(requested_place)" "lon/20.2500/lat/10.5000"
 expect "it says who asks" "$(grep -c 'user-agent = "ostrobar-weather/[0-9.]* (+https://' "$TEST_DIR/asked")" 1
 expect "and where isn't on its command line" "$(grep -c '20\.25' "$TEST_DIR/line")" 0
 expect "the keyring's left alone" "$(wc -l <"$TEST_DIR/looked")" 0
@@ -58,19 +58,19 @@ ostrobar weather refresh; sleep 0.6; expect "one that's new isn't asked for agai
 echo "== the card, with the keyboard"
 ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; screenshot Virtual-1 weather-card
 for i in $(seq 12); do echo "     $(focused)"; press_key $DOWN; done >"$TEST_DIR/walk"; cat "$TEST_DIR/walk"
-expect "the place" "$(grep -c 'label: Teststad, SMHI' "$TEST_DIR/walk")" 1
+expect "the card says the place and the service" "$(grep -c 'label: Teststad, SMHI' "$TEST_DIR/walk")" 1
 expect "now, as one" "$(grep -cE 'label: 1[0-9]°, .*, känns som' "$TEST_DIR/walk")" 1
 expect "an hour, as one" "$(grep -cE 'label: [0-9][0-9]:[0-9][0-9], 1[0-9]°' "$TEST_DIR/walk")" 1
 expect "a decimal comma" "$(grep -cE "[0-9],[0-9] millimeter" "$TEST_DIR/walk" | sed "s/[1-9]/some/") $(grep -cE "[0-9]\.[0-9]" "$TEST_DIR/walk")" "some 0"
-expect "today" "$(grep -c 'label: Idag: ' "$TEST_DIR/walk")" 1; expect "tomorrow" "$(grep -c 'label: Imorgon: ' "$TEST_DIR/walk")" 1
+expect "the card has a line for today" "$(grep -c 'label: Idag: ' "$TEST_DIR/walk")" 1; expect "the card has a line for tomorrow" "$(grep -c 'label: Imorgon: ' "$TEST_DIR/walk")" 1
 attempts=0; until focused | grep -qE 'label: [0-9][0-9]:' || [ $((attempts += 1)) -gt 14 ]; do press_key $UP; done; first_hour=$(focused); screenshot Virtual-1 weather-hour; press_key $RIGHT; second_hour=$(focused)
-expect "→ along the hours" "$([ "$first_hour" != "$second_hour" ] && echo "$second_hour" | grep -cE 'label: [0-9][0-9]:')" 1; press_key $LEFT; expect "← back" "$(focused)" "$first_hour"
+expect "→ along the hours" "$([ "$first_hour" != "$second_hour" ] && echo "$second_hour" | grep -cE 'label: [0-9][0-9]:')" 1; press_key $LEFT; expect "← goes back to the hour before" "$(focused)" "$first_hour"
 press_key $ESC $ESC; move_cursor 600 600; sleep 0.5
 
 echo "== moved"
 echo slow >"$TEST_DIR/mode"; echo 30 >"$TEST_DIR/warm"
 configure_weather '"location": { "name": "Annanstad", "lat": 40.5, "lon": 50.5 }'; expect "the old place's isn't shown" "$(tab_text weather)" "button: Väder: Hämtar…"
-wait_for_requests 2; sleep 3; echo ok >"$TEST_DIR/mode"; expect "the new one's is" "$(tab_text weather | grep -cE '3[0-9]°$')" 1; expect "from there" "$(requested_place)" "lon/50.5000/lat/40.5000"
+wait_for_requests 2; sleep 3; echo ok >"$TEST_DIR/mode"; expect "the new one's is" "$(tab_text weather | grep -cE '3[0-9]°$')" 1; expect "the weather is fetched for the new place" "$(requested_place)" "lon/50.5000/lat/40.5000"
 expect "and the old place isn't kept" "$(grep -rlE '105000|202500|10\.5|20\.25' "$TEST_DIR/state/ostrobar/pills/weather" | wc -l)" 0
 
 echo "== another service, and units"
@@ -88,16 +88,16 @@ touch "$REPO/target/release/ostrobar-weather"; sleep 3; expect "a new program of
 echo "== trouble"
 for trouble in "away SMHI går inte att nå" "outside SMHI har ingen prognos för" "many SMHI går inte att nå"; do
     echo "${trouble%% *}" >"$TEST_DIR/mode"; stop_bar; rm -rf "$TEST_DIR/state/ostrobar/pills/weather"; requests_before=$(request_count); start_bar_and_record_focus; wait_for_requests $((requests_before + 1))
-    expect "${trouble%% *}" "$(tab_text weather | grep -c "${trouble#* }")" 1
+    expect "the tab says what's wrong with the service (${trouble%% *})" "$(tab_text weather | grep -c "${trouble#* }")" 1
 done
 screenshot Virtual-1 weather-trouble; expect "a service that says no is asked once" "$(($(request_count) - requests_before))" 1; echo ok >"$TEST_DIR/mode"
 
 echo "== the place in the keyring"
 stop_bar; echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$TEST_DIR/keyring/home"; : >"$TEST_DIR/looked"; touch "$TEST_DIR/locked"; requests_before=$(request_count)
 write_config <<<'{ "language": "sv", "bar": { "left": ["clock", "weather"] }, "location": "home", "home": "keyring" }'; start_bar_and_record_focus
-expect "nothing's asked for while it's locked" "$(($(request_count) - requests_before))" 0; expect "nor shown" "$(tab_text weather)" "button: Väder: Hämtar…"
+expect "nothing's asked for while it's locked" "$(($(request_count) - requests_before))" 0; expect "the tab says that it's loading while the keyring is locked" "$(tab_text weather)" "button: Väder: Hämtar…"
 rm "$TEST_DIR/locked"; wait_for_requests $((requests_before + 1)); expect "then it's home" "$(requested_place)" "lon/18.0632/lat/59.3346"
-expect "read once" "$(wc -l <"$TEST_DIR/looked")" 1
+expect "the place is read from the keyring only once" "$(wc -l <"$TEST_DIR/looked")" 1
 requests_before=$(request_count); configure_weather '"location": "home", "home": "keyring", "roundHome": true'; wait_for_requests $((requests_before + 1))
 expect "rounded, when that's wanted" "$(requested_place | grep -c '18\.0632\|59\.3346')" 0; expect "by a little" "$(requested_place | grep -cE '18\.06[0-9]*/lat/59\.33')" 1; expect "and still read once" "$(wc -l <"$TEST_DIR/looked")" 1
 expect "nothing says where in the log" "$(grep -cE '59\.33|18\.06|Hemma' "$BAR_LOG")" 0

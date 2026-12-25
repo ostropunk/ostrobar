@@ -19,11 +19,11 @@ kitty --class under sh -c "cat >$TEST_DIR/under" >/dev/null 2>&1 & WINDOW_PID=$!
 
 echo "== hovering"
 hyprctl dispatch "hl.dsp.cursor.move({x = $LIST_X, y = 17})" >/dev/null; ydotool mousemove -x 1 -y 0; ydotool mousemove -x 0 -y 500; move_cursor $AWAY_POINT; sleep 0.8; expect_messages "passing by opens nothing" ""
-move_cursor $LIST_X 17; sleep 0.6; screenshot Virtual-1 peek; expect_messages "resting opens" "1 opened, peek"
+move_cursor $LIST_X 17; sleep 0.6; screenshot Virtual-1 peek; expect_messages "resting the mouse on a tab opens its small card" "1 opened, peek"
 move_cursor $LIST_X 110; sleep 0.8; expect_messages "it stays with the pointer on it" ""
 move_cursor $AWAY_POINT; sleep 0.15; move_cursor $LIST_X 110; sleep 0.8; expect_messages "and through a slip outside" ""
 move_cursor $DRAWING_X 17; sleep 0.5; expect_messages "another tab takes over" "1 closed;2 opened, peek"
-move_cursor $AWAY_POINT; sleep 1; expect_messages "leaving closes" "2 closed"; screenshot Virtual-1 left; expect "and all is as before" "$(compare_shots closed left 1280x34+0+0)" same
+move_cursor $AWAY_POINT; sleep 1; expect_messages "leaving a small card closes it" "2 closed"; screenshot Virtual-1 left; expect "and all is as before" "$(compare_shots closed left 1280x34+0+0)" same
 
 echo "== pinning"
 click $LIST_X 17; sleep 0.5; expect_messages "a click pins" "1 opened, peek;1 opened, full" ; move_cursor $AWAY_POINT; sleep 0.8; expect_messages "leaving it doesn't close it" ""
@@ -39,14 +39,14 @@ move_cursor $LIST_X 17; sleep 0.6; move_cursor $((LIST_X + 600)) 100; sleep 0.1;
 
 echo "== what's in it, used"
 click $FIELDS_X 17; sleep 0.6; screenshot Virtual-1 fresh; clear_messages; wtype 'Anna'; wtype -k Return; sleep 0.3; expect_messages "the first field has the keyboard" "3 action, action: userTyped, value: A;3 action, action: userTyped, value: An;3 action, action: userTyped, value: Ann;3 action, action: userTyped, value: Anna;3 action, action: user, value: Anna"
-press_key $TAB; wtype 'hunter2'; wtype -k Return; sleep 0.3; expect_messages "a secret" "3 action, action: password, value: (a secret, 7 long)"; screenshot Virtual-1 typed
+press_key $TAB; wtype 'hunter2'; wtype -k Return; sleep 0.3; expect_messages "what's typed in a password field is sent to the pill as a secret" "3 action, action: password, value: (a secret, 7 long)"; screenshot Virtual-1 typed
 expect "is in no log" "$(grep -c hunter2 "$BAR_LOG")" 0
 expect "and gone from the field" "$(compare_shots fresh typed 380x12+180+146)" same
-press_key $TAB; wtype -M ctrl a -m ctrl; wtype '6.15'; wtype -k Return; sleep 0.3; expect_messages "a time" "3 action, action: at, value: 375.0"
+press_key $TAB; wtype -M ctrl a -m ctrl; wtype '6.15'; wtype -k Return; sleep 0.3; expect_messages "a time typed in a time field is sent as minutes" "3 action, action: at, value: 375.0"
 press_key $TAB $SPACE $DOWN $ENTER; sleep 0.4; expect_messages "a drop-down, with the keyboard" "3 action, action: server, value: b"
-press_key $TAB $SPACE; expect_messages "a switch" "3 action, action: keep, value: false"
+press_key $TAB $SPACE; expect_messages "Space on a switch sends its new value" "3 action, action: keep, value: false"
 KEY_PAUSE=0.08 press_key $TAB $RIGHT $RIGHT $RIGHT; sleep 0.4; expect_messages "a slider tells where it stops, once" "3 action, action: size, value: 43.0"
-press_key $TAB $SPACE; expect_messages "a button" "3 action, action: signIn"; screenshot Virtual-1 used
+press_key $TAB $SPACE; expect_messages "Space on a button sends its action" "3 action, action: signIn"; screenshot Virtual-1 used
 press_key $TAB $TAB; wtype "B"; sleep 0.3; expect_messages "and Tab goes round in the card, past its heading" "3 action, action: userTyped, value: B"; wtype -M ctrl a -m ctrl; wtype "Anna"; for _ in 1 2; do ydotool key 42:1 15:1 15:0 42:0; sleep 0.2; done
 ydotool key 42:1 15:1 15:0 42:0; sleep 0.3; click $FIELDS_X 17 0xC2; sleep 0.6; screenshot Virtual-1 changed; clear_messages; press_key $RIGHT; sleep 0.4; expect_messages "the pill moves the slider, and the keyboard is still on it" "3 action, action: size, value: 61.0"
 expect "what was typed is still there" "$(compare_shots used changed 300x22+120+64)" same
@@ -57,11 +57,11 @@ click $LIST_X 17; sleep 0.6; click $LIST_X 17 0xC2; sleep 0.8; screenshot Virtua
 echo "== the simple form"
 click 1230 17; sleep 0.6; expect_messages "it's told once that it opened" "simple event: open"; screenshot Virtual-1 simple
 press_key $TAB $SPACE; sleep 0.2; clear_messages; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.5; clear_messages
-move_cursor 1230 17; sleep 0.6; click 1140 73; sleep 0.4; expect_messages "a slider used on a hovered card" "simple event: open;simple event: action, action: much, value: 20"; move_cursor $AWAY_POINT; sleep 0.8; screenshot Virtual-1 simple-pinned; expect "pins it" "$(compare_shots simple-pinned closed 200x60+1060+50)" other; press_key $ESC; clear_messages
+move_cursor 1230 17; sleep 0.6; click 1140 73; sleep 0.4; expect_messages "a slider used on a hovered card" "simple event: open;simple event: action, action: much, value: 20"; move_cursor $AWAY_POINT; sleep 0.8; screenshot Virtual-1 simple-pinned; expect "using a slider on a hovered card pins the card" "$(compare_shots simple-pinned closed 200x60+1060+50)" other; press_key $ESC; clear_messages
 
 echo "== settings"
-configure_cards false '"hoverPeek": false'; move_cursor $LIST_X 17; sleep 0.6; expect_messages "no hovering" ""; click $LIST_X 17; sleep 0.4; expect_messages "but a click" "1 opened, full"; press_key $ESC
-move_cursor $AWAY_POINT; configure_cards false '"cardTimes": { "opens": 1500, "closes": 50 }'; move_cursor $LIST_X 17; sleep 0.8; expect_messages "your own times: not yet" ""; sleep 1.2; expect_messages "now" "1 opened, peek"; move_cursor $AWAY_POINT; sleep 0.5; screenshot Virtual-1 timed
+configure_cards false '"hoverPeek": false'; move_cursor $LIST_X 17; sleep 0.6; expect_messages "with hoverPeek false, resting the mouse opens nothing" ""; click $LIST_X 17; sleep 0.4; expect_messages "but a click" "1 opened, full"; press_key $ESC
+move_cursor $AWAY_POINT; configure_cards false '"cardTimes": { "opens": 1500, "closes": 50 }'; move_cursor $LIST_X 17; sleep 0.8; expect_messages "your own times: not yet" ""; sleep 1.2; expect_messages "the card opens after the time that the user has set" "1 opened, peek"; move_cursor $AWAY_POINT; sleep 0.5; screenshot Virtual-1 timed
 configure_cards true; move_cursor $AWAY_POINT; click $DRAWING_X 17; sleep 0.12; screenshot Virtual-1 still; sleep 0.5; screenshot Virtual-1 stiller; expect "with no motion it's there at once" "$(compare_shots still stiller 700x400+0+60)" same; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.6
 
 echo "== the bar's own"
@@ -74,10 +74,10 @@ for edge in bottom left right; do
     case $edge in bottom) edge_bar="\"bottom\": { $bar_rows }"; tab_point="40 783";; left) edge_bar="\"side\": { \"left\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="17 30";; right) edge_bar="\"side\": { \"right\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="1263 30";; esac
     [ $edge = bottom ] && tab_point="$LIST_X 783"
     write_config <<<"{ \"bar\": { $edge_bar } }"; sleep 1.8; move_cursor 600 400; clear_messages; click $tab_point; sleep 0.6; screenshot Virtual-1 "$edge"; # On a side bar, the tab folds out first, and the card opens from there or with a click.
-    expect_messages "$edge" "$([ $edge = bottom ] && echo '1 opened, peek;')1 opened, full"; press_key $ESC; move_cursor 600 400; sleep 0.6; clear_messages
+    expect_messages "a click on a tab opens its card (bar at the $edge)" "$([ $edge = bottom ] && echo '1 opened, peek;')1 opened, full"; press_key $ESC; move_cursor 600 400; sleep 0.6; clear_messages
 done
 add_screen BIG 2560x1440@60 1280x0 1.6; configure_cards; FIRST_SCREEN_X=$(hyprctl monitors -j | python3 -c "import json, sys; print(next(monitor['x'] for monitor in json.load(sys.stdin) if monitor['name'] == 'Virtual-1'))")
-click $((FIRST_SCREEN_X + LIST_X)) 17; sleep 0.5; expect_messages "a card" "1 opened, peek;1 opened, full"; screenshot Virtual-1 here; click $((1280 + DRAWING_X)) 17; sleep 0.8; expect_messages "a card on the other screen closes this one" "1 closed;2 opened, full"
+click $((FIRST_SCREEN_X + LIST_X)) 17; sleep 0.5; expect_messages "a click opens a card on the first of two screens" "1 opened, peek;1 opened, full"; screenshot Virtual-1 here; click $((1280 + DRAWING_X)) 17; sleep 0.8; expect_messages "a card on the other screen closes this one" "1 closed;2 opened, full"
 screenshot BIG big; screenshot Virtual-1 not-here; expect "here it's closed" "$(compare_shots closed not-here 1280x34+0+0)" same; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.6; clear_messages
 click $((1280 + LIST_X)) 17; sleep 0.5; expect_messages "and one there" "1 opened, peek;1 opened, full"; remove_screen BIG; sleep 1; expect "a screen gone with a card open" "$(kill -0 $BAR_PID && layer_count)" 1
 

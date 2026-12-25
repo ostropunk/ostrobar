@@ -28,10 +28,10 @@ write_config <<<'{ "bar": { "left": ["clock"], "center": ["launcher"], "right": 
 record_focus; start_bar; sleep 1; LAUNCHER_X=$(tab_center_x launcher)
 
 echo "== hovered"
-move_cursor $LAUNCHER_X 12; expect "a field" "$(wait_for_card '"open":"peek"')" '"open":"peek"'; sleep 0.4; screenshot Virtual-1 launcher-peek
+move_cursor $LAUNCHER_X 12; expect "resting the mouse on the launcher opens its search field" "$(wait_for_card '"open":"peek"')" '"open":"peek"'; sleep 0.4; screenshot Virtual-1 launcher-peek
 type_text zebra; expect "typed in, all of it opens" "$(card_state)" '"open":"full"'; sleep 0.5; screenshot Virtual-1 launcher-apps
 press_key $ENTER; expect "Enter starts the first" "$(take_started_program zebra)" zebra; expect "and it closes" "$(wait_for_card '')" ''
-expect "it's counted" "$(wait_until 'saved_value launches' "{'zebra': 1}")" "{'zebra': 1}"
+expect "the start of the app is counted" "$(wait_until 'saved_value launches' "{'zebra': 1}")" "{'zebra': 1}"
 move_cursor 600 600; sleep 0.8; move_cursor $LAUNCHER_X 12; wait_for_card '"open":"peek"' >/dev/null; sleep 0.4; press_key $ENTER; expect "Enter with nothing typed: the one started most" "$(take_started_program zebra)" zebra; expect "and it closes" "$(wait_for_card '')" ''
 move_cursor 600 600; sleep 0.8; move_cursor $LAUNCHER_X 12; wait_for_card '"open":"peek"' >/dev/null; sleep 0.4; press_key $ESC; expect "Esc closes the field" "$(card_state)" ""
 move_cursor 600 600; sleep 0.8; move_cursor $LAUNCHER_X 12; wait_for_card '"open":"peek"' >/dev/null; move_cursor 600 600; expect "left empty, it closes" "$(wait_for_card '')" ""
@@ -47,12 +47,12 @@ ostrobar launcher toggle; sleep 0.5; type_text "zebra hid"; press_key $ENTER; ex
 echo "== maths and the web"
 ostrobar launcher search "6 * 7" ; sleep 1.5; screenshot Virtual-1 launcher-maths; press_key $ENTER; expect "the answer is copied" "$(wait_until 'wl-paste -n' 42)" 42
 ostrobar launcher toggle; sleep 0.4; take_announcements >/dev/null; type_text "6*7" 1; type_text "+1" 1; expect "each new answer is said" "$(take_announcements | grep -o '= 4[23]' | paste -sd' ')" "= 42 = 43"; press_key $ESC
-ostrobar launcher toggle; sleep 0.4; type_text "svt.se/a"; press_key $ENTER; expect "a website" "$(take_started_program 'xdg-open https://svt.se/a')" "xdg-open https://svt.se/a"
+ostrobar launcher toggle; sleep 0.4; type_text "svt.se/a"; press_key $ENTER; expect "Enter on a web address opens it" "$(take_started_program 'xdg-open https://svt.se/a')" "xdg-open https://svt.se/a"
 
 echo "== symbols"
 ostrobar launcher mode emoji; sleep 2; screenshot Virtual-1 launcher-emoji
 take_announcements >/dev/null; type_text "red heart" 0.8; expect "its name is said once" "$(take_announcements | tr ";" "\n" | tail -1)" "red heart"; press_key $ENTER; expect "one by its name" "$(wait_until 'wl-paste -n' '❤️')" '❤️'
-expect "remembered" "$(wait_until 'saved_value recent' "['❤️']")" "['❤️']"
+expect "a copied emoji is saved among the recent ones" "$(wait_until 'saved_value recent' "['❤️']")" "['❤️']"
 ostrobar launcher toggle; sleep 0.5; type_text ":grinning face" 1; screenshot Virtual-1 launcher-colon; press_key $DOWN $RIGHT $LEFT $ENTER; expect "':' goes to emoji, and the arrows among them" "$(wait_until 'wl-paste -n' '😀')" '😀'
 ostrobar launcher mode emoji; sleep 0.8; press_key $ENTER; expect "the last copied is first" "$(wait_until 'wl-paste -n' '😀')" '😀'
 ostrobar launcher mode symbols; sleep 0.5; press_key $TAB; type_text whatever 0.6; screenshot Virtual-1 launcher-kaomoji; press_key $ENTER; expect "Tab goes to kaomoji" "$(wait_until "wl-paste -n | grep -c '▽'" 1)" 1
@@ -68,8 +68,8 @@ ostrobar launcher mode clipboard; sleep 0.8; press_key $DOWN $DOWN; press_key $S
 expect "and it stays open" "$(card_state)" '"open":"full"'; press_key $ENTER; expect "on the next one" "$(wait_until 'wl-paste -n' 'first words')" 'first words'
 
 echo "== clicks"
-click $LAUNCHER_X 12 0xC1; sleep 0.5; expect "the right button: all of it" "$(card_state)" '"open":"full"'; click $LAUNCHER_X 12 0xC1; expect "and away" "$(wait_for_card '')" ""
-click $LAUNCHER_X 12; sleep 0.6; type_text zebra; click $LAUNCHER_X 190; expect "a row" "$(take_started_program zebra)" zebra
+click $LAUNCHER_X 12 0xC1; sleep 0.5; expect "the right button: all of it" "$(card_state)" '"open":"full"'; click $LAUNCHER_X 12 0xC1; expect "a right click again closes the launcher" "$(wait_for_card '')" ""
+click $LAUNCHER_X 12; sleep 0.6; type_text zebra; click $LAUNCHER_X 190; expect "a click on a row starts its app" "$(take_started_program zebra)" zebra
 ostrobar launcher mode nothing >/dev/null; expect "no such tab" "$?" 1
 sleep 0.5; expect "nothing's wrong in the log" "$(grep -ac 'WARN\|ERROR\|panicked\|CRITICAL' "$BAR_LOG")" 0; grep -a 'WARN\|ERROR\|panicked\|CRITICAL' "$BAR_LOG" | head -5
 echo "$FAILED_COUNT failed"

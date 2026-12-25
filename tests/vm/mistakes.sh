@@ -23,7 +23,7 @@ write_config <<'C'
 }
 C
 record_focus; start_bar; sleep 1.5; screenshot Virtual-1 mistakes
-cp "$CONFIG" "$TEST_DIR/was"; expect "four" "$(wait_until problem_count 4)" 4; config_problems | sed 's/^/     /'
+cp "$CONFIG" "$TEST_DIR/was"; expect "the four mistakes in the config are found" "$(wait_until problem_count 4)" 4; config_problems | sed 's/^/     /'
 expect "each with something to do" "$(ostrobar bar navTo configCheck >/dev/null; sleep 0.4; press_key $SPACE; sleep 0.6; tab_to_text 'Change it in the settings'; screenshot Virtual-1 mistakes-first; press_key $ESC $ESC)" 1
 expect "nothing's written by itself" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
 expect "the misspelled one" "$(press_fix 'Change it to "check"' rename) $(grep -c '"check": "true" } }, // the lamp' "$CONFIG") $(wait_until problem_count 3)" "1 1 3"
@@ -31,7 +31,7 @@ expect "the id that's there twice" "$(press_fix 'Give it "id": "1"' id) $(grep -
 expect "the one beside the bar" "$(press_fix 'Put it on the bar' place) $(grep -c '^    "clock"' "$CONFIG") $(wait_until problem_count 1) $(is_on_bar clock)" "1 0 1 1"
 expect "the comments stay" "$(grep -c '// mine\|// the lamp\|// asks it' "$CONFIG")" 3
 expect "what the pill says" "$(config_problems | grep -c 'odd has a command for turning off, but none for turning on')" 1
-expect "its page" "$(press_fix 'Change it in the settings' settings) $(card_state)" '1 "open":"full"'; screenshot Virtual-1 mistakes-page; ostrobar settings close >/dev/null
+expect "'Change it in the settings' opens the settings" "$(press_fix 'Change it in the settings' settings) $(card_state)" '1 "open":"full"'; screenshot Virtual-1 mistakes-page; ostrobar settings close >/dev/null
 sed -i 's/"id": "odd", "off": "true"/"id": "odd", "on": "mv ~ \/nowhere", "off": "true"/' "$CONFIG"; sleep 2; expect "one that's too dangerous" "$(config_problems | grep -c 'too dangerous.*mv ~ /nowhere')" 1
 sed -i 's/mv ~ \/nowhere/true/' "$CONFIG"; expect "all is well" "$(wait_until problem_count 0)" 0; sleep 0.5; screenshot Virtual-1 mistakes-none
 grep -iE 'error|panick|refus' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head

@@ -37,12 +37,12 @@ color_before=$(bar_color); open_editor; screenshot Virtual-1 editor
 expect "opening it changes nothing" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
 tab_to "slider: Hue*"; KEY_PAUSE=0.04 press_key $(for _ in $(seq 70); do echo $RIGHT; done); sleep 1
 expect_changed "the bar wears it at once" "$(bar_color)" "$color_before"; expect "the keyboard is still on it" "$(focused | cut -c1-11)" "slider: Hue"
-expect "nothing's written" "$(config_value theme) $(ls "$THEMES_DIR" 2>/dev/null)" '"nord/dark" '; screenshot Virtual-1 moved
-tab_to "button: Cancel"; press_key $SPACE; sleep 1; expect "cancelled" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
+expect "moving a colour writes nothing yet" "$(config_value theme) $(ls "$THEMES_DIR" 2>/dev/null)" '"nord/dark" '; screenshot Virtual-1 moved
+tab_to "button: Cancel"; press_key $SPACE; sleep 1; expect "Cancel brings back the old colour, and the config is as before" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
 
 echo "== kept without a name"
 tab_to "slider: Hue*"; KEY_PAUSE=0.04 press_key $(for _ in $(seq 70); do echo $RIGHT; done); sleep 0.8; color_during=$(bar_color)
-ostrobar settings close; sleep 2; expect "closed: kept" "$(bar_color) $(config_value theme)" "$color_during \"current/dark\""
+ostrobar settings close; sleep 2; expect "closing the settings keeps the changed colour" "$(bar_color) $(config_value theme)" "$color_during \"current/dark\""
 expect "with how it was made" "$(theme_value "$THEMES_DIR/current/dark.json" made harmony) $(theme_value "$THEMES_DIR/current/dark.json" name)" "complementary Current"
 expect "the same colour" "$(theme_value "$THEMES_DIR/current/dark.json" colors bg)" "#$color_during"
 
@@ -79,7 +79,7 @@ if [ "$SQUARE_X" != 0 ]; then
     for _ in $(seq 12); do ydotool mousemove -x 8 -y 6 >/dev/null; sleep 0.05; done; screenshot Virtual-1 dragging; SQUARE_Y_DRAGGED=$(square_position | cut -d' ' -f2); expect "the page stays where it is" "$SQUARE_Y_DRAGGED" "$SQUARE_Y"
     ydotool click 0x80 >/dev/null; sleep 1; screenshot Virtual-1 dragged; expect "let go, too" "$(square_position | cut -d' ' -f2)" "$SQUARE_Y"
     expect "the card is open" "$(card_state)" '"open":"full"'; tab_to "button: Error: Set"; press_key $SPACE; tab_to "button: Done"; press_key $SPACE; sleep 1.5
-    expect_changed "dragged there" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
+    expect_changed "dragging the pin saves its new position" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
 else echo "FAIL the square isn't found"; FAILED_COUNT=$((FAILED_COUNT + 1)); fi
 
 echo "== from the screen"

@@ -41,7 +41,7 @@ rm "$CONFIG"; mkdir "$TEST_DIR/dotfiles"; cat >"$TEST_DIR/dotfiles/config.json" 
 C
 chmod 640 "$TEST_DIR/dotfiles/config.json"; ln -s "$TEST_DIR/dotfiles/config.json" "$CONFIG"; cp "$TEST_DIR/dotfiles/config.json" "$TEST_DIR/was"; sleep 1.6
 take_config_changes() { diff "$TEST_DIR/was" "$TEST_DIR/dotfiles/config.json" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$TEST_DIR/dotfiles/config.json" "$TEST_DIR/was"; }
-expect "three instances" "$(ostrobar giver words)" '{"giver": "one", "giver 2": "two", "giver 3": "none"}'
+expect "the pill has an instance with settings for each of its three entries" "$(ostrobar giver words)" '{"giver": "one", "giver 2": "two", "giver 3": "none"}'
 ostrobar giver set "giver 2" word '"TWO"' >/dev/null; sleep 0.8; expect "only its own entry" "$(take_config_changes)" '< "word": "two" > "word": "TWO"'; expect "and it's told" "$(ostrobar giver words)" '{"giver": "one", "giver 2": "TWO", "giver 3": "none"}'
 ostrobar giver set "giver 3" word '"three"' >/dev/null; sleep 0.8; expect "one without any" "$(take_config_changes)" '< "right": ["giver"], // and one without > "right": [{ "giver": { "word": "three" } }], // and one without'
 ostrobar giver set giver word null >/dev/null; sleep 0.8; expect "back to its default" "$(take_config_changes)" '< { "giver": { "word": "one", "yields": false } }, > { "giver": { "yields": false } },'

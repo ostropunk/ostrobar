@@ -9,7 +9,7 @@ add_screen BIG 2560x1440@60 1280x0
 
 echo "== one pill, two screens"
 write_config <<<"{ \"language\": \"sv\", \"bar\": { $bar_rows } }"
-start_bar; EXAMPLE_PID=$(example_pid); expect "it runs" "$(kill -0 $EXAMPLE_PID && echo yes)" yes
+start_bar; EXAMPLE_PID=$(example_pid); expect "the example pill runs" "$(kill -0 $EXAMPLE_PID && echo yes)" yes
 expect "a window per screen" "$(layer_count)" 2
 expect "one program for both" "$(example_count)" 1
 expect "nothing to warn about" "$(grep '^warn' "$BAR_LOG")" ""
@@ -63,8 +63,8 @@ echo '{ "inherits": "gruvbox/light" }' >"$TEST_DIR/config/ostrobar/themes/sized/
 expect "the theme's own file is followed" "$(cmp -s "$SHOTS/followed.png" "$SHOTS/level-17.png" || echo changed)" changed
 
 echo "== screens come and go"
-write_config <<<'{ "bar": { "left": ["example"] } }'; sleep 1.5; expect "both" "$(layer_count)" 2
-remove_screen BIG; sleep 1; expect "one gone" "$(layer_count)" 1; expect "the bar goes on" "$(kill -0 $BAR_PID && echo yes)" yes
+write_config <<<'{ "bar": { "left": ["example"] } }'; sleep 1.5; expect "the bar is on both screens" "$(layer_count)" 2
+remove_screen BIG; sleep 1; expect "a screen that's removed takes its bar with it" "$(layer_count)" 1; expect "the bar goes on" "$(kill -0 $BAR_PID && echo yes)" yes
 add_screen BIG 2560x1440@60 1280x0 1.5; sleep 1; expect "back, at another scale" "$(layer_count)" 2; screenshot BIG scaled
 
 echo "== the end"
@@ -72,6 +72,6 @@ echo "== the end"
 awk '/^Pss:/{printf "the bar: PSS %.0f MB, ", $2/1024}' /proc/$BAR_PID/smaps_rollup; awk '/^Pss:/{printf "the pill: %.1f MB\n", $2/1024}' /proc/$(example_pid)/smaps_rollup
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 5; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "nothing to do, nothing done (CPU over 5 s)" "$((ticks_after - ticks_before))" 0
 kill $BAR_PID; sleep 1; expect "closed, its pill ends" "$(pgrep -xc ostrobar) $(example_count)" "0 0"
-start_bar; expect "started again" "$(example_count)" 1; kill -9 $BAR_PID; sleep 1; expect "crashed, its pill ends too" "$(example_count)" 0
+start_bar; expect "the example pill runs once after the bar is started again" "$(example_count)" 1; kill -9 $BAR_PID; sleep 1; expect "crashed, its pill ends too" "$(example_count)" 0
 grep -E "^(warn|error)|WARNING|CRITICAL|panick" "$BAR_LOG"
 echo "$FAILED_COUNT failed"

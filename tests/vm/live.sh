@@ -51,7 +51,7 @@ write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; w
 stop_bar; trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cp "$TEST_DIR/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; start_bar
 expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been updated • A made-up change" "$TEST_DIR/said"' 1)" 1; expect "its button opens what came, and only that" "$(wait_until 'cat "$TEST_DIR/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
-"$BIN" restart; sleep 2; expect "once" "$(grep -c "ostrobar has been updated" "$TEST_DIR/said")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
+"$BIN" restart; sleep 2; expect "after one more restart the update isn't told of again" "$(grep -c "ostrobar has been updated" "$TEST_DIR/said")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
 
 echo "== its log"
 stop_bar; write_config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; log_start=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR_PID=$!; disown
@@ -59,6 +59,6 @@ bar_journal() { "$BIN" log --since="$log_start" -o cat --no-pager "$@"; }
 wait_for_bar() { wait_until '"$BIN" bar pills >/dev/null 2>&1 && echo yes' yes >/dev/null; }; wait_for_bar
 expect "nobody reads its stderr: the journal does" "$(wait_until 'bar_journal | grep -c "^clock: started"' 1) $(bar_journal -p warning | grep -c '^clock: started') $(bar_journal -p warning | grep -c nosuch)" "1 0 1"
 "$BIN" restart; expect "after a restart too" "$(wait_until 'bar_journal | grep -c "^clock: started"' 2)" 2
-wait_for_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "a report" "$(grep -c '^## ' "$TEST_DIR/report") $(grep -oE '(on the bar|alone): .*' "$TEST_DIR/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$TEST_DIR/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
+wait_for_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "'ostrobar report' has its five parts, the pills, and the unknown pill in the config" "$(grep -c '^## ' "$TEST_DIR/report") $(grep -oE '(on the bar|alone): .*' "$TEST_DIR/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$TEST_DIR/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
 stop_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "without a bar" "$(grep -c "the bar doesn't answer" "$TEST_DIR/report")" 1
 grep -iE 'panick' "$BAR_LOG"; echo "$FAILED_COUNT failed"

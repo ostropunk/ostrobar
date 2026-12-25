@@ -21,25 +21,25 @@ echo "== the tab"
 expect "what's connected, and its battery" "$(tab_text bluetooth)" "button: Bluetooth, Mouse: 45%"; move_cursor 600 600; screenshot Virtual-1 bluetooth
 change_service "[\"$ADAPTER_PATH/2\", \"$BATTERY\", {\"Percentage\": 12}]"; expect "the battery falls" "$(tab_text bluetooth)" "button: Bluetooth, Mouse: 12%"; screenshot Virtual-1 bluetooth-low
 change_service "[\"$ADAPTER_PATH/2\", \"$BATTERY\", null]"; expect "it tells no more" "$(tab_text bluetooth)" "button: Bluetooth, Mouse"
-change_service "[\"$ADAPTER_PATH/2\", \"$BATTERY\", {\"Percentage\": 80}]"; expect "and again" "$(tab_text bluetooth)" "button: Bluetooth, Mouse: 80%"
+change_service "[\"$ADAPTER_PATH/2\", \"$BATTERY\", {\"Percentage\": 80}]"; expect "a device that tells its battery again shows it again" "$(tab_text bluetooth)" "button: Bluetooth, Mouse: 80%"
 
 echo "== the card"
 click 25 17; sleep 0.8; screenshot Virtual-1 bluetooth-card
 expect "only those that are paired" "$(move_focus_to "Connect: Headset" $TAB)" "button: Connect: Headset"
 press_key $LEFT; expect "each read as one" "$(focused)" "label: Headset, not connected"; press_key $UP; expect "with its battery" "$(focused)" "label: Mouse, connected, 80%"
 move_focus_to "button: Connect: Headset" $TAB >/dev/null
-press_key $SPACE; sleep 0.3; screenshot Virtual-1 bluetooth-busy; press_key $SPACE; expect "asked once" "$(take_requests)" "connect $ADAPTER_PATH/1"
+press_key $SPACE; sleep 0.3; screenshot Virtual-1 bluetooth-busy; press_key $SPACE; expect "pressing Connect twice asks BlueZ only once" "$(take_requests)" "connect $ADAPTER_PATH/1"
 expect "connected: the keyboard's still on it" "$(wait_for_focus "button: Disconnect: Headset")" "button: Disconnect: Headset"
 press_key $UP; expect "and where it was: after the mouse" "$(focused)" "button: Disconnect: Mouse"; move_focus_to "Disconnect: Headset" $TAB >/dev/null
-press_key $SPACE; expect "and disconnected" "$(wait_for_focus "button: Connect: Headset") $(take_requests)" "button: Connect: Headset disconnect $ADAPTER_PATH/1"
+press_key $SPACE; expect "Disconnect disconnects the device" "$(wait_for_focus "button: Connect: Headset") $(take_requests)" "button: Connect: Headset disconnect $ADAPTER_PATH/1"
 change_service "[\"$ADAPTER_PATH/4\", \"$DEVICE\", {\"Alias\": \"Pad\", \"Icon\": \"input-gaming\", \"Paired\": true, \"Connected\": false}]"
-expect "a new one is announced" "$(take_announcements)" "new: Pad"; expect "one that's paired meanwhile" "$(move_focus_to ": Pad" $TAB)" "button: Connect: Pad"; press_key $UP; expect "comes last" "$(focused)" "button: Connect: Headset"; change_service "[\"$ADAPTER_PATH/4\", \"$DEVICE\", null]"
+expect "a new one is announced" "$(take_announcements)" "new: Pad"; expect "one that's paired meanwhile" "$(move_focus_to ": Pad" $TAB)" "button: Connect: Pad"; press_key $UP; expect "a device paired while the card is open comes last in the list" "$(focused)" "button: Connect: Headset"; change_service "[\"$ADAPTER_PATH/4\", \"$DEVICE\", null]"
 expect "unpaired, and that isn't" "$(take_announcements)" ""; expect "the others stay put" "$(focused)" "button: Connect: Headset"; press_key $DOWN; expect "and it's there, with nothing to press" "$(focused)" "label: Pad, not connected"; screenshot Virtual-1 bluetooth-gone
-move_focus_to "toggle button: Bluetooth" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "off" "$(take_requests)" "set $ADAPTER_PATH Powered 0"; sleep 0.5; screenshot Virtual-1 bluetooth-off
-press_key $SPACE; sleep 0.5; expect "on" "$(take_requests)" "set $ADAPTER_PATH Powered 1"
+move_focus_to "toggle button: Bluetooth" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "the switch asks BlueZ to turn Bluetooth off" "$(take_requests)" "set $ADAPTER_PATH Powered 0"; sleep 0.5; screenshot Virtual-1 bluetooth-off
+press_key $SPACE; sleep 0.5; expect "the switch asks BlueZ to turn Bluetooth on" "$(take_requests)" "set $ADAPTER_PATH Powered 1"
 move_focus_to "Bluetooth settings" $TAB >/dev/null; press_key $SPACE; sleep 0.8; expect "the program for pairing" "$(cat "$TEST_DIR/started") $(card_state)" "manage --here "
 
 echo "== gone and back"
-kill $BLUEZ_PID; sleep 1; expect "BlueZ ends" "$(tab_text bluetooth)" "button: Bluetooth, off"; move_cursor 600 600
+kill $BLUEZ_PID; sleep 1; expect "the tab says off when BlueZ ends" "$(tab_text bluetooth)" "button: Bluetooth, off"; move_cursor 600 600
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

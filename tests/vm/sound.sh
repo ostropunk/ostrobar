@@ -23,10 +23,10 @@ write_config <<<'{ "bar": { "right": ["sound"] }, "hoverPeek": true }'
 record_focus; start_bar
 
 echo "== the tab"
-expect "in words" "$(tab_text sound)" "button: Sound: 50%"
+expect "the tab says the volume in words" "$(tab_text sound)" "button: Sound: 50%"
 screenshot Virtual-1 sound
 move_cursor $(tab_center sound); scroll_wheel 1; expect "the wheel: 5 % up" "$(output_volume ostrobar-test-one)" "55 55"
-scroll_wheel -1; scroll_wheel -1; expect "and down" "$(output_volume ostrobar-test-one)" "45 45"
+scroll_wheel -1; scroll_wheel -1; expect "the wheel down lowers the volume by 5 % each step" "$(output_volume ostrobar-test-one)" "45 45"
 pw-cli set-param $(pipewire_id ostrobar-test-one) Props '{ channelVolumes: [0.216, 0.027] }' >/dev/null; sleep 0.6
 scroll_wheel 1; expect "the balance stays" "$(output_volume ostrobar-test-one)" "67 33"
 timeout 5 ydotool click 0xC2 >/dev/null; sleep 0.6; expect "the middle button mutes" "$(output_volume ostrobar-test-one)" "67 33 muted"
@@ -40,16 +40,16 @@ head -c 40000000 /dev/zero >"$TEST_DIR/silence"
 pw-play --raw --rate 48000 --channels 2 --format s16 -P '{ application.name=Player media.name="A tune" }' "$TEST_DIR/silence" & SOUND_PID=$!
 # WirePlumber remembers the volumes from the last time.
 sleep 0.5; wpctl set-volume $(pipewire_id Player) 1; wpctl set-volume $(pipewire_id ostrobar-test-one) 0.9; wpctl set-volume $(pipewire_id ostrobar-test-two) 0.4; sleep 0.5
-click $(tab_center sound); sleep 1; expect "open" "$(card_state)" '"open":"full"'
+click $(tab_center sound); sleep 1; expect "a click on the tab opens the sound card" "$(card_state)" '"open":"full"'
 expect "its level is heard meanwhile" "$(wait_until level_listener_count 1)" 1
 screenshot Virtual-1 sound-card
-move_focus_to "slider: First" $TAB >/dev/null; expect "the output" "$(focused)" "slider: First"
+move_focus_to "slider: First" $TAB >/dev/null; expect "the keyboard reaches the output's slider" "$(focused)" "slider: First"
 press_key $RIGHT $RIGHT $RIGHT; expect "→: past 100 %" "$(output_volume ostrobar-test-one)" "105 105"
 screenshot Virtual-1 sound-over
 expect "the keyboard's still there" "$(focused)" "slider: First"
 for _ in $(seq 10); do press_key $RIGHT; done; expect "not past 150" "$(output_volume ostrobar-test-one)" "150 150"
-press_key $LEFT; expect "←" "$(output_volume ostrobar-test-one)" "145 145"
-expect "the app" "$(move_focus_to "Mute: Player" $TAB)" "button: Mute: Player"
+press_key $LEFT; expect "← lowers the output's volume by 5 %" "$(output_volume ostrobar-test-one)" "145 145"
+expect "the app that plays has a mute button" "$(move_focus_to "Mute: Player" $TAB)" "button: Mute: Player"
 press_key $SPACE; expect "muted by itself" "$(output_volume Player) $(output_volume ostrobar-test-one)" "100 100 muted 145 145"; expect "and the button says what it does now" "$(focused)" "button: Unmute: Player"
 press_key $TAB $LEFT; expect "its own volume, and it's heard again" "$(output_volume Player) $(output_volume ostrobar-test-one)" "95 95 145 145"
 move_focus_to "Second" $TAB >/dev/null; press_key $SPACE; expect "another output, chosen" "$(wait_until default_output ostrobar-test-two)" ostrobar-test-two
@@ -67,7 +67,7 @@ timeout 5 hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen" })' >
 wpctl set-volume $(pipewire_id ostrobar-test-two) 0.4; expect "the level shows" "$(wait_until indicator_count 1)" 1
 sleep 0.3; screenshot Virtual-1 sound-indicator
 wpctl set-mute $(pipewire_id ostrobar-test-two) 1; sleep 0.4; screenshot Virtual-1 sound-indicator-muted
-expect "and goes" "$(wait_until indicator_count 0)" 0
+expect "the level on the screen goes after a moment" "$(wait_until indicator_count 0)" 0
 write_config <<<'{ "bar": { "right": [{ "sound": { "osd": false, "level": false } }] }, "hoverPeek": true }'; sleep 1.5
 wpctl set-mute $(pipewire_id ostrobar-test-two) 0; sleep 0.5; expect "\"osd\": false: nothing" "$(indicator_count)" 0
 pkill -x kitty; sleep 0.8; screenshot Virtual-1 sound-icon

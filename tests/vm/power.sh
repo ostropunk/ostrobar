@@ -10,16 +10,16 @@ write_config <<<"{ \"bar\": { \"left\": [{ \"power\": { \"lock\": \"false || ech
 record_focus; start_bar
 
 echo "== at once"
-open_power_card; screenshot Virtual-1 power; expect "in words" "$(focused)" "button: Lock"
-press_key $SPACE; expect "lock" "$(take_actions) $(card_state)" "locked "
-open_power_card; move_focus_to Suspend >/dev/null; press_key $SPACE; expect "suspend" "$(take_actions) $(card_state)" "suspend "
+open_power_card; screenshot Virtual-1 power; expect "the card opens with the keyboard on Lock" "$(focused)" "button: Lock"
+press_key $SPACE; expect "Lock runs the lock command once, and the card closes" "$(take_actions) $(card_state)" "locked "
+open_power_card; move_focus_to Suspend >/dev/null; press_key $SPACE; expect "Suspend suspends at once, and the card closes" "$(take_actions) $(card_state)" "suspend "
 
 echo "== twice"
 for action in Hibernate:hibernate Restart:reboot "Shut down:poweroff"; do
     open_power_card; move_focus_to "${action%:*}" >/dev/null; press_key $SPACE; expect "${action%:*}: once does nothing" "$(take_actions)" ""; expect "and says so" "$(focused)" "button: ${action%:*}: click again"
-    [ "$action" = Restart:reboot ] && screenshot Virtual-1 power-again; press_key $SPACE; expect "twice does" "$(take_actions) $(card_state)" "${action#*:} "
+    [ "$action" = Restart:reboot ] && screenshot Virtual-1 power-again; press_key $SPACE; expect "a second press on ${action%:*} does it, and the card closes" "$(take_actions) $(card_state)" "${action#*:} "
 done
 open_power_card; move_focus_to Restart >/dev/null; press_key $SPACE; move_focus_to "Shut down" >/dev/null; press_key $SPACE; expect "one after the other isn't twice" "$(take_actions)" ""; press_key $ESC
-open_power_card; move_focus_to "Shut down" >/dev/null; expect "closed: from the start" "$(focused)" "button: Shut down"; press_key $SPACE; sleep 5.2; expect "too late" "$(focused)" "button: Shut down"; press_key $SPACE; expect "counts as the first" "$(take_actions)" ""
+open_power_card; move_focus_to "Shut down" >/dev/null; expect "closed: from the start" "$(focused)" "button: Shut down"; press_key $SPACE; sleep 5.2; expect "after five seconds the button no longer asks for a second press" "$(focused)" "button: Shut down"; press_key $SPACE; expect "counts as the first" "$(take_actions)" ""
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

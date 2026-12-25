@@ -107,7 +107,7 @@ write_config <<<'{ "bar": { "left": ["workspaces"], "center": ["mail"], "right":
 
 echo "== the tab"
 : >"$TEST_DIR/locked"; record_focus; start_bar
-expect "locked" "$(tab_text mail 0.4)" "button: Mail, The keyring is locked. Unlock it to read mail."; screenshot Virtual-1 mail-locked
+expect "the tab says that the keyring is locked" "$(tab_text mail 0.4)" "button: Mail, The keyring is locked. Unlock it to read mail."; screenshot Virtual-1 mail-locked
 rm "$TEST_DIR/locked"; ostrobar mail unlock; expect_match 'tab_text mail 0.4' "Mail, Unread · 11" "unlocked: so many are unread"
 move_cursor 640 16; sleep 1; screenshot Virtual-1 mail-peek; move_cursor 900 600; sleep 0.5
 
@@ -147,7 +147,7 @@ expect_match 'cat "$TEST_DIR/sent/2"' "RCPT TO:<ada@example.org>" "a suggestion 
 expect_match 'cat "$TEST_DIR/sent/2"' "Subject: Hi there" "the subject"; expect_match 'cat "$TEST_DIR/sent/2"' "Some text" "and the text"
 press_key 46; sleep 0.8; timeout 5 wtype "nobody@example.org"; press_key $TAB; timeout 5 wtype "Gone"; press_key $TAB 29+28; sleep 1.2; screenshot Virtual-1 mail-refused
 expect_match focused "Your mail" "refused: it's still there"; expect_match 'grep "^said: " "$TEST_DIR/focus"' "nobody here" "and why is told"
-press_key $ESC; expect_match focused "Save draft" "Esc asks"; screenshot Virtual-1 mail-asks; press_key $ESC; expect_match focused "Your mail" "Esc again: goes on writing"; press_key $ESC; move_focus_to "Don't save" $TAB >/dev/null; press_key $SPACE; sleep 0.6; expect "not saved" "$(ls "$MAIL_DIR/.Drafts/cur" 2>/dev/null | wc -l)" 0
+press_key $ESC; expect_match focused "Save draft" "Esc asks"; screenshot Virtual-1 mail-asks; press_key $ESC; expect_match focused "Your mail" "Esc again: goes on writing"; press_key $ESC; move_focus_to "Don't save" $TAB >/dev/null; press_key $SPACE; sleep 0.6; expect "'Don't save' leaves nothing in Drafts" "$(ls "$MAIL_DIR/.Drafts/cur" 2>/dev/null | wc -l)" 0
 
 echo "== a draft"
 draft_text() { cat "$MAIL_DIR"/.Drafts/cur/* "$MAIL_DIR"/.Drafts/new/* 2>/dev/null; }; draft_count() { draft_text | grep -ac '^Message-ID: <ostrobar-draft-'; }
@@ -163,12 +163,12 @@ press_key $ENTER; expect_match focused "Your mail" "Enter goes on with it"; scre
 press_key 29+28; expect_match 'cat "$TEST_DIR/sent/3"' "RCPT TO:<dee@example.org>" "it's sent"; expect_match 'cat "$TEST_DIR/sent/3"' "Second words.*First\|First.*Second words" "with all of it"
 expect "and the draft is gone" "$(wait_until draft_count 0)" 0
 press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; timeout 5 wtype "Quick note"; press_key $TAB; timeout 5 wtype "To the last letter"; ydotool key 1:1 1:0; expect_match focused "Save draft" "Esc asks at once"
-move_focus_to "Don't ask again" $TAB >/dev/null; press_key $SPACE; screenshot Virtual-1 mail-dont-ask; move_focus_to "Save draft" $SHIFT+$TAB >/dev/null; press_key $SPACE; expect "saved" "$(wait_until draft_count 1)" 1; expect "to the last letter" "$(draft_text | grep -ac 'To the last letter')" 1
+move_focus_to "Don't ask again" $TAB >/dev/null; press_key $SPACE; screenshot Virtual-1 mail-dont-ask; move_focus_to "Save draft" $SHIFT+$TAB >/dev/null; press_key $SPACE; expect "Save draft saves the mail in Drafts" "$(wait_until draft_count 1)" 1; expect "to the last letter" "$(draft_text | grep -ac 'To the last letter')" 1
 expect_announced "Saved in Drafts" 1 "that's told"; expect_match 'cat "$CONFIG"' '"unsaved": "save"' "the answer is remembered"
 press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; timeout 5 wtype "Another"; press_key $TAB; timeout 5 wtype "Not asked"; ydotool key 1:1 1:0; expect "the next is saved without asking" "$(wait_until draft_count 2)" 2; expect "with its text" "$(draft_text | grep -ac 'Not asked')" 1
 trash_count() { cat "$MAIL_DIR"/.Trash/cur/* "$MAIL_DIR"/.Trash/new/* 2>/dev/null | grep -ac "$1"; }
 press_key 46; sleep 0.8; timeout 5 wtype "fay@example.org"; press_key $TAB; timeout 5 wtype "Not this"; ostrobar mail toggle; expect "a third, closed" "$(wait_until draft_count 3)" 3
-ostrobar mail toggle; expect_match focused "Keep writing" "it asks"; move_focus_to "Discard" $TAB >/dev/null; press_key $SPACE; expect "discarded" "$(wait_until draft_count 2)" 2; expect "it's in the trash" "$(wait_until 'trash_count "Subject: Not this"' 1)" 1
+ostrobar mail toggle; expect_match focused "Keep writing" "it asks"; move_focus_to "Discard" $TAB >/dev/null; press_key $SPACE; expect "Discard removes the unfinished mail from Drafts" "$(wait_until draft_count 2)" 2; expect "it's in the trash" "$(wait_until 'trash_count "Subject: Not this"' 1)" 1
 press_key 46; sleep 0.8; timeout 5 wtype "gil@example.org"; press_key $TAB; timeout 5 wtype "This one"; ostrobar mail toggle; expect "a fourth, closed" "$(wait_until draft_count 3)" 3
 ostrobar mail toggle; expect_match focused "Keep writing" "it asks"; move_focus_to "Save draft" $TAB >/dev/null; press_key $SPACE; sleep 1; expect "left in Drafts" "$(draft_count)" 3; expect_match focused "grouping: Mail" "and the list is there"
 ostrobar mail toggle; sleep 0.6; ostrobar mail toggle; sleep 0.8; expect_match focused "grouping: Mail" "it isn't asked about any more"
@@ -213,7 +213,7 @@ file_window_count() { timeout 5 hyprctl clients -j | python3 -c 'import json, sy
 ostrobar mail compose; sleep 0.8; move_focus_to "Attach" $TAB >/dev/null; expect_match focused "Attach" "on the button"; press_key $SPACE
 expect "files are still chosen in the desktop's window" "$(wait_until file_window_count 1)" 1; screenshot Virtual-1 mail-attach
 expect "by the portal" "$(grep -c "portal's file chooser" "$BAR_LOG")" 0
-sleep 0.5; click 60 78; expect "closed" "$(wait_until file_window_count 0)" 0; sleep 0.8; expect_match focused "Attach" "and the mail is there again"; press_key $ESC; move_cursor 900 600
+sleep 0.5; click 60 78; expect "the file chooser's window closes" "$(wait_until file_window_count 0)" 0; sleep 0.8; expect_match focused "Attach" "and the mail is there again"; press_key $ESC; move_cursor 900 600
 
 echo "== left while it's sent"
 # write_mail TO SUBJECT TEXT: writes a new mail, with the list or a mail on the card

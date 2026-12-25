@@ -42,7 +42,7 @@ print(abs(middle(range(width // 2)) - middle(range(width // 2, width))))' "$SHOT
 expect "level with the theme's icon (${distance:-?} px apart)" "$(python3 -c "print(float('${distance:-99}') <= 1.5)")" True
 
 echo "== in a card"
-ostrobar recorded peek recorded >/dev/null; sleep 1; expect "it's open" "$(card_state)" '"open":"peek"'
+ostrobar recorded peek recorded >/dev/null; sleep 1; expect "the card with the icons is open" "$(card_state)" '"open":"peek"'
 screenshot Virtual-1 icons-card
 grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

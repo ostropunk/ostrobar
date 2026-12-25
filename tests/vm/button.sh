@@ -52,7 +52,7 @@ echo "== a button"
 click $(button_center 1); click $(button_center 1); expect "each click runs it, \${…} and all" "$(wait_until commands_run files,files)" "files,files"
 
 echo "== a switch with a check"
-expect "off" "$(button_tab_text 2)" "button: Lamp, off"; click $(button_center 2); expect "a click turns it on" "$(wait_until lamp_state lit)" lit; sleep 1; expect "and it says so" "$(button_tab_text 2)" "button: Lamp, on"; screenshot Virtual-1 button-on
+expect "the switch says that it's off at the start" "$(button_tab_text 2)" "button: Lamp, off"; click $(button_center 2); expect "a click turns it on" "$(wait_until lamp_state lit)" lit; sleep 1; expect "and it says so" "$(button_tab_text 2)" "button: Lamp, on"; screenshot Virtual-1 button-on
 move_cursor 900 600; sleep 0.5; crop_button 2; expect "the background is all of the tab's" "$(end_colors)" "$FOCUS_COLOR $FOCUS_COLOR"
 crop_button 1; expect "a plain icon in the text's colour" "$(has_color "$TEXT_COLOR") $(has_color "$HOVER_COLOR")" "yes no"
 move_cursor $(button_center 1); sleep 0.5; crop_button 1; expect "and in another under the pointer" "$(has_color "$TEXT_COLOR") $(has_color "$HOVER_COLOR")" "no yes"; screenshot Virtual-1 button-hover; move_cursor 900 600
@@ -68,18 +68,18 @@ echo "== what isn't to happen"
 sudo -n true && expect "(sudo asks for nothing here)" y y
 click $(button_center 4); expect "a script with sudo: no root" "$(wait_until 'notification_count "root: the command"' 1) $(ls "$TEST_DIR" | grep -c rooted)" "1 0"
 click $(button_center 5); expect "one that takes the home away isn't run" "$(wait_until 'notification_count "wipe: this command is too dangerous.*mv ~ /nowhere"' 1) $(ls ~/still-here | wc -l)" "1 1"
-click $(button_center 6); expect "no command" "$(wait_until 'notification_count "empty It has no command yet"' 1)" 1
+click $(button_center 6); expect "a click on a button without a command shows a notification that says so" "$(wait_until 'notification_count "empty It has no command yet"' 1)" 1
 
 echo "== ⚙"
 ostrobar settings section pills >/dev/null; sleep 1; expect "one row for them all" "$(tab_to_text 'Buttons')" 1; press_key $SPACE; sleep 0.8; screenshot Virtual-1 button-settings
 expect "the first one's place" "$(tab_to_text 'Place on the bar')" 1; press_key $SPACE; sleep 0.4; screenshot Virtual-1 button-places; press_key $DOWN $DOWN $ENTER; sleep 1.5; expect "to the right" "$(wait_until button_layout 'left:lamp,plain center:root,wipe,empty,slow right:files')" "left:lamp,plain center:root,wipe,empty,slow right:files"
 expect "the comments stay" "$(grep -c '// mine\|// the first' "$CONFIG")" 2
 press_key $ESC $ESC; ostrobar settings close >/dev/null; sleep 0.5; click $(button_center 1); sleep 1
-ostrobar settings section pills >/dev/null; sleep 1; expect "add one" "$(tab_to_text 'Add one')" 1; press_key $SPACE; sleep 0.5; screenshot Virtual-1 button-add; expect "where" "$(tab_to_text 'left')" 1; press_key $SPACE
+ostrobar settings section pills >/dev/null; sleep 1; expect "the keyboard reaches 'Add one'" "$(tab_to_text 'Add one')" 1; press_key $SPACE; sleep 0.5; screenshot Virtual-1 button-add; expect "'Add one' asks where on the bar the button should be" "$(tab_to_text 'left')" 1; press_key $SPACE
 expect "it's there, with an id of its own" "$(wait_until button_layout 'left:lamp,plain,1 center:root,wipe,empty,slow right:files')" "left:lamp,plain,1 center:root,wipe,empty,slow right:files"; sleep 1; screenshot Virtual-1 button-added
-expect "remove it" "$(tab_to_text 'Remove 1')" 1; press_key $SPACE; sleep 0.6; screenshot Virtual-1 button-warned; expect "it's asked first" "$(button_layout)" "left:lamp,plain,1 center:root,wipe,empty,slow right:files"
+expect "the keyboard reaches the button that removes the new one" "$(tab_to_text 'Remove 1')" 1; press_key $SPACE; sleep 0.6; screenshot Virtual-1 button-warned; expect "it's asked first" "$(button_layout)" "left:lamp,plain,1 center:root,wipe,empty,slow right:files"
 expect "the keyboard is on it, and says why" "$(focused | grep -c "If you don't, 1 is removed.*Keep it")" 1
-expect "yes" "$(tab_to_text 'Remove it anyway')" 1; press_key $SPACE; expect "gone from the config, the others stay" "$(wait_until button_layout 'left:lamp,plain center:root,wipe,empty,slow right:files')" "left:lamp,plain center:root,wipe,empty,slow right:files"
+expect "the keyboard reaches 'Remove it anyway'" "$(tab_to_text 'Remove it anyway')" 1; press_key $SPACE; expect "gone from the config, the others stay" "$(wait_until button_layout 'left:lamp,plain center:root,wipe,empty,slow right:files')" "left:lamp,plain center:root,wipe,empty,slow right:files"
 ostrobar settings close >/dev/null; rm -f ~/still-here
 
 echo "== three in one box, the middle one on"

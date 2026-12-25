@@ -17,17 +17,17 @@ battery_status() { ostrobar battery get 2>&1; }
 sleep 1; record_focus; start_bar
 
 echo "== without being on the bar"
-expect "it runs" "$(wait_until battery_status "62% · on battery")" "62% · on battery"; expect "with no tab" "$(is_on_bar battery)" 0
+expect "the battery pill runs in the background and answers its command" "$(wait_until battery_status "62% · on battery")" "62% · on battery"; expect "with no tab" "$(is_on_bar battery)" 0
 echo "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"Percentage\": 29.0}]" >>"$TEST_DIR/changes"; expect "with its own settings: low at 30" "$(wait_until "wc -l <$TEST_DIR/said" 1)" 1
 expect "one that gives nothing is said to" "$(ostrobar config problems | grep -c 'lockKey.*can.t run in the background')" 1
 
 echo "== in the settings"
 ostrobar settings section pills; sleep 0.8; screenshot Virtual-1 services
 expect "it says it's only that" "$(move_focus_to "Battery" $TAB)" "button: Battery, in the background, not on the bar"; press_key $SPACE; sleep 0.5; screenshot Virtual-1 services-battery
-expect "kept" "$(move_focus_to "Keep working in the background" $TAB)" "switch: Keep working in the background"; press_key $SPACE
+expect "Battery's page has the switch 'Keep working in the background'" "$(move_focus_to "Keep working in the background" $TAB)" "switch: Keep working in the background"; press_key $SPACE
 expect "not any more: it stops" "$(wait_until "battery_status | grep -c '62\|29'" 0)" 0; expect "and is gone from the config" "$(saved_services)" '["lockKey"] null'; screenshot Virtual-1 services-gone
 expect "it can be had again" "$(move_focus_to "Run Battery" $TAB)" "button: Run Battery in the background, without adding it to the bar"; press_key $SPACE
-expect "it runs" "$(wait_until battery_status "29% · on battery")" "29% · on battery"; expect "as the config says" "$(saved_services)" '["lockKey", "battery"] null'
+expect "the battery pill runs again when it's turned on in the settings" "$(wait_until battery_status "29% · on battery")" "29% · on battery"; expect "as the config says" "$(saved_services)" '["lockKey", "battery"] null'
 press_key $ESC $ESC; ostrobar settings section pills; sleep 0.8; move_focus_to "Clock" $TAB >/dev/null; press_key $SPACE; sleep 0.5; move_focus_to "Keep working in the background" $TAB >/dev/null; press_key $SPACE; sleep 1
 expect "one on the bar, with its extras" "$(saved_services)" '["lockKey", "battery", "clock"] {"clock.alarm": true}'; screenshot Virtual-1 services-clock; press_key $ESC $ESC
 

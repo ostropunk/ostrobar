@@ -39,7 +39,7 @@ for _ in $(seq 30); do ydotool mousemove -w -x 0 -y -1; done; sleep 0.4; screens
 "$BIN" bar nav; sleep 0.4; ydotool key 105:1 105:0; sleep 0.5; screenshot W scroll-nav; expect "the keyboard brings its pill into sight" "$(query_tabs 'print(tabs[-1]["x"] + tabs[-1]["width"] <= 700)')" True; ydotool key 1:1 1:0
 
 echo "== yielding"
-write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "there" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "and back" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
+write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with yields is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
 
 echo "== folded out beside the bar"
 for edge in left right; do

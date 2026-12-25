@@ -21,14 +21,14 @@ close_and_read_tab() { press_key $ESC $ESC; tab_text "$1" 0.8; }
 echo "== the examples"
 choose_providers exampleWeather
 start_bar; record_focus; sleep 1
-expect "the weather" "$(close_and_read_tab weather | grep -cE '^button: Weather: .*, [0-9]+°$')" 1
+expect "the example's weather is on the tab, with its temperature" "$(close_and_read_tab weather | grep -cE '^button: Weather: .*, [0-9]+°$')" 1
 ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.6; screenshot Virtual-1 providers-weather
 move_focus_to "Made-up data" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "its credits open their page" "$(grep -c 'xdg-open https://github.com/ostropunk/ostrobar' "$TEST_DIR/opened")" 1; press_key $ESC $ESC
 ostrobar departures toggle; sleep 0.8; move_focus_to "Search for a stop" $TAB >/dev/null; press_key $SPACE; sleep 0.4; press_key $ENTER; ydotool type "square"; sleep 1.8; screenshot Virtual-1 providers-stops; press_key $ENTER; sleep 1.5
-screenshot Virtual-1 providers-board; expect "a stop" "$(focused)" "label: Stop: Market Square"
-expect "its board" "$(move_focus_to '7 towards Windmill Hill' | grep -c '7 towards Windmill Hill, in ')" 1
+screenshot Virtual-1 providers-board; expect "Enter chooses the stop that the example found" "$(focused)" "label: Stop: Market Square"
+expect "the example's departures are listed" "$(move_focus_to '7 towards Windmill Hill' | grep -c '7 towards Windmill Hill, in ')" 1
 move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.5; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; press_key $ENTER; ydotool type "hill"; sleep 1.8; press_key $DOWN $SPACE; sleep 1.8; screenshot Virtual-1 providers-trip
-expect "a trip" "$(move_focus_to ' to [0-9:]*$' >/dev/null; focused_description | grep -c '18 minutes, direct, 7, walk')" 1; press_key $ESC $ESC
+expect "the example's trip is listed, with its length and lines" "$(move_focus_to ' to [0-9:]*$' >/dev/null; focused_description | grep -c '18 minutes, direct, 7, walk')" 1; press_key $ESC $ESC
 
 echo "== one that can't plan trips"
 choose_providers exampleWeather notrips; ostrobar departures toggle; sleep 0.8; screenshot Virtual-1 providers-notrips
@@ -40,11 +40,11 @@ add_provider nobus departures "exec python3 $PROVIDERS_DIR/exampleDepartures/pro
 
 echo "== what goes wrong"
 for provider_case in silent:"The silent one can't be reached" faraway:"The faraway one" nosuch:"nosuch can't be reached"; do
-    choose_providers "${provider_case%%:*}"; expect "${provider_case%%:*}" "$(close_and_read_tab weather | grep -c "${provider_case#*:}")" 1
+    choose_providers "${provider_case%%:*}"; expect "the tab says that the weather service can't be reached (${provider_case%%:*})" "$(close_and_read_tab weather | grep -c "${provider_case#*:}")" 1
 done
 expect "a misspelled one is under ⚠" "$(ostrobar config problems | grep -c 'The weather service "nosuch" doesn.t exist')" 1
 expect "why is in the log" "$(grep -c 'silent: it ended with' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/') $(grep -c 'nosuch' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/')" "yes yes"
-expect "where isn't" "$(grep -cE '10\.5|20\.25' "$BAR_LOG")" 0
+expect "the bar's position isn't in the log" "$(grep -cE '10\.5|20\.25' "$BAR_LOG")" 0
 add_provider nosuch weather "exec python3 $PROVIDERS_DIR/exampleWeather/provider.py"; sleep 3; choose_providers exampleWeather; choose_providers nosuch; sleep 1
 expect "it's found as soon as it's there" "$(close_and_read_tab weather | grep -cE ', [0-9]+°$')" 1; expect "and no longer a mistake" "$(ostrobar config problems | grep -c nosuch)" 0
 choose_providers stuck; expect "one that takes too long is waited for" "$(close_and_read_tab weather | grep -c 'Loading\|Getting\|…')" 1; sleep 20
