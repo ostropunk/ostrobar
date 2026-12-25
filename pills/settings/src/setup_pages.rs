@@ -57,7 +57,7 @@ impl SetupState {
         let mut parts: Vec<_> = Aid::ALL
             .iter()
             .map(|(aid, aid_name)| {
-                toggle(t(&format!("option.{aid_name}")), aid.is_on(bar_state), &format!("aid:{aid_name}"))
+                toggle(t(&format!("option.{aid_name}")), aid.is_on(bar_state), format!("aid:{aid_name}"))
             })
             .collect();
         parts.push(help_text(t("aids_take_effect_at_once")));
@@ -90,67 +90,15 @@ impl SetupState {
         let t = |key: &str| texts.t(key, &[]);
         let mut parts = vec![help_text(t("what_screenshots_recordings_and_screen_sharing"))];
         let Some(summary) = summary else { return crate::elements::column(1.5, parts) };
-        let is_hidden = |visibility| visibility != Visibility::Shown;
-        let hidden_titles = summary.hidden_pill_titles();
-        parts.push(if hidden_titles.is_empty() {
-            toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar")
+        if summary.has_switch_for_chosen_apps() {
+            let label = t("only_chosen_apps_in_captures");
+            parts.push(toggle(label, summary.has_only_chosen_apps, "onlyChosenApps"));
+        }
+        parts.extend(if summary.has_only_chosen_apps {
+            chosen_apps_part(summary, texts)
         } else {
-            let names = hidden_titles.join(", ");
-            help_text(texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())])).id("barIsLocked")
+            hidden_parts(summary, has_hidden_again, texts)
         });
-        parts.push(toggle(t("no_notifications_in_captures"), is_hidden(summary.popups), "captures:popups"));
-        let title_of = |part: &ListedPart| {
-            let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
-            if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() }
-        };
-        if has_hidden_again {
-            parts.push(help_text(t("the_bar_is_hidden_again")).id("hiddenAgain").announce());
-        }
-        // What the bar suggests is said with a word in the name, so that a screen reader says it too.
-        let name_with_suggestion = |part: &ListedPart| {
-            let title = title_of(part);
-            if part.is_suggested { texts.t("suggested_name", &[("name", title.into())]) } else { title }
-        };
-        if captures::has_unfollowed_suggestions(summary) {
-            parts.push(help_text(t("what_is_suggested_can_be_private")));
-            parts.push(button(t("hide_all_that_is_suggested"), "", "hideSuggested").id("hideSuggested"));
-        }
-        parts.push(heading(t("pills")));
-        parts.push(help_text(t("hiding_a_pill_hides_the_bar")));
-        parts.extend(summary.pills.iter().map(|pill| {
-            let label = texts.t("hide_name", &[("name", name_with_suggestion(pill).into())]);
-            toggle(label, is_hidden(pill.visibility), &format!("capturedPill:{}", pill.name))
-        }));
-        parts.push(heading(t("apps_in_captures")));
-        parts.push(help_text(t("hiding_an_app_hides_the_bar")));
-        // A wrong name for a window would hide nothing, so the page says which ones the bar recognises.
-        let recognised_apps = summary.apps.iter().filter(|app| app.is_suggested && app.is_open);
-        let recognised_titles: Vec<_> = recognised_apps.map(title_of).collect();
-        parts.push(help_text(if recognised_titles.is_empty() {
-            t("nothing_suggested_is_open")
-        } else {
-            texts.t("the_bar_recognises", &[("names", recognised_titles.join(", ").into())])
-        }));
-        let not_found: Vec<_> = summary.apps.iter().filter(|app| app.is_not_found).map(title_of).collect();
-        if !not_found.is_empty() {
-            let names = not_found.join(", ").into();
-            let warning =
-                small_wrapped_text(texts.t("hidden_apps_not_found", &[("names", names)]), "warning");
-            parts.push(warning.id("notFound"));
-        }
-        let choices = [
-            (Visibility::Shown, "captures_show_it"),
-            (Visibility::LeftOut, "captures_leave_it_out"),
-            (Visibility::BlackBox, "captures_show_a_black_box"),
-        ];
-        parts.extend(summary.apps.iter().map(|app| {
-            let options = choices.map(|(choice, key)| (choice.name().to_owned(), t(key)));
-            let action = format!("capturedApp:{}", app.name);
-            drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
-        }));
-        if summary.apps.iter().any(|app| is_hidden(app.visibility)) {
-            parts.push(help_text(t("menus_and_titles_can_show")).id("menusCanShow"));
-        }
         if summary.leaves_something_out {
             if !missing_line.is_empty() {
                 parts.push(
@@ -173,6 +121,99 @@ impl SetupState {
         }
         crate::elements::column(1.5, parts)
     }
+}
+
+/// Builds the part of the page with captures where the user chooses what to hide. `has_hidden_again` is as in
+/// [`SetupState::captures_page`].
+fn hidden_parts(summary: &CaptureSummary, has_hidden_again: bool, texts: &Texts) -> Vec<Node> {
+    let t = |key: &str| texts.t(key, &[]);
+    let mut parts = Vec::new();
+    let is_hidden = |visibility| visibility != Visibility::Shown;
+    let hidden_titles = summary.hidden_pill_titles();
+    parts.push(if hidden_titles.is_empty() {
+        toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar")
+    } else {
+        let names = hidden_titles.join(", ");
+        help_text(texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())])).id("barIsLocked")
+    });
+    parts.push(toggle(t("no_notifications_in_captures"), is_hidden(summary.popups), "captures:popups"));
+    let title_of = |part: &ListedPart| {
+        let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
+        if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() }
+    };
+    if has_hidden_again {
+        parts.push(help_text(t("the_bar_is_hidden_again")).id("hiddenAgain").announce());
+    }
+    // What the bar suggests is said with a word in the name, so that a screen reader says it too.
+    let name_with_suggestion = |part: &ListedPart| {
+        let title = title_of(part);
+        if part.is_suggested { texts.t("suggested_name", &[("name", title.into())]) } else { title }
+    };
+    if captures::has_unfollowed_suggestions(summary) {
+        parts.push(help_text(t("what_is_suggested_can_be_private")));
+        parts.push(button(t("hide_all_that_is_suggested"), "", "hideSuggested").id("hideSuggested"));
+    }
+    parts.push(heading(t("pills")));
+    parts.push(help_text(t("hiding_a_pill_hides_the_bar")));
+    parts.extend(summary.pills.iter().map(|pill| {
+        let label = texts.t("hide_name", &[("name", name_with_suggestion(pill).into())]);
+        toggle(label, is_hidden(pill.visibility), format!("capturedPill:{}", pill.name))
+    }));
+    parts.push(heading(t("apps_in_captures")));
+    parts.push(help_text(t("hiding_an_app_hides_the_bar")));
+    // A wrong name for a window would hide nothing, so the page says which ones the bar recognises.
+    let recognised_apps = summary.apps.iter().filter(|app| app.is_suggested && app.is_open);
+    let recognised_titles: Vec<_> = recognised_apps.map(title_of).collect();
+    parts.push(help_text(if recognised_titles.is_empty() {
+        t("nothing_suggested_is_open")
+    } else {
+        texts.t("the_bar_recognises", &[("names", recognised_titles.join(", ").into())])
+    }));
+    let not_found: Vec<_> = summary.apps.iter().filter(|app| app.is_not_found).map(title_of).collect();
+    if !not_found.is_empty() {
+        let names = not_found.join(", ").into();
+        let warning = small_wrapped_text(texts.t("hidden_apps_not_found", &[("names", names)]), "warning");
+        parts.push(warning.id("notFound"));
+    }
+    let choices = [
+        (Visibility::Shown, "captures_show_it"),
+        (Visibility::LeftOut, "captures_leave_it_out"),
+        (Visibility::BlackBox, "captures_show_a_black_box"),
+    ];
+    parts.extend(summary.apps.iter().map(|app| {
+        let options = choices.map(|(choice, key)| (choice.name().to_owned(), t(key)));
+        let action = format!("capturedApp:{}", app.name);
+        drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
+    }));
+    if summary.apps.iter().any(|app| is_hidden(app.visibility)) {
+        parts.push(help_text(t("menus_and_titles_can_show")).id("menusCanShow"));
+    }
+    parts
+}
+
+/// Builds the part of the page with captures where the user chooses the only apps that others see.
+fn chosen_apps_part(summary: &CaptureSummary, texts: &Texts) -> Vec<Node> {
+    let t = |key: &str| texts.t(key, &[]);
+    let mut parts = vec![help_text(t("others_see_only_chosen_apps"))];
+    if !summary.can_have_only_chosen_apps {
+        parts.push(small_wrapped_text(t("chosen_apps_need_the_plugin"), "warning").id("noPlugin"));
+    }
+    parts.push(heading(t("apps_in_captures")));
+    parts.extend(summary.choosable_apps().map(|app| {
+        let label = texts.t("show_name", &[("name", app.title.as_str().into())]);
+        toggle(label, app.is_chosen, format!("chosenApp:{}", app.name))
+    }));
+    if summary.choosable_apps().next().is_none() {
+        parts.push(help_text(t("open_an_app_to_choose_it")).id("noApps"));
+    }
+    let hidden_apps = summary.apps.iter().filter(|app| app.visibility != Visibility::Shown);
+    let hidden_titles: Vec<_> =
+        hidden_apps.filter(|app| !app.title.is_empty()).map(|app| app.title.as_str()).collect();
+    if !hidden_titles.is_empty() {
+        let names = hidden_titles.join(", ").into();
+        parts.push(help_text(texts.t("hidden_apps_stay_hidden", &[("names", names)])).id("stayHidden"));
+    }
+    parts
 }
 
 #[cfg(test)]
@@ -198,6 +239,40 @@ mod tests {
         assert!(page(true, &["a line"]).find("notLoaded").is_some());
         assert!(page(false, &["a line"]).find("notLoaded").is_none());
         assert!(page(true, &[]).find("notLoaded").is_none());
+    }
+
+    #[test]
+    fn only_chosen_apps_have_a_list_of_their_own() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let page = |has_plugin: bool, is_on: bool| {
+            let app = |name: &str, title: &str, visibility: &str, is_chosen: bool| json!({ "name": name, "title": title, "visibility": visibility, "isSuggested": false, "isChosen": is_chosen });
+            let summary = json!({ "bar": "leftOut", "popups": "leftOut", "leavesSomethingOut": true, "pills": [],
+                "hasOnlyChosenApps": is_on, "canHaveOnlyChosenApps": has_plugin,
+                "apps": [app("passwordPrompts", "", "shown", false), app("org.example.App", "App", "shown", true),
+                    app("org.example.Notes", "Notes", "leftOut", true)] });
+            let summary = serde_json::from_value(summary).unwrap();
+            let root = SetupState::default().captures_page(Some(&summary), false, Vec::new(), &texts);
+            let view =
+                View { root, title: "Captures".into(), width: CardWidth::M, style: Style::Card, focus: None };
+            assert_eq!(check::check_view(&view), check::Report::default());
+            view.root
+        };
+        let has = |root: &Node, id: &str| root.find(id).is_some();
+        assert!(!has(&page(false, false), "onlyChosenApps"), "it isn't offered without the plugin");
+        let root = page(true, false);
+        assert!(
+            has(&root, "onlyChosenApps")
+                && has(&root, "captures:bar")
+                && !has(&root, "chosenApp:org.example.App")
+        );
+        let root = page(true, true);
+        assert!(has(&root, "chosenApp:org.example.App") && !has(&root, "captures:bar"));
+        // A hidden app can't be chosen, and a window that asks for a password isn't offered.
+        assert!(!has(&root, "chosenApp:org.example.Notes") && has(&root, "stayHidden"));
+        assert!(!has(&root, "chosenApp:passwordPrompts") && !has(&root, "noPlugin"));
+        // The plugin has gone, and the list can still be turned off.
+        let root = page(false, true);
+        assert!(has(&root, "onlyChosenApps") && has(&root, "noPlugin"));
     }
 
     #[test]

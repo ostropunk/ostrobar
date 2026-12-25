@@ -13,14 +13,16 @@ use std::{
     time::Duration,
 };
 
-/// Loads the bar's plugins for the compositor, in a thread because it can take a minute.
-pub fn load_plugins(script: PathBuf) {
+/// Loads the bar's plugins for the compositor, in a thread because it can take a minute. `on_done` is called on it afterwards,
+/// also if a plugin couldn't be loaded.
+pub fn load_plugins(script: PathBuf, on_done: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || {
         if let Some(Err(e)) =
             ostrobar_compositor::current().map(|compositor| compositor.load_plugins(&script))
         {
             log::warn!("the compositor's plugins: {e}");
         }
+        on_done();
     });
 }
 

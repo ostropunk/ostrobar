@@ -463,7 +463,7 @@ fn setting_nodes(pill: &Pill, has_several: bool, texts: &Texts, invalid_action: 
     let mut nodes = Vec::new();
     if !pill.service_text.is_empty() {
         let services_toggle =
-            toggle(t("background_services"), pill.runs_in_background, &format!("service:{}", pill.pill));
+            toggle(t("background_services"), pill.runs_in_background, format!("service:{}", pill.pill));
         let note_key =
             if pill.on_the_bar { "kept_they_go_on_working_when" } else { "not_kept_they_stop_and_the" };
         nodes.push(column(
@@ -474,7 +474,7 @@ fn setting_nodes(pill: &Pill, has_several: bool, texts: &Texts, invalid_action: 
     for extra in &pill.extras {
         let text_values = [("label", t("extra").into()), ("choice", extra.description.as_str().into())];
         let spoken = texts.t("choice_in", &text_values);
-        let extra_toggle = toggle(t("extra"), extra.on, &format!("extra:{}", extra.id)).spoken(spoken);
+        let extra_toggle = toggle(t("extra"), extra.on, format!("extra:{}", extra.id)).spoken(spoken);
         nodes.push(column(0.5, vec![extra_toggle, help_text(extra.description.clone())]));
     }
     let own_action = |key: &str| format!("own:{}:{key}", pill.instance);
@@ -486,7 +486,7 @@ fn setting_nodes(pill: &Pill, has_several: bool, texts: &Texts, invalid_action: 
         nodes.push(column(0.5, vec![style_choice, help_text(t("how_it_opens_on_hover_and"))]));
     }
     if let Some(is_on) = pill.side_text {
-        let side_text_toggle = toggle(t("text_on_a_side_bar"), is_on, &own_action("sideText"));
+        let side_text_toggle = toggle(t("text_on_a_side_bar"), is_on, own_action("sideText"));
         nodes.push(column(0.5, vec![side_text_toggle, help_text(t("on_a_side_bar_its_text_too"))]));
     }
     nodes.extend(

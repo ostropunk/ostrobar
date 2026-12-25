@@ -58,7 +58,7 @@ pub fn page(apps: &[ThemedApp], bar_state: &BarState, texts: &Texts, copied_app:
     parts.extend(apps.iter().map(|app| {
         let title = app.display_title(texts);
         let is_on = bar_state.is_app_themed(&app.app);
-        let mut nodes = vec![toggle(title.clone(), is_on, &format!("set:themeApps.{}", app.app))];
+        let mut nodes = vec![toggle(title.clone(), is_on, format!("set:themeApps.{}", app.app))];
         if let Some(needs) = app.needs.as_ref().filter(|_| is_on) {
             nodes.push(help_text(if needs.file.is_empty() {
                 t("run_once_in_a_terminal")

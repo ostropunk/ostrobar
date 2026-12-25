@@ -67,7 +67,20 @@ You can still show the popups, or the bar while an app is hidden: turn off **Hid
 something more in ⚙. A
 [group of popups](../../pills/notification/README.md#show-some-notifications-in-another-place) with `"captured": true` is always shown.
 
-**These can still give something away:**
+### Show only the apps you choose
+
+Instead of hiding one thing at a time, you can choose the only apps that others see. Turn on **Show only the apps I choose** in the capture card or under
+⚙ → **Captures**, and then turn on the apps. Others see those apps and your wallpaper. The bar, all notifications and everything else are hidden. That includes a
+window that you open later, until you turn it on in the list.
+
+It needs the [plugin](https://github.com/ostropunk/ostrobar-capture), so the switch is only there when the plugin is running. If the plugin stops, ⚠ on the bar says so. What you haven't
+chosen is then shown as black boxes.
+
+While this is on, windows open and close without animation. An app that you have hidden in the ordinary way stays hidden, also if it is on the list.
+
+### What can still be seen
+
+**These can give something away:**
 
 - a video in a small window of its own, from a hidden browser
 - the edge of an open menu from an app that is hidden or a black box. The black box is a little too small there

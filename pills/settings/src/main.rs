@@ -934,7 +934,8 @@ impl SettingsPill {
                 return self.show_card_and_peek(bar);
             }
             "setUp" => return self.start_setup_step(bar, target),
-            "captures" | "capturedPill" | "capturedApp" | "hideSuggested" => {
+            "captures" | "capturedPill" | "capturedApp" | "hideSuggested" | "onlyChosenApps"
+            | "chosenApp" => {
                 return self.change_captures(bar, kind, target, &value);
             }
             // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.

@@ -43,6 +43,13 @@ pub fn line_aligned(gap: f32, align: Align, children: Vec<Node>) -> Node {
     Kind::Line { gap, align, wrap: false, children }.into()
 }
 
+/// Creates a switch that is on or off. Its id is the action.
+pub fn toggle(label: impl Into<String>, is_on: bool, action: impl Into<String>) -> Node {
+    let action = action.into();
+    let toggle = Kind::Toggle { label: label.into(), icon: String::new(), on: is_on, action: action.clone() };
+    Node::from(toggle).id(action)
+}
+
 /// Creates one of a few choices.
 pub fn chip(label: impl Into<String>, is_on: bool, action: impl Into<String>) -> Node {
     let action = action.into();

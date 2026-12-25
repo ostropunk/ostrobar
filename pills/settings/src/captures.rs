@@ -72,6 +72,11 @@ fn change_parts(
             set_one(&mut summary.apps, visibility);
             vec![("apps", hidden_parts(&summary.apps))]
         }
+        ("onlyChosenApps", _) => {
+            let setting = summary.set_only_chosen_apps(*value == true);
+            setting.into_iter().map(|setting| ("onlyChosenApps", setting)).collect()
+        }
+        ("chosenApp", _) => vec![("chosenApps", summary.choose_app(target, *value == true))],
         ("hideSuggested", _) => {
             let lists = [("pills", &mut summary.pills), ("apps", &mut summary.apps)];
             let hide_suggested = |(member, parts): (&'static str, &mut Vec<ListedPart>)| {
@@ -109,7 +114,30 @@ mod tests {
             is_suggested,
             is_open: false,
             is_not_found: false,
+            is_chosen: false,
         }
+    }
+
+    #[test]
+    fn apps_are_chosen_one_at_a_time() {
+        let mut summary = CaptureSummary {
+            apps: vec![part("a", Visibility::Shown, false), part("b", Visibility::Shown, false)],
+            ..CaptureSummary::default()
+        };
+        assert_eq!(change(&mut summary, "onlyChosenApps", "", &json!(true)), [], "there is no plugin");
+        summary.can_have_only_chosen_apps = true;
+        let mut change = |kind, target, value| change(&mut summary, kind, target, &json!(value));
+        assert_eq!(change("onlyChosenApps", "", true), [("onlyChosenApps", json!(true))]);
+        assert_eq!(change("chosenApp", "b", true), [("chosenApps", json!(["b"]))]);
+        assert_eq!(change("chosenApp", "a", true), [("chosenApps", json!(["a", "b"]))]);
+        assert_eq!(change("chosenApp", "b", false), [("chosenApps", json!(["a"]))]);
+        assert_eq!(
+            change("chosenApp", "a", false),
+            [("chosenApps", Json::Null)],
+            "none is the same as no setting"
+        );
+        // It can always be turned off, and the choice of apps stays.
+        assert_eq!(change("onlyChosenApps", "", false), [("onlyChosenApps", Json::Null)]);
     }
 
     #[test]

@@ -6,7 +6,11 @@ use ostrobar_core::{
     captures::{CaptureSettings, Visibility},
     files,
 };
-use std::{cell::RefCell, collections::BTreeMap, path::Path};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    path::Path,
+};
 
 /// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, `LARGE_TEXT_LAYER`
 /// for a large text from a pill, and `INDICATOR_LAYER` for a level, such as the volume, that is shown for a moment. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
@@ -48,15 +52,35 @@ fn layer_rules<'a>(
 /// What the compositor has been told.
 #[derive(Default)]
 pub struct CaptureRules {
-    /// The pattern for the layers, and whether captures show them.
-    layers: RefCell<BTreeMap<String, bool>>,
-    /// The settings that the rules for apps come from. None if none have been sent.
-    apps: RefCell<Option<BTreeMap<String, Visibility>>>,
+    /// The rules as text, or empty if the compositor hasn't been told anything.
+    sent_rules: RefCell<String>,
+    /// Whether the compositor has the capture plugin. None until the bar has tried to load it.
+    has_plugin: Cell<Option<bool>>,
     /// The text of the file with the rules.
     file_text: RefCell<String>,
 }
 
 impl CaptureRules {
+    /// Asks the compositor whether it has the capture plugin. It is called when the bar has tried to load the plugin, and when
+    /// the plugin has come or gone. Afterwards the rules have to be updated, because a new plugin hasn't been told anything.
+    pub fn check_plugin(&self, compositor: &dyn Compositor) {
+        let has_plugin = compositor.has_capture_plugin().unwrap_or_else(|e| {
+            log::warn!("the capture plugin isn't found: {e}");
+            false
+        });
+        self.has_plugin.set(Some(has_plugin));
+        self.sent_rules.borrow_mut().clear();
+    }
+
+    pub fn has_plugin(&self) -> bool {
+        self.has_plugin.get() == Some(true)
+    }
+
+    /// Whether the bar has tried to load the plugin, and it isn't there.
+    pub fn is_plugin_missing(&self) -> bool {
+        self.has_plugin.get() == Some(false)
+    }
+
     /// Tells the compositor what captures show. The groups are as in [`layer_rules`]. `is_forgotten` means that the
     /// compositor has forgotten what it was told. `file` gets the same rules, because the compositor loads it together with its
     /// config. Otherwise everything would be shown from when it has read its config until the bar has sent the rules again.
@@ -69,45 +93,36 @@ impl CaptureRules {
         is_forgotten: bool,
     ) {
         let layer_rules = layer_rules(settings, groups);
-        let hidden_classes = [HidingWay::LeftOut, HidingWay::BlackBox].map(|way| {
-            let visibility = match way {
-                HidingWay::LeftOut => Visibility::LeftOut,
-                HidingWay::BlackBox => Visibility::BlackBox,
-            };
-            (way, settings.window_classes(visibility))
-        });
-        let app_commands = hidden_classes
-            .each_ref()
-            .map(|(way, window_classes)| Command::HideApps { way: *way, window_classes });
+        let layer_commands =
+            layer_rules.iter().map(|(layers, is_shown)| Command::SetLayerCaptured(layers, *is_shown));
+        let left_out_classes = settings.window_classes(Visibility::LeftOut);
+        let black_box_classes = settings.window_classes(Visibility::BlackBox);
+        let chosen_classes = settings.chosen_window_classes();
+        let app_commands = [
+            Command::HideApps { way: HidingWay::LeftOut, window_classes: &left_out_classes },
+            Command::HideApps { way: HidingWay::BlackBox, window_classes: &black_box_classes },
+            Command::ShowOnlyApps(chosen_classes.as_ref()),
+        ];
+        let mut commands: Vec<_> = layer_commands.chain(app_commands).collect();
         if let Some(file) = file {
-            let layer_commands =
-                layer_rules.iter().map(|(layers, is_shown)| Command::SetLayerCaptured(layers, *is_shown));
-            let commands: Vec<_> = layer_commands.chain(app_commands).collect();
             self.save_file(file, compositor.rules_file_text(&commands));
         }
-        let (mut sent_layers, mut sent_apps) = (self.layers.borrow_mut(), self.apps.borrow_mut());
+        // Hyprland shows the user an error about a setting that no plugin has, so it isn't in the file.
+        if self.has_plugin() {
+            commands.push(Command::HideWhatHasNoRule(chosen_classes.is_some()));
+        }
+        let mut sent_rules = self.sent_rules.borrow_mut();
         if is_forgotten {
-            sent_layers.clear();
-            *sent_apps = None;
+            sent_rules.clear();
         }
-        for (layers, is_shown) in layer_rules {
-            // The first time, everything is sent, because a bar that ran before this one may have said
-            // something else.
-            if sent_layers.get(&layers) == Some(&is_shown) {
-                continue;
-            }
-            match compositor.send(Command::SetLayerCaptured(&layers, is_shown)) {
-                Ok(()) => _ = sent_layers.insert(layers, is_shown),
-                Err(e) => log::warn!("captures may show \"{layers}\" or leave it out wrongly: {e}"),
-            }
-        }
-        if sent_apps.as_ref() == Some(&settings.apps) {
+        // Everything is sent together, because each request makes the bar wait for the compositor.
+        let rules = compositor.rules_file_text(&commands);
+        if *sent_rules == rules {
             return;
         }
-        let results = app_commands.map(|command| compositor.send(command));
-        match results.into_iter().collect::<Result<Vec<_>, _>>() {
-            Ok(_) => *sent_apps = Some(settings.apps.clone()),
-            Err(e) => log::warn!("captures may show apps that should be hidden: {e}"),
+        match compositor.send_rules(&commands) {
+            Ok(()) => *sent_rules = rules,
+            Err(e) => log::warn!("captures may show what should be hidden: {e}"),
         }
     }
 

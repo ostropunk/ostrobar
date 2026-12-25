@@ -404,15 +404,21 @@ impl App {
     /// Loads the bar's plugins for the compositor. Gives the compositor the bar's keys, what captures leave out
     /// and how the lens looks, again each time it has reloaded its config.
     fn connect_compositor(self: &Rc<Self>) {
-        if !window::is_secondary_bar() {
-            lens::load_plugins(self.loaded_settings.borrow().folders.plugin_script());
-        }
         let (change_sender, change_receiver) = async_channel::unbounded();
+        let on_plugins_loaded = {
+            let change_sender = change_sender.clone();
+            move || _ = change_sender.send_blocking(CompositorChange::CapturePlugin)
+        };
+        if window::is_secondary_bar() {
+            on_plugins_loaded();
+        } else {
+            lens::load_plugins(self.loaded_settings.borrow().folders.plugin_script(), on_plugins_loaded);
+        }
         self.lens.start({
             let change_sender = change_sender.clone();
             move || _ = change_sender.send_blocking(CompositorChange::Lens)
         });
-        compositor::on_reload_or_lens(move |change| _ = change_sender.send_blocking(change));
+        compositor::on_reload_or_plugin_change(move |change| _ = change_sender.send_blocking(change));
         glib::spawn_future_local({
             let this = self.clone();
             async move {
@@ -420,6 +426,10 @@ impl App {
                     if change == CompositorChange::Reloaded {
                         this.schedule_shortcuts();
                         this.update_captures(true);
+                    }
+                    if change == CompositorChange::CapturePlugin {
+                        this.react_to_capture_plugin();
+                        continue;
                     }
                     this.lens.send_from_config(
                         &this.loaded_settings.borrow(),
@@ -1416,19 +1426,34 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
+    /// Finds out whether the capture plugin is there, now that the bar has tried to load it or it has come or gone.
+    fn react_to_capture_plugin(self: &Rc<Self>) {
+        let Some(compositor) = &self.compositor else { return };
+        let had_plugin = self.captures.has_plugin();
+        self.captures.check_plugin(compositor.as_ref());
+        self.update_captures(false);
+        if self.update_problems(&self.loaded_settings.borrow()) {
+            self.refill_bars();
+        }
+        if self.captures.has_plugin() != had_plugin {
+            self.tell_managers_of_change();
+        }
+    }
+
     /// Returns what captures show of the pills and of the apps.
     fn capture_summary(&self) -> CaptureSummary {
         let windows = self.compositor.as_ref().and_then(|c| c.state().ok()).map(|state| state.windows);
         let app_titles = apps::installed_titles();
         let loaded_settings = self.loaded_settings.borrow();
-        CaptureSummary::new(
+        let summary = CaptureSummary::new(
             &CaptureSettings::new(loaded_settings.config.all_settings()),
             &loaded_settings.folders,
             &loaded_settings.language.code,
             &self.active_pills(),
             windows.into_iter().flatten().map(|window| window.app_id),
             |app| app_titles.get(&app.to_lowercase()).cloned(),
-        )
+        );
+        CaptureSummary { can_have_only_chosen_apps: self.captures.has_plugin(), ..summary }
     }
 
     /// Returns the lens as it is now, or None if there is none.
@@ -1611,6 +1636,17 @@ impl App {
         let mut problems = entries::problems(loaded_settings);
         problems.extend(self.key_problems(loaded_settings));
         let file = loaded_settings.config.user_path();
+        let has_only_chosen_apps =
+            CaptureSettings::new(loaded_settings.config.all_settings()).has_only_chosen_apps();
+        if has_only_chosen_apps && self.captures.is_plugin_missing() {
+            problems.push(Problem {
+                key: "problem.no_capture_plugin",
+                values: Vec::new(),
+                file: file.to_path_buf(),
+                line: None,
+                fixes: Vec::new(),
+            });
+        }
         let is_managed = !self.managers.borrow().is_empty();
         for ((pill, instance), texts) in &*self.reported_problems.borrow() {
             problems.extend(texts.iter().map(|text| {

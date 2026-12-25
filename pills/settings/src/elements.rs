@@ -2,7 +2,9 @@
 
 use ostrobar_pill::Texts;
 use ostrobar_pill::elements::{TextField, bold_text, text};
-pub use ostrobar_pill::elements::{button, capitalize, column, line, line_aligned, small_wrapped_text};
+pub use ostrobar_pill::elements::{
+    button, capitalize, column, line, line_aligned, small_wrapped_text, toggle,
+};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Color, TextSize},
@@ -72,10 +74,6 @@ pub fn copy_button(texts: &Texts, copied_item: Option<&str>, is_copied: bool, ac
 
 pub fn chip(label: String, icon: &str, is_on: bool, action: String) -> Node {
     Kind::Chip { plain: false, label, icon: icon.into(), on: is_on, action }.into()
-}
-
-pub fn toggle(label: String, is_on: bool, action: &str) -> Node {
-    Node::from(Kind::Toggle { label, icon: String::new(), on: is_on, action: action.into() }).id(action)
 }
 
 /// Builds a drop-down list. Each option is its value and its name.

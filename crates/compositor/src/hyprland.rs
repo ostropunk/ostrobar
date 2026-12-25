@@ -8,6 +8,7 @@ use crate::{
 };
 use serde_json::Value as Json;
 use std::{
+    collections::BTreeSet,
     io::{self, BufRead, BufReader, Read, Write},
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
@@ -23,6 +24,12 @@ const MAX_ANSWER_BYTES: u64 = 4 << 20;
 const SPECIAL_PREFIX: &str = "special:";
 /// What the plugin for the lens calls itself in requests and events.
 const LENS_PLUGIN: &str = "cursorlens";
+/// What the plugin for captures calls itself in events.
+const CAPTURE_PLUGIN: &str = "ostrobarcapture";
+/// The namespace of the layer with the wallpaper, which hyprpaper shows.
+const WALLPAPER_LAYER: &str = "hyprpaper";
+/// What a rule needs for the plugin to leave a window out of captures. Otherwise the window is a black box.
+const LEFT_OUT_TAG: &str = ", tag = \"+left-out-of-captures\"";
 /// The bit for fullscreen in a window's "fullscreen" value. The values are 1 for maximised, 2 for fullscreen
 /// and 3 for both.
 const FULLSCREEN_BIT: i64 = 2;
@@ -76,10 +83,16 @@ impl Compositor for Hyprland {
     }
 
     fn send(&self, command: Command) -> io::Result<()> {
+        if command.is_capture_rule() {
+            return self.send_rules(&[command]);
+        }
+        self.run_request(&format!("dispatch {}", command_in_lua(command)))
+    }
+
+    fn send_rules(&self, rules: &[Command]) -> io::Result<()> {
         // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
-        let is_rule = matches!(command, Command::SetLayerCaptured(..) | Command::HideApps { .. });
-        let request_name = if is_rule { "eval" } else { "dispatch" };
-        self.run_request(&format!("{request_name} {}", command_in_lua(command)))
+        let rules_in_lua: Vec<_> = rules.iter().map(|rule| command_in_lua(*rule)).collect();
+        self.run_request(&format!("eval {}", rules_in_lua.join("; ")))
     }
 
     fn keyboards(&self) -> io::Result<Vec<Keyboard>> {
@@ -123,6 +136,12 @@ impl Compositor for Hyprland {
             return Ok(());
         }
         Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
+    }
+
+    fn has_capture_plugin(&self) -> io::Result<bool> {
+        // Without the plugin, or with one that is too old, Hyprland answers in words that there is no such option.
+        let answer = self.request("j/getoption plugin:ostrobar_capture:draw_always")?;
+        Ok(serde_json::from_str::<Json>(&answer).is_ok_and(|option| option.is_object()))
     }
 
     fn visible_window_areas(&self) -> io::Result<Vec<Area>> {
@@ -310,6 +329,7 @@ fn parse_event(line: &str) -> Option<Change> {
         | "monitorremovedv2" => Change::Unknown,
         "configreloaded" => Change::Reloaded,
         LENS_PLUGIN => Change::Lens,
+        CAPTURE_PLUGIN => Change::CapturePlugin,
         _ => return None,
     })
 }
@@ -358,17 +378,41 @@ fn command_in_lua(command: Command) -> String {
         // One rule for all apps of each kind, so that a rule from a bar that ran before this one never stays.
         Command::HideApps { way, window_classes } => {
             let (name, tag) = match way {
-                HidingWay::LeftOut => ("apps-left-out", ", tag = \"+left-out-of-captures\""),
+                HidingWay::LeftOut => ("apps-left-out", LEFT_OUT_TAG),
                 HidingWay::BlackBox => ("apps-black-box", ""),
             };
-            let patterns: Vec<_> = window_classes.iter().map(|class| escape_regex(class)).collect();
-            let pattern = quoted(&format!("(?i)({})", patterns.join("|")));
-            let is_used = !window_classes.is_empty();
+            hiding_window_rule(name, !window_classes.is_empty(), &class_pattern(window_classes), tag)
+        }
+        // The rules fit everything but what is shown, so it doesn't matter which rule comes last.
+        Command::ShowOnlyApps(window_classes) => {
+            let is_used = window_classes.is_some();
+            // Without any names, the pattern would show the windows that have no class.
+            let pattern = window_classes
+                .filter(|classes| !classes.is_empty())
+                .map_or_else(|| ".*".to_owned(), |classes| format!("negative:{}", class_pattern(classes)));
+            let window_rule = hiding_window_rule("only-chosen-apps", is_used, &pattern, LEFT_OUT_TAG);
             format!(
-                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true, no_anim = true{tag} }})"
+                "{window_rule}; hl.layer_rule({{ name = \"only-chosen-layers\", enabled = {is_used}, match = {{ namespace = \"negative:^{WALLPAPER_LAYER}$\" }}, no_screen_share = true, no_anim = true }})"
             )
         }
+        Command::HideWhatHasNoRule(is_hidden) => {
+            format!("hl.config({{ plugin = {{ ostrobar_capture = {{ draw_always = {is_hidden} }} }} }})")
+        }
     }
+}
+
+/// Returns a pattern that fits windows of these classes. Upper and lower case are the same.
+fn class_pattern(window_classes: &BTreeSet<&str>) -> String {
+    let patterns: Vec<_> = window_classes.iter().map(|class| escape_regex(class)).collect();
+    format!("(?i)({})", patterns.join("|"))
+}
+
+/// Returns a rule, in Hyprland's Lua, that hides windows in captures. `tag` is [`LEFT_OUT_TAG`] or empty.
+fn hiding_window_rule(name: &str, is_used: bool, pattern: &str, tag: &str) -> String {
+    let pattern = Json::from(pattern).to_string();
+    format!(
+        "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true, no_anim = true{tag} }})"
+    )
 }
 
 /// Returns the lens's settings in Hyprland's Lua. A JSON value is written in the same way in Lua.
@@ -398,6 +442,21 @@ mod tests {
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
         assert!(hide(HidingWay::BlackBox, &[]).contains("enabled = false"), "nothing is hidden any more");
+    }
+
+    #[test]
+    fn only_chosen_apps_are_rules_that_fit_all_others() {
+        let show_only = |classes: Option<&[&str]>| {
+            let classes = classes.map(|classes| classes.iter().copied().collect());
+            command_in_lua(Command::ShowOnlyApps(classes.as_ref()))
+        };
+        assert_eq!(
+            show_only(Some(&["org.example.App", "my_app"])),
+            r#"hl.window_rule({ name = "only-chosen-apps", enabled = true, match = { class = "negative:(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" }); hl.layer_rule({ name = "only-chosen-layers", enabled = true, match = { namespace = "negative:^hyprpaper$" }, no_screen_share = true, no_anim = true })"#
+        );
+        // A window without a class is hidden too.
+        assert!(show_only(Some(&[])).contains(r#"enabled = true, match = { class = ".*" }"#));
+        assert_eq!(show_only(None).matches("enabled = false").count(), 2);
     }
 
     #[test]
@@ -472,6 +531,7 @@ mod tests {
         assert_eq!(title, Some(Change::Title { window: "abc".into(), title: "a, b".into() }));
         assert_eq!(parse_event("activewindowv2>>"), Some(Change::ActiveWindow(None)));
         assert_eq!(parse_event("cursorlens>>on"), Some(Change::Lens));
+        assert_eq!(parse_event("ostrobarcapture>>gone"), Some(Change::CapturePlugin));
         let lens_config =
             lens_config_in_lua(&[("zoom", json!(2.5)), ("border_color", json!("rgba(83c092ff)"))]);
         let expected =

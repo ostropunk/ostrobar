@@ -15,6 +15,7 @@ More pages:
 - [Names in the code](developing/names.md)
 - [What others may see](developing/captures.md): how the bar, popups and apps are hidden in captures
 - [The prompter](developing/prompter.md): why it is a program of its own, and how it is hidden in captures
+- [The scene](developing/scene.md): captures that show only what the user chooses
 - [The protocol](reference/protocol.md): the messages between the bar and a pill
 - [Sharing between pills](reference/sharing.md): how pills send things to each other
 - [Write for a screen reader](how-to/write-for-a-screen-reader.md)

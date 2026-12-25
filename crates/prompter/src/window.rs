@@ -348,7 +348,7 @@ fn hide_in_captures(layer_name: &str) -> Result<(), String> {
             "it can't be hidden in captures: {problem}. To open it anyway, set \"hiddenInCaptures\" to false"
         )
     })?;
-    compositor::on_reload_or_lens(move |change| {
+    compositor::on_reload_or_plugin_change(move |change| {
         if change == Change::Reloaded
             && let Err(problem) = hide()
         {

@@ -114,6 +114,7 @@
         "problem.keys_taken": "keys.json: {key} on annettu toiminnolle {action}, mutta tiedostossa hyprland.lua se suorittaa jo komennon {does}. Siksi palkki ei käytä sitä.",
         "problem.unknown_capture_choice": "Asetus ”{setting}” ei voi olla ”{value}”. Kohde piilotetaan kaappauksista, kunnes vaihdat arvoksi jonkin näistä: {choices}.",
         "problem.wrong_captures": "”{setting}” on kirjoitettu väärin. Palkki ja ponnahdusilmoitukset on piilotettu kaappauksista, kunnes korjaat sen.",
+        "problem.no_capture_plugin": "Muiden pitäisi nähdä vain valitsemasi sovellukset, mutta kaappausliitännäinen ei ole käytössä. Kaikki muu on nyt musta alue, ja valikon reuna voi silti näkyä.",
         "problem.wrong_kind": "Asetuksen ”{setting}” pitäisi olla {want}, mutta se on {got}. Oletusarvoa käytetään.",
         "problem.row_not_a_list": "bar.{row} pitäisi olla lista",
         "problem.pill_no_file": "Pilleristäsi ”{pill}” puuttuu ohjelma. Pillerissä pitää olla tiedosto {file}, tai pill.py, jos se on kirjoitettu Pythonilla.",
