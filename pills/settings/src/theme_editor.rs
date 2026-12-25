@@ -1,4 +1,4 @@
-//! The editor for a theme of the user's own, made from one colour with [`crate::maker`]. It starts from the
+//! The editor for a theme of the user's own, made from one colour with [`crate::theme_maker`]. It starts from the
 //! current theme, and the bar shows the new one while it is being made. The result is saved as the theme
 //! "Current" when the user leaves the page, or under a name.
 

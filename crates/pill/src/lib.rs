@@ -119,7 +119,7 @@ pub struct Hello<'a> {
     pub commands: &'a [&'a str],
     /// What the pill can receive from other pills, and which questions it answers.
     pub receivers: Vec<Receiver>,
-    /// The pill manages the bar. It can then send [`FromPill::Manage`], and gets [`ToPill::Changed`].
+    /// The pill manages the bar. It can then send [`FromPill::Manage`], and gets [`ToPill::BarChanged`].
     pub manages_bar: bool,
     /// The pill needs to know where the bar is, and gets [`ToPill::Location`].
     pub needs_location: bool,
