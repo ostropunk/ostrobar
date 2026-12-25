@@ -1,6 +1,6 @@
 //! The window that a notification came from. It can get the focus, or have an answer pasted into it.
 
-use crate::note::Note;
+use crate::note::Notification;
 use ostrobar_pill::{
     clipboard,
     compositor::{self, Command, Compositor, Window},
@@ -26,8 +26,8 @@ const SENDING_TIME_MS: u64 = 300;
 const SECRET_TYPE: &str = "x-kde-passwordManagerHint";
 
 /// Moves the focus to the notification's window, if there is one.
-pub fn focus_window(note: &Note) {
-    let (app, process_ids) = (note.app_id(), note.live.process_ids.clone());
+pub fn focus_window(notification: &Notification) {
+    let (app, process_ids) = (notification.app_id(), notification.live.process_ids.clone());
     thread::spawn(move || {
         let Some(compositor) = compositor::current() else { return };
         let result =
@@ -41,8 +41,8 @@ pub fn focus_window(note: &Note) {
 
 /// Pastes a text into the app's conversation and sends it. Afterwards, the focus, the special workspace and
 /// the clipboard are put back as they were.
-pub fn paste_reply(note: &Note, text: String) {
-    let (app, process_ids) = (note.app_id(), note.live.process_ids.clone());
+pub fn paste_reply(notification: &Notification, text: String) {
+    let (app, process_ids) = (notification.app_id(), notification.live.process_ids.clone());
     thread::spawn(move || {
         let Some(compositor) = compositor::current() else { return };
         if let Err(e) = paste_and_send(compositor.as_ref(), &app, &process_ids, &text) {

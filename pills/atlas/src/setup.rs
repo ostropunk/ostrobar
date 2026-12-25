@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: choose, undo: Some(undo) };
+pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: ask_and_set_up, undo: Some(undo) };
 
 const DESKTOP_FILE: &str = "ostrobar-atlas.desktop";
 const GEO_LINK_TYPE: &str = "x-scheme-handler/geo";
@@ -61,7 +61,7 @@ fn status(session: &SetupSession) -> Option<String> {
     (geo_link_handler() == DESKTOP_FILE).then(|| session.t("geo_links_open_in_the_map_2", &[]))
 }
 
-fn choose(session: &mut SetupSession) -> Result<(), String> {
+fn ask_and_set_up(session: &mut SetupSession) -> Result<(), String> {
     session.print_text("the_map_geo_links_and_where");
     set_up_geo_links(session)?;
     set_up_geoclue(session);

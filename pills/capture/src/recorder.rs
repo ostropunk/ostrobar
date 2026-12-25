@@ -83,7 +83,7 @@ pub struct PreparedRecording {
 #[derive(Debug, Clone)]
 enum PickedTarget {
     /// The recorder's arguments that choose the screen or the area. The recorder isn't running yet.
-    Screen(Vec<String>),
+    Direct(Vec<String>),
     /// The id of the recorder's run. The recorder already gets the picture through the screen picker, but
     /// doesn't save anything yet.
     Portal(String),
@@ -245,10 +245,10 @@ pub fn prepare_recording(
 ) -> Result<Option<PreparedRecording>, String> {
     let target = match source {
         Source::Area => match draw_area()? {
-            Some(area) => PickedTarget::Screen(to_strings(&["-w", "region", "-region", &area])),
+            Some(area) => PickedTarget::Direct(to_strings(&["-w", "region", "-region", &area])),
             None => return Ok(None),
         },
-        Source::Screen(_) => PickedTarget::Screen(source_arguments(source)),
+        Source::Screen(_) => PickedTarget::Direct(source_arguments(source)),
         Source::Portal => {
             let folder = file.parent().unwrap_or(Path::new("/")).to_string_lossy().into_owned();
             let mut args = source_arguments(source);
@@ -292,7 +292,7 @@ impl PreparedRecording {
     pub fn start(self) -> Result<RunningRecorder, String> {
         let file = self.file.to_string_lossy().into_owned();
         let recorder = match self.target {
-            PickedTarget::Screen(mut arguments) => {
+            PickedTarget::Direct(mut arguments) => {
                 arguments.extend(sound_arguments(self.sound));
                 arguments.extend(to_strings(&["-f", "60", "-o", &file]));
                 let started_at = ostrobar_pill::now();
@@ -476,7 +476,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_was_drawn() {
+    fn the_drawn_area_is_converted() {
         assert_eq!(recorder_region("10,20 800x600\n").as_deref(), Some("800x600+10+20"));
         assert_eq!(recorder_region("-1280,0 5x5").as_deref(), Some("5x5+-1280+0"));
         assert_eq!(recorder_region(""), None);

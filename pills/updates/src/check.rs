@@ -10,7 +10,7 @@ use std::{
 };
 
 /// The AUR helpers that the pill knows. The first one that is installed is used.
-const HELPERS: [&str; 3] = ["yay", "paru", "pikaur"];
+const AUR_HELPERS: [&str; 3] = ["yay", "paru", "pikaur"];
 /// The longest time a check may take, in seconds.
 const CHECK_TIME_LIMIT_SECONDS: &str = "180";
 /// The exit code of `timeout` when the program took too long.
@@ -54,7 +54,7 @@ impl CheckResult {
 
     /// Returns the names of the packages that weren't there at the last check, and remembers what is there
     /// now.
-    fn take_new_names(&mut self, last_result: &Self) -> Vec<String> {
+    fn mark_notified_and_return_new(&mut self, last_result: &Self) -> Vec<String> {
         let names = self.repositories.iter().chain(&self.aur).map(|package| package.name.clone());
         self.notified.told = names.collect();
         let new_names = self
@@ -84,7 +84,7 @@ pub fn find_helper(setting: &str) -> Option<&str> {
     let is_usable = |name: &&str| is_installed(name);
     match setting {
         "none" => None,
-        "auto" | "" => HELPERS.into_iter().find(is_usable),
+        "auto" | "" => AUR_HELPERS.into_iter().find(is_usable),
         name => Some(name).filter(is_usable),
     }
 }
@@ -108,7 +108,7 @@ pub fn check_for_updates(
         Some(Err(e)) => result.errors.push(e),
         None => {}
     }
-    let new_names = result.take_new_names(last_result);
+    let new_names = result.mark_notified_and_return_new(last_result);
     (result, new_names)
 }
 
@@ -172,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn a_line_of_a_list() {
+    fn a_package_line_is_read() {
         let expected = Package { name: "a".into(), old_version: "1:2-1".into(), new_version: "3-1".into() };
         assert_eq!(parse_package("  a 1:2-1 -> 3-1 [ignored]"), Some(expected));
         assert_eq!(parse_package(":: Checking for updates..."), None);
@@ -181,13 +181,21 @@ mod tests {
     #[test]
     fn each_is_told_once() {
         let mut first_check = check_result(&["a", "b"], &[]);
-        assert_eq!(first_check.take_new_names(&CheckResult::default()), ["a", "b"]);
+        assert_eq!(first_check.mark_notified_and_return_new(&CheckResult::default()), ["a", "b"]);
         let mut failed = check_result(&[], &["checkupdates: no network"]);
-        assert!(failed.take_new_names(&first_check).is_empty());
+        assert!(failed.mark_notified_and_return_new(&first_check).is_empty());
         let mut later_check = check_result(&["a", "b", "c"], &[]);
-        assert_eq!(later_check.take_new_names(&failed), ["c"], "those from before it failed aren't new");
+        assert_eq!(
+            later_check.mark_notified_and_return_new(&failed),
+            ["c"],
+            "those from before it failed aren't new"
+        );
         let mut updated = check_result(&[], &[]);
-        assert!(updated.take_new_names(&later_check).is_empty());
-        assert_eq!(check_result(&["a"], &[]).take_new_names(&updated), ["a"], "another version, later");
+        assert!(updated.mark_notified_and_return_new(&later_check).is_empty());
+        assert_eq!(
+            check_result(&["a"], &[]).mark_notified_and_return_new(&updated),
+            ["a"],
+            "another version, later"
+        );
     }
 }

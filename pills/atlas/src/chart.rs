@@ -179,7 +179,7 @@ fn draw_ground(
     missing_tiles: &mut Vec<Tile>,
 ) -> Result<Vec<DataTile>, cairo::Error> {
     let mut data_tiles = Vec::new();
-    let z = (viewpoint.zoom.round() as u8).min(scene.layer.max_zoom);
+    let z = (viewpoint.zoom.round() as u8).min(scene.layer.max_tile_zoom);
     let tiles_across = 1_i64 << z;
     let side = viewpoint.world_side(pane) / tiles_across as f64;
     let (center_x, center_y) = to_world_point(viewpoint.center);
@@ -196,7 +196,7 @@ fn draw_ground(
                 y: y as u32,
                 style: scene.style,
             };
-            data_tiles.extend(tile.names_tile().filter(|data_tile| !data_tiles.contains(data_tile)));
+            data_tiles.extend(tile.data_tile().filter(|data_tile| !data_tiles.contains(data_tile)));
             // Whole pixels, so that no line shows between two tiles.
             let edge = |i: i64, start: f64| (i as f64 * side - start).round();
             let (x0, y0, x1, y1) = (edge(x, left), edge(y, top), edge(x + 1, left), edge(y + 1, top));
@@ -263,7 +263,7 @@ fn draw_names(
     let basis = PlacementBasis { zoom: viewpoint.zoom, scale: pane.scale, theme, data_tiles, nearby_area };
     // Until all the names have arrived, the names from before stay, because they are better than only some of
     // the new ones.
-    if !name_placement.is_placed_for(&basis) && (is_whole || !name_placement.is_drawn_like(&basis)) {
+    if !name_placement.is_placed_for(&basis) && (is_whole || !name_placement.can_be_shown_meanwhile(&basis)) {
         name_placement.place_names(basis, tiles)?;
     }
     name_placement.draw(context, viewpoint, pane)
@@ -341,7 +341,7 @@ fn draw_pin(
 
 /// Returns the closest zoom that a layer can be shown at. Beyond its own closest tiles, those are enlarged.
 pub fn max_zoom(layer: &Layer) -> f64 {
-    f64::from(layer.max_zoom.max(tiles::MAX_ZOOM))
+    f64::from(layer.max_tile_zoom.max(tiles::MAX_ZOOM))
 }
 
 #[cfg(test)]

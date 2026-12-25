@@ -35,7 +35,7 @@ impl Launcher {
         self.texts.t(key, &[("count", (count as f64).into())])
     }
 
-    fn category_name(&self, tab: Tab) -> String {
+    fn tab_label(&self, tab: Tab) -> String {
         self.t(&format!("category.{}", tab.name()))
     }
 
@@ -51,8 +51,7 @@ impl Launcher {
     }
 
     pub fn full_card(&self) -> View {
-        let tab_chip =
-            |tab: Tab| chip(self.category_name(tab), tab == self.tab, format!("tab:{}", tab.name()));
+        let tab_chip = |tab: Tab| chip(self.tab_label(tab), tab == self.tab, format!("tab:{}", tab.name()));
         let items = self.matching_items();
         let hit_count_text =
             if self.is_loading() { self.t("loading") } else { self.count_text("hits", items.len()) };
@@ -101,7 +100,7 @@ impl Launcher {
         let placeholder = match tab {
             Tab::Apps => self.t("apps_maths_or_a_website"),
             Tab::Kaomoji => self.t("search_kaomoji"),
-            tab => self.texts.t("search", &[("category", self.category_name(tab).to_lowercase().into())]),
+            tab => self.texts.t("search", &[("category", self.tab_label(tab).to_lowercase().into())]),
         };
         let field = TextField {
             placeholder,

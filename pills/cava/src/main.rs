@@ -98,7 +98,7 @@ impl Program for Cava {
             self.is_playing =
                 players.iter().any(|player| player.is_playing && is_on_this_computer(&player.name));
         }
-        self.run_cava();
+        self.start_or_stop_cava();
         self.send_views(bar)
     }
 
@@ -136,7 +136,7 @@ impl Cava {
     }
 
     /// Runs `cava` while its bars can be seen, and stops it otherwise.
-    fn run_cava(&mut self) {
+    fn start_or_stop_cava(&mut self) {
         let Some(config) = self.config.filter(|_| self.wants_bars() && self.is_seen) else {
             (self.cava, self.restart_at) = (None, None);
             return;

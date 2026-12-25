@@ -28,7 +28,7 @@ pub enum Answer {
 }
 
 /// The texts of a notification, and of its two buttons.
-pub struct NoticeTexts {
+pub struct NotificationTexts {
     pub title: String,
     pub text: String,
     pub again_button: String,
@@ -43,32 +43,37 @@ pub struct Ring {
     sound_process: Option<Child>,
     /// Pauses the music on a thread, which returns the players that were playing.
     paused_players: Option<JoinHandle<Vec<String>>>,
-    notices: Vec<Notice>,
+    notifications: Vec<Notification>,
 }
 
 impl Ring {
     /// Starts the sound, pauses the music and shows a notification. `ends_at` is when the ringing ends if
     /// nobody answers.
-    pub fn start(ends_at: i64, texts: &NoticeTexts, answer_sender: Option<AnswerSender>) -> Self {
+    pub fn start(ends_at: i64, texts: &NotificationTexts, answer_sender: Option<AnswerSender>) -> Self {
         let paused_players = Some(thread::spawn(pause_players));
         Self {
             ends_at,
             sound_process: start_sound(),
             paused_players,
-            notices: vec![Notice::show(texts, answer_sender)],
+            notifications: vec![Notification::show(texts, answer_sender)],
         }
     }
 
     /// Adds something else that rings before the first has been answered. One answer is then for both.
-    pub fn add_notice(&mut self, ends_at: i64, texts: &NoticeTexts, answer_sender: Option<AnswerSender>) {
+    pub fn add_notification(
+        &mut self,
+        ends_at: i64,
+        texts: &NotificationTexts,
+        answer_sender: Option<AnswerSender>,
+    ) {
         self.ends_at = ends_at;
-        self.notices.push(Notice::show(texts, answer_sender));
+        self.notifications.push(Notification::show(texts, answer_sender));
     }
 
     /// Stops the sound but leaves the notification. The music stays paused.
     pub fn stop_sound(mut self) {
-        for notice in &self.notices {
-            notice.0.lock().unwrap_or_else(PoisonError::into_inner).id = None;
+        for notification in &self.notifications {
+            notification.0.lock().unwrap_or_else(PoisonError::into_inner).id = None;
         }
         self.paused_players = None;
     }
@@ -102,27 +107,27 @@ fn start_sound() -> Option<Child> {
     command.spawn().map_err(|e| eprintln!("the sound can't be played: {e}")).ok()
 }
 
-const NOTICE_ICON: &str = "alarm-symbolic";
+const NOTIFICATION_ICON: &str = "alarm-symbolic";
 
 /// Shows a notification without buttons.
 pub fn notify(title: &str, text: &str) {
-    notice::show(NOTICE_ICON, false, title, text);
+    notice::show(NOTIFICATION_ICON, false, title, text);
 }
 
 /// A notification with buttons. It is removed when this is dropped.
-struct Notice(Arc<Mutex<NoticeState>>);
+struct Notification(Arc<Mutex<NotificationState>>);
 
 #[derive(Default)]
-struct NoticeState {
+struct NotificationState {
     id: Option<u32>,
     is_closed: bool,
 }
 
-impl Notice {
+impl Notification {
     /// `answer_sender` is `None` when there is nobody to receive an answer.
-    fn show(texts: &NoticeTexts, answer_sender: Option<AnswerSender>) -> Self {
-        let state = Arc::new(Mutex::new(NoticeState::default()));
-        let mut command = notice::command(NOTICE_ICON);
+    fn show(texts: &NotificationTexts, answer_sender: Option<AnswerSender>) -> Self {
+        let state = Arc::new(Mutex::new(NotificationState::default()));
+        let mut command = notice::command(NOTIFICATION_ICON);
         command.args(["-u", "critical", "-p"]);
         if answer_sender.is_some() {
             command.args([
@@ -140,17 +145,21 @@ impl Notice {
     }
 }
 
-impl Drop for Notice {
+impl Drop for Notification {
     fn drop(&mut self) {
         let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         state.is_closed = true;
         if let Some(id) = state.id.take() {
-            thread::spawn(move || close_notice(id));
+            thread::spawn(move || close_notification(id));
         }
     }
 }
 
-fn wait_for_answer(mut command: Command, state: &Mutex<NoticeState>, answer_sender: Option<AnswerSender>) {
+fn wait_for_answer(
+    mut command: Command,
+    state: &Mutex<NotificationState>,
+    answer_sender: Option<AnswerSender>,
+) {
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => return eprintln!("no notification: {e}"),
@@ -168,28 +177,28 @@ fn wait_for_answer(mut command: Command, state: &Mutex<NoticeState>, answer_send
             "stop" => answer = Some(Answer::Stop),
             line => {
                 let Ok(id) = line.parse() else { continue };
-                let mut notice_state = state.lock().unwrap_or_else(PoisonError::into_inner);
-                if notice_state.is_closed {
+                let mut notification_state = state.lock().unwrap_or_else(PoisonError::into_inner);
+                if notification_state.is_closed {
                     // The ringing was answered before the notification appeared.
-                    thread::spawn(move || close_notice(id));
+                    thread::spawn(move || close_notification(id));
                 } else {
-                    notice_state.id = Some(id);
+                    notification_state.id = Some(id);
                 }
             }
         }
     }
     let _ = child.wait();
-    let mut notice_state = state.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut notification_state = state.lock().unwrap_or_else(PoisonError::into_inner);
     // Closing the notification counts as Stop. If it never appeared, or was closed by the pill, there is no
     // answer.
-    let was_closed_by_user = notice_state.id.take().is_some() && !notice_state.is_closed;
+    let was_closed_by_user = notification_state.id.take().is_some() && !notification_state.is_closed;
     if let Some((sender, waker)) = answer_sender.filter(|_| was_closed_by_user) {
         let _ = sender.send(answer.unwrap_or(Answer::Stop));
         waker.wake();
     }
 }
 
-fn close_notice(id: u32) {
+fn close_notification(id: u32) {
     let service = "org.freedesktop.Notifications";
     let object_path = "/org/freedesktop/Notifications";
     let mut command = Command::new("busctl");

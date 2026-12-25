@@ -21,7 +21,7 @@ use mail_thread::{
 use model::{MailPicture, MailSummary, OpenedMail, OriginalMail};
 use ostrobar_bus::{
     files,
-    notices::{self, Notice, UserResponse},
+    notices::{self, Notification, UserResponse},
 };
 use ostrobar_pill::{
     Bar, DateTimeFormat, NextEvent, Settings, TemporaryFolder, Texts, Waker, Work, file, load_texts, notice,
@@ -62,7 +62,7 @@ enum WorkResult {
     /// the mail's pictures, and its file, or `None` if it couldn't be fetched.
     WebPicture(u64, usize, Option<PathBuf>),
     /// The user did something with one of our notifications. The number is the mail's.
-    NoticeUsed(u32, UserResponse),
+    NotificationUsed(u32, UserResponse),
 }
 
 /// The setting for what to do with a mail that the user leaves before it is saved.
@@ -1006,15 +1006,15 @@ impl Pill {
                         *picture = file.map_or(MailPicture::Missing(description), MailPicture::Loaded);
                     }
                 }
-                WorkResult::NoticeUsed(uid, UserResponse::Clicked) if self.is_on_bar() => {
+                WorkResult::NotificationUsed(uid, UserResponse::Clicked) if self.is_on_bar() => {
                     self.open_mail(INBOX, uid);
                     self.card.focus_id = Some("head".into());
                     self.show_and_focus(bar)?;
                 }
-                WorkResult::NoticeUsed(_, UserResponse::Clicked) => {
+                WorkResult::NotificationUsed(_, UserResponse::Clicked) => {
                     other_programs::open_mail_program(&self.mail_program(), "")
                 }
-                WorkResult::NoticeUsed(uid, UserResponse::Replied(text)) => {
+                WorkResult::NotificationUsed(uid, UserResponse::Replied(text)) => {
                     let request = self.next_request();
                     self.original_requests.insert(request, OriginalPurpose::SendReply(text));
                     self.send_job(Job::ReadOriginal { request, folder: INBOX.into(), uid });
@@ -1331,7 +1331,7 @@ impl Pill {
         let (app_name, open_text, reply_text) = (self.t("mail"), self.t("open"), self.t("reply"));
         let placeholder = self.texts.t("reply_to", &[("name", title.as_str().into())]);
         self.work.start_optional(move || {
-            let notice = Notice {
+            let notification = Notification {
                 app_name: &app_name,
                 icon: "mail-unread",
                 desktop_entry: DESKTOP_ENTRY,
@@ -1343,8 +1343,8 @@ impl Pill {
                 placeholder: &placeholder,
             };
             let response =
-                notices::show_and_wait(&notice).map_err(|e| eprintln!("a notification: {e}")).ok()?;
-            response.map(|response| WorkResult::NoticeUsed(uid, response))
+                notices::show_and_wait(&notification).map_err(|e| eprintln!("a notification: {e}")).ok()?;
+            response.map(|response| WorkResult::NotificationUsed(uid, response))
         });
     }
 

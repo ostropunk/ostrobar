@@ -16,14 +16,14 @@ fn places_open_in_the_map_until_the_setup_is_undone() {
     let home = std::env::temp_dir().join(format!("ostrobar-atlas-{}", std::process::id()));
     _ = fs::remove_dir_all(&home);
     fs::create_dir_all(home.join("bin")).unwrap();
-    let handler = home.join("handler");
-    fs::write(&handler, "other.desktop\n").unwrap();
+    let handler_file = home.join("handler");
+    fs::write(&handler_file, "other.desktop\n").unwrap();
     let make_program = |name: &str, script: &str| {
         let file = home.join("bin").join(name);
         fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
         fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
     };
-    let handler_path = handler.display();
+    let handler_path = handler_file.display();
     make_program(
         "xdg-mime",
         &format!(
@@ -33,11 +33,11 @@ fn places_open_in_the_map_until_the_setup_is_undone() {
     make_program("sudo", "exit 1");
     symlink("/usr/bin/timeout", home.join("bin/timeout")).unwrap();
     let run_setup = |arguments: &[&str], answers: &str| {
-        let pill = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let pill_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut command = Command::new(env!("CARGO_BIN_EXE_ostrobar-atlas"));
-        command.arg("setup").args(arguments).current_dir(pill).env_clear();
+        command.arg("setup").args(arguments).current_dir(pill_folder).env_clear();
         command.env("HOME", &home).env("PATH", home.join("bin"));
-        command.env("OSTROBAR_SHIPPED", pill.join("../..")).env("OSTROBAR_LANG", "en");
+        command.env("OSTROBAR_SHIPPED", pill_folder.join("../..")).env("OSTROBAR_LANG", "en");
         let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         _ = child.stdin.take().unwrap().write_all(answers.as_bytes());
         let output = child.wait_with_output().unwrap();
@@ -47,7 +47,7 @@ fn places_open_in_the_map_until_the_setup_is_undone() {
 
     assert!(!run_setup(&["--status"], "").0);
     run_setup(&["--dry-run"], "y\nn\n");
-    assert!(!desktop_file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
+    assert!(!desktop_file.exists() && fs::read_to_string(&handler_file).unwrap() == "other.desktop\n");
     let (_, output) = run_setup(&[], "y\nn\n");
     assert!(output.contains("now open in other.desktop"), "{output}");
     assert!(
@@ -57,6 +57,6 @@ fn places_open_in_the_map_until_the_setup_is_undone() {
     );
     assert_eq!(run_setup(&["--status"], ""), (true, "links to places open in the map\n".into()));
     run_setup(&["--undo"], "");
-    assert!(!desktop_file.exists() && fs::read_to_string(&handler).unwrap() == "other.desktop\n");
+    assert!(!desktop_file.exists() && fs::read_to_string(&handler_file).unwrap() == "other.desktop\n");
     fs::remove_dir_all(&home).unwrap();
 }

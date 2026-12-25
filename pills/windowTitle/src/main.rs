@@ -94,7 +94,7 @@ fn shown_title(state: &State) -> String {
 
 /// Builds the title. If there is too little room on the bar, only the first half is shown.
 fn title_node(title: &str, max_characters: usize) -> Node {
-    let [first_half, second_half] = split_in_halves(title, max_characters);
+    let [first_half, second_half] = shorten_and_split(title, max_characters);
     // A screen reader would otherwise read the halves as two words.
     line(0.0, vec![plain_text(first_half), plain_text(second_half).extra()]).spoken(title)
 }
@@ -106,7 +106,7 @@ fn plain_text(text: String) -> Node {
 
 /// Shortens the title to at most `max_characters` characters, with "…" at the end if something was cut off, and splits
 /// it into two halves.
-fn split_in_halves(title: &str, max_characters: usize) -> [String; 2] {
+fn shorten_and_split(title: &str, max_characters: usize) -> [String; 2] {
     let chars: Vec<char> = title.chars().collect();
     let mut shown: String = chars.iter().take(max_characters).collect();
     if chars.len() > max_characters {
@@ -124,9 +124,9 @@ mod tests {
 
     #[test]
     fn cut_in_halves() {
-        assert_eq!(split_in_halves("abcdef", 4), ["ab", "c…"]);
-        assert_eq!(split_in_halves("abcd", 4), ["ab", "cd"]);
-        assert_eq!(split_in_halves("åäö", 10), ["åäö", ""]);
+        assert_eq!(shorten_and_split("abcdef", 4), ["ab", "c…"]);
+        assert_eq!(shorten_and_split("abcd", 4), ["ab", "cd"]);
+        assert_eq!(shorten_and_split("åäö", 10), ["åäö", ""]);
     }
 
     #[test]

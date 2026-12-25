@@ -48,10 +48,10 @@ pub fn installed_apps() -> Vec<App> {
 pub fn find_matches<'a>(
     apps: &'a [App],
     typed_text: &str,
-    start_counts: &BTreeMap<String, u32>,
+    launch_counts: &BTreeMap<String, u32>,
 ) -> Vec<&'a App> {
     let typed_text = typed_text.trim().to_lowercase();
-    let start_count = |app: &App| start_counts.get(&app.id).copied().unwrap_or_default();
+    let start_count = |app: &App| launch_counts.get(&app.id).copied().unwrap_or_default();
     let mut scored_apps: Vec<(u32, &App)> = if typed_text.is_empty() {
         apps.iter().map(|app| (start_count(app), app)).collect()
     } else {

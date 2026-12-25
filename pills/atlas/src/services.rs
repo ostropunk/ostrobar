@@ -71,9 +71,9 @@ pub enum RouteStep {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Route {
     /// In metres. 0 if it isn't known.
-    pub distance: f64,
+    pub distance_metres: f64,
     /// In seconds.
-    pub duration: i64,
+    pub duration_seconds: i64,
     pub shape: Vec<Point>,
     pub steps: Vec<RouteStep>,
     /// When to leave, in milliseconds. None if it isn't known.
@@ -169,7 +169,7 @@ pub fn find_route(
             });
             let answer = get_json(&format!("{VALHALLA}?json={}", web::percent_encode(&request.to_string())))?;
             let mut route = route_by_road(&answer);
-            route.starts_at = arrive_by.map(|time| time - route.duration * 1000);
+            route.starts_at = arrive_by.map(|time| time - route.duration_seconds * 1000);
             Ok(route)
         }
     }
@@ -188,8 +188,8 @@ fn instruction_language(language: &str) -> &'static str {
 fn route_by_road(answer: &Json) -> Route {
     let trip = &answer["trip"];
     let mut route = Route {
-        distance: trip["summary"]["length"].as_f64().unwrap_or_default() * 1000.0,
-        duration: trip["summary"]["time"].as_f64().unwrap_or_default().round() as i64,
+        distance_metres: trip["summary"]["length"].as_f64().unwrap_or_default() * 1000.0,
+        duration_seconds: trip["summary"]["time"].as_f64().unwrap_or_default().round() as i64,
         credits: vec![OSM_CREDIT, ("Routes: Valhalla (FOSSGIS)", "https://valhalla1.openstreetmap.de/")],
         ..Route::default()
     };
@@ -220,7 +220,7 @@ fn route_by_transit(answer: &Json, arrive_by: Option<i64>) -> Route {
     };
     let Some(trip) = trip else { return Route::default() };
     let mut route = Route {
-        duration: trip["duration"].as_f64().unwrap_or_default().round() as i64,
+        duration_seconds: trip["duration"].as_f64().unwrap_or_default().round() as i64,
         starts_at: time_ms(&trip["startTime"]),
         credits: vec![("Data: Transitous", "https://transitous.org/sources/"), OSM_CREDIT],
         ..Route::default()
@@ -286,7 +286,7 @@ mod tests {
         let answer = json!({ "trip": { "summary": { "length": 1.2, "time": 300.4 }, "legs": [
             { "shape": "_p~iF~ps|U", "maneuvers": [{ "instruction": "Turn left", "length": 0.3 }] } ] } });
         let route = route_by_road(&answer);
-        assert_eq!((route.distance, route.duration, route.shape.len()), (1200.0, 300, 1));
+        assert_eq!((route.distance_metres, route.duration_seconds, route.shape.len()), (1200.0, 300, 1));
         assert_eq!(route.steps, [RouteStep::Turn("Turn left".into(), 300.0)]);
         assert_eq!((instruction_language("sv"), instruction_language("is")), ("sv-SE", "en-US"));
     }

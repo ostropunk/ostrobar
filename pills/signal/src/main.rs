@@ -18,7 +18,7 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 
 const RECEIVER_ID: &str = "signal.notices";
 /// The question whether a notification is already shown by some pill.
-const NOTICE_QUESTION: &str = "notice";
+const OWN_NOTIFICATION_QUESTION: &str = "notice";
 /// The name of the app that Signal's windows have.
 const SIGNAL_APP_ID: &str = "signal";
 
@@ -66,13 +66,16 @@ impl Program for Signal {
                 self.send_hello(bar)?;
             }
             ToPill::Action { place, .. } => {
-                if let Err(e) = self.show_or_hide(&place.instance) {
+                if let Err(e) = self.start_show_or_hide(&place.instance) {
                     eprintln!("the compositor didn't do it: {e}");
                 }
             }
             ToPill::Question { request, question, data, .. } => {
-                let answer =
-                    if question == NOTICE_QUESTION { is_from_signal(&data).into() } else { Json::Null };
+                let answer = if question == OWN_NOTIFICATION_QUESTION {
+                    is_from_signal(&data).into()
+                } else {
+                    Json::Null
+                };
                 bar.send(&FromPill::Answer { request, answer })?;
             }
             _ => {}
@@ -120,7 +123,7 @@ impl Signal {
         let receiver = Receiver {
             id: RECEIVER_ID.into(),
             types: Vec::new(),
-            questions: vec![NOTICE_QUESTION.into()],
+            questions: vec![OWN_NOTIFICATION_QUESTION.into()],
             label: self.texts.t("signal", &[]),
             icon: "signal".into(),
             shows: false,
@@ -128,7 +131,7 @@ impl Signal {
         bar.send_hello(&[], vec![receiver])
     }
 
-    fn show_or_hide(&self, instance: &str) -> io::Result<()> {
+    fn start_show_or_hide(&self, instance: &str) -> io::Result<()> {
         let (Some(compositor), Some(settings)) = (&self.compositor, self.settings.get(instance)) else {
             return Ok(());
         };
@@ -167,8 +170,9 @@ fn unread_count(title: &str) -> u32 {
 
 /// Whether the notification is Signal's own, or comes from Signal on the phone through KDE Connect. Those
 /// messages also arrive in Signal on this computer.
-fn is_from_signal(notice: &Json) -> bool {
-    let lower_text = |key: &str| notice.get(key).and_then(Json::as_str).unwrap_or_default().to_lowercase();
+fn is_from_signal(notification: &Json) -> bool {
+    let lower_text =
+        |key: &str| notification.get(key).and_then(Json::as_str).unwrap_or_default().to_lowercase();
     let (entry, app, title) = (lower_text("entry"), lower_text("app"), lower_text("title"));
     matches!(entry.as_str(), "signal" | "signal-desktop")
         || app == "signal"
@@ -198,15 +202,18 @@ mod tests {
     }
 
     #[test]
-    fn whose_a_notice_is() {
-        let check = |entry: &str, app: &str, title: &str| {
+    fn signal_notifications_are_recognized() {
+        let is_signal_notification = |entry: &str, app: &str, title: &str| {
             is_from_signal(&json!({ "entry": entry, "app": app, "title": title }))
         };
-        assert!(check("signal-desktop", "Signal", "Ada") && check("", "signal", "Ada"));
-        assert!(check("org.kde.kdeconnect.daemon", "KDE Connect", "Signal"));
         assert!(
-            !check("org.kde.kdeconnect.daemon", "KDE Connect", "Gmail")
-                && !check("firefox", "Firefox", "Signal")
+            is_signal_notification("signal-desktop", "Signal", "Ada")
+                && is_signal_notification("", "signal", "Ada")
+        );
+        assert!(is_signal_notification("org.kde.kdeconnect.daemon", "KDE Connect", "Signal"));
+        assert!(
+            !is_signal_notification("org.kde.kdeconnect.daemon", "KDE Connect", "Gmail")
+                && !is_signal_notification("firefox", "Firefox", "Signal")
         );
     }
 }

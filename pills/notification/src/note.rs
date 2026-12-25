@@ -9,7 +9,7 @@ const SAME_NEWS_TIME_MS: i64 = 600_000;
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub struct Note {
+pub struct Notification {
     /// The number that the app knows the notification by. It is below 0 for one from before a restart, which
     /// its app no longer knows.
     pub id: i64,
@@ -91,7 +91,7 @@ impl Urgency {
     }
 }
 
-impl Note {
+impl Notification {
     pub fn is_critical(&self) -> bool {
         self.urgency == Urgency::Critical
     }
@@ -117,7 +117,7 @@ impl Note {
     }
 
     /// Finds a recent notification with the same news as this one.
-    pub fn find_duplicate<'a>(&self, notes: impl IntoIterator<Item = &'a Self>) -> Option<&'a Self> {
+    pub fn find_duplicate<'a>(&self, notifications: impl IntoIterator<Item = &'a Self>) -> Option<&'a Self> {
         let own_news = self.news_pairs();
         let is_duplicate = |other: &&Self| {
             other.id != self.id
@@ -125,7 +125,7 @@ impl Note {
                 && now() - other.time < SAME_NEWS_TIME_MS
                 && other.news_pairs().iter().any(|pair| own_news.contains(pair))
         };
-        notes.into_iter().find(is_duplicate)
+        notifications.into_iter().find(is_duplicate)
     }
 
     /// Returns the title, which is who it is from, together with the first line of the text. Another
@@ -137,7 +137,7 @@ impl Note {
     /// the new one.
     fn news_pairs(&self) -> Vec<(String, String)> {
         let normalize = |text: &str| {
-            let text_without_marks: String = text.chars().filter(|c| !is_direction(*c)).collect();
+            let text_without_marks: String = text.chars().filter(|c| !is_direction_mark(*c)).collect();
             text_without_marks.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ")
         };
         let title = normalize(&self.title);
@@ -167,7 +167,7 @@ impl Note {
 }
 
 /// Whether the character only sets the direction of the text. Phones put such characters around names.
-fn is_direction(c: char) -> bool {
+fn is_direction_mark(c: char) -> bool {
     matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
@@ -331,16 +331,17 @@ mod tests {
 
     #[test]
     fn the_same_news_from_two_apps() {
-        let new_note = |id, title: &str, body: &str| Note {
+        let new_notification = |id, title: &str, body: &str| Notification {
             id,
             title: title.into(),
             body: body.into(),
             time: now(),
-            ..Note::default()
+            ..Notification::default()
         };
-        let first_note = new_note(1, "Anna", "Lunch?\nAt twelve");
-        let is_same_news =
-            |title: &str, body: &str| new_note(2, title, body).find_duplicate([&first_note]).is_some();
+        let first_notification = new_notification(1, "Anna", "Lunch?\nAt twelve");
+        let is_same_news = |title: &str, body: &str| {
+            new_notification(2, title, body).find_duplicate([&first_notification]).is_some()
+        };
         assert!(
             is_same_news("Gmail: Anna", "lunch?") && is_same_news("Signal", "\u{2068}Anna\u{2069}: Lunch?")
         );
@@ -349,9 +350,10 @@ mod tests {
                 && !is_same_news("Anna", "Dinner?")
                 && !is_same_news("Bo", "Lunch?")
         );
-        assert!(new_note(1, "Anna", "Lunch?").find_duplicate([&first_note]).is_none());
-        let old_note = Note { time: now() - SAME_NEWS_TIME_MS - 1, ..first_note.clone() };
-        assert!(new_note(2, "Anna", "Lunch?").find_duplicate([&old_note]).is_none());
+        assert!(new_notification(1, "Anna", "Lunch?").find_duplicate([&first_notification]).is_none());
+        let old_notification =
+            Notification { time: now() - SAME_NEWS_TIME_MS - 1, ..first_notification.clone() };
+        assert!(new_notification(2, "Anna", "Lunch?").find_duplicate([&old_notification]).is_none());
     }
 
     #[test]

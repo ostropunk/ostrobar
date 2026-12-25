@@ -48,7 +48,7 @@ pub struct Layer {
     pub icon: &'static str,
     address: &'static str,
     /// The closest zoom that its server has.
-    pub max_zoom: u8,
+    pub max_tile_zoom: u8,
     pub credits: &'static [Credit],
 }
 
@@ -78,7 +78,7 @@ pub const LAYERS: [Layer; 5] = [
         name_key: "standard",
         icon: "map",
         address: "https://tile.openstreetmap.org/",
-        max_zoom: 19,
+        max_tile_zoom: 19,
         credits: &[OSM_CREDIT],
     },
     Layer {
@@ -86,7 +86,7 @@ pub const LAYERS: [Layer; 5] = [
         name_key: "terrain",
         icon: "terrain",
         address: "https://tile.opentopomap.org/",
-        max_zoom: 17,
+        max_tile_zoom: 17,
         credits: &[OSM_CREDIT, ("OpenTopoMap (CC BY-SA)", "https://opentopomap.org/about")],
     },
     Layer {
@@ -94,7 +94,7 @@ pub const LAYERS: [Layer; 5] = [
         name_key: "cycling",
         icon: "bike",
         address: "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/",
-        max_zoom: 19,
+        max_tile_zoom: 19,
         credits: &[
             OSM_CREDIT,
             ("CyclOSM", "https://www.cyclosm.org"),
@@ -106,7 +106,7 @@ pub const LAYERS: [Layer; 5] = [
         name_key: "public_transport",
         icon: "bus",
         address: "https://tile.memomaps.de/tilegen/",
-        max_zoom: 18,
+        max_tile_zoom: 18,
         credits: &[OSM_CREDIT, ("ÖPNVKarte, memomaps.de (CC BY-SA)", "https://memomaps.de")],
     },
     Layer {
@@ -114,7 +114,7 @@ pub const LAYERS: [Layer; 5] = [
         name_key: "humanitarian",
         icon: "people",
         address: "https://a.tile.openstreetmap.fr/hot/",
-        max_zoom: 19,
+        max_tile_zoom: 19,
         credits: &[
             OSM_CREDIT,
             ("Humanitarian OSM Team", "https://www.hotosm.org"),
@@ -155,12 +155,12 @@ pub struct Tile {
 impl Tile {
     /// Returns which file is fetched for the tile. Several themed tiles can be drawn from the same file.
     fn file_tile(&self) -> DataTile {
-        self.names_tile().unwrap_or((self.z, self.x, self.y))
+        self.data_tile().unwrap_or((self.z, self.x, self.y))
     }
 
     /// Returns the data tile that has the names for this tile. Returns None if the tile isn't drawn here,
     /// because its names are then in the picture.
-    pub fn names_tile(&self) -> Option<DataTile> {
+    pub fn data_tile(&self) -> Option<DataTile> {
         self.is_themed().then(|| TilePart::for_tile(self.z, self.x, self.y).0)
     }
 
@@ -272,7 +272,7 @@ impl Tiles {
             }
         }
         groups.retain(|group| {
-            let Some(layers) = group[0].names_tile().and_then(|data| find_layers(&self.data_files, &data))
+            let Some(layers) = group[0].data_tile().and_then(|data| find_layers(&self.data_files, &data))
             else {
                 return true;
             };
@@ -285,11 +285,11 @@ impl Tiles {
         let (on_disk, to_fetch): (Vec<_>, Vec<_>) =
             groups.into_iter().partition(|group| is_fresh(&tile_file(&group[0], &osm_server)));
         // Drawing takes longer than reading a picture, so each file that is drawn from gets its own thread.
-        let is_drawn = on_disk.first().is_some_and(|group| group[0].is_themed());
-        for groups in on_disk.chunks(if is_drawn { 1 } else { on_disk.len().max(1) }) {
+        let needs_drawing = on_disk.first().is_some_and(|group| group[0].is_themed());
+        for groups in on_disk.chunks(if needs_drawing { 1 } else { on_disk.len().max(1) }) {
             self.pending.extend(groups.iter().flatten().cloned());
             let (groups, osm_server, language) = (groups.to_vec(), osm_server.clone(), language.clone());
-            work.start(move || read_groups(groups, &osm_server, &language));
+            work.start(move || read_and_draw_groups(groups, &osm_server, &language));
         }
         for groups in to_fetch.chunks(FILES_PER_FETCH) {
             if self.open_connections >= MAX_CONNECTIONS {
@@ -300,7 +300,7 @@ impl Tiles {
             let (groups, osm_server, language) = (groups.to_vec(), osm_server.clone(), language.clone());
             work.start(move || {
                 fetch_groups(&groups, &osm_server);
-                WorkResult { is_fetched: true, ..read_groups(groups, &osm_server, &language) }
+                WorkResult { is_fetched: true, ..read_and_draw_groups(groups, &osm_server, &language) }
             });
         }
     }
@@ -353,7 +353,7 @@ impl Tiles {
             excess_pixels -= size(&tile);
             self.cached.remove(&tile);
         }
-        let used_data: HashSet<_> = self.cached.keys().filter_map(Tile::names_tile).collect();
+        let used_data: HashSet<_> = self.cached.keys().filter_map(Tile::data_tile).collect();
         self.names.retain(|data, _| used_data.contains(data));
     }
 
@@ -405,12 +405,12 @@ fn is_younger(file: &Path, max_age: Duration) -> bool {
 /// Fetches files to the disk. If one can't be fetched, the old one stays.
 fn fetch_groups(groups: &[TileGroup], osm_server: &str) {
     let has_themed = groups.iter().any(|group| group[0].is_themed());
-    let address_pattern = if has_themed { data_address() } else { None };
+    let address_pattern = if has_themed { data_address_pattern() } else { None };
     let files: Vec<_> = groups.iter().map(|group| tile_file(&group[0], osm_server)).collect();
     let downloads = groups.iter().zip(&files).filter_map(|(group, file)| {
         let tile = &group[0];
         fs::create_dir_all(file.parent()?).ok()?;
-        let address = if let Some((z, x, y)) = tile.names_tile() {
+        let address = if let Some((z, x, y)) = tile.data_tile() {
             let address = address_pattern.as_ref()?.replace("{z}", &z.to_string());
             address.replace("{x}", &x.to_string()).replace("{y}", &y.to_string())
         } else {
@@ -438,7 +438,7 @@ fn data_info_file() -> PathBuf {
 
 /// Returns the current address of the data, with "{z}", "{x}" and "{y}" in it. If it can't be fetched, the
 /// address from before is used.
-fn data_address() -> Option<String> {
+fn data_address_pattern() -> Option<String> {
     let file = data_info_file();
     // Other servers are refused, so that nobody else is told where the user looks.
     let address_in = |info: &Json| {
@@ -464,12 +464,12 @@ fn data_address() -> Option<String> {
     }
 }
 
-fn read_groups(groups: Vec<TileGroup>, osm_server: &str, language: &str) -> WorkResult {
+fn read_and_draw_groups(groups: Vec<TileGroup>, osm_server: &str, language: &str) -> WorkResult {
     let mut result = WorkResult::default();
     for group in groups {
         let file = tile_file(&group[0], osm_server);
-        if let Some(data) = group[0].names_tile() {
-            let Some(layers) = read_layers(&file, language) else {
+        if let Some(data) = group[0].data_tile() {
+            let Some(layers) = read_layers_or_remove_file(&file, language) else {
                 result.tiles.extend(group.into_iter().map(|tile| (tile, None)));
                 continue;
             };
@@ -488,7 +488,7 @@ fn read_groups(groups: Vec<TileGroup>, osm_server: &str, language: &str) -> Work
     result
 }
 
-fn read_layers(file: &Path, language: &str) -> Option<Vec<DataLayer>> {
+fn read_layers_or_remove_file(file: &Path, language: &str) -> Option<Vec<DataLayer>> {
     let bytes = fs::read(file).ok()?;
     let layers = mvt::read_tile(&bytes, |key| {
         themed::NEEDED_KEYS.contains(&key) || names::is_needed_key(key, language)

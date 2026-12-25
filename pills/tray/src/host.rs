@@ -138,7 +138,7 @@ fn track_items(
             let main_loop = main_loop.clone();
             move |_, _, _| main_loop.quit()
         });
-        watcher::start(&bus)?;
+        watcher::start_watcher(&bus)?;
         on_started();
         let tray = Rc::new(ItemTracker {
             bus: bus.clone(),
@@ -236,8 +236,8 @@ impl ItemTracker {
         }
     }
 
-    fn add_item(self: &Rc<Self>, item: &str) {
-        let (service, path) = item.split_at(item.find('/').unwrap_or(item.len()));
+    fn add_item(self: &Rc<Self>, address: &str) {
+        let (service, path) = address.split_at(address.find('/').unwrap_or(address.len()));
         let path = if path.is_empty() { "/StatusNotifierItem" } else { path };
         if service.is_empty() || self.items.borrow().iter().any(|h| h.service == service && h.path == path) {
             return;
@@ -263,8 +263,8 @@ impl ItemTracker {
         self.update_item(&tracked_item);
     }
 
-    fn remove_item(&self, item: &str) {
-        self.items.borrow_mut().retain(|h| format!("{}{}", h.service, h.path) != item);
+    fn remove_item(&self, address: &str) {
+        self.items.borrow_mut().retain(|h| format!("{}{}", h.service, h.path) != address);
         self.publish_items();
     }
 

@@ -2,7 +2,7 @@
 //! program on the desktop can have that name. If another program has it, the pill is told which one, and
 //! takes over the name when that program ends.
 
-use crate::note::{LiveDetails, Note, Urgency, parse_markup, plain_text};
+use crate::note::{LiveDetails, Notification, Urgency, parse_markup, plain_text};
 use gio::prelude::FileExt;
 use gio::{
     BusNameOwnerFlags, BusNameWatcherFlags, BusType, Cancellable, DBusCallFlags, DBusConnection,
@@ -48,9 +48,9 @@ const CAPABILITIES: [&str; 7] =
 #[derive(Debug)]
 pub enum Event {
     /// A notification has come, or one with the same number has changed.
-    NoteReceived(Box<Note>),
+    NotificationReceived(Box<Notification>),
     /// The app has taken back its notification.
-    NoteClosed(i64),
+    NotificationClosed(i64),
     /// The name of another program that gets the notifications, or `None` if this pill gets them.
     OtherServer(Option<String>),
 }
@@ -177,28 +177,29 @@ fn register_methods(
     let registration =
         registration.method_call(move |bus, sender, _, _, method, parameters, invocation| match method {
             "Notify" => {
-                let Some((mut note, process_id)) = read_notification(&parameters, &runtime_folder, &last_id)
+                let Some((mut notification, process_id)) =
+                    read_notification(&parameters, &runtime_folder, &last_id)
                 else {
                     return invocation
                         .return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", "not a notification");
                 };
-                note.live.sender_bus_name = sender.unwrap_or_default().into();
+                notification.live.sender_bus_name = sender.unwrap_or_default().into();
                 let send_event = send_event.clone();
                 // The sender waits for the answer, so its process still exists and can be looked up.
                 glib::MainContext::ref_thread_default().spawn_local(async move {
                     let process_id = match process_id {
                         Some(process_id) => Some(process_id),
-                        None => find_process_id(&bus, &note.live.sender_bus_name).await,
+                        None => find_process_id(&bus, &notification.live.sender_bus_name).await,
                     };
-                    note.live.process_ids = process_id.map(process_and_parents).unwrap_or_default();
-                    let id = note.id as u32;
-                    send_event(Event::NoteReceived(Box::new(note)));
+                    notification.live.process_ids = process_id.map(process_and_parents).unwrap_or_default();
+                    let id = notification.id as u32;
+                    send_event(Event::NotificationReceived(Box::new(notification)));
                     invocation.return_value(Some(&(id,).to_variant()));
                 });
             }
             "CloseNotification" => {
                 if let Some((id,)) = parameters.get::<(u32,)>() {
-                    send_event(Event::NoteClosed(id.into()));
+                    send_event(Event::NotificationClosed(id.into()));
                 }
                 invocation.return_value(None);
             }
@@ -218,7 +219,7 @@ fn read_notification(
     parameters: &Variant,
     runtime_folder: &TemporaryFolder,
     last_id: &Cell<u32>,
-) -> Option<(Note, Option<u32>)> {
+) -> Option<(Notification, Option<u32>)> {
     let read_text = |index| parameters.try_child_value(index)?.get::<String>();
     let replaced_id: u32 = parameters.try_child_value(1)?.get()?;
     let hints = VariantDict::new(Some(
@@ -251,7 +252,7 @@ fn read_notification(
             .or_else(|| value.get::<i32>().map(Into::into))
             .or_else(|| value.get::<u32>().map(Into::into))
     });
-    let note = Note {
+    let notification = Notification {
         elsewhere: false,
         id: id.into(),
         time: now(),
@@ -276,7 +277,7 @@ fn read_notification(
         },
     };
     Some((
-        note,
+        notification,
         process_id.and_then(|process_id| u32::try_from(process_id).ok()).filter(|process_id| *process_id > 1),
     ))
 }
@@ -290,7 +291,11 @@ fn path_of_address(address: &str) -> String {
 /// Saves a picture that was sent as pixels, and returns its path. The values are the width, the height, the
 /// length of a row in bytes, whether there is transparency, the bits for each colour, the number of colours,
 /// and the bytes.
-fn save_picture(picture_data: &Variant, note_id: u32, runtime_folder: &TemporaryFolder) -> Option<String> {
+fn save_picture(
+    picture_data: &Variant,
+    notification_id: u32,
+    runtime_folder: &TemporaryFolder,
+) -> Option<String> {
     let read_number = |index| picture_data.try_child_value(index)?.get::<i32>();
     let (width, height, row_length, bits_per_color, color_count) =
         (read_number(0)?, read_number(1)?, read_number(2)?, read_number(4)?, read_number(5)?);
@@ -314,7 +319,8 @@ fn save_picture(picture_data: &Variant, note_id: u32, runtime_folder: &Temporary
     }
     let picture = Picture::new(width as u32, height as u32, pixels)?;
     // Each picture gets a new name, because the bar doesn't read the same path twice.
-    let saved_path = runtime_folder.save(&format!("{note_id}-{}.png", now()), |path| picture.save(path));
+    let saved_path =
+        runtime_folder.save(&format!("{notification_id}-{}.png", now()), |path| picture.save(path));
     let path = saved_path.map_err(|e| eprintln!("a picture: {e}")).ok()?;
     path.to_str().map(Into::into)
 }
@@ -359,16 +365,19 @@ mod tests {
             |text: &str| read_notification(&Variant::parse(None, text).unwrap(), &runtime_folder, &count);
         let text = "('App', uint32 3, 'file:///a%20b.png', ' Hi  there ', '<b>x</b>', ['default', 'Open', 'inline-reply', 'Reply', 'ok', 'OK'],
             {'urgency': <byte 2>, 'sender-pid': <int64 77>, 'resident': <true>, 'x-kde-reply-placeholder-text': <'Say'>}, -1)";
-        let (note, process_id) = read_text(text).unwrap();
+        let (notification, process_id) = read_text(text).unwrap();
         assert_eq!(
-            (note.id, process_id, note.icon.as_str(), note.title.as_str()),
+            (notification.id, process_id, notification.icon.as_str(), notification.title.as_str()),
             (3, Some(77), "/a b.png", "Hi there")
         );
-        assert_eq!(note.live.actions, [("default".into(), "Open".into()), ("ok".into(), "OK".into())]);
+        assert_eq!(
+            notification.live.actions,
+            [("default".into(), "Open".into()), ("ok".into(), "OK".into())]
+        );
         assert!(
-            note.is_critical()
-                && note.live.is_resident
-                && note.live.reply_placeholder.as_deref() == Some("Say")
+            notification.is_critical()
+                && notification.live.is_resident
+                && notification.live.reply_placeholder.as_deref() == Some("Say")
         );
         let next_text = "('App', uint32 9, '', 'x', '', @as [], @a{sv} {}, -1)";
         assert_eq!((read_text(next_text).unwrap().0.id, read_text(next_text).unwrap().0.id), (5, 6));

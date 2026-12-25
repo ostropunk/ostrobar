@@ -135,7 +135,7 @@ impl Light {
     }
 
     /// Returns the program, with its arguments, that sets the real light to the level stored here.
-    pub fn command(&self) -> Vec<String> {
+    pub fn set_level_command(&self) -> Vec<String> {
         let call = ["busctl", "--system", "--timeout=2", "--quiet", "call", LOGIND_SERVICE, SESSION_PATH];
         let interface = "org.freedesktop.login1.Session";
         let level = self.level.to_string();
@@ -191,7 +191,7 @@ mod tests {
             (4.0, 4.0, 1.0)
         );
         light.set_percent(0.0);
-        assert_eq!(light.command().last().map(String::as_str), Some("192"));
+        assert_eq!(light.set_level_command().last().map(String::as_str), Some("192"));
     }
 
     #[test]

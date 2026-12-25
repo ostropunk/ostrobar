@@ -204,7 +204,7 @@ fn what_a_pill_says_of_itself_is_translated() {
 }
 
 #[test]
-fn every_crate_is_in_the_notices() {
+fn every_crate_is_in_third_party() {
     let mut tree = Command::new(env!("CARGO"));
     tree.args(["tree", "--workspace", "--locked", "--offline", "--prefix", "none", "--format", "{p}"]);
     // Only the crates that end up in the programs count, not those that are only needed to build them.
@@ -217,8 +217,8 @@ fn every_crate_is_in_the_notices() {
         .filter_map(|line| line.split_whitespace().next())
         .collect();
     assert!(used_crates.contains("serde"), "{used_crates:?}");
-    let notices_text = fs::read_to_string(repository().join("THIRD-PARTY.md")).unwrap();
-    let table = notices_text.split("\n## ").find(|part| part.starts_with("Crates")).unwrap();
+    let third_party_text = fs::read_to_string(repository().join("THIRD-PARTY.md")).unwrap();
+    let table = third_party_text.split("\n## ").find(|part| part.starts_with("Crates")).unwrap();
     let cells = table.lines().filter(|line| line.starts_with("| ") && !line.starts_with("| Crate "));
     let mut listed_crates = BTreeSet::new();
     for cell in cells.filter_map(|line| line.split('|').nth(1)) {

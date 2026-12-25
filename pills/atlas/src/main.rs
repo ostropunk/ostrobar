@@ -96,7 +96,7 @@ struct Pill {
     /// When the typed text will be searched for, in milliseconds.
     search_at: Option<i64>,
     /// Enter was pressed before the search was answered.
-    takes_first_result: bool,
+    is_first_result_wanted: bool,
     user_viewpoint: Option<Viewpoint>,
     layer: &'static Layer,
     chosen_scheme: Option<ColorScheme>,
@@ -155,7 +155,7 @@ impl Program for Pill {
             is_finding_route: false,
             search: SearchState::default(),
             search_at: None,
-            takes_first_result: false,
+            is_first_result_wanted: false,
             user_viewpoint: None,
             layer: &LAYERS[0],
             is_full_screen: false,
@@ -272,7 +272,7 @@ impl Program for Pill {
             ToPill::Sent { request, id: None, .. } if request == self.last_sent.0 => {
                 self.notify_not_sent(&self.last_sent.1);
             }
-            ToPill::Forget => self.forget(),
+            ToPill::Forget => self.forget_everything(),
             _ => {}
         }
         Ok(())
@@ -295,7 +295,7 @@ impl Program for Pill {
                 WorkResult::PlacesFound(request, found) if request == self.search_request => {
                     self.search.results =
                         Some(found.map_err(|error| self.report_no_answer("the search", &error)));
-                    self.show_first_result(bar)?;
+                    self.go_to_first_result_if_wanted(bar)?;
                 }
                 // The answer is only used if the place is still the same.
                 WorkResult::PlaceNamed(point, Some(found_place))
@@ -502,8 +502,8 @@ impl Pill {
                 self.focus_id = "search";
             }
             "first" => {
-                self.takes_first_result = true;
-                self.show_first_result(bar)?;
+                self.is_first_result_wanted = true;
+                self.go_to_first_result_if_wanted(bar)?;
             }
             "found" => {
                 let place = match (&self.search.results, typed.parse::<usize>()) {
@@ -639,7 +639,7 @@ impl Pill {
     // ── the search ──
 
     fn set_search_text(&mut self, text: &str) {
-        self.takes_first_result = false;
+        self.is_first_result_wanted = false;
         self.search_request = self.next_request();
         self.search.text = text.into();
         self.search.results = self.search.results.take().filter(|_| self.search.is_long_enough());
@@ -663,10 +663,10 @@ impl Pill {
 
     /// Goes to the first place that was found, if Enter was pressed. It is called again when the answer
     /// arrives.
-    fn show_first_result(&mut self, bar: &Bar) -> io::Result<()> {
-        let is_waiting = self.search_at.is_some() || !self.takes_first_result;
+    fn go_to_first_result_if_wanted(&mut self, bar: &Bar) -> io::Result<()> {
+        let is_waiting = self.search_at.is_some() || !self.is_first_result_wanted;
         let Some(Ok(places)) = self.search.results.as_ref().filter(|_| !is_waiting) else { return Ok(()) };
-        self.takes_first_result = false;
+        self.is_first_result_wanted = false;
         match places.first().cloned() {
             Some(first) => self.go_to_place(bar, first),
             None => Ok(()),
@@ -757,7 +757,13 @@ impl Pill {
             },
         });
         let duration = start.zip(end).map_or(0, |(start, end)| (end - start).max(0) / 1000);
-        let route = Route { duration, shape, steps: steps.collect(), starts_at: start, ..Route::default() };
+        let route = Route {
+            duration_seconds: duration,
+            shape,
+            steps: steps.collect(),
+            starts_at: start,
+            ..Route::default()
+        };
         (self.route_start, self.travel_mode) = (None, mode.unwrap_or(TravelMode::Transit));
         self.set_route(Ok(route));
         self.open_card_at_place(bar)?;
@@ -793,7 +799,7 @@ impl Pill {
         self.work.start(move || WorkResult::ComputerLocated(request, locate::find_computer()));
     }
 
-    fn forget(&mut self) {
+    fn forget_everything(&mut self) {
         (self.chosen_place, self.route_start, self.computer_place, self.user_viewpoint) =
             (None, None, None, None);
         self.location_note.clear();
@@ -1113,7 +1119,7 @@ fn leave_by_answer(routes: &[(TravelMode, Result<Route, String>)]) -> Json {
         .iter()
         .filter_map(|(mode, route)| {
             let route = route.as_ref().ok().filter(|route| !route.shape.is_empty())?;
-            Some((route.starts_at?, mode.id(), route.duration))
+            Some((route.starts_at?, mode.id(), route.duration_seconds))
         })
         .collect();
     options.sort_by_key(|(start, ..)| std::cmp::Reverse(*start));
@@ -1127,7 +1133,7 @@ fn route_to_gpx(route: &Route, mode: TravelMode, start_name: &str, destination: 
     const MAX_POINTS: usize = 1000;
     let mut shape = gpx::limit_points(route.shape.iter().copied(), MAX_POINTS);
     shape.push(destination.point);
-    let end = route.starts_at.map(|start| start + route.duration * 1000);
+    let end = route.starts_at.map(|start| start + route.duration_seconds * 1000);
     let leg = gpx::Leg {
         line: "",
         kind: mode.id(),
@@ -1148,7 +1154,7 @@ mod tests {
     fn a_long_route_is_sent_with_fewer_points() {
         let shape = (0..25_000).map(|i| (59.0 + f64::from(i) / 1e5, 18.0)).collect();
         let destination = FoundPlace { point: (60.0, 18.5), name: "Castle".into(), ..FoundPlace::default() };
-        let route = Route { shape, starts_at: Some(60_000), duration: 60, ..Route::default() };
+        let route = Route { shape, starts_at: Some(60_000), duration_seconds: 60, ..Route::default() };
         let (name, legs) =
             gpx::read_trip(&route_to_gpx(&route, TravelMode::Bike, "Home", &destination)).expect("a trip");
         let leg = &legs[0];
@@ -1160,7 +1166,12 @@ mod tests {
     #[test]
     fn the_last_to_leave_comes_first() {
         let route_at = |start| {
-            Ok(Route { starts_at: Some(start), duration: 60, shape: vec![DEFAULT_POINT], ..Route::default() })
+            Ok(Route {
+                starts_at: Some(start),
+                duration_seconds: 60,
+                shape: vec![DEFAULT_POINT],
+                ..Route::default()
+            })
         };
         let routes = [
             (TravelMode::Walk, route_at(1)),

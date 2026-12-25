@@ -1,16 +1,16 @@
 //! What the bar's mode lets through while it is on. It is `"notifications"` of the mode in config.json.
 
-use crate::{note::Note, streams};
+use crate::{note::Notification, streams};
 use ostrobar_protocol::message::BarMode;
 use serde_json::Value as Json;
 
-/// The rules of a mode. `popup_apps` and `bell_apps` are patterns for the apps that are let through, and `streams` are
-/// names of streams. With `None`, all of them are.
+/// The rules of a mode. `popup_apps` and `bell_apps` are patterns for the apps that are let through, and `popup_groups` are
+/// names of groups. With `None`, all of them are.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ModeRules {
     popup_apps: Option<Vec<String>>,
     bell_apps: Option<Vec<String>>,
-    popup_streams: Option<Vec<String>>,
+    popup_groups: Option<Vec<String>>,
     /// Critical notifications follow the rules too. Otherwise they always come through.
     is_critical_limited: bool,
 }
@@ -39,24 +39,24 @@ impl ModeRules {
         Self {
             popup_apps: read_names("popups"),
             bell_apps: read_names("bell"),
-            popup_streams: read_names("streams"),
+            popup_groups: read_names("streams"),
             is_critical_limited,
         }
     }
 
-    pub fn held_part(&self, note: &Note, stream_name: &str) -> HeldPart {
+    pub fn held_part(&self, notification: &Notification, popup_group_name: &str) -> HeldPart {
         let is_let_through = |patterns: &Option<Vec<String>>| {
-            patterns.as_ref().is_none_or(|patterns| streams::is_from_app(patterns, note))
+            patterns.as_ref().is_none_or(|patterns| streams::is_from_app(patterns, notification))
         };
-        let is_stream_let_through = self
-            .popup_streams
+        let is_popup_group_let_through = self
+            .popup_groups
             .as_ref()
-            .is_none_or(|names| names.iter().any(|name| name.eq_ignore_ascii_case(stream_name)));
-        if note.is_critical() && !self.is_critical_limited {
+            .is_none_or(|names| names.iter().any(|name| name.eq_ignore_ascii_case(popup_group_name)));
+        if notification.is_critical() && !self.is_critical_limited {
             HeldPart::Nothing
         } else if !is_let_through(&self.bell_apps) {
             HeldPart::Everything
-        } else if !is_let_through(&self.popup_apps) || !is_stream_let_through {
+        } else if !is_let_through(&self.popup_apps) || !is_popup_group_let_through {
             HeldPart::Popup
         } else {
             HeldPart::Nothing
@@ -72,26 +72,39 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn what_comes_through() {
+    fn the_modes_rules_hold_back_notifications() {
         let new_rules = |rules: Json| {
             let mode_settings = json!({ "notifications": rules }).as_object().cloned().unwrap();
             ModeRules::from_mode(Some(&BarMode { name: "game".into(), says: mode_settings }))
         };
-        let new_note = |app: &str, urgency| Note { app: app.into(), urgency, ..Note::default() };
+        let new_notification =
+            |app: &str, urgency| Notification { app: app.into(), urgency, ..Notification::default() };
         let chat_rules = new_rules(json!({ "popups": ["^chat"], "bell": ["chat", "mail"] }));
-        let held_part = |app| chat_rules.held_part(&new_note(app, Urgency::Normal), "rest");
+        let held_part = |app| chat_rules.held_part(&new_notification(app, Urgency::Normal), "rest");
         assert_eq!(
             [held_part("Chat"), held_part("mail"), held_part("other")],
             [HeldPart::Nothing, HeldPart::Popup, HeldPart::Everything]
         );
-        assert_eq!(chat_rules.held_part(&new_note("other", Urgency::Critical), "rest"), HeldPart::Nothing);
-        let no_popup_rules = new_rules(json!({ "popups": [], "critical": false }));
-        assert_eq!(no_popup_rules.held_part(&new_note("chat", Urgency::Critical), "rest"), HeldPart::Popup);
-        let stream_rules = new_rules(json!({ "streams": ["Chat"] }));
-        assert_eq!(stream_rules.held_part(&new_note("a", Urgency::Normal), "chat"), HeldPart::Nothing);
-        assert_eq!(stream_rules.held_part(&new_note("a", Urgency::Normal), "rest"), HeldPart::Popup);
         assert_eq!(
-            ModeRules::from_mode(None).held_part(&new_note("a", Urgency::Low), "rest"),
+            chat_rules.held_part(&new_notification("other", Urgency::Critical), "rest"),
+            HeldPart::Nothing
+        );
+        let no_popup_rules = new_rules(json!({ "popups": [], "critical": false }));
+        assert_eq!(
+            no_popup_rules.held_part(&new_notification("chat", Urgency::Critical), "rest"),
+            HeldPart::Popup
+        );
+        let popup_group_rules = new_rules(json!({ "streams": ["Chat"] }));
+        assert_eq!(
+            popup_group_rules.held_part(&new_notification("a", Urgency::Normal), "chat"),
+            HeldPart::Nothing
+        );
+        assert_eq!(
+            popup_group_rules.held_part(&new_notification("a", Urgency::Normal), "rest"),
+            HeldPart::Popup
+        );
+        assert_eq!(
+            ModeRules::from_mode(None).held_part(&new_notification("a", Urgency::Low), "rest"),
             HeldPart::Nothing
         );
     }

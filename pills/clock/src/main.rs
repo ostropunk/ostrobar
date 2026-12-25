@@ -17,7 +17,7 @@ use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
     view::Part,
 };
-use ring::{Answer, NoticeTexts, Ring};
+use ring::{Answer, NotificationTexts, Ring};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
@@ -147,7 +147,7 @@ impl Program for Pill {
                 }
             }
             ToPill::Action { place, action, value } => {
-                self.run_action(bar, &action, value)?;
+                self.handle_action(bar, &action, value)?;
                 self.announce_new_time(bar, place, &action)?;
             }
             ToPill::Parcel { request, id, parcel, .. } => {
@@ -205,8 +205,8 @@ impl Program for Pill {
         if self.ring.as_ref().is_some_and(|ring| ring.ends_at <= now()) {
             // Nobody answered, so the user isn't here. The music that was paused stays paused.
             self.ring = None;
-            self.clear_ringing();
-            self.close_panel(bar)?;
+            self.clear_ringing_state();
+            self.close_cards(bar)?;
         }
         if self.saved_timer != self.timer {
             file::save(&self.folder.join("timer.json"), &self.timer);
@@ -221,7 +221,7 @@ impl Program for Pill {
             self.systemd_timers.set_rings(planned_rings.clone().unwrap_or_default());
             self.last_planned_rings = planned_rings;
         }
-        self.show(bar)
+        self.send_views(bar)
     }
 
     /// Returns when there is something to do or to show next.
@@ -307,7 +307,7 @@ impl Pill {
         Ok(())
     }
 
-    fn run_action(&mut self, bar: &Bar, action: &str, value: Option<ElementValue>) -> io::Result<()> {
+    fn handle_action(&mut self, bar: &Bar, action: &str, value: Option<ElementValue>) -> io::Result<()> {
         let (name, argument) = action.split_once(':').unwrap_or((action, ""));
         let amount: i64 = argument.parse().unwrap_or(0);
         let is_on = value == Some(ElementValue::Bool(true));
@@ -329,7 +329,7 @@ impl Pill {
         }
         // If the user changes something while it rings, that counts as an answer too, but the panel stays
         // open.
-        self.stop_ringing();
+        self.stop_ringing_and_resume_music();
         let now = now();
         match (name, value) {
             ("wheel", Some(ElementValue::Number(steps))) => {
@@ -415,20 +415,20 @@ impl Pill {
                 let Some(seconds) = minute_count.map(|count| count * 60) else {
                     return Ok(Err(format!("how many minutes? 1 to {}", MAX_SECONDS / 60)));
                 };
-                self.stop_ringing();
+                self.stop_ringing_and_resume_music();
                 self.timer.set_duration(seconds);
                 self.timer.set_running(true, now());
             }
             ("timer", ["toggle"]) => {
-                self.stop_ringing();
+                self.stop_ringing_and_resume_music();
                 self.timer.set_running(self.timer.ends_at().is_none(), now());
             }
             ("timer", ["setRunning", running @ ("true" | "false")]) => {
-                self.stop_ringing();
+                self.stop_ringing_and_resume_music();
                 self.timer.set_running(*running == "true", now());
             }
             ("timer", ["reset"]) => {
-                self.stop_ringing();
+                self.stop_ringing_and_resume_music();
                 self.timer.reset();
             }
             ("timer", ["state"]) => {}
@@ -454,11 +454,11 @@ impl Pill {
         let is_page_open = !self.open_places.is_empty() && self.page == page;
         self.page = page;
         if is_page_open {
-            self.close_panel(bar)?;
+            self.close_cards(bar)?;
         } else if self.open_places.is_empty() {
             // The view is sent again, because a closed panel isn't updated.
             self.sent_views.forget_part(Part::Full);
-            self.show(bar)?;
+            self.send_views(bar)?;
             self.is_opening = true;
             bar.open_card(self.command_place(), Part::Full)?;
         }
@@ -478,7 +478,7 @@ impl Pill {
             self.rung_ids.insert(("timer".into(), self.timer.ends_at().map_or(0, whole_seconds)));
             self.timer.state = TimerState::Rang;
             self.page = Page::Timer;
-            self.start_ringing(bar, &self.timer_notice_texts())?;
+            self.start_ringing(bar, &self.timer_notification_texts())?;
         }
         let late_limit_ms = self.first_number_setting("ringLate", 1..=24 * 60) * 60_000;
         for alarm in self.alarms.take_due_alarms(now) {
@@ -488,7 +488,7 @@ impl Pill {
                 ring::notify(&self.t("missed_alarm"), &text);
                 continue;
             }
-            let texts = self.alarm_notice_texts(&alarm);
+            let texts = self.alarm_notification_texts(&alarm);
             self.page = Page::Alarms;
             self.send_to_other_pills(bar, &alarm, &texts)?;
             self.ringing_alarms.push(alarm);
@@ -497,11 +497,11 @@ impl Pill {
         Ok(())
     }
 
-    fn start_ringing(&mut self, bar: &Bar, texts: &NoticeTexts) -> io::Result<()> {
+    fn start_ringing(&mut self, bar: &Bar, texts: &NotificationTexts) -> io::Result<()> {
         let answer_sender = Some((self.answer_channel.0.clone(), self.waker.clone()));
         let ends_at = now() + self.ring_seconds() * 1000;
         match &mut self.ring {
-            Some(ring) => ring.add_notice(ends_at, texts, answer_sender),
+            Some(ring) => ring.add_notification(ends_at, texts, answer_sender),
             None => {
                 // Throws away an answer that came too late for the last time it rang.
                 while self.answer_channel.1.try_recv().is_ok() {}
@@ -514,13 +514,13 @@ impl Pill {
         self.is_opening = true;
         // The view is sent first, so that the panel opens as it is now, with the keyboard focus on Stop.
         self.sent_views.forget_part(Part::Full);
-        self.show(bar)?;
+        self.send_views(bar)?;
         bar.open_card(self.command_place(), Part::Full)
     }
 
     /// Sends the alarm to the pills that can take a notification, such as one for a phone, unless the user
     /// has turned that off.
-    fn send_to_other_pills(&mut self, bar: &Bar, alarm: &Alarm, texts: &NoticeTexts) -> io::Result<()> {
+    fn send_to_other_pills(&mut self, bar: &Bar, alarm: &Alarm, texts: &NotificationTexts) -> io::Result<()> {
         if !self.instances.values().all(|settings| is_not_turned_off(settings, "ringElsewhere")) {
             return Ok(());
         }
@@ -536,8 +536,8 @@ impl Pill {
         bar.send(&FromPill::Targets { request: self.last_request, kind: "notification".into() })
     }
 
-    fn timer_notice_texts(&self) -> NoticeTexts {
-        NoticeTexts {
+    fn timer_notification_texts(&self) -> NotificationTexts {
+        NotificationTexts {
             title: self.t("timer_finished"),
             text: self
                 .texts
@@ -547,9 +547,9 @@ impl Pill {
         }
     }
 
-    fn alarm_notice_texts(&self, alarm: &Alarm) -> NoticeTexts {
+    fn alarm_notification_texts(&self, alarm: &Alarm) -> NotificationTexts {
         let time = self.date_time_format().time_of_day(alarm.minutes);
-        NoticeTexts {
+        NotificationTexts {
             title: self.texts.t("alarm_2", &[("time", time.as_str().into())]),
             text: if alarm.label.is_empty() { time } else { alarm.label.clone() },
             again_button: self.texts.t("snooze_min", &[("n", self.snooze_minutes().to_string().into())]),
@@ -581,7 +581,7 @@ impl Pill {
     fn handle_answer(&mut self, bar: &Bar, answer: Answer) -> io::Result<()> {
         let is_timer_ringing = self.timer.state == TimerState::Rang;
         let ringing_alarms = std::mem::take(&mut self.ringing_alarms);
-        self.stop_ringing();
+        self.stop_ringing_and_resume_music();
         if answer == Answer::RestartOrSnooze {
             if is_timer_ringing {
                 self.timer.set_running(true, now());
@@ -589,25 +589,25 @@ impl Pill {
             let snoozed_until = now() + self.snooze_minutes() * 60_000;
             ringing_alarms.iter().for_each(|alarm| self.alarms.snooze(&alarm.id, snoozed_until));
         }
-        self.close_panel(bar)
+        self.close_cards(bar)
     }
 
-    fn stop_ringing(&mut self) {
+    fn stop_ringing_and_resume_music(&mut self) {
         if let Some(ring) = self.ring.take() {
             ring.resume_music();
-            self.clear_ringing();
+            self.clear_ringing_state();
         }
     }
 
     /// Resets what was ringing, now that it no longer rings.
-    fn clear_ringing(&mut self) {
+    fn clear_ringing_state(&mut self) {
         self.ringing_alarms.clear();
         if self.timer.state == TimerState::Rang {
             self.timer.reset();
         }
     }
 
-    fn close_panel(&mut self, bar: &Bar) -> io::Result<()> {
+    fn close_cards(&mut self, bar: &Bar) -> io::Result<()> {
         self.is_opening = false;
         for instance in self.instances.keys() {
             let place = Place::for_instance(instance.clone());
@@ -618,24 +618,24 @@ impl Pill {
 
     /// Returns the systemd timers that there should be.
     fn planned_rings(&self) -> Vec<PlannedRing> {
-        let planned_ring = |ring_id, due_seconds, NoticeTexts { title, text, .. }| PlannedRing {
+        let planned_ring = |ring_id, due_seconds, NotificationTexts { title, text, .. }| PlannedRing {
             ring_id,
             due_seconds,
             ring_seconds: self.ring_seconds(),
             title,
             text,
         };
-        let timer = self
-            .timer
-            .ends_at()
-            .map(|ends_at| planned_ring("timer".into(), whole_seconds(ends_at), self.timer_notice_texts()));
+        let timer = self.timer.ends_at().map(|ends_at| {
+            planned_ring("timer".into(), whole_seconds(ends_at), self.timer_notification_texts())
+        });
         let alarms = self.alarms.0.iter().filter(|alarm| alarm.due_at().is_some());
-        let alarms = alarms
-            .map(|alarm| planned_ring(ring_id(alarm), due_seconds(alarm), self.alarm_notice_texts(alarm)));
+        let alarms = alarms.map(|alarm| {
+            planned_ring(ring_id(alarm), due_seconds(alarm), self.alarm_notification_texts(alarm))
+        });
         timer.into_iter().chain(alarms).collect()
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         let ringing_ends_at = self.ring.as_ref().map(|ring| ring.ends_at);
         let is_blinking = ringing_ends_at.is_some() && !self.surroundings.reduce_motion;

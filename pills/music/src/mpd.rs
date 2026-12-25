@@ -48,7 +48,7 @@ pub struct Status {
     /// Samples per second, and bits in each sample.
     pub audio_format: Option<(u32, u32)>,
     /// The playlist that was last loaded into the queue.
-    pub playlist: String,
+    pub last_loaded_playlist: String,
     /// The version of the queue. MPD changes it each time the queue changes.
     queue_version: String,
 }
@@ -301,7 +301,7 @@ fn read_status(pairs: &[(String, String)]) -> Status {
         elapsed: seconds("elapsed"),
         length: seconds("duration"),
         audio_format,
-        playlist: value_of("lastloadedplaylist").unwrap_or_default().into(),
+        last_loaded_playlist: value_of("lastloadedplaylist").unwrap_or_default().into(),
         queue_version: value_of("playlist").unwrap_or_default().into(),
     }
 }
@@ -354,7 +354,10 @@ mod tests {
             (true, true, false, true)
         );
         assert_eq!((status.current_index, status.elapsed, status.length), (Some(3), 12.345, 200.5));
-        assert_eq!((status.audio_format, status.playlist.as_str()), (Some((44_100, 16)), "Evening"));
+        assert_eq!(
+            (status.audio_format, status.last_loaded_playlist.as_str()),
+            (Some((44_100, 16)), "Evening")
+        );
         assert_eq!(super::read_status(&to_pairs("audio: 48000:f:2\nstate: stop")).audio_format, None);
     }
 

@@ -64,7 +64,7 @@ pub enum NodeKind {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SoundNode {
+pub struct Sound {
     pub id: u32,
     pub kind: NodeKind,
     /// PipeWire's name for it.
@@ -82,7 +82,7 @@ pub struct SoundNode {
     route_device: Option<(u32, i64)>,
 }
 
-impl SoundNode {
+impl Sound {
     #[cfg(test)]
     pub fn app(label: &str, media: &str) -> Self {
         Self {
@@ -117,7 +117,7 @@ impl SoundNode {
 /// All the devices and streams, kept up to date with what `pw-dump` reports.
 #[derive(Debug, Default)]
 pub struct Graph {
-    nodes: BTreeMap<u32, SoundNode>,
+    nodes: BTreeMap<u32, Sound>,
     /// The routes of each device. The device's own number for an output or input leads to the number of its
     /// route.
     routes: BTreeMap<u32, BTreeMap<i64, i64>>,
@@ -125,7 +125,7 @@ pub struct Graph {
     output_name: String,
     input_name: String,
     /// Changes that PipeWire may not have made yet. Each is shown as if it were done, until the given time.
-    pending_changes: BTreeMap<u32, (SoundNode, i64)>,
+    pending_changes: BTreeMap<u32, (Sound, i64)>,
 }
 
 /// How long PipeWire gets to make a change, in milliseconds. During that time the new value is shown, so that
@@ -175,23 +175,23 @@ impl Graph {
         }
     }
 
-    pub fn nodes_of_kind(&self, kind: NodeKind) -> impl Iterator<Item = &SoundNode> {
+    pub fn nodes_of_kind(&self, kind: NodeKind) -> impl Iterator<Item = &Sound> {
         self.nodes.values().filter(move |node| node.kind == kind).map(|node| self.with_pending_change(node))
     }
 
-    pub fn output(&self) -> Option<&SoundNode> {
+    pub fn default_output(&self) -> Option<&Sound> {
         self.nodes_of_kind(NodeKind::Output).find(|node| node.name == self.output_name)
     }
 
-    pub fn input(&self) -> Option<&SoundNode> {
+    pub fn default_input(&self) -> Option<&Sound> {
         self.nodes_of_kind(NodeKind::Input).find(|node| node.name == self.input_name)
     }
 
-    pub fn get(&self, id: u32) -> Option<&SoundNode> {
+    pub fn get(&self, id: u32) -> Option<&Sound> {
         self.nodes.get(&id).map(|node| self.with_pending_change(node))
     }
 
-    fn with_pending_change<'a>(&'a self, node: &'a SoundNode) -> &'a SoundNode {
+    fn with_pending_change<'a>(&'a self, node: &'a Sound) -> &'a Sound {
         self.pending_changes.get(&node.id).map_or(node, |(pending_node, _)| pending_node)
     }
 
@@ -207,7 +207,7 @@ impl Graph {
     /// Shows the volume and mute of `node` from now on, and returns the program that sets them in PipeWire.
     /// For a device they are set through its route, because that is also how they are remembered. `wpctl`
     /// isn't used, because it would lose the balance between the channels.
-    pub fn change_node(&mut self, node: SoundNode, now: i64) -> Vec<String> {
+    pub fn note_change_and_make_command(&mut self, node: Sound, now: i64) -> Vec<String> {
         let channels: Vec<f64> = node.channel_volumes.iter().map(|volume| volume.powi(3)).collect();
         let props = json!({ "mute": node.is_muted, "channelVolumes": channels });
         let route = node.route_device.and_then(|(route_device, port)| {
@@ -232,7 +232,7 @@ pub fn set_default_command(id: u32) -> Vec<String> {
 }
 
 /// Reads an object. Returns None if it neither plays nor records sound.
-fn parse_node(id: u32, props: &Json, params: &[Json]) -> Option<SoundNode> {
+fn parse_node(id: u32, props: &Json, params: &[Json]) -> Option<Sound> {
     let read_text = |key: &str| match &props[key] {
         Json::String(text) => text.clone(),
         Json::Null => String::new(),
@@ -262,7 +262,7 @@ fn parse_node(id: u32, props: &Json, params: &[Json]) -> Option<SoundNode> {
         .into_iter()
         .flatten();
     let read_number = |key: &str| props[key].as_i64().or_else(|| props[key].as_str()?.parse().ok());
-    Some(SoundNode {
+    Some(Sound {
         id,
         kind,
         label: label_choices.into_iter().find(|name| !name.is_empty()).unwrap_or_else(|| "?".into()),
@@ -405,7 +405,7 @@ fn loudest_sample(bytes: &[u8]) -> u16 {
 mod tests {
     use super::*;
 
-    fn graph(reports_text: &str) -> Graph {
+    fn read_graph(reports_text: &str) -> Graph {
         let mut graph = Graph::default();
         for objects in serde_json::Deserializer::from_str(reports_text).into_iter() {
             graph.apply_objects(objects.unwrap());
@@ -428,45 +428,47 @@ mod tests {
     [{ "id": 60, "info": null }, { "id": 39, "props": { "metadata.name": "default" }, "metadata": [{ "key": "default.audio.source", "value": { "name": "mic" } }] }]"#;
 
     #[test]
-    fn what_there_is() {
-        let before = graph(REPORTS_TEXT.rsplit_once("\n").unwrap().0);
-        let recorders: Vec<_> =
-            before.nodes_of_kind(NodeKind::Recorder).map(|recorder| recorder.label.as_str()).collect();
+    fn the_microphones_users_and_the_output_are_found() {
+        let graph_before_last_report = read_graph(REPORTS_TEXT.rsplit_once("\n").unwrap().0);
+        let recorders: Vec<_> = graph_before_last_report
+            .nodes_of_kind(NodeKind::Recorder)
+            .map(|recorder| recorder.label.as_str())
+            .collect();
         assert_eq!(recorders, ["Recorder"]);
-        let graph = graph(REPORTS_TEXT);
-        let output = graph.output().unwrap();
+        let graph = read_graph(REPORTS_TEXT);
+        let output = graph.default_output().unwrap();
         assert_eq!(
             (output.label.as_str(), (output.volume() * 100.0).round(), output.is_muted),
             ("Built in", 35.0, false)
         );
-        assert!(graph.input().is_none() && graph.nodes_of_kind(NodeKind::Recorder).next().is_none());
+        assert!(graph.default_input().is_none() && graph.nodes_of_kind(NodeKind::Recorder).next().is_none());
     }
 
     #[test]
     fn a_volume_keeps_the_balance_and_goes_to_the_devices_route() {
-        let mut graph = graph(REPORTS_TEXT);
-        let mut output = graph.output().unwrap().clone();
+        let mut graph = read_graph(REPORTS_TEXT);
+        let mut output = graph.default_output().unwrap().clone();
         output.set_volume(0.7);
         assert!(
             (output.volume() - 0.7).abs() < 1e-9
                 && (output.channel_volumes[0] / output.channel_volumes[1] - 2.5).abs() < 1e-9
         );
-        let command = graph.change_node(output.clone(), 0);
-        assert_eq!(graph.output(), Some(&output));
+        let command = graph.note_change_and_make_command(output.clone(), 0);
+        assert_eq!(graph.default_output(), Some(&output));
         graph.drop_expired_changes(CHANGE_TIME_LIMIT_MS);
-        assert_eq!((graph.output().unwrap().volume() * 100.0).round(), 35.0);
+        assert_eq!((graph.default_output().unwrap().volume() * 100.0).round(), 35.0);
         assert_eq!(command[..4], ["pw-cli", "set-param", "43", "Route"]);
         let value: Json = serde_json::from_str(&command[4]).unwrap();
         assert_eq!((&value["index"], &value["device"], &value["save"]), (&json!(2), &json!(1), &json!(true)));
         graph.routes.clear();
-        assert_eq!(graph.change_node(output.clone(), 0)[2..4], ["50", "Props"]);
+        assert_eq!(graph.note_change_and_make_command(output.clone(), 0)[2..4], ["50", "Props"]);
         output.set_volume(0.0);
         output.set_volume(0.5);
         assert_eq!(output.channel_volumes, [0.5, 0.5]);
     }
 
     #[test]
-    fn the_loudest() {
+    fn the_loudest_sample_is_found() {
         assert_eq!(loudest_sample(&[0, 0, 5, 0, 0, 0x80]), 0x8000);
     }
 }

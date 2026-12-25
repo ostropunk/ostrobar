@@ -213,7 +213,7 @@ impl ViewData<'_> {
         let summary = match self.selected_tab {
             Tab::Queue => {
                 let total_length = format_length(mpd.queue.iter().map(|track| track.length).sum());
-                let playlist_text = match mpd.status.playlist.as_str() {
+                let playlist_text = match mpd.status.last_loaded_playlist.as_str() {
                     "" => String::new(),
                     playlist => self.texts.t("from", &[("last_playlist", playlist.into())]),
                 };
@@ -244,7 +244,7 @@ impl ViewData<'_> {
             Tab::Playlists => {
                 let loaded = self.t("loaded");
                 let item = |name: &String| {
-                    let is_loaded = *name == mpd.status.playlist;
+                    let is_loaded = *name == mpd.status.last_loaded_playlist;
                     let value = if is_loaded { loaded.clone() } else { String::new() };
                     let (id, label) = (name.clone(), name.clone());
                     ChoiceItem {

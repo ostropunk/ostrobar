@@ -82,11 +82,11 @@ impl Program for Workspaces {
                     self.settings.get(&place.instance).is_some_and(|settings| settings.shows_pictures);
                 if let Some(tab) = place.tab.filter(|_| shows_pictures) {
                     let windows = self.pictured_windows(&tab);
-                    self.pictures.open_card(&tab, windows);
+                    self.pictures.start_for_card(&tab, windows);
                 }
             }
             ToPill::Closed { place, .. } if self.pictures.open_workspace() == place.tab.as_deref() => {
-                self.pictures.close_card();
+                self.pictures.stop_and_delete_pictures();
             }
             _ => {}
         }
@@ -100,7 +100,7 @@ impl Program for Workspaces {
         if let Some(open_workspace) = self.pictures.open_workspace() {
             let windows = self.pictured_windows(open_workspace);
             if has_changed {
-                self.pictures.update_windows(&windows);
+                self.pictures.drop_closed_and_plan_new(&windows);
             }
             self.pictures.request_if_due(windows);
         }

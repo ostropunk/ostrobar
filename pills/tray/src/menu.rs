@@ -91,7 +91,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_menu() {
+    fn a_menu_is_read() {
         let answer = Variant::parse(
             None,
             "(uint32 1, (0, {'children-display': <'submenu'>}, [

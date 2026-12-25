@@ -1,6 +1,6 @@
 //! What the pill shows: the tab, the card, and the volume on the screen when the bar can't be seen.
 
-use crate::pipewire::{Graph, NodeKind, SoundNode as Sound};
+use crate::pipewire::{Graph, NodeKind, Sound};
 use ostrobar_pill::{
     Texts,
     parts::{button, column, column_aligned, glyph, line, scrollable, small_wrapped_text, text},
@@ -50,7 +50,7 @@ fn percent_text(texts: &Texts, volume: f64) -> String {
 
 /// Builds the tab. `level` is whether the percentage is shown beside the icon.
 pub fn tab(graph: &Graph, texts: &Texts, shows_percent: bool) -> View {
-    let output = graph.output();
+    let output = graph.default_output();
     let is_muted = output.is_some_and(|output| output.is_muted);
     let is_recorded = graph.nodes_of_kind(NodeKind::Recorder).next().is_some();
     let icon = output.map_or("volumeMute", |output| match device_icon(output) {
@@ -81,10 +81,10 @@ pub fn tab(graph: &Graph, texts: &Texts, shows_percent: bool) -> View {
 /// Builds the card. `microphone_level` is how loud the microphone is.
 pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
     let mut nodes = Vec::new();
-    if let Some(output) = graph.output() {
+    if let Some(output) = graph.default_output() {
         nodes.push(volume_line(texts, output, volume_icon(output), &output.label));
     }
-    nodes.extend(device_list(graph, texts, NodeKind::Output, graph.output()));
+    nodes.extend(device_list(graph, texts, NodeKind::Output, graph.default_output()));
 
     nodes.push(Kind::Separator.into());
     nodes.push(Kind::Heading { text: texts.t("input", &[]) }.into());
@@ -98,11 +98,11 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
             vec![glyph("mic", TextSize::Small, "error"), small_wrapped_text(message, "error").grow()],
         ));
     }
-    if let Some(input) = graph.input() {
+    if let Some(input) = graph.default_input() {
         nodes.push(volume_line(texts, input, if input.is_muted { "micOff" } else { "mic" }, &input.label));
         nodes.push(level_meter(microphone_level));
     }
-    nodes.extend(device_list(graph, texts, NodeKind::Input, graph.input()));
+    nodes.extend(device_list(graph, texts, NodeKind::Input, graph.default_input()));
 
     nodes.push(Kind::Separator.into());
     nodes.push(Kind::Heading { text: texts.t("apps", &[]) }.into());

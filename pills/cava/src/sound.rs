@@ -39,7 +39,7 @@ impl RunningCava {
         if let Some(folder) = file.parent() {
             fs::create_dir_all(folder)?;
         }
-        fs::write(file, config_text(config))?;
+        fs::write(file, config_file_text(config))?;
         let program = ChildProgram::default();
         let output = program.start("cava", &["-p", &file.to_string_lossy()])?;
         let shared_bars = Arc::new(Mutex::new(SharedBars::default()));
@@ -72,7 +72,7 @@ impl Drop for RunningCava {
     }
 }
 
-fn config_text(CavaConfig { bars, framerate }: CavaConfig) -> String {
+fn config_file_text(CavaConfig { bars, framerate }: CavaConfig) -> String {
     format!(
         "[general]\nbars = {bars}\nframerate = {framerate}\nautosens = 1\n\
          [input]\nmethod = pipewire\nsource = auto\n\

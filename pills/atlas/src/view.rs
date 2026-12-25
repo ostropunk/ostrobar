@@ -160,9 +160,9 @@ impl ViewData<'_> {
     }
 
     fn route_summary(&self, route: &Route) -> String {
-        let duration = self.duration_text(route.duration);
-        if route.distance > 0.0 {
-            format!("{duration}  ·  {}", self.distance_text(route.distance))
+        let duration = self.duration_text(route.duration_seconds);
+        if route.distance_metres > 0.0 {
+            format!("{duration}  ·  {}", self.distance_text(route.distance_metres))
         } else {
             duration
         }

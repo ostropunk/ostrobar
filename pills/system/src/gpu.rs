@@ -79,7 +79,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_it_says() {
+    fn nvidia_smi_output_is_read() {
         let gpu = parse_gpu("NVIDIA GeForce RTX 3080, 12, 45, 1804, 10240");
         let expected = Gpu {
             name: "RTX 3080".into(),

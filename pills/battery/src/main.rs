@@ -75,7 +75,7 @@ struct Pill {
     battery: Option<Battery>,
     /// The watch on the power profiles. It begins only when a battery has been found, because it makes the
     /// system start the service that handles the profiles.
-    watch_profiles: Option<ServiceWatch>,
+    profiles_watch: Option<ServiceWatch>,
     profiles: Profiles,
     /// How much the battery can hold, in percent of what it held when it was new.
     health_percent: Option<u8>,
@@ -96,7 +96,7 @@ impl Program for Pill {
             warn_levels: read_warn_levels(&instances),
             watch: watch_service(SERVICE, WATCHED_OBJECTS, &waker),
             battery: None,
-            watch_profiles: None,
+            profiles_watch: None,
             profiles: Profiles::default(),
             health_percent: None,
             health_work: Work::new(waker.clone()),
@@ -142,7 +142,7 @@ impl Program for Pill {
             let battery = Battery::read(&objects);
             if battery.is_some() && self.battery.is_none() {
                 self.health_work.start(read_health);
-                self.watch_profiles
+                self.profiles_watch
                     .get_or_insert_with(|| watch_service(PROFILES_SERVICE, WATCHED_PROFILES, &self.waker));
             }
             self.battery = battery;
@@ -150,7 +150,7 @@ impl Program for Pill {
         if let Some(health) = self.health_work.take_result() {
             self.health_percent = health;
         }
-        if let Some(objects) = self.watch_profiles.as_ref().and_then(ServiceWatch::take_latest) {
+        if let Some(objects) = self.profiles_watch.as_ref().and_then(ServiceWatch::take_latest) {
             self.profiles = Profiles::read(&objects);
         }
         self.warn_if_low();
@@ -390,7 +390,7 @@ mod tests {
     }
 
     #[test]
-    fn what_its_doing() {
+    fn the_charge_state_is_read() {
         let battery = |percent, state, minutes_left| {
             Some(Battery { percent, state, minutes_left, power_tenth_watts: 82 })
         };

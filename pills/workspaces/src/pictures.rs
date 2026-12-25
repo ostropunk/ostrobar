@@ -53,13 +53,13 @@ impl Pictures {
         self.next_request_at
     }
 
-    pub fn open_card(&mut self, workspace: &str, windows: Vec<String>) {
-        self.close_card();
+    pub fn start_for_card(&mut self, workspace: &str, windows: Vec<String>) {
+        self.stop_and_delete_pictures();
         self.open_workspace = Some(workspace.into());
         self.request(windows);
     }
 
-    pub fn close_card(&mut self) {
+    pub fn stop_and_delete_pictures(&mut self) {
         self.opening_number += 1;
         (self.open_workspace, self.next_request_at) = (None, None);
         self.requested_windows.clear();
@@ -68,7 +68,7 @@ impl Pictures {
     }
 
     /// Handles a change of the windows on the workspace. Pictures of windows that are gone are removed.
-    pub fn update_windows(&mut self, windows: &[String]) {
+    pub fn drop_closed_and_plan_new(&mut self, windows: &[String]) {
         self.requested_windows.retain(|window| windows.contains(window));
         self.picture_paths.retain(|window, path| {
             let is_left = windows.contains(window);

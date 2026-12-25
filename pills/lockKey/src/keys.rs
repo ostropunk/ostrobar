@@ -22,9 +22,9 @@ const EVENT_PAUSE: Duration = Duration::from_millis(20);
 
 /// The files of the lights: [num, caps]. Each is from the first keyboard that has such a light.
 #[derive(Default)]
-pub struct Lights([Option<PathBuf>; 2]);
+pub struct LockLights([Option<PathBuf>; 2]);
 
-impl Lights {
+impl LockLights {
     pub fn find() -> Self {
         let mut paths: Vec<PathBuf> =
             fs::read_dir(LEDS_FOLDER).into_iter().flatten().flatten().map(|e| e.path()).collect();
@@ -195,7 +195,7 @@ mod tests {
     }
 
     #[test]
-    fn an_input_event() {
+    fn an_input_event_has_the_kernels_layout() {
         let bytes = input_event(EV_KEY, KEY_CAPSLOCK, 1);
         assert_eq!(bytes.len(), 24);
         assert_eq!(&bytes[16..], [1, 0, 58, 0, 1, 0, 0, 0]);

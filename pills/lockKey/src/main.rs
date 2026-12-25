@@ -44,7 +44,7 @@ struct LockKey {
     is_seen: bool,
     /// When the lights are read next, if the pill can be seen.
     next_read_at: i64,
-    lights: keys::Lights,
+    lights: keys::LockLights,
     /// Which locks are on: [num, caps].
     locks_on: [bool; 2],
     /// Which locks the pill may switch: [num, caps].
@@ -61,7 +61,7 @@ impl Program for LockKey {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.send_hello(&[], Vec::new())?;
         let compositor = compositor::current();
-        let lights = keys::Lights::find();
+        let lights = keys::LockLights::find();
         Ok(Self {
             texts: load_texts(&surroundings),
             keys: read_keys(&instances),
@@ -137,7 +137,7 @@ impl LockKey {
             Some(locks_on) => self.locks_on = locks_on,
             None if self.lights.is_empty() && !self.read_count.is_multiple_of(READS_BETWEEN_CHECKS) => {}
             None => {
-                self.lights = keys::Lights::find();
+                self.lights = keys::LockLights::find();
                 self.can_switch = keys::can_switch(compositor);
                 self.locks_on = self.lights.read().unwrap_or_default();
             }

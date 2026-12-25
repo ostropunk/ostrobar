@@ -304,7 +304,7 @@ impl Pill {
         parts::view(line(1.5, parts), format!("{}, {state}", self.texts.t("bluetooth", &[])), CardWidth::S)
     }
 
-    fn card(&self, manager_button: &InstanceSettings) -> View {
+    fn card(&self, settings: &InstanceSettings) -> View {
         let name = self.texts.t("bluetooth", &[]);
         let mut controls = Vec::new();
         if self.bluetooth.adapter_path.is_some() {
@@ -314,7 +314,7 @@ impl Pill {
                 Kind::Chip { plain: false, label, icon: String::new(), on: is_on, action: "power".into() };
             controls.push(Node::from(chip).id("power").spoken(name.clone()));
         }
-        if !manager_button.manager_command.is_empty() {
+        if !settings.manager_command.is_empty() {
             let settings = button("", "settings", "manager").spoken(self.texts.t("bluetooth_settings", &[]));
             controls.push(settings.id("manager"));
         }
@@ -323,8 +323,7 @@ impl Pill {
             let key = if self.bluetooth.is_on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
             nodes.push(small_wrapped_text(self.texts.t(key, &[]), "textFaint"));
         }
-        let devices =
-            self.bluetooth.devices.iter().map(|device| self.device_row(manager_button, device)).collect();
+        let devices = self.bluetooth.devices.iter().map(|device| self.device_row(settings, device)).collect();
         nodes.push(column(2.0, devices));
         parts::view(column(2.0, nodes), name, CardWidth::S)
     }
@@ -384,7 +383,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn what_there_is() {
+    fn devices_are_read_and_keep_their_order() {
         let object = |path: &str, interface: &str, properties: Json| {
             ((path.to_owned(), interface.to_owned()), properties.as_object().cloned().unwrap_or_default())
         };

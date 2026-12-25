@@ -144,7 +144,7 @@ impl ViewData<'_> {
 
     /// Shows a text, and while something rings, how many seconds are left until the panel closes by itself.
     /// A screen reader doesn't say the seconds, because it would start again every second.
-    fn closing_text(&self, text: String) -> Node {
+    fn text_with_closing_time(&self, text: String) -> Node {
         let Some(ends_at) = self.ringing_ends_at else { return faint_text(text) };
         let seconds_left = (ends_at - self.now + 999).div_euclid(1000).max(0);
         let closes_in = self.texts.t("closes_in_s", &[("seconds_left", (seconds_left as f64).into())]);
@@ -165,7 +165,7 @@ impl ViewData<'_> {
         ];
         let state_text = self.state_text(date_time_format);
         let state_line = if self.timer.state == TimerState::Rang {
-            self.closing_text(state_text)
+            self.text_with_closing_time(state_text)
         } else {
             faint_text(state_text)
         };
@@ -254,8 +254,8 @@ impl ViewData<'_> {
             time_parts.push(Node::from(am_pm_text).spoken(""));
         }
         let description = match ringing_alarm {
-            Some(alarm) if alarm.label.is_empty() => self.closing_text(self.t("wake_up")),
-            Some(alarm) => self.closing_text(alarm.label.clone()),
+            Some(alarm) if alarm.label.is_empty() => self.text_with_closing_time(self.t("wake_up")),
+            Some(alarm) => self.text_with_closing_time(alarm.label.clone()),
             None => faint_text(self.t("scroll_the_hours_or_minutes_then")),
         };
         let change_buttons =
@@ -313,9 +313,12 @@ impl ViewData<'_> {
             let time = date_time_format.time_of_day(alarm.minutes);
             let is_ringing = self.ringing_alarms.iter().any(|ringing_alarm| ringing_alarm.id == *id);
             let state_text =
-                if is_ringing { self.t("ringing") } else { self.describe_ring_time(alarm, date_time_format) };
-            let spoken_state =
-                if is_ringing { state_text.clone() } else { self.spoken_ring_time(alarm, date_time_format) };
+                if is_ringing { self.t("ringing") } else { self.alarm_state_text(alarm, date_time_format) };
+            let spoken_state = if is_ringing {
+                state_text.clone()
+            } else {
+                self.spoken_alarm_state(alarm, date_time_format)
+            };
             let (name, description) = if alarm.label.is_empty() {
                 (time.clone(), state_text)
             } else {
@@ -349,7 +352,7 @@ impl ViewData<'_> {
     }
 
     /// Describes when an alarm rings, such as "tomorrow · in 8 h 5 min", "snoozed until 07:35" or "off".
-    fn describe_ring_time(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
+    fn alarm_state_text(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
         if let Some(snoozed_until) = alarm.snoozed {
             return self.texts.t("snoozed_until", &[("time", date_time_format.time(snoozed_until).into())]);
         }
@@ -380,9 +383,9 @@ impl ViewData<'_> {
 
     /// Describes when an alarm rings for a screen reader. It already says whether the alarm is on, and the
     /// time that is left would be read again every minute. It is empty for one that is off and rings once.
-    fn spoken_ring_time(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
+    fn spoken_alarm_state(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
         match alarm.snoozed {
-            Some(_) => self.describe_ring_time(alarm, date_time_format),
+            Some(_) => self.alarm_state_text(alarm, date_time_format),
             None if alarm.on || alarm.daily => self.alarm_day(alarm, date_time_format),
             None => String::new(),
         }

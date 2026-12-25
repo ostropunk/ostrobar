@@ -103,9 +103,9 @@ pub fn find_refused_part(command_line: &str) -> Option<String> {
         let is_shell = SHELLS.contains(&program);
         let inner_part =
             if is_shell { arguments.iter().find_map(|word| find_refused_part(word)) } else { None };
-        let is_running_download = is_shell && (command.has_downloaded_input || command.has_downloaded_words);
+        let runs_downloaded_code = is_shell && (command.has_downloaded_input || command.has_downloaded_words);
         inner_part.or_else(|| {
-            (is_running_download || is_harmful(program, arguments)).then(|| command.words.join(" "))
+            (runs_downloaded_code || is_harmful(program, arguments)).then(|| command.words.join(" "))
         })
     })
 }

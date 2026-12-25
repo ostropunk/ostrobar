@@ -6,7 +6,7 @@
 //!
 //! `systemctl --user list-timers 'ostrobar-*'` shows them.
 
-use crate::ring::{NoticeTexts, Ring};
+use crate::ring::{NotificationTexts, Ring};
 use std::{
     fs::{self, File},
     io::Write,
@@ -169,7 +169,7 @@ pub fn ring_for_unit(args: &[String]) -> ExitCode {
     if let Err(e) = opened_file.and_then(|mut file| writeln!(file, "{ring_id} {due_seconds}")) {
         eprintln!("{rang_file}: {e}");
     }
-    let texts = NoticeTexts {
+    let texts = NotificationTexts {
         title: title.clone(),
         text: text.clone(),
         again_button: String::new(),

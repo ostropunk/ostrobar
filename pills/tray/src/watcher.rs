@@ -28,7 +28,7 @@ type RegisteredItems = Rc<RefCell<(u64, BTreeMap<u64, (String, WatcherId)>)>>;
 
 /// Offers the list on the bus. If another program has the name, this one waits for it, for as long as the
 /// connection lasts.
-pub fn start(bus: &DBusConnection) -> Result<(), glib::Error> {
+pub fn start_watcher(bus: &DBusConnection) -> Result<(), glib::Error> {
     let node_info = DBusNodeInfo::for_xml(INTERFACE_XML)?;
     let Some(interface) = node_info.lookup_interface(NAME) else { return Ok(()) };
     let items = RegisteredItems::default();
@@ -67,27 +67,28 @@ fn item_address(sender: &str, registered_as: &str) -> String {
     }
 }
 
-fn add_item(bus: &DBusConnection, items: &RegisteredItems, item: &str) {
-    if items.borrow().1.values().any(|(address, _)| address == item) {
+fn add_item(bus: &DBusConnection, items: &RegisteredItems, address: &str) {
+    if items.borrow().1.values().any(|(other_address, _)| other_address == address) {
         return;
     }
-    let Some(slash) = item.find('/') else { return };
+    let Some(slash) = address.find('/') else { return };
     let number = items.borrow().0;
     let items_clone = items.clone();
     let on_name_lost = move |bus: DBusConnection, _: &str| {
         let removed_item = items_clone.borrow_mut().1.remove(&number);
-        if let Some((item, watcher)) = removed_item {
+        if let Some((address, watcher)) = removed_item {
             gio::bus_unwatch_name(watcher);
-            emit_signal(&bus, ITEM_REMOVED_SIGNAL, Some(&item));
+            emit_signal(&bus, ITEM_REMOVED_SIGNAL, Some(&address));
         }
     };
     let flags = BusNameWatcherFlags::NONE;
-    let watcher = gio::bus_watch_name_on_connection(bus, &item[..slash], flags, |_, _, _| {}, on_name_lost);
+    let watcher =
+        gio::bus_watch_name_on_connection(bus, &address[..slash], flags, |_, _, _| {}, on_name_lost);
     let mut items = items.borrow_mut();
     items.0 += 1;
-    items.1.insert(number, (item.into(), watcher));
+    items.1.insert(number, (address.into(), watcher));
     drop(items);
-    emit_signal(bus, ITEM_ADDED_SIGNAL, Some(item));
+    emit_signal(bus, ITEM_ADDED_SIGNAL, Some(address));
 }
 
 fn emit_signal(bus: &DBusConnection, signal: &str, item: Option<&str>) {

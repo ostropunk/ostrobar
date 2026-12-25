@@ -405,7 +405,7 @@ impl Pill {
     }
 
     /// Returns what a recorder should capture of the whole screen. If that isn't known, the user is told.
-    fn screen_source_for(&self, kind: RecorderKind) -> Option<Source> {
+    fn screen_source_or_notify(&self, kind: RecorderKind) -> Option<Source> {
         let source = self.screen_source();
         if source.is_none() {
             self.notify_failure(failure_key(kind), shot::NO_SCREEN);
@@ -431,7 +431,7 @@ impl Pill {
 
     /// Returns the folder where captures are saved. If nothing can be saved there, it notifies the user and
     /// returns None.
-    fn capture_folder(
+    fn capture_folder_or_notify(
         &self,
         setting: &str,
         folder_name: &str,
@@ -454,12 +454,13 @@ impl Pill {
     }
 
     fn video_folder(&self, failure_key: &str) -> Option<PathBuf> {
-        self.capture_folder("videoFolder", "VIDEOS", "", failure_key)
+        self.capture_folder_or_notify("videoFolder", "VIDEOS", "", failure_key)
     }
 
     fn take_screenshot(&mut self, bar: &Bar, target: ScreenshotTarget) -> io::Result<()> {
         let subfolder = self.t("screenshots");
-        let Some(folder) = self.capture_folder("shotFolder", "PICTURES", &subfolder, "the_screenshot_failed")
+        let Some(folder) =
+            self.capture_folder_or_notify("shotFolder", "PICTURES", &subfolder, "the_screenshot_failed")
         else {
             return Ok(());
         };
@@ -481,7 +482,8 @@ impl Pill {
         if self.recorders.contains_key(&kind) || self.countdown.is_some() || self.busy_kinds.contains(&kind) {
             return self.stop_recording(bar);
         }
-        let source = if self.choices.screen { self.screen_source_for(kind) } else { Some(Source::Area) };
+        let source =
+            if self.choices.screen { self.screen_source_or_notify(kind) } else { Some(Source::Area) };
         let (Some(source), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
             return Ok(());
         };
@@ -515,7 +517,7 @@ impl Pill {
     fn set_replay(&mut self, is_on: bool) {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
         self.set_recorder(RecorderKind::Replay, is_on, |pill| {
-            let (source, sound) = (pill.screen_source_for(RecorderKind::Replay)?, pill.choices.sound);
+            let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Replay)?, pill.choices.sound);
             let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
             Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
@@ -524,7 +526,7 @@ impl Pill {
     fn set_stream(&mut self, is_on: bool) {
         let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
         self.set_recorder(RecorderKind::Stream, is_on, |pill| {
-            let (source, sound) = (pill.screen_source_for(RecorderKind::Stream)?, pill.choices.sound);
+            let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Stream)?, pill.choices.sound);
             Some(Box::new(move || {
                 // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
                 // it.
@@ -571,7 +573,7 @@ impl Pill {
                 &self.t("the_replay_buffer_isn_t_on"),
             );
         }
-        let (title, buttons) = (self.t("replay_saved"), self.notice_buttons("open"));
+        let (title, buttons) = (self.t("replay_saved"), self.notification_buttons("open"));
         thread::spawn(move || match recorder::save_replay() {
             Ok(file) => offer_to_open("video-x-generic", &title, &file, &buttons),
             Err(e) => notice::show("dialog-error", true, &failure_title, &e),
@@ -580,7 +582,7 @@ impl Pill {
 
     /// The buttons in the notification about a capture. `first` is "open" or "edit", and the second button
     /// opens the folder.
-    fn notice_buttons(&self, first_button: &'static str) -> Vec<(&'static str, String)> {
+    fn notification_buttons(&self, first_button: &'static str) -> Vec<(&'static str, String)> {
         vec![(first_button, self.t(first_button)), ("folder", self.t("open_folder"))]
     }
 
@@ -658,7 +660,7 @@ impl Pill {
                 self.last_screenshot = Some(file.clone());
                 file::save(&self.folder.join("last.json"), &self.last_screenshot);
                 let title = self.t("screenshot_saved");
-                let mut buttons = self.notice_buttons("edit");
+                let mut buttons = self.notification_buttons("edit");
                 buttons.retain(|(name, _)| *name != "edit" || ostrobar_pill::is_installed("satty"));
                 thread::spawn(move || offer_to_open(&file.to_string_lossy(), &title, &file, &buttons));
             }
@@ -695,7 +697,7 @@ impl Pill {
                 self.busy_kinds.remove(&RecorderKind::Recording);
                 match result {
                     Ok(file) => {
-                        let (title, buttons) = (self.t("recording_saved"), self.notice_buttons("open"));
+                        let (title, buttons) = (self.t("recording_saved"), self.notification_buttons("open"));
                         thread::spawn(move || offer_to_open("video-x-generic", &title, &file, &buttons));
                     }
                     Err(e) => self.notify_failure("the_recording_failed", &e),
@@ -855,7 +857,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_can_be_streamed_to() {
+    fn stream_addresses_are_checked() {
         assert!(is_address("rtmp://live.twitch.tv/app/live_1") && is_address("rtmps://a:443/x/y"));
         assert!(
             ["", "rtmp://", "rtmp://a", "rtmp://a/", "https://a/b", "rtmp://a/b c"]

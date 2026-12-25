@@ -17,7 +17,7 @@ const CLICK_ACTION: &str = "default";
 const REPLY_ACTION: &str = "inline-reply";
 
 #[derive(Debug, Clone, Default)]
-pub struct Notice<'a> {
+pub struct Notification<'a> {
     /// The name of the app, and its icon.
     pub app_name: &'a str,
     pub icon: &'a str,
@@ -43,24 +43,24 @@ pub enum UserResponse {
 
 /// Shows a notification, and waits until the user has used it. Returns None if it was closed instead. Don't
 /// call this on the pill's main thread.
-pub fn show_and_wait(notice: &Notice) -> Result<Option<UserResponse>, String> {
+pub fn show_and_wait(notification: &Notification) -> Result<Option<UserResponse>, String> {
     let hints = VariantDict::new(None);
-    hints.insert("desktop-entry", notice.desktop_entry);
-    hints.insert("category", notice.category);
+    hints.insert("desktop-entry", notification.desktop_entry);
+    hints.insert("category", notification.category);
     let mut actions = Vec::new();
-    if !notice.click_text.is_empty() {
-        actions.extend([CLICK_ACTION, notice.click_text]);
+    if !notification.click_text.is_empty() {
+        actions.extend([CLICK_ACTION, notification.click_text]);
     }
-    if !notice.reply_text.is_empty() {
-        actions.extend([REPLY_ACTION, notice.reply_text]);
-        hints.insert("x-kde-reply-placeholder-text", notice.placeholder);
+    if !notification.reply_text.is_empty() {
+        actions.extend([REPLY_ACTION, notification.reply_text]);
+        hints.insert("x-kde-reply-placeholder-text", notification.placeholder);
     }
     let parameters = Variant::tuple_from_iter([
-        notice.app_name.to_variant(),
+        notification.app_name.to_variant(),
         0_u32.to_variant(),
-        notice.icon.to_variant(),
-        notice.title.to_variant(),
-        notice.text.to_variant(),
+        notification.icon.to_variant(),
+        notification.title.to_variant(),
+        notification.text.to_variant(),
         actions.to_variant(),
         hints.end(),
         (-1_i32).to_variant(),
@@ -74,13 +74,13 @@ pub fn show_and_wait(notice: &Notice) -> Result<Option<UserResponse>, String> {
         },
         ANSWER_TIME_LIMIT,
         |signal, signal_parameters| {
-            let is_this_notice =
+            let is_this_notification =
                 signal_parameters.try_child_value(0).and_then(|value| value.get::<u32>()) == id.get();
             let text = || signal_parameters.try_child_value(1).and_then(|text| text.get::<String>());
             let new_response = match signal {
                 // This ignores signals about other notifications, and that this one is closed after it has
                 // been used.
-                _ if !is_this_notice || response.is_some() => return None,
+                _ if !is_this_notification || response.is_some() => return None,
                 "NotificationReplied" => text().map(UserResponse::Replied),
                 "ActionInvoked" if text().as_deref() == Some(CLICK_ACTION) => Some(UserResponse::Clicked),
                 "NotificationClosed" => None,

@@ -1,6 +1,6 @@
 //! What the pill shows: the bell, the card with all notifications, and the popups.
 
-use crate::note::{Note, TextPiece, first_pieces, shorten};
+use crate::note::{Notification, TextPiece, first_pieces, shorten};
 use ostrobar_pill::{
     DateTimeFormat, Texts, date_of, now,
     parts::{TextField, button, column, glyph, line, line_aligned, scrollable, small_wrapped_text, text},
@@ -32,17 +32,17 @@ pub struct ViewBuilder<'a> {
 
 /// What the tab shows.
 pub struct BellState<'a> {
-    pub note_count: usize,
+    pub notification_count: usize,
     /// How many notifications the bar's mode keeps out of the list.
     pub held_count: usize,
-    pub is_quiet: bool,
+    pub is_do_not_disturb_on: bool,
     /// The name of another program that gets the notifications instead.
     pub other_server: Option<&'a str>,
 }
 
 /// Where a notification is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NotePlace {
+pub enum NotificationPlace {
     List,
     Popup,
 }
@@ -55,45 +55,45 @@ impl ViewBuilder<'_> {
     pub fn tab(&self, bell: &BellState) -> View {
         let (icon, color) = match () {
             () if bell.other_server.is_some() => ("warning", "warning"),
-            () if bell.is_quiet => ("bellOff", "text"),
-            () if bell.note_count > 0 => ("bell", "warning"),
+            () if bell.is_do_not_disturb_on => ("bellOff", "text"),
+            () if bell.notification_count > 0 => ("bell", "warning"),
             () => ("bellNone", "text"),
         };
         let mut children = vec![glyph(icon, TextSize::Body, color)];
         let mut spoken_parts = vec![self.t("notifications")];
         spoken_parts.extend(bell.other_server.map(|_| self.t("the_bell_gets_none")));
-        spoken_parts.push(bell.note_count.to_string());
+        spoken_parts.push(bell.notification_count.to_string());
         if bell.held_count > 0 {
             let text_values = [("count", bell.held_count.into())];
             spoken_parts.push(self.texts.t("notifications_held_until_the_mode_ends", &text_values));
         }
-        spoken_parts.extend(bell.is_quiet.then(|| self.t("do_not_disturb_2")));
-        if bell.note_count > 0 {
-            children.push(text(bell.note_count.to_string(), TextSize::Body, "text"));
+        spoken_parts.extend(bell.is_do_not_disturb_on.then(|| self.t("do_not_disturb_2")));
+        if bell.notification_count > 0 {
+            children.push(text(bell.notification_count.to_string(), TextSize::Body, "text"));
         }
         if bell.held_count > 0 {
             // A screen reader has already said this with the tab's name.
             children.push(text("•", TextSize::Body, "warning").spoken(""));
         }
         let mut root = line(1.5, children);
-        if bell.is_quiet {
+        if bell.is_do_not_disturb_on {
             root = Kind::Frame { color: Some(Color::theme("muted")), padding: 0.0, child: Box::new(root) }
                 .into();
         }
         new_view(root, spoken_parts.join(", "), None)
     }
 
-    pub fn card(&self, bell: &BellState, notes: &[&Note], replying: Option<i64>) -> View {
-        let icon = if bell.is_quiet { "bellOff" } else { "bell" };
-        let quiet_chip = Kind::Chip {
+    pub fn card(&self, bell: &BellState, notifications: &[&Notification], reply_id: Option<i64>) -> View {
+        let icon = if bell.is_do_not_disturb_on { "bellOff" } else { "bell" };
+        let do_not_disturb_chip = Kind::Chip {
             plain: false,
             label: self.t("do_not_disturb"),
             icon: icon.into(),
-            on: bell.is_quiet,
+            on: bell.is_do_not_disturb_on,
             action: "dnd".into(),
         };
-        let mut top_line = vec![Node::from(quiet_chip).id("dnd")];
-        if bell.note_count > 0 {
+        let mut top_line = vec![Node::from(do_not_disturb_chip).id("dnd")];
+        if bell.notification_count > 0 {
             top_line.push(button(self.t("clear_all"), "trash", "clear").id("clear"));
         }
         let mut children = vec![line(1.5, top_line)];
@@ -102,33 +102,41 @@ impl ViewBuilder<'_> {
                 small_wrapped_text(self.texts.t("other_daemon", &[("name", name.into())]), "text")
                     .id("other"),
             );
-        } else if notes.is_empty() {
+        } else if notifications.is_empty() {
             children.push(small_wrapped_text(self.t("no_notifications"), "textFaint"));
         }
         let mut node_count = 0;
         let mut rows = Vec::new();
-        for note in notes {
-            let row = self.note_node(note, NotePlace::List, replying == Some(note.id));
+        for notification in notifications {
+            let row = self.notification_node(
+                notification,
+                NotificationPlace::List,
+                reply_id == Some(notification.id),
+            );
             let child = Box::new(row);
             let row = Node::from(Kind::Frame { color: None, padding: 2.0, child });
             node_count += count_nodes(&row);
             if node_count > MAX_LIST_NODES {
                 break;
             }
-            rows.push(row.id(format!("note:{}", note.id)));
+            rows.push(row.id(format!("note:{}", notification.id)));
         }
         if !rows.is_empty() {
             let list = scrollable(LIST_ROWS, column(1.5, rows));
             children.push(list.id("list"));
         }
-        let focus =
-            replying.filter(|id| notes.iter().any(|note| note.id == *id)).map(|_| REPLY_FIELD_ID.into());
+        let focus = reply_id
+            .filter(|id| notifications.iter().any(|notification| notification.id == *id))
+            .map(|_| REPLY_FIELD_ID.into());
         new_view(column(2.0, children), self.t("notifications"), focus)
     }
 
-    pub fn popup(&self, note: &Note, replying: bool) -> View {
-        let mut popup_view =
-            new_view(self.note_node(note, NotePlace::Popup, replying), self.announcement(note), None);
+    pub fn popup(&self, notification: &Notification, replying: bool) -> View {
+        let mut popup_view = new_view(
+            self.notification_node(notification, NotificationPlace::Popup, replying),
+            self.announcement(notification),
+            None,
+        );
         popup_view.focus = replying.then(|| REPLY_FIELD_ID.into());
         popup_view
     }
@@ -140,70 +148,78 @@ impl ViewBuilder<'_> {
     }
 
     /// Returns what a screen reader says when the notification comes.
-    pub fn announcement(&self, note: &Note) -> String {
-        let app = if note.app.is_empty() { "?" } else { &note.app };
+    pub fn announcement(&self, notification: &Notification) -> String {
+        let app = if notification.app.is_empty() { "?" } else { &notification.app };
         let text_values = [
             ("clean", app.into()),
-            ("clean2", shorten(&note.title, MAX_TITLE_CHARACTERS, 1).as_str().into()),
+            ("clean2", shorten(&notification.title, MAX_TITLE_CHARACTERS, 1).as_str().into()),
         ];
         let sender_text = self.texts.t("notification_from", &text_values);
-        if note.body.is_empty() {
+        if notification.body.is_empty() {
             sender_text
         } else {
-            format!("{sender_text}. {}", shorten(&note.body, POPUP_TEXT_LIMITS.0, POPUP_TEXT_LIMITS.1))
+            format!(
+                "{sender_text}. {}",
+                shorten(&notification.body, POPUP_TEXT_LIMITS.0, POPUP_TEXT_LIMITS.1)
+            )
         }
     }
 
-    fn age_text(&self, note: &Note) -> String {
-        let minutes = (now() - note.time) / 60_000;
+    fn age_text(&self, notification: &Notification) -> String {
+        let minutes = (now() - notification.time) / 60_000;
         match minutes {
             ..1 => self.t("now"),
             1..60 => self.texts.t("min_short", &[("count", (minutes as f64).into())]),
-            _ => self.arrival_text(note),
+            _ => self.arrival_text(notification),
         }
     }
 
     /// Returns the time when the notification came, with the date if it wasn't today.
-    fn arrival_text(&self, note: &Note) -> String {
-        let time_text = self.date_time_format.time(note.time);
-        if date_of(note.time) == date_of(now()) {
+    fn arrival_text(&self, notification: &Notification) -> String {
+        let time_text = self.date_time_format.time(notification.time);
+        if date_of(notification.time) == date_of(now()) {
             time_text
         } else {
-            format!("{} {time_text}", self.date_time_format.date_without_year_at(note.time))
+            format!("{} {time_text}", self.date_time_format.date_without_year_at(notification.time))
         }
     }
 
-    fn note_node(&self, note: &Note, note_place: NotePlace, replying: bool) -> Node {
-        let (id, is_removed) = (note.id, note.live.is_removed);
+    fn notification_node(
+        &self,
+        notification: &Notification,
+        notification_place: NotificationPlace,
+        replying: bool,
+    ) -> Node {
+        let (id, is_removed) = (notification.id, notification.live.is_removed);
         let color_unless_removed = |color| if is_removed { "textFaint" } else { color };
-        let mut app_text = if note.app.is_empty() { "?".into() } else { note.app.clone() };
-        if !note.live.other_apps.is_empty() {
-            let other_apps = note.live.other_apps.join(", ");
+        let mut app_text = if notification.app.is_empty() { "?".into() } else { notification.app.clone() };
+        if !notification.live.other_apps.is_empty() {
+            let other_apps = notification.live.other_apps.join(", ");
             app_text = format!(
                 "{app_text} · {}",
                 self.texts.t("also_from", &[("also", other_apps.as_str().into())])
             );
         }
-        let time_text = if is_removed { self.t("closed") } else { self.age_text(note) };
+        let time_text = if is_removed { self.t("closed") } else { self.age_text(notification) };
         let mut top_line = Vec::new();
-        if note.is_critical() {
+        if notification.is_critical() {
             top_line.push(glyph("warning", TextSize::Tiny, color_unless_removed("error")));
         }
         top_line.push(text(app_text.clone(), TextSize::Tiny, color_unless_removed("textDim")).grow());
         top_line.push(text(time_text.clone(), TextSize::Tiny, "textFaint"));
         let mut text_rows = vec![line(1.5, top_line)];
-        if !note.title.is_empty() {
+        if !notification.title.is_empty() {
             let runs = vec![TextRun {
-                text: shorten(&note.title, MAX_TITLE_CHARACTERS, 2),
+                text: shorten(&notification.title, MAX_TITLE_CHARACTERS, 2),
                 bold: true,
                 ..TextRun::default()
             }];
-            let color = color_unless_removed(if note.is_critical() { "error" } else { "text" });
+            let color = color_unless_removed(if notification.is_critical() { "error" } else { "text" });
             text_rows.push(rich_text(runs, TextSize::Body, color, 2));
         }
         let (max_characters, max_lines) =
-            if note_place == NotePlace::Popup { POPUP_TEXT_LIMITS } else { LIST_TEXT_LIMITS };
-        if !note.body.is_empty() {
+            if notification_place == NotificationPlace::Popup { POPUP_TEXT_LIMITS } else { LIST_TEXT_LIMITS };
+        if !notification.body.is_empty() {
             let new_run = |(index, piece): (usize, TextPiece)| TextRun {
                 text: piece.text,
                 bold: piece.bold,
@@ -212,8 +228,11 @@ impl ViewBuilder<'_> {
                 action: piece.link.filter(|_| !is_removed).map(|_| format!("link:{id}:{index}")),
                 hint: String::new(),
             };
-            let runs =
-                first_pieces(&note.pieces, max_characters).into_iter().enumerate().map(new_run).collect();
+            let runs = first_pieces(&notification.pieces, max_characters)
+                .into_iter()
+                .enumerate()
+                .map(new_run)
+                .collect();
             text_rows.push(rich_text(
                 runs,
                 TextSize::Small,
@@ -221,11 +240,15 @@ impl ViewBuilder<'_> {
                 max_lines as u16,
             ));
         }
-        let (title, body) =
-            (shorten(&note.title, MAX_TITLE_CHARACTERS, 2), shorten(&note.body, max_characters, max_lines));
-        let app_icon = [&note.icon, &note.entry, &note.app].into_iter().find(|name| !name.is_empty());
+        let (title, body) = (
+            shorten(&notification.title, MAX_TITLE_CHARACTERS, 2),
+            shorten(&notification.body, max_characters, max_lines),
+        );
+        let app_icon = [&notification.icon, &notification.entry, &notification.app]
+            .into_iter()
+            .find(|name| !name.is_empty());
         let picture = Kind::Avatar {
-            picture: note.picture.clone(),
+            picture: notification.picture.clone(),
             app: app_icon.cloned().unwrap_or_default(),
             icon: "bell".into(),
             faint: is_removed,
@@ -239,14 +262,14 @@ impl ViewBuilder<'_> {
                 .spoken(join_filled([&app_text, &spoken_title, &time_text], ", "))
                 .details(spoken_body);
         }
-        let pressable_note = Kind::Press {
+        let pressable_notification = Kind::Press {
             action: format!("open:{id}"),
             aside: Some(format!("dismiss:{id}")),
             child: Box::new(content),
         };
         // "5 min" would be read again every minute, so a screen reader gets the time of day.
-        let spoken_details = join_filled([&spoken_body, &self.arrival_text(note)], ", ");
-        let pressable_note = Node::from(pressable_note)
+        let spoken_details = join_filled([&spoken_body, &self.arrival_text(notification)], ", ");
+        let pressable_notification = Node::from(pressable_notification)
             .id(format!("open:{id}"))
             .spoken(join_filled([&app_text, &spoken_title], ", "))
             .details(spoken_details);
@@ -256,31 +279,43 @@ impl ViewBuilder<'_> {
             self.t("close"),
             if spoken_title.is_empty() { &app_text } else { &spoken_title }
         ));
-        let top_row = line_aligned(1.0, Align::Start, vec![pressable_note.grow(), close_button]);
-        let bottom_row =
-            if replying { Some(self.reply_node(note)) } else { self.button_line(note, note_place) };
+        let top_row = line_aligned(1.0, Align::Start, vec![pressable_notification.grow(), close_button]);
+        let bottom_row = if replying {
+            Some(self.reply_node(notification))
+        } else {
+            self.button_line(notification, notification_place)
+        };
         column(1.5, std::iter::once(top_row).chain(bottom_row).collect())
     }
 
     /// Creates the field for an answer. Enter sends it, and Esc cancels.
-    fn reply_node(&self, note: &Note) -> Node {
-        let placeholder = note.live.reply_placeholder.clone().filter(|placeholder| !placeholder.is_empty());
+    fn reply_node(&self, notification: &Notification) -> Node {
+        let placeholder =
+            notification.live.reply_placeholder.clone().filter(|placeholder| !placeholder.is_empty());
         let placeholder = placeholder.unwrap_or_else(|| {
-            self.texts.t("reply_to", &[("n", shorten(&note.title, MAX_TITLE_CHARACTERS, 1).as_str().into())])
+            self.texts.t(
+                "reply_to",
+                &[("n", shorten(&notification.title, MAX_TITLE_CHARACTERS, 1).as_str().into())],
+            )
         });
-        let field = TextField { placeholder, action: format!("send:{}", note.id), ..TextField::default() };
+        let field =
+            TextField { placeholder, action: format!("send:{}", notification.id), ..TextField::default() };
         Node::from(field).id(REPLY_FIELD_ID).back("cancel")
     }
 
-    fn button_line(&self, note: &Note, note_place: NotePlace) -> Option<Node> {
-        let id = note.id;
+    fn button_line(
+        &self,
+        notification: &Notification,
+        notification_place: NotificationPlace,
+    ) -> Option<Node> {
+        let id = notification.id;
         let mut buttons = Vec::new();
-        if note.live.reply_placeholder.is_some() || note.needs_paste() {
-            let action = if note_place == NotePlace::Popup { "answer" } else { "reply" };
+        if notification.live.reply_placeholder.is_some() || notification.needs_paste() {
+            let action = if notification_place == NotificationPlace::Popup { "answer" } else { "reply" };
             buttons.push(button(self.t("reply"), "reply", &format!("{action}:{id}")));
             buttons.push(button(self.t("open"), "openExternal", &format!("open:{id}")));
         }
-        let app_actions = note.live.actions.iter().enumerate();
+        let app_actions = notification.live.actions.iter().enumerate();
         let app_actions =
             app_actions.filter(|(_, (name, label))| name != "default" && !label.trim().is_empty());
         buttons.extend(
@@ -321,20 +356,25 @@ mod tests {
             (load_texts(&surroundings), DateTimeFormat::new(&surroundings, &Settings::new()));
         let view_builder = ViewBuilder { texts: &texts, date_time_format: &date_time_format };
         let (app, title, body) = ("Mail".into(), "Anna".into(), "Lunch?".into());
-        let mut note = Note { id: 1, app, title, body, time: now(), ..Note::default() };
-        let spoken_texts = |note: &Note, id: &str| {
-            let note_node = view_builder.note_node(note, NotePlace::List, false);
-            let node = note_node.find(id).unwrap().clone();
+        let mut notification =
+            Notification { id: 1, app, title, body, time: now(), ..Notification::default() };
+        let spoken_texts = |notification: &Notification, id: &str| {
+            let notification_node =
+                view_builder.notification_node(notification, NotificationPlace::List, false);
+            let node = notification_node.find(id).unwrap().clone();
             (node.spoken.unwrap(), node.details)
         };
-        let time = date_time_format.time(note.time);
-        assert_eq!(spoken_texts(&note, "open:1"), ("Mail, Anna".into(), Some(format!("Lunch?, {time}"))));
-        assert_eq!(spoken_texts(&note, "dismiss:1").0, "Close: Anna");
-        note.title.clear();
-        assert_eq!(spoken_texts(&note, "open:1"), ("Mail, Lunch?".into(), Some(time)));
-        note.live.is_removed = true;
+        let time = date_time_format.time(notification.time);
         assert_eq!(
-            view_builder.note_node(&note, NotePlace::List, false).spoken.unwrap(),
+            spoken_texts(&notification, "open:1"),
+            ("Mail, Anna".into(), Some(format!("Lunch?, {time}")))
+        );
+        assert_eq!(spoken_texts(&notification, "dismiss:1").0, "Close: Anna");
+        notification.title.clear();
+        assert_eq!(spoken_texts(&notification, "open:1"), ("Mail, Lunch?".into(), Some(time)));
+        notification.live.is_removed = true;
+        assert_eq!(
+            view_builder.notification_node(&notification, NotificationPlace::List, false).spoken.unwrap(),
             "Mail, Lunch?, closed"
         );
     }

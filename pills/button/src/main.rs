@@ -26,7 +26,7 @@ use std::{
 const CHECK_TIME_LIMIT_SECONDS: &str = "10";
 /// How long to wait before a switch is checked while its command is still running, in milliseconds. The
 /// command may need a while to have its effect.
-const RUNNING_CHECK_DELAY_MS: i64 = 30_000;
+const CHECK_DELAY_DURING_COMMAND_MS: i64 = 30_000;
 /// How long a command counts as starting, in milliseconds.
 ///
 /// If a command fails later than this, no error is shown, because it did start. It may be a program that the
@@ -115,7 +115,7 @@ impl Button {
 
     /// Returns the command to run, or None if the user hasn't written one. A switch shows its new state at
     /// once, before the command has ended.
-    fn begin_command(&mut self, task_number: u64, now: i64) -> Option<String> {
+    fn choose_command_and_switch(&mut self, task_number: u64, now: i64) -> Option<String> {
         let settings = &self.settings;
         let command_line =
             if settings.is_switch() && self.is_on { &settings.off_command } else { &settings.on_command };
@@ -147,7 +147,7 @@ impl Button {
         let can_check = self.settings.is_checked() && self.running_check.is_none();
         let planned_time = || {
             self.running_command.map_or(self.planned_check_at, |(_, started_at)| {
-                self.planned_check_at.max(started_at + RUNNING_CHECK_DELAY_MS)
+                self.planned_check_at.max(started_at + CHECK_DELAY_DURING_COMMAND_MS)
             })
         };
         can_check.then(|| if self.is_waiting_for_check { 0 } else { planned_time() })
@@ -310,7 +310,7 @@ impl Buttons {
         let Some(button) = self.buttons.get_mut(instance) else { return };
         let was_on = button.is_on;
         self.last_task_number += 1;
-        let Some(command_line) = button.begin_command(self.last_task_number, now()) else {
+        let Some(command_line) = button.choose_command_and_switch(self.last_task_number, now()) else {
             return notice::show("dialog-information", false, &name, &self.texts.t("no_command_yet", &[]));
         };
         if let Some(refused_part) = guard::find_refused_part(&command_line) {
@@ -430,22 +430,25 @@ mod tests {
         let mut button = new_button("", "check");
         for task_number in 1..3 {
             assert!(button.handle_click(0));
-            assert_eq!((button.begin_command(task_number, 0).as_deref(), button.is_on), (Some("on"), false));
+            assert_eq!(
+                (button.choose_command_and_switch(task_number, 0).as_deref(), button.is_on),
+                (Some("on"), false)
+            );
         }
         assert_eq!(button.next_check_at(), None, "only a switch is checked");
-        assert_eq!(Button::default().begin_command(1, 0), None, "no command");
+        assert_eq!(Button::default().choose_command_and_switch(1, 0), None, "no command");
     }
 
     #[test]
     fn a_switch_alternates_between_its_commands() {
         let mut switch = new_button("off", "");
         assert!(switch.handle_click(0));
-        assert_eq!((switch.begin_command(1, 0).as_deref(), switch.is_on), (Some("on"), true));
+        assert_eq!((switch.choose_command_and_switch(1, 0).as_deref(), switch.is_on), (Some("on"), true));
         assert!(!switch.handle_click(STARTING_TIME_MS - 1), "it's being turned on");
         assert!(switch.handle_click(STARTING_TIME_MS), "one that goes on can be turned off");
         switch.handle_command_end(true);
         assert!(switch.handle_click(0));
-        assert_eq!((switch.begin_command(2, 0).as_deref(), switch.is_on), (Some("off"), false));
+        assert_eq!((switch.choose_command_and_switch(2, 0).as_deref(), switch.is_on), (Some("off"), false));
         switch.handle_command_end(false);
         assert!(switch.is_on, "it couldn't be turned off");
     }
@@ -461,8 +464,12 @@ mod tests {
         switch.running_check = Some(1);
         assert_eq!(switch.next_check_at(), None, "one at a time");
         assert!(switch.handle_check_result(true, 500), "something else had turned it on");
-        assert_eq!((switch.begin_command(2, 500).as_deref(), switch.is_on), (Some("off"), false));
-        assert_eq!(switch.next_check_at(), Some(500 + RUNNING_CHECK_DELAY_MS), "not while its command runs");
+        assert_eq!((switch.choose_command_and_switch(2, 500).as_deref(), switch.is_on), (Some("off"), false));
+        assert_eq!(
+            switch.next_check_at(),
+            Some(500 + CHECK_DELAY_DURING_COMMAND_MS),
+            "not while its command runs"
+        );
         switch.handle_command_end(true);
         assert_eq!(switch.next_check_at(), Some(0), "at once after it");
     }

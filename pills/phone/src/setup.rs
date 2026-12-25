@@ -9,7 +9,7 @@ use ostrobar_pill::{
 };
 use std::{env, thread, time::Duration};
 
-pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: choose, undo: None };
+pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: pair_and_choose_device, undo: None };
 
 const SECOND: Duration = Duration::from_secs(1);
 /// How long to search for devices, in seconds.
@@ -92,7 +92,7 @@ fn status(session: &SetupSession) -> Option<String> {
     Some(status_text)
 }
 
-fn choose(session: &mut SetupSession) -> Result<(), String> {
+fn pair_and_choose_device(session: &mut SetupSession) -> Result<(), String> {
     session.print_text("phone_the_phone_kde_connect_pairs");
     if !is_installed("kdeconnect-cli") {
         return Err(session.t("kde_connect_isn_t_installed_pacman", &[]));
@@ -132,7 +132,7 @@ fn choose(session: &mut SetupSession) -> Result<(), String> {
     if new_setting != setting {
         session.change_setting("device", Some(new_setting).filter(|id| !id.is_empty()).map(Into::into));
     }
-    report_missing_plugins(session, &paired_devices[chosen_index]);
+    report_plugins(session, &paired_devices[chosen_index]);
     Ok(())
 }
 
@@ -217,7 +217,7 @@ fn pair_device(session: &SetupSession) -> Option<Device> {
     None
 }
 
-fn report_missing_plugins(session: &SetupSession, phone: &Device) {
+fn report_plugins(session: &SetupSession, phone: &Device) {
     let name_value = || [("name", phone.name.as_str().into())];
     println!();
     if !phone.is_reachable {

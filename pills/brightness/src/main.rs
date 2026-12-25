@@ -41,7 +41,7 @@ struct Pill {
     read_work: Work<(i64, Lights)>,
     is_reading: bool,
     read_at: i64,
-    set_at: i64,
+    changed_at: i64,
     is_seen: bool,
     /// The tab shows the keyboard's light until this time. None if it shows the screen's brightness as usual.
     keyboard_light_until: Option<i64>,
@@ -71,7 +71,7 @@ impl Program for Pill {
             read_work: Work::new(waker),
             is_reading: false,
             read_at: 0,
-            set_at: 0,
+            changed_at: 0,
             is_seen: false,
             keyboard_light_until: None,
             is_offered: false,
@@ -137,7 +137,7 @@ impl Program for Pill {
         while let Some((started_at, lights)) = self.read_work.take_result() {
             self.is_reading = false;
             // A light that was set in the meantime is newer than what was read, so such a reading is ignored.
-            if started_at >= self.set_at + CHANGE_TIME_MS || self.set_at == 0 {
+            if started_at >= self.changed_at + CHANGE_TIME_MS || self.changed_at == 0 {
                 self.lights = lights;
             }
         }
@@ -193,7 +193,7 @@ impl Pill {
     fn next_read_at(&self) -> Option<i64> {
         let has_lights = self.lights != Lights::default();
         (self.is_seen && has_lights && !self.is_reading)
-            .then(|| (self.read_at + READ_INTERVAL_MS).max(self.set_at + CHANGE_TIME_MS))
+            .then(|| (self.read_at + READ_INTERVAL_MS).max(self.changed_at + CHANGE_TIME_MS))
     }
 
     fn start_reading(&mut self) {
@@ -211,8 +211,8 @@ impl Pill {
     fn change_light(&mut self, kind: LightKind, change: impl FnOnce(&mut Light)) -> bool {
         let Some(light) = self.lights.light_mut(kind) else { return false };
         change(light);
-        self.command_runner.run(kind, light.command());
-        self.set_at = now();
+        self.command_runner.run(kind, light.set_level_command());
+        self.changed_at = now();
         true
     }
 

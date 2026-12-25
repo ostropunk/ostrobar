@@ -13,7 +13,7 @@ use ostrobar_protocol::{
     message::{ElementValue, Place, PointerButton, ToPill},
     view::Part,
 };
-use pipewire::{Graph, MicrophoneLevel, PipeWireWatch, Report, SoundNode, set_default_command};
+use pipewire::{Graph, MicrophoneLevel, PipeWireWatch, Report, Sound, set_default_command};
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 struct InstanceSettings {
@@ -78,7 +78,7 @@ impl Program for Pill {
             }
             ToPill::Closed { place, .. } => self.open_places.retain(|open_place| *open_place != place),
             ToPill::Click { button: PointerButton::Middle, .. } => {
-                self.change_sound(self.graph.output().map(|output| output.id), |output| {
+                self.change_sound(self.graph.default_output().map(|output| output.id), |output| {
                     output.is_muted = !output.is_muted
                 });
             }
@@ -122,12 +122,12 @@ impl Pill {
             return;
         };
         let number = if let Some(ElementValue::Number(number)) = value { number } else { 0.0 };
-        let change_by_steps = |sound: &mut SoundNode| {
+        let change_by_steps = |sound: &mut Sound| {
             sound.is_muted = false;
             sound.set_volume((sound.volume() + number * step).clamp(0.0, max_volume));
         };
         if action == "step" {
-            return self.change_sound(self.graph.output().map(|output| output.id), change_by_steps);
+            return self.change_sound(self.graph.default_output().map(|output| output.id), change_by_steps);
         }
         let Some((action, Ok(id))) = action.split_once(':').map(|(action, id)| (action, id.parse())) else {
             return;
@@ -144,15 +144,16 @@ impl Pill {
         }
     }
 
-    fn change_sound(&mut self, id: Option<u32>, change: impl FnOnce(&mut SoundNode)) {
+    fn change_sound(&mut self, id: Option<u32>, change: impl FnOnce(&mut Sound)) {
         let Some(mut sound) = id.and_then(|id| self.graph.get(id)).cloned() else { return };
         change(&mut sound);
-        self.command_runner.run(sound.id, self.graph.change_node(sound, now()));
+        self.command_runner.run(sound.id, self.graph.note_change_and_make_command(sound, now()));
     }
 
     /// Shows a changed volume on the screen, for when the bar can't be seen.
     fn show_volume_changes(&mut self, bar: &Bar) -> io::Result<()> {
-        for (last_state, sound) in self.last_states.iter_mut().zip([self.graph.output(), self.graph.input()])
+        for (last_state, sound) in
+            self.last_states.iter_mut().zip([self.graph.default_output(), self.graph.default_input()])
         {
             let state = sound.map(|s| (s.id, (s.volume() * 100.0).round() as i64, s.is_muted));
             let before = std::mem::replace(last_state, state);
@@ -171,7 +172,7 @@ impl Pill {
     /// Measures how loud the microphone is, but only while a card shows it.
     fn measure_microphone(&mut self) {
         let is_needed =
-            !self.open_places.is_empty() && self.graph.input().is_some_and(|input| !input.is_muted);
+            !self.open_places.is_empty() && self.graph.default_input().is_some_and(|input| !input.is_muted);
         if !is_needed {
             self.microphone_level = None;
         } else if self.microphone_level.is_none() {
