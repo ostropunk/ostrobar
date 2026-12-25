@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "Lo que se está grabando o emitiendo ahora también muestra lo que has ocultado. Detenlo y vuelve a iniciarlo para ocultarlo.",
         "choose_pills_and_apps_in_settings": "Elige píldoras y aplicaciones concretas en ⚙ → Capturas.",
         "no_bar_in_captures": "Ocultar la barra en las capturas",
+        "a_hidden_pill_hides_the_bar": "La barra está oculta porque has ocultado: {names}. Vuelve a mostrarlo si quieres mostrar la barra.",
         "no_notifications_in_captures": "Ocultar las notificaciones emergentes en las capturas",
         "send_to": "Enviar a",
         "key_stream": "Activar o desactivar la emisión en directo",

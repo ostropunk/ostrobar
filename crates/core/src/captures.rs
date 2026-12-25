@@ -233,6 +233,12 @@ pub struct CaptureSummary {
     /// What captures show of the bar and the popups, with all that the user has hidden.
     pub bar: Visibility,
     pub popups: Visibility,
+    /// Whether the user has said in plain words that captures show the bar or the popups, also when something else is
+    /// hidden.
+    #[serde(default)]
+    pub is_bar_shown_by_choice: bool,
+    #[serde(default)]
+    pub are_popups_shown_by_choice: bool,
     pub leaves_something_out: bool,
     /// The pills in use, and those that the setting names.
     pub pills: Vec<ListedPart>,
@@ -241,9 +247,41 @@ pub struct CaptureSummary {
 }
 
 impl CaptureSummary {
-    /// Returns what to write in the setting for the bar or the popups when the user turns its switch on or off. Null
-    /// removes it, so that they are hidden again by themselves when something else is.
-    pub fn choice_for_switch(&self, is_hidden: bool) -> Json {
+    /// Returns the titles of the pills that are hidden. As long as there is one, the bar can't be shown.
+    pub fn hidden_pill_titles(&self) -> Vec<&str> {
+        let hidden_pills = self.pills.iter().filter(|pill| pill.visibility != Visibility::Shown);
+        hidden_pills.map(|pill| pill.title.as_str()).collect()
+    }
+
+    /// Carries out the switch that hides the bar or the popups. `member` is "bar" or "popups". Returns what to write in the
+    /// setting, or None if the switch can't do that now. Null removes the setting, so that they are hidden again by
+    /// themselves when something else is.
+    pub fn turn_switch(&mut self, member: &str, is_hidden: bool) -> Option<Json> {
+        let choice = self.choice_for_switch(is_hidden);
+        let is_shown_by_choice = choice == Visibility::Shown.name();
+        let visibility = if is_hidden { Visibility::LeftOut } else { Visibility::Shown };
+        match member {
+            // The choice would change nothing now, but it would show the bar when only an app is hidden later.
+            "bar" if !is_hidden && !self.hidden_pill_titles().is_empty() => return None,
+            "bar" => (self.bar, self.is_bar_shown_by_choice) = (visibility, is_shown_by_choice),
+            "popups" => (self.popups, self.are_popups_shown_by_choice) = (visibility, is_shown_by_choice),
+            _ => return None,
+        }
+        Some(choice)
+    }
+
+    /// Forgets that the user has chosen to show the bar or the popups. It is for when something new is hidden, because the
+    /// user didn't think of that when they chose. Returns what to change in the setting.
+    pub fn drop_shown_choices(&mut self) -> Vec<(&'static str, Json)> {
+        let choices =
+            [("bar", &mut self.is_bar_shown_by_choice), ("popups", &mut self.are_popups_shown_by_choice)];
+        let dropped_choices = choices.into_iter().filter_map(|(member, is_shown_by_choice)| {
+            std::mem::take(is_shown_by_choice).then_some((member, Json::Null))
+        });
+        dropped_choices.collect()
+    }
+
+    fn choice_for_switch(&self, is_hidden: bool) -> Json {
         let mut parts = self.pills.iter().chain(&self.apps);
         if is_hidden {
             Visibility::LeftOut.name().into()
@@ -316,6 +354,8 @@ impl CaptureSummary {
         Self {
             bar: shown_if(settings.is_bar_shown()),
             popups: shown_if(settings.are_all_popups_shown()),
+            is_bar_shown_by_choice: settings.bar == Some(Visibility::Shown),
+            are_popups_shown_by_choice: settings.popups == Some(Visibility::Shown),
             leaves_something_out: settings.leaves_something_out(),
             pills: by_title(pill_names.into_iter().map(describe_pill).collect()),
             apps: by_title(app_names.into_iter().map(describe_app).collect()),

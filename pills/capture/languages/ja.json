@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "現在の録画や配信には、隠したものも映っています。隠すには、停止してもう一度始めてください。",
         "choose_pills_and_apps_in_settings": "ピルやアプリごとの設定は ⚙ → キャプチャ で選べます。",
         "no_bar_in_captures": "キャプチャでバーを隠す",
+        "a_hidden_pill_hides_the_bar": "次のものを隠しているため、バーは隠されています：{names}。バーを表示するには、それを再び表示してください。",
         "no_notifications_in_captures": "キャプチャでポップアップ通知を隠す",
         "send_to": "送信先",
         "key_stream": "ライブ配信のオン・オフ",

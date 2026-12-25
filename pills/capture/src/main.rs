@@ -379,8 +379,10 @@ impl Pill {
     }
 
     fn set_left_out(&mut self, bar: &Bar, member: &str, is_on: bool) -> io::Result<()> {
-        let Some(captures) = &self.captures else { return Ok(()) };
-        let value = captures.choice_for_switch(is_on);
+        let Some(value) = self.captures.as_mut().and_then(|captures| captures.turn_switch(member, is_on))
+        else {
+            return Ok(());
+        };
         self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 

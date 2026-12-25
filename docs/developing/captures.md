@@ -123,6 +123,8 @@ One place in `config.json`, for all captures:
 - `bar` holds for each pill that isn't under `pills`, and `popups` for all popups. They are `automatic`, `shown` or `leftOut`.
 - **Automatic popups are left out as soon as any pill or app is.** Mail and most other pills send ordinary notifications, and the notification pill shows them all. Which popup
   belongs to a hidden pill isn't always known: the sender's name can be missing, wrong or late.
+- **A choice to show them holds only for what was hidden then.** When something new is hidden in ⚙, `shown` becomes `automatic` again, and the page says so. While a pill is hidden,
+  the bar's switch can't be used, because the choice would have no effect until later. What is written by hand in the file stays.
 - **An automatic bar is left out as soon as any app is.** Its pills show the titles and pictures of windows.
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
 - A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something.

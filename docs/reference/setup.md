@@ -63,7 +63,8 @@ password managers.
 - **An app:** it can be hidden, or shown as a black box. The bar and all notification popups are hidden too, since they can show the app's windows and messages. An app
   that you have hidden can't be captured or shared on its own either.
 
-You can still show the popups, or the bar while an app is hidden: turn off **Hide notification popups** or **Hide the bar**. A
+You can still show the popups, or the bar while an app is hidden: turn off **Hide notification popups** or **Hide the bar**. They are hidden again if you hide
+something more in ⚙. A
 [group of popups](../../pills/notification/README.md#show-some-notifications-in-another-place) with `"captured": true` is always shown.
 
 **These can still give something away:**

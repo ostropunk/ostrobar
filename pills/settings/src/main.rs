@@ -233,6 +233,8 @@ struct SettingsPill {
     apps_request: u64,
     /// What the set-up has set up, asked for in the same way as the apps.
     setup_state: SetupState,
+    /// Hiding something new has just hidden the bar or the popups again. It is said on the page.
+    has_hidden_again: bool,
     setup_request: u64,
     copied_line_id: Option<String>,
     /// The name under which the pill is a receiver of pictures. None while the wallpaper doesn't follow the
@@ -295,6 +297,7 @@ impl Program for SettingsPill {
             apps: Vec::new(),
             apps_request: 0,
             setup_state: SetupState::default(),
+            has_hidden_again: false,
             setup_request: 0,
             copied_line_id: None,
             receiver_label: None,
@@ -1019,7 +1022,9 @@ impl SettingsPill {
     /// Changes what captures show.
     fn change_captures(&mut self, bar: &Bar, kind: &str, target: &str, value: &Json) -> io::Result<()> {
         let Some(summary) = &mut self.bar_state.captures else { return Ok(()) };
-        for (member, value) in captures::change(summary, kind, target, value) {
+        let changes = captures::change(summary, kind, target, value);
+        self.has_hidden_again = captures::hides_again(&changes);
+        for (member, value) in changes {
             self.send_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))?;
         }
         if kind == "hideSuggested" {
@@ -1122,7 +1127,10 @@ impl SettingsPill {
             ),
             Page::Apps => apps::page(&self.apps, bar_state, texts, self.copied_line_id.as_deref()),
             Page::Accessibility => self.setup_state.accessibility_page(bar_state, texts),
-            Page::Captures => self.setup_state.captures_page(bar_state.captures.as_ref(), texts),
+            Page::Captures => {
+                let summary = bar_state.captures.as_ref();
+                self.setup_state.captures_page(summary, self.has_hidden_again, texts)
+            }
             Page::Automations => {
                 automations::page(bar_state, texts, &self.date_time_format, &self.automation_draft)
             }

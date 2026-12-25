@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "Ce se înregistrează sau se transmite acum arată și ce ai ascuns. Oprește și pornește din nou ca să fie ascuns.",
         "choose_pills_and_apps_in_settings": "Alege pastile și aplicații anume în ⚙ → Capturi.",
         "no_bar_in_captures": "Ascunde bara în capturi",
+        "a_hidden_pill_hides_the_bar": "Bara este ascunsă pentru că ai ascuns: {names}. Arată din nou ce ai ascuns dacă vrei să arăți bara.",
         "no_notifications_in_captures": "Ascunde notificările pop-up în capturi",
         "send_to": "Trimite la",
         "key_stream": "Pornește sau oprește transmisiunea live",
