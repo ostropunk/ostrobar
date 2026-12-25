@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Lo que la barra recomienda ocultar puede mostrar cosas privadas, como mensajes y contraseñas.",
         "the_bar_recognises": "La barra reconoce estas entre las ventanas abiertas ahora: {names}.",
         "nothing_suggested_is_open": "La barra no reconoce ninguna de las ventanas abiertas ahora. Si hay un gestor de contraseñas abierto, ocúltalo tú en la lista de abajo. Si no, abre uno y vuelve aquí para ver si la barra lo reconoce.",
+        "hidden_apps_not_found": "La barra no encuentra ninguna ventana abierta ni aplicación instalada con el nombre {names}, así que quizá no se oculte ninguna ventana. Revisa la ortografía, o abre la aplicación y vuelve aquí.",
         "hide_all_that_is_suggested": "Ocultar todo lo recomendado",
         "windows_that_ask_for_a_password": "Ventanas que piden una contraseña",
         "apps_in_captures": "Aplicaciones",

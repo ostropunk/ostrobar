@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Det som baren föreslår att du döljer kan visa privata saker, som meddelanden och lösenord.",
         "the_bar_recognises": "Baren känner igen de här bland fönstren som är öppna nu: {names}.",
         "nothing_suggested_is_open": "Baren känner inte igen något av fönstren som är öppna nu. Om en lösenordshanterare är öppen, dölj den själv i listan nedanför. Öppna annars en och kom tillbaka hit för att se om baren känner igen den.",
+        "hidden_apps_not_found": "Baren hittar varken något öppet fönster eller någon installerad app som heter {names}, så kanske döljs inget fönster. Kontrollera stavningen, eller öppna appen och kom tillbaka hit.",
         "hide_all_that_is_suggested": "Dölj allt som föreslås",
         "windows_that_ask_for_a_password": "Fönster som frågar efter lösenord",
         "apps_in_captures": "Appar",

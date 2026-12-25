@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Ce que la barre conseille de masquer peut montrer des choses privées, comme des messages et des mots de passe.",
         "the_bar_recognises": "Parmi les fenêtres ouvertes en ce moment, la barre reconnaît : {names}.",
         "nothing_suggested_is_open": "La barre ne reconnaît aucune des fenêtres ouvertes en ce moment. Si un gestionnaire de mots de passe est ouvert, masquez-le vous-même dans la liste ci-dessous. Sinon, ouvrez-en un et revenez ici pour voir si la barre le reconnaît.",
+        "hidden_apps_not_found": "La barre ne trouve ni fenêtre ouverte ni application installée appelée {names}. Il se peut donc qu’aucune fenêtre ne soit masquée. Vérifiez l’orthographe, ou ouvrez l’application et revenez ici.",
         "hide_all_that_is_suggested": "Masquer tout ce qui est conseillé",
         "windows_that_ask_for_a_password": "Fenêtres qui demandent un mot de passe",
         "apps_in_captures": "Applications",

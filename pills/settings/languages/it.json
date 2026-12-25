@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Ciò che la barra consiglia di nascondere può mostrare cose private, come messaggi e password.",
         "the_bar_recognises": "Tra le finestre aperte ora la barra riconosce: {names}.",
         "nothing_suggested_is_open": "La barra non riconosce nessuna delle finestre aperte ora. Se è aperto un gestore di password, nascondilo tu nell’elenco qui sotto. Altrimenti aprine uno e torna qui per vedere se la barra lo riconosce.",
+        "hidden_apps_not_found": "La barra non trova nessuna finestra aperta né app installata con il nome {names}, quindi forse non viene nascosta nessuna finestra. Controlla l’ortografia, oppure apri l’app e torna qui.",
         "hide_all_that_is_suggested": "Nascondi tutto ciò che è consigliato",
         "windows_that_ask_for_a_password": "Finestre che chiedono una password",
         "apps_in_captures": "App",

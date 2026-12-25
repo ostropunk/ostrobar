@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Ce recomandă bara să ascunzi poate arăta lucruri private, cum ar fi mesaje și parole.",
         "the_bar_recognises": "Dintre ferestrele deschise acum, bara recunoaște: {names}.",
         "nothing_suggested_is_open": "Bara nu recunoaște niciuna dintre ferestrele deschise acum. Dacă este deschis un manager de parole, ascunde-l chiar tu în lista de mai jos. Altfel, deschide unul și revino aici ca să vezi dacă bara îl recunoaște.",
+        "hidden_apps_not_found": "Bara nu găsește nicio fereastră deschisă și nicio aplicație instalată cu numele {names}, așa că poate nu ascunde nicio fereastră. Verifică ortografia sau deschide aplicația și revino aici.",
         "hide_all_that_is_suggested": "Ascunde tot ce este recomandat",
         "windows_that_ask_for_a_password": "Ferestre care cer o parolă",
         "apps_in_captures": "Aplicații",

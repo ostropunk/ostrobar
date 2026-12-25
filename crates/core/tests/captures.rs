@@ -235,6 +235,21 @@ fn a_password_manager_is_hidden_under_all_its_names() {
 }
 
 #[test]
+fn a_hidden_app_that_nobody_knows_is_marked() {
+    let settings = capture_settings(
+        json!({ "apps": { "org.example.Open": "leftOut", "org.example.Installed": "blackBox",
+        "org.exmple.Typo": "leftOut", "org.example.Shown": "shown", "passwordPrompts": "leftOut", "keepassxc": "leftOut" } }),
+    );
+    let loaded_settings = settings_with_config("not-found", "{}");
+    let title_of = |app: &str| (app == "org.example.Installed").then(|| "Installed".to_owned());
+    let open_apps = ["org.example.Open".to_owned()];
+    let summary = CaptureSummary::new(&settings, &loaded_settings.folders, "en", &[], open_apps, title_of);
+    remove_home(&loaded_settings);
+    let not_found = summary.apps.into_iter().filter(|app| app.is_not_found).map(|app| app.name);
+    assert_eq!(not_found.collect::<Vec<_>>(), ["org.exmple.Typo"]);
+}
+
+#[test]
 fn an_app_with_several_names_is_listed_once_and_recognised() {
     let app = |name: &str, title: &str, is_hidden, is_suggested, is_open| {
         (name.to_owned(), title.to_owned(), is_hidden, is_suggested, is_open)

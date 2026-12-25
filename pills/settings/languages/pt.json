@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "O que a barra recomenda ocultar pode mostrar coisas privadas, como mensagens e palavras-passe.",
         "the_bar_recognises": "Entre as janelas abertas agora, a barra reconhece: {names}.",
         "nothing_suggested_is_open": "A barra não reconhece nenhuma das janelas abertas agora. Se houver um gestor de palavras-passe aberto, oculte-o na lista abaixo. Caso contrário, abra um e volte aqui para ver se a barra o reconhece.",
+        "hidden_apps_not_found": "A barra não encontra nenhuma janela aberta nem aplicação instalada com o nome {names}, por isso talvez não oculte nenhuma janela. Verifique a ortografia, ou abra a aplicação e volte aqui.",
         "hide_all_that_is_suggested": "Ocultar tudo o que é recomendado",
         "windows_that_ask_for_a_password": "Janelas que pedem uma palavra-passe",
         "apps_in_captures": "Aplicações",

@@ -131,6 +131,13 @@ impl SetupState {
         } else {
             texts.t("the_bar_recognises", &[("names", recognised_titles.join(", ").into())])
         }));
+        let not_found: Vec<_> = summary.apps.iter().filter(|app| app.is_not_found).map(title_of).collect();
+        if !not_found.is_empty() {
+            let names = not_found.join(", ").into();
+            let warning =
+                small_wrapped_text(texts.t("hidden_apps_not_found", &[("names", names)]), "warning");
+            parts.push(warning.id("notFound"));
+        }
         let choices = [
             (Visibility::Shown, "captures_show_it"),
             (Visibility::LeftOut, "captures_leave_it_out"),
@@ -199,6 +206,7 @@ mod tests {
                 "pills": [{ "name": "mail", "title": "Mail", "visibility": mail, "isSuggested": true },
                     { "name": "clock", "title": "Clock", "visibility": "shown", "isSuggested": false }],
                 "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true, "isOpen": app == "leftOut" },
+                    { "name": "org.exmple.Notes", "title": "org.exmple.Notes", "visibility": app, "isSuggested": false, "isNotFound": app == "blackBox" },
                     { "name": "org.example.App", "title": "App", "visibility": "shown", "isSuggested": false, "isOpen": true }],
             });
             let summary = serde_json::from_value(summary).unwrap();
@@ -228,8 +236,10 @@ mod tests {
         assert!(root.find("hideSuggested").is_some() && root.find("hiddenAgain").is_none());
         assert!(root.find("captures:bar").is_some() && root.find("barIsLocked").is_none());
         let says = |root: &Node, text: &str| serde_json::to_string(root).unwrap().contains(text);
+        assert!(root.find("notFound").is_none());
         assert!(says(&root, "among the windows open now: Windows that ask for a password."));
         let root = page("leftOut", "blackBox");
+        assert!(says(&root, "installed app called org.exmple.Notes, so"));
         assert!(says(&root, "The bar recognises none of the windows open now."));
         // The switch for the bar can't be used while a pill is hidden, and the reason stands in its place.
         assert!(root.find("captures:bar").is_none() && says(&root, "because you have hidden: Mail."));

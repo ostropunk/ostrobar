@@ -185,6 +185,7 @@
         "what_is_suggested_can_be_private": "Was die Leiste auszublenden empfiehlt, kann Privates zeigen, zum Beispiel Nachrichten und Passwörter.",
         "the_bar_recognises": "Die Leiste erkennt unter den jetzt offenen Fenstern: {names}.",
         "nothing_suggested_is_open": "Die Leiste erkennt keines der jetzt offenen Fenster. Wenn ein Passwortmanager offen ist, blende ihn unten in der Liste selbst aus. Sonst öffne einen und komm hierher zurück, um zu sehen, ob die Leiste ihn erkennt.",
+        "hidden_apps_not_found": "Die Leiste findet weder ein offenes Fenster noch eine installierte App mit dem Namen {names}. Vielleicht wird also kein Fenster ausgeblendet. Prüfe die Schreibweise, oder öffne die App und komm hierher zurück.",
         "hide_all_that_is_suggested": "Alles Empfohlene ausblenden",
         "windows_that_ask_for_a_password": "Fenster, die nach einem Passwort fragen",
         "apps_in_captures": "Apps",

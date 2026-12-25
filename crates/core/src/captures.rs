@@ -242,6 +242,10 @@ pub struct ListedPart {
     /// Whether the app has a window open now that the bar recognises. It is always false for a pill.
     #[serde(default)]
     pub is_open: bool,
+    /// Whether the user has hidden an app that has no window open now and isn't installed under this name. The name may be
+    /// misspelled.
+    #[serde(default)]
+    pub is_not_found: bool,
 }
 
 /// What a pill that manages the bar gets as "captures".
@@ -334,6 +338,7 @@ impl CaptureSummary {
                 is_suggested: pills::read_pill_config(folders, &name).get("private")
                     == Some(&Json::Bool(true)),
                 is_open: false,
+                is_not_found: false,
                 name,
             }
         };
@@ -356,11 +361,15 @@ impl CaptureSummary {
             let is_prompts = name == PASSWORD_PROMPTS_NAME;
             let window_names = names_of_app(&name);
             let title = window_names.iter().find_map(|name| app_title(name));
+            let visibility = visibility_of(&settings.apps, &name);
+            let is_open = open_apps.iter().any(|open_app| contains_name(&window_names, open_app));
+            let is_suggested = is_prompts || find_manager(&name).is_some();
             ListedPart {
+                is_not_found: visibility != Visibility::Shown && !is_open && !is_suggested && title.is_none(),
                 title: if is_prompts { String::new() } else { title.unwrap_or_else(|| name.clone()) },
-                visibility: visibility_of(&settings.apps, &name),
-                is_suggested: is_prompts || find_manager(&name).is_some(),
-                is_open: open_apps.iter().any(|open_app| contains_name(&window_names, open_app)),
+                visibility,
+                is_suggested,
+                is_open,
                 name,
             }
         };
