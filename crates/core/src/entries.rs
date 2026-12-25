@@ -213,11 +213,12 @@ fn unknown_inner_settings(loaded_settings: &LoadedSettings) -> Vec<(String, Vec<
             default_value.is_none_or(|default_value| default_value.get(name).is_some())
         });
     }
-    // Nothing is known about what a pill that isn't installed can share.
+    // A pill doesn't have to say in its config what it can share, and nothing is known about one that isn't
+    // installed.
     check(&["extras"], user_settings.get("extras"), &|id| {
         let pill = id.split('.').next().unwrap_or_default();
         let pill_config = pills::read_pill_config(&loaded_settings.folders, pill);
-        pill_config.is_empty() || pill_config.get("extras").is_some_and(|extras| extras.get(id).is_some())
+        pill_config.get("extras").is_none_or(|extras| extras.get(id).is_some())
     });
     for (mode, settings) in user_settings.get("modes").and_then(Json::as_object).into_iter().flatten() {
         check(&["modes", mode], Some(settings), &|name| MODE_SETTINGS.contains(&name));

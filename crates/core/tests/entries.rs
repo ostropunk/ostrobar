@@ -65,7 +65,7 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
         "lens": { "zoom": 2,
             "edge": 4 },
         "captures": { "noBar": true, "noSound": true },
-        "extras": { "mail.compose": true, "mail.other": true, "somebodysPill.now": true },
+        "extras": { "mail.compose": true, "mail.other": true, "somebodysPill.now": true, "battery.other": true },
         "modes": { "work": { "when": {}, "over": true,
             "notifications": { "popups": [], "bells": [] } } },
         "automations": [{ "from": "22:00", "to": "07:00", "quiet": true }],
