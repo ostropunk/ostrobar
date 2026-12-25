@@ -6,7 +6,7 @@
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
 saved_timer() { cat "$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
 # Saves a timer with N seconds left, as if the bar had been started again
-save_running_timer() { mkdir -p "$TEST_DIR/state/ostrobar/pills/clock"; echo "{\"set\":300,\"state\":{\"running\":{\"ends\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
+save_running_timer() { mkdir -p "$TEST_DIR/state/ostrobar/pills/clock"; echo "{\"setSeconds\":300,\"state\":{\"running\":{\"endsAtMs\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
 use_stand_ins; start_players
 configure_clock() { write_config <<<"{ \"language\": \"en\", \"bar\": { \"left\": [\"example\"], \"center\": [{ \"clock\": { $1 } }], \"right\": [{ \"clock\": { \"dateTime\": { \"clock\": \"12h\" } } }] } }"; }
 configure_clock ''
@@ -23,13 +23,13 @@ echo "== used with the keyboard"
 ostrobar bar focusPill clock; sleep 0.4; press_key $SPACE; expect "it starts at Start" "$(focused)" "button: Start"; screenshot Virtual-1 ready
 press_key $SPACE; sleep 1.2; expect "running, and the keyboard's where it was" "$(ostrobar clock timer state) $(focused)" "running button: Pause"; expect "a unit for the same end" "$(active_units)" "ostrobar-timer.timer waiting"; screenshot Virtual-1 running
 expect "the running timer is saved" "$(saved_timer | grep -c running)" 1; press_key $SPACE; sleep 1; expect "paused: no unit" "$(ostrobar clock timer state) $(active_units)" "paused "; screenshot Virtual-1 paused
-tab_to "button: 5 minutes more"; press_key $SPACE; tab_to "toggle button: 10 minutes"; press_key $SPACE; expect "a set time" "$(ostrobar clock timer state) $(saved_timer)" 'stopped {"set":600,"state":"ready"}'; screenshot Virtual-1 ten
+tab_to "button: 5 minutes more"; press_key $SPACE; tab_to "toggle button: 10 minutes"; press_key $SPACE; expect "a set time" "$(ostrobar clock timer state) $(saved_timer)" 'stopped {"setSeconds":600,"state":"ready"}'; screenshot Virtual-1 ten
 tab_to "label: Timer 10:00"; press_key $ESC $ESC; move_cursor 600 600
 
 echo "== with the mouse"
 click $CLOCK_X 17; sleep 0.6; expect "a click opens it" "$(card_state)" '"open":"full"'; PANEL_X=$(($(clock_tab_value 0 x) + TAB_WIDTH / 2))
-move_cursor $((PANEL_X - 30)) 139; ydotool mousemove -w -x 0 -y 1; sleep 0.4; timer_after_up=$(saved_timer); ydotool mousemove -w -x 0 -y -1; sleep 0.4; expect "the wheel over the minutes: up, down" "$timer_after_up $(saved_timer)" '{"set":660,"state":"ready"} {"set":600,"state":"ready"}'; screenshot Virtual-1 wheel
-move_cursor $((PANEL_X + 30)) 139; ydotool mousemove -w -x 0 -y 1; sleep 0.4; expect "over the seconds" "$(saved_timer)" '{"set":601,"state":"ready"}'
+move_cursor $((PANEL_X - 30)) 139; ydotool mousemove -w -x 0 -y 1; sleep 0.4; timer_after_up=$(saved_timer); ydotool mousemove -w -x 0 -y -1; sleep 0.4; expect "the wheel over the minutes: up, down" "$timer_after_up $(saved_timer)" '{"setSeconds":660,"state":"ready"} {"setSeconds":600,"state":"ready"}'; screenshot Virtual-1 wheel
+move_cursor $((PANEL_X + 30)) 139; ydotool mousemove -w -x 0 -y 1; sleep 0.4; expect "over the seconds" "$(saved_timer)" '{"setSeconds":601,"state":"ready"}'
 click $CLOCK_X 17; sleep 0.5; expect "and closes it" "$(card_state)" ""; move_cursor 600 600
 
 echo "== by commands"
@@ -46,13 +46,13 @@ expect "its unit hasn't rung it too" "$(active_units)" ""
 restart_ringing() { stop_bar; save_running_timer 4; start_bar; sleep 3; expect "the timer rings and opens its card" "$(card_state)" '"open":"full"'; take_lines "$TEST_DIR/notifications" >/dev/null; take_lines "$TEST_DIR/music" >/dev/null; }
 restart_ringing; answer_notification again; expect "restarted in its notification" "$(ostrobar clock timer state) $(sound_state) $(take_lines "$TEST_DIR/music")" "running 0 one Play"; ostrobar clock timer reset >/dev/null
 restart_ringing; answer_notification stop; expect "Stop in the notification stops the timer, its sound and its card" "$(ostrobar clock timer state) $(card_state) $(sound_state)" "stopped  0"
-restart_ringing; tab_to "button: Restart"; press_key $SPACE; sleep 0.5; expect "↻: on with the same time" "$(ostrobar clock timer state) $(saved_timer | grep -o '"set":300') $(card_state)" 'running "set":300 '; ostrobar clock timer reset >/dev/null
+restart_ringing; tab_to "button: Restart"; press_key $SPACE; sleep 0.5; expect "↻: on with the same time" "$(ostrobar clock timer state) $(saved_timer | grep -o '"setSeconds":300') $(card_state)" 'running "setSeconds":300 '; ostrobar clock timer reset >/dev/null
 restart_ringing; press_key $ESC; sleep 0.4; expect "Esc closes, and it rings on" "$(card_state) $(sound_state)" " on"; screenshot Virtual-1 rings-closed; click $CLOCK_X 17; sleep 0.8; expect "a click on the time silences it" "$(card_state) $(sound_state) $(take_lines "$TEST_DIR/music")" " 0 one Play"; move_cursor 600 600
 restart_ringing; click $CLOCK_X 17; sleep 0.8; expect "so does one while it's open" "$(card_state) $(sound_state)" " 0"; move_cursor 600 600
 stop_bar; save_running_timer 5; start_bar; move_cursor $CLOCK_X 17; sleep 0.5; move_cursor 600 600; sleep 4; expect "hovered before it rings: it rings all the same" "$(card_state) $(sound_state)" '"open":"full" on'; press_key $SPACE
 stop_bar; save_running_timer 6; start_bar; click $CLOCK_X 17; move_cursor 600 600; sleep 5; expect "and with its panel open" "$(card_state) $(sound_state)" '"open":"full" on'; ostrobar clock timer reset >/dev/null; sleep 0.4; expect "a command silences it too" "$(sound_state)" 0; press_key $ESC
 move_cursor $CLOCK_X 17; sleep 0.4; move_cursor 600 600; sleep 0.4; ostrobar clock timer; sleep 0.5; expect "hovered, a command still opens it" "$(card_state)" '"open":"full"'; press_key $ESC
-configure_clock '"ringFor": 4'; restart_ringing; sleep 4; expect "nobody there: after a while it's silent, and so is the music" "$(card_state) $(sound_state) $(take_lines "$TEST_DIR/music")" " 0 "
+configure_clock '"ringSeconds": 4'; restart_ringing; sleep 4; expect "nobody there: after a while it's silent, and so is the music" "$(card_state) $(sound_state) $(take_lines "$TEST_DIR/music")" " 0 "
 
 echo "== the clock is set"
 ostrobar clock timer start 30 >/dev/null; sleep 1; sudo date -s '+1 hour' >/dev/null; sleep 1.2; expect "it rings at once" "$(card_state)" '"open":"full"'; ostrobar bar toggleKeyboard >/dev/null; sudo date -s '-1 hour' >/dev/null; sleep 0.5; press_key $ESC; click $CLOCK_X 17; move_cursor 600 600; sleep 0.6

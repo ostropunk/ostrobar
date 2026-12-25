@@ -27,7 +27,7 @@ UPDATES_STATE_DIR=$TEST_DIR/state/ostrobar/pills/updates; mkdir -p "$UPDATES_STA
 import json, sys, time
 package = lambda name, old, new: {"name": name, "from": old, "to": new}
 json.dump({"checked": int(time.time() - 60) * 1000, "repositories": [package("firefox", "133.0-1", "134.0-1"), package("libreoffice-fresh-a-long-name-of-a-package", "24.8.3.2-1", "24.8.4.2.r1207.g5a42dd56-1")],
-    "aur": [package("ostro-git", "r12.abc", "r14.def")], "helper": "yay", "errors": [], "told": ["firefox", "libreoffice-fresh-a-long-name-of-a-package", "ostro-git"]}, open(sys.argv[1], "w"))
+    "aur": [package("ostro-git", "r12.abc", "r14.def")], "helper": "yay", "errors": [], "names": ["firefox", "libreoffice-fresh-a-long-name-of-a-package", "ostro-git"]}, open(sys.argv[1], "w"))
 P
 write_config <<<'{ "bar": { "left": ["clock", "updates"] }, "hoverPeek": true }'
 start_bar

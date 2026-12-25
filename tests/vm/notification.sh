@@ -11,7 +11,7 @@ for screen in json.load(sys.stdin).values():
     for level in screen["levels"].values():
         for layer in level:
             if layer["namespace"].startswith("ostrobar-popups"): print(layer["x"], layer["y"], layer["w"], layer["h"])'; }
-configure_notifications() { write_config <<<'{ "bar": { "left": ["workspaces"], "right": [{ "notification": { "popupSeconds": 2'"$1"' } }, "clock"] }, "hoverPeek": true, "extras": { "notification.dnd": true } }'; }
+configure_notifications() { write_config <<<'{ "bar": { "left": ["workspaces"], "right": [{ "notification": { "popupSeconds": 2'"$1"' } }, "clock"] }, "hoverPeek": true, "extras": { "notification.doNotDisturb": true } }'; }
 mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; export PATH=$TEST_DIR/bin:$PATH
 configure_notifications; record_focus; start_bar; python3 "$REPO/tests/vm/notification_app.py" "$TEST_DIR/app.input" >>"$TEST_DIR/app" 2>"$TEST_DIR/app.err" & NOTIFIER_PID=$!
 sleep 3; BELL_X=$(tab_center_x notification)
@@ -82,7 +82,7 @@ write_config <<<'{ "barEdge": "left", "bar": { "left": ["notification"], "right"
 expect "the popup is beside the bar, not under it" "$((BAR_WIDTH > 0 && ${x:-0} >= BAR_WIDTH && ${x:-0} < BAR_WIDTH + 100))" 1; screenshot Virtual-1 note-side; ostrobar notification clear
 
 echo "== a place of its own, over all, and without a bell"
-configure_notifications ', "streams": [{ "name": "chat", "apps": ["^chat"], "where": { "corner": "bottom-left", "x": 40, "y": 30 }, "overlay": true }]'; sleep 1.5
+configure_notifications ', "popupGroups": [{ "name": "chat", "apps": ["^chat"], "where": { "corner": "bottom-left", "x": 40, "y": 30 }, "aboveFullscreen": true }]'; sleep 1.5
 send_notifications '{"title": "There", "app": "Chatter"}' '{"title": "Here"}'; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-streams; expect "popups of two groups are shown in two places" "$(popup_boxes | wc -l)" 2; sleep 3
 write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["clock"] }, "services": [{ "notification": { "popupSeconds": 3 } }] }'; sleep 2
 send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes | wc -l)" 1; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-corner

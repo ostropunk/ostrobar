@@ -14,8 +14,8 @@ popup_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-po
 write_config <<'C'
 { "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "monitors": { "Virtual-1": { "left": ["clock"], "right": ["notification"] } },
   "modes": {
-    "game": { "when": { "apps": ["^game_", "("], "steam": true, "background": true }, "bar": { "right": ["notification"] }, "overlay": true,
-              "open": "kitty --class game_started", "notifications": { "popups": [], "bell": ["nobody"], "critical": true } },
+    "game": { "when": { "apps": ["^game_", "("], "steam": true, "background": true }, "bar": { "right": ["notification"] }, "aboveFullscreen": true,
+              "startCommand": "kitty --class game_started", "notifications": { "popups": [], "bell": ["nobody"], "critical": true } },
     "film": { "when": { "apps": ["^film$"] }, "bar": { "center": ["clock"] } },
     "bare": { "bar": false } } }
 C

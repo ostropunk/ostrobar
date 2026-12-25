@@ -26,7 +26,7 @@ stop_bar; write_config <<<"{ $bar_config, \"look\": { \"scale\": 110 } }"; start
 take_terminal_command() { attempts=0; until [ -s "$TEST_DIR/terminal" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$TEST_DIR/terminal"; rm -f "$TEST_DIR/terminal"; }
 ostrobar settings section accessibility; sleep 1.5; screenshot Virtual-1 access
 tab_to "button: Choose and set up…"; expect "one that's set up, one that isn't" "$(for _ in $(seq 8); do press_key $UP; focused; done | grep -oE "(Zoom|Large cursor).*, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, set up;Zoom, not set up"
-tab_to "button: Choose and set up…"; press_key $SPACE; expect "a terminal, for that alone" "$(take_terminal_command)" --access; expect "the card's out of its way" "$(card_state)" ""
+tab_to "button: Choose and set up…"; press_key $SPACE; expect "a terminal, for that alone" "$(take_terminal_command)" --accessibility; expect "the card's out of its way" "$(card_state)" ""
 
 echo "== the aids with a switch"
 # gsettings reads its file from the test's config folder, but the service writes to the user's.

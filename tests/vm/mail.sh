@@ -102,7 +102,7 @@ source = imaps://me%40example.org@localhost:9930
 outgoing = smtps://me%40example.org@localhost:4650
 from = Me Made-up <me@example.org>
 A
-write_config <<<'{ "bar": { "left": ["workspaces"], "center": ["mail"], "right": [{ "notification": { "popupSeconds": 30 } }, "clock"] }, "extras": { "mail.notices": true, "mail.compose": true } }'
+write_config <<<'{ "bar": { "left": ["workspaces"], "center": ["mail"], "right": [{ "notification": { "popupSeconds": 30 } }, "clock"] }, "extras": { "mail.ownNotifications": true, "mail.compose": true } }'
 
 echo "== the tab"
 : >"$TEST_DIR/locked"; record_focus; start_bar
@@ -163,7 +163,7 @@ press_key 29+28; expect_output_soon "it's sent" 'cat "$TEST_DIR/sent/3"' "RCPT T
 expect "and the draft is gone" "$(wait_until draft_count 0)" 0
 press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; timeout 5 wtype "Quick note"; press_key $TAB; timeout 5 wtype "To the last letter"; ydotool key 1:1 1:0; expect_output_soon "Esc asks at once" focused "Save draft"
 move_focus_to "Don't ask again" $TAB >/dev/null; press_key $SPACE; screenshot Virtual-1 mail-dont-ask; move_focus_to "Save draft" $SHIFT+$TAB >/dev/null; press_key $SPACE; expect "Save draft saves the mail in Drafts" "$(wait_until draft_count 1)" 1; expect "to the last letter" "$(draft_text | grep -ac 'To the last letter')" 1
-expect_announced "that's told" "Saved in Drafts" 1; expect_output_soon "the answer is remembered" 'cat "$CONFIG"' '"unsaved": "save"'
+expect_announced "that's told" "Saved in Drafts" 1; expect_output_soon "the answer is remembered" 'cat "$CONFIG"' '"whenLeftUnfinished": "save"'
 press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; timeout 5 wtype "Another"; press_key $TAB; timeout 5 wtype "Not asked"; ydotool key 1:1 1:0; expect "the next is saved without asking" "$(wait_until draft_count 2)" 2; expect "with its text" "$(draft_text | grep -ac 'Not asked')" 1
 trash_count() { cat "$MAIL_DIR"/.Trash/cur/* "$MAIL_DIR"/.Trash/new/* 2>/dev/null | grep -ac "$1"; }
 press_key 46; sleep 0.8; timeout 5 wtype "fay@example.org"; press_key $TAB; timeout 5 wtype "Not this"; ostrobar mail toggle; expect "a third, closed" "$(wait_until draft_count 3)" 3

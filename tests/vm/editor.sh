@@ -44,7 +44,7 @@ tab_to "button: Cancel"; press_key $SPACE; sleep 1; expect "Cancel brings back t
 echo "== kept without a name"
 tab_to "slider: Hue*"; KEY_PAUSE=0.04 press_key $(for _ in $(seq 70); do echo $RIGHT; done); sleep 0.8; color_during=$(bar_color)
 ostrobar settings close; sleep 2; expect "closing the settings keeps the changed colour" "$(bar_color) $(config_value theme)" "$color_during \"current/dark\""
-expect "with how it was made" "$(theme_value "$THEMES_DIR/current/dark.json" made harmony) $(theme_value "$THEMES_DIR/current/dark.json" name)" "complementary Current"
+expect "with how it was made" "$(theme_value "$THEMES_DIR/current/dark.json" recipe harmony) $(theme_value "$THEMES_DIR/current/dark.json" name)" "complementary Current"
 expect "the same colour" "$(theme_value "$THEMES_DIR/current/dark.json" colors bg)" "#$color_during"
 
 echo "== a colour by hand"
@@ -53,12 +53,12 @@ screenshot Virtual-1 by_hand; tab_to "button: Error: Colour picker"; press_key $
 tab_to "*: Error: Colour picker: *"; focused_before=$(focused); echo "     $focused_before"; take_announcements >/dev/null
 press_key $LEFT $LEFT $LEFT; announcement=$(take_announcements); echo "     $announcement"; expect_changed "the arrows move it, and it's said" "$announcement" ""
 press_key $TAB; echo "     $(focused)"; expect "then the hues" "$(focused | grep -c 'Error: Hue: ')" 1; press_key $DOWN $DOWN
-tab_to "button: Error: Set"; expect "not kept yet" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null; press_key $SPACE; sleep 0.8
+tab_to "button: Error: Set"; expect "not kept yet" "$(theme_value "$THEMES_DIR/current/dark.json" recipe fixedColors)" null; press_key $SPACE; sleep 0.8
 expect "set: the keyboard is back on its square" "$(focused)" "button: Error: Colour picker"
-tab_to "button: Done"; press_key $SPACE; sleep 1.5; pinned_color=$(theme_value "$THEMES_DIR/current/dark.json" made pins error)
+tab_to "button: Done"; press_key $SPACE; sleep 1.5; pinned_color=$(theme_value "$THEMES_DIR/current/dark.json" recipe fixedColors error)
 expect_changed "kept, as it was moved" "$pinned_color" "#ff00ff"; expect "it's the theme's" "$(theme_value "$THEMES_DIR/current/dark.json" colors error)" "$pinned_color"
 tab_to "button: Error, chosen by you"; press_key $SPACE; tab_to "button: Error: Choose automatically"; press_key $SPACE; sleep 0.6
-tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "worked out again" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
+tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "worked out again" "$(theme_value "$THEMES_DIR/current/dark.json" recipe fixedColors)" null
 
 echo "== with the pointer"
 tab_to "button: Error"; press_key $SPACE; tab_to "button: Error: Colour picker"; press_key $SPACE; sleep 0.8; tab_to "*: Error: Colour picker: *"; screenshot Virtual-1 drag_before
@@ -80,14 +80,14 @@ if [ "$SQUARE_X" != 0 ]; then
     for _ in $(seq 12); do ydotool mousemove -x 8 -y 6 >/dev/null; sleep 0.05; done; screenshot Virtual-1 dragging; SQUARE_Y_DRAGGED=$(square_position | cut -d' ' -f2); expect "the page stays where it is" "$SQUARE_Y_DRAGGED" "$SQUARE_Y"
     ydotool click 0x80 >/dev/null; sleep 1; screenshot Virtual-1 dragged; expect "let go, too" "$(square_position | cut -d' ' -f2)" "$SQUARE_Y"
     expect "the card is open" "$(card_state)" '"open":"full"'; tab_to "button: Error: Set"; press_key $SPACE; tab_to "button: Done"; press_key $SPACE; sleep 1.5
-    expect_changed "dragging the pin saves its new position" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
+    expect_changed "dragging the pin saves its new position" "$(theme_value "$THEMES_DIR/current/dark.json" recipe fixedColors)" null
 else fail "the square isn't found"; fi
 
 echo "== from the screen"
 tab_to "button: Colour: Pick a colour from the screen"; press_key $SPACE; sleep 3
 expect "the card was out of the way" "$(grep -c '"open":"full"' "$TEST_DIR/tabs-while-picking")" 0; expect "and is back" "$(card_state)" '"open":"full"'
 expect "the keyboard too" "$(focused)" "button: Colour: Pick a colour from the screen"; screenshot Virtual-1 picked
-tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "it's made from that" "$(theme_value "$THEMES_DIR/current/dark.json" made base)" "#b16286"
+tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "it's made from that" "$(theme_value "$THEMES_DIR/current/dark.json" recipe base)" "#b16286"
 
 echo "== by a name"
 tab_to "*: Variant: *"; press_key $SPACE; sleep 0.5; press_key $DOWN $ENTER; sleep 1; screenshot Virtual-1 light
@@ -96,7 +96,7 @@ tab_to "text: Name"; press_key $ENTER; ydotool type -d 30 "Nord" >/dev/null; sle
 press_key $SPACE; sleep 1; screenshot Virtual-1 refused; expect "not one of the bar's" "$(config_value theme) $(ls "$THEMES_DIR" | paste -sd' ')" '"current/dark" current'
 tab_to "text: Name"; press_key $ENTER 29+30; ydotool type -d 30 "Night sea" >/dev/null; press_key $TAB; press_key $SPACE; sleep 2; screenshot Virtual-1 saved
 expect "saved, and on" "$(config_value theme) $(ostrobar theme get)" '"night-sea/light" night-sea/light'
-THEME_FILE=$THEMES_DIR/night-sea/light.json; expect "as it was made" "$(theme_value "$THEME_FILE" name) $(theme_value "$THEME_FILE" made base) $(theme_value "$THEME_FILE" made set)" "Night sea #b16286 true"
+THEME_FILE=$THEMES_DIR/night-sea/light.json; expect "as it was made" "$(theme_value "$THEME_FILE" name) $(theme_value "$THEME_FILE" recipe base) $(theme_value "$THEME_FILE" recipe matchingColors)" "Night sea #b16286 true"
 sleep 2; expect "the apps have it" "$(grep -ic "$(theme_value "$THEME_FILE" colors bg)" "$KITTY_FILE" | sed 's/[1-9][0-9]*/yes/')" yes
 ostrobar settings close; sleep 1; expect "nothing more is kept" "$(config_value theme)" '"night-sea/light"'
 

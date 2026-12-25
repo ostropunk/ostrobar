@@ -69,8 +69,8 @@ wpctl set-volume $(pipewire_id ostrobar-test-two) 0.4; expect "the level shows" 
 sleep 0.3; screenshot Virtual-1 sound-indicator
 wpctl set-mute $(pipewire_id ostrobar-test-two) 1; sleep 0.4; screenshot Virtual-1 sound-indicator-muted
 expect "the level on the screen goes after a moment" "$(wait_until indicator_count 0)" 0
-write_config <<<'{ "bar": { "right": [{ "sound": { "osd": false, "level": false } }] }, "hoverPeek": true }'; sleep 1.5
-wpctl set-mute $(pipewire_id ostrobar-test-two) 0; sleep 0.5; expect "\"osd\": false: nothing" "$(indicator_count)" 0
+write_config <<<'{ "bar": { "right": [{ "sound": { "showChanges": false, "level": false } }] }, "hoverPeek": true }'; sleep 1.5
+wpctl set-mute $(pipewire_id ostrobar-test-two) 0; sleep 0.5; expect "\"showChanges\": false: nothing" "$(indicator_count)" 0
 pkill -x kitty; sleep 0.8; screenshot Virtual-1 sound-icon
 
 echo "== PipeWire started anew"

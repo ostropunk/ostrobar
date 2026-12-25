@@ -47,7 +47,7 @@ ostrobar capture screenshot screen; expect "'capture screenshot screen' takes th
 kitty --class shotme sleep 20 >/dev/null 2>&1 & WINDOW_PID=$!; sleep 2; window_box=$(hyprctl clients -j | python3 -c 'import json, sys; window = next(window for window in json.load(sys.stdin) if window["class"] == "shotme"); print("{},{} {}x{}".format(*window["at"], *window["size"]))')
 ostrobar capture screenshot window; expect "'capture screenshot window' lets the user choose among the windows" "$(wait_until 'last_request slurp' 'slurp -r') $(grep -cx -- "$window_box" "$TEST_DIR/offered-boxes")" "slurp -r 1"; kill $WINDOW_PID
 sleep 1; COUNT_BEFORE=$(ls "$TEST_DIR/shots" | wc -l); touch "$TEST_DIR/selection-cancelled"; ostrobar capture screenshot area; sleep 1; expect "Esc saves nothing" "$(ls "$TEST_DIR/shots" | wc -l)" "$COUNT_BEFORE"; expect_none "and isn't a failure" "The screenshot failed" "$REPO/pills/capture/languages/en.json" "$TEST_DIR/notifications"; rm "$TEST_DIR/selection-cancelled"
-expect "'capture screenshot' with an unknown word says which there are" "$(ostrobar capture screenshot all)" "ostrobar: shot area|window|screen"
+expect "'capture screenshot' with an unknown word says which there are" "$(ostrobar capture screenshot all)" "ostrobar: screenshot area|window|screen"
 click $(open_point); sleep 0.6; screenshot Virtual-1 capture-card; expect "the last one is in the card" "$(move_focus_to 'Open the last')" "button: Open the last screenshot"; press_key $ESC; move_cursor 900 600
 
 echo "== a recording"
@@ -61,7 +61,7 @@ click $(open_point); sleep 0.5; move_focus_to 'Recording: Area' >/dev/null; pres
 press_key $SPACE; move_cursor 900 600; expect "it records what's chosen" "$(wait_until 'request_count "^recorder"' $((COUNT_BEFORE + 1))) $(last_request recorder | grep -c -- '-w region')" "$((COUNT_BEFORE + 1)) 0"; ostrobar capture stopRecording >/dev/null; expect "the recording of the chosen target is saved, and a notification says so" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/notifications"' 2)" 2
 
 echo "== a count-in"
-configure_capture ', "countIn": 3'; sleep 1.5; take_announcements >/dev/null; ostrobar capture record; sleep 0.9; screenshot Virtual-1 capture-count; expect "a screen reader is told that the recording starts in 3 seconds" "$(take_announcements | cut -d';' -f1)" "Recording starts in 3 seconds"; COUNT_BEFORE=$(request_count '^recorder'); click $(stop_point); move_cursor 900 600
+configure_capture ', "countdownSeconds": 3'; sleep 1.5; take_announcements >/dev/null; ostrobar capture record; sleep 0.9; screenshot Virtual-1 capture-count; expect "a screen reader is told that the recording starts in 3 seconds" "$(take_announcements | cut -d';' -f1)" "Recording starts in 3 seconds"; COUNT_BEFORE=$(request_count '^recorder'); click $(stop_point); move_cursor 900 600
 expect "cancelled by its ■" "$(take_announcements | grep -o 'The countdown was cancelled')" "The countdown was cancelled"; sleep 3; expect "no recording starts after the countdown was cancelled" "$(request_count '^recorder')" "$COUNT_BEFORE"; screenshot Virtual-1 capture-counted
 ostrobar capture record; expect "or it goes on" "$(wait_until 'request_count "^recorder"' $((COUNT_BEFORE + 1)))" $((COUNT_BEFORE + 1)); ostrobar capture stopRecording; expect "the recording after the countdown is stopped and saved" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/notifications"' 3)" 3
 

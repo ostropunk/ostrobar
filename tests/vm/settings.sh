@@ -21,7 +21,7 @@ SETTINGS_X=$(tab_center_x settings)
 
 echo "== looking"
 move_cursor $SETTINGS_X 17; sleep 0.8; screenshot Virtual-1 quick; move_cursor 600 600; sleep 0.8
-for page in theme look bar dateTime; do ostrobar settings section $page; sleep 0.7; screenshot Virtual-1 "page-$page"; done; expect "a section there isn't" "$(ostrobar settings section nope)" "ostrobar: which section? theme, editor, look, bar, keys, dateTime, units, privacy, pills, apps, access, captures, automations"
+for page in theme look bar dateTime; do ostrobar settings section $page; sleep 0.7; screenshot Virtual-1 "page-$page"; done; expect "a section there isn't" "$(ostrobar settings section nope)" "ostrobar: which section? theme, editor, look, bar, keys, dateTime, units, privacy, pills, apps, accessibility, captures, automations"
 expect "open by a command" "$(card_state)" '"open":"full"'; ostrobar settings close; sleep 0.4; expect "'settings close' closes the settings" "$(card_state)" ""; expect "nothing's written by looking" "$(take_config_changes)" ""
 
 echo "== with the keyboard"

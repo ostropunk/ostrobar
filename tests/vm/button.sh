@@ -28,14 +28,14 @@ write_config <<C
         "left": [
             // the first
             { "button": { "id": "files", "name": "Files", "icon": "folder", "on": "f=files; echo \${f} >>$TEST_DIR/commands-run" } },
-            { "button": { "id": "lamp", "name": "Lamp", "icon": "💡", "on": "touch $TEST_DIR/lamp", "off": "rm $TEST_DIR/lamp", "check": "[ -e $TEST_DIR/lamp ]", "checkEvery": 1 } },
+            { "button": { "id": "lamp", "name": "Lamp", "icon": "💡", "on": "touch $TEST_DIR/lamp", "off": "rm $TEST_DIR/lamp", "check": "[ -e $TEST_DIR/lamp ]", "updateEverySeconds": 1 } },
             { "button": { "id": "plain", "on": "echo on >>$TEST_DIR/commands-run", "off": "echo off >>$TEST_DIR/commands-run; false" } }
         ],
         "center": [
             { "button": { "id": "root", "on": "$TEST_DIR/bin/root" } },
             { "button": { "id": "wipe", "on": "mv ~ /nowhere/at/all" } },
             { "button": { "id": "empty" } },
-            { "button": { "id": "slow", "on": "echo slow-on >>$TEST_DIR/commands-run", "off": "echo slow-off >>$TEST_DIR/commands-run", "check": "true", "checkEvery": 3600 } }
+            { "button": { "id": "slow", "on": "echo slow-on >>$TEST_DIR/commands-run", "off": "echo slow-off >>$TEST_DIR/commands-run", "check": "true", "updateEverySeconds": 3600 } }
         ],
         "right": ["settings"]
     }

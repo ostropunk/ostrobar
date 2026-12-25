@@ -5,7 +5,7 @@ trap 'stop_bar; kill $FOCUS_RECORDER_PID $NOTIFIER_PID 2>/dev/null; pkill -f "^k
 signal_screens() { timeout 5 hyprctl -j monitors | python3 -c 'import json, sys; print(",".join(monitor["name"] for monitor in json.load(sys.stdin) if monitor["specialWorkspace"]["name"] == "special:made-up"))'; }
 signal_window_count() { timeout 5 hyprctl -j clients | grep -c '"class": "signal"'; }
 : >"$TEST_DIR/app.input"
-write_config <<<'{ "bar": { "left": [{ "signal": { "workspace": "made-up", "command": "kitty --class signal --title \"Signal (3)\"" } }, "notification"] }, "extras": { "signal.notices": true } }'
+write_config <<<'{ "bar": { "left": [{ "signal": { "workspace": "made-up", "command": "kitty --class signal --title \"Signal (3)\"" } }, "notification"] }, "extras": { "signal.ownNotifications": true } }'
 start_bar; record_focus; python3 "$REPO/tests/vm/notification_app.py" "$TEST_DIR/app.input" >>"$TEST_DIR/app" 2>"$TEST_DIR/app.err" & NOTIFIER_PID=$!
 SIGNAL_POINT="$(wait_until 'ostrobar bar pills | grep -c signal' 1 >/dev/null; tab_center signal)"
 screenshot Virtual-1 signal-off; expect "before Signal is started, the tab only says Signal" "$(tab_text signal)" "button: Signal"

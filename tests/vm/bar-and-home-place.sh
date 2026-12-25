@@ -30,7 +30,7 @@ start_bar; record_focus
 
 echo "== by commands"
 expect "the one it comes with" "$(ostrobar location get)" "Stockholm 59.33 18.07"; expect "'location getHome' prints nothing before there is one" "$(ostrobar location getHome)" ""; expect "reading the places leaves the config as it was" "$(cmp "$CONFIG" "$TEST_DIR/first-config" && echo same)" same
-expect "home, into the keyring" "$(ostrobar location setHome 'Storgatan 1' 10.1234567 -20.5)" "kept in the keyring"; expect "and there it is" "$(saved_secret home)" '{"name":"Storgatan 1","lat":10.123457,"lon":-20.5}'
+expect "home, into the keyring" "$(ostrobar location setHome 'Storgatan 1' 10.1234567 -20.5)" "saved in the keyring"; expect "and there it is" "$(saved_secret home)" '{"name":"Storgatan 1","lat":10.123457,"lon":-20.5}'
 sleep 0.5; expect "the config only says so" "$(config_value home) $(config_value location)" '"keyring" null'; expect "'location getHome' prints the home that's in the keyring" "$(ostrobar location getHome)" "Storgatan 1 10.123457 -20.5"
 ostrobar location set Första 1 1 >/dev/null & ostrobar location set Andra 2 2 >/dev/null & sleep 0.1; ostrobar location set Tredje 3 3 >/dev/null; sleep 0.5; expect "three at once: it's the last" "$(ostrobar location get) $(saved_secret location | grep -c Tredje)" "Tredje 3 3 1"
 sleep 1; expect "the weather's told" "$(tail -1 "$TEST_DIR/requests" | grep -c 'lon/3.0000/lat/3.0000')" 1

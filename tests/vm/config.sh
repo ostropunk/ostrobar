@@ -29,7 +29,7 @@ rm "$CONFIG"; mkdir "$TEST_DIR/dotfiles"; cat >"$TEST_DIR/dotfiles/config.json" 
         "left": [
             "example",
             // two of these
-            { "giver": { "word": "one", "yields": false } },
+            { "giver": { "word": "one", "hiddenByCards": false } },
             { "box": [{ "giver": {
                 // a comment of its own
                 "word": "two"
@@ -44,7 +44,7 @@ take_config_changes() { diff "$TEST_DIR/config-before" "$TEST_DIR/dotfiles/confi
 expect "the pill has an instance with settings for each of its three entries" "$(ostrobar giver words)" '{"giver": "one", "giver 2": "two", "giver 3": "none"}'
 ostrobar giver set "giver 2" word '"TWO"' >/dev/null; sleep 0.8; expect "only its own entry" "$(take_config_changes)" '< "word": "two" > "word": "TWO"'; expect "and it's told" "$(ostrobar giver words)" '{"giver": "one", "giver 2": "TWO", "giver 3": "none"}'
 ostrobar giver set "giver 3" word '"three"' >/dev/null; sleep 0.8; expect "one without any" "$(take_config_changes)" '< "right": ["giver"], // and one without > "right": [{ "giver": { "word": "three" } }], // and one without'
-ostrobar giver set giver word null >/dev/null; sleep 0.8; expect "back to its default" "$(take_config_changes)" '< { "giver": { "word": "one", "yields": false } }, > { "giver": { "yields": false } },'
+ostrobar giver set giver word null >/dev/null; sleep 0.8; expect "back to its default" "$(take_config_changes)" '< { "giver": { "word": "one", "hiddenByCards": false } }, > { "giver": { "hiddenByCards": false } },'
 expect "the link is a link, and nobody else may read it" "$([ -L "$CONFIG" ] && stat -c %a "$TEST_DIR/dotfiles/config.json")" 640; expect "nothing's left beside it" "$(ls "$TEST_DIR/dotfiles")" config.json
 ostrobar giver set giver nope 1 >/dev/null; ostrobar giver set "giver 9" word 1 >/dev/null; sleep 0.6; expect "a setting it doesn't have, an instance there isn't" "$(take_config_changes)$(grep -c "can't be kept" "$BAR_LOG")" 2
 sed 's/nord/gruvbox/' "$TEST_DIR/config-before" >"$TEST_DIR/dotfiles/config.json"; ostrobar giver set "giver 2" word '"later"' >/dev/null; sleep 1; expect "what's just been written by hand isn't lost" "$(grep -c 'gruvbox/dark\|"later"' "$TEST_DIR/dotfiles/config.json")" 2

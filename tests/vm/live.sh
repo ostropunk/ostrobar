@@ -43,7 +43,7 @@ expect "it takes the old one's place" "$(wait_until running_version "the new one
 expect "and says so, once" "$(wait_until 'grep -c "ostrobar has been updated" "$TEST_DIR/notifications"' 1)" 1
 clock_pid_before=$(pgrep -x ostrobar-clock); "$BIN" restart; expect "asked to, it starts again" "$(wait_until 'clock_pid=$(pgrep -x ostrobar-clock); [[ $clock_pid =~ ^[0-9]+$ && $clock_pid != "$clock_pid_before" ]] && echo new' new)" new
 expect "the same one: nothing's said of an update" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$TEST_DIR/notifications")" "$(printf 'clock notification\n1')"
-write_config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace_program; sleep 2; expect "not when it isn't wanted" "$(running_version)" "the old one"
+write_config <<<'{ "bar": { "left": ["clock", "notification"] }, "afterUpdate": "never" }'; sleep 1; replace_program; sleep 2; expect "not when it isn't wanted" "$(running_version)" "the old one"
 
 echo "== what's new"
 stop_bar; cp CHANGELOG.md "$TEST_DIR/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\ncase "$*" in *news=*) echo news;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; : >"$TEST_DIR/notifications"

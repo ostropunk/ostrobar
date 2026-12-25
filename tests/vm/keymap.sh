@@ -27,7 +27,7 @@ press_key $ESC $ESC; echo "$INCLUDE_LINE" | tee -a "$TEST_DIR/config/hypr/hyprla
 echo "== now it does"
 expect "the launcher's is there" "$(wait_until bar_shortcuts "space=launcher.toggle")" "space=launcher.toggle"
 press_key $SUPER+$SPACE; sleep 0.8; expect "and opens it" "$(card_state)" '"open":"full"'; press_key $ESC; sleep 0.5; expect "Esc closes the launcher that the shortcut opened" "$(card_state)" ""
-expect "one that Hyprland has for another is said" "$(ostrobar config problems | grep -c 'Super+b, for bar.nav, already runs qs ')" 1; expect "with a free one" "$(ostrobar config problems | grep -c 'is not in use, so you can use it for bar.nav')" 1
+expect "one that Hyprland has for another is said" "$(ostrobar config problems | grep -c 'Super+b, for bar.toggleKeyboard, already runs qs ')" 1; expect "with a free one" "$(ostrobar config problems | grep -c 'is not in use, so you can use it for bar.toggleKeyboard')" 1
 expect "nobody's file is written by looking" "$([ -e "$KEYS_FILE" ] && echo there)" ""
 echo '{ "bar": { "bar.nonsense": ["x"] } }' >"$KEYS_FILE"; sleep 1.5; expect "one more that's wrong" "$(ostrobar config problems | grep -c nonsense)" 1
 logged_mistakes=$(grep -a 'keys.json' "$BAR_LOG" | sort); expect "the mistakes in keys.json are in the log, each of them once" "$([ -n "$logged_mistakes" ] && echo some) $(uniq -d <<<"$logged_mistakes")" "some "; rm "$KEYS_FILE"; sleep 1.5
@@ -43,4 +43,4 @@ expect "Hyprland has it at once" "$(wait_until bar_shortcuts "F8=launcher.toggle
 screenshot Virtual-1 changed; press_key $ESC $ESC; press_key $SUPER+$F8; sleep 0.8; expect "and it works" "$(card_state | grep -o full)" full; press_key $ESC
 ostrobar settings section keys; sleep 0.8; tab_to "button: Add a key to Remove from the clipboard history"; expect "Hyprland's other keys, with the arrows" "$(move_focus_to "Super+Q" | grep -o "Super+Q: kitty")" "Super+Q: kitty"; screenshot Virtual-1 others; press_key $ESC $ESC
 
-finish 'Super\+b, for bar\.nav, already runs qs' 'is not in use, so you can use it for bar\.nav' 'no action called "bar\.nonsense"'
+finish 'Super\+b, for bar\.toggleKeyboard, already runs qs' 'is not in use, so you can use it for bar\.toggleKeyboard' 'no action called "bar\.nonsense"'

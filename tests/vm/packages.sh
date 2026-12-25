@@ -35,7 +35,7 @@ ostrobar settings section theme; sleep 1; expect "the settings open in the insta
 ostrobar theme set gruvbox/light >/dev/null; sleep 1; expect "the installed bar can change to another theme" "$(ostrobar theme get)" gruvbox/light
 
 echo "== set up"
-stop_bar; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-battery >/dev/null 2>&1; rm -f "$CONFIG" "$TEST_DIR/state/ostrobar/now.json"
+stop_bar; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-battery >/dev/null 2>&1; rm -f "$CONFIG" "$TEST_DIR/state/ostrobar/temporary-choices.json"
 # The set-up asks the system's own pacman.
 sudo cp /etc/pacman.conf "$TEST_DIR/pacman.before"; sudo cp "$TEST_DIR/pacman.conf" /etc/pacman.conf
 mkdir -p "$TEST_DIR/config/hypr"; HYPRLAND_CONFIG=$TEST_DIR/config/hypr/hyprland.lua

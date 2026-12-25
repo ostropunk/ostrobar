@@ -10,7 +10,7 @@ cat >"$CONFIG" <<'C'
 {
     "bar": {
         "left": ["example", "sky"],     // mine
-        "right": [{ "sky": { "warnAt": 70, "yields": true } }, "settings"]
+        "right": [{ "sky": { "warnAt": 70, "hiddenByCards": true } }, "settings"]
     }
 }
 C
@@ -29,5 +29,5 @@ press_key $SPACE; sleep 0.8; expect "and back, it's gone from the config" "$(tak
 ostrobar settings section pills; tab_to "*Source: *"; press_key $SPACE $UP 28; sleep 1; expect "another source takes what went with it along" "$(take_config_changes | grep -o '> .*')" '> "left": ["example", { "sky": { "warnAt": 95, "mounts": ["a", "b"] } }], // mine'
 ostrobar settings section pills; tab_to "*Extra*"; press_key $SPACE; sleep 1; expect "an extra that's turned on is written in the config" "$(take_config_changes | grep -o '"extras".*')" '"extras": { "sky.now": true },'
 tab_to "*Opens as*"; press_key $SPACE $DOWN $DOWN 28; sleep 1; expect "as a panel" "$(take_config_changes | grep -o '"opensAs": "[a-z]*"')" '"opensAs": "panel"'; screenshot Virtual-1 last
-expect "the other Sky is as it was" "$(grep -c '"right": \[{ "sky": { "warnAt": 70, "yields": true } }, "settings"\]' "$CONFIG")" 1
+expect "the other Sky is as it was" "$(grep -c '"right": \[{ "sky": { "warnAt": 70, "hiddenByCards": true } }, "settings"\]' "$CONFIG")" 1
 finish

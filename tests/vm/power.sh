@@ -6,7 +6,7 @@ mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/actions"
 printf '#!/bin/sh\ncase "$*" in suspend|hibernate|reboot|poweroff) echo "$*" >>"%s/actions" ;; *) exec /usr/bin/systemctl "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemctl"; chmod +x "$TEST_DIR/bin/systemctl"; export PATH=$TEST_DIR/bin:$PATH
 take_actions() { sleep 0.6; paste -sd';' "$TEST_DIR/actions"; : >"$TEST_DIR/actions"; }
 open_power_card() { move_cursor 600 600; sleep 0.3; click 25 17; sleep 0.8; }
-write_config <<<"{ \"bar\": { \"left\": [{ \"power\": { \"lock\": \"false || echo locked >>$TEST_DIR/actions\" } }] }, \"hoverPeek\": true }"
+write_config <<<"{ \"bar\": { \"left\": [{ \"power\": { \"lockCommand\": \"false || echo locked >>$TEST_DIR/actions\" } }] }, \"hoverPeek\": true }"
 record_focus; start_bar
 
 echo "== at once"

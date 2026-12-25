@@ -5,10 +5,10 @@ trap 'stop_bar; remove_screen W; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,giver} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
 example_entry() { echo "{ \"example\": { \"text\": \"$1\" ${2:+, $2} } }"; }
-bar_rows="\"left\": [\"giver\", { \"first\": [$(example_entry 'A rather long title'), $(example_entry Cava '"optional": true')] }, { \"second\": [$(example_entry 'Another one here')] }],
+bar_rows="\"left\": [\"giver\", { \"first\": [$(example_entry 'A rather long title'), $(example_entry Cava '"hideFirst": true')] }, { \"second\": [$(example_entry 'Another one here')] }],
  \"center\": [{ \"lists\": [{ \"recorded\": { \"play\": \"list\" } }, { \"recorded\": { \"play\": \"drawing\" } }] }, { \"mid\": [$(example_entry 'In the middle')], \"anchor\": true }],
  \"right\": [{ \"third\": [$(example_entry 'Third from the end')] }, \"simple\", { \"last\": [$(example_entry End)] }]"
-configure_narrow_bar() { write_config <<<"{ \"keyboardPeek\": false, \"keyboardStart\": \"left\", \"monitors\": { \"Virtual-1\": false }, \"bar\": { $bar_rows }, \"giveWay\": [\"shrink first\", \"shrink third\", \"hide second\"] ${1:+, $1} }"; sleep 1.6; }
+configure_narrow_bar() { write_config <<<"{ \"keyboardPeek\": false, \"keyboardStart\": \"left\", \"monitors\": { \"Virtual-1\": false }, \"bar\": { $bar_rows }, \"giveWay\": [\"shrink first\", \"shrink third\", \"move second\"] ${1:+, $1} }"; sleep 1.6; }
 set_screen_width() { timeout 5 hyprctl eval "hl.monitor({output=\"W\", mode=\"$1x800@60\", position=\"4000x0\", scale=1})" >/dev/null; sleep 1.6; }
 query_tabs() { timeout 5 "$BIN" bar pills | python3 -c "
 import json, sys
@@ -39,7 +39,7 @@ for _ in $(seq 30); do ydotool mousemove -w -x 0 -y -1; done; sleep 0.4; screens
 "$BIN" bar toggleKeyboard; sleep 0.4; ydotool key 105:1 105:0; sleep 0.5; screenshot W scroll-nav; expect "the keyboard brings its pill into sight" "$(query_tabs 'print(tabs[-1]["x"] + tabs[-1]["width"] <= 700)')" True; ydotool key 1:1 1:0
 
 echo "== yielding"
-write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with yields is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
+write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"hiddenByCards\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with hiddenByCards is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
 
 echo "== folded out beside the bar"
 for edge in left right; do

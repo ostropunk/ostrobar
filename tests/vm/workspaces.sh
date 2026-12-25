@@ -72,8 +72,8 @@ expect "one that goes" "$(has_picture_of 255,136,0) $(picture_count)" "0 4"
 expect "the card is still open" "$(workspace_card_state 3)" "full"
 expect "a tile, in words" "$(move_focus_to Blue $TAB)" "button: Blue"
 press_key $ESC; expect "gone with the card" "$(wait_for_pictures 0)" 0
-write_config <<<'{ "bar": { "left": [{ "workspaces": { "thumbnails": false } }] }, "hoverPeek": true }'
-sleep 1.5; click $(workspace_tab_center 3) 0xC1; sleep 1.5; expect "\"thumbnails\": false: none" "$(workspace_card_state 3) $(picture_count)" "full 0"
+write_config <<<'{ "bar": { "left": [{ "workspaces": { "pictures": false } }] }, "hoverPeek": true }'
+sleep 1.5; click $(workspace_tab_center 3) 0xC1; sleep 1.5; expect "\"pictures\": false: none" "$(workspace_card_state 3) $(picture_count)" "full 0"
 press_key $ESC; pkill -f 'title Blue'; move_cursor 600 600; sleep 1
 
 echo "== gone with its last window"

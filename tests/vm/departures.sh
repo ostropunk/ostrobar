@@ -66,7 +66,7 @@ press_key $TAB $TAB; expect "Tab: past the walk, on the first of them" "$(focuse
 expect "the keyboard's still on it" "$(focused | grep -c ': 19')" 1
 press_key $ESC; sleep 0.4; expect "Esc folds them, back on the line" "$(focused)" "button: Line 19"
 move_focus_to "Both ways" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to ": Both ways" $TAB >/dev/null; [[ "$(focused)" == toggle* ]] || { press_key $TAB; move_focus_to "toggle button: Both ways" $TAB >/dev/null; }; move_focus_to "Åkeshov" $RIGHT >/dev/null; screenshot Virtual-1 departures-direction; press_key $SPACE; sleep 0.4; expect "the chosen direction is saved" "$(saved_value direction)" 1; expect "folded by it, back on it" "$(focused)" "button: towards Åkeshov"
-move_focus_to "Walk to the stop: 5" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "Walk to the stop: 5 minutes, more" $TAB >/dev/null; press_key $SPACE $SPACE; screenshot Virtual-1 departures-walk; expect "the changed walking time is saved" "$(saved_value walk)" 7; expect "still on it" "$(focused | grep -c 'more')" 1; press_key $ESC; sleep 0.3
+move_focus_to "Walk to the stop: 5" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "Walk to the stop: 5 minutes, more" $TAB >/dev/null; press_key $SPACE $SPACE; screenshot Virtual-1 departures-walk; expect "the changed walking time is saved" "$(saved_value walkMinutes)" 7; expect "still on it" "$(focused | grep -c 'more')" 1; press_key $ESC; sleep 0.3
 ostrobar departures refresh; sleep 0.8; expect "asked for when told to" "$(request_count departures)" 2
 
 press_key $ESC; ostrobar departures toggle; sleep 0.6; expect "folded, the next time" "$(move_focus_to ': All' $TAB | grep -c 'All$')" 0; move_focus_to "Line 19" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to ": All$" $TAB >/dev/null; press_key $SPACE; sleep 0.4; expect "all lines again" "$(saved_value lines)" "[]"; press_key $ESC; sleep 0.3; move_focus_to "Waldemarsudde, in" >/dev/null; focused_before=$(focused)
@@ -80,7 +80,7 @@ move_focus_to "Search for a stop" "42+15" >/dev/null; press_key $SPACE; sleep 0.
 expect "asked for once it's typed" "$(request_count name_sf=)" 1; expect "by its name" "$(last_request | grep -c name_sf=slussen)" 1
 press_key $ENTER; sleep 1; screenshot Virtual-1 departures-slussen; expect "the chosen stop's departures are fetched" "$(request_count sites/9192/departures)" 1; expect "on the stop" "$(focused)" "label: Stop: Slussen"
 expect "with all its lines" "$(saved_value lines)" "[]"; expect "the home stop's the same" "$(config_value bar | grep -c 9192)" 0
-move_focus_to "All lines" $TAB >/dev/null; press_key $SPACE; sleep 0.5; screenshot Virtual-1 departures-many; move_focus_to ": All$" $TAB >/dev/null; move_focus_to ": Metro" $DOWN >/dev/null; press_key $SPACE; sleep 0.5; screenshot Virtual-1 departures-kind; expect "a whole kind" "$(saved_value kind) $(saved_value lines)" "Metro []"; press_key $SPACE $ESC; sleep 0.4
+move_focus_to "All lines" $TAB >/dev/null; press_key $SPACE; sleep 0.5; screenshot Virtual-1 departures-many; move_focus_to ": All$" $TAB >/dev/null; move_focus_to ": Metro" $DOWN >/dev/null; press_key $SPACE; sleep 0.5; screenshot Virtual-1 departures-kind; expect "a whole kind" "$(saved_value mode) $(saved_value lines)" "Metro []"; press_key $SPACE $ESC; sleep 0.4
 move_focus_to "Use this as" "42+15" >/dev/null; press_key $SPACE; sleep 1.2; expect "now it's home" "$(config_value bar | grep -c '"id": "9192"')" 1; expect "and it isn't fetched for that" "$(request_count sites/9192/departures)" 1
 
 echo "== a trip"
@@ -93,12 +93,12 @@ move_focus_to "Trafiklab" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "
 
 echo "== reminders, and other pills"
 press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures$\|Departures \*\|: Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.5
-move_focus_to "Reminder: 43" $TAB; press_key $SPACE; sleep 0.8; screenshot Virtual-1 departures-bell; echo "     $(focused)"
-expect "on the first choice" "$(focused)" "button: Reminder"
-press_key $ESC; sleep 0.5; expect "Esc: back to the bell, none chosen" "$(focused | grep -c 'Reminder: 43')$(saved_value reminders)" '1[]'; press_key $SPACE; sleep 0.8; press_key $SPACE; sleep 0.5; expect "a notification, kept" "$(saved_value reminders | grep -c "'receipts': \[\]")" 1
-expect "back on the bell" "$(focused | grep -c "Reminder: 43")" 1; press_key $SPACE; sleep 0.4; expect "and taken back" "$(saved_value reminders)" "[]"
+move_focus_to "Notification: 43" $TAB; press_key $SPACE; sleep 0.8; screenshot Virtual-1 departures-bell; echo "     $(focused)"
+expect "on the first choice" "$(focused)" "button: Notification"
+press_key $ESC; sleep 0.5; expect "Esc: back to the bell, none chosen" "$(focused | grep -c 'Notification: 43')$(saved_value reminders)" '1[]'; press_key $SPACE; sleep 0.8; press_key $SPACE; sleep 0.5; expect "a notification, kept" "$(saved_value reminders | grep -c "'receipts': \[\]")" 1
+expect "back on the bell" "$(focused | grep -c "Notification: 43")" 1; press_key $SPACE; sleep 0.4; expect "and taken back" "$(saved_value reminders)" "[]"
 press_key $SPACE; sleep 0.6; move_focus_to "The good" $TAB; press_key $SPACE; sleep 0.8; expect "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$MESSAGE_LOG")" 1; screenshot Virtual-1 departures-sent
-move_focus_to "Reminder: 43" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "taken back from there" "$(grep -c '^withdrawn' "$MESSAGE_LOG")" 1
+move_focus_to "Notification: 43" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "taken back from there" "$(grep -c '^withdrawn' "$MESSAGE_LOG")" 1
 press_key $ESC $ESC
 expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/requests" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
 leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave_answer"; expect "when to leave" "$(echo "$leave_answer" | grep -c '"mode": "transit"')" 1
@@ -106,7 +106,7 @@ leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive
 echo "== time to go"
 python3 - "$(find "$TEST_DIR/state" -name departures.json)" "$TEST_DIR/reminder-due" <<'P'
 import json, sys, time
-saved = json.load(open(sys.argv[1])); saved["walk"] = 5
+saved = json.load(open(sys.argv[1])); saved["walkMinutes"] = 5
 saved["reminders"] = [{"key": "x", "depart": int(time.time() * 1000) + 5 * 60000 + 5000, "label": "19 towards There", "receipts": []}]
 json.dump(saved, open(sys.argv[2], "w"))
 P

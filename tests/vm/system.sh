@@ -11,7 +11,7 @@ echo "\$*" >>"$TEST_DIR/requests"
 while :; do echo "NVIDIA GeForce RTX 3080, 12, 78, 1804, 10240"; sleep 1; done
 S
 chmod +x "$TEST_DIR/bin/nvidia-smi"; cp "$(command -v bash)" "$TEST_DIR/bin/busywork"; export PATH=$TEST_DIR/bin:$PATH
-write_config <<<'{ "bar": { "left": ["clock", { "system": { "interval": 1, "show": ["cpu", "ram", "temp"] } }] }, "hoverPeek": true }'
+write_config <<<'{ "bar": { "left": ["clock", { "system": { "updateEverySeconds": 1, "show": ["cpu", "ram", "temp"] } }] }, "hoverPeek": true }'
 "$TEST_DIR/bin/busywork" -c 'while :; do :; done' & BUSY_PID=$!
 start_bar; sleep 2.5
 
@@ -38,7 +38,7 @@ press_key $ESC; expect "Esc closes it" "$(wait_until 'tab_value system "tab[\"op
 TICKS_BEFORE=$(cpu_ticks); sleep 5; TICKS_AFTER=$(cpu_ticks); echo "     and closed: $(((TICKS_AFTER - TICKS_BEFORE) * 2)) ‰"
 
 echo "== its settings"
-write_config <<<'{ "bar": { "left": ["clock", { "system": { "interval": 1, "show": ["ram"] } }] }, "language": "sv", "units": { "temperature": "fahrenheit" } }'
+write_config <<<'{ "bar": { "left": ["clock", { "system": { "updateEverySeconds": 1, "show": ["ram"] } }] }, "language": "sv", "units": { "temperature": "fahrenheit" } }'
 sleep 2; screenshot Virtual-1 system-ram; expect "only the memory: narrower" "$(tab_value system 'tab["width"] < 80')" True
 mv "$TEST_DIR/bin/nvidia-smi" "$TEST_DIR/bin/gone"; click $(tab_center system); sleep 3; screenshot Virtual-1 system-swedish
 expect "without nvidia-smi it goes on" "$(matches_or_shows "$(ostrobar system get)" '^cpu')" yes
