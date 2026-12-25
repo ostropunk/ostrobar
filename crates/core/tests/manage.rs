@@ -38,7 +38,7 @@ fn what_is_asked_for_is_given() {
     let radius = values["sizes"].as_array().unwrap().iter().find(|size| size["key"] == "radius").unwrap();
     assert_eq!(
         *radius,
-        json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "isSetByUser": false })
+        json!({ "key": "radius", "min": 0.0, "max": 12.0, "value": 5.0, "isSetByUser": false })
     );
     assert!(requested_values(&shipped_settings(), &[], &["passwords".into()]).is_err());
 }
@@ -108,7 +108,7 @@ fn whose_wallpaper_it_is() {
     let (theme_wallpaper, own_wallpaper) =
         (wallpaper_with(json!({})), wallpaper_with(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
     std::fs::remove_dir_all(&home).unwrap();
-    assert!(theme_wallpaper["shown"].as_str().unwrap().ends_with("nord-dark.jpg"));
+    assert!(theme_wallpaper["picturePath"].as_str().unwrap().ends_with("nord-dark.jpg"));
     assert_eq!((&theme_wallpaper["isFromTheme"], &theme_wallpaper["pictureKey"]), (&json!(true), &json!("")));
     assert!(theme_wallpaper["credit"].as_str().unwrap().contains("National Gallery of Art"));
     assert_eq!(own_wallpaper["pictureKey"], "nord", "the most exact one that says something");

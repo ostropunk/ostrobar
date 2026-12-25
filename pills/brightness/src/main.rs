@@ -41,7 +41,7 @@ struct Pill {
     is_reading: bool,
     read_at: i64,
     changed_at: i64,
-    is_seen: bool,
+    is_visible: bool,
     /// The tab shows the keyboard's light until this time. None if it shows the screen's brightness as usual.
     keyboard_light_until: Option<i64>,
     /// Other pills have been told that there is a screen whose brightness they can set.
@@ -71,7 +71,7 @@ impl Program for Pill {
             is_reading: false,
             read_at: 0,
             changed_at: 0,
-            is_seen: false,
+            is_visible: false,
             keyboard_light_until: None,
             is_offered: false,
             temporary_values: TemporaryValues::read(folder.join("brightness.json")),
@@ -92,7 +92,7 @@ impl Program for Pill {
                 self.texts = load_texts(&surroundings);
                 self.send_hello(bar)?;
             }
-            ToPill::Seen { seen } => self.is_seen = seen,
+            ToPill::Visible { visible } => self.is_visible = visible,
             ToPill::Opened { .. } => self.start_reading(),
             ToPill::Action { action, value: Some(ElementValue::Number(number)), .. } => {
                 let (name, light_name) = action.split_once(':').unwrap_or((&action, ""));
@@ -119,7 +119,7 @@ impl Program for Pill {
             }
             ToPill::Parcel { request, id, parcel, .. } => {
                 let info = self.apply_parcel(id, &parcel);
-                bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
+                bar.send(&FromPill::Receipt { request, info, reason: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
                 if let Some(old_percent) = self.temporary_values.withdraw(&id) {
@@ -191,7 +191,7 @@ impl Pill {
     /// under way, or if the computer has no lights.
     fn next_read_at(&self) -> Option<i64> {
         let has_lights = self.lights != Lights::default();
-        (self.is_seen && has_lights && !self.is_reading)
+        (self.is_visible && has_lights && !self.is_reading)
             .then(|| (self.read_at + READ_INTERVAL_MS).max(self.changed_at + CHANGE_TIME_MS))
     }
 

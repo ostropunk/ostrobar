@@ -144,7 +144,7 @@ impl Account {
     /// Returns only the address from the sender, in lower case.
     pub fn address(&self) -> String {
         let people = crate::model::parse_people(&self.from);
-        people.first().map_or_else(|| self.imap.user.to_lowercase(), |person| person.addr.to_lowercase())
+        people.first().map_or_else(|| self.imap.user.to_lowercase(), |person| person.address.to_lowercase())
     }
 }
 

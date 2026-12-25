@@ -129,7 +129,7 @@ struct Unit {
     /// The last lines that it wrote on stderr. They are shown on its card if it has stopped.
     error_lines: ErrorLines,
     /// Whether somebody can see the pill, as the pill was last told.
-    is_seen: bool,
+    is_visible: bool,
 }
 
 type ErrorLines = Arc<Mutex<VecDeque<String>>>;
@@ -255,7 +255,7 @@ impl PillRunner {
                 crashes: 0,
                 unanswered_ping: None,
                 error_lines: ErrorLines::default(),
-                is_seen: true,
+                is_visible: true,
             };
             self.units.insert(unit_name.clone(), unit);
             self.start(&unit_name);
@@ -316,12 +316,12 @@ impl PillRunner {
     }
 
     /// Tells each pill whether any of its instances can be seen, if that has changed.
-    pub fn update_visibility(&mut self, is_seen: impl Fn(&str, &str) -> bool) {
+    pub fn update_visibility(&mut self, is_visible: impl Fn(&str, &str) -> bool) {
         for unit in self.units.values_mut() {
-            let is_seen_now = unit.instances.keys().any(|instance| is_seen(&unit.pill, instance));
-            if is_seen_now != unit.is_seen {
-                unit.is_seen = is_seen_now;
-                unit.send(ToPill::Seen { seen: is_seen_now });
+            let is_visible_now = unit.instances.keys().any(|instance| is_visible(&unit.pill, instance));
+            if is_visible_now != unit.is_visible {
+                unit.is_visible = is_visible_now;
+                unit.send(ToPill::Visible { visible: is_visible_now });
             }
         }
     }
@@ -616,7 +616,7 @@ impl ProgramStarter<'_> {
                 surroundings: unit.surroundings.clone(),
                 state_dir: state_folder.display().to_string(),
             },
-            ToPill::Seen { seen: unit.is_seen },
+            ToPill::Visible { visible: unit.is_visible },
         ] {
             _ = program.message_sender.try_send(message);
         }
@@ -818,7 +818,7 @@ impl OutputReader {
                 });
                 self.send_event(PillEvent::MessageSent(Box::new(message)));
             }
-            FromPill::Wrong { problems: ref says, .. }
+            FromPill::SettingsProblems { problems: ref says, .. }
                 if says.len() > MAX_PROBLEMS
                     || says.iter().any(|problem| problem.chars().count() > MAX_PROBLEM_CHARACTERS) =>
             {

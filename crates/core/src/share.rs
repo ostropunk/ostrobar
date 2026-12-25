@@ -175,7 +175,7 @@ impl Broker {
             FromPill::Ask { request, question, data } => {
                 self.ask_question(pill, request, &question, &data, now)
             }
-            FromPill::Receipt { request, info, why } => {
+            FromPill::Receipt { request, info, reason: why } => {
                 let request_kind = self.take_answered_request(pill, request, |kind| {
                     matches!(kind, PendingRequest::Parcel { .. })
                 });

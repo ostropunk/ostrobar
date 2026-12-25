@@ -125,7 +125,7 @@ impl Program for Pill {
                     self.fetch_old_forecasts();
                 }
             }
-            ToPill::Seen { seen } => self.is_visible = seen,
+            ToPill::Visible { visible } => self.is_visible = visible,
             ToPill::ForgetUser => {
                 self.forecast_cache.forget_all();
                 self.setup = None;

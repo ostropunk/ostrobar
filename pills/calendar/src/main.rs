@@ -268,7 +268,7 @@ impl Program for Pill {
             ToPill::Action { place, action, value } => self.run_action(bar, place, &action, value)?,
             ToPill::Parcel { request, id, parcel, .. } => {
                 if !self.add_received_event(request, &id, &parcel) {
-                    bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
+                    bar.send(&FromPill::Receipt { request, info: None, reason: String::new() })?;
                 }
             }
             ToPill::ParcelState { request, id, .. } => {
@@ -328,7 +328,7 @@ impl Program for Pill {
                 WorkResult::Place(text, Err(())) => self.places.forget_failed_search(&text),
                 WorkResult::Received { request, id, uid, outcome } => {
                     self.mark_outdated();
-                    let (info, why) = if outcome.is_ok() {
+                    let (info, reason) = if outcome.is_ok() {
                         (Some(self.t("in_the_calendar")), String::new())
                     } else {
                         // It may have been withdrawn or sent again since.
@@ -337,7 +337,7 @@ impl Program for Pill {
                         }
                         (None, self.t("not_added_to_the_calendar"))
                     };
-                    bar.send(&FromPill::Receipt { request, info, why })?;
+                    bar.send(&FromPill::Receipt { request, info, reason })?;
                 }
                 WorkResult::Withdrawn => self.mark_outdated(),
                 WorkResult::Read { request, range_start: from, range_end: to, agenda } => {

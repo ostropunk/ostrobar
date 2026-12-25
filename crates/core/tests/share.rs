@@ -81,7 +81,7 @@ fn a_parcel_goes_there_and_a_receipt_back() {
     assert_eq!(*id, format!("calendar:{}", hash_key("uid-1")));
 
     let receipt =
-        FromPill::Receipt { request: *request, info: Some("Alarm 07:40".into()), why: String::new() };
+        FromPill::Receipt { request: *request, info: Some("Alarm 07:40".into()), reason: String::new() };
     assert!(broker.handle_message("phone", receipt.clone(), now).is_empty(), "not from another");
     let answer_messages = broker.handle_message("clock", receipt.clone(), now);
     assert_eq!(sent_result(&answer_messages), ("calendar", Some(id.as_str()), "Alarm 07:40"));

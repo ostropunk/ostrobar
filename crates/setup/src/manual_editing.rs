@@ -33,8 +33,10 @@ pub fn explain_manual_editing(run: &Run) {
         return show_command(&editor);
     }
     println!("  {}", run.t("there_s_no_text_editor_here", &[]));
-    let mut items: Vec<_> =
-        OFFERED_EDITORS.iter().map(|(name, about)| Item::new(name, name, &run.t(about, &[]))).collect();
+    let mut items: Vec<_> = OFFERED_EDITORS
+        .iter()
+        .map(|(name, description_key)| Item::new(name, name, &run.t(description_key, &[])))
+        .collect();
     items.push(Item::new(NO_EDITOR, NO_EDITOR, &run.t("no_editor", &[])));
     let chosen = run.choose_one(&run.t("which_editor_to_install", &[]), &items, OFFERED_EDITORS[0].0);
     if chosen == NO_EDITOR {

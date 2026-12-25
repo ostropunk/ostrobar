@@ -32,7 +32,7 @@ struct Cava {
     players: Players,
     waker: Waker,
     is_playing: bool,
-    is_seen: bool,
+    is_visible: bool,
     cava: Option<RunningCava>,
     /// `cava` failed and isn't started again before this time.
     restart_at: Option<i64>,
@@ -62,7 +62,7 @@ impl Program for Cava {
             }),
             waker,
             is_playing: false,
-            is_seen: false,
+            is_visible: false,
             cava: None,
             restart_at: None,
             shown_bars: BTreeMap::new(),
@@ -87,7 +87,7 @@ impl Program for Cava {
                     self.shown_bars.clear();
                 }
             }
-            ToPill::Seen { seen } => self.is_seen = seen,
+            ToPill::Visible { visible } => self.is_visible = visible,
             _ => {}
         }
         Ok(())
@@ -137,7 +137,7 @@ impl Cava {
 
     /// Runs `cava` while its bars can be seen, and stops it otherwise.
     fn start_or_stop_cava(&mut self) {
-        let Some(config) = self.config.filter(|_| self.wants_bars() && self.is_seen) else {
+        let Some(config) = self.config.filter(|_| self.wants_bars() && self.is_visible) else {
             (self.cava, self.restart_at) = (None, None);
             return;
         };

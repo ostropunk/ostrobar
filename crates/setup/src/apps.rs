@@ -417,8 +417,9 @@ fn offer_autoconfig(run: &Run, desk: &Desk, chosen_apps: &ChosenApps) {
         return;
     }
     let is_single = browsers.len() == 1;
-    let text_by_count =
-        |single: &str, several: &str| run.t(if is_single { single } else { several }, &names_value());
+    let text_by_count = |single_key: &str, plural_key: &str| {
+        run.t(if is_single { single_key } else { plural_key }, &names_value())
+    };
     println!(
         "\n{}: {}",
         run.bold_text(&run.t("live", &names_value())),

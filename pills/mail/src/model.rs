@@ -14,13 +14,13 @@ const MAX_PICTURE_BYTES: usize = 25_000_000;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Person {
     pub name: String,
-    pub addr: String,
+    pub address: String,
 }
 
 impl Person {
     /// Returns the person's name, or the address if there is no name.
     pub fn name_or_address(&self) -> &str {
-        if self.name.is_empty() { &self.addr } else { &self.name }
+        if self.name.is_empty() { &self.address } else { &self.name }
     }
 
     /// Returns the name and the address as they are written in a mail, such as "Ada Made-up
@@ -28,11 +28,11 @@ impl Person {
     pub fn name_and_address(&self) -> String {
         let is_special = |c: char| "()<>[]:;@\\,.\"".contains(c);
         match self.name.as_str() {
-            "" => self.addr.clone(),
+            "" => self.address.clone(),
             name if name.contains(is_special) => {
-                format!("\"{}\" <{}>", name.replace('\\', "\\\\").replace('"', "\\\""), self.addr)
+                format!("\"{}\" <{}>", name.replace('\\', "\\\\").replace('"', "\\\""), self.address)
             }
-            name => format!("{name} <{}>", self.addr),
+            name => format!("{name} <{}>", self.address),
         }
     }
 }
@@ -53,9 +53,11 @@ pub fn parse_people(typed_text: &str) -> Vec<Person> {
 fn to_people(addresses: Option<AddressList>) -> Vec<Person> {
     let to_text = |value: Option<&str>| value.unwrap_or_default().trim().to_owned();
     let mailboxes = addresses.into_iter().flat_map(|address_list| address_list.mailboxes());
-    let people =
-        mailboxes.map(|mailbox| Person { name: to_text(mailbox.name()), addr: to_text(mailbox.address()) });
-    people.filter(|person| person.addr.contains('@') && !person.addr.contains(char::is_whitespace)).collect()
+    let people = mailboxes
+        .map(|mailbox| Person { name: to_text(mailbox.name()), address: to_text(mailbox.address()) });
+    people
+        .filter(|person| person.address.contains('@') && !person.address.contains(char::is_whitespace))
+        .collect()
 }
 
 /// A mail as it is shown in a list.
@@ -151,11 +153,11 @@ pub struct OpenedMail {
 impl OpenedMail {
     /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
     pub fn read_and_save_pictures(
-        raw: &[u8],
+        raw_mail: &[u8],
         picture_folder: &TemporaryFolder,
         file_prefix: &str,
     ) -> Option<Self> {
-        let message = MessageParser::default().parse(raw)?;
+        let message = MessageParser::default().parse(raw_mail)?;
         let mut mail = Self {
             subject: one_line(message.subject().unwrap_or_default()),
             from: to_people(message.from()).into_iter().next().unwrap_or_default(),
@@ -264,8 +266,8 @@ fn part_contents<'a>(part: &MessagePart<'a>) -> Cow<'a, [u8]> {
 }
 
 /// Returns one of the mail's parts, to be saved as a file.
-pub fn attachment_contents(raw: &[u8], part_number: u32) -> Option<Vec<u8>> {
-    MessageParser::default().parse(raw)?.part(part_number).map(|part| part_contents(&part).into_owned())
+pub fn attachment_contents(raw_mail: &[u8], part_number: u32) -> Option<Vec<u8>> {
+    MessageParser::default().parse(raw_mail)?.part(part_number).map(|part| part_contents(&part).into_owned())
 }
 
 /// What is needed from a mail to answer or forward it.
@@ -287,8 +289,8 @@ pub struct OriginalMail {
 }
 
 impl OriginalMail {
-    pub fn read(raw: &[u8]) -> Option<Self> {
-        let message = MessageParser::default().parse(raw)?;
+    pub fn read(raw_mail: &[u8]) -> Option<Self> {
+        let message = MessageParser::default().parse(raw_mail)?;
         let (plain_text, html_text) = find_bodies(&message);
         let text = plain_text
             .or_else(|| html_text.map(|html_text| html::html_to_plain_text(&html_text)))
@@ -318,7 +320,7 @@ mod tests {
     use super::*;
 
     fn ada() -> Person {
-        Person { name: "Ada Made-up".into(), addr: "ada@example.org".into() }
+        Person { name: "Ada Made-up".into(), address: "ada@example.org".into() }
     }
 
     #[test]
@@ -344,7 +346,7 @@ mod tests {
             (mail.sent_at, mail.is_seen, mail.is_starred, mail.is_answered, mail.has_attachment),
             (1_797_670_800_000, true, true, false, true)
         );
-        assert_eq!(cc_people[0].addr, "bo@example.org");
+        assert_eq!(cc_people[0].address, "bo@example.org");
     }
 
     const SAMPLE_MAIL: &str = "From: Ada Made-up <ada@example.org>\r\nTo: bo@example.org\r\nSubject: Files\r\nMessage-ID: <2@example.org>\r\n\

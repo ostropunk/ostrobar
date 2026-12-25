@@ -586,8 +586,8 @@ fn write_rows(value: &Json, indent: usize) -> String {
 // ── changing ──
 
 fn with_key(src: &str, key: &str, json: &str) -> Option<String> {
-    if let Some(existing) = find_entry(src, &[key]) {
-        return Some(format!("{}{json}{}", &src[..existing.value_start], &src[existing.end..]));
+    if let Some(old_entry) = find_entry(src, &[key]) {
+        return Some(format!("{}{json}{}", &src[..old_entry.value_start], &src[old_entry.end..]));
     }
     let object_start = object_start(src)?;
     let comma = if read_entries(src, object_start).is_empty() { "" } else { "," };

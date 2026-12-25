@@ -268,8 +268,8 @@ pub enum ToPill {
         outcome: SaveOutcome,
     },
     /// Whether anyone can see the pill. When nobody can, the pill shouldn't fetch anything.
-    Seen {
-        seen: bool,
+    Visible {
+        visible: bool,
     },
     /// The cursor or the keyboard has come to the tab, so a card may open soon.
     Prepare {
@@ -431,7 +431,7 @@ pub enum FromPill {
     },
     /// What is wrong with an entry's settings, written for the user. The bar shows it under ⚠. An empty list
     /// means that all is well again.
-    Wrong {
+    SettingsProblems {
         instance: String,
         problems: Vec<String>,
     },
@@ -531,12 +531,12 @@ pub enum FromPill {
 
     // ── Share: for a pill that receives ──
     /// `info` is what the sender may know about it, such as "Alarm 07:40". With `None`, the pill said no, and
-    /// `why` explains it.
+    /// `reason` explains it.
     Receipt {
         request: u64,
         info: Option<String>,
         #[serde(default, skip_serializing_if = "String::is_empty")]
-        why: String,
+        reason: String,
     },
     ParcelState {
         request: u64,

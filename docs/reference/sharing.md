@@ -78,7 +78,7 @@ You get a `parcel` message, and answer with `receipt`:
 {"msg": "receipt", "request": 7, "info": "Alarm 07:40"}
 ```
 
-- `info` is a short text for the sender to show. Null means that you didn't take it, and `why` says why, for the log.
+- `info` is a short text for the sender to show. Null means that you didn't take it, and `reason` says why, for the log.
 - If you have seen the `id` before, replace what you had.
 - `withdraw` means that the sender takes it back. `parcelState` asks how it is going.
 

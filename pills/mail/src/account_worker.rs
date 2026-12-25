@@ -857,7 +857,7 @@ fn read_summaries(
         people.extend([mail.from.clone()].into_iter().chain(mail.to.clone()).chain(cc_people));
         mails.push(mail);
     }
-    people.retain(|person| !person.addr.is_empty());
+    people.retain(|person| !person.address.is_empty());
     mails.sort_by_key(|mail| uids.iter().position(|uid| *uid == mail.uid));
     mails.dedup_by_key(|mail| mail.uid);
     Ok((mails, people))

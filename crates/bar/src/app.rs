@@ -216,7 +216,7 @@ struct PillViews {
     /// where None means every screen.
     tab_ids: HashMap<(String, Option<String>), Vec<String>>,
     /// Why the last thing the pill sent couldn't be shown.
-    refusal: Option<String>,
+    refusal_reason: Option<String>,
 }
 
 impl App {
@@ -842,7 +842,7 @@ impl App {
                 bars.iter().for_each(|bar| bar.close_card_for(pill, &place, away));
             }
             FromPill::Tabs { place, tabs } => self.update_tab_ids(pill, place, tabs),
-            FromPill::Wrong { instance, problems: says } => {
+            FromPill::SettingsProblems { instance, problems: says } => {
                 self.reported_problems.borrow_mut().insert((pill.into(), instance), says);
                 if self.update_problems(&self.loaded_settings.borrow()) {
                     self.refill_bars();
@@ -1309,7 +1309,7 @@ impl App {
             OutsideResult::NoReceiver => {
                 Err(escape_text(&loaded_settings.language.t("nothing_on_the_bar_takes_this", &[])))
             }
-            OutsideResult::Refused(why) => Err(why.into()),
+            OutsideResult::Refused(reason) => Err(reason.into()),
         }
     }
 
@@ -1985,9 +1985,11 @@ impl App {
             }
             PillState::Silent if view.is_none() => tab.show_not_running(&translate("not_answering", "type")),
             PillState::Silent => tab.show_view(view, Some(&translate("not_answering", "type"))),
-            PillState::Running | PillState::Finished => match views.and_then(|v| v.refusal.as_deref()) {
-                Some(refusal) if view.is_none() => {
-                    let values = [("pill", TextValue::from(name)), ("error", TextValue::from(refusal))];
+            PillState::Running | PillState::Finished => match views.and_then(|v| v.refusal_reason.as_deref())
+            {
+                Some(refusal_reason) if view.is_none() => {
+                    let values =
+                        [("pill", TextValue::from(name)), ("error", TextValue::from(refusal_reason))];
                     tab.show_not_running(&loaded_settings.language.t("problem.pill_not_made", &values));
                 }
                 _ => tab.show_view(view, None),
@@ -2059,16 +2061,16 @@ impl App {
             match received.event {
                 PillEvent::ViewShown(place, part, view) => {
                     if part == Part::Tab {
-                        views.refusal = None;
+                        views.refusal_reason = None;
                     }
                     views.by_place.insert((place, part), *view);
                 }
                 PillEvent::PingAnswered(_) | PillEvent::MessageSent(_) => continue,
                 PillEvent::PlaceHidden(place) => {
-                    views.refusal = None;
+                    views.refusal_reason = None;
                     views.by_place.retain(|(view_place, _), _| *view_place != place);
                 }
-                PillEvent::Refused(why) => views.refusal = Some(why),
+                PillEvent::Refused(reason) => views.refusal_reason = Some(reason),
             }
             if !changed_units.contains(&received.unit) {
                 changed_units.push(received.unit);

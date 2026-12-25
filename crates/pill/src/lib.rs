@@ -270,7 +270,7 @@ impl Bar {
 
     /// Reports what is wrong with an entry's settings. The bar shows it under ⚠.
     pub fn report_problems(&self, instance: &str, problems: Vec<String>) -> io::Result<()> {
-        self.send(&FromPill::Wrong { instance: instance.into(), problems })
+        self.send(&FromPill::SettingsProblems { instance: instance.into(), problems })
     }
 
     pub fn close_card(&self, place: &Place) -> io::Result<()> {

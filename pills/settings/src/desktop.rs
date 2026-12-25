@@ -22,7 +22,7 @@ const SCREEN_RATIO: f32 = 16.0 / 9.0;
 #[serde(rename_all = "camelCase", default)]
 pub struct Wallpaper {
     /// The path of the picture that is shown.
-    shown: String,
+    picture_path: String,
     /// Whether that picture is the theme's own.
     is_from_theme: bool,
     credit: String,
@@ -88,8 +88,9 @@ pub fn wallpaper_section(bar_state: &BarState, texts: &Texts) -> Vec<Node> {
         return nodes;
     }
     let own_path = bar_state.own_picture();
-    let picture = Kind::Picture { path: bar_state.wallpaper.shown.clone(), ratio: Some(SCREEN_RATIO) };
-    let picture_node = Node::from(picture).spoken("").id(format!("shown {}", bar_state.wallpaper.shown));
+    let picture = Kind::Picture { path: bar_state.wallpaper.picture_path.clone(), ratio: Some(SCREEN_RATIO) };
+    let picture_node =
+        Node::from(picture).spoken("").id(format!("shown {}", bar_state.wallpaper.picture_path));
     let hint = texts.t("a_picture_or_a_folder_of", &[]);
     let mut details = vec![
         help_text(picture_source(bar_state, texts, &own_path)),

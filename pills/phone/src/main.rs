@@ -27,10 +27,10 @@ use std::{
 use view::{CardPage, Draft, ViewData};
 
 /// How often the phone's state is read while the pill can be seen, in milliseconds.
-const SEEN_INTERVAL_MS: i64 = 20_000;
+const VISIBLE_INTERVAL_MS: i64 = 20_000;
 /// The same while the pill can't be seen, in milliseconds. It must still be read, so that other pills know
 /// whether they can send something to the phone.
-const UNSEEN_INTERVAL_MS: i64 = 300_000;
+const HIDDEN_INTERVAL_MS: i64 = 300_000;
 /// How long the phone gets to answer a search, in milliseconds.
 const SEARCH_TIME_LIMIT_MS: i64 = 4_000;
 
@@ -68,7 +68,7 @@ struct Pill {
     is_reading_phone: bool,
     /// The bar has been told that other pills can send things to the phone.
     is_offered: bool,
-    is_seen: bool,
+    is_visible: bool,
     open_places: HashSet<Place>,
     /// When the phone's state is read next.
     next_read_at: i64,
@@ -105,7 +105,7 @@ impl Program for Pill {
             phone: Phone::default(),
             is_reading_phone: false,
             is_offered: false,
-            is_seen: false,
+            is_visible: false,
             open_places: HashSet::new(),
             next_read_at: 0,
             search_ends_at: None,
@@ -137,9 +137,9 @@ impl Program for Pill {
                 self.surroundings = surroundings;
                 self.send_hello(bar)?;
             }
-            ToPill::Seen { seen } => {
-                self.is_seen = seen;
-                if seen {
+            ToPill::Visible { visible } => {
+                self.is_visible = visible;
+                if visible {
                     self.read_phone();
                 }
             }
@@ -184,7 +184,7 @@ impl Program for Pill {
                         WorkResult::ParcelSent(request, parcel, send_request(&phone_id, &phone_request))
                     });
                 } else {
-                    bar.send(&FromPill::Receipt { request, info: None, why: String::new() })?;
+                    bar.send(&FromPill::Receipt { request, info: None, reason: String::new() })?;
                 }
             }
             // What was sent belongs to the phone now, so the pill can't tell what became of it.
@@ -303,7 +303,7 @@ impl Pill {
     }
 
     fn read_phone(&mut self) {
-        self.next_read_at = now() + if self.is_seen { SEEN_INTERVAL_MS } else { UNSEEN_INTERVAL_MS };
+        self.next_read_at = now() + if self.is_visible { VISIBLE_INTERVAL_MS } else { HIDDEN_INTERVAL_MS };
         if self.is_reading_phone {
             return;
         }
@@ -423,7 +423,7 @@ impl Pill {
                     let text = if parcel.label.is_empty() { &parcel.data } else { &parcel.label };
                     notification::show("phone", false, title, text);
                 }
-                bar.send(&FromPill::Receipt { request, info, why: problem })?;
+                bar.send(&FromPill::Receipt { request, info, reason: problem })?;
             }
         }
         Ok(())

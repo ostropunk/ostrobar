@@ -209,7 +209,7 @@ impl Program for Pill {
                 is_on.into_iter().for_each(|is_on| self.set_do_not_disturb(is_on));
                 let info = is_on.map(|_| self.texts.t("do_not_disturb", &[]));
                 let problem = if is_on.is_none() { "on, off".into() } else { String::new() };
-                bar.send(&FromPill::Receipt { request, info, why: problem })?;
+                bar.send(&FromPill::Receipt { request, info, reason: problem })?;
             }
             _ => {}
         }

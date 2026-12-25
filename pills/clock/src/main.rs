@@ -158,7 +158,7 @@ impl Program for Pill {
                         (None, reason)
                     }
                 };
-                bar.send(&FromPill::Receipt { request, info, why: reason })?;
+                bar.send(&FromPill::Receipt { request, info, reason })?;
             }
             ToPill::ParcelState { request, id, .. } => {
                 let state = match self.alarms.for_event(&id) {

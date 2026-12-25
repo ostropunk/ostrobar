@@ -300,7 +300,7 @@ impl Pill {
             ToPill::Parcel { request, parcel, .. } => {
                 let draft = other_programs::draft_from_parcel(&parcel, &self.date_time_format);
                 let info = draft.is_some().then(String::new);
-                bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
+                bar.send(&FromPill::Receipt { request, info, reason: String::new() })?;
                 if let Some(draft) = draft {
                     self.compose_mail(bar, draft)?;
                 }
@@ -548,7 +548,7 @@ impl Pill {
             "pictures" => self.fetch_web_pictures(),
             "always" => {
                 if let Some(mail) = &self.card.opened_mail {
-                    self.trusted_senders.insert(mail.from.addr.to_lowercase());
+                    self.trusted_senders.insert(mail.from.address.to_lowercase());
                     file::save(&self.state_folder.join("trusted-senders.json"), &self.trusted_senders);
                 }
                 self.fetch_web_pictures();
@@ -1199,7 +1199,7 @@ impl Pill {
         {
             mail.is_seen = true;
         }
-        let is_trusted = self.trusted_senders.contains(&opened_mail.from.addr.to_lowercase());
+        let is_trusted = self.trusted_senders.contains(&opened_mail.from.address.to_lowercase());
         self.card.opened_mail = Some(opened_mail);
         if is_trusted {
             self.fetch_web_pictures();

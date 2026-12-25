@@ -23,7 +23,7 @@ impl QueuedPopup {
 #[derive(Debug, Default)]
 pub struct PopupQueue {
     /// The popups that are shown, with the last one to appear first.
-    shown: Vec<QueuedPopup>,
+    shown_popups: Vec<QueuedPopup>,
     /// Those that wait for space, with the first in line first.
     waiting: Vec<QueuedPopup>,
     /// Notifications that came back when a mode ended, but that there was no space for. They don't become
@@ -35,8 +35,8 @@ impl PopupQueue {
     pub fn add(&mut self, notification: &Notification, popup_group: String) {
         let popup = QueuedPopup::new(notification, popup_group);
         // If the app has changed a notification that is already shown, it is moved to the top.
-        let was_shown = self.shown.iter().any(|other| other.id == popup.id);
-        self.shown.retain(|other| other.id != popup.id);
+        let was_shown = self.shown_popups.iter().any(|other| other.id == popup.id);
+        self.shown_popups.retain(|other| other.id != popup.id);
         self.waiting.retain(|other| other.id != popup.id);
         self.in_bell.retain(|other| other.id != popup.id);
         if !was_shown && self.shown_in_popup_group(&popup.popup_group).count() >= MAX_SHOWN_PER_POPUP_GROUP {
@@ -45,14 +45,14 @@ impl PopupQueue {
             }
             // A critical notification doesn't wait. The oldest one that isn't critical has to wait instead.
             let replaced_index = self
-                .shown
+                .shown_popups
                 .iter()
                 .rposition(|other| other.popup_group == popup.popup_group && !other.is_critical);
             if let Some(replaced_index) = replaced_index {
-                self.waiting.insert(0, self.shown.remove(replaced_index));
+                self.waiting.insert(0, self.shown_popups.remove(replaced_index));
             }
         }
-        self.shown.insert(0, popup);
+        self.shown_popups.insert(0, popup);
     }
 
     /// Leaves a notification only in the bell's list.
@@ -64,13 +64,13 @@ impl PopupQueue {
     pub fn remove(&mut self, id: i64) -> bool {
         self.waiting.retain(|popup| popup.id != id);
         self.in_bell.retain(|popup| popup.id != id);
-        let Some(index) = self.shown.iter().position(|popup| popup.id == id) else { return false };
-        let removed_popup = self.shown.remove(index);
+        let Some(index) = self.shown_popups.iter().position(|popup| popup.id == id) else { return false };
+        let removed_popup = self.shown_popups.remove(index);
         if self.shown_in_popup_group(&removed_popup.popup_group).count() < MAX_SHOWN_PER_POPUP_GROUP
             && let Some(next_index) =
                 self.waiting.iter().position(|popup| popup.popup_group == removed_popup.popup_group)
         {
-            self.shown.insert(0, self.waiting.remove(next_index));
+            self.shown_popups.insert(0, self.waiting.remove(next_index));
         }
         if self.shown_in_popup_group(&removed_popup.popup_group).next().is_none() {
             self.in_bell.retain(|popup| popup.popup_group != removed_popup.popup_group);
@@ -83,7 +83,7 @@ impl PopupQueue {
     }
 
     fn shown_in_popup_group<'a>(&'a self, popup_group: &'a str) -> impl Iterator<Item = &'a QueuedPopup> {
-        self.shown.iter().filter(move |popup| popup.popup_group == popup_group)
+        self.shown_popups.iter().filter(move |popup| popup.popup_group == popup_group)
     }
 
     pub fn shown_ids<'a>(&'a self, popup_group: &'a str) -> impl Iterator<Item = i64> + 'a {
@@ -91,7 +91,7 @@ impl PopupQueue {
     }
 
     pub fn is_shown(&self, id: i64) -> bool {
-        self.shown.iter().any(|popup| popup.id == id)
+        self.shown_popups.iter().any(|popup| popup.id == id)
     }
 
     /// Returns how many more popups the group has space for.

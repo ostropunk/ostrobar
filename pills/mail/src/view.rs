@@ -630,7 +630,7 @@ impl ViewData<'_> {
             let choice_item = |(i, person): (usize, &Person)| ChoiceItem {
                 id: i.to_string(),
                 label: person.name_or_address().into(),
-                detail: if person.name.is_empty() { String::new() } else { person.addr.clone() },
+                detail: if person.name.is_empty() { String::new() } else { person.address.clone() },
                 ..ChoiceItem::default()
             };
             let choices = Kind::Choices {

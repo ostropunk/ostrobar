@@ -40,7 +40,7 @@ struct LockKey {
     /// The key that each entry in config.json shows.
     keys: BTreeMap<String, Key>,
     compositor: Option<Box<dyn Compositor>>,
-    is_seen: bool,
+    is_visible: bool,
     /// When the lights are read next, if the pill can be seen.
     next_read_at: i64,
     lights: keys::LockLights,
@@ -64,7 +64,7 @@ impl Program for LockKey {
         Ok(Self {
             texts: load_texts(&surroundings),
             keys: read_keys(&instances),
-            is_seen: true,
+            is_visible: true,
             next_read_at: now() + READ_INTERVAL_MS,
             locks_on: lights.read().unwrap_or_default(),
             lights,
@@ -82,7 +82,7 @@ impl Program for LockKey {
                 self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::Seen { seen } => self.is_seen = seen,
+            ToPill::Visible { visible } => self.is_visible = visible,
             ToPill::Click { place, .. } => {
                 if let Some(&key) =
                     self.keys.get(&place.instance).filter(|key| self.can_switch[**key as usize])
@@ -117,7 +117,7 @@ impl Program for LockKey {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.is_seen.then_some(self.next_read_at)
+        self.is_visible.then_some(self.next_read_at)
     }
 }
 

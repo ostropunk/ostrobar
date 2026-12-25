@@ -109,7 +109,7 @@ impl Viewpoint {
     }
 
     /// Returns the view moved by this many pixels.
-    pub fn moved(&self, pane: &Pane, dx: f64, dy: f64) -> Self {
+    pub fn moved_by(&self, pane: &Pane, dx: f64, dy: f64) -> Self {
         Self { center: self.point_at(pane, (pane.width / 2.0 + dx, pane.height / 2.0 + dy)), ..*self }
     }
 
@@ -118,7 +118,7 @@ impl Viewpoint {
         let point_under = self.point_at(pane, position);
         let new = Self { zoom: zoom.clamp(MIN_ZOOM, max_zoom), ..*self };
         let (x, y) = new.position_of(pane, point_under);
-        new.moved(pane, x - position.0, y - position.1)
+        new.moved_by(pane, x - position.0, y - position.1)
     }
 
     /// Returns the view that shows a whole route. Returns None if the route is empty.
@@ -361,7 +361,7 @@ mod tests {
         let point = VIEWPOINT.point_at(&PANE, (10.0, 500.0));
         let (x, y) = VIEWPOINT.position_of(&PANE, point);
         assert!((x - 10.0).abs() < 1e-3 && (y - 500.0).abs() < 1e-3);
-        let moved = VIEWPOINT.moved(&PANE, 100.0, 0.0);
+        let moved = VIEWPOINT.moved_by(&PANE, 100.0, 0.0);
         assert!(moved.center.1 > VIEWPOINT.center.1 && (moved.center.0 - VIEWPOINT.center.0).abs() < 1e-9);
     }
 

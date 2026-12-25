@@ -54,7 +54,7 @@ struct System {
     waker: Waker,
     nvidia: Option<Nvidia>,
     gpu: Option<Gpu>,
-    is_seen: bool,
+    is_visible: bool,
     open_places: HashSet<Place>,
     /// When everything is read next. None while the pill can't be seen.
     next_read_at: Option<i64>,
@@ -86,7 +86,7 @@ impl Program for System {
             waker,
             nvidia: None,
             gpu: None,
-            is_seen: false,
+            is_visible: false,
             open_places: HashSet::new(),
             next_read_at: None,
             second_read_at: None,
@@ -111,10 +111,10 @@ impl Program for System {
                 self.surroundings = surroundings;
                 self.apply_settings();
             }
-            ToPill::Seen { seen } => {
-                self.is_seen = seen;
+            ToPill::Visible { visible } => {
+                self.is_visible = visible;
                 // Read once now, and then regularly.
-                self.next_read_at = seen.then(now);
+                self.next_read_at = visible.then(now);
             }
             // The card isn't updated while it is closed, so it must be sent again before it opens.
             ToPill::Prepare { .. } => {

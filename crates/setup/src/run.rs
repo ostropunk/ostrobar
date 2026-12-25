@@ -840,7 +840,7 @@ impl Run {
                 };
                 println!(
                     "       {}: {}",
-                    change.what,
+                    change.title,
                     self.t(key, &[("file", self.short_path(&change.file).into())])
                 );
             }
@@ -877,17 +877,17 @@ impl Run {
             Ok(UndoResult::ChangedSince) => {
                 println!(
                     "  {}: {}",
-                    change.what,
+                    change.title,
                     self.t("has_changed_since_left_as_it", &[("file", file.into())])
                 );
                 return false;
             }
             Err(e) => {
-                println!("  {}: {file}: {e}", change.what);
+                println!("  {}: {file}: {e}", change.title);
                 return false;
             }
         };
-        println!("  {}: {result_text}", change.what);
+        println!("  {}: {result_text}", change.title);
         self.reload_hyprland_config(&change.file);
         true
     }

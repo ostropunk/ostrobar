@@ -108,7 +108,7 @@ impl Draft {
             return Self { subject, body: head + &original.text, ..Self::default() };
         }
         let reply_recipients = if original.reply_to.is_empty() { &original.from } else { &original.reply_to };
-        let is_own = |person: &Person| person.addr.eq_ignore_ascii_case(own_address);
+        let is_own = |person: &Person| person.address.eq_ignore_ascii_case(own_address);
         let mut to: Vec<_> = reply_recipients.iter().filter(|person| !is_own(person)).cloned().collect();
         if to.is_empty() {
             to.clone_from(reply_recipients);
@@ -116,7 +116,7 @@ impl Draft {
         let mut cc: Vec<Person> = Vec::new();
         if kind == DraftKind::ReplyAll {
             for person in original.to.iter().chain(&original.cc).filter(|person| !is_own(person)) {
-                let has_same_address = |other: &Person| other.addr.eq_ignore_ascii_case(&person.addr);
+                let has_same_address = |other: &Person| other.address.eq_ignore_ascii_case(&person.address);
                 if !to.iter().chain(&cc).any(has_same_address) {
                     cc.push(person.clone());
                 }
@@ -154,7 +154,7 @@ impl Draft {
     pub fn build_mail(&self, account: &Account, id: String) -> Result<Vec<u8>, DraftProblem> {
         let address_list = |people: Vec<Person>| {
             let to_address = |person: Person| {
-                Address::new_address(Some(person.name).filter(|name| !name.is_empty()), person.addr)
+                Address::new_address(Some(person.name).filter(|name| !name.is_empty()), person.address)
             };
             Address::new_list(people.into_iter().map(to_address).collect())
         };
@@ -249,7 +249,7 @@ fn send_with_smtp(
     }
     send_command(&mut connection, &format!("MAIL FROM:<{}>", account.address()), 250)?;
     for person in recipients {
-        send_command(&mut connection, &format!("RCPT TO:<{}>", person.addr), 250)?;
+        send_command(&mut connection, &format!("RCPT TO:<{}>", person.address), 250)?;
     }
     send_command(&mut connection, "DATA", 354)?;
     connection.write(&to_smtp_data(mail))?;
@@ -306,7 +306,7 @@ mod tests {
     use mail_parser::MessageParser;
 
     fn person(name: &str, addr: &str) -> Person {
-        Person { name: name.into(), addr: addr.into() }
+        Person { name: name.into(), address: addr.into() }
     }
 
     fn original() -> OriginalMail {

@@ -91,8 +91,8 @@ pub fn slider(texts: &Texts, label: String, size: &crate::SizeSetting, unit: &st
     let slider = Kind::Slider {
         label: label.clone(),
         value: size.value,
-        min: size.least,
-        max: size.most,
+        min: size.min,
+        max: size.max,
         step,
         text: Some(format!("{} {unit}", size.value)),
         color: None,

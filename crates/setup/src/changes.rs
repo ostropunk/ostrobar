@@ -17,7 +17,7 @@ const UNDONE_EXTENSION: &str = "undone";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Change {
     /// What was changed, in the language of that run.
-    pub what: String,
+    pub title: String,
     pub file: PathBuf,
     /// The copy of the file from before this run. None if the file didn't exist.
     pub copy: Option<PathBuf>,
@@ -71,7 +71,7 @@ impl Changes {
         let file = file.canonicalize().unwrap_or_else(|_| file.into());
         let copy = self.copy_before_change(&file)?;
         self.record(Change {
-            what: title.into(),
+            title: title.into(),
             file: file.clone(),
             copy: copy.clone(),
             how: ChangeKind::Written(text.into()),
@@ -89,7 +89,7 @@ impl Changes {
         let block =
             if old_text.is_empty() || old_text.ends_with('\n') { block.into() } else { format!("\n{block}") };
         self.record(Change {
-            what: title.into(),
+            title: title.into(),
             file: file.into(),
             copy,
             how: ChangeKind::Added(block.clone()),
@@ -111,7 +111,7 @@ impl Changes {
         let new_text = new_text
             .ok_or_else(|| io::Error::other(format!("{}: it has changed meanwhile", file.display())))?;
         let copy = self.copy_before_change(file)?;
-        self.record(Change { what: title.into(), file: file.into(), copy, how: ChangeKind::Lines(lines) })?;
+        self.record(Change { title: title.into(), file: file.into(), copy, how: ChangeKind::Lines(lines) })?;
         files::save(&file.canonicalize()?, &new_text)
     }
 
@@ -127,7 +127,7 @@ impl Changes {
         let kind =
             ChangeKind::Setting { schema: schema.into(), key: key.into(), before, after: value.into() };
         let setting_name = format!("{schema} {key}").into();
-        self.record(Change { what: title.into(), file: setting_name, copy: None, how: kind })?;
+        self.record(Change { title: title.into(), file: setting_name, copy: None, how: kind })?;
         write_desktop_setting(schema, key, value)
     }
 
@@ -153,8 +153,8 @@ impl Changes {
     }
 
     fn make_run_folder(&mut self) -> io::Result<PathBuf> {
-        if let Some(existing) = &self.run_folder {
-            return Ok(existing.clone());
+        if let Some(run_folder) = &self.run_folder {
+            return Ok(run_folder.clone());
         }
         let timestamp = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S").to_string();
         // Two runs in the same second get a folder each, even if the first of them has already been undone.

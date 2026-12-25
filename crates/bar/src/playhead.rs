@@ -311,7 +311,7 @@ impl SeekBar {
         self.imp().scale.clone()
     }
 
-    /// Calls `moved` with the new time in seconds, when the user has moved the slider and let go of it.
+    /// Calls `on_moved` with the new time in seconds, when the user has moved the slider and let go of it.
     pub fn connect_moved(&self, on_moved: impl Fn(f64) + 'static) {
         self.imp().on_moved.replace(Some(Rc::new(on_moved)));
     }
@@ -389,7 +389,7 @@ impl SeekBar {
                 seek_bar.start_timer();
             }
             let on_moved = imp.on_moved.borrow().clone();
-            on_moved.iter().for_each(|moved| moved(seconds));
+            on_moved.iter().for_each(|send_move| send_move(seconds));
         });
     }
 }

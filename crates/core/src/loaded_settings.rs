@@ -227,7 +227,7 @@ impl LoadedSettings {
                 .unwrap_or_default()
         };
         json!({
-            "shown": shown_path,
+            "picturePath": shown_path,
             "isFromTheme": shown_path.parent().is_some_and(|folder| folder.ends_with("ostrobar/wallpapers")),
             "pictureKey": key,
             "credit": wallpaper_text("credit"),

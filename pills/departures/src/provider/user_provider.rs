@@ -176,7 +176,7 @@ mod tests {
                 && plain_departure.cancelled
                 && plain_departure.expected == DEPARTS_AT
         );
-        assert_eq!(super::read_board(&json!({ "stop": "x" })), None);
+        assert_eq!(read_board(&json!({ "stop": "x" })), None);
     }
 
     #[test]

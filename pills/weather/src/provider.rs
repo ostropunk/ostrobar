@@ -6,8 +6,8 @@ mod bright_sky;
 mod fmi;
 mod met_norway;
 mod open_meteo;
-pub mod own;
 mod smhi;
+pub mod user_provider;
 
 use crate::forecast::ForecastStep;
 use jiff::{SignedDuration, Timestamp};

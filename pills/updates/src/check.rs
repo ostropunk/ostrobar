@@ -44,7 +44,7 @@ pub struct CheckResult {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NotifiedPackages {
-    told: Vec<String>,
+    names: Vec<String>,
 }
 
 impl CheckResult {
@@ -56,24 +56,24 @@ impl CheckResult {
     /// now.
     fn mark_notified_and_return_new(&mut self, last_result: &Self) -> Vec<String> {
         let names = self.repositories.iter().chain(&self.aur).map(|package| package.name.clone());
-        self.notified.told = names.collect();
+        self.notified.names = names.collect();
         let new_names = self
             .notified
-            .told
+            .names
             .iter()
-            .filter(|name| !last_result.notified.told.contains(name))
+            .filter(|name| !last_result.notified.names.contains(name))
             .cloned()
             .collect();
         if !self.errors.is_empty() {
             // If a check failed, the packages it didn't find must not count as new the next time.
             let missed: Vec<_> = last_result
                 .notified
-                .told
+                .names
                 .iter()
-                .filter(|name| !self.notified.told.contains(name))
+                .filter(|name| !self.notified.names.contains(name))
                 .cloned()
                 .collect();
-            self.notified.told.extend(missed);
+            self.notified.names.extend(missed);
         }
         new_names
     }

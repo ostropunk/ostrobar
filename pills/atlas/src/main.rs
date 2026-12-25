@@ -242,7 +242,7 @@ impl Program for Pill {
             ToPill::Parcel { request, receiver, id, parcel, .. } => {
                 let is_accepted = self.receive(bar, &receiver, &id, &parcel)?;
                 let info = is_accepted.then(String::new);
-                bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
+                bar.send(&FromPill::Receipt { request, info, reason: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
                 if let Some(previous_scheme) = self.temporary_schemes.withdraw(&id) {
@@ -916,7 +916,7 @@ impl Pill {
             |change: f64| viewpoint.zoomed(&pane, (viewpoint.zoom + change).round(), max_zoom, middle);
         let quarter = (pane.width / 4.0, pane.height / 4.0);
         let new_viewpoint = match (kind, key_name) {
-            ("drag", _) => viewpoint.moved(&pane, -next_number(), -next_number()),
+            ("drag", _) => viewpoint.moved_by(&pane, -next_number(), -next_number()),
             ("zoom", _) => viewpoint.zoomed(
                 &pane,
                 viewpoint.zoom + next_number() * WHEEL_ZOOM_STEP,
@@ -929,10 +929,10 @@ impl Pill {
                 self.look_up_name(point);
                 viewpoint
             }
-            (_, "left") => viewpoint.moved(&pane, -quarter.0, 0.0),
-            (_, "right") => viewpoint.moved(&pane, quarter.0, 0.0),
-            (_, "up") => viewpoint.moved(&pane, 0.0, -quarter.1),
-            (_, "down") => viewpoint.moved(&pane, 0.0, quarter.1),
+            (_, "left") => viewpoint.moved_by(&pane, -quarter.0, 0.0),
+            (_, "right") => viewpoint.moved_by(&pane, quarter.0, 0.0),
+            (_, "up") => viewpoint.moved_by(&pane, 0.0, -quarter.1),
+            (_, "down") => viewpoint.moved_by(&pane, 0.0, quarter.1),
             (_, "pageup" | "plus" | "equal") => zoomed_by(1.0),
             (_, "pagedown" | "minus") => zoomed_by(-1.0),
             (_, "home") => {

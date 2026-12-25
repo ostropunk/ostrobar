@@ -98,7 +98,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 
 | `msg` | Fields | What it means |
 |---|---|---|
-| `seen` | `seen` | Whether anyone can see the pill. When `false`, don't fetch anything: the user is away, or there is no room for it |
+| `visible` | `visible` | Whether anyone can see the pill. When `false`, don't fetch anything: the user is away, or there is no room for it |
 | `prepare` | `place` | The cursor or the keyboard has come to the tab, so a card may open soon |
 | `opened` | `place`, `part`, `rows` | A card has opened. `rows` is how many rows of text there is room for. A pill with only a peek gets `peek` when it is pinned too |
 | `closed` | `place`, `byTab`? | The card has closed. `byTab` is true if it was by a click on the tab |
@@ -167,7 +167,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `show` | `place`, `part`, `view` | Shows a [view](#a-view) |
 | `update` | `place`, `part`, `nodes` | Replaces the elements that have the same `id`. If one of them is wrong, none are replaced |
 | `hide` | `place` | Removes the pill from the bar until the next `show` |
-| `wrong` | `instance`, `problems` | Something is wrong with an entry's settings, such as two that don't fit together. `problems` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
+| `settingsProblems` | `instance`, `problems` | Something is wrong with an entry's settings, such as two that don't fit together. `problems` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
 | `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64 |
 | `open` | `place`, `part` | Opens its card. Without a `screen`, on the one the user is on |
 | `close` | `place`, `away`? | Closes its card. Use `away` when a window is about to take over, so that the bar lets go of the keyboard |
@@ -195,7 +195,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `withdraw` | `to`, `id` | Takes it back |
 | `state` | `request`, `to`, `id` | Asks how it is going |
 | `ask` | `request`, `question`, `data` | Asks all pills that can answer |
-| `receipt` | `request`, `info`, `why`? | Answers `parcel` |
+| `receipt` | `request`, `info`, `reason`? | Answers `parcel` |
 | `parcelState` | `request`, `state` | Answers `parcelState` |
 | `answer` | `request`, `answer` | Answers `question` |
 | `manage` | `request`, `command`, `data` | Reads or changes the bar's settings |
@@ -497,7 +497,7 @@ Without systemd, memory and processor aren't limited.
 Some pills are useful without being shown, such as a clock that rings. Describe what it does in `<Name>Config.json`: `"serviceText": "Alarms, which ring with a notification."`. The user can then run it as a
 [background service](../how-to/pills-together.md).
 
-It works as usual, but `seen` is always false, and what it shows isn't shown.
+It works as usual, but `visible` is always false, and what it shows isn't shown.
 
 ## For the set-up
 
@@ -564,8 +564,8 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `language`, `languages` | The language, and all there are, with `code` and `name` |
 | `theme` | `name`, `light`, and `recipe`: how ⚙ made it, or null |
 | `themes` | All themes, with `name`, `scheme`, `title`, `variant`, `light`, `order` and `colors` |
-| `sizes` | The sizes in `look`: `key`, `least`, `most`, `value` and `isSetByUser` |
-| `wallpaper` | `shown` (the file), `isFromTheme`, its `credit` and `licence`, `pictureKey` (which of the user's pictures is used) and `fromAutomation` (one set by an automation) |
+| `sizes` | The sizes in `look`: `key`, `min`, `max`, `value` and `isSetByUser` |
+| `wallpaper` | `picturePath`, `isFromTheme`, its `credit` and `licence`, `pictureKey` (which of the user's pictures is used) and `fromAutomation` (one set by an automation) |
 | `automations` | `hasAny`, `on`, and `activeEffects` (what they are doing, in words) |
 | `pills` | [The pills in use](#a-pill-in-get) |
 | `others` | The other pills: `pill`, `title`, `description`, `serviceText`, `needs` (packages) and `installed` |

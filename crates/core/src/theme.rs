@@ -291,8 +291,8 @@ impl Theme {
 #[serde(rename_all = "camelCase")]
 pub struct LookSize {
     pub key: &'static str,
-    pub least: f64,
-    pub most: f64,
+    pub min: f64,
+    pub max: f64,
     pub value: f64,
     /// The user has set the value, so it doesn't come from the theme.
     pub is_set_by_user: bool,
@@ -301,14 +301,14 @@ pub struct LookSize {
 /// Returns all sizes in "look", for a pill that lets the user change them.
 pub fn look_sizes(file: &Object, config: &Config) -> Vec<LookSize> {
     let max_radius = max_box_radius(file);
-    let look_size = |(key, least, most, _): &(&'static str, f64, f64, f64)| {
+    let look_size = |(key, min, max, _): &(&'static str, f64, f64, f64)| {
         let own_value =
             config.get("look", key).and_then(Json::as_f64).map(|value| clamp_size(key, value, max_radius));
-        let max_value = if *key == "radius" { most.min(max_radius) } else { *most };
+        let max_value = if *key == "radius" { max.min(max_radius) } else { *max };
         LookSize {
             key,
-            least: *least,
-            most: max_value,
+            min: *min,
+            max: max_value,
             value: own_value.unwrap_or(theme_size(file, key)),
             is_set_by_user: own_value.is_some(),
         }

@@ -107,13 +107,14 @@ fn plain_text(text: String) -> Node {
 /// it into two halves.
 fn shorten_and_split(title: &str, max_characters: usize) -> [String; 2] {
     let chars: Vec<char> = title.chars().collect();
-    let mut shown: String = chars.iter().take(max_characters).collect();
+    let mut first_half: String = chars.iter().take(max_characters).collect();
     if chars.len() > max_characters {
-        shown = chars[..max_characters - 1].iter().chain(['…'].iter()).collect();
+        first_half = chars[..max_characters - 1].iter().chain(['…'].iter()).collect();
     }
-    let middle = shown.char_indices().nth(max_characters / 2).map_or(shown.len(), |(index, _)| index);
-    let second_half = shown.split_off(middle);
-    [shown, second_half]
+    let middle =
+        first_half.char_indices().nth(max_characters / 2).map_or(first_half.len(), |(index, _)| index);
+    let second_half = first_half.split_off(middle);
+    [first_half, second_half]
 }
 
 #[cfg(test)]

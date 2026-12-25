@@ -178,9 +178,9 @@ pub fn check_change(
             match (size, members.get(member).or(is_extra.then_some(&extra_example)), value) {
                 (Some(size), _, Some(value)) => {
                     let is_in_range =
-                        value.as_f64().is_some_and(|number| (size.least..=size.most).contains(&number));
+                        value.as_f64().is_some_and(|number| (size.min..=size.max).contains(&number));
                     if !is_in_range {
-                        return Err(format!("\"{member}\" is a number from {} to {}", size.least, size.most));
+                        return Err(format!("\"{member}\" is a number from {} to {}", size.min, size.max));
                     }
                 }
                 (None, Some(default), Some(value)) => check_kind(config::value_kind(default), value, member)?,

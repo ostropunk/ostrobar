@@ -164,7 +164,7 @@ impl Program for Pill {
                 }
                 self.surroundings = surroundings;
             }
-            ToPill::Seen { seen } => self.is_visible = seen,
+            ToPill::Visible { visible } => self.is_visible = visible,
             ToPill::Opened { place, .. } => {
                 self.open_places.insert(place);
                 self.opened_at.get_or_insert(now());
@@ -474,7 +474,7 @@ impl Pill {
     /// one.
     fn plan_trip_to_received_place(&mut self, bar: &Bar, request: u64, parcel: &Parcel) -> io::Result<()> {
         let Some(address) = GeoUri::parse(&parcel.data).filter(|_| self.provider.plans_trips()) else {
-            return bar.send(&FromPill::Receipt { request, info: None, why: String::new() });
+            return bar.send(&FromPill::Receipt { request, info: None, reason: String::new() });
         };
         let name = [address.name, parcel.label.clone()].into_iter().find(|name| !name.is_empty());
         let destination_name = name.unwrap_or_else(|| self.texts.t("the_place", &[]));
@@ -483,7 +483,7 @@ impl Pill {
             name: destination_name,
             goal: Goal::Place { lat: address.lat, lon: address.lon },
         });
-        bar.send(&FromPill::Receipt { request, info: Some(String::new()), why: String::new() })?;
+        bar.send(&FromPill::Receipt { request, info: Some(String::new()), reason: String::new() })?;
         let instance = self.instances.keys().next().cloned().unwrap_or_default();
         self.show_and_focus(bar, Place::for_instance(instance))
     }

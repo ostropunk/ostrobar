@@ -5,10 +5,10 @@
 //! The user can also have providers of their own, which are programs.
 
 mod entur;
-mod own;
 mod sl;
 mod swiss;
 mod transitous;
+mod user_provider;
 
 use crate::board::{
     DepartureBoard, Destination, FoundJourneys, Goal, Journey, Stop, TransportMode, TripTime, build_journeys,
@@ -150,7 +150,7 @@ pub fn fetch_board(provider: DepartureProvider, stop_id: &str) -> Option<Departu
             ask_built_in(api, &api.board_request(stop_id), |answer| api.read_board(answer))
         }
         DepartureProvider::Own(own_provider) => {
-            own_provider.ask("board", json!({ "stop": stop_id }), own::read_board).ok()
+            own_provider.ask("board", json!({ "stop": stop_id }), user_provider::read_board).ok()
         }
     }?;
     board.departures.sort_by_key(|departure| departure.expected);
@@ -163,7 +163,7 @@ pub fn fetch_stops(provider: DepartureProvider, name: &str) -> Option<Vec<Stop>>
             ask_built_in(api, &api.stops_request(name), |answer| api.read_stops(answer))
         }
         DepartureProvider::Own(own_provider) => {
-            own_provider.ask("stops", json!({ "name": name }), own::read_stops).ok()
+            own_provider.ask("stops", json!({ "name": name }), user_provider::read_stops).ok()
         }
     }?;
     stops.truncate(MAX_STOPS);
@@ -196,7 +196,11 @@ pub fn fetch_journeys(
         }
         DepartureProvider::Own(own_provider) if own_provider.can_plan_trips() => (
             own_provider
-                .ask("trip", own::trip_question(start_id, &destination.goal, trip_time), own::read_trip)
+                .ask(
+                    "trip",
+                    user_provider::trip_question(start_id, &destination.goal, trip_time),
+                    user_provider::read_trip,
+                )
                 .ok()?,
             true,
         ),

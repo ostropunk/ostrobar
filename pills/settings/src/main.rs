@@ -108,8 +108,8 @@ struct LanguageName {
 #[serde(rename_all = "camelCase")]
 pub struct SizeSetting {
     key: String,
-    least: f64,
-    most: f64,
+    min: f64,
+    max: f64,
     value: f64,
     is_set_by_user: bool,
 }
@@ -450,7 +450,7 @@ impl SettingsPill {
         parcel: &Parcel,
     ) -> io::Result<()> {
         let refuse =
-            |problem: &str| bar.send(&FromPill::Receipt { request, info: None, why: problem.into() });
+            |problem: &str| bar.send(&FromPill::Receipt { request, info: None, reason: problem.into() });
         let path = match share::SentPictures::read(&parcel.data) {
             share::SentPictures::One(path) if !self.bar_state.theme.name.is_empty() => path,
             share::SentPictures::Many => {
@@ -492,7 +492,7 @@ impl SettingsPill {
             }
             Err(problem) => (None, problem),
         };
-        bar.send(&FromPill::Receipt { request: sender_request, info, why: problem })?;
+        bar.send(&FromPill::Receipt { request: sender_request, info, reason: problem })?;
         // Whether it worked or not, this gets the wallpaper as it is now.
         self.request_state(bar)
     }

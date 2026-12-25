@@ -46,7 +46,7 @@ impl Contacts {
 
     pub fn add_people(&mut self, people: &[Person], weight: u32) {
         for person in people {
-            let address = person.addr.to_lowercase();
+            let address = person.address.to_lowercase();
             if address == self.own_address || NO_REPLY_WORDS.iter().any(|word| address.contains(word)) {
                 continue;
             }
@@ -105,7 +105,7 @@ impl Contacts {
         matches.sort_by(|a, b| compare_by_use(*a, *b));
         let to_person = |(address, contact): (&String, &Contact)| Person {
             name: contact.name.clone(),
-            addr: address.clone(),
+            address: address.clone(),
         };
         matches.into_iter().take(MAX_SUGGESTIONS).map(to_person).collect()
     }
@@ -121,7 +121,7 @@ mod tests {
     use super::*;
 
     fn person(name: &str, addr: &str) -> Person {
-        Person { name: name.into(), addr: addr.into() }
+        Person { name: name.into(), address: addr.into() }
     }
 
     #[test]
@@ -146,7 +146,7 @@ mod tests {
             WRITTEN_TO_WEIGHT,
         );
         let suggested_addresses = |typed_text: &str| {
-            contacts.suggest_people(typed_text).iter().map(|p| p.addr.clone()).collect::<Vec<_>>()
+            contacts.suggest_people(typed_text).iter().map(|p| p.address.clone()).collect::<Vec<_>>()
         };
         assert_eq!(suggested_addresses("ad"), ["adam@example.org", "ada@example.org"]);
         assert_eq!(suggested_addresses("made"), ["ada@example.org"]);

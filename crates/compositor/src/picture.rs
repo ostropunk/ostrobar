@@ -121,16 +121,16 @@ pub fn capture_windows(
             continue;
         };
         let source = source_manager.create_source(&handle, &queue, ());
-        let mut tries = 0;
+        let mut try_count = 0;
         let result = loop {
-            tries += 1;
+            try_count += 1;
             capture_state.frame = Frame::default();
             // A new session tells the current size of the window.
             let session = capture_manager.create_session(&source, Options::empty(), &queue, ());
             let result = capture_window(&connection, &mut events, &mut capture_state, &session, &shm);
             session.destroy();
             if result.is_ok()
-                || tries == MAX_TRIES
+                || try_count == MAX_TRIES
                 || capture_state.frame.outcome != Some(CaptureOutcome::Resized)
             {
                 break result;

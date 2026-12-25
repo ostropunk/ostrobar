@@ -219,7 +219,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `capture` | `recorder` (recording), `screenshot`, `screen_share` (whether another app is recording) |
 | `cava` | `cava_process` (running cava) |
 | `clock` | `timer`, `alarms`, `ring` (when time is up), `systemd_timers` (ringing when the bar isn't running) |
-| `departures` | `board` (the departures), `provider` (the services, with a file each in `provider/`, and the user's own in `provider/own.rs`), `live_board` (when to fetch), `trip`, `search`, `reminder`, `choices` (what the user has chosen) |
+| `departures` | `board` (the departures), `provider` (the services, with a file each in `provider/`, and the user's own in `provider/user_provider.rs`), `live_board` (when to fetch), `trip`, `search`, `reminder`, `choices` (what the user has chosen) |
 | `launcher` | `apps`, `maths`, `web`, `symbols` (emoji and symbols), `clips` (clipboard history) |
 | `lockKey` | `keys` (the lights, and pressing the key) |
 | `mail` | `account`, `account_worker` (talking to the server), `imap`, `connection` (encryption), `draft` (writing and sending), `model` (reading a mail), `html`, `contacts`, `other_programs` (mail from other pills, and the mail program) |
@@ -231,7 +231,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
 | `updates` | `check` (looking for updates) |
-| `weather` | `provider` (the weather services, with a file for each, and the user's own in `provider/own.rs`), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
+| `weather` | `provider` (the weather services, with a file for each, and the user's own in `provider/user_provider.rs`), `fetch` (when to fetch), `forecast`, `symbol`, `setup` (choosing a place) |
 | `workspaces` | `pictures` (pictures of windows) |
 
 `samples/` in a pill has made-up answers from its services, and what the pill should make of them.
