@@ -159,6 +159,12 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
                 );
             }
         }
+        for entry_settings in &pill_entries {
+            for setting in unknown_names_in_settings(&pill_config, entry_settings) {
+                let values = vec![("setting", setting.as_str().into())];
+                add_problem("problem.entry_unknown", entry_settings, values, Vec::new());
+            }
+        }
         let Some(key) = pill_config.get("idSetting").and_then(Json::as_str) else { continue };
         let id_of = |entry_settings: &Object| {
             entry_settings.get(key).and_then(Json::as_str).unwrap_or_default().trim().to_owned()
@@ -192,6 +198,37 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
         }
     }
     problems
+}
+
+/// Finds the names inside a pill's own settings that the pill doesn't read, such as a misspelled one in "colors". The
+/// pill lists the names that it reads under "innerNames" in its config: `{ "groups": ["name", "where"], "groups.where":
+/// ["x", "y"] }`. A setting that isn't listed there can have any names. Each unknown name is returned once, with the path
+/// to it.
+fn unknown_names_in_settings(pill_config: &Object, entry_settings: &Object) -> Vec<String> {
+    let mut unknown_names = Vec::new();
+    for (path, known_names) in pill_config.get("innerNames").and_then(Json::as_object).into_iter().flatten() {
+        let Some(known_names) = known_names.as_array() else { continue };
+        for object in objects_at(entry_settings, path) {
+            for name in object.keys().filter(|name| !known_names.iter().any(|known_name| known_name == *name))
+            {
+                let full_path = format!("{path}.{name}");
+                if !unknown_names.contains(&full_path) {
+                    unknown_names.push(full_path);
+                }
+            }
+        }
+    }
+    unknown_names
+}
+
+/// Returns the objects at a path such as "groups.where". A list on the way stands for each of its items.
+fn objects_at<'a>(settings: &'a Object, path: &str) -> Vec<&'a Object> {
+    path.split('.').fold(vec![settings], |objects, key| {
+        let values = objects.into_iter().filter_map(|object| object.get(key));
+        let items =
+            values.flat_map(|value| value.as_array().map_or(std::slice::from_ref(value), Vec::as_slice));
+        items.filter_map(Json::as_object).collect()
+    })
 }
 
 /// Finds the names inside the bar's own settings that nothing reads, such as a misspelled one in "lens".

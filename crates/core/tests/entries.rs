@@ -84,6 +84,38 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
     assert_eq!(unknown_settings(&settings_and_problems("inside", text).1), expected);
 }
 
+#[test]
+fn unknown_names_inside_a_pills_settings_are_reported() {
+    let text = r#"{ "bar": { "left": [
+        { "departures": { "colors": { "metro": "red", "subway": "blue" }, "stop": { "id": "1", "nam": "Main Street" } } },
+        { "notification": { "popupGroups": [
+            { "name": "chat", "app": ["a"], "where": { "x": 4, "z": 5 } }, { "name": "rest", "app": [] }] } }
+    ] } }"#;
+    let (_, problems) = settings_and_problems("inside-pills", text);
+    let found: Vec<_> = problems.iter().map(|p| (p.key, p.text_value("setting").unwrap(), p.line)).collect();
+    let expected = [
+        ("stop.nam", Some(2)),
+        ("colors.subway", Some(2)),
+        ("popupGroups.app", Some(3)),
+        ("popupGroups.where.z", Some(3)),
+    ];
+    assert_eq!(found, expected.map(|(setting, line)| ("problem.entry_unknown", setting, line)));
+}
+
+/// A pill's own defaults only have names that it reads.
+#[test]
+fn the_pills_defaults_have_no_unknown_names() {
+    let pills_folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pills");
+    for (pill, config_name) in
+        [("departures", "DeparturesConfig.json"), ("notification", "NotificationConfig.json")]
+    {
+        let pill_config = fs::read_to_string(pills_folder.join(pill).join(config_name)).unwrap();
+        let settings = config::read_object(&pill_config).unwrap()["settings"].clone();
+        let text = json!({ "bar": { "left": [{ pill: settings }] } }).to_string();
+        assert!(problem_summaries(&settings_and_problems(pill, &text).1).is_empty(), "{pill}");
+    }
+}
+
 /// The default config is what the user copies from, so every name in it must be known.
 #[test]
 fn the_default_config_has_no_unknown_names() {

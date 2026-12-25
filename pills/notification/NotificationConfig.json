@@ -26,5 +26,10 @@
         "announce": true,
         // Groups of popups, each with its own place on the screen. "Streams" in README.md explains them.
         "popupGroups": [{ "name": "rest" }]
+    },
+    // The names that these settings can have inside. ⚠ points out any others, which are probably misspelled.
+    "innerNames": {
+        "popupGroups": ["name", "apps", "urgency", "where", "aboveFullscreen", "captured"],
+        "popupGroups.where": ["screen", "corner", "x", "y"]
     }
 }

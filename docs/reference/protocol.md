@@ -499,6 +499,11 @@ Some pills are useful without being shown, such as a clock that rings. Describe 
 
 It works as usual, but `visible` is always false, and what it shows isn't shown.
 
+## Misspelled settings
+
+⚠ points out a setting in the user's config that isn't among the `"settings"` in `<Name>Config.json`. For a setting that is an object, or a list of objects,
+list the names that it can have inside: `"innerNames": {"groups": ["name", "where"], "groups.where": ["x", "y"]}`. Without a list, any names are accepted.
+
 ## For the set-up
 
 `ostrobar setup` reads these from `<Name>Config.json`:
