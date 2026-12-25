@@ -323,9 +323,10 @@ fn command_in_lua(command: Command) -> String {
         // The rule has a name, so sending it again changes the existing rule and doesn't add another.
         Command::SetLayerCaptured(layer, is_captured) => {
             let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
+            // Hyprland shows a hidden layer or window while it fades out, so it gets no animation.
+            let is_hidden = !is_captured;
             format!(
-                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {} }})",
-                !is_captured
+                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {is_hidden}, no_anim = {is_hidden} }})"
             )
         }
         // One rule for all apps of each kind, so that a rule from a bar that ran before this one never stays.
@@ -338,7 +339,7 @@ fn command_in_lua(command: Command) -> String {
             let pattern = quoted(&format!("(?i)({})", patterns.join("|")));
             let is_used = !window_classes.is_empty();
             format!(
-                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true{tag} }})"
+                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true, no_anim = true{tag} }})"
             )
         }
     }
@@ -362,8 +363,11 @@ mod tests {
         };
         assert_eq!(
             hide(HidingWay::LeftOut, &["org.example.App", "my_app"]),
-            r#"hl.window_rule({ name = "apps-left-out", enabled = true, match = { class = "(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, tag = "+left-out-of-captures" })"#
+            r#"hl.window_rule({ name = "apps-left-out", enabled = true, match = { class = "(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" })"#
         );
+        let layer_rule = |is_captured| command_in_lua(Command::SetLayerCaptured("ostrobar", is_captured));
+        assert!(layer_rule(false).ends_with("no_screen_share = true, no_anim = true })"));
+        assert!(layer_rule(true).ends_with("no_screen_share = false, no_anim = false })"));
         // A name can't end the text or the pattern.
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");

@@ -18,8 +18,10 @@ one. **If one pill is left out, the whole bar therefore is.** Its rule `no_scree
 An app is hidden with Hyprland's window rule `no_screen_share`, which gives a black box. For an app that should be left out, the bar also sets the tag `left-out-of-captures`:
 
 ```lua
-hl.window_rule({ match = { class = "^example$" }, no_screen_share = true, tag = "+left-out-of-captures" })
+hl.window_rule({ match = { class = "^example$" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" })
 ```
+
+Hyprland shows a hidden layer or window while it fades out. Whatever is hidden therefore gets the rule `no_anim` too, and disappears at once.
 
 The released plugin doesn't know the tag yet, so such an app is a black box too.
 
