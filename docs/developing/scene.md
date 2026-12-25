@@ -20,7 +20,11 @@ Done in the plugin. Hyprland draws the screen once more for each captured frame,
 Done in the plugin. Hyprland's rules are enough: one rule hides every window and every layer, and later ones show what is on the list. The rules are in the file
 that Hyprland loads with its config, so they hold from the first moment.
 
-If the plugin is missing, the same rules give black boxes. Nothing is shown by mistake. The plugin's setting `draw_always` leaves out what has no rules, such as the list of an
+**The list may only be offered when the plugin is loaded.** With the rules alone, Hyprland paints black boxes itself. In version 0.57.2 the box for a menu is in the wrong place: the menu of a
+hidden layer is seen, and the edge of a hidden window's menu. So are the titles in a group. This was tried on 2026-12-25. If the plugin is unloaded while the list is
+on, the bar must say so clearly.
+
+The plugin's setting `draw_always` leaves out what has no rules, such as the list of an
 input method and Hyprland's own messages. Hyprland reports an unknown setting as a mistake when the plugin isn't loaded, so the bar may only write it when it is.
 
 This already works for every program that gets its picture from Hyprland, and with the user's ordinary screen. It doesn't work for programs that [go past Hyprland](captures.md#ways-past-hyprland).
@@ -39,7 +43,7 @@ What Hyprland's source (0.57.2) says about it:
 
 ## What is known not to work
 
-- When windows are grouped, Hyprland writes the titles of all of them above the one that is seen.
+- A group with a hidden window has no title bar in the copy, because it has the titles of all the windows.
 - A hidden window in full screen covers the others on the real screen. They aren't drawn then, so the copy shows only the wallpaper.
 - The gap where a hidden window is can be seen.
 - When the screen is locked, the copy is black.
