@@ -4,7 +4,7 @@ use crate::{
     agenda::{Agenda, Event, ReadError},
     calendars::{Calendar, CalendarColors},
     month,
-    place::PlaceState,
+    place::PlaceSearchState,
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
@@ -151,14 +151,14 @@ pub fn read_travel_options(answer: &Json, receiver_name: &str, now: i64) -> Vec<
 /// Prepares an event to be sent to another pill, with a reminder `alarm_minutes` minutes before it. Returns `None`
 /// for an event that lasts all day, because it has no time to give a reminder at.
 ///
-/// `part` says what is sent if it isn't the event itself, such as "leave". If the same part is sent again,
+/// `purpose` says what is sent if it isn't the event itself, such as "leave". If the same purpose is sent again,
 /// the receiver moves what it already has. Each day of a repeating event is sent as an event of its own.
-pub fn event_parcel(event: &Event, alarm_minutes: i64, part: Option<&str>) -> Option<Parcel> {
+pub fn event_parcel(event: &Event, alarm_minutes: i64, purpose: Option<&str>) -> Option<Parcel> {
     let (start, end) = event.times?;
     let mut uid =
         if event.is_repeating { format!("{}-{}", event.uid, event.first_day) } else { event.uid.clone() };
-    let key = part.map_or_else(|| uid.clone(), |part| format!("{uid}|{part}"));
-    if let Some(part) = part {
+    let key = purpose.map_or_else(|| uid.clone(), |part| format!("{uid}|{part}"));
+    if let Some(part) = purpose {
         uid = format!("{uid}-{part}");
     }
     let start = time_on_date(event.first_day, start);
@@ -223,7 +223,7 @@ pub struct ViewData<'a> {
     pub weather: &'a [Json],
     pub location: Option<&'a Location>,
     /// The open event's place, or how the search for it is going.
-    pub place_state: Option<&'a PlaceState>,
+    pub place_state: Option<&'a PlaceSearchState>,
     pub extras: Option<EventExtrasData<'a>>,
 }
 
@@ -680,8 +680,8 @@ impl ViewData<'_> {
         let mut details = vec![small_wrapped_text(time_text, "textSoft")];
         if !event.location.is_empty() {
             let place_note = match self.place_state {
-                Some(PlaceState::Searching) => format!("  ·  {}", self.t("finding_the_place")),
-                Some(PlaceState::NotFound) => format!("  ·  {}", self.t("not_found_on_the_map")),
+                Some(PlaceSearchState::Searching) => format!("  ·  {}", self.t("finding_the_place")),
+                Some(PlaceSearchState::NotFound) => format!("  ·  {}", self.t("not_found_on_the_map")),
                 _ => String::new(),
             };
             let place_parts = vec![
@@ -736,7 +736,12 @@ impl ViewData<'_> {
             "text/calendar",
             event.times.is_some() && !extras.travel_options.is_empty(),
         );
-        add_send_row("place_to", "place", "geo", matches!(self.place_state, Some(PlaceState::Found(_))));
+        add_send_row(
+            "place_to",
+            "place",
+            "geo",
+            matches!(self.place_state, Some(PlaceSearchState::Found(_))),
+        );
         add_send_row("event_to", "event", "text/calendar", event.times.is_some());
         if !extras.sent_to.is_empty() {
             let sent_text = self.texts.t("sent_to", &[("sent_to", extras.sent_to.join(", ").into())]);
@@ -1000,7 +1005,7 @@ mod tests {
         read_error: Option<ReadError>,
         form: Option<EditForm>,
         is_confirming_delete: bool,
-        place_state: Option<PlaceState>,
+        place_state: Option<PlaceSearchState>,
         extras: Option<(Vec<TravelOption>, Receivers)>,
     }
 
@@ -1193,8 +1198,11 @@ mod tests {
             ("text/calendar", vec![receiver("clock.alarm", "Alarm")]),
             ("geo", vec![receiver("map.show", "Map")]),
         ];
-        let place =
-            PlaceState::Found(ostrobar_pill::GeoUri { lat: 59.3, lon: 18.1, name: "Main street 1".into() });
+        let place = PlaceSearchState::Found(ostrobar_pill::GeoUri {
+            lat: 59.3,
+            lon: 18.1,
+            name: "Main street 1".into(),
+        });
         let test_view = TestView {
             open_event_uid: Some("dentist"),
             place_state: Some(place),

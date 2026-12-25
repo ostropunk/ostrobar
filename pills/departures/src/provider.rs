@@ -23,12 +23,12 @@ use serde_json::{Value as Json, json};
 /// The shortest time between two fetches that the pill makes by itself, in seconds. `short_seconds` is used while a
 /// reminder waits, and after a fetch that went well. `long_seconds` is used otherwise, also after a failed one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FetchIntervals {
+pub struct MinFetchIntervals {
     pub short_seconds: i64,
     pub long_seconds: i64,
 }
 
-impl FetchIntervals {
+impl MinFetchIntervals {
     const USUAL: Self = Self { short_seconds: 60, long_seconds: 180 };
 }
 
@@ -43,11 +43,11 @@ pub trait BuiltInProvider: Sync {
     fn id(&self) -> &'static str;
     fn name(&self) -> &'static str;
     fn credits(&self) -> &'static [Credit];
-    fn fetch_intervals(&self) -> FetchIntervals {
-        FetchIntervals::USUAL
+    fn fetch_intervals(&self) -> MinFetchIntervals {
+        MinFetchIntervals::USUAL
     }
 
-    fn board_request(&self, stop: &str) -> Request;
+    fn board_request(&self, stop_id: &str) -> Request;
     fn read_board(&self, answer: &Json) -> Option<DepartureBoard>;
 
     fn stops_request(&self, name: &str) -> Request;
@@ -59,9 +59,9 @@ pub trait BuiltInProvider: Sync {
     }
 
     fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request;
-    fn read_trip(&self, answer: &Json) -> Option<FoundJourneys>;
+    fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys>;
     /// Whether the planner also returns trips that are a little outside the time that was asked for.
-    fn is_time_approximate(&self) -> bool {
+    fn returns_trips_outside_time(&self) -> bool {
         false
     }
 }
@@ -108,10 +108,10 @@ impl DepartureProvider {
         }
     }
 
-    pub fn fetch_intervals(self) -> FetchIntervals {
+    pub fn fetch_intervals(self) -> MinFetchIntervals {
         match self {
             Self::BuiltIn(api) => api.fetch_intervals(),
-            Self::Own(_) => FetchIntervals::USUAL,
+            Self::Own(_) => MinFetchIntervals::USUAL,
         }
     }
 
@@ -144,13 +144,13 @@ fn ask_built_in<T>(
     parsed_answer
 }
 
-pub fn fetch_board(provider: DepartureProvider, stop: &str) -> Option<DepartureBoard> {
+pub fn fetch_board(provider: DepartureProvider, stop_id: &str) -> Option<DepartureBoard> {
     let mut board = match provider {
         DepartureProvider::BuiltIn(api) => {
-            ask_built_in(api, &api.board_request(stop), |answer| api.read_board(answer))
+            ask_built_in(api, &api.board_request(stop_id), |answer| api.read_board(answer))
         }
         DepartureProvider::Own(own_provider) => {
-            own_provider.ask("board", json!({ "stop": stop }), own::read_board).ok()
+            own_provider.ask("board", json!({ "stop": stop_id }), own::read_board).ok()
         }
     }?;
     board.departures.sort_by_key(|departure| departure.expected);
@@ -171,7 +171,7 @@ pub fn fetch_stops(provider: DepartureProvider, name: &str) -> Option<Vec<Stop>>
 }
 
 /// Searches for journeys. Returns None if the provider didn't answer or can't plan trips.
-pub fn fetch_trip(
+pub fn fetch_journeys(
     provider: DepartureProvider,
     start_id: &str,
     destination: &Destination,
@@ -186,13 +186,13 @@ pub fn fetch_trip(
             {
                 let stops = ask_built_in(api, &nearby_request, |answer| api.read_stops(answer))?;
                 let Some(nearest) = stops.into_iter().next() else { return Some(Vec::new()) };
-                goal = Goal::Stop(nearest.trip_id);
+                goal = Goal::Stop(nearest.planner_id);
             }
             let found_journeys =
                 ask_built_in(api, &api.trip_request(start_id, &goal, trip_time), |answer| {
-                    api.read_trip(answer)
+                    api.read_journeys(answer)
                 })?;
-            (found_journeys, api.is_time_approximate())
+            (found_journeys, api.returns_trips_outside_time())
         }
         DepartureProvider::Own(own_provider) if own_provider.can_plan_trips() => (
             own_provider
@@ -269,7 +269,7 @@ fn unique_modes(modes: impl Iterator<Item = TransportMode>) -> Vec<TransportMode
 
 /// Returns one of our own providers for the tests.
 #[cfg(test)]
-pub fn built_in_api(id: &str) -> Option<&'static dyn BuiltInProvider> {
+pub fn built_in_provider(id: &str) -> Option<&'static dyn BuiltInProvider> {
     BUILT_IN_PROVIDERS.into_iter().find(|api| api.id() == id)
 }
 

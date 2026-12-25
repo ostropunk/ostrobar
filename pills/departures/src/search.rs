@@ -20,7 +20,7 @@ pub enum SearchState {
 }
 
 #[derive(Debug, Default)]
-pub struct Search {
+pub struct StopSearch {
     typed_text: String,
     /// When to ask the provider.
     pub due_at: Option<i64>,
@@ -32,7 +32,7 @@ pub struct Search {
     pub state: SearchState,
 }
 
-impl Search {
+impl StopSearch {
     pub fn update_text(&mut self, text: &str, now: i64) {
         let text: String = text.trim().chars().take(MAX_CHARACTERS).collect();
         if text == self.typed_text {
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn it_asks_once_after_the_last_letter_and_takes_only_its_answer() {
-        let mut search = Search::default();
+        let mut search = StopSearch::default();
         search.update_text("s", 0);
         assert_eq!((search.due_at, &search.state), (None, &SearchState::TooShort));
         search.update_text("sl", 0);

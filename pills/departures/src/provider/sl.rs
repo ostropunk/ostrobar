@@ -111,7 +111,7 @@ impl BuiltInProvider for Sl {
                 name: short_name.unwrap_or(&name).into(),
                 locality,
                 id: site.filter(|site| *site > 0).map(|site| site.to_string()).unwrap_or_default(),
-                trip_id: read_text(&location["id"]),
+                planner_id: read_text(&location["id"]),
                 modes: unique_modes(read_items(&location["productClasses"]).map(mode_from_class)),
             }
         };
@@ -137,7 +137,7 @@ impl BuiltInProvider for Sl {
             ("type_destination", goal_type.into()),
             ("name_destination", destination),
         ];
-        if let Some(TripTime { requested_at, is_arrival }) = trip_time {
+        if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             query.extend([
                 ("itd_date", format_in_zone(requested_at, TIME_ZONE, "%Y%m%d")),
                 ("itd_time", format_in_zone(requested_at, TIME_ZONE, "%H%M")),
@@ -148,7 +148,7 @@ impl BuiltInProvider for Sl {
         get_request(&format!("{PLANNER_ADDRESS}/trips"), &query_pairs)
     }
 
-    fn read_trip(&self, answer: &Json) -> Option<FoundJourneys> {
+    fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys> {
         let read_leg = |leg: &Json| {
             let (transport, origin, destination) =
                 (&leg["transportation"], &leg["origin"], &leg["destination"]);
@@ -160,7 +160,7 @@ impl BuiltInProvider for Sl {
                 (read_time(&origin["departureTimePlanned"]), read_time(&origin["departureTimeEstimated"]));
             let read_point = |point: &Json| Some((point[0].as_f64()?, point[1].as_f64()?));
             Leg {
-                is_walk: transport.as_object().is_none_or(|transport| transport.is_empty())
+                is_without_transit: transport.as_object().is_none_or(|transport| transport.is_empty())
                     || matches!(product_class.as_u64(), Some(99 | 100 | 107)),
                 line: make_line(
                     mode_from_class(product_class),
@@ -192,7 +192,7 @@ impl BuiltInProvider for Sl {
         Some(answer["journeys"].as_array()?.iter().map(read_journey).collect())
     }
 
-    fn is_time_approximate(&self) -> bool {
+    fn returns_trips_outside_time(&self) -> bool {
         true
     }
 }

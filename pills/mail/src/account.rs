@@ -102,7 +102,7 @@ fn decode_percent_codes(text: &str) -> String {
 #[derive(Debug)]
 pub enum UnlockProblem {
     /// The keyring is locked, or the password isn't in it.
-    NoPassword,
+    PasswordNotAvailable,
     /// The account's own command failed. The text is the last line of its error message.
     Failed(String),
 }
@@ -120,7 +120,7 @@ impl Account {
             return Ok(password);
         }
         if !prompt || self.password_command.is_empty() {
-            return Err(UnlockProblem::NoPassword);
+            return Err(UnlockProblem::PasswordNotAvailable);
         }
         let output = Command::new("timeout")
             .args([COMMAND_TIME_LIMIT_SECONDS, "sh", "-c", &self.password_command])
@@ -171,7 +171,7 @@ mod tests {
     }
 
     #[test]
-    fn a_name_with_signs_in_it() {
+    fn percent_codes_in_the_user_name() {
         assert_eq!(decode_percent_codes("a%2Bb%zz%4"), "a+b%zz%4");
     }
 }

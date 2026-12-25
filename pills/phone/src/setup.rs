@@ -9,7 +9,7 @@ use ostrobar_pill::{
 };
 use std::{env, thread, time::Duration};
 
-pub const SET_UP: SetupSteps = SetupSteps { status, run: choose, undo: None };
+pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: choose, undo: None };
 
 const SECOND: Duration = Duration::from_secs(1);
 /// How long to search for devices, in seconds.

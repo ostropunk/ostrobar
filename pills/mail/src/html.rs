@@ -383,7 +383,7 @@ pub fn split_into_pieces(text: &str, links: &[String]) -> Vec<TextPiece> {
     let mut pieces = Vec::new();
     let mut rest = text;
     while let Some(mark_index) = rest.find([PICTURE_START, LINK_START]) {
-        add_text_pieces(&rest[..mark_index], &mut pieces);
+        add_text_and_links(&rest[..mark_index], &mut pieces);
         let after_mark = &rest[mark_index + PICTURE_START.len_utf8()..];
         if rest[mark_index..].starts_with(PICTURE_START) {
             let (number, after) = after_mark.split_once(PICTURE_END).unwrap_or(("", after_mark));
@@ -400,11 +400,11 @@ pub fn split_into_pieces(text: &str, links: &[String]) -> Vec<TextPiece> {
             rest = after;
         }
     }
-    add_text_pieces(rest, &mut pieces);
+    add_text_and_links(rest, &mut pieces);
     pieces
 }
 
-fn add_text_pieces(text: &str, pieces: &mut Vec<TextPiece>) {
+fn add_text_and_links(text: &str, pieces: &mut Vec<TextPiece>) {
     let mut plain_text = String::new();
     let mut finish_text = |plain_text: &mut String, piece: Option<TextPiece>| {
         if !plain_text.is_empty() {

@@ -78,7 +78,7 @@ pub const LIST_HEADERS: &str = "FROM TO CC SUBJECT DATE CONTENT-TYPE";
 
 impl MailSummary {
     /// Reads a mail for a list. Also returns the people in Cc, for the suggestions.
-    pub fn read(uid: u32, flags: &[String], headers: &[u8]) -> (Self, Vec<Person>) {
+    pub fn read_with_cc(uid: u32, flags: &[String], headers: &[u8]) -> (Self, Vec<Person>) {
         let has_flag = |flag: &str| flags.iter().any(|mail_flag| mail_flag.eq_ignore_ascii_case(flag));
         let mut summary = Self {
             uid,
@@ -150,7 +150,11 @@ pub struct OpenedMail {
 
 impl OpenedMail {
     /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
-    pub fn read(raw: &[u8], picture_folder: &TemporaryFolder, file_prefix: &str) -> Option<Self> {
+    pub fn read_and_save_pictures(
+        raw: &[u8],
+        picture_folder: &TemporaryFolder,
+        file_prefix: &str,
+    ) -> Option<Self> {
         let message = MessageParser::default().parse(raw)?;
         let mut mail = Self {
             subject: one_line(message.subject().unwrap_or_default()),
@@ -331,10 +335,10 @@ mod tests {
     }
 
     #[test]
-    fn an_envelope() {
+    fn the_headers_for_a_list() {
         let headers = b"From: =?utf-8?q?=C3=85sa?= <asa@example.org>\r\nTo: ada@example.org\r\nCc: bo@example.org\r\n\
             Subject: Lunch\r\n at noon\r\nDate: Sat, 19 Dec 2026 10:00:00 +0100\r\nContent-Type: multipart/mixed; boundary=a\r\n\r\n";
-        let (mail, cc_people) = MailSummary::read(7, &["\\Seen".into(), "\\Flagged".into()], headers);
+        let (mail, cc_people) = MailSummary::read_with_cc(7, &["\\Seen".into(), "\\Flagged".into()], headers);
         assert_eq!((mail.from.name.as_str(), mail.subject.as_str()), ("Åsa", "Lunch at noon"));
         assert_eq!(
             (mail.sent_at, mail.is_seen, mail.is_starred, mail.is_answered, mail.has_attachment),
@@ -351,8 +355,12 @@ mod tests {
 
     #[test]
     fn a_text_and_its_file() {
-        let opened_mail = OpenedMail::read(SAMPLE_MAIL.as_bytes(), &TemporaryFolder::new("mail-test"), "1")
-            .expect("a mail");
+        let opened_mail = OpenedMail::read_and_save_pictures(
+            SAMPLE_MAIL.as_bytes(),
+            &TemporaryFolder::new("mail-test"),
+            "1",
+        )
+        .expect("a mail");
         assert_eq!((opened_mail.body.trim(), &opened_mail.from), ("Här is it", &ada()));
         let [attachment] = opened_mail.attachments.as_slice() else {
             panic!("{:?}", opened_mail.attachments)
@@ -365,13 +373,17 @@ mod tests {
     }
 
     #[test]
-    fn html_with_a_name() {
+    fn an_html_part_with_a_file_name() {
         let raw_mail = "From: bo@example.org\r\nContent-Type: multipart/alternative; boundary=a\r\n\r\n\
             --a\r\nContent-Type: text/plain\r\n\r\nHello\r\n\
             --a\r\nContent-Type: text/html; name=\"mail.html\"\r\n\r\n\
             <p>Hello</p><img src=\"https://example.org/a.png\" alt=\"A cat\">\r\n--a--\r\n";
-        let opened_mail =
-            OpenedMail::read(raw_mail.as_bytes(), &TemporaryFolder::new("mail-test-3"), "1").expect("a mail");
+        let opened_mail = OpenedMail::read_and_save_pictures(
+            raw_mail.as_bytes(),
+            &TemporaryFolder::new("mail-test-3"),
+            "1",
+        )
+        .expect("a mail");
         assert_eq!(
             opened_mail.pictures,
             [MailPicture::OnWeb("https://example.org/a.png".into(), "A cat".into())]
@@ -387,8 +399,12 @@ mod tests {
             --c\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"files.eml\"\r\n\r\n{inner_mail}\r\n\
             --c\r\nContent-Type: text/csv\r\nContent-Disposition: attachment; filename=\"c.csv\"\r\n\r\n1,2\r\n--c--\r\n"
         );
-        let opened_mail =
-            OpenedMail::read(raw_mail.as_bytes(), &TemporaryFolder::new("mail-test-2"), "1").expect("a mail");
+        let opened_mail = OpenedMail::read_and_save_pictures(
+            raw_mail.as_bytes(),
+            &TemporaryFolder::new("mail-test-2"),
+            "1",
+        )
+        .expect("a mail");
         assert_eq!(opened_mail.body.trim(), "See below");
         let [mail_attachment, table_attachment] = opened_mail.attachments.as_slice() else {
             panic!("{:?}", opened_mail.attachments)
@@ -450,10 +466,10 @@ mod tests {
         ];
         let picture_folder = TemporaryFolder::new("mail-fuzz");
         ostrobar_fuzz::fuzz("mail", &[SAMPLE_MAIL], &fragments, |input| {
-            _ = MailSummary::read(1, &[], input);
+            _ = MailSummary::read_with_cc(1, &[], input);
             _ = parse_people(&String::from_utf8_lossy(input));
             _ = OriginalMail::read(input);
-            if let Some(opened_mail) = OpenedMail::read(input, &picture_folder, "1") {
+            if let Some(opened_mail) = OpenedMail::read_and_save_pictures(input, &picture_folder, "1") {
                 opened_mail
                     .attachments
                     .iter()

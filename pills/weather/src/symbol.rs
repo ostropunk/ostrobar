@@ -108,7 +108,7 @@ impl Symbol {
     }
 
     /// Returns the word that other pills get. It is empty if the weather isn't known.
-    pub fn word(self) -> &'static str {
+    pub fn condition_for_other_pills(self) -> &'static str {
         match self.kind() {
             WeatherKind::Unknown => "",
             WeatherKind::Clear => "clear",
@@ -138,8 +138,8 @@ mod tests {
     #[test]
     fn a_code_that_isnt_known_is_no_weather() {
         for number in [0.0, -1.0, 28.0, 9999.0, f64::NAN] {
-            assert_eq!(Symbol::new(number).word(), "");
+            assert_eq!(Symbol::new(number).condition_for_other_pills(), "");
         }
-        assert_eq!(Symbol::new(27.0).word(), "snow");
+        assert_eq!(Symbol::new(27.0).condition_for_other_pills(), "snow");
     }
 }

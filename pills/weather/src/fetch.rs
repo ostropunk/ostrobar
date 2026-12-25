@@ -246,7 +246,7 @@ impl ForecastCache {
     }
 
     /// Removes all forecasts. If one is still on its way, its answer will be ignored.
-    pub fn forget(&mut self) {
+    pub fn forget_all(&mut self) {
         self.forecasts.clear();
         self.save();
     }
@@ -287,7 +287,7 @@ pub fn fetch_forecast(
     let answer =
         web::get(&service::forecast_address(provider, request.coordinates(), &request.model, now), &agent)
             .map_err(|error| {
-                eprintln!("{}: {error}", provider.title());
+                eprintln!("{}: {error}", provider.name());
                 match error {
                     web::RequestError::ErrorStatus { text, .. }
                         if text.to_uppercase().contains("OUT OF BOUNDS") =>
@@ -301,7 +301,7 @@ pub fn fetch_forecast(
                 }
             })?;
     service::read_forecast(provider, &answer).ok_or_else(|| {
-        eprintln!("{}: the answer isn't a forecast", provider.title());
+        eprintln!("{}: the answer isn't a forecast", provider.name());
         FetchProblem::Refused
     })
 }

@@ -11,7 +11,7 @@ const MAX_SEARCH_CHARACTERS: usize = 200;
 const MAX_CACHED_PLACES: usize = 100;
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum PlaceState {
+pub enum PlaceSearchState {
     Searching,
     Found(GeoUri),
     /// The place was searched for, but nothing was found.
@@ -22,12 +22,12 @@ pub enum PlaceState {
 /// saved in.
 #[derive(Debug, Default)]
 pub struct CachedPlaces {
-    places: HashMap<String, (PlaceState, u64)>,
+    places: HashMap<String, (PlaceSearchState, u64)>,
     insert_count: u64,
 }
 
 impl CachedPlaces {
-    pub fn get(&self, text: &str) -> Option<&PlaceState> {
+    pub fn get(&self, text: &str) -> Option<&PlaceSearchState> {
         self.places.get(search_text(text)?).map(|(state, _)| state)
     }
 
@@ -37,12 +37,12 @@ impl CachedPlaces {
         if self.places.contains_key(key) {
             return false;
         }
-        self.insert(text, PlaceState::Searching);
+        self.insert(text, PlaceSearchState::Searching);
         true
     }
 
     /// Saves the result of a search.
-    pub fn insert(&mut self, text: &str, state: PlaceState) {
+    pub fn insert(&mut self, text: &str, state: PlaceSearchState) {
         let Some(key) = search_text(text) else { return };
         self.insert_count += 1;
         self.places.insert(key.into(), (state, self.insert_count));
@@ -54,7 +54,7 @@ impl CachedPlaces {
     }
 
     /// Forgets a place that couldn't be searched for, so that the search is made again the next time.
-    pub fn forget(&mut self, text: &str) {
+    pub fn forget_failed_search(&mut self, text: &str) {
         search_text(text).map(|key| self.places.remove(key));
     }
 }
@@ -67,10 +67,14 @@ fn search_text(text: &str) -> Option<&str> {
 
 /// Finds the place. If the text is a `geo:` link, it already says where it is. Otherwise, the best match is
 /// used. Returns an error if the search couldn't be made.
-pub fn find_place(text: &str, near_point: Option<(f64, f64)>, language: &str) -> Result<PlaceState, ()> {
-    let Some(text) = search_text(text) else { return Ok(PlaceState::NotFound) };
+pub fn find_place(
+    text: &str,
+    near_point: Option<(f64, f64)>,
+    language: &str,
+) -> Result<PlaceSearchState, ()> {
+    let Some(text) = search_text(text) else { return Ok(PlaceSearchState::NotFound) };
     if let Some(address) = GeoUri::parse(text) {
-        return Ok(PlaceState::Found(GeoUri {
+        return Ok(PlaceSearchState::Found(GeoUri {
             name: if address.name.is_empty() { text.into() } else { address.name },
             ..address
         }));
@@ -80,7 +84,9 @@ pub fn find_place(text: &str, near_point: Option<(f64, f64)>, language: &str) ->
     // The place keeps the name that the event gives it.
     let address_of =
         |place: &places::FoundPlace| GeoUri { lat: place.point.0, lon: place.point.1, name: text.into() };
-    Ok(found_places.first().map_or(PlaceState::NotFound, |place| PlaceState::Found(address_of(place))))
+    Ok(found_places
+        .first()
+        .map_or(PlaceSearchState::NotFound, |place| PlaceSearchState::Found(address_of(place))))
 }
 
 #[cfg(test)]
@@ -89,19 +95,20 @@ mod tests {
 
     #[test]
     fn a_link_is_a_place_already() {
-        let Ok(PlaceState::Found(address)) = find_place("geo:59.3,18.1?q=The%20park", None, "en") else {
+        let Ok(PlaceSearchState::Found(address)) = find_place("geo:59.3,18.1?q=The%20park", None, "en")
+        else {
             panic!()
         };
         assert_eq!((address.lat, address.name.as_str()), (59.3, "The park"));
     }
 
     #[test]
-    fn kept_while_it_runs() {
+    fn a_place_is_kept_while_the_pill_runs() {
         let mut places = CachedPlaces::default();
         assert!(places.start_search(" Café 9 ") && !places.start_search("Café 9"));
-        assert_eq!(places.get("Café 9"), Some(&PlaceState::Searching));
+        assert_eq!(places.get("Café 9"), Some(&PlaceSearchState::Searching));
         for i in 0..=MAX_CACHED_PLACES {
-            places.insert(&i.to_string(), PlaceState::NotFound);
+            places.insert(&i.to_string(), PlaceSearchState::NotFound);
         }
         assert_eq!(places.get("Café 9"), None, "the oldest goes");
     }

@@ -12,7 +12,7 @@ impl BuiltInProvider for Smhi {
         "smhi"
     }
 
-    fn title(&self) -> &'static str {
+    fn name(&self) -> &'static str {
         "SMHI"
     }
 

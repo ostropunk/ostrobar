@@ -3,7 +3,7 @@
 //! linked to, and that it must not be asked too often. A stop has the same id for departures and trips.
 
 use super::{
-    BuiltInProvider, Credit, FetchIntervals, first_text, first_time, get_request, read_color, read_items,
+    BuiltInProvider, Credit, MinFetchIntervals, first_text, first_time, get_request, read_color, read_items,
     read_text, read_time, unique_modes,
 };
 use crate::board::{
@@ -34,8 +34,8 @@ impl BuiltInProvider for Transitous {
         ]
     }
 
-    fn fetch_intervals(&self) -> FetchIntervals {
-        FetchIntervals { short_seconds: 120, long_seconds: 300 }
+    fn fetch_intervals(&self) -> MinFetchIntervals {
+        MinFetchIntervals { short_seconds: 120, long_seconds: 300 }
     }
 
     fn board_request(&self, stop: &str) -> Request {
@@ -104,7 +104,7 @@ impl BuiltInProvider for Transitous {
             let stop = Stop {
                 name: read_text(&location["name"]),
                 locality: area.map(|area| read_text(&area["name"])).unwrap_or_default(),
-                trip_id: id.clone(),
+                planner_id: id.clone(),
                 id,
                 modes: unique_modes(read_items(&location["modes"]).map(read_mode)),
             };
@@ -125,23 +125,27 @@ impl BuiltInProvider for Transitous {
             ("detailedTransfers", "false"),
         ];
         let time;
-        if let Some(TripTime { requested_at, is_arrival }) = trip_time {
+        if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             time = Timestamp::from_millisecond(requested_at).unwrap_or_default().to_string();
             query.extend([("time", time.as_str()), ("arriveBy", if is_arrival { "true" } else { "false" })]);
         }
         get_request(&format!("{API_ADDRESS}/v6/plan"), &query)
     }
 
-    fn read_trip(&self, answer: &Json) -> Option<FoundJourneys> {
+    fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys> {
         let read_leg = |leg: &Json| {
-            let is_walk = matches!(leg["mode"].as_str(), Some("WALK" | "BIKE" | "CAR" | "RENTAL"));
+            let is_without_transit = matches!(leg["mode"].as_str(), Some("WALK" | "BIKE" | "CAR" | "RENTAL"));
             let (scheduled, departs_at) =
                 (read_time(&leg["scheduledStartTime"]), read_time(&leg["startTime"]));
             let geometry = &leg["legGeometry"];
             let precision = geometry["precision"].as_i64().unwrap_or(6).clamp(1, 9) as i32;
             Leg {
-                is_walk,
-                line: if is_walk { Line::default() } else { Line { text_color: None, ..read_line(leg) } },
+                is_without_transit,
+                line: if is_without_transit {
+                    Line::default()
+                } else {
+                    Line { text_color: None, ..read_line(leg) }
+                },
                 from: read_text(&leg["from"]["name"]),
                 to: read_text(&leg["to"]["name"]),
                 departs_at,

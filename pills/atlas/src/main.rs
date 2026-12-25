@@ -126,7 +126,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SETUP_STEPS).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {

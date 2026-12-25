@@ -63,7 +63,7 @@ impl Reminders {
         self.0.push(Reminder { key, depart: departs_at, label, receipts });
     }
 
-    pub fn add_notification(&mut self, subject: &ReminderSubject) {
+    pub fn remind_by_notification(&mut self, subject: &ReminderSubject) {
         self.replace(subject, Vec::new());
     }
 
@@ -78,7 +78,7 @@ impl Reminders {
 
     /// Notes what has become of a reminder that was sent. When all its receivers say that it is over, it is
     /// removed.
-    pub fn set_state(&mut self, receiver_id: &str, id: &str, state: ParcelState) {
+    pub fn set_receipt_state(&mut self, receiver_id: &str, id: &str, state: ParcelState) {
         let is_over = matches!(state, ParcelState::Done | ParcelState::Gone);
         for receipt in self.0.iter_mut().flat_map(|reminder| &mut reminder.receipts) {
             if receipt.to == receiver_id && receipt.id == id {
@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn a_notification_comes_once_when_its_time_to_go() {
         let mut reminders = Reminders::default();
-        reminders.add_notification(&subject());
+        reminders.remind_by_notification(&subject());
         reminders.update_departure_time("19|There|1", NOW_MS + 22 * MINUTE_MS);
         assert_eq!(reminders.next_due_at(5 * MINUTE_MS), Some(NOW_MS + 17 * MINUTE_MS));
         assert!(
@@ -180,17 +180,17 @@ mod tests {
             icon: String::new(),
             over: false,
         };
-        reminders.add_notification(&subject());
+        reminders.remind_by_notification(&subject());
         reminders.add_receipt(&subject(), receipt("clock.alarm"));
         reminders.add_receipt(&subject(), receipt("calendar.add"));
         reminders.add_receipt(&subject(), receipt("calendar.add"));
         assert_eq!(reminders.get("19|There|1").map(|reminder| reminder.receipts.len()), Some(2));
         assert_eq!(reminders.next_due_at(0), None, "others remind of it");
-        reminders.set_state("clock.alarm", "1", ParcelState::Done);
-        reminders.set_state("clock.alarm", "1", ParcelState::Unknown);
-        reminders.set_state("calendar.add", "1", ParcelState::Gone);
+        reminders.set_receipt_state("clock.alarm", "1", ParcelState::Done);
+        reminders.set_receipt_state("clock.alarm", "1", ParcelState::Unknown);
+        reminders.set_receipt_state("calendar.add", "1", ParcelState::Gone);
         assert!(reminders.get("19|There|1").is_some());
-        reminders.set_state("clock.alarm", "1", ParcelState::Done);
+        reminders.set_receipt_state("clock.alarm", "1", ParcelState::Done);
         assert_eq!(reminders, Reminders::default());
         reminders.add_receipt(&subject(), receipt("calendar.add"));
         assert!(reminders.take_due(0, NOW_MS + 79 * MINUTE_MS).is_empty() && reminders.as_slice().len() == 1);

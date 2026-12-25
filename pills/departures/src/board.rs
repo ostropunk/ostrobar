@@ -100,7 +100,7 @@ pub struct Stop {
     /// still go there.
     pub id: String,
     /// The id to use for trips.
-    pub trip_id: String,
+    pub planner_id: String,
     pub modes: Vec<TransportMode>,
 }
 
@@ -112,7 +112,7 @@ impl Stop {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Leg {
-    pub is_walk: bool,
+    pub is_without_transit: bool,
     pub line: Line,
     pub from: String,
     pub to: String,
@@ -126,9 +126,9 @@ pub struct Leg {
 
 impl Leg {
     /// Returns the kind of transport as other pills are told it, such as "walk", "METRO" or "BUS".
-    pub fn kind_name(&self) -> String {
+    pub fn mode_for_other_pills(&self) -> String {
         match self.line.mode {
-            _ if self.is_walk => "walk".into(),
+            _ if self.is_without_transit => "walk".into(),
             TransportMode::Other => "transit".into(),
             mode => format!("{mode:?}").to_uppercase(),
         }
@@ -175,7 +175,7 @@ pub struct Destination {
 /// A time to leave at or to arrive by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TripTime {
-    pub requested_at: i64,
+    pub wanted_time: i64,
     pub is_arrival: bool,
 }
 
@@ -200,12 +200,14 @@ pub fn build_journeys(
     now: i64,
 ) -> Vec<Journey> {
     let to_journey = |(legs, changes): (Vec<Leg>, Option<usize>)| {
-        let ride_count = legs.iter().filter(|leg| !leg.is_walk).count();
+        let ride_count = legs.iter().filter(|leg| !leg.is_without_transit).count();
         let (first, last) = (legs.first()?, legs.last()?);
-        let departs_at = legs.iter().find(|leg| !leg.is_walk).unwrap_or(first).departs_at;
+        let departs_at = legs.iter().find(|leg| !leg.is_without_transit).unwrap_or(first).departs_at;
         let is_outside_time = match trip_time.filter(|_| is_strict) {
-            Some(TripTime { requested_at, is_arrival: true }) => last.arrives_at > requested_at,
-            Some(TripTime { requested_at, is_arrival: false }) => departs_at < requested_at - MINUTE_MS,
+            Some(TripTime { wanted_time: requested_at, is_arrival: true }) => last.arrives_at > requested_at,
+            Some(TripTime { wanted_time: requested_at, is_arrival: false }) => {
+                departs_at < requested_at - MINUTE_MS
+            }
             None => false,
         };
         if is_outside_time || departs_at < now - MINUTE_MS / 2 {

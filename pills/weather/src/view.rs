@@ -29,7 +29,7 @@ const MIN_DAY_RAIN_MM: f64 = 0.1;
 /// A chance of rain below this isn't shown, in per cent.
 const MIN_CHANCE_PERCENT: f64 = 20.0;
 
-pub enum PlaceState<'a> {
+pub enum BarLocation<'a> {
     /// The bar hasn't told the place yet.
     Loading,
     /// The place can't be read.
@@ -42,7 +42,7 @@ pub struct ViewData<'a> {
     pub texts: &'a Texts,
     pub date_time_format: DateTimeFormat,
     pub units: Units,
-    pub place: PlaceState<'a>,
+    pub place: BarLocation<'a>,
     pub provider: WeatherProvider,
     /// The model, for Open-Meteo. Empty for its usual one and for other services.
     pub model: &'a str,
@@ -79,17 +79,17 @@ impl ViewData<'_> {
     }
 
     fn provider_text(&self) -> String {
-        let title = self.provider.title();
+        let title = self.provider.name();
         if self.model.is_empty() { title.into() } else { format!("{title} · {}", self.model) }
     }
 
     /// Returns why there is no forecast to show.
     fn no_forecast_reason(&self) -> String {
-        let provider_name = ("provider_name", self.provider.title().into());
+        let provider_name = ("provider_name", self.provider.name().into());
         match (&self.place, self.problem) {
-            (PlaceState::Loading, _) => self.t("loading"),
-            (PlaceState::Unknown, _) => self.t("no_place"),
-            (PlaceState::Named(place), Some(FetchProblem::OutsideArea)) => self
+            (BarLocation::Loading, _) => self.t("loading"),
+            (BarLocation::Unknown, _) => self.t("no_place"),
+            (BarLocation::Named(place), Some(FetchProblem::OutsideArea)) => self
                 .texts
                 .t("has_no_forecast_for_choose_another", &[provider_name, ("place", (*place).into())]),
             (_, Some(_)) => self.texts.t("can_t_be_reached", &[provider_name]),
@@ -99,7 +99,7 @@ impl ViewData<'_> {
 
     pub fn card(&self) -> View {
         let mut rows = Vec::new();
-        if let PlaceState::Named(place) = self.place {
+        if let BarLocation::Named(place) = self.place {
             rows.push(self.heading(place));
         }
         if let Some(forecast) = &self.forecast {
@@ -117,7 +117,7 @@ impl ViewData<'_> {
             rows.push(
                 Kind::Text { text: reason, size: TextSize::Body, color, bold: false, wrap: true }.into(),
             );
-            if matches!(self.place, PlaceState::Unknown) || self.problem.is_some() {
+            if matches!(self.place, BarLocation::Unknown) || self.problem.is_some() {
                 let change_button = button(self.t("change_place"), "mapMarker", "setup").id("setup");
                 rows.push(line(0.0, vec![change_button]));
             }
@@ -424,7 +424,7 @@ mod tests {
             texts: &texts,
             date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),
             units: Units::default(),
-            place: PlaceState::Named("Stockholm"),
+            place: BarLocation::Named("Stockholm"),
             provider: WeatherProvider::SMHI,
             model: "",
             forecast: Forecast::new(
@@ -484,8 +484,8 @@ mod tests {
         };
         let in_both = |text: &str| (text.to_owned(), text.to_owned());
         assert_eq!(reasons(|_| {}), in_both("Loading…"));
-        assert_eq!(reasons(|view_data| view_data.place = PlaceState::Loading), in_both("Loading…"));
-        assert!(reasons(|view_data| view_data.place = PlaceState::Unknown).1.contains("keyring"));
+        assert_eq!(reasons(|view_data| view_data.place = BarLocation::Loading), in_both("Loading…"));
+        assert!(reasons(|view_data| view_data.place = BarLocation::Unknown).1.contains("keyring"));
         assert_eq!(
             reasons(|view_data| view_data.problem = Some(FetchProblem::NoAnswer)),
             in_both("SMHI can't be reached")

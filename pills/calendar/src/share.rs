@@ -49,7 +49,7 @@ impl ReceivedEvents {
 
 /// Turns an event from another pill into a filled-in form. The event is on the day it starts, and ends on
 /// that day or the next.
-pub fn form_from_event(event: &CalendarEvent, no_title: String) -> EventData {
+pub fn event_data_from_event(event: &CalendarEvent, no_title: String) -> EventData {
     let title = if event.title.trim().is_empty() { no_title } else { event.title.clone() };
     let times = (!event.is_all_day)
         .then(|| (minutes_of_day(event.start), minutes_of_day(event.end.max(event.start))));

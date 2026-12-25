@@ -88,7 +88,7 @@ pub struct Setup {
     /// The contact as the user has typed it. None if the field hasn't been touched.
     typed_contact: Option<String>,
     /// The bar has moved to the new place, but the rest hasn't been saved yet.
-    has_moved: bool,
+    is_place_saved: bool,
     /// Something was saved as plain text, because there is no keyring.
     is_saved_as_text: bool,
     saving_state: SavingState,
@@ -124,7 +124,7 @@ impl Setup {
             trial: None,
             contact: String::new(),
             typed_contact: None,
-            has_moved: false,
+            is_place_saved: false,
             is_saved_as_text: false,
             saving_state: SavingState::NotSaving,
             message_key: None,
@@ -171,7 +171,7 @@ impl Setup {
                     }
                     self.chosen_town = Some(town);
                     self.search_state = SearchState::NotStarted;
-                    self.has_moved = false;
+                    self.is_place_saved = false;
                     self.read_contact();
                     self.try_forecast(now);
                 }
@@ -204,7 +204,7 @@ impl Setup {
     /// Returns the next thing to save. They are saved one at a time.
     fn next_to_save(&self) -> NextStep {
         match (&self.chosen_town, self.changed_contact()) {
-            (Some(town), _) if !self.has_moved => NextStep::Move(town.location.clone()),
+            (Some(town), _) if !self.is_place_saved => NextStep::Move(town.location.clone()),
             (_, Some(contact)) => NextStep::SaveContact(contact.clone()),
             _ => NextStep::SaveProvider,
         }
@@ -309,8 +309,8 @@ impl Setup {
         match outcome {
             SaveOutcome::Keyring | SaveOutcome::Config => {
                 self.is_saved_as_text |= outcome == SaveOutcome::Config;
-                if self.chosen_town.is_some() && !self.has_moved {
-                    self.has_moved = true;
+                if self.chosen_town.is_some() && !self.is_place_saved {
+                    self.is_place_saved = true;
                 } else if let Some(contact) = self.typed_contact.take() {
                     self.contact = contact;
                 }
@@ -430,7 +430,7 @@ impl Setup {
             let id = provider.id();
             let mut label = match provider {
                 WeatherProvider::BuiltIn(_) => t(&format!("setting.provider.option.{id}")),
-                WeatherProvider::Own(_) => provider.title().into(),
+                WeatherProvider::Own(_) => provider.name().into(),
             };
             if Some(*provider) == suggested_provider {
                 let is_worldwide = *provider == WeatherProvider::OPEN_METEO;
@@ -466,7 +466,7 @@ impl Setup {
         let location =
             self.chosen_town.as_ref().map(|town| &town.location).or(self.current.location.as_ref());
         let place_name = location.map(|location| location.name.as_str()).unwrap_or_default();
-        let provider_name = self.provider.title();
+        let provider_name = self.provider.name();
         let values = [("provider_name", provider_name.into()), ("place", place_name.into())];
         let (message, color) = match answer {
             None => {

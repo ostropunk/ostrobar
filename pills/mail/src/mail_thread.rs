@@ -5,8 +5,8 @@ use crate::{
     account::{Account, UnlockProblem},
     connection::ConnectionProblem,
     contacts::{Contacts, WRITTEN_TO_WEIGHT},
-    draft::{Draft, SendProblem, is_own_draft},
-    imap::{AnswerPart, CommandPart, Imap, decode_folder_name, part_after, quote},
+    draft::{Draft, DraftProblem, is_saved_by_pill},
+    imap::{AnswerPart, CommandPart, Imap, decode_folder_name, part_after, quote_folder_name},
     model::{LIST_HEADERS, MailSummary, OpenedMail, OriginalMail, Person, attachment_contents},
 };
 use gio::glib;
@@ -225,9 +225,9 @@ pub enum MailEvent {
     MailOpened(u64, Result<Box<OpenedMail>, String>),
     /// The folder and the number of the mail, and what is needed from it.
     Original(u64, Result<(String, u32, Box<OriginalMail>), String>),
-    Sent(u64, Result<(), SendProblem>),
+    Sent(u64, Result<(), DraftProblem>),
     /// A draft has been saved under this id.
-    DraftSaved(String, Result<(), SendProblem>),
+    DraftSaved(String, Result<(), DraftProblem>),
     /// A saved draft, and its id.
     DraftOpened(u64, Result<(Box<Draft>, String), String>),
     Moved(MoveTarget, Result<(), String>),
@@ -258,12 +258,12 @@ pub fn lock_contacts(contacts: &SharedContacts) -> MutexGuard<'_, Contacts> {
 
 /// The pill's connection to the thread that does the jobs.
 #[derive(Debug)]
-pub struct MailThread {
+pub struct AccountWorker {
     job_sender: Sender<Job>,
     event_receiver: Receiver<MailEvent>,
 }
 
-impl MailThread {
+impl AccountWorker {
     pub fn start(
         account: Account,
         contacts: SharedContacts,
@@ -283,8 +283,8 @@ impl MailThread {
                 cached_mails: VecDeque::new(),
                 contacts,
                 picture_folder,
-                draft_files,
-                opened_count: 0,
+                draft_files_folder: draft_files,
+                last_file_number: 0,
                 event_sender,
             };
             worker.run(&job_receiver);
@@ -314,8 +314,8 @@ struct MailWorker {
     /// The files with the open mail's pictures.
     picture_folder: TemporaryFolder,
     /// The attachments of the drafts that the user goes on writing.
-    draft_files: TemporaryFolder,
-    opened_count: u64,
+    draft_files_folder: TemporaryFolder,
+    last_file_number: u64,
     event_sender: EventSender,
 }
 
@@ -342,7 +342,7 @@ impl MailWorker {
     /// Does a job. Returns `None` if there is nothing to report.
     fn run_job(&mut self, job: Job) -> Result<Option<MailEvent>, ConnectionProblem> {
         Ok(Some(match job {
-            Job::Unlock { prompt } => return Ok(self.unlock(prompt)),
+            Job::Unlock { prompt } => return Ok(self.unlock_and_connect(prompt)),
             Job::ReadFolders => {
                 self.read_folders()?;
                 MailEvent::Folders(self.folders.clone())
@@ -395,7 +395,7 @@ impl MailWorker {
         }))
     }
 
-    fn unlock(&mut self, prompt: bool) -> Option<MailEvent> {
+    fn unlock_and_connect(&mut self, prompt: bool) -> Option<MailEvent> {
         if self.password.is_some() {
             return None;
         }
@@ -451,7 +451,7 @@ impl MailWorker {
             // nobody needs that number.
             for folder in &mut folders {
                 if matches!(folder.role, FolderRole::Inbox | FolderRole::UserFolder | FolderRole::Drafts) {
-                    let status = imap.run(&format!("STATUS {} (UNSEEN)", quote(&folder.name)));
+                    let status = imap.run(&format!("STATUS {} (UNSEEN)", quote_folder_name(&folder.name)));
                     let status = match status {
                         Err(ConnectionProblem::Refused(_)) => continue,
                         result => result?,
@@ -526,7 +526,7 @@ impl MailWorker {
             Ok((Page { folder: folder.clone(), total: uids.len(), first_index: skip, mails }, people))
         })?;
         let mut contacts = lock_contacts(&self.contacts);
-        contacts.count_people(&people, 1);
+        contacts.add_people(&people, 1);
         contacts.save_if_changed();
         Ok(page)
     }
@@ -570,10 +570,10 @@ impl MailWorker {
 
     fn open_mail(&mut self, folder: &str, uid: u32) -> Result<OpenedMail, ConnectionProblem> {
         let raw_mail = self.fetch_mail(folder, uid, true)?;
-        self.opened_count += 1;
+        self.last_file_number += 1;
         self.picture_folder.clear();
-        let file_prefix = self.opened_count.to_string();
-        let mail = OpenedMail::read(&raw_mail, &self.picture_folder, &file_prefix)
+        let file_prefix = self.last_file_number.to_string();
+        let mail = OpenedMail::read_and_save_pictures(&raw_mail, &self.picture_folder, &file_prefix)
             .ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
         let starred = self.with_connection(|imap| {
             let answers = imap.run(&format!("UID FETCH {uid} (FLAGS)"))?;
@@ -610,7 +610,7 @@ impl MailWorker {
         };
         self.with_connection(|imap| {
             imap.select_folder(folder, true)?;
-            imap.run(&format!("UID MOVE {uid} {}", quote(&destination))).map(|_| ())
+            imap.run(&format!("UID MOVE {uid} {}", quote_folder_name(&destination))).map(|_| ())
         })
     }
 
@@ -649,20 +649,23 @@ impl MailWorker {
     }
 
     /// Returns the folder for drafts, which is created if there is none.
-    fn drafts_folder(&mut self) -> Result<String, ConnectionProblem> {
+    fn find_or_create_drafts_folder(&mut self) -> Result<String, ConnectionProblem> {
         if let Ok(folder) = self.folder_for(FolderRole::Drafts) {
             return Ok(folder);
         }
-        self.with_connection(|imap| imap.run(&format!("CREATE {}", quote(DRAFTS_FOLDER))).map(drop))?;
+        self.with_connection(|imap| {
+            imap.run(&format!("CREATE {}", quote_folder_name(DRAFTS_FOLDER))).map(drop)
+        })?;
         self.read_folders()?;
         self.folder_for(FolderRole::Drafts)
     }
 
-    fn save_draft(&mut self, draft: &Draft, id: &str, old_ids: &[String]) -> Result<(), SendProblem> {
+    fn save_draft(&mut self, draft: &Draft, id: &str, old_ids: &[String]) -> Result<(), DraftProblem> {
         let mail = draft.build_mail(&self.account, id.into())?;
-        let folder = self.drafts_folder().map_err(|e| SendProblem::Server(problem_text(&e)))?;
+        let folder =
+            self.find_or_create_drafts_folder().map_err(|e| DraftProblem::Server(problem_text(&e)))?;
         self.save_in_folder(&folder, "\\Seen \\Draft", &mail)
-            .map_err(|e| SendProblem::Server(problem_text(&e)))?;
+            .map_err(|e| DraftProblem::Server(problem_text(&e)))?;
         // The new one is there now. If the old ones can't be removed, there is only one too many.
         self.remove_drafts(old_ids, false);
         Ok(())
@@ -670,14 +673,14 @@ impl MailWorker {
 
     /// Removes drafts that the pill has saved before. With `to_trash`, the user can still find them there.
     fn remove_drafts(&mut self, ids: &[String], to_trash: bool) {
-        for id in ids.iter().filter(|id| is_own_draft(id)) {
+        for id in ids.iter().filter(|id| is_saved_by_pill(id)) {
             let result = self.remove_draft(id, to_trash);
             result.unwrap_or_else(|e| eprintln!("an old draft isn't removed: {e}"));
         }
     }
 
     fn remove_draft(&mut self, id: &str, to_trash: bool) -> Result<(), ConnectionProblem> {
-        let folder = self.drafts_folder()?;
+        let folder = self.find_or_create_drafts_folder()?;
         let is_gmail = self.is_gmail()?;
         let trash_folder = self.folder_for(FolderRole::Trash);
         self.with_connection(|imap| {
@@ -687,7 +690,7 @@ impl MailWorker {
                 match &trash_folder {
                     Ok(trash_folder) if to_trash || is_gmail || !imap.supports("UIDPLUS") => {
                         imap.select_folder(&folder, true)?;
-                        imap.run(&format!("UID MOVE {uid} {}", quote(trash_folder)))?;
+                        imap.run(&format!("UID MOVE {uid} {}", quote_folder_name(trash_folder)))?;
                     }
                     _ => delete_for_good(imap, &folder, uid)?,
                 }
@@ -702,9 +705,10 @@ impl MailWorker {
             OriginalMail::read(&raw_mail).ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
         let mut files = Vec::new();
         if !saved_draft.attachments.is_empty() {
-            self.opened_count += 1;
-            let attachment_folder =
-                self.draft_files.save(&self.opened_count.to_string(), |path| fs::create_dir(path))?;
+            self.last_file_number += 1;
+            let attachment_folder = self
+                .draft_files_folder
+                .save(&self.last_file_number.to_string(), |path| fs::create_dir(path))?;
             for attachment in &saved_draft.attachments {
                 let contents = attachment_contents(&raw_mail, attachment.part_number).unwrap_or_default();
                 files.push(save_file(&attachment_folder, &attachment.name, &contents)?);
@@ -714,7 +718,7 @@ impl MailWorker {
         Ok((Box::new(Draft::from_saved(saved_draft, files)), id))
     }
 
-    fn send_mail(&mut self, draft: &Draft, draft_ids: &[String]) -> Result<(), SendProblem> {
+    fn send_mail(&mut self, draft: &Draft, draft_ids: &[String]) -> Result<(), DraftProblem> {
         let password = self.password.clone().unwrap_or_default();
         let mail = draft.send(&self.account, &password)?;
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
@@ -726,7 +730,7 @@ impl MailWorker {
             result.unwrap_or_else(|e| eprintln!("sent, but not marked as answered: {e}"));
         }
         let mut contacts = lock_contacts(&self.contacts);
-        contacts.count_people(&draft.recipients(), WRITTEN_TO_WEIGHT);
+        contacts.add_people(&draft.recipients(), WRITTEN_TO_WEIGHT);
         contacts.save_if_changed();
         Ok(())
     }
@@ -833,7 +837,7 @@ fn read_summaries(
         let Some(AnswerPart::Text(headers)) = headers_index.and_then(|index| parts.get(index + 1)) else {
             continue;
         };
-        let (mail, cc_people) = MailSummary::read(uid, &flags, headers);
+        let (mail, cc_people) = MailSummary::read_with_cc(uid, &flags, headers);
         people.extend([mail.from.clone()].into_iter().chain(mail.to.clone()).chain(cc_people));
         mails.push(mail);
     }
@@ -874,7 +878,7 @@ fn watch_until_lost(
             let new_uids: Vec<_> =
                 unread_uids.into_iter().filter(|uid| *uid > last_seen_uid).take(MAX_NOTIFIED_MAILS).collect();
             let (mails, people) = read_summaries(&mut imap, &new_uids)?;
-            lock_contacts(contacts).count_people(&people, 1);
+            lock_contacts(contacts).add_people(&people, 1);
             if !mails.is_empty() {
                 event_sender.send(MailEvent::NewMail(mails));
             }

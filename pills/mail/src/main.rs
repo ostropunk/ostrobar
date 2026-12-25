@@ -13,9 +13,9 @@ mod view;
 
 use account::{Account, UnlockProblem};
 use contacts::Contacts;
-use draft::{Draft, DraftKind, SendProblem};
+use draft::{Draft, DraftKind, DraftProblem};
 use mail_thread::{
-    Filter, FolderRole, INBOX, Job, ListQuery, MailEvent, MailThread, Mark, MoveTarget, PAGE_SIZE,
+    AccountWorker, Filter, FolderRole, INBOX, Job, ListQuery, MailEvent, Mark, MoveTarget, PAGE_SIZE,
     SharedContacts, lock_contacts,
 };
 use model::{MailPicture, MailSummary, OpenedMail, OriginalMail};
@@ -41,10 +41,10 @@ use std::{
 use view::{AccountState, CardState, DISCARD, DraftEditor, SAVE, ViewData};
 
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
-const NOTICE_RECEIVER: &str = "mail.notices";
+const OWN_NOTIFICATION_RECEIVER: &str = "mail.notices";
 const COMPOSE_RECEIVER: &str = "mail.compose";
 /// The question that other pills ask about a notification.
-const NOTICE_QUESTION: &str = "notice";
+const OWN_NOTIFICATION_QUESTION: &str = "notice";
 /// The name that our own notifications have as their desktop entry.
 const DESKTOP_ENTRY: &str = "ostrobar-mail";
 /// The most unread mails that are shown in the peek, with the newest first.
@@ -87,7 +87,7 @@ struct Pill {
     /// The attachments of the drafts that the user goes on writing.
     draft_files: TemporaryFolder,
     account: Option<Account>,
-    mail_thread: Option<MailThread>,
+    account_worker: Option<AccountWorker>,
     contacts: SharedContacts,
     /// The senders whose pictures from the web are shown without asking.
     trusted_senders: BTreeSet<String>,
@@ -98,13 +98,13 @@ struct Pill {
     card: CardState,
     open_places: HashMap<Place, Part>,
     screen_rows: u16,
-    /// The number of the last request. `list_request` and `mail_request` are the numbers of the last request for a list and
+    /// The number of the last request. `last_list_request` and `last_mail_request` are the numbers of the last request for a list and
     /// for a mail, so that answers to older ones can be ignored.
     last_request: u64,
-    list_request: u64,
-    mail_request: u64,
+    last_list_request: u64,
+    last_mail_request: u64,
     /// The number of the request that gave the mail on the card. Pictures from the web are for this mail.
-    opened_mail_request: u64,
+    request_of_opened_mail: u64,
     /// The list may not be the same as on the server any more.
     is_list_stale: bool,
     original_requests: HashMap<u64, OriginalPurpose>,
@@ -139,7 +139,7 @@ fn main() -> io::Result<()> {
         runtime_folder: TemporaryFolder::new("mail"),
         draft_files: TemporaryFolder::new("mail-drafts"),
         account: None,
-        mail_thread: None,
+        account_worker: None,
         contacts: Arc::new(Mutex::new(Contacts::default())),
         trusted_senders: BTreeSet::new(),
         account_state: AccountState::NoAccount,
@@ -150,9 +150,9 @@ fn main() -> io::Result<()> {
         open_places: HashMap::new(),
         screen_rows: 0,
         last_request: 0,
-        list_request: 0,
-        mail_request: 0,
-        opened_mail_request: 0,
+        last_list_request: 0,
+        last_mail_request: 0,
+        request_of_opened_mail: 0,
         is_list_stale: true,
         original_requests: HashMap::new(),
         left_editors: Vec::new(),
@@ -180,7 +180,7 @@ impl Pill {
     }
 
     fn send_job(&self, job: Job) {
-        if let Some(mail_thread) = &self.mail_thread {
+        if let Some(mail_thread) = &self.account_worker {
             mail_thread.send_job(job);
         }
     }
@@ -191,7 +191,7 @@ impl Pill {
     }
 
     /// Whether the pill is on a bar, and doesn't only run as a service.
-    fn has_card(&self) -> bool {
+    fn is_on_bar(&self) -> bool {
         !self.surroundings.service && !self.instances.is_empty()
     }
 
@@ -212,7 +212,7 @@ impl Pill {
             shows: false,
         };
         let receivers = vec![
-            make_receiver(NOTICE_RECEIVER, &[], &[NOTICE_QUESTION]),
+            make_receiver(OWN_NOTIFICATION_RECEIVER, &[], &[OWN_NOTIFICATION_QUESTION]),
             make_receiver(COMPOSE_RECEIVER, &other_programs::ACCEPTED_TYPES, &[]),
         ];
         bar.send_hello(&COMMANDS, receivers)
@@ -220,15 +220,15 @@ impl Pill {
 
     /// Reads the account if that hasn't been done, since the user may have added one by now.
     fn start_account(&mut self) {
-        if self.mail_thread.is_some() {
+        if self.account_worker.is_some() {
             return;
         }
         let Some(account) = account::read_account() else { return };
         *lock_contacts(&self.contacts) = Contacts::read(&self.state_folder, &account.address());
         let (runtime_folder, draft_files) = (self.runtime_folder.clone(), self.draft_files.clone());
         let (contacts, waker) = (self.contacts.clone(), self.waker.clone());
-        self.mail_thread =
-            Some(MailThread::start(account.clone(), contacts, runtime_folder, draft_files, waker));
+        self.account_worker =
+            Some(AccountWorker::start(account.clone(), contacts, runtime_folder, draft_files, waker));
         self.account = Some(account);
         self.account_state = AccountState::Locked;
         self.unlock(false);
@@ -264,8 +264,8 @@ impl Pill {
                     // The mail came before the card had opened. The card is opened again to move the keyboard
                     // focus to the mail.
                     let has_just_opened = previous_part != Some(Part::Full);
-                    if has_just_opened && self.card.opened_mail.is_some() && self.is_focus_on_mail() {
-                        self.open_card(bar)?;
+                    if has_just_opened && self.card.opened_mail.is_some() && self.wants_focus_on_mail() {
+                        self.show_and_focus(bar)?;
                     }
                 }
             }
@@ -274,7 +274,7 @@ impl Pill {
                 if !self.is_open() {
                     self.card.message.clear();
                     self.card.focus_id = None;
-                    self.pause_editor();
+                    self.save_and_pause_editor();
                     if self.card.editor.as_ref().is_some_and(|editor| editor.draft.is_empty()) {
                         self.card.editor = None;
                     }
@@ -291,8 +291,9 @@ impl Pill {
             }
             ToPill::Question { request, question, data, .. } => {
                 // Only while the pill is on the bar, because its tab then shows the new mail.
-                let is_ours =
-                    question == NOTICE_QUESTION && self.has_card() && data["entry"] == DESKTOP_ENTRY;
+                let is_ours = question == OWN_NOTIFICATION_QUESTION
+                    && self.is_on_bar()
+                    && data["entry"] == DESKTOP_ENTRY;
                 let answer = if is_ours { true.into() } else { Json::Null };
                 bar.send(&FromPill::Answer { request, answer })?;
             }
@@ -308,7 +309,7 @@ impl Pill {
                 bar.send(&FromPill::ParcelState { request, state: ParcelState::Unknown })?;
             }
             ToPill::Forget => {
-                lock_contacts(&self.contacts).forget();
+                lock_contacts(&self.contacts).forget_all();
                 self.trusted_senders.clear();
                 file::save(&self.state_folder.join("pictures.json"), &self.trusted_senders);
             }
@@ -322,7 +323,7 @@ impl Pill {
     }
 
     /// Whether the keyboard focus should be on the open mail.
-    fn is_focus_on_mail(&self) -> bool {
+    fn wants_focus_on_mail(&self) -> bool {
         self.card.editor.is_none() && self.card.focus_id.as_deref() == Some("head")
     }
 
@@ -337,7 +338,7 @@ impl Pill {
     }
 
     /// Opens the full card, with the keyboard focus where the view says.
-    fn open_card(&mut self, bar: &Bar) -> io::Result<()> {
+    fn show_and_focus(&mut self, bar: &Bar) -> io::Result<()> {
         self.send_views(bar)?;
         let place =
             self.open_places.iter().find(|(_, part)| **part == Part::Full).map(|(place, _)| place.clone());
@@ -358,31 +359,31 @@ impl Pill {
         match command {
             "unlock" => self.unlock(true),
             "compose" => self.compose_mail(bar, Draft::default())?,
-            _ if !self.has_card() => other_programs::open_mail_program(&self.mail_program(), ""),
+            _ if !self.is_on_bar() => other_programs::open_mail_program(&self.mail_program(), ""),
             "fullscreen" => {
                 self.card.is_full_screen = !self.is_open() || !self.card.is_full_screen;
-                self.open_card(bar)?;
+                self.show_and_focus(bar)?;
             }
             _ => match self.open_places.keys().next() {
                 Some(place) => bar.close_card(place)?,
-                None => self.open_card(bar)?,
+                None => self.show_and_focus(bar)?,
             },
         }
         Ok(())
     }
 
     fn compose_mail(&mut self, bar: &Bar, draft: Draft) -> io::Result<()> {
-        if !self.has_card() {
+        if !self.is_on_bar() {
             other_programs::open_mail_program(&self.mail_program(), &other_programs::mailto_link(&draft));
             return Ok(());
         }
-        self.start_editor(draft);
-        self.open_card(bar)
+        self.start_or_continue_editor(draft);
+        self.show_and_focus(bar)
     }
 
     /// Starts writing a draft. If the new draft is empty and the user has already started another, that one
     /// is shown again instead, so that nothing is lost.
-    fn start_editor(&mut self, draft: Draft) {
+    fn start_or_continue_editor(&mut self, draft: Draft) {
         if !draft.is_empty() {
             self.save_draft();
         }
@@ -411,7 +412,7 @@ impl Pill {
 
     /// Called when the card has closed. Saves the draft, and has the fields show all of it when the card opens
     /// again, since they are then new.
-    fn pause_editor(&mut self) {
+    fn save_and_pause_editor(&mut self) {
         self.save_draft();
         if let Some(editor) = &mut self.card.editor {
             editor.save_question = None;
@@ -444,12 +445,12 @@ impl Pill {
     }
 
     fn request_list(&mut self, skip: usize, count: usize) {
-        self.list_request = self.next_request();
+        self.last_list_request = self.next_request();
         self.card.is_loading = true;
         (self.is_list_stale, self.card.new_mail_count) =
             (false, if skip == 0 { 0 } else { self.card.new_mail_count });
         self.send_job(Job::ReadList {
-            request: self.list_request,
+            request: self.last_list_request,
             list_query: self.card.list_query.clone(),
             skip,
             count,
@@ -466,10 +467,10 @@ impl Pill {
     }
 
     fn open_mail(&mut self, folder: &str, uid: u32) {
-        self.mail_request = self.next_request();
+        self.last_mail_request = self.next_request();
         (self.card.is_opening, self.card.selected_uid) = (true, uid);
         self.card.editor = self.card.editor.take().filter(|editor| !editor.draft.is_empty());
-        self.send_job(Job::OpenMail { request: self.mail_request, folder: folder.into(), uid });
+        self.send_job(Job::OpenMail { request: self.last_mail_request, folder: folder.into(), uid });
     }
 
     /// Returns the mail that a shortcut is about. If the keyboard focus is on the list, it is the chosen mail
@@ -499,7 +500,7 @@ impl Pill {
                 if let Some(uid) = number {
                     self.open_mail(INBOX, uid as u32);
                     self.card.focus_id = Some("head".into());
-                    self.open_card(bar)?;
+                    self.show_and_focus(bar)?;
                 }
             }
             "folder" => {
@@ -516,7 +517,7 @@ impl Pill {
             }
             "search" => {
                 self.show_list(ListQuery { search_text: typed_text.trim().into(), ..list_query });
-                self.open_card(bar)?;
+                self.show_and_focus(bar)?;
             }
             "at" => {
                 self.card.selected_uid = typed_text.parse().unwrap_or(self.card.selected_uid);
@@ -528,9 +529,9 @@ impl Pill {
                         listed_folder.name == folder && listed_folder.role == FolderRole::Drafts
                     });
                     if is_draft {
-                        self.mail_request = self.next_request();
+                        self.last_mail_request = self.next_request();
                         self.card.selected_uid = uid;
-                        self.send_job(Job::OpenDraft { request: self.mail_request, folder, uid });
+                        self.send_job(Job::OpenDraft { request: self.last_mail_request, folder, uid });
                     } else {
                         self.card.focus_id = Some("head".into());
                         self.open_mail(&folder, uid);
@@ -560,7 +561,7 @@ impl Pill {
                 if let Some(editor) = &mut self.card.editor {
                     editor.shows_cc = true;
                     self.card.focus_id = Some(format!("cc:{}", editor.field_version));
-                    self.open_card(bar)?;
+                    self.show_and_focus(bar)?;
                 }
             }
             "drop" => {
@@ -583,7 +584,7 @@ impl Pill {
             }
             "cancel" => self.cancel_writing(bar, place)?,
             "leave" | "stay" | "dontAsk" | "goOn" | "keep" | "discard" => {
-                self.answer_draft_question(bar, place, action_name, argument)?
+                self.handle_draft_answer(bar, place, action_name, argument)?
             }
             _ => self.run_shortcut(bar, place, action_name, None)?,
         }
@@ -605,13 +606,13 @@ impl Pill {
                 editor.save_question = Some(false);
                 self.card.message.clear();
                 self.card.focus_id = Some("saveDraft".into());
-                self.open_card(bar)
+                self.show_and_focus(bar)
             }
         }
     }
 
     /// The user has answered the question that `cancel_writing` asks, or the one when the card opens again.
-    fn answer_draft_question(
+    fn handle_draft_answer(
         &mut self,
         bar: &Bar,
         place: &Place,
@@ -623,7 +624,7 @@ impl Pill {
                 let is_always =
                     self.card.editor.as_ref().is_some_and(|editor| editor.save_question == Some(true));
                 if is_always {
-                    self.remember_answer(bar, place, argument)?;
+                    self.save_answer_as_setting(bar, place, argument)?;
                 }
                 self.leave_editor(bar, argument == SAVE)?;
             }
@@ -639,7 +640,7 @@ impl Pill {
                 if let Some(editor) = &mut self.card.editor {
                     (editor.save_question, editor.asks_to_continue) = (None, false);
                     self.card.focus_id = Some(format!("body:{}", editor.field_version));
-                    self.open_card(bar)?;
+                    self.show_and_focus(bar)?;
                 }
             }
             "dontAsk" => {
@@ -666,12 +667,12 @@ impl Pill {
         let left_editor = self.card.editor.take();
         self.left_editors
             .extend(left_editor.filter(|editor| editor.is_sending() || should_save && editor.is_saving));
-        self.focus_on_mails();
+        self.focus_on_mail_or_list();
         self.show_failed_editor();
-        self.open_card(bar)
+        self.show_and_focus(bar)
     }
 
-    fn focus_on_mails(&mut self) {
+    fn focus_on_mail_or_list(&mut self) {
         let focus_id = if self.card.opened_mail.is_some() { "head" } else { "list" };
         self.card.focus_id = Some(focus_id.into());
     }
@@ -695,7 +696,7 @@ impl Pill {
     }
 
     /// Changes the setting for what to do with a mail that isn't saved, so that the user isn't asked again.
-    fn remember_answer(&mut self, bar: &Bar, place: &Place, answer: &str) -> io::Result<()> {
+    fn save_answer_as_setting(&mut self, bar: &Bar, place: &Place, answer: &str) -> io::Result<()> {
         let instance = place.instance.clone();
         // It is changed here right away, as it will be when the bar sends the new settings.
         if let Some(settings) = self.instances.get_mut(&instance) {
@@ -728,8 +729,8 @@ impl Pill {
             // This is Ctrl+Enter in one of the fields above the mail's text. The text itself sends its own action.
             "send" => self.send_mail(bar)?,
             "compose" => {
-                self.start_editor(Draft::default());
-                self.open_card(bar)?;
+                self.start_or_continue_editor(Draft::default());
+                self.show_and_focus(bar)?;
             }
             "archive" | "delete" => {
                 let target = if action == "archive" { MoveTarget::Archive } else { MoveTarget::Trash };
@@ -738,7 +739,7 @@ impl Pill {
                     // A screen reader says a message only when it changes, so the one before goes away first.
                     self.card.message.clear();
                     self.send_job(Job::Move { folder, uid, target });
-                    self.open_card(bar)?;
+                    self.show_and_focus(bar)?;
                 }
             }
             "read" | "star" => {
@@ -753,7 +754,7 @@ impl Pill {
             }
             "search" => {
                 self.card.focus_id = Some(format!("search:{}", self.card.field_version));
-                self.open_card(bar)?;
+                self.show_and_focus(bar)?;
             }
             "refresh" => {
                 self.reload_list();
@@ -852,7 +853,7 @@ impl Pill {
         for (i, picture) in mail.pictures.iter().enumerate().take(MAX_WEB_PICTURES) {
             let MailPicture::OnWeb(address, _) = picture else { continue };
             let (request, runtime_folder, address) =
-                (self.opened_mail_request, self.runtime_folder.clone(), address.clone());
+                (self.request_of_opened_mail, self.runtime_folder.clone(), address.clone());
             self.work.start(move || {
                 let saved_file = runtime_folder.save(&format!("web-{request}-{i}"), |path| {
                     let agent = web::user_agent("mail");
@@ -876,8 +877,8 @@ impl Pill {
             "body" => draft.body = text,
             _ => {
                 // The user is typing what comes after the last comma.
-                let last_name = text.rsplit(',').next().unwrap_or_default().to_owned();
-                editor.suggestions = lock_contacts(&self.contacts).suggest_people(&last_name);
+                let last_typed_person = text.rsplit(',').next().unwrap_or_default().to_owned();
+                editor.suggestions = lock_contacts(&self.contacts).suggest_people(&last_typed_person);
                 editor.is_suggesting_cc = field == "cc";
                 if editor.is_suggesting_cc { draft.cc = text } else { draft.to = text }
             }
@@ -887,7 +888,7 @@ impl Pill {
         }
         // The last of what was typed may come after the card has closed.
         if !self.is_open() {
-            self.pause_editor();
+            self.save_and_pause_editor();
         }
     }
 
@@ -899,17 +900,17 @@ impl Pill {
             return;
         };
         let name_and_address = person.name_and_address();
-        let complete_last_name = |text: &str| {
-            let earlier_names = text
+        let complete_last_person = |text: &str| {
+            let earlier_people = text
                 .rsplit_once(',')
-                .map_or(String::new(), |(earlier_names, _)| format!("{earlier_names}, "));
-            format!("{earlier_names}{name_and_address}, ")
+                .map_or(String::new(), |(earlier_people, _)| format!("{earlier_people}, "));
+            format!("{earlier_people}{name_and_address}, ")
         };
         if editor.is_suggesting_cc {
-            editor.draft.cc = complete_last_name(&editor.draft.cc);
+            editor.draft.cc = complete_last_person(&editor.draft.cc);
             editor.shown_draft.cc.clone_from(&editor.draft.cc);
         } else {
-            editor.draft.to = complete_last_name(&editor.draft.to);
+            editor.draft.to = complete_last_person(&editor.draft.to);
             editor.shown_draft.to.clone_from(&editor.draft.to);
         }
         editor.suggestions.clear();
@@ -930,7 +931,7 @@ impl Pill {
             editor.has_asked_for_subject = true;
             self.card.focus_id = Some(format!("subject:{}", editor.field_version));
             self.card.message = self.t("ask_for_subject");
-            return self.open_card(bar);
+            return self.show_and_focus(bar);
         }
         editor.send_request = Some(request);
         let (draft, saved_ids) = (Box::new(editor.draft.clone()), editor.saved_ids.clone());
@@ -990,11 +991,12 @@ impl Pill {
                         // The card only closed so that the user could choose the files.
                         editor.asks_to_continue = false;
                         self.card.focus_id = Some("attach".into());
-                        self.open_card(bar)?;
+                        self.show_and_focus(bar)?;
                     }
                 }
                 WorkResult::WebPicture(request, i, file) => {
-                    let mail = self.card.opened_mail.as_mut().filter(|_| request == self.opened_mail_request);
+                    let mail =
+                        self.card.opened_mail.as_mut().filter(|_| request == self.request_of_opened_mail);
                     if let Some(picture) = mail.and_then(|mail| mail.pictures.get_mut(i)) {
                         let description = if let MailPicture::OnWeb(_, description) = &*picture {
                             description.clone()
@@ -1004,10 +1006,10 @@ impl Pill {
                         *picture = file.map_or(MailPicture::Missing(description), MailPicture::Loaded);
                     }
                 }
-                WorkResult::NoticeUsed(uid, UserResponse::Clicked) if self.has_card() => {
+                WorkResult::NoticeUsed(uid, UserResponse::Clicked) if self.is_on_bar() => {
                     self.open_mail(INBOX, uid);
                     self.card.focus_id = Some("head".into());
-                    self.open_card(bar)?;
+                    self.show_and_focus(bar)?;
                 }
                 WorkResult::NoticeUsed(_, UserResponse::Clicked) => {
                     other_programs::open_mail_program(&self.mail_program(), "")
@@ -1019,7 +1021,7 @@ impl Pill {
                 }
             }
         }
-        while let Some(event) = self.mail_thread.as_ref().and_then(MailThread::take_event) {
+        while let Some(event) = self.account_worker.as_ref().and_then(AccountWorker::take_event) {
             self.handle_mail_event(bar, event)?;
         }
         if self.account_state == AccountState::Locked && now() >= self.next_unlock_at {
@@ -1038,24 +1040,26 @@ impl Pill {
                     self.refresh_if_stale();
                 }
             }
-            MailEvent::UnlockFailed(UnlockProblem::NoPassword) => self.account_state = AccountState::Locked,
+            MailEvent::UnlockFailed(UnlockProblem::PasswordNotAvailable) => {
+                self.account_state = AccountState::Locked
+            }
             MailEvent::UnlockFailed(UnlockProblem::Failed(problem)) => {
                 self.account_state = AccountState::Failed(problem)
             }
             MailEvent::Folders(folders) => self.card.folders = folders,
             MailEvent::Unread { count, newest } => (self.unread_count, self.newest_unread) = (count, newest),
-            MailEvent::List(request, page) if request == self.list_request => {
+            MailEvent::List(request, page) if request == self.last_list_request => {
                 self.card.is_loading = false;
                 match page {
                     Ok(page) => self.add_page(page),
                     Err(e) => self.card.message = e,
                 }
             }
-            MailEvent::MailOpened(request, mail) if request == self.mail_request => {
+            MailEvent::MailOpened(request, mail) if request == self.last_mail_request => {
                 self.card.is_opening = false;
                 match mail {
                     Ok(mail) => {
-                        self.opened_mail_request = request;
+                        self.request_of_opened_mail = request;
                         self.show_opened_mail(bar, *mail)?;
                     }
                     Err(e) => {
@@ -1066,7 +1070,7 @@ impl Pill {
             MailEvent::Original(request, original) => self.handle_original(bar, request, original)?,
             MailEvent::Sent(request, result) => self.handle_sent(request, result),
             MailEvent::DraftSaved(id, result) => self.handle_draft_saved(&id, result),
-            MailEvent::DraftOpened(request, saved_draft) if request == self.mail_request => {
+            MailEvent::DraftOpened(request, saved_draft) if request == self.last_mail_request => {
                 self.continue_draft(bar, saved_draft)?
             }
             MailEvent::Moved(target, result) => {
@@ -1123,7 +1127,7 @@ impl Pill {
         request: u64,
         original: Result<(String, u32, Box<OriginalMail>), String>,
     ) -> io::Result<()> {
-        let Some(original_use) = self.original_requests.remove(&request) else { return Ok(()) };
+        let Some(purpose) = self.original_requests.remove(&request) else { return Ok(()) };
         let own_address = self.account.as_ref().map(Account::address).unwrap_or_default();
         let (folder, uid, original) = match original {
             Ok((folder, uid, original)) => (folder, uid, original),
@@ -1132,15 +1136,14 @@ impl Pill {
                 return Ok(());
             }
         };
-        let kind =
-            if let OriginalPurpose::WriteDraft(kind) = &original_use { *kind } else { DraftKind::Reply };
+        let kind = if let OriginalPurpose::WriteDraft(kind) = &purpose { *kind } else { DraftKind::Reply };
         let mut draft =
             Draft::from_original(kind, &original, &own_address, &self.texts, &self.date_time_format);
         draft.answered_mail = (kind != DraftKind::Forward).then_some((folder, uid));
-        match original_use {
+        match purpose {
             OriginalPurpose::WriteDraft(_) => {
-                self.start_editor(draft);
-                self.open_card(bar)?;
+                self.start_or_continue_editor(draft);
+                self.show_and_focus(bar)?;
             }
             OriginalPurpose::SendReply(text) => {
                 draft.body = format!("{}{}", text.trim(), draft.body);
@@ -1163,14 +1166,14 @@ impl Pill {
                 // If it is the one that the user is writing, what is there is newer.
                 let is_same_draft = |editor: &DraftEditor| editor.saved_ids.contains(&id);
                 if !self.card.editor.as_ref().is_some_and(is_same_draft) {
-                    self.start_editor(*draft);
+                    self.start_or_continue_editor(*draft);
                     if let Some(editor) = &mut self.card.editor
-                        && draft::is_own_draft(&id)
+                        && draft::is_saved_by_pill(&id)
                     {
                         editor.saved_ids = vec![id];
                     }
                 }
-                self.open_card(bar)?;
+                self.show_and_focus(bar)?;
             }
             Err(e) => self.card.message = if e.is_empty() { self.t("the_message_is_gone") } else { e },
         }
@@ -1204,26 +1207,26 @@ impl Pill {
             self.fetch_web_pictures();
         }
         // The keyboard focus moves to the mail if that is what the user asked for.
-        if self.is_open() && self.is_focus_on_mail() {
-            self.open_card(bar)?;
+        if self.is_open() && self.wants_focus_on_mail() {
+            self.show_and_focus(bar)?;
         }
         Ok(())
     }
 
-    fn problem_text(&self, problem: SendProblem) -> String {
+    fn problem_text(&self, problem: DraftProblem) -> String {
         match problem {
-            SendProblem::NoRecipient => self.t("no_recipient"),
-            SendProblem::TooBig => self.t("the_attachments_are_over_25_mb"),
-            SendProblem::UnreadableFile(name, e) => {
+            DraftProblem::NoRecipient => self.t("no_recipient"),
+            DraftProblem::TooBig => self.t("the_attachments_are_over_25_mb"),
+            DraftProblem::UnreadableFile(name, e) => {
                 let values = [("basename", name.as_str().into()), ("strerror", e.as_str().into())];
                 self.texts.t("can_t_read", &values)
             }
-            SendProblem::Server(e) => e,
+            DraftProblem::Server(e) => e,
         }
     }
 
     /// Tells the user how saving a draft went.
-    fn handle_draft_saved(&mut self, id: &str, result: Result<(), SendProblem>) {
+    fn handle_draft_saved(&mut self, id: &str, result: Result<(), DraftProblem>) {
         let problem = result.err().map(|problem| {
             let error = self.problem_text(problem);
             self.texts.t("draft_not_saved", &[("error", error.as_str().into())])
@@ -1276,7 +1279,7 @@ impl Pill {
         }
     }
 
-    fn handle_sent(&mut self, request: u64, result: Result<(), SendProblem>) {
+    fn handle_sent(&mut self, request: u64, result: Result<(), DraftProblem>) {
         let problem = result.err().map(|problem| self.problem_text(problem));
         if self.quick_replies.remove(&request).is_some() {
             if let Some(e) = problem {
@@ -1301,7 +1304,7 @@ impl Pill {
                     self.refresh_drafts();
                 }
                 if is_in_card {
-                    self.focus_on_mails();
+                    self.focus_on_mail_or_list();
                 }
                 self.card.message = self.t("sent");
                 self.show_failed_editor();
@@ -1315,7 +1318,7 @@ impl Pill {
                     self.show_failed_editor();
                 }
                 if !self.is_open() {
-                    self.pause_editor();
+                    self.save_and_pause_editor();
                 }
             }
         }

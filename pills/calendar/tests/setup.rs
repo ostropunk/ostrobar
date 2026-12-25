@@ -87,7 +87,7 @@ fn a_calendar_on_this_computer_alone() {
 }
 
 #[test]
-fn one_on_a_server() {
+fn a_calendar_on_a_server() {
     let home = TestHome::new("server");
     // The keyring is empty and accepts what it is given. The server only accepts the right password.
     home.write_program("busctl", "echo 'aoao 0 0'");

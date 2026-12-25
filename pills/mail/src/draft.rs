@@ -41,7 +41,7 @@ pub struct Draft {
 
 /// Why a mail couldn't be sent.
 #[derive(Debug, Clone)]
-pub enum SendProblem {
+pub enum DraftProblem {
     NoRecipient,
     TooBig,
     UnreadableFile(String, String),
@@ -53,7 +53,7 @@ pub fn new_draft_id(account: &Account) -> String {
     format!("{DRAFT_ID_PREFIX}{}", new_message_id(account))
 }
 
-pub fn is_own_draft(id: &str) -> bool {
+pub fn is_saved_by_pill(id: &str) -> bool {
     id.starts_with(DRAFT_ID_PREFIX)
 }
 
@@ -151,7 +151,7 @@ impl Draft {
     }
 
     /// Builds the mail as it is sent or saved. `id` is its Message-ID.
-    pub fn build_mail(&self, account: &Account, id: String) -> Result<Vec<u8>, SendProblem> {
+    pub fn build_mail(&self, account: &Account, id: String) -> Result<Vec<u8>, DraftProblem> {
         let address_list = |people: Vec<Person>| {
             let to_address = |person: Person| {
                 Address::new_address(Some(person.name).filter(|name| !name.is_empty()), person.addr)
@@ -178,24 +178,25 @@ impl Draft {
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             size += fs::metadata(path).map_or(0, |metadata| metadata.len());
             if size > MAX_ATTACHMENTS_BYTES {
-                return Err(SendProblem::TooBig);
+                return Err(DraftProblem::TooBig);
             }
             let contents =
-                fs::read(path).map_err(|e| SendProblem::UnreadableFile(name.clone(), e.to_string()))?;
+                fs::read(path).map_err(|e| DraftProblem::UnreadableFile(name.clone(), e.to_string()))?;
             let (content_type, _) = gio::content_type_guess(Some(path), None::<&[u8]>);
             mail = mail.attachment(content_type.to_string(), name, contents);
         }
-        mail.write_to_vec().map_err(|e| SendProblem::Server(e.to_string()))
+        mail.write_to_vec().map_err(|e| DraftProblem::Server(e.to_string()))
     }
 
     /// Sends the mail, and returns it so that it can be saved among the sent mail. It can take a while.
-    pub fn send(&self, account: &Account, password: &str) -> Result<Vec<u8>, SendProblem> {
-        let to = self.recipients();
-        if to.is_empty() {
-            return Err(SendProblem::NoRecipient);
+    pub fn send(&self, account: &Account, password: &str) -> Result<Vec<u8>, DraftProblem> {
+        let recipients = self.recipients();
+        if recipients.is_empty() {
+            return Err(DraftProblem::NoRecipient);
         }
         let mail = self.build_mail(account, new_message_id(account))?;
-        send_with_smtp(account, password, &to, &mail).map_err(|e| SendProblem::Server(e.to_string()))?;
+        send_with_smtp(account, password, &recipients, &mail)
+            .map_err(|e| DraftProblem::Server(e.to_string()))?;
         Ok(mail)
     }
 }
@@ -330,7 +331,7 @@ mod tests {
     }
 
     #[test]
-    fn an_answer() {
+    fn replies_and_a_forward() {
         let reply = make_draft(DraftKind::Reply);
         assert_eq!((reply.to.as_str(), reply.cc.as_str()), ("Ada Made-up <ada@example.org>", ""));
         assert_eq!((reply.subject.as_str(), reply.in_reply_to.as_str()), ("Re: Lunch", "2@example.org"));
@@ -382,8 +383,8 @@ mod tests {
             OriginalMail::read(&draft.build_mail(&account, id.clone()).expect("a mail")).expect("it's read");
         assert!(
             saved.message_id == id
-                && is_own_draft(&saved.message_id)
-                && !is_own_draft(&new_message_id(&account))
+                && is_saved_by_pill(&saved.message_id)
+                && !is_saved_by_pill(&new_message_id(&account))
         );
         assert_eq!(Draft::from_saved(saved, Vec::new()), draft);
         // Nothing has to be filled in yet.

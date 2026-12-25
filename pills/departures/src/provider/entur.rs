@@ -120,7 +120,7 @@ impl BuiltInProvider for Entur {
             id.starts_with("NSR:StopPlace").then(|| Stop {
                 name: read_text(&properties["name"]),
                 locality: super::first_text([&properties["locality"], &properties["county"]]),
-                trip_id: id.clone(),
+                planner_id: id.clone(),
                 id,
                 modes: unique_modes(read_items(&properties["category"]).map(mode_of_category)),
             })
@@ -134,7 +134,7 @@ impl BuiltInProvider for Entur {
             Goal::Place { lat, lon } => json!({ "coordinates": { "latitude": lat, "longitude": lon } }),
         };
         let mut variables = json!({ "from": { "place": start_id }, "to": destination });
-        if let Some(TripTime { requested_at, is_arrival }) = trip_time {
+        if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             variables["when"] =
                 json!(Timestamp::from_millisecond(requested_at).unwrap_or_default().to_string());
             variables["arriveBy"] = json!(is_arrival);
@@ -142,7 +142,7 @@ impl BuiltInProvider for Entur {
         graphql_request(TRIP_QUERY, &variables)
     }
 
-    fn read_trip(&self, answer: &Json) -> Option<FoundJourneys> {
+    fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys> {
         let read_leg = |leg: &Json| {
             let is_walk = matches!(leg["mode"].as_str(), Some("foot" | "bicycle" | "car"));
             let line = Line {
@@ -154,7 +154,7 @@ impl BuiltInProvider for Entur {
             let (scheduled, departs_at) =
                 (read_time(&leg["aimedStartTime"]), read_time(&leg["expectedStartTime"]));
             Leg {
-                is_walk,
+                is_without_transit: is_walk,
                 line: if is_walk { Line::default() } else { line },
                 from: read_text(&leg["fromPlace"]["name"]),
                 to: read_text(&leg["toPlace"]["name"]),

@@ -28,7 +28,7 @@ fn assert_same_line(line: &Line, expected: &Json, context: &str) {
 
 fn assert_same_leg(leg: &Leg, expected: &Json, context: &str) {
     assert_same_line(&leg.line, expected, context);
-    assert_eq!(expected["walk"], leg.is_walk, "{context}");
+    assert_eq!(expected["walk"], leg.is_without_transit, "{context}");
     assert_eq!(
         (&leg.from, &leg.to),
         (&read_text(&expected["from"]), &read_text(&expected["to"])),
@@ -47,10 +47,10 @@ fn assert_same_leg(leg: &Leg, expected: &Json, context: &str) {
 
 /// Reads made-up answers from every provider and compares the result with `expected.json`.
 #[test]
-fn every_source_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::Error>> {
+fn every_provider_gives_the_expected_answers() -> Result<(), Box<dyn std::error::Error>> {
     let all_expected: Json = serde_json::from_str(include_str!("../../samples/expected.json"))?;
     for (name, sample) in SAMPLES {
-        let (api, sample) = (built_in_api(name).ok_or(name)?, serde_json::from_str::<Json>(sample)?);
+        let (api, sample) = (built_in_provider(name).ok_or(name)?, serde_json::from_str::<Json>(sample)?);
         let expected = &all_expected[name];
 
         let mut board = api.read_board(&sample["board"]).ok_or(name)?;
@@ -97,13 +97,13 @@ fn every_source_gives_what_the_qml_bar_got() -> Result<(), Box<dyn std::error::E
         for (stop, expected_stop) in stops.iter().zip(expected_stops) {
             let mut modes: Vec<_> = stop.modes.iter().map(|mode| expected_mode_name(*mode)).collect();
             modes.sort();
-            let values = serde_json::json!([stop.name, stop.locality, stop.id, stop.trip_id, modes]);
+            let values = serde_json::json!([stop.name, stop.locality, stop.id, stop.planner_id, modes]);
             let keys = ["name", "locality", "id", "tripId", "modes"];
             assert_eq!(values, Json::from(keys.map(|key| expected_stop[key].clone()).to_vec()), "{name}");
         }
 
-        let found_journeys = api.read_trip(&sample["trip"]).ok_or(name)?;
-        let journeys = build_journeys(found_journeys, None, api.is_time_approximate(), NOW_MS);
+        let found_journeys = api.read_journeys(&sample["trip"]).ok_or(name)?;
+        let journeys = build_journeys(found_journeys, None, api.returns_trips_outside_time(), NOW_MS);
         let expected_journeys = expected["trip"].as_array().ok_or("trip")?;
         assert_eq!(journeys.len(), expected_journeys.len(), "{name}");
         for (journey, expected_journey) in journeys.iter().zip(expected_journeys) {
@@ -142,7 +142,7 @@ fn an_answer_to_something_else_is_none() {
             let answer = serde_json::from_str(answer).unwrap_or_default();
             let name = api.id();
             assert_eq!(api.read_board(&answer), None, "{name}: {answer}");
-            assert_eq!(api.read_trip(&answer), None, "{name}: {answer}");
+            assert_eq!(api.read_journeys(&answer), None, "{name}: {answer}");
             // Transitous answers with a plain list of stops, so an empty list is a valid answer there.
             assert!(api.read_stops(&answer).is_none_or(|stops| stops.is_empty()), "{name}: {answer}");
         }
@@ -153,17 +153,17 @@ fn an_answer_to_something_else_is_none() {
 fn no_way_there_is_an_answer_too() {
     let journeys_for_error = |code: i32, text: &str| {
         let message = serde_json::json!({ "type": "error", "module": "BROKER", "code": code, "text": text });
-        sl::Sl.read_trip(&serde_json::json!({ "systemMessages": [message] }))
+        sl::Sl.read_journeys(&serde_json::json!({ "systemMessages": [message] }))
     };
     assert_eq!(journeys_for_error(-4007, "origin too close to destination"), Some(Vec::new()));
     assert_eq!(journeys_for_error(-303, "destination: no it connection"), Some(Vec::new()));
-    assert_eq!(sl::Sl.read_trip(&serde_json::json!({ "systemMessages": [] })), None);
+    assert_eq!(sl::Sl.read_journeys(&serde_json::json!({ "systemMessages": [] })), None);
 }
 
 #[test]
 fn a_trip_is_asked_for_in_the_planners_own_time() {
     let place = Goal::Place { lat: 59.3, lon: 18.1 };
-    let trip_time = Some(TripTime { requested_at: NOW_MS, is_arrival: true });
+    let trip_time = Some(TripTime { wanted_time: NOW_MS, is_arrival: true });
     let trip_request = |api: &dyn BuiltInProvider, goal: &Goal| {
         let request = api.trip_request("a b&c", goal, trip_time);
         assert!(request.address.starts_with("https://") && !request.address.contains(' '));
@@ -226,7 +226,7 @@ fn only_trips_that_can_be_taken() {
             .collect::<Vec<_>>()
     };
     let time_in =
-        |minutes: i64, is_arrival| Some(TripTime { requested_at: NOW_MS + minutes * minute_ms, is_arrival });
+        |minutes: i64, is_arrival| Some(TripTime { wanted_time: NOW_MS + minutes * minute_ms, is_arrival });
     assert_eq!(shown_journeys(None, true), [(5, false), (10, false), (30, false)]);
     assert_eq!(shown_journeys(time_in(40, true), true), [(5, false), (10, true)]);
     assert_eq!(shown_journeys(time_in(10, false), true), [(10, false), (30, false)]);

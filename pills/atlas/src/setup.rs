@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const SET_UP: SetupSteps = SetupSteps { status, run: choose, undo: Some(undo) };
+pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: choose, undo: Some(undo) };
 
 const DESKTOP_FILE: &str = "ostrobar-atlas.desktop";
 const GEO_LINK_TYPE: &str = "x-scheme-handler/geo";

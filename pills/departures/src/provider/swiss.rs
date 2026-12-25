@@ -86,7 +86,7 @@ impl BuiltInProvider for Swiss {
             let stop = Stop {
                 name: name.into(),
                 locality: locality.into(),
-                trip_id: id.clone(),
+                planner_id: id.clone(),
                 id,
                 modes: unique_modes([mode].into_iter()),
             };
@@ -100,7 +100,7 @@ impl BuiltInProvider for Swiss {
         let destination_id = if let Goal::Stop(id) = goal { id.as_str() } else { "" };
         let mut query = vec![("from", start_id), ("to", destination_id), ("limit", "3")];
         let (date, time);
-        if let Some(TripTime { requested_at, is_arrival }) = trip_time {
+        if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             (date, time) = (
                 format_in_zone(requested_at, TIME_ZONE, "%Y-%m-%d"),
                 format_in_zone(requested_at, TIME_ZONE, "%H:%M"),
@@ -114,7 +114,7 @@ impl BuiltInProvider for Swiss {
         get_request(&format!("{API_ADDRESS}/connections"), &query)
     }
 
-    fn read_trip(&self, answer: &Json) -> Option<FoundJourneys> {
+    fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys> {
         let read_leg = |section: &Json| {
             let (journey, departure, arrival) =
                 (&section["journey"], &section["departure"], &section["arrival"]);
@@ -128,7 +128,7 @@ impl BuiltInProvider for Swiss {
             // stop.
             let passed_stops = journey["passList"].as_array().filter(|stops| !stops.is_empty());
             Leg {
-                is_walk: journey.is_null(),
+                is_without_transit: journey.is_null(),
                 line: if journey.is_null() { Line::default() } else { read_line(journey) },
                 from: read_text(&departure["station"]["name"]),
                 to: read_text(&arrival["station"]["name"]),

@@ -24,7 +24,7 @@ pub trait BuiltInProvider: Sync {
     /// The service's name in the user's config.
     fn id(&self) -> &'static str;
     /// The name that the service uses for itself.
-    fn title(&self) -> &'static str;
+    fn name(&self) -> &'static str;
     /// Whether the user can choose between several models.
     fn has_models(&self) -> bool {
         false
@@ -95,9 +95,9 @@ impl WeatherProvider {
         }
     }
 
-    pub fn title(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
-            Self::BuiltIn(provider) => provider.title(),
+            Self::BuiltIn(provider) => provider.name(),
             Self::Own(provider) => provider.name(),
         }
     }

@@ -3,7 +3,7 @@
 
 use crate::{
     board::{Departure, DepartureBoard},
-    provider::FetchIntervals,
+    provider::MinFetchIntervals,
 };
 use ostrobar_pill::{Settings, keep_order, number_setting};
 
@@ -44,10 +44,10 @@ pub enum FetchNeed {
 }
 
 #[derive(Debug, Default)]
-pub struct Timetable {
+pub struct LiveBoard {
     pub board: Option<DepartureBoard>,
     /// When the board arrived.
-    pub arrived_at: i64,
+    pub fetched_at: i64,
     /// The latest fetch failed.
     pub has_failed: bool,
     /// When the board was last asked for, whether an answer came or not.
@@ -56,7 +56,7 @@ pub struct Timetable {
     is_loading: bool,
 }
 
-impl Timetable {
+impl LiveBoard {
     pub fn departures(&self) -> &[Departure] {
         self.board.as_ref().map_or(&[], |board| &board.departures)
     }
@@ -72,21 +72,22 @@ impl Timetable {
         &self,
         need: FetchNeed,
         limits: FetchLimits,
-        rates: FetchIntervals,
+        intervals: MinFetchIntervals,
         now: i64,
     ) -> Option<i64> {
-        let (short_wait_ms, long_wait_ms) = (rates.short_seconds * SECOND_MS, rates.long_seconds * SECOND_MS);
+        let (short_wait_ms, long_wait_ms) =
+            (intervals.short_seconds * SECOND_MS, intervals.long_seconds * SECOND_MS);
         let wanted_at = match need {
             _ if self.is_loading => return None,
             FetchNeed::Nobody => return None,
             _ if self.board.is_none() => 0,
-            FetchNeed::Reminder => self.arrived_at + short_wait_ms,
+            FetchNeed::Reminder => self.fetched_at + short_wait_ms,
             FetchNeed::Visible => {
-                let covered_ms = (self.last_departure_at() - self.arrived_at).max(0);
+                let covered_ms = (self.last_departure_at() - self.fetched_at).max(0);
                 // A board that is short when it arrives isn't asked for again at once.
                 let runs_low_at = (self.last_departure_at() - limits.refill_margin_ms.min(covered_ms / 2))
-                    .max(self.arrived_at + long_wait_ms);
-                runs_low_at.min(self.arrived_at + limits.max_age_ms)
+                    .max(self.fetched_at + long_wait_ms);
+                runs_low_at.min(self.fetched_at + limits.max_age_ms)
             }
         };
         let due_at = wanted_at.max(if self.asked_at == 0 {
@@ -99,12 +100,12 @@ impl Timetable {
     }
 
     pub fn is_older(&self, max_age_ms: i64, now: i64) -> bool {
-        self.board.is_none() || now - self.arrived_at > max_age_ms || self.arrived_at > now
+        self.board.is_none() || now - self.fetched_at > max_age_ms || self.fetched_at > now
     }
 
     /// Whether the board can't be trusted, because the latest fetch failed or the board is too old.
     pub fn is_stale(&self, limits: FetchLimits, now: i64) -> bool {
-        self.board.is_some() && (self.has_failed || now - self.arrived_at > limits.max_age_ms + MINUTE_MS)
+        self.board.is_some() && (self.has_failed || now - self.fetched_at > limits.max_age_ms + MINUTE_MS)
     }
 
     /// Notes that the board is being asked for now. Returns false if it was already on its way.
@@ -125,7 +126,7 @@ impl Timetable {
                     departure.gone = true
                 });
         }
-        (self.board, self.arrived_at) = (Some(board), now);
+        (self.board, self.fetched_at) = (Some(board), now);
     }
 
     /// Tidies the board when no card shows it any more. Departures that are gone are removed, and the rest
@@ -143,7 +144,7 @@ mod tests {
     use super::*;
 
     const NOW_MS: i64 = 1_797_508_800_000;
-    const RATES: FetchIntervals = FetchIntervals { short_seconds: 60, long_seconds: 180 };
+    const INTERVALS: MinFetchIntervals = MinFetchIntervals { short_seconds: 60, long_seconds: 180 };
     const LIMITS: FetchLimits = FetchLimits {
         refill_margin_ms: 30 * MINUTE_MS,
         max_age_ms: 60 * MINUTE_MS,
@@ -152,8 +153,8 @@ mod tests {
     };
 
     /// Returns a timetable whose board covers this many minutes.
-    fn fetched_timetable(minutes: i64) -> Timetable {
-        let mut timetable = Timetable::default();
+    fn fetched_timetable(minutes: i64) -> LiveBoard {
+        let mut timetable = LiveBoard::default();
         assert!(timetable.start_fetch(NOW_MS));
         let last_departure = Departure { expected: NOW_MS + minutes * MINUTE_MS, ..Departure::default() };
         timetable.handle_board(
@@ -164,14 +165,14 @@ mod tests {
         timetable
     }
 
-    fn due_minutes(timetable: &Timetable, need: FetchNeed) -> Option<i64> {
-        timetable.next_fetch_at(need, LIMITS, RATES, NOW_MS).map(|due_at| (due_at - NOW_MS) / MINUTE_MS)
+    fn due_minutes(timetable: &LiveBoard, need: FetchNeed) -> Option<i64> {
+        timetable.next_fetch_at(need, LIMITS, INTERVALS, NOW_MS).map(|due_at| (due_at - NOW_MS) / MINUTE_MS)
     }
 
     #[test]
     fn its_asked_for_when_it_runs_low_or_gets_old() {
         assert_eq!(
-            Timetable::default().next_fetch_at(FetchNeed::Visible, LIMITS, RATES, NOW_MS),
+            LiveBoard::default().next_fetch_at(FetchNeed::Visible, LIMITS, INTERVALS, NOW_MS),
             Some(0),
             "at once the first time"
         );
@@ -198,7 +199,7 @@ mod tests {
             expected: NOW_MS + minutes * MINUTE_MS,
             ..Departure::default()
         };
-        let mut timetable = Timetable::default();
+        let mut timetable = LiveBoard::default();
         let board_of = |departures: &[Departure]| {
             Some(DepartureBoard { departures: departures.into(), ..DepartureBoard::default() })
         };
@@ -212,7 +213,7 @@ mod tests {
             true,
             NOW_MS,
         );
-        let shown_departures = |timetable: &Timetable| -> Vec<_> {
+        let shown_departures = |timetable: &LiveBoard| -> Vec<_> {
             timetable
                 .departures()
                 .iter()

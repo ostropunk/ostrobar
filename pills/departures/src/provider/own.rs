@@ -17,7 +17,7 @@ pub fn read_stops(answer: &Json) -> Option<Vec<Stop>> {
     let read_stop = |value: &Json| {
         let (id, name) = (read_text(&value["id"]), read_text(&value["name"]));
         let modes = super::unique_modes(read_items(&value["modes"]).map(read_mode));
-        let stop = Stop { trip_id: id.clone(), id, name, locality: read_text(&value["locality"]), modes };
+        let stop = Stop { planner_id: id.clone(), id, name, locality: read_text(&value["locality"]), modes };
         Some(stop).filter(|stop| !stop.id.is_empty() && !stop.name.is_empty())
     };
     Some(answer["stops"].as_array()?.iter().filter_map(read_stop).collect())
@@ -68,7 +68,7 @@ pub fn trip_question(start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -
         Goal::Place { lat, lon } => json!({ "lat": lat, "lon": lon }),
     };
     let mut question = json!({ "from": start_id, "to": destination });
-    if let Some(TripTime { requested_at, is_arrival }) = trip_time {
+    if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
         question["at"] = requested_at.into();
         question["arrive"] = is_arrival.into();
     }
@@ -94,7 +94,7 @@ fn read_leg(value: &Json) -> Option<Leg> {
         (lat.abs() <= 90.0 && lon.abs() <= 180.0).then_some((lat, lon))
     };
     Some(Leg {
-        is_walk: value["walk"] == true,
+        is_without_transit: value["walk"] == true,
         line: read_line(&value["line"]),
         from: read_text(&value["from"]),
         to: read_text(&value["to"]),
@@ -184,7 +184,7 @@ mod tests {
         let answer = json!({ "stops": [{ "id": "a", "name": "A", "modes": ["bus", "bus", "boat", "rocket"] }, { "id": "b" }, 1] });
         let [stop] = &read_stops(&answer).unwrap_or_default()[..] else { panic!("one stop") };
         assert_eq!(
-            (stop.trip_id.as_str(), stop.modes.as_slice()),
+            (stop.planner_id.as_str(), stop.modes.as_slice()),
             ("a", &[TransportMode::Bus, TransportMode::Ship][..])
         );
         assert_eq!(read_stops(&json!({ "stops": "none" })), None);
@@ -202,7 +202,7 @@ mod tests {
         ] });
         let journeys = read_trip(&answer).unwrap_or_default();
         let [(legs, None)] = journeys.as_slice() else { panic!("{journeys:?}") };
-        assert_eq!((legs.len(), legs[0].shape.len(), legs[1].is_walk), (2, 2, true));
+        assert_eq!((legs.len(), legs[0].shape.len(), legs[1].is_without_transit), (2, 2, true));
         assert_eq!(read_trip(&json!({})), None);
     }
 
@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn what_is_asked() {
-        let trip_time = TripTime { requested_at: 5, is_arrival: true };
+        let trip_time = TripTime { wanted_time: 5, is_arrival: true };
         let question = trip_question("a", &Goal::Place { lat: 1.0, lon: 2.0 }, Some(trip_time));
         assert_eq!(
             question,

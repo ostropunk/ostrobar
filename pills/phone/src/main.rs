@@ -91,7 +91,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SETUP_STEPS).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
@@ -378,7 +378,8 @@ impl Pill {
                 }
             }
             WorkResult::Conversation(id, messages) => {
-                let Some(conversation) = self.open_conversation.as_mut().filter(|thread| thread.id == id)
+                let Some(conversation) =
+                    self.open_conversation.as_mut().filter(|conversation| conversation.id == id)
                 else {
                     return Ok(());
                 };

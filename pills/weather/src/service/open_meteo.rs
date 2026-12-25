@@ -13,7 +13,7 @@ impl BuiltInProvider for OpenMeteo {
         "openmeteo"
     }
 
-    fn title(&self) -> &'static str {
+    fn name(&self) -> &'static str {
         "Open-Meteo"
     }
 

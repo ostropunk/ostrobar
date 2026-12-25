@@ -23,7 +23,7 @@ use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
     view::Part,
 };
-use place::{CachedPlaces, PlaceState};
+use place::{CachedPlaces, PlaceSearchState};
 use serde_json::{Value as Json, json};
 use share::{ReceivedEvent, ReceivedEvents};
 use std::{
@@ -80,7 +80,7 @@ struct EventExtras {
 /// The result of work on another thread.
 enum WorkResult {
     /// The search for a place is done. The text is the event's location.
-    Place(String, Result<PlaceState, ()>),
+    Place(String, Result<PlaceSearchState, ()>),
     Changed(ChangeResult),
     /// An event from another pill was added. `id` is the sender's own id for it, and `uid` the one it
     /// has in the calendar.
@@ -164,10 +164,10 @@ struct Pill {
 }
 
 /// The text that says that an event can't be saved without a title.
-const NO_TITLE_KEY: &str = "it_needs_a_title";
+const TITLE_NEEDED_KEY: &str = "it_needs_a_title";
 
 fn main() -> ExitCode {
-    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SETUP_STEPS).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
@@ -325,7 +325,7 @@ impl Program for Pill {
                 WorkResult::Changed(changed) => self.handle_change_result(bar, changed)?,
                 WorkResult::Place(text, Ok(state)) => self.places.insert(&text, state),
                 // The search couldn't be made, so it is tried again the next time.
-                WorkResult::Place(text, Err(())) => self.places.forget(&text),
+                WorkResult::Place(text, Err(())) => self.places.forget_failed_search(&text),
                 WorkResult::Received { request, id, uid, outcome } => {
                     self.mark_outdated();
                     let (info, why) = if outcome.is_ok() {
@@ -361,7 +361,7 @@ impl Program for Pill {
         }
         self.today = date_of(now);
         self.look_up_event_extras(bar)?;
-        self.show(bar)
+        self.send_views(bar)
     }
 
     /// The pill wakes when the calendars should be read again, when the next event starts, and at midnight.
@@ -375,8 +375,8 @@ impl Program for Pill {
 
 impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
-    fn notify_not_sent(&self, receiver: &str) {
-        let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
+    fn notify_not_sent(&self, receiver_label: &str) {
+        let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver_label.into())]);
         notice::show("dialog-warning", false, &title, "");
     }
 
@@ -409,7 +409,7 @@ impl Pill {
     }
 
     /// Returns the first and the last day that are shown for the month.
-    fn shown_days(&self) -> (Date, Date) {
+    fn first_and_last_shown_day(&self) -> (Date, Date) {
         let days = month::shown_days(self.month, self.date_time_format().week_start);
         (days[0], days[days.len() - 1])
     }
@@ -419,7 +419,7 @@ impl Pill {
     fn next_read_at(&self) -> Option<i64> {
         match self.last_read {
             _ if self.is_reading => None,
-            Some((days, read_at)) if days == self.shown_days() => {
+            Some((days, read_at)) if days == self.first_and_last_shown_day() => {
                 let refresh_after_ms = number_setting(self.settings(), "refreshAfter", 1..=1440) * MINUTE_MS;
                 (!self.open_parts.is_empty()).then_some(read_at + refresh_after_ms)
             }
@@ -436,7 +436,7 @@ impl Pill {
     fn start_reading(&mut self) {
         self.is_reading = true;
         self.is_outdated = false;
-        let days = self.shown_days();
+        let days = self.first_and_last_shown_day();
         let calendars_folder = calendars_folder(self.settings());
         let theme = self.surroundings.colors.clone();
         self.read_work.start(move || {
@@ -500,7 +500,7 @@ impl Pill {
             .map(|(start, _)| time_on_date(event.first_day, start))
             .filter(|starts_at| *starts_at > now());
         let address = match self.places.get(&event.location) {
-            Some(PlaceState::Found(address)) => Some(address.clone()),
+            Some(PlaceSearchState::Found(address)) => Some(address.clone()),
             _ => None,
         };
         let (Some(starts_at), Some(destination), Some(home)) = (starts_at, address, self.location.as_ref())
@@ -543,7 +543,7 @@ impl Pill {
                 )
             }
             _ => match self.places.get(&event.location) {
-                Some(PlaceState::Found(address)) => {
+                Some(PlaceSearchState::Found(address)) => {
                     let parcel = Parcel {
                         kind: PLACE_TYPE.into(),
                         data: address.to_uri(),
@@ -630,7 +630,7 @@ impl Pill {
             }
             ("new", _) => self.open_new_event_form(bar, place)?,
             ("edit", _) => self.open_edit_form(bar, place, self.open_event_key.clone())?,
-            ("delete", _) => self.confirm_delete(bar, place, self.open_event_key.clone())?,
+            ("delete", _) => self.ask_to_confirm_delete(bar, place, self.open_event_key.clone())?,
             ("unconfirm", _) => {
                 self.is_confirming_delete = false;
                 self.show_and_focus(bar, place)?;
@@ -648,7 +648,7 @@ impl Pill {
             }
             ("title", Some(ElementValue::Text(text))) => {
                 if !text.trim().is_empty() {
-                    self.message_key.take_if(|key| *key == NO_TITLE_KEY);
+                    self.message_key.take_if(|key| *key == TITLE_NEEDED_KEY);
                 }
                 _ = self.form.as_mut().map(|form| form.title = text);
             }
@@ -744,7 +744,7 @@ impl Pill {
         let (Some(event), Some(calendar)) = (event, self.default_calendar(&calendars)) else { return false };
         let previous_uid = self.received_events.get(id).map(|event| event.uid.clone());
         self.received_events.set(id, Some(ReceivedEvent { uid: event.uid.clone(), end: event.end }));
-        let event_data = share::form_from_event(&event, self.t("no_title"));
+        let event_data = share::event_data_from_event(&event, self.t("no_title"));
         let (id, uid) = (id.to_owned(), event.uid.clone());
         let change = Change::Add(calendar.folder.clone(), Some(event.uid));
         self.event_work.start(move || {
@@ -803,7 +803,12 @@ impl Pill {
     }
 
     /// Opens the event and asks the user to confirm that it should be deleted.
-    fn confirm_delete(&mut self, bar: &Bar, place: Place, event_key: Option<String>) -> io::Result<()> {
+    fn ask_to_confirm_delete(
+        &mut self,
+        bar: &Bar,
+        place: Place,
+        event_key: Option<String>,
+    ) -> io::Result<()> {
         self.open_event_key = event_key;
         let Some(event) = self.open_event() else { return Ok(()) };
         self.message_key = view::why_not_editable(event, &self.calendars);
@@ -816,11 +821,11 @@ impl Pill {
         let Some(form) = self.form.as_ref().filter(|_| self.ongoing_change.is_none()) else { return Ok(()) };
         if form.title.trim().is_empty() {
             // The card already shows it if the user tries again, so then it is only said again.
-            if self.message_key.replace(NO_TITLE_KEY) == Some(NO_TITLE_KEY) {
-                return bar.send(&FromPill::Announce { place, text: self.t(NO_TITLE_KEY) });
+            if self.message_key.replace(TITLE_NEEDED_KEY) == Some(TITLE_NEEDED_KEY) {
+                return bar.send(&FromPill::Announce { place, text: self.t(TITLE_NEEDED_KEY) });
             }
             // If the keyboard focus moved now, a screen reader would stop saying this.
-            return self.show(bar);
+            return self.send_views(bar);
         }
         let event_data = EventData {
             title: form.title.clone(),
@@ -878,7 +883,7 @@ impl Pill {
         };
         // If the keyboard focus moved now, a screen reader would stop saying why it failed.
         if !has_succeeded && self.open_parts.contains_key(&change_result.place) {
-            return self.show(bar);
+            return self.send_views(bar);
         }
         self.show_and_focus(bar, change_result.place)
     }
@@ -895,7 +900,7 @@ impl Pill {
         match action {
             "new" => return self.open_new_event_form(bar, place),
             "edit" if event_key.is_some() => return self.open_edit_form(bar, place, event_key),
-            "delete" if event_key.is_some() => return self.confirm_delete(bar, place, event_key),
+            "delete" if event_key.is_some() => return self.ask_to_confirm_delete(bar, place, event_key),
             _ => {}
         }
         self.focus_id = None;
@@ -955,11 +960,11 @@ impl Pill {
     /// Shows the card again after something in it has changed, so that the keyboard focus goes to the right
     /// place.
     fn show_and_focus(&mut self, bar: &Bar, place: Place) -> io::Result<()> {
-        self.show(bar)?;
+        self.send_views(bar)?;
         bar.open_card(place, Part::Full)
     }
 
-    fn show(&mut self, bar: &Bar) -> io::Result<()> {
+    fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         let event = self.open_event();
         let minutes = minutes_of_day(now());
         let mut views_by_place = Vec::new();

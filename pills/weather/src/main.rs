@@ -28,7 +28,7 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 const HALF_HOUR_MS: i64 = 30 * 60_000;
 /// The id and the question that other pills use to ask for the weather.
 const RECEIVER_ID: &str = "weather.now";
-const QUESTION: &str = "weather";
+const WEATHER_QUESTION: &str = "weather";
 
 struct Pill {
     texts: Texts,
@@ -37,7 +37,7 @@ struct Pill {
     instances: BTreeMap<String, Settings>,
     /// The bar's place. None until the bar has told it, and Some(None) if it can't be read.
     location: Option<Option<Location>>,
-    is_seen: bool,
+    is_visible: bool,
     forecast_cache: ForecastCache,
     /// The requests of other pills that have asked for the weather. They wait here until the forecast is
     /// fresh enough to answer with.
@@ -58,13 +58,15 @@ fn main() -> ExitCode {
 /// are in milliseconds since 1970. The answer doesn't say where this is, because only the bar may tell a pill
 /// that.
 fn forecast_answer(forecast: &Forecast) -> Json {
-    let hours =
-        forecast.hours.iter().map(|hour| json!({ "at": hour.step.at, "condition": hour.step.symbol.word() }));
+    let hours = forecast
+        .hours
+        .iter()
+        .map(|hour| json!({ "at": hour.step.at, "condition": hour.step.symbol.condition_for_other_pills() }));
     let days = forecast.days.iter().map(
-        |day| json!({ "date": day.date.to_string(), "condition": day.symbol.word(), "min": day.low, "max": day.high }),
+        |day| json!({ "date": day.date.to_string(), "condition": day.symbol.condition_for_other_pills(), "min": day.low, "max": day.high }),
     );
     json!({
-        "condition": forecast.now.step.symbol.word(),
+        "condition": forecast.now.step.symbol.condition_for_other_pills(),
         "temperature": forecast.now.step.temperature,
         "hours": hours.collect::<Vec<_>>(),
         "days": days.collect::<Vec<_>>(),
@@ -88,7 +90,7 @@ impl Program for Pill {
             surroundings,
             instances,
             location: None,
-            is_seen: false,
+            is_visible: false,
             forecast_cache: ForecastCache::new(folder.join("forecasts.json"), waker.clone(), now()),
             waiting_requests: Vec::new(),
             sent_views: SentViews::default(),
@@ -123,9 +125,9 @@ impl Program for Pill {
                     self.fetch_old_forecasts();
                 }
             }
-            ToPill::Seen { seen } => self.is_seen = seen,
+            ToPill::Seen { seen } => self.is_visible = seen,
             ToPill::Forget => {
-                self.forecast_cache.forget();
+                self.forecast_cache.forget_all();
                 self.setup = None;
                 self.update_wanted_forecasts();
             }
@@ -171,7 +173,7 @@ impl Program for Pill {
                 self.fetch_old_forecasts();
                 bar.reply(request, true, "")?;
             }
-            ToPill::Question { request, question, .. } if question == QUESTION => {
+            ToPill::Question { request, question, .. } if question == WEATHER_QUESTION => {
                 self.waiting_requests.push(request);
                 self.fetch_old_forecasts();
             }
@@ -188,7 +190,7 @@ impl Program for Pill {
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.forecast_cache.take_answers(now);
-        if self.is_seen && self.can_fetch() {
+        if self.is_visible && self.can_fetch() {
             self.forecast_cache.fetch_due(now);
         }
         self.answer_requests(bar, now)?;
@@ -211,7 +213,8 @@ impl Program for Pill {
         let now = now();
         let next_half_hour = (now.div_euclid(HALF_HOUR_MS) + 1) * HALF_HOUR_MS;
         let next_fetch = self.forecast_cache.next_fetch_at(now).filter(|_| self.can_fetch());
-        self.is_seen.then(|| next_fetch.map_or(next_half_hour, |next_fetch| next_fetch.min(next_half_hour)))
+        self.is_visible
+            .then(|| next_fetch.map_or(next_half_hour, |next_fetch| next_fetch.min(next_half_hour)))
     }
 }
 
@@ -222,7 +225,7 @@ impl Pill {
         let receiver = Receiver {
             id: RECEIVER_ID.into(),
             types: Vec::new(),
-            questions: vec![QUESTION.into()],
+            questions: vec![WEATHER_QUESTION.into()],
             label: self.texts.t("weather", &[]),
             icon: "weatherPartlyCloudy".into(),
             shows: false,
@@ -324,8 +327,8 @@ impl Pill {
                 interval_ms: number_setting(settings, "refresh", 10..=360) * 60_000,
             }
         };
-        let forecast_requests: Vec<_> = self.instances.values().map(to_wanted_forecast).collect();
-        self.forecast_cache.set_wanted(&forecast_requests);
+        let wanted_forecasts: Vec<_> = self.instances.values().map(to_wanted_forecast).collect();
+        self.forecast_cache.set_wanted(&wanted_forecasts);
     }
 
     /// Answers the pills that have asked for the weather, unless the first entry's forecast is still on its
@@ -364,9 +367,9 @@ impl Pill {
         for (instance, settings) in &self.instances {
             let (provider, model, _) = provider_settings(settings);
             let place = match &self.location {
-                None => view::PlaceState::Loading,
-                Some(None) => view::PlaceState::Unknown,
-                Some(Some(location)) => view::PlaceState::Named(&location.name),
+                None => view::BarLocation::Loading,
+                Some(None) => view::BarLocation::Unknown,
+                Some(Some(location)) => view::BarLocation::Named(&location.name),
             };
             let request = match &self.location {
                 Some(Some(location)) => {

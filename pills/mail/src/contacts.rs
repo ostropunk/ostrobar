@@ -43,7 +43,7 @@ impl Contacts {
         Self { by_address: file::read(&file), file, own_address: own_address.into(), has_changed: false }
     }
 
-    pub fn count_people(&mut self, people: &[Person], weight: u32) {
+    pub fn add_people(&mut self, people: &[Person], weight: u32) {
         for person in people {
             let address = person.addr.to_lowercase();
             if address == self.own_address || NO_REPLY_WORDS.iter().any(|word| address.contains(word)) {
@@ -78,7 +78,7 @@ impl Contacts {
         self.by_address = contacts.into_iter().collect();
     }
 
-    pub fn forget(&mut self) {
+    pub fn forget_all(&mut self) {
         self.by_address.clear();
         if let Err(e) = fs::remove_file(&self.file)
             && e.kind() != std::io::ErrorKind::NotFound
@@ -127,10 +127,10 @@ mod tests {
     fn some_stay_when_all_are_used_equally_little() {
         let mut contacts = Contacts::default();
         let people: Vec<_> = (0..MAX_CONTACTS).map(|i| person("", &format!("{i}@example.org"))).collect();
-        contacts.count_people(&people, 1);
+        contacts.add_people(&people, 1);
         contacts.remove_least_used();
         assert_eq!(contacts.by_address.len(), MAX_CONTACTS, "there is room for them all");
-        contacts.count_people(&[person("", "zoe@example.org")], WRITTEN_TO_WEIGHT);
+        contacts.add_people(&[person("", "zoe@example.org")], WRITTEN_TO_WEIGHT);
         contacts.remove_least_used();
         assert_eq!(contacts.by_address.len(), CONTACTS_AFTER_CLEANUP);
         assert!(contacts.by_address.contains_key("zoe@example.org"), "the most used stays");
@@ -139,8 +139,8 @@ mod tests {
     #[test]
     fn those_used_most_come_first() {
         let mut contacts = Contacts { own_address: "me@example.org".into(), ..Contacts::default() };
-        contacts.count_people(&[person("Ada Made-up", "ada@example.org"), person("", "ME@example.org")], 1);
-        contacts.count_people(
+        contacts.add_people(&[person("Ada Made-up", "ada@example.org"), person("", "ME@example.org")], 1);
+        contacts.add_people(
             &[person("Adam", "Adam@example.org"), person("", "noreply@example.org")],
             WRITTEN_TO_WEIGHT,
         );

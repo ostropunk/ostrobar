@@ -30,7 +30,7 @@ impl SavedStop {
         Self {
             provider: provider.id().into(),
             id: stop.id.clone(),
-            trip_id: stop.trip_id.clone(),
+            trip_id: stop.planner_id.clone(),
             name: stop.name.clone(),
         }
     }
@@ -124,10 +124,10 @@ impl SavedChoices {
     }
 
     /// Shows all lines of a kind. If that kind was already chosen, all lines are shown again.
-    pub fn toggle_kind(&mut self, kind: TransportMode) {
-        let previous_kind = self.kind;
+    pub fn toggle_mode(&mut self, mode: TransportMode) {
+        let previous_mode = self.kind;
         self.choose_all_lines();
-        self.kind = (previous_kind != Some(kind)).then_some(kind);
+        self.kind = (previous_mode != Some(mode)).then_some(mode);
     }
 
     /// Adds a line to the chosen ones, or removes it if it was chosen. The direction is only kept if a single
@@ -140,7 +140,7 @@ impl SavedChoices {
             self.lines.push(line.into());
             self.lines.sort_by_cached_key(|line| number_sort_key(line));
         }
-        let has_direction = self.single_line().is_some_and(|line| {
+        let has_direction = self.only_chosen_line().is_some_and(|line| {
             directions_of_line(line, departures).iter().any(|(number, _)| *number == self.direction)
         });
         if !has_direction {
@@ -153,7 +153,7 @@ impl SavedChoices {
     }
 
     /// Returns the chosen line, if there is exactly one.
-    pub fn single_line(&self) -> Option<&str> {
+    pub fn only_chosen_line(&self) -> Option<&str> {
         match self.lines.as_slice() {
             [line] => Some(line),
             _ => None,
@@ -163,7 +163,7 @@ impl SavedChoices {
     fn is_chosen(&self, departure: &Departure) -> bool {
         let line = &departure.line;
         match self.kind {
-            Some(kind) => line.mode == kind,
+            Some(mode) => line.mode == mode,
             None if self.lines.is_empty() => true,
             None => {
                 self.lines.contains(&line.name)
@@ -172,7 +172,7 @@ impl SavedChoices {
         }
     }
 
-    pub fn change_walk(&mut self, minutes: i64) {
+    pub fn change_walk_by(&mut self, minutes: i64) {
         self.walk = (self.walk + minutes).clamp(0, MAX_WALK_MINUTES);
     }
 
@@ -264,7 +264,7 @@ mod tests {
         assert!(choices.apply_settings(saved_stop("1"), 5) && !choices.apply_settings(saved_stop("1"), 5));
         choices.lines = vec!["4".into()];
         assert!(saved_stop("2").is_some_and(|stop| choices.go_to_stop(stop)) && choices.lines.is_empty());
-        choices.change_walk(2);
+        choices.change_walk_by(2);
         assert!(
             !choices.apply_settings(saved_stop("1"), 5)
                 && choices.stop == saved_stop("2")
@@ -272,7 +272,7 @@ mod tests {
         );
         assert!(!choices.apply_settings(None, 5), "another provider has no home stop");
         assert!(choices.apply_settings(saved_stop("3"), 4) && choices.walk == 4);
-        choices.change_walk(-9);
+        choices.change_walk_by(-9);
         assert_eq!(choices.walk, 0);
     }
 
@@ -304,10 +304,10 @@ mod tests {
         );
         choices.toggle_line("19", &departures);
         assert_eq!(choices.lines, ["4", "19", "474"]);
-        choices.toggle_kind(Metro);
+        choices.toggle_mode(Metro);
         assert_eq!((choices.lines.len(), choices.chosen_departures(&departures, 0).count()), (0, 2));
         choices.toggle_line("4", &departures);
-        assert_eq!((choices.kind, choices.single_line()), (None, Some("4")));
+        assert_eq!((choices.kind, choices.only_chosen_line()), (None, Some("4")));
         choices.toggle_line("4", &departures);
         assert_eq!(
             (
@@ -317,8 +317,8 @@ mod tests {
             (5, 0),
             "none: all"
         );
-        choices.toggle_kind(Bus);
-        choices.toggle_kind(Bus);
+        choices.toggle_mode(Bus);
+        choices.toggle_mode(Bus);
         assert_eq!(choices.chosen_departures(&departures, 0).count(), 5);
     }
 
@@ -326,7 +326,10 @@ mod tests {
     fn the_one_line_that_was_kept_before_is_still_chosen() {
         let read_choices = |json| serde_json::from_value::<SavedChoices>(json).unwrap_or_default();
         let old_choices = read_choices(json!({ "line": "4", "direction": 1, "walk": 5, "filters": true }));
-        assert_eq!((old_choices.single_line(), old_choices.direction, old_choices.walk), (Some("4"), 1, 5));
+        assert_eq!(
+            (old_choices.only_chosen_line(), old_choices.direction, old_choices.walk),
+            (Some("4"), 1, 5)
+        );
         assert!(read_choices(json!({ "line": "", "walk": 5 })).lines.is_empty());
         assert_eq!(read_choices(json!(old_choices)), old_choices);
     }

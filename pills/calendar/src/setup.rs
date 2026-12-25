@@ -15,7 +15,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub const SET_UP: SetupSteps = SetupSteps { status, run: run_setup, undo: None };
+pub const SETUP_STEPS: SetupSteps = SetupSteps { status, run: run_setup, undo: None };
 
 /// The name of the service that the password is saved under in the keyring. The name can't change: users have
 /// passwords saved under it.
@@ -356,13 +356,13 @@ fn keyring_command(account: &str) -> String {
         .to_string()
 }
 
-fn write_vdirsyncer_config(session: &SetupSession, remote: &str) -> Result<bool, String> {
+fn write_vdirsyncer_config(session: &SetupSession, remote_settings: &str) -> Result<bool, String> {
     let folder = folder_setting(session);
     let text = format!(
         "# vdirsyncer: your calendars, synced into {folder} (made by the set-up of ostrobar's calendar).\n\
          # {SYNC_TIMER} runs `vdirsyncer sync` every 15 minutes.\n[general]\nstatus_path = \"~/.local/share/vdirsyncer/status/\"\n\n\
          [pair calendar]\na = \"calendar_remote\"\nb = \"calendar_local\"\ncollections = [\"from a\"]\n\
-         metadata = [\"color\", \"displayname\"]\nconflict_resolution = \"a wins\"\n\n[storage calendar_remote]\n{remote}\n\
+         metadata = [\"color\", \"displayname\"]\nconflict_resolution = \"a wins\"\n\n[storage calendar_remote]\n{remote_settings}\n\
          [storage calendar_local]\ntype = \"filesystem\"\npath = {}\nfileext = \".ics\"\n",
         quote_json(&format!("{folder}/"))
     );

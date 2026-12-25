@@ -5,9 +5,9 @@ use crate::{
     choices::{MAX_WALK_MINUTES, SavedChoices, SavedStop, directions_of_line, unique_lines},
     provider::DepartureProvider,
     reminder::{Reminder, ReminderSubject},
-    search::{Search, SearchState},
-    timetable::{FetchLimits, Timetable},
-    trip::{self, Trip, TripState},
+    search::{SearchState, StopSearch},
+    timetable::{FetchLimits, LiveBoard},
+    trip::{self, TripPlan, TripState},
 };
 use ostrobar_pill::{
     DateTimeFormat, Settings, Texts, number_setting,
@@ -70,12 +70,12 @@ pub struct ViewData<'a> {
     /// The stop that the board is at. None until a stop from this provider has been chosen.
     pub stop: Option<&'a SavedStop>,
     pub home_stop: Option<&'a SavedStop>,
-    pub timetable: &'a Timetable,
+    pub timetable: &'a LiveBoard,
     pub page: Page,
-    pub search: &'a Search,
-    pub trip: &'a Trip,
+    pub search: &'a StopSearch,
+    pub trip: &'a TripPlan,
     /// The key of the departure or trip that the user is choosing a reminder for.
-    pub reminder_key: Option<&'a str>,
+    pub choosing_reminder_for: Option<&'a str>,
     /// The pills that can take a reminder.
     pub reminder_receivers: &'a [Receiver],
     /// Which choices are unfolded.
@@ -298,7 +298,7 @@ impl ViewData<'_> {
 
     // ── the card ──
 
-    pub fn peek(&self) -> View {
+    pub fn card(&self) -> View {
         let mut rows = Vec::new();
         if self.provider.plans_trips() {
             rows.push(self.page_chips());
@@ -318,8 +318,11 @@ impl ViewData<'_> {
         };
         rows.extend(page_rows);
         let focus_id = self.focus_action.and_then(|action| find_id_by_action(&rows, action));
-        let focus =
-            if self.reminder_key.is_some() { "notify".into() } else { focus_id.unwrap_or(usual_focus) };
+        let focus = if self.choosing_reminder_for.is_some() {
+            "notify".into()
+        } else {
+            focus_id.unwrap_or(usual_focus)
+        };
         rows.push(self.footer());
         self.view(column(2.0, rows), Some(&focus))
     }
@@ -362,7 +365,7 @@ impl ViewData<'_> {
             return Vec::new();
         }
         let text_with_time = |key| {
-            self.texts.t(key, &[("time", self.date_time_format.time(self.timetable.arrived_at).into())])
+            self.texts.t(key, &[("time", self.date_time_format.time(self.timetable.fetched_at).into())])
         };
         let (status, color) = match (&self.timetable.board, self.timetable.has_failed) {
             (Some(_), true) => (text_with_time("offline"), "error"),
@@ -434,14 +437,14 @@ impl ViewData<'_> {
     /// Returns the headings for the lines, the direction and the walk. Each one unfolds its choices.
     fn choice_headings(&self, departures: &[Departure]) -> Node {
         let choices = self.choices;
-        let lines_heading = match choices.kind.and_then(|kind| self.mode_name(kind)) {
-            Some(kind) => (None, capitalize(&kind)),
+        let lines_heading = match choices.kind.and_then(|mode| self.mode_name(mode)) {
+            Some(mode_name) => (None, capitalize(&mode_name)),
             None if choices.lines.is_empty() => (None, self.t("all_lines")),
             None => (Some(self.t("line")), choices.lines.join(", ")),
         };
         let mut parts = vec![self.choice_heading(Choice::Lines, lines_heading)];
         let directions =
-            choices.single_line().map(|line| directions_of_line(line, departures)).unwrap_or_default();
+            choices.only_chosen_line().map(|line| directions_of_line(line, departures)).unwrap_or_default();
         if directions.len() > 1 {
             let chosen_direction = directions.iter().find(|(number, _)| *number == choices.direction);
             let direction_heading = match chosen_direction {
@@ -658,7 +661,7 @@ impl ViewData<'_> {
 
     /// Returns the ways to be reminded, if the user is choosing a reminder for this.
     fn reminder_choices(&self, subject: &ReminderSubject) -> Option<Node> {
-        if self.reminder_key != Some(subject.key.as_str()) {
+        if self.choosing_reminder_for != Some(subject.key.as_str()) {
             return None;
         }
         let receipts =
@@ -771,7 +774,7 @@ impl ViewData<'_> {
         if let Some(trip_time) = self.trip.chosen_time(self.now) {
             let key = if trip_time.is_arrival { "arrive_by" } else { "leave_at" };
             summary_parts.push(
-                self.texts.t(key, &[("time", self.date_time_format.time(trip_time.requested_at).into())]),
+                self.texts.t(key, &[("time", self.date_time_format.time(trip_time.wanted_time).into())]),
             );
             if self.trip.is_tomorrow {
                 summary_parts.push(self.t("tomorrow"));
@@ -794,7 +797,7 @@ impl ViewData<'_> {
                 rows.push(self.scrollable("journeys", journey_list));
                 return rows;
             }
-            TripState::Journeys(_) if self.trip.mode == trip::TimeMode::Arrive => {
+            TripState::Journeys(_) if self.trip.time_mode == trip::TimeMode::Arrive => {
                 self.t("no_trip_arrives_in_time")
             }
             TripState::Journeys(_) => self.t("no_trips_found"),
@@ -805,7 +808,7 @@ impl ViewData<'_> {
 
     fn time_row(&self) -> Node {
         use trip::TimeMode::{Arrive, Leave, Now};
-        let mode = self.trip.mode;
+        let mode = self.trip.time_mode;
         let mut parts = vec![
             chip(self.t("now"), mode == Now, "mode:now"),
             chip(self.t("leave_2"), mode == Leave, "mode:leave"),
@@ -850,7 +853,7 @@ impl ViewData<'_> {
             if !leg_nodes.is_empty() {
                 leg_nodes.push(text("›", TextSize::Body, "textDim"));
             }
-            leg_nodes.push(if leg.is_walk {
+            leg_nodes.push(if leg.is_without_transit {
                 glyph("walk", TextSize::Body, "textDim")
             } else {
                 self.line_badge(&leg.line)
@@ -933,7 +936,8 @@ impl ViewData<'_> {
             self.changes_text(journey.change_count),
         ]);
         parts.extend(
-            visible_legs(journey).map(|leg| if leg.is_walk { self.t("walk") } else { leg.line.name.clone() }),
+            visible_legs(journey)
+                .map(|leg| if leg.is_without_transit { self.t("walk") } else { leg.line.name.clone() }),
         );
         join_filled(parts, ", ")
     }
@@ -975,7 +979,7 @@ impl ViewData<'_> {
 
 /// Returns the legs of a journey, without walks that take no time.
 fn visible_legs(journey: &Journey) -> impl Iterator<Item = &Leg> {
-    journey.legs.iter().filter(|leg| !leg.is_walk || leg.departs_at != leg.arrives_at)
+    journey.legs.iter().filter(|leg| !leg.is_without_transit || leg.departs_at != leg.arrives_at)
 }
 
 /// Has a screen reader say the first of the results when they arrive.
@@ -1020,7 +1024,7 @@ mod tests {
     use super::*;
     use crate::{
         board::{DepartureBoard, Goal, Journey, build_journeys},
-        provider::{DepartureProvider, built_in_api},
+        provider::{DepartureProvider, built_in_provider},
     };
     use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
@@ -1032,9 +1036,9 @@ mod tests {
     struct TestPill {
         choices: SavedChoices,
         page: Page,
-        timetable: Timetable,
-        trip: Trip,
-        search: Search,
+        timetable: LiveBoard,
+        trip: TripPlan,
+        search: StopSearch,
         unfolded_choice: Option<Choice>,
     }
 
@@ -1043,11 +1047,11 @@ mod tests {
     }
 
     fn test_pill(change_board: impl FnOnce(&mut DepartureBoard)) -> TestPill {
-        let sl = built_in_api("sl");
+        let sl = built_in_provider("sl");
         let mut sample_board = sl.and_then(|sl| sl.read_board(&sample()["board"])).unwrap_or_default();
         sample_board.departures.sort_by_key(|departure| departure.expected);
         change_board(&mut sample_board);
-        let mut timetable = Timetable::default();
+        let mut timetable = LiveBoard::default();
         timetable.handle_board(Some(sample_board), false, NOW_MS);
         let stop = SavedStop::from_setting(
             &json!({ "id": "9001", "name": "T-Centralen" }),
@@ -1055,7 +1059,7 @@ mod tests {
         );
         let mut choices = SavedChoices::default();
         choices.apply_settings(stop, 5);
-        let (trip, search) = (Trip::default(), Search::default());
+        let (trip, search) = (TripPlan::default(), StopSearch::default());
         TestPill { choices, page: Page::Board, timetable, trip, search, unfolded_choice: None }
     }
 
@@ -1080,7 +1084,7 @@ mod tests {
             page: pill.page,
             search: &pill.search,
             trip: &pill.trip,
-            reminder_key: None,
+            choosing_reminder_for: None,
             reminder_receivers: &[],
             unfolded_choice: pill.unfolded_choice,
             focus_action: None,
@@ -1088,7 +1092,7 @@ mod tests {
             shown_since: NOW_MS,
             now: NOW_MS,
         };
-        let views = [view_data.tab(), view_data.peek()];
+        let views = [view_data.tab(), view_data.card()];
         for view in &views {
             assert_eq!(check::check_view(view), check::Report::default());
         }
@@ -1105,7 +1109,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tab_says_the_next_one_that_can_be_made() {
+    fn the_tab_says_the_next_one_that_can_be_caught() {
         let [tab, _] = views(&test_pill(|_| {}), "en");
         assert!(tab.root.is_read_as_one() && tab.root.has_extra_part());
         assert_eq!(spoken_texts(&tab.root), ["10 towards Kungsträdgården, in 5 minutes, go now"]);
@@ -1152,7 +1156,7 @@ mod tests {
             is_spoken(&pill, "Line 13, 999") && is_spoken(&pill, "999"),
             "one that's gone can be taken off"
         );
-        pill.choices.toggle_kind(TransportMode::Metro);
+        pill.choices.toggle_mode(TransportMode::Metro);
         assert!(is_spoken(&pill, "Metro") && !is_spoken(&pill, "All lines"));
     }
 
@@ -1180,10 +1184,10 @@ mod tests {
         let mut pill = test_pill(|_| {});
         pill.page = Page::Trip;
         let found_journeys =
-            built_in_api("sl").and_then(|sl| sl.read_trip(&sample()["trip"])).unwrap_or_default();
+            built_in_provider("sl").and_then(|sl| sl.read_journeys(&sample()["trip"])).unwrap_or_default();
         let journeys: Vec<Journey> = build_journeys(found_journeys, None, true, NOW_MS);
         pill.trip.set_destination(Destination { name: "Nacka".into(), goal: Goal::Stop("1".into()) }, NOW_MS);
-        assert!(pill.trip.take_due_question(NOW_MS).is_some());
+        assert!(pill.trip.take_due_request(NOW_MS).is_some());
         pill.trip.handle_result(1, Some(journeys), NOW_MS);
         let spoken = spoken_texts(&views(&pill, "en")[1].root);
         let spoken_trip = spoken.iter().find(|text| text.contains("1 change")).cloned().unwrap_or_default();
@@ -1215,7 +1219,7 @@ mod tests {
                 page: pill.page,
                 search: &pill.search,
                 trip: &pill.trip,
-                reminder_key: None,
+                choosing_reminder_for: None,
                 reminder_receivers: &[],
                 unfolded_choice: pill.unfolded_choice,
                 focus_action: None,

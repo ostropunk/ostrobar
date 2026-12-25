@@ -371,7 +371,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_one() {
+    fn a_new_event_as_text() {
         let text = new_calendar_text("abc", &example_event(None), NOW.parse().unwrap());
         assert!(text.contains("UID:abc\r\n"));
         assert!(text.contains("SUMMARY:Dentist\\, again\r\n"));
@@ -393,7 +393,7 @@ mod tests {
     }
 
     #[test]
-    fn changed_in_place() {
+    fn an_event_is_changed_in_its_text() {
         let text = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x1\r\nSUMMARY:Old\r\nSEQUENCE:2\r\nDTSTART:20261201T100000Z\r\nDURATION:PT1H\r\nATTENDEE:mailto:a@b.c\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Old\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         let edited_text =
             edit_calendar_text(text, "x1", &example_event(Some((14 * 60, 15 * 60))), NOW.parse().unwrap())
@@ -418,7 +418,7 @@ mod tests {
     }
 
     #[test]
-    fn the_pairs_that_keep_them() {
+    fn the_pairs_that_sync_a_folder() {
         let config = r#"
 [general]
 status_path = "~/.local/share/vdirsyncer/status/"

@@ -242,7 +242,7 @@ mod tests {
 
     /// Compares khal's real answer for some made-up calendars with the events that each day should have.
     #[test]
-    fn khals_own_answer_is_read_as_before() {
+    fn khals_real_answer_is_read() {
         let khal_output = include_str!("../samples/khal.txt");
         let expected: BTreeMap<String, Vec<String>> =
             serde_json::from_str(include_str!("../samples/days.json")).unwrap();

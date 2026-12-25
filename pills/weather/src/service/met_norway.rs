@@ -12,7 +12,7 @@ impl BuiltInProvider for MetNorway {
         "metno"
     }
 
-    fn title(&self) -> &'static str {
+    fn name(&self) -> &'static str {
         "MET Norway"
     }
 
@@ -32,21 +32,21 @@ impl BuiltInProvider for MetNorway {
 
 fn read_step(json: &Json) -> Option<ForecastStep> {
     let data = &json["data"];
-    let now = &data["instant"]["details"];
+    let instant = &data["instant"]["details"];
     // The steps are one hour apart at first and then six. The amount that falls is taken for the same length
     // of time, so that the sum for a day is right.
     let period = ["next_1_hours", "next_6_hours", "next_12_hours"].iter().find_map(|key| data.get(key));
     let period = period.unwrap_or(&Json::Null);
-    let wind = number_or_zero(now, "wind_speed");
+    let wind = number_or_zero(instant, "wind_speed");
     Some(ForecastStep {
         at: time_ms(&json["time"])?,
-        temperature: now["air_temperature"].as_f64()?,
+        temperature: instant["air_temperature"].as_f64()?,
         wind,
-        gust: now["wind_speed_of_gust"].as_f64().unwrap_or(wind),
-        from: number_or_zero(now, "wind_from_direction"),
+        gust: instant["wind_speed_of_gust"].as_f64().unwrap_or(wind),
+        from: number_or_zero(instant, "wind_from_direction"),
         rain: number_or_zero(&period["details"], "precipitation_amount"),
         chance: number_or_zero(&period["details"], "probability_of_precipitation"),
-        humidity: number_or_zero(now, "relative_humidity"),
+        humidity: number_or_zero(instant, "relative_humidity"),
         symbol: Symbol::new(symbol_number(period["summary"]["symbol_code"].as_str().unwrap_or_default())),
     })
 }

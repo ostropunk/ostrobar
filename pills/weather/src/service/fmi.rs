@@ -12,7 +12,7 @@ impl BuiltInProvider for Fmi {
         "fmi"
     }
 
-    fn title(&self) -> &'static str {
+    fn name(&self) -> &'static str {
         "FMI"
     }
 

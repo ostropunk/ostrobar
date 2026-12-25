@@ -12,7 +12,7 @@ impl BuiltInProvider for BrightSky {
         "brightsky"
     }
 
-    fn title(&self) -> &'static str {
+    fn name(&self) -> &'static str {
         "DWD (Bright Sky)"
     }
 
@@ -67,8 +67,8 @@ fn symbol_number(condition: &str, icon: &str, rain: f64, clouds: f64) -> f64 {
         r if r < 2.0 => 1,
         _ => 2,
     };
-    let has_precipitation = matches!(condition, "rain" | "sleet" | "snow" | "hail" | "thunderstorm" | "fog");
-    let symbol = match if has_precipitation { condition } else { icon } {
+    let condition_decides = matches!(condition, "rain" | "sleet" | "snow" | "hail" | "thunderstorm" | "fog");
+    let symbol = match if condition_decides { condition } else { icon } {
         "clear-day" | "clear-night" => 1,
         "partly-cloudy-day" | "partly-cloudy-night" => 3,
         "cloudy" if clouds >= 88.0 => 6,

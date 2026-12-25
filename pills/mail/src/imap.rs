@@ -61,7 +61,7 @@ pub struct Imap {
 }
 
 /// Puts a folder's name in quotes, for a command.
-pub fn quote(name: &str) -> String {
+pub fn quote_folder_name(name: &str) -> String {
     format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
@@ -186,7 +186,7 @@ impl Imap {
             return Ok((first_word.into(), vec![AnswerPart::Word(word.into())], text.into()));
         }
         loop {
-            let literal = parse_literal(&line);
+            let literal = parse_literal_length(&line);
             let end = literal.map_or(line.len(), |(index, _)| index);
             parser.parse_line(line.get(start..end).unwrap_or_default());
             let Some((_, length)) = literal else { break };
@@ -206,7 +206,11 @@ impl Imap {
             return Ok(());
         }
         self.open_folder = None;
-        self.run(&format!("{} {}", if for_changes { "SELECT" } else { "EXAMINE" }, quote(folder)))?;
+        self.run(&format!(
+            "{} {}",
+            if for_changes { "SELECT" } else { "EXAMINE" },
+            quote_folder_name(folder)
+        ))?;
         self.open_folder = Some((folder.into(), for_changes));
         Ok(())
     }
@@ -237,7 +241,7 @@ impl Imap {
 
     /// Saves a mail in a folder. `flags` are the marks it gets, such as "\\Seen".
     pub fn save_mail(&mut self, folder: &str, flags: &str, mail: &[u8]) -> Result<(), ConnectionProblem> {
-        let command = format!("APPEND {} ({flags}) ", quote(folder));
+        let command = format!("APPEND {} ({flags}) ", quote_folder_name(folder));
         self.run_parts(&[CommandPart::Plain(&command), CommandPart::Literal(mail)]).map(drop)
     }
 
@@ -265,16 +269,16 @@ impl Imap {
     }
 
     /// Waits until something changes in the open folder, or until the time `max_wait` has passed. If
-    /// `has_new_mail` is already true, it doesn't wait. After each `answer_interval`, the server has to answer, because a
+    /// `has_new_mail` is already true, it doesn't wait. After each `keep_alive_interval`, the server has to answer, because a
     /// lost connection isn't noticed otherwise, for example after the computer has been asleep.
     pub fn wait_for_change(
         &mut self,
         max_wait: Duration,
-        answer_interval: Duration,
+        keep_alive_interval: Duration,
     ) -> Result<(), ConnectionProblem> {
         let deadline = Instant::now() + max_wait;
         while !self.has_new_mail && Instant::now() < deadline {
-            if self.idle_once(answer_interval)? {
+            if self.idle_once(keep_alive_interval)? {
                 break;
             }
         }
@@ -315,7 +319,7 @@ fn is_folder_change(answer: &[AnswerPart]) -> bool {
 
 /// Checks whether a line ends with the length of what comes next, such as "… {123}". Returns where that
 /// starts in the line, and the length.
-fn parse_literal(line: &[u8]) -> Option<(usize, usize)> {
+fn parse_literal_length(line: &[u8]) -> Option<(usize, usize)> {
     let before_brace = line.strip_suffix(b"}")?;
     let brace_index = before_brace.iter().rposition(|b| *b == b'{')?;
     let number = std::str::from_utf8(&before_brace[brace_index + 1..]).ok()?;
@@ -400,14 +404,14 @@ pub fn decode_folder_name(name: &str) -> String {
         if code.is_empty() {
             decoded_name.push('&');
         } else {
-            decoded_name.push_str(&decode_utf16(code));
+            decoded_name.push_str(&decode_base64_utf16(code));
         }
         rest = after;
     }
     decoded_name + rest
 }
 
-fn decode_utf16(code: &str) -> String {
+fn decode_base64_utf16(code: &str) -> String {
     const BASE64_LETTERS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+,";
     let (mut bits, mut bit_count, mut units) = (0_u32, 0, Vec::new());
     for letter_value in code.bytes().filter_map(|b| BASE64_LETTERS.iter().position(|letter| *letter == b)) {
@@ -454,9 +458,9 @@ mod tests {
 
     #[test]
     fn a_length_at_the_end() {
-        assert_eq!(parse_literal(b"BODY[] {12}"), Some((7, 12)));
-        assert_eq!(parse_literal(b"BODY[] {12+}"), Some((7, 12)));
-        assert!(parse_literal(b"{a}").is_none() && parse_literal(b"x}").is_none());
+        assert_eq!(parse_literal_length(b"BODY[] {12}"), Some((7, 12)));
+        assert_eq!(parse_literal_length(b"BODY[] {12+}"), Some((7, 12)));
+        assert!(parse_literal_length(b"{a}").is_none() && parse_literal_length(b"x}").is_none());
     }
 
     /// Starts a server that is silent, except that it answers each line it gets with the next text in `answers`.
@@ -560,7 +564,7 @@ mod tests {
     fn a_folders_name() {
         assert_eq!(decode_folder_name("Skr&AOQ-p"), "Skräp");
         assert_eq!(decode_folder_name("A &- B &2D3cyA-"), "A & B \u{1f4c8}");
-        assert_eq!(quote(r#"a"b\"#), r#""a\"b\\""#);
+        assert_eq!(quote_folder_name(r#"a"b\"#), r#""a\"b\\""#);
     }
 
     #[test]
@@ -591,7 +595,7 @@ mod tests {
             let mut parser = AnswerParser::default();
             parser.parse_line(input);
             drop(parser.finish());
-            _ = parse_literal(input);
+            _ = parse_literal_length(input);
             _ = decode_folder_name(&String::from_utf8_lossy(input));
         });
     }
