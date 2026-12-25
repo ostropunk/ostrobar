@@ -109,12 +109,8 @@ impl Draft {
             let subject = add_subject_prefix("Fwd: ", &["fwd:", "fw:", "vb:"], &original.subject);
             return Self { subject, body: head + &original.text, ..Self::default() };
         }
-        let reply_recipients = if original.reply_to.is_empty() { &original.from } else { &original.reply_to };
         let is_own = |person: &Person| person.address.eq_ignore_ascii_case(own_address);
-        let mut to: Vec<_> = reply_recipients.iter().filter(|person| !is_own(person)).cloned().collect();
-        if to.is_empty() {
-            to.clone_from(reply_recipients);
-        }
+        let to = people_to_answer(&original.from, &original.reply_to, own_address);
         let mut cc: Vec<Person> = Vec::new();
         if kind == DraftKind::ReplyAll {
             for person in original.to.iter().chain(&original.cc).filter(|person| !is_own(person)) {
@@ -142,10 +138,13 @@ impl Draft {
 
     /// Creates a reply to a mail that couldn't be read. Everything but the quoted text is known from the list. `folder` is
     /// the folder that the mail is in.
-    pub fn reply_without_original(mail: &MailSummary, folder: &str, body: String) -> Self {
-        let sender = std::slice::from_ref(&mail.from);
+    pub fn reply_without_original(mail: &MailSummary, own_address: &str, folder: &str, body: String) -> Self {
         Self {
-            to: format_people(if mail.reply_to.is_empty() { sender } else { &mail.reply_to }),
+            to: format_people(&people_to_answer(
+                std::slice::from_ref(&mail.from),
+                &mail.reply_to,
+                own_address,
+            )),
             subject: add_reply_prefix(&mail.subject),
             body,
             in_reply_to: mail.message_id.clone(),
@@ -159,6 +158,12 @@ impl Draft {
     pub fn is_empty(&self) -> bool {
         self.attached_files.is_empty()
             && [&self.to, &self.cc, &self.subject, &self.body].iter().all(|text| text.trim().is_empty())
+    }
+
+    /// Whether the mail goes to one address only, and that is the person's own or another one at the same domain.
+    pub fn goes_only_to_domain_of(&self, person: &Person) -> bool {
+        let domain = |person: &Person| person.address.rsplit('@').next().unwrap_or_default().to_lowercase();
+        matches!(self.recipients().as_slice(), [recipient] if domain(recipient) == domain(person))
     }
 
     pub fn recipients(&self) -> Vec<Person> {
@@ -213,6 +218,15 @@ impl Draft {
         send_with_smtp(account, password, &recipients, &mail).map_err(DraftProblem::Connection)?;
         Ok(mail)
     }
+}
+
+/// Returns whom a reply goes to: those who want the answers, and otherwise the sender. The user's own address is left
+/// out, unless it is the only one.
+fn people_to_answer(from: &[Person], reply_to: &[Person], own_address: &str) -> Vec<Person> {
+    let people = if reply_to.is_empty() { from } else { reply_to };
+    let others = people.iter().filter(|person| !person.address.eq_ignore_ascii_case(own_address));
+    let others: Vec<_> = others.cloned().collect();
+    if others.is_empty() { people.to_vec() } else { others }
 }
 
 /// Returns the ids of the mails that an answer belongs with: those that the original belongs with, and the original.
@@ -357,6 +371,18 @@ mod tests {
         let texts = Texts::new("en", &english, &english);
         let date_time_format = DateTimeFormat::new(&Default::default(), &Default::default());
         Draft::from_original(kind, &original(), "me@example.org", &texts, &date_time_format)
+    }
+
+    #[test]
+    fn a_reply_without_the_original_goes_to_others_on_one_line() {
+        let to = |reply_to: &str| {
+            let headers = format!("From: Di <di@example.org>\r\nReply-To: {reply_to}\r\n\r\n");
+            let (mail, _) = MailSummary::read_with_cc(1, &[], headers.as_bytes());
+            Draft::reply_without_original(&mail, "me@example.org", "INBOX", String::new()).to
+        };
+        assert_eq!(to("Me <ME@example.org>, bo@example.org"), "bo@example.org");
+        assert_eq!(to("me@example.org"), "me@example.org", "there is nobody else");
+        assert_eq!(to("=?utf-8?Q?Bo=0D=0ABcc:_x?= <bo@example.org>"), "\"Bo Bcc: x\" <bo@example.org>");
     }
 
     #[test]

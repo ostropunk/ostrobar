@@ -1,0 +1,306 @@
+//! When the password may be sent. Many servers lock an account after too many wrong passwords, so all connections of
+//! the account share one count of the logins that failed, and the pauses after them.
+
+use crate::connection::ConnectionProblem;
+use ostrobar_pill::now;
+use std::{
+    sync::{Condvar, Mutex, MutexGuard, PoisonError},
+    time::Duration,
+};
+
+/// How long to wait before connecting again after the connection was lost. The first pause after a failed login is
+/// twice as long, and each one after that is twice as long as the one before.
+pub const RECONNECT_DELAY: Duration = Duration::from_secs(30);
+/// The longest pause, counted in [`RECONNECT_DELAY`]s: an hour.
+const MAX_PAUSE_FACTOR: u32 = 120;
+/// How many times in a row the pill sends a password by itself that the server refuses. It takes about two hours.
+pub const MAX_REFUSED_LOGINS: u32 = 8;
+/// How often a waiting thread looks at the clock. A wait doesn't count the time that the computer is asleep, but a
+/// pause does.
+const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(60);
+
+/// The account's password, and how the logins with it have gone.
+#[derive(Debug)]
+pub struct Login {
+    /// Held during a login, so that two connections never try the same password at once.
+    attempt: Mutex<()>,
+    state: Mutex<LoginState>,
+    has_changed: Condvar,
+    reconnect_delay: Duration,
+}
+
+#[derive(Debug, Default)]
+struct LoginState {
+    password: Option<String>,
+    /// How many times in a row the password was sent without being accepted.
+    failed_logins: u32,
+    /// How many of those times the server said that the password is wrong.
+    refused_logins: u32,
+    /// Whether the password is wrong for certain. It isn't sent again until the user asks for it.
+    has_given_up: bool,
+    /// What the server said last.
+    problem: String,
+    failed_at: i64,
+    /// The password isn't sent before this.
+    next_try_at: i64,
+    /// How many times something has happened that makes it worth trying at once.
+    interruptions: u64,
+}
+
+/// Who wants to log in, before the pill has connected or after it has given up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoginReason {
+    ByItself,
+    UserAsked,
+}
+
+impl Default for Login {
+    fn default() -> Self {
+        Self::with_reconnect_delay(RECONNECT_DELAY)
+    }
+}
+
+impl Login {
+    pub fn with_reconnect_delay(reconnect_delay: Duration) -> Self {
+        Self {
+            attempt: Mutex::default(),
+            state: Mutex::default(),
+            has_changed: Condvar::new(),
+            reconnect_delay,
+        }
+    }
+
+    fn lock_state(&self) -> MutexGuard<'_, LoginState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Returns the password, unless the server has refused it.
+    pub fn usable_password(&self) -> Option<String> {
+        let state = self.lock_state();
+        state.password.clone().filter(|_| !state.has_given_up)
+    }
+
+    /// Returns the password for the server that sends mail. If the other server has just refused it, it isn't sent
+    /// there either.
+    pub fn password_for_sending(&self) -> Result<String, ConnectionProblem> {
+        let state = self.lock_state();
+        if state.refused_logins > 0 {
+            return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
+        }
+        state.password.clone().ok_or(ConnectionProblem::KEYRING_IS_LOCKED)
+    }
+
+    /// Whether the last login failed.
+    pub fn has_problem(&self) -> bool {
+        let state = self.lock_state();
+        state.password.is_none() || state.failed_logins > 0
+    }
+
+    pub fn next_try_at(&self) -> i64 {
+        self.lock_state().next_try_at
+    }
+
+    /// Makes a new connection with the password that is known. If there is a pause, nothing is sent.
+    pub fn log_in<T>(
+        &self,
+        connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
+    ) -> Result<T, ConnectionProblem> {
+        let _attempt = self.attempt.lock().unwrap_or_else(PoisonError::into_inner);
+        let password = {
+            let state = self.lock_state();
+            let password = state.password.clone().ok_or(ConnectionProblem::KEYRING_IS_LOCKED)?;
+            if state.has_given_up || state.time_left(self.max_pause_ms()) > 0 {
+                return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
+            }
+            password
+        };
+        self.connect_and_count(&password, MAX_REFUSED_LOGINS, connect)
+    }
+
+    /// Logs in with a password that may be a new one. If the server refuses it, it isn't sent again by itself. Only a
+    /// user who asks ends a pause.
+    pub fn log_in_with<T>(
+        &self,
+        password: &str,
+        reason: LoginReason,
+        connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
+    ) -> Result<T, ConnectionProblem> {
+        let _attempt = self.attempt.lock().unwrap_or_else(PoisonError::into_inner);
+        {
+            let mut state = self.lock_state();
+            if reason == LoginReason::ByItself {
+                let is_known = state.password.as_deref() == Some(password);
+                if state.has_given_up && is_known {
+                    return Err(ConnectionProblem::LoginGivenUp(state.problem.clone()));
+                }
+                if state.time_left(self.max_pause_ms()) > 0 {
+                    return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
+                }
+            }
+            if state.password.as_deref() != Some(password) {
+                (state.password, state.refused_logins) = (Some(password.to_owned()), 0);
+            }
+        }
+        self.connect_and_count(password, 1, connect)
+    }
+
+    /// Connects, and counts how it went. When the server has refused the password `max_refused_logins` times in a row, the
+    /// pill gives up.
+    fn connect_and_count<T>(
+        &self,
+        password: &str,
+        max_refused_logins: u32,
+        connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
+    ) -> Result<T, ConnectionProblem> {
+        let result = connect(password);
+        let mut state = self.lock_state();
+        let is_refused = match &result {
+            Ok(_) => {
+                state.note_success();
+                self.has_changed.notify_all();
+                return result;
+            }
+            Err(ConnectionProblem::LoginRefused(_)) => true,
+            Err(ConnectionProblem::LoginUndecided(_)) => false,
+            // The password wasn't sent.
+            Err(_) => return result,
+        };
+        state.failed_logins += 1;
+        state.refused_logins += u32::from(is_refused);
+        state.has_given_up = is_refused && state.refused_logins >= max_refused_logins;
+        state.failed_at = now();
+        state.next_try_at = state.failed_at + ms(self.pause_after(state.failed_logins));
+        self.has_changed.notify_all();
+        result.map_err(|problem| {
+            state.problem = problem.to_string();
+            if state.has_given_up { ConnectionProblem::LoginGivenUp(state.problem.clone()) } else { problem }
+        })
+    }
+
+    fn pause_after(&self, failed_logins: u32) -> Duration {
+        self.reconnect_delay * 2u32.saturating_pow(failed_logins).min(MAX_PAUSE_FACTOR)
+    }
+
+    fn max_pause_ms(&self) -> i64 {
+        ms(self.reconnect_delay * MAX_PAUSE_FACTOR)
+    }
+
+    /// Returns a number for [`Self::wait_for_next_try`]. Ask for it before trying.
+    pub fn interruption_count(&self) -> u64 {
+        self.lock_state().interruptions
+    }
+
+    /// Ends the pauses, because the network is back, the computer has woken up, or the user wants it. A password that has
+    /// just failed still isn't sent at once, as a network can come and go many times.
+    pub fn end_pause(&self) {
+        let mut state = self.lock_state();
+        state.next_try_at = state.next_try_at.min(state.failed_at + ms(self.reconnect_delay));
+        state.interruptions += 1;
+        self.has_changed.notify_all();
+    }
+
+    /// Waits after a failed try until it is time for the next one. After the pill has given up, that is when a login
+    /// that the user has asked for has worked. It also ends when the other connection has failed to log in, so that the
+    /// caller hears about that. `interruptions_before` is what [`Self::interruption_count`] was before the
+    /// failed try.
+    pub fn wait_for_next_try(&self, interruptions_before: u64) {
+        let reconnect_at = now() + ms(self.reconnect_delay);
+        let mut state = self.lock_state();
+        let failed_logins_before = state.failed_logins;
+        loop {
+            let has_been_interrupted = state.interruptions != interruptions_before;
+            if state.has_given_up {
+                state = self.has_changed.wait(state).unwrap_or_else(PoisonError::into_inner);
+                continue;
+            }
+            let mut ms_left = state.time_left(self.max_pause_ms());
+            if !has_been_interrupted {
+                ms_left = ms_left.max((reconnect_at - now()).min(ms(self.reconnect_delay)));
+            }
+            let time_left = Duration::from_millis(u64::try_from(ms_left).unwrap_or(0));
+            if time_left.is_zero() || state.failed_logins > failed_logins_before {
+                return;
+            }
+            let result = self.has_changed.wait_timeout(state, time_left.min(CLOCK_CHECK_INTERVAL));
+            state = result.unwrap_or_else(PoisonError::into_inner).0;
+        }
+    }
+}
+
+impl LoginState {
+    fn note_success(&mut self) {
+        (self.failed_logins, self.refused_logins, self.has_given_up) = (0, 0, false);
+        self.next_try_at = 0;
+        self.problem.clear();
+        // The other connection may be waiting.
+        self.interruptions += 1;
+    }
+
+    /// Returns how much of the pause is left, in milliseconds. The clock can be set back during a pause, but the pause
+    /// doesn't get longer than `max_ms` because of that.
+    fn time_left(&self, max_ms: i64) -> i64 {
+        (self.next_try_at - now()).clamp(0, max_ms)
+    }
+}
+
+fn ms(duration: Duration) -> i64 {
+    i64::try_from(duration.as_millis()).unwrap_or(i64::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn minutes(login: &Login) -> i64 {
+        (login.next_try_at() - now() + 30_000) / 60_000
+    }
+
+    #[test]
+    fn the_pauses_after_failed_logins_grow_to_an_hour() {
+        let undecided = || Err::<(), _>(ConnectionProblem::LoginUndecided("too busy".into()));
+        let refused = || Err::<(), _>(ConnectionProblem::LoginRefused("wrong password".into()));
+        let login = Login::default();
+        let pauses = [(); 9].map(|()| {
+            login.log_in_with("made up", LoginReason::UserAsked, |_| undecided()).expect_err("too busy");
+            let paused = login.log_in(|_| -> Result<(), _> { panic!("the password is sent in a pause") });
+            assert!(matches!(paused, Err(ConnectionProblem::LoginPaused(text)) if text == "too busy"));
+            minutes(&login)
+        });
+        assert_eq!(pauses, [1, 2, 4, 8, 16, 32, 60, 60, 60]);
+
+        login.log_in_with("made up", LoginReason::UserAsked, |_| Ok(())).expect("logged in");
+        assert!(!login.has_problem());
+        login.log_in(|_| refused()).expect_err("refused");
+        assert_eq!(minutes(&login), 1, "a login that works ends the long pauses");
+    }
+
+    #[test]
+    fn a_connection_that_is_lost_before_the_login_gives_no_pause() {
+        let login = Login::default();
+        login.log_in_with("made up", LoginReason::ByItself, |_| Ok(())).expect("logged in");
+        for _ in 0..20 {
+            let result = login.log_in(|_| Err::<(), _>(ConnectionProblem::Lost("no route".into())));
+            assert!(matches!(result, Err(ConnectionProblem::Lost(_))), "{result:?}");
+        }
+        assert!(!login.has_problem());
+    }
+
+    #[test]
+    fn a_change_ends_a_pause_but_not_at_once_after_a_login() {
+        let login = Login::default();
+        let undecided = |_: &str| Err::<(), _>(ConnectionProblem::LoginUndecided("too busy".into()));
+        for _ in 0..5 {
+            login.log_in_with("made up", LoginReason::UserAsked, undecided).expect_err("too busy");
+        }
+        assert_eq!(minutes(&login), 16);
+        login.end_pause();
+        let ms_left = login.next_try_at() - now();
+        assert!((25_000..=30_000).contains(&ms_left), "a network that comes and goes: {ms_left}");
+        // Five minutes later, or after a sleep of five minutes.
+        login.lock_state().failed_at -= 300_000;
+        login.end_pause();
+        let interruptions = login.interruption_count() - 1;
+        login.wait_for_next_try(interruptions);
+        login.log_in(|_| Ok(())).expect("the pause is over");
+    }
+}

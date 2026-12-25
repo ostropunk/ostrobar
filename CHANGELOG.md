@@ -23,7 +23,8 @@ What changed from one version to the next. The newest is first.
 - **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
 - **Departures**: the pill no longer works without rest after a place is sent to it before you have chosen a stop.
 - **Calendar**: without a network, the place of an open event is searched for again after a minute or when you open the event again, and not all the time.
-- **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server doesn't accept the password, the pill asks more and more seldom, and then waits for you, so that your account isn't locked.
+- **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server refuses the password, the pill tries more and more seldom, and then waits for you, so that your account isn't locked. A notification tells you once. If the server is only busy, the pill goes on trying. The tab shows when new mail doesn't come in.
+- **Replies from a notification**: if your answer would go to several people, or to somebody at another domain than the sender, it waits in the mail card instead of being sent.
 - **Archiving mail**: works on mail servers without a trash too. Problems with folders are explained in your language.
 - **Deleting for good**: you are asked before a mail in the trash is deleted for good.
 - **Replies in notifications**: a reply to a mail that couldn't be sent is no longer lost. You find it in the mail card, addressed and linked to the mail that you answered.

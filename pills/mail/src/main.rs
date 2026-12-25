@@ -3,10 +3,12 @@
 mod account;
 mod account_worker;
 mod connection;
+mod connectivity;
 mod contacts;
 mod draft;
 mod html;
 mod imap;
+mod login;
 mod model;
 mod other_programs;
 #[cfg(test)]
@@ -43,6 +45,8 @@ use std::{
 };
 use view::{AccountState, CardState, DISCARD, DeleteQuestion, DraftEditor, SAVE, ViewData, is_trash};
 
+/// What the user runs to log in again when the pill isn't on the bar.
+const UNLOCK_COMMAND: &str = "ostrobar mail unlock";
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const OWN_NOTIFICATION_RECEIVER: &str = "mail.ownNotifications";
 const COMPOSE_RECEIVER: &str = "mail.compose";
@@ -97,6 +101,8 @@ struct Pill {
     /// The senders whose pictures from the web are shown without asking.
     trusted_senders: BTreeSet<String>,
     account_state: AccountState,
+    /// Why new mail doesn't come although the pill is connected.
+    new_mail_problem: Option<String>,
     next_unlock_at: i64,
     /// The pill waits for the answer to a try to unlock.
     is_unlocking: bool,
@@ -168,6 +174,7 @@ impl Pill {
             contacts: Arc::new(Mutex::new(Contacts::default())),
             trusted_senders: BTreeSet::new(),
             account_state: AccountState::NoAccount,
+            new_mail_problem: None,
             next_unlock_at: 0,
             is_unlocking: false,
             failed_connections: 0,
@@ -216,7 +223,10 @@ impl Pill {
     /// Whether the pill tries to unlock by itself when the time comes. If not, it is connected or waits for something else.
     fn unlocks_by_itself(&self) -> bool {
         !self.is_unlocking
-            && matches!(self.account_state, AccountState::Locked | AccountState::NoConnection(_))
+            && matches!(
+                self.account_state,
+                AccountState::Locked | AccountState::NoConnection(_) | AccountState::LoginDelayed(_)
+            )
     }
 
     fn send_hello(&mut self, bar: &Bar, surroundings: Surroundings) -> io::Result<()> {
@@ -1105,18 +1115,47 @@ impl Pill {
         Ok(())
     }
 
-    fn handle_unlock_problem(&mut self, problem: UnlockProblem) {
+    /// Shows on the tab and in the card why there is no connection. When the pill gives up, it returns what a notification
+    /// should tell, once: the user may not look at the tab, and a background service has none.
+    fn handle_unlock_problem(&mut self, problem: UnlockProblem) -> Option<String> {
         self.is_unlocking = false;
+        let sees_answer = self.is_on_bar() && self.account_state == AccountState::Connecting;
+        let has_been_told = matches!(self.account_state, AccountState::Failed(_));
+        let notification_text = match &problem {
+            UnlockProblem::LoginRefused(error) if !sees_answer && !has_been_told => {
+                Some(self.refused_login_text(error))
+            }
+            _ => None,
+        };
         self.account_state = match problem {
             UnlockProblem::PasswordNotAvailable => AccountState::Locked,
-            UnlockProblem::Failed(problem) => AccountState::Failed(problem),
+            UnlockProblem::Failed(problem) | UnlockProblem::LoginRefused(problem) => {
+                AccountState::Failed(problem)
+            }
             UnlockProblem::NoConnection(problem) => {
                 self.failed_connections += 1;
                 self.next_unlock_at =
                     now() + retry_pause_ms(self.failed_connections, MAX_CONNECTION_PAUSE_MS);
                 AccountState::NoConnection(problem)
             }
+            UnlockProblem::LoginDelayed { problem, next_try_at } => {
+                self.next_unlock_at = next_try_at;
+                AccountState::LoginDelayed(problem)
+            }
         };
+        notification_text
+    }
+
+    /// Tells that the server refuses the password, and what to do about it.
+    fn refused_login_text(&self, error: &str) -> String {
+        if self.is_on_bar() {
+            let button = self.t("unlock");
+            let values = [("button", button.as_str().into()), ("error", error.into())];
+            self.texts.t("login_refused", &values)
+        } else {
+            let values = [("command", UNLOCK_COMMAND.into()), ("error", error.into())];
+            self.texts.t("login_refused_in_background", &values)
+        }
     }
 
     fn handle_mail_event(&mut self, bar: &Bar, event: MailEvent) -> io::Result<()> {
@@ -1124,13 +1163,30 @@ impl Pill {
             MailEvent::Unlocking => self.account_state = AccountState::Connecting,
             MailEvent::Connected => {
                 self.account_state = AccountState::Connected;
+                self.new_mail_problem = None;
                 (self.is_unlocking, self.failed_connections) = (false, 0);
                 self.send_job(Job::ReadUnread);
                 if self.is_open() {
                     self.refresh_if_stale();
                 }
             }
-            MailEvent::UnlockFailed(problem) => self.handle_unlock_problem(problem),
+            MailEvent::UnlockFailed(problem) => {
+                if let Some(text) = self.handle_unlock_problem(problem) {
+                    self.show_problem_notification(&text);
+                }
+            }
+            MailEvent::NewMailDelayed(problem) => {
+                self.new_mail_problem = problem;
+                // If new mail comes again, the user can do everything else again too.
+                if self.new_mail_problem.is_none() && self.unlocks_by_itself() {
+                    self.unlock(false);
+                }
+            }
+            MailEvent::MayConnectAgain => {
+                if self.unlocks_by_itself() {
+                    self.unlock(false);
+                }
+            }
             MailEvent::Folders(folders) => self.card.folders = folders,
             MailEvent::Unread { count, newest } => (self.unread_count, self.newest_unread) = (count, newest),
             MailEvent::List(request, page) if request == self.last_list_request => {
@@ -1210,8 +1266,8 @@ impl Pill {
             Err(e) => {
                 let problem = self.connection_problem_text(e);
                 if let OriginalPurpose::SendReply(mail, text) = purpose {
-                    let draft = Draft::reply_without_original(&mail, INBOX, text);
-                    self.keep_quick_reply(draft, &problem);
+                    let draft = Draft::reply_without_original(&mail, &own_address, INBOX, text);
+                    self.keep_failed_reply(draft, &problem);
                 } else {
                     self.card.message = problem;
                 }
@@ -1227,8 +1283,13 @@ impl Pill {
                 self.start_or_continue_editor(draft);
                 self.show_and_focus(bar)?;
             }
-            OriginalPurpose::SendReply(_, text) => {
+            OriginalPurpose::SendReply(mail, text) => {
                 draft.body = format!("{}{}", text.trim(), draft.body);
+                if !draft.goes_only_to_domain_of(&mail.from) {
+                    let text = self.texts.t("reply_waits", &[("people", draft.to.as_str().into())]);
+                    self.keep_quick_reply(draft, text);
+                    return Ok(());
+                }
                 let request = self.next_request();
                 self.quick_replies.insert(request, draft.clone());
                 self.send_job(Job::Send { request, draft: Box::new(draft), saved_ids: Vec::new() });
@@ -1385,7 +1446,7 @@ impl Pill {
         let problem = result.err().map(|problem| self.problem_text(problem));
         if let Some(draft) = self.quick_replies.remove(&request) {
             if let Some(e) = problem {
-                self.keep_quick_reply(draft, &e);
+                self.keep_failed_reply(draft, &e);
             }
             return;
         }
@@ -1425,14 +1486,23 @@ impl Pill {
         }
     }
 
-    /// Tells the user that a reply from a notification couldn't be sent. What they wrote is in the card, so that they can
-    /// try again.
-    fn keep_quick_reply(&mut self, draft: Draft, problem: &str) {
-        let text = self.texts.t("couldn_t_send_the_reply", &[("error", problem.into())]);
+    /// Shows a notification that stays until the user closes it.
+    fn show_problem_notification(&self, text: &str) {
         // The tests must not show anything on the desktop that they run on.
         if !cfg!(test) {
-            notification::show("mail-message-new", true, &self.t("mail"), &text);
+            notification::show("mail-message-new", true, &self.t("mail"), text);
         }
+    }
+
+    /// Tells the user that a reply from a notification couldn't be sent.
+    fn keep_failed_reply(&mut self, draft: Draft, problem: &str) {
+        let text = self.texts.t("couldn_t_send_the_reply", &[("error", problem.into())]);
+        self.keep_quick_reply(draft, text);
+    }
+
+    /// Keeps a reply from a notification in the card, so that the user can send it there. `text` tells them why.
+    fn keep_quick_reply(&mut self, draft: Draft, text: String) {
+        self.show_problem_notification(&text);
         self.failed_editors.push((DraftEditor { draft, ..DraftEditor::default() }, text));
         self.show_failed_editor();
         if !self.is_open() {
@@ -1471,6 +1541,7 @@ impl Pill {
             texts: &self.texts,
             date_time_format: &self.date_time_format,
             account_state: &self.account_state,
+            new_mail_problem: self.new_mail_problem.as_deref(),
             address: &address,
             unread_count: self.unread_count,
             newest_unread: &self.newest_unread,
@@ -1518,8 +1589,117 @@ mod tests {
         };
         let waits = [1, 2, 3, 4, 5].map(|_| wait_after(UnlockProblem::NoConnection("no route".into())));
         assert_eq!(waits, [1.0, 2.0, 4.0, 5.0, 5.0].map(Some), "minutes");
-        let refused = UnlockProblem::Failed("wrong password".into());
+        let next_try_at = now() + 7 * 60_000;
+        let delayed = UnlockProblem::LoginDelayed { problem: "too busy".into(), next_try_at };
+        assert_eq!(wait_after(delayed), Some(7.0), "the login has pauses of its own");
+        let refused = UnlockProblem::LoginRefused("wrong password".into());
         assert_eq!(wait_after(refused), None, "the user has to do something about it");
+    }
+
+    fn in_english(pill: &mut Pill, bar: &Bar, runs_in_background: bool) {
+        let (language, locale) = ("en".into(), "en_US".into());
+        let surroundings = Surroundings { language, locale, runs_in_background, ..Default::default() };
+        pill.send_hello(bar, surroundings).expect("sent");
+        pill.instances.insert("mail".into(), Settings::default());
+    }
+
+    fn sent_view(pill: &mut Pill, bar: &Bar, part: Part) -> String {
+        pill.send_views(bar).expect("sent");
+        serde_json::to_string(&pill.sent_views[&("mail".to_owned(), part)]).expect("a view")
+    }
+
+    #[test]
+    fn a_refused_login_is_told_once_and_shown_on_the_tab() {
+        let (bar, mut pill) = test_pill();
+        in_english(&mut pill, &bar, false);
+        let refused = || UnlockProblem::LoginRefused("wrong password".into());
+        pill.handle_mail_event(&bar, MailEvent::Connected).expect("handled");
+        assert_eq!(pill.handle_unlock_problem(UnlockProblem::NoConnection("no route".into())), None);
+
+        pill.handle_mail_event(&bar, MailEvent::Connected).expect("handled");
+        let text = pill.handle_unlock_problem(refused()).expect("the user is told");
+        assert!(text.contains("Unlock") && text.contains("wrong password"), "{text}");
+        let tab = sent_view(&mut pill, &bar, Part::Tab);
+        assert!(tab.contains("mailError") && tab.contains("warning"), "{tab}");
+        assert!(tab.contains("Mail, wrong password") && tab.contains("\"unlock\""), "{tab}");
+        assert_eq!(pill.handle_unlock_problem(refused()), None, "it is told only once");
+
+        pill.handle_mail_event(&bar, MailEvent::Unlocking).expect("handled");
+        assert_eq!(pill.handle_unlock_problem(refused()), None, "the user has asked and sees the answer");
+    }
+
+    #[test]
+    fn a_background_service_tells_that_the_login_is_refused() {
+        let (bar, mut pill) = test_pill();
+        in_english(&mut pill, &bar, true);
+        let refused = || UnlockProblem::LoginRefused("wrong password".into());
+        let text = pill.handle_unlock_problem(refused()).expect("told already after the first login");
+        assert!(text.contains(UNLOCK_COMMAND) && text.contains("wrong password"), "{text}");
+        assert_eq!(pill.handle_unlock_problem(refused()), None, "it is told only once");
+        pill.handle_mail_event(&bar, MailEvent::Unlocking).expect("handled");
+        assert!(pill.handle_unlock_problem(refused()).is_some(), "there is no tab with the answer");
+    }
+
+    #[test]
+    fn the_tab_and_the_card_show_that_new_mail_doesnt_come() {
+        let (bar, mut pill) = test_pill();
+        in_english(&mut pill, &bar, false);
+        pill.handle_mail_event(&bar, MailEvent::Connected).expect("handled");
+        let shows_problem = |pill: &mut Pill| {
+            [Part::Tab, Part::Peek, Part::Full].map(|part| sent_view(pill, &bar, part).contains("too busy"))
+        };
+        assert_eq!(shows_problem(&mut pill), [false; 3]);
+        let delayed = MailEvent::NewMailDelayed(Some("too busy".into()));
+        pill.handle_mail_event(&bar, delayed).expect("handled");
+        assert_eq!(shows_problem(&mut pill), [true; 3]);
+        assert!(sent_view(&mut pill, &bar, Part::Tab).contains("mailError"));
+        let card = sent_view(&mut pill, &bar, Part::Full);
+        assert!(card.contains("Try again") && card.contains("\"list\""), "mail can still be read: {card}");
+        pill.handle_mail_event(&bar, MailEvent::NewMailDelayed(None)).expect("handled");
+        assert_eq!(shows_problem(&mut pill), [false; 3]);
+    }
+
+    #[test]
+    fn a_pause_ends_when_the_network_is_back() {
+        let (bar, mut pill) = test_pill();
+        let (worker, jobs) = AccountWorker::stand_in();
+        pill.account_worker = Some(worker);
+        for (problem, expected_job_count) in [
+            (UnlockProblem::NoConnection("no route".into()), 1),
+            (UnlockProblem::LoginDelayed { problem: "busy".into(), next_try_at: i64::MAX }, 1),
+            (UnlockProblem::LoginRefused("wrong password".into()), 0),
+        ] {
+            pill.handle_unlock_problem(problem);
+            pill.handle_mail_event(&bar, MailEvent::MayConnectAgain).expect("handled");
+            assert_eq!(jobs.try_iter().count(), expected_job_count);
+        }
+    }
+
+    #[test]
+    fn a_quick_reply_is_only_sent_to_whom_the_notification_shows() {
+        let sent_and_kept = |reply_to: &str| {
+            let (bar, mut pill) = test_pill();
+            in_english(&mut pill, &bar, false);
+            let (worker, jobs) = AccountWorker::stand_in();
+            pill.account_worker = Some(worker);
+            let headers = format!("From: Di <di@example.org>\r\n{reply_to}Subject: Hi\r\n\r\nHello");
+            let (mail, _) = MailSummary::read_with_cc(7, &[], headers.as_bytes());
+            pill.original_requests.insert(1, OriginalPurpose::SendReply(Box::new(mail), "On my way".into()));
+            let original = OriginalMail::read(headers.as_bytes()).expect("a mail");
+            let event = MailEvent::Original(1, Ok((INBOX.into(), 7, Box::new(original))));
+            pill.handle_mail_event(&bar, event).expect("handled");
+            let is_sent = jobs.try_iter().any(|job| matches!(job, Job::Send { .. }));
+            let kept_draft = pill.card.editor.map(|editor| editor.draft);
+            assert_eq!(kept_draft.is_some(), pill.card.message.contains("hasn't been sent"));
+            (is_sent, kept_draft.is_some_and(|draft| draft.body.starts_with("On my way")))
+        };
+        let (sent, kept) = ((true, false), (false, true));
+        assert_eq!(sent_and_kept(""), sent);
+        assert_eq!(sent_and_kept("Reply-To: Di <DI@example.org>\r\n"), sent);
+        assert_eq!(sent_and_kept("Reply-To: help@Example.org\r\n"), sent, "the same domain");
+        assert_eq!(sent_and_kept("Reply-To: di@example.net\r\n"), kept);
+        assert_eq!(sent_and_kept("Reply-To: di@example.org, bo@example.org\r\n"), kept);
+        assert_eq!(sent_and_kept("Reply-To: di@mail.example.org\r\n"), kept);
     }
 
     #[test]

@@ -51,7 +51,8 @@ pub fn parse_people(typed_text: &str) -> Vec<Person> {
 }
 
 fn to_people(addresses: Option<AddressList>) -> Vec<Person> {
-    let to_text = |value: Option<&str>| value.unwrap_or_default().trim().to_owned();
+    // An encoded name can have line breaks in it.
+    let to_text = |value: Option<&str>| one_line(value.unwrap_or_default());
     let mailboxes = addresses.into_iter().flat_map(|address_list| address_list.mailboxes());
     let people = mailboxes
         .map(|mailbox| Person { name: to_text(mailbox.name()), address: to_text(mailbox.address()) });

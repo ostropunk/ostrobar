@@ -24,9 +24,14 @@ pub enum ConnectionProblem {
     Refused(String),
     /// The server refused the user name or the password. The text is the server's own.
     LoginRefused(String),
-    /// The connection was lost after the password had been sent, before the server had answered. Some servers do this
-    /// instead of refusing a wrong password, so the password mustn't be sent again and again.
-    LoginLost(String),
+    /// The password was sent, but the server closed the connection or can't let anybody in now. Nobody knows whether the
+    /// password is right. Some servers do this with a wrong one, so it mustn't be sent again and again.
+    LoginUndecided(String),
+    /// A login has failed, and there is a pause before the next one, so the password wasn't sent. The text is about the
+    /// login that failed.
+    LoginPaused(String),
+    /// The server has refused the password for the last time. It isn't sent again until the user asks for it.
+    LoginGivenUp(String),
     /// Something that the pill has a text of its own for. This is its key in the language files.
     Explained(&'static str),
 }
@@ -37,17 +42,16 @@ impl fmt::Display for ConnectionProblem {
             Self::Lost(problem)
             | Self::Refused(problem)
             | Self::LoginRefused(problem)
-            | Self::LoginLost(problem) => f.write_str(problem),
+            | Self::LoginUndecided(problem)
+            | Self::LoginPaused(problem)
+            | Self::LoginGivenUp(problem) => f.write_str(problem),
             Self::Explained(key) => f.write_str(key),
         }
     }
 }
 
 impl ConnectionProblem {
-    /// Whether the password was sent and wasn't accepted. If it is sent too often, the server may lock the account.
-    pub fn is_failed_login(&self) -> bool {
-        matches!(self, Self::LoginRefused(_) | Self::LoginLost(_))
-    }
+    pub const KEYRING_IS_LOCKED: Self = Self::Explained("waiting_for_the_keyring");
 }
 
 impl From<io::Error> for ConnectionProblem {

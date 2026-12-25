@@ -20,6 +20,8 @@ included when you forward a mail.
 **Drafts:** if you close the card while you write, the mail is saved in your Drafts folder. The next time you open the card, you can continue, leave the mail in
 Drafts or discard it. You can also open it from Drafts later. It is removed when you send the mail, and goes to the trash if you discard it. A draft from another mail program isn't changed. You get a new one if you continue on it here.
 
+**Answer from the notification** about a new mail. If the answer would go to several people, or to somebody at another domain than the sender, it isn't sent at once. You can check it in the card first.
+
 **Links** that say one address but lead to another show where they really go.
 
 ## Shortcuts
@@ -68,6 +70,24 @@ secret-tool store --label="ostrobar mail" service ostrobar-mail account ada@exam
 Gmail, Fastmail and iCloud need an app password, which you create on their web site. Mail from Microsoft can't be used, as it doesn't allow passwords.
 
 If there is no password in the keyring, the pill runs the command in `source-cred-cmd` in the same file.
+
+## When the password isn't accepted
+
+Many servers lock an account after too many wrong passwords. So the pill sends yours seldom when something is wrong, and all its connections share the same count and pauses.
+
+| What happens | How often your password is sent |
+|---|---|
+| Everything works | Twice at the start: one connection does what you ask for, and one waits for new mail. Once more when one of them has been lost |
+| You send a mail | Once each time, to the server that sends mail |
+| The server refuses the password at the first login, or when you click **Unlock** | Once. Then not until you click **Unlock** |
+| The server starts to refuse it later | At most 8 times in about two hours, whatever you click. Then not until you click **Unlock** |
+| The server is busy, or hangs up during the login | After 1, 2, 4, 8, 16 and 32 minutes, and then once an hour |
+| The server can't be reached | Never |
+
+**Unlock** and **Try again** end a pause at once. So does a network that comes back, or a computer that wakes up, but never within 30 seconds of the last try.
+
+If new mail hasn't come in after three tries, the pill shows a warning. When it stops trying, a notification tells you. If the pill runs as a background service, run `ostrobar mail unlock`
+to try again.
 
 ## Use another mail program
 

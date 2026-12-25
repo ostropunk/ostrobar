@@ -60,6 +60,17 @@ pub struct Imap {
     pub has_new_mail: bool,
 }
 
+/// The codes (RFC 5530) with which a server says that it can't let anybody in now. They say nothing about the password.
+const TEMPORARY_LOGIN_CODES: [&str; 5] = ["UNAVAILABLE", "LIMIT", "INUSE", "SERVERBUG", "CONTACTADMIN"];
+
+/// Whether a server refused a login for a reason that can pass, from its answer, such as `[UNAVAILABLE] Try later`.
+fn is_only_for_now(answer: &str) -> bool {
+    let code = answer.strip_prefix('[').and_then(|rest| rest.split([']', ' ']).next());
+    code.is_some_and(|code| {
+        TEMPORARY_LOGIN_CODES.iter().any(|temporary_code| temporary_code.eq_ignore_ascii_case(code))
+    })
+}
+
 /// Puts a folder's name in quotes, for a command.
 pub fn quote_folder_name(name: &str) -> String {
     format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
@@ -85,7 +96,11 @@ impl Imap {
             imap.connection = imap.connection.upgrade_to_tls(server)?;
         }
         imap.log_in(&server.user, password)?;
-        let capabilities = imap.run("CAPABILITY")?;
+        // A server that hangs up here gets the password as seldom as one that hangs up during the login.
+        let capabilities = imap.run("CAPABILITY").map_err(|problem| match problem {
+            ConnectionProblem::Lost(text) => ConnectionProblem::LoginUndecided(text),
+            other_problem => other_problem,
+        })?;
         imap.capabilities = capabilities.iter().flatten().map(|part| part.text().to_uppercase()).collect();
         Ok(imap)
     }
@@ -98,7 +113,10 @@ impl Imap {
             CommandPart::Literal(password.as_bytes()),
         ]);
         result.map(drop).map_err(|problem| match problem {
-            ConnectionProblem::Lost(text) => ConnectionProblem::LoginLost(text),
+            ConnectionProblem::Lost(text) => ConnectionProblem::LoginUndecided(text),
+            ConnectionProblem::Refused(text) if is_only_for_now(&text) => {
+                ConnectionProblem::LoginUndecided(text)
+            }
             ConnectionProblem::Refused(text) => ConnectionProblem::LoginRefused(text),
             other_problem => other_problem,
         })
@@ -482,18 +500,36 @@ mod tests {
     }
 
     #[test]
-    fn a_password_that_isnt_accepted_is_known_from_a_lost_connection() {
+    fn a_refused_password_is_known_from_a_server_that_only_cant_now() {
         const USER: &str = "+ user\r\n";
         const PASSWORD: &str = "+ password\r\n";
         let log_in = |answers| start_test_server(answers).0.log_in("me", "made up");
         assert!(log_in(&[USER, PASSWORD, "a1 OK\r\n"]).is_ok());
         let refused = log_in(&[USER, PASSWORD, "a1 NO wrong password\r\n"]);
         assert!(matches!(&refused, Err(ConnectionProblem::LoginRefused(text)) if text == "wrong password"));
-        // Some servers say goodbye instead, and others say nothing.
-        for last_answer in ["* BYE too many tries\r\n", ""] {
-            let answers: &'static [&'static str] = Vec::leak(vec![USER, PASSWORD, last_answer]);
-            let result = log_in(answers);
-            assert!(matches!(result, Err(ConnectionProblem::LoginLost(_))), "{result:?}");
+        let log_in_with_answer =
+            |last_answer| log_in(Vec::leak::<'static>(vec![USER, PASSWORD, last_answer]));
+        for last_answer in [
+            "a1 NO [AUTHENTICATIONFAILED] no\r\n",
+            "a1 NO [AUTHORIZATIONFAILED] no\r\n",
+            "a1 NO [EXPIRED] no\r\n",
+            "a1 NO [ALERT] no\r\n",
+        ] {
+            let result = log_in_with_answer(last_answer);
+            assert!(matches!(result, Err(ConnectionProblem::LoginRefused(_))), "{result:?}");
+        }
+        // Some servers say goodbye instead of refusing a password, and others say nothing. Some are only busy.
+        for last_answer in [
+            "* BYE too many tries\r\n",
+            "",
+            "a1 NO [UNAVAILABLE] later\r\n",
+            "a1 NO [limit] too many connections\r\n",
+            "a1 NO [INUSE] busy\r\n",
+            "a1 NO [SERVERBUG] oh\r\n",
+            "a1 NO [CONTACTADMIN] ask\r\n",
+        ] {
+            let result = log_in_with_answer(last_answer);
+            assert!(matches!(result, Err(ConnectionProblem::LoginUndecided(_))), "{result:?}");
         }
     }
 
