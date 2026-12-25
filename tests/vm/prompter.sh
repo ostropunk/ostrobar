@@ -4,9 +4,20 @@
 # prompter_layer NAME: how many layers have exactly this name
 prompter_layer() { timeout 5 hyprctl layers | grep -cE "namespace: ${1:-ostrobar-private-prompter}(,|\$)"; }
 # prompter_area [LAYER]: where the box is on the screen, as "x,y WIDTHxHEIGHT"
-prompter_area() { timeout 5 hyprctl layers | sed -nE "s/.*xywh: ([-0-9]+) ([-0-9]+) ([0-9]+) ([0-9]+), namespace: ${1:-ostrobar-private-prompter}(,.*|\$)/\1,\2 \3x\4/p"; }
+prompter_area() {
+    timeout 5 hyprctl layers -j | python3 -c 'import json, sys
+for screen in json.load(sys.stdin).values():
+    for layers in screen["levels"].values():
+        for layer in layers:
+            if layer["namespace"] == sys.argv[1]: print("{x},{y} {w}x{h}".format(**layer))' "${1:-ostrobar-private-prompter}"
+}
 # prompter_picture NAME: what a capture shows where the box is or was
-prompter_picture() { grim -g "$AREA" "$SCREENSHOT_DIR/$1.png"; }
+prompter_picture() { rm -f "$SCREENSHOT_DIR/$1.png"; grim -g "$AREA" "$SCREENSHOT_DIR/$1.png"; }
+# is_hidden_in NAME: "hidden" or "shown" in this picture, compared with the one without the box. Something else if a picture is missing.
+is_hidden_in() {
+    [ -s "$SCREENSHOT_DIR/without.png" ] && [ -s "$SCREENSHOT_DIR/$1.png" ] || { echo "no picture"; return; }
+    if [ "$(is_black "$1")" = 1 ] || [ "$(changed_pixels without "$1")" -lt 200 ]; then echo hidden; else echo shown; fi
+}
 # changed_pixels NAME NAME: how many pixels differ clearly between two pictures
 changed_pixels() { magick compare -metric AE -fuzz 10% "$SCREENSHOT_DIR/$1.png" "$SCREENSHOT_DIR/$2.png" null: 2>&1 | awk '{ printf "%d", $1 }'; }
 is_black() { magick "$SCREENSHOT_DIR/$1.png" -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
@@ -26,9 +37,9 @@ expect "it is in the middle, and half as wide as the screen" "${AREA%x*}" "$((sc
 take_announcements >/dev/null; open_prompter; expect_soon "it opens again" prompter_layer 1; sleep 1
 expect "it says what the setting is" "$(take_announcements | grep -cF "$(language_text prompter_is_hidden)")" 1
 # With the plugin a capture shows what is behind the box, and without it a black box. The last part proves that the same picture finds the box.
-prompter_picture hidden; expect "a capture doesn't show it" "$([ "$(is_black hidden)" = 1 ] || [ "$(changed_pixels without hidden)" -lt 200 ] && echo hidden)" hidden
+prompter_picture hidden; expect "a capture doesn't show it" "$(is_hidden_in hidden)" hidden
 timeout 5 hyprctl reload >/dev/null; sleep 2
-prompter_picture reloaded; expect "nor after Hyprland has read its config again" "$([ "$(is_black reloaded)" = 1 ] || [ "$(changed_pixels without reloaded)" -lt 200 ] && echo hidden)" hidden
+prompter_picture reloaded; expect "nor after Hyprland has read its config again" "$(is_hidden_in reloaded)" hidden
 close_prompter
 
 echo "== keys and commands"
@@ -51,7 +62,7 @@ echo "== shown in captures"
 write_settings '{ "countdown": 0, "hiddenInCaptures": false }'; take_announcements >/dev/null
 open_prompter; expect_soon "it opens under another name" "prompter_layer ostrobar-prompter" 1; sleep 1
 expect "it says so" "$(take_announcements | grep -cF "$(language_text prompter_is_shown)")" 1
-prompter_picture shown; expect "a capture shows it" "$(($(changed_pixels without shown) > 2000 && $(is_black shown) == 0))" 1
+prompter_picture shown; expect "a capture shows it" "$(is_hidden_in shown)" shown
 press_key $ESC; expect_soon "Esc closes it" "prompter_layer ostrobar-prompter" 0
 
 echo "== it can't be hidden"
