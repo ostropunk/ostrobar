@@ -79,6 +79,15 @@ pub struct SearchState {
 }
 
 impl SearchState {
+    /// Takes what the user has typed. The places that were found stay until the next answer, so that the list
+    /// doesn't blink. That nothing was found, or that there was no answer, isn't kept: it is about the old text,
+    /// and a screen reader would hear nothing if the next answer was the same.
+    pub fn set_text(&mut self, text: &str) {
+        self.text = text.into();
+        let is_kept = self.is_long_enough() && matches!(&self.results, Some(Ok(found)) if !found.is_empty());
+        self.results = self.results.take().filter(|_| is_kept);
+    }
+
     pub fn is_long_enough(&self) -> bool {
         self.text.trim().chars().count() >= MIN_SEARCH_CHARS
     }
@@ -496,5 +505,24 @@ impl ViewData<'_> {
             rows.push(send_to_line(self.t("send_the_route_to"), "send_route", self.route_receivers));
         }
         rows
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typing_on_keeps_the_places_but_not_that_there_were_none() {
+        let results_after_typing = |results, text: &str| {
+            let mut search = SearchState { results: Some(results), ..SearchState::default() };
+            search.set_text(text);
+            search.results
+        };
+        let places = vec![FoundPlace::default()];
+        assert!(results_after_typing(Ok(places.clone()), "castle").is_some());
+        assert!(results_after_typing(Ok(places), "").is_none());
+        assert!(results_after_typing(Ok(Vec::new()), "castle").is_none());
+        assert!(results_after_typing(Err("no answer".into()), "castle").is_none());
     }
 }

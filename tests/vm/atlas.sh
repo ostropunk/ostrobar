@@ -151,6 +151,7 @@ move_focus_to "Public transport" $TAB >/dev/null; attempts=0; until [ "$(grep -c
 move_focus_to "The show" $TAB >/dev/null; press_key $SPACE; expect_output_soon "the place is sent to the chosen pill" 'cat "$MESSAGE_LOG"' "taker.show from atlas: geo geo:59.35,18.1"
 move_focus_to "The route" $TAB >/dev/null; screenshot Virtual-1 atlas-send-route; press_key $SPACE; expect_output_soon "and the route" 'cat "$MESSAGE_LOG"' '<type>transit</type>.*lat="59.35" lon="18.1"'
 press_key $ESC; move_cursor 640 16; sleep 1.2; screenshot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; expect_output_soon "typed in the small one: on in the whole one" focused "Search for a place"; timeout 5 wtype "ere"; expect_output_soon "the search in the large map has the letters typed in both cards" 'cat "$TEST_DIR/requests"' "q=nowhere"; expect_output_soon "that nothing was found is said" take_announcements "Nothing found"; screenshot Virtual-1 atlas-nothing
+timeout 5 wtype "x"; expect_output_soon "and once more when the next search finds nothing either" take_announcements "Nothing found"
 touch "$TEST_DIR/offline"; press_key 29+30; timeout 5 wtype "harbour"; expect_output_soon "no answer: that's said, and what to do" take_announcements "The service didn't answer. Check your internet connection, and try again."; screenshot Virtual-1 atlas-no-answer; rm "$TEST_DIR/offline"
 move_cursor 900 780; press_key $ESC $ESC
 

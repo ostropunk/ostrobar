@@ -642,8 +642,7 @@ impl Pill {
     fn set_search_text(&mut self, text: &str) {
         self.is_first_result_wanted = false;
         self.search_request = self.next_request();
-        self.search.text = text.into();
-        self.search.results = self.search.results.take().filter(|_| self.search.is_long_enough());
+        self.search.set_text(text);
         self.search_at = self.search.is_long_enough().then(|| now() + SEARCH_DELAY_MS);
     }
 
