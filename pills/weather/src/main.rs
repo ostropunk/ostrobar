@@ -243,12 +243,12 @@ impl Pill {
         })
     }
 
-    /// Whether forecasts can be fetched. The bar's place must be known and not be about to change.
     /// Whether to fetch new forecasts on a schedule.
     fn should_keep_fresh(&self) -> bool {
         self.is_visible && !self.is_user_away && self.can_fetch()
     }
 
+    /// Whether forecasts can be fetched. The bar's place must be known and not be about to change.
     fn can_fetch(&self) -> bool {
         matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::is_saving)
     }
@@ -405,6 +405,7 @@ impl Pill {
                     )
                 }),
                 problem: cached_forecast.and_then(|cached_forecast| cached_forecast.problem),
+                old_since: cached_forecast.and_then(|cached_forecast| cached_forecast.old_since(now)),
             };
             let setup = self.setup.as_ref().filter(|setup| setup.place.instance == *instance);
             let card =

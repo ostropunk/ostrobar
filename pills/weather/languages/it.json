@@ -18,6 +18,7 @@
             "other": "{count} metri al secondo"
         },
         "offline": "offline",
+        "fetched": "scaricato: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} non ha previsioni per {place}. Scegli un altro servizio",
         "can_t_be_reached": "{provider_name} non è raggiungibile",
         "no_such_provider": "Il servizio meteo «{provider_name}» non esiste. Controlla l’ortografia.",

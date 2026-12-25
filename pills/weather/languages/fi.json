@@ -18,6 +18,7 @@
             "other": "{count} metriä sekunnissa"
         },
         "offline": "ei verkkoa",
+        "fetched": "haettu {time}",
         "has_no_forecast_for_choose_another": "{provider_name} ei tarjoa ennustetta tälle paikalle: {place}. Valitse toinen palvelu",
         "can_t_be_reached": "{provider_name} ei vastaa",
         "no_such_provider": "Sääpalvelua ”{provider_name}” ei ole. Tarkista kirjoitusasu.",

@@ -11,6 +11,8 @@ use serde_json::{Value as Json, json};
 use std::path::PathBuf;
 
 const MINUTE_MS: i64 = 60_000;
+/// A forecast that is newer than this is never called old.
+const MIN_OLD_AGE_MS: i64 = 180 * MINUTE_MS;
 /// If a forecast is older than this when the card opens, it is fetched again.
 const OLD_AFTER_MS: i64 = 10 * MINUTE_MS;
 /// If a forecast can't be renewed, it is shown for this long at most.
@@ -120,6 +122,14 @@ impl CachedForecast {
             Some(_) => false,
         };
         is_old_enough && !self.is_fetching
+    }
+
+    /// Returns when the forecast was fetched, if that is so long ago that the user should know. That happens when nothing
+    /// is fetched because the user is away. A forecast that should have been fetched several times by then is old, but not
+    /// before three hours.
+    pub fn old_since(&self, now: i64) -> Option<i64> {
+        let old_after = (3 * self.interval_ms).max(MIN_OLD_AGE_MS);
+        (now - self.fetched_at > old_after).then_some(self.fetched_at)
     }
 
     fn handle_answer(&mut self, answer: Result<Vec<ForecastStep>, FetchProblem>, now: i64) {
@@ -344,6 +354,8 @@ mod tests {
             .collect();
         assert_eq!(pauses, [1, 2, 4, 8, 16, 30, 30].map(Some));
         assert_eq!((forecast.steps.len(), forecast.fetched_at), (1, NOW), "what there was stays");
+        assert_eq!(forecast.old_since(NOW + MIN_OLD_AGE_MS), None);
+        assert_eq!(forecast.old_since(NOW + MIN_OLD_AGE_MS + 1), Some(NOW));
         forecast.handle_answer(Err(FetchProblem::Refused), NOW);
         assert_eq!(
             forecast.next_fetch_at(NOW),

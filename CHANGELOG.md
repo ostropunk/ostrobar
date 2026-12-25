@@ -38,7 +38,7 @@ What changed from one version to the next. The newest is first.
 - **Alarms**: a changed name, text or length also reaches the systemd timer that rings when the bar is not running.
 - **Misspelled names** inside the settings of Departures and Notifications are shown under ⚠.
 - **The set-up** installs SDDM, a text editor and the build tools with the package manager of your system, not only with pacman.
-- **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops, and the checks of your own buttons.
+- **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops, and the checks of your own buttons. The weather says when it was fetched if it has become old.
 - **While the screens are off**: the pills rest, so the audio bars no longer run on a dark screen. When a screen comes on, everything is right at once.
 - **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown, on a screen that is on.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar

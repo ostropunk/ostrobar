@@ -18,6 +18,7 @@
             "other": "{count} metros por segundo"
         },
         "offline": "sin conexión",
+        "fetched": "obtenido: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} no tiene previsión para {place}. Elige otro servicio",
         "can_t_be_reached": "No se puede contactar con {provider_name}",
         "no_such_provider": "El servicio meteorológico «{provider_name}» no existe. Comprueba que esté bien escrito.",
