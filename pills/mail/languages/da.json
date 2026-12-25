@@ -66,6 +66,7 @@
         "forward": "Videresend",
         "archive": "Arkiver",
         "move_to_trash": "Flyt til papirkurven",
+        "delete_for_good": "Slet for altid",
         "read": "Læst",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} billede fra nettet er skjult",
@@ -107,7 +108,7 @@
         "description": "Viser, hvor mange ulæste mails du har. Åbn pillen for at læse, skrive og besvare mails fra én konto.",
         "setting.client": "Mailprogram",
         "setting.client.note": "Det mailprogram, der åbnes, når mailpillen ikke er på baren: aerc, thunderbird eller en kommando, der kan åbne et mailto:-link.",
-        "setting.whenLeftUnfinished": "Esc, mens du skriver",
+        "setting.whenLeftUnfinished": "Når du forlader en ufærdig mail",
         "setting.whenLeftUnfinished.note": "Hvad der sker med en mail, der ikke er gemt. Hvis du lukker kortet i stedet, bliver du spurgt, næste gang du åbner det.",
         "setting.whenLeftUnfinished.option.ask": "Spørg",
         "setting.whenLeftUnfinished.option.save": "Gem i kladder",

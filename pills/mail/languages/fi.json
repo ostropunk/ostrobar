@@ -66,6 +66,7 @@
         "forward": "Välitä",
         "archive": "Arkistoi",
         "move_to_trash": "Siirrä roskakoriin",
+        "delete_for_good": "Poista lopullisesti",
         "read": "Luettu",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} kuva verkosta on piilotettu",
@@ -107,7 +108,7 @@
         "description": "Näyttää, kuinka monta lukematonta viestiä sinulla on. Avaa se, kun haluat lukea ja kirjoittaa viestejä ja vastata niihin yhdeltä tililtä.",
         "setting.client": "Sähköpostiohjelma",
         "setting.client.note": "Sähköpostiohjelma, joka avataan, kun sähköpostipilleri ei ole palkissa: aerc, thunderbird tai komento, joka osaa avata mailto:-linkin.",
-        "setting.whenLeftUnfinished": "Esc kirjoittaessasi",
+        "setting.whenLeftUnfinished": "Kun jätät viestin kesken",
         "setting.whenLeftUnfinished.note": "Mitä tallentamattomalle viestille tehdään. Jos suljet kortin, sinulta kysytään, kun avaat sen seuraavan kerran.",
         "setting.whenLeftUnfinished.option.ask": "Kysy",
         "setting.whenLeftUnfinished.option.save": "Tallenna luonnoksiin",

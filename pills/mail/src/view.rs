@@ -444,7 +444,11 @@ impl ViewData<'_> {
             icon_button("key_reply_all", "replyAll", "replyAll"),
             icon_button("forward", "forward", "forward"),
             icon_button("archive", "archive", "archive"),
-            icon_button("move_to_trash", "trash", "delete"),
+            if is_trash(&self.card.folders, &mail.folder) {
+                icon_button("delete_for_good", "trash", "deleteForGood")
+            } else {
+                icon_button("move_to_trash", "trash", "delete")
+            },
             icon_button(read_key, read_icon, "read"),
             Node::from(star_button).id("star").spoken(self.t(star_key)),
         ];
@@ -706,6 +710,11 @@ pub fn split_paragraphs(body: &str) -> Vec<String> {
         .collect()
 }
 
+/// Whether the folder is the trash, where a mail can only be deleted for good.
+pub fn is_trash(folders: &[Folder], folder_name: &str) -> bool {
+    folders.iter().any(|folder| folder.name == folder_name && folder.role == FolderRole::Trash)
+}
+
 fn folder_icon(role: FolderRole) -> &'static str {
     match role {
         FolderRole::Inbox => "folderInbox",
@@ -734,6 +743,18 @@ fn size_text(texts: &Texts, bytes: u64) -> String {
 mod tests {
     use super::*;
     use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn only_the_trash_deletes_for_good() {
+        let folder = |name: &str, role| Folder { name: name.into(), label: name.into(), role, unread: 0 };
+        let folders = [folder("INBOX", FolderRole::Inbox), folder("Trash", FolderRole::Trash)];
+        assert!(is_trash(&folders, "Trash"));
+        assert!(!is_trash(&folders, "INBOX"));
+        assert!(
+            !is_trash(&[folder("Trash", FolderRole::UserFolder)], "Trash"),
+            "the server decides which it is"
+        );
+    }
 
     #[test]
     fn sizes() {

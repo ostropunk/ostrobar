@@ -66,6 +66,7 @@
         "forward": "Przekaż",
         "archive": "Archiwizuj",
         "move_to_trash": "Przenieś do kosza",
+        "delete_for_good": "Usuń na zawsze",
         "read": "Przeczytane",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} obraz z sieci jest ukryty",
@@ -108,7 +109,7 @@
         "description": "Pokazuje liczbę nieprzeczytanych wiadomości. Otwórz ją, aby czytać i pisać wiadomości oraz odpowiadać na nie z jednego konta.",
         "setting.client": "Klient poczty",
         "setting.client.note": "Klient poczty otwierany, gdy na pasku nie ma pigułki poczty: aerc, thunderbird lub polecenie, które potrafi otworzyć link mailto:.",
-        "setting.whenLeftUnfinished": "Esc podczas pisania",
+        "setting.whenLeftUnfinished": "Gdy zostawiasz niedokończoną wiadomość",
         "setting.whenLeftUnfinished.note": "Co zrobić z niezapisaną wiadomością. Jeśli zamiast tego zamkniesz kartę, pytanie pojawi się przy następnym otwarciu.",
         "setting.whenLeftUnfinished.option.ask": "Pytaj",
         "setting.whenLeftUnfinished.option.save": "Zapisz w wersjach roboczych",

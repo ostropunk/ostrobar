@@ -201,6 +201,11 @@ pub enum Job {
         uid: u32,
         target: MoveTarget,
     },
+    /// Deletes a mail that is already in the trash, for good.
+    DeleteForGood {
+        folder: String,
+        uid: u32,
+    },
     SaveAttachment {
         folder: String,
         uid: u32,
@@ -231,6 +236,7 @@ pub enum MailEvent {
     /// A saved draft, and its id.
     DraftOpened(u64, Result<(Box<Draft>, String), String>),
     Moved(MoveTarget, Result<(), String>),
+    DeletedForGood(Result<(), String>),
     AttachmentSaved(Result<PathBuf, String>),
     /// New mail has come.
     NewMail(Vec<MailSummary>),
@@ -326,8 +332,13 @@ fn problem_text(e: &ConnectionProblem) -> String {
 impl MailWorker {
     fn run(mut self, jobs: &Receiver<Job>) {
         while let Ok(job) = jobs.recv() {
-            let affects_unread =
-                matches!(job, Job::Mark { mark: Mark::Seen, .. } | Job::Move { .. } | Job::OpenMail { .. });
+            let affects_unread = matches!(
+                job,
+                Job::Mark { mark: Mark::Seen, .. }
+                    | Job::Move { .. }
+                    | Job::DeleteForGood { .. }
+                    | Job::OpenMail { .. }
+            );
             match self.run_job(job) {
                 Ok(Some(event)) => self.event_sender.send(event),
                 Ok(None) => {}
@@ -385,6 +396,9 @@ impl MailWorker {
             }
             Job::Move { folder, uid, target } => {
                 MailEvent::Moved(target, self.move_mail(&folder, uid, target).map_err(|e| problem_text(&e)))
+            }
+            Job::DeleteForGood { folder, uid } => {
+                MailEvent::DeletedForGood(self.delete_from_trash(&folder, uid).map_err(|e| problem_text(&e)))
             }
             Job::SaveAttachment { folder, uid, part_number, name, should_open } => {
                 MailEvent::AttachmentSaved(
@@ -594,14 +608,6 @@ impl MailWorker {
 
     fn move_mail(&mut self, folder: &str, uid: u32, target: MoveTarget) -> Result<(), ConnectionProblem> {
         let trash_folder = self.folder_for(FolderRole::Trash)?;
-        // The mail is already in the trash, so it is deleted for good.
-        if target == MoveTarget::Trash && folder == trash_folder {
-            return self.with_connection(|imap| {
-                // If the server can, only this mail is deleted. Otherwise, so is everything in the folder
-                // that is marked for it.
-                delete_for_good(imap, folder, uid)
-            });
-        }
         let destination = match target {
             MoveTarget::Trash => trash_folder,
             // To archive a mail is to move it out of the inbox. In Gmail it is then in the folder for all
@@ -612,6 +618,16 @@ impl MailWorker {
             imap.select_folder(folder, true)?;
             imap.run(&format!("UID MOVE {uid} {}", quote_folder_name(&destination))).map(|_| ())
         })
+    }
+
+    /// Deletes a mail that is in the trash. No other mail can be deleted for good.
+    fn delete_from_trash(&mut self, folder: &str, uid: u32) -> Result<(), ConnectionProblem> {
+        if folder != self.folder_for(FolderRole::Trash)? {
+            return Err(ConnectionProblem::Refused("only mail in the trash can be deleted for good".into()));
+        }
+        // If the server can, only this mail is deleted. Otherwise, so is everything in the folder that is
+        // marked for it.
+        self.with_connection(|imap| delete_for_good(imap, folder, uid))
     }
 
     /// Returns the folder for archived mail, on a server that has no folder for all mail.

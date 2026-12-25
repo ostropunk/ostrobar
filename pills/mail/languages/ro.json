@@ -66,6 +66,7 @@
         "forward": "Redirecționează",
         "archive": "Arhivează",
         "move_to_trash": "Mută la coș",
+        "delete_for_good": "Șterge definitiv",
         "read": "Citit",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} imagine de pe web este ascunsă",
@@ -108,7 +109,7 @@
         "description": "Arată câte e-mailuri necitite ai. Deschide-o ca să citești, să scrii și să răspunzi la e-mailuri dintr-un cont.",
         "setting.client": "Client de e-mail",
         "setting.client.note": "Clientul de e-mail care se deschide când pastila de e-mail nu este pe bară: aerc, thunderbird sau o comandă care poate deschide un link mailto:.",
-        "setting.whenLeftUnfinished": "Esc în timp ce scrii",
+        "setting.whenLeftUnfinished": "Când lași un e-mail neterminat",
         "setting.whenLeftUnfinished.note": "Ce se întâmplă cu un e-mail nesalvat. Dacă închizi în schimb cardul, întrebarea apare data viitoare când îl deschizi.",
         "setting.whenLeftUnfinished.option.ask": "Întreabă",
         "setting.whenLeftUnfinished.option.save": "Salvează în ciorne",

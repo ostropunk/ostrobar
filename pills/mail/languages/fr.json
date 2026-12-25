@@ -66,6 +66,7 @@
         "forward": "Transférer",
         "archive": "Archiver",
         "move_to_trash": "Mettre à la corbeille",
+        "delete_for_good": "Supprimer définitivement",
         "read": "Lu",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} image du Web est masquée",
@@ -107,7 +108,7 @@
         "description": "Montre combien d’e-mails non lus vous avez. Ouvrez la pilule pour lire les e-mails d’un compte, en écrire et y répondre.",
         "setting.client": "Client de messagerie",
         "setting.client.note": "Le client de messagerie à ouvrir quand la pilule Courrier n’est pas sur la barre : aerc, thunderbird, ou une commande qui peut ouvrir un lien mailto:.",
-        "setting.whenLeftUnfinished": "Échap pendant que vous écrivez",
+        "setting.whenLeftUnfinished": "Quand vous quittez un e-mail inachevé",
         "setting.whenLeftUnfinished.note": "Que faire d’un e-mail non enregistré. Si vous fermez plutôt la carte, la question vous est posée à la prochaine ouverture.",
         "setting.whenLeftUnfinished.option.ask": "Demander",
         "setting.whenLeftUnfinished.option.save": "Enregistrer dans les brouillons",

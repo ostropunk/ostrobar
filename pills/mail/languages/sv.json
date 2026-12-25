@@ -66,6 +66,7 @@
         "forward": "Vidarebefordra",
         "archive": "Arkivera",
         "move_to_trash": "Flytta till papperskorgen",
+        "delete_for_good": "Radera för gott",
         "read": "Läst",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} bild från webben är dold",
@@ -107,7 +108,7 @@
         "description": "Visar hur många olästa mejl du har. Öppna det för att läsa, skriva och svara på mejl från ett konto.",
         "setting.client": "E-postprogram",
         "setting.client.note": "E-postprogrammet som öppnas när e-postpillret inte finns på baren: aerc, thunderbird eller ett kommando som kan öppna en mailto:-länk.",
-        "setting.whenLeftUnfinished": "Esc medan du skriver",
+        "setting.whenLeftUnfinished": "När du lämnar ett mejl oavslutat",
         "setting.whenLeftUnfinished.note": "Vad som händer med ett mejl som inte är sparat. Om du stänger kortet i stället får du frågan nästa gång du öppnar det.",
         "setting.whenLeftUnfinished.option.ask": "Fråga",
         "setting.whenLeftUnfinished.option.save": "Spara bland utkasten",

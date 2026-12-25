@@ -38,7 +38,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
-use view::{AccountState, CardState, DISCARD, DraftEditor, SAVE, ViewData};
+use view::{AccountState, CardState, DISCARD, DraftEditor, SAVE, ViewData, is_trash};
 
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const OWN_NOTIFICATION_RECEIVER: &str = "mail.ownNotifications";
@@ -732,13 +732,18 @@ impl Pill {
                 self.start_or_continue_editor(Draft::default());
                 self.show_and_focus(bar)?;
             }
-            "archive" | "delete" => {
-                let target = if action == "archive" { MoveTarget::Archive } else { MoveTarget::Trash };
+            "archive" | "delete" | "deleteForGood" => {
                 if let Some((folder, uid)) = target_mail {
                     self.remove_from_list(&folder, uid);
                     // A screen reader says a message only when it changes, so the one before goes away first.
                     self.card.message.clear();
-                    self.send_job(Job::Move { folder, uid, target });
+                    let is_in_trash = is_trash(&self.card.folders, &folder);
+                    self.send_job(match action {
+                        "archive" => Job::Move { folder, uid, target: MoveTarget::Archive },
+                        // The shortcut is the same in the trash as elsewhere.
+                        _ if is_in_trash => Job::DeleteForGood { folder, uid },
+                        _ => Job::Move { folder, uid, target: MoveTarget::Trash },
+                    });
                     self.show_and_focus(bar)?;
                 }
             }
@@ -1074,16 +1079,9 @@ impl Pill {
                 self.continue_draft(bar, saved_draft)?
             }
             MailEvent::Moved(target, result) => {
-                let message_key = if target == MoveTarget::Archive { "archived" } else { "deleted" };
-                self.card.message = match result {
-                    Ok(()) => self.t(message_key),
-                    Err(e) => {
-                        // The mail is still there, so the list is read again.
-                        self.reload_list();
-                        e
-                    }
-                };
+                self.show_removal(result, if target == MoveTarget::Archive { "archived" } else { "deleted" });
             }
+            MailEvent::DeletedForGood(result) => self.show_removal(result, "deleted"),
             MailEvent::AttachmentSaved(result) => {
                 self.card.message = match result {
                     Ok(path) => {
@@ -1260,6 +1258,18 @@ impl Pill {
             }
         }
         self.refresh_drafts();
+    }
+
+    /// Says what became of a mail that the user removed from a folder.
+    fn show_removal(&mut self, result: Result<(), String>, success_key: &str) {
+        self.card.message = match result {
+            Ok(()) => self.t(success_key),
+            Err(e) => {
+                // The mail is still there, so the list is read again.
+                self.reload_list();
+                e
+            }
+        };
     }
 
     /// Reads the list and the folders again, now or when the card opens, since the drafts aren't the same.

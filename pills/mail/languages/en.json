@@ -66,6 +66,7 @@
         "forward": "Forward",
         "archive": "Archive",
         "move_to_trash": "Move to trash",
+        "delete_for_good": "Delete for good",
         "read": "Read",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} picture from the web is hidden",
@@ -107,7 +108,7 @@
         "description": "Shows how many unread mails you have. Open it to read, write and answer mail from one account.",
         "setting.client": "Mail client",
         "setting.client.note": "The mail client to open when the mail pill isn't on the bar: aerc, thunderbird, or a command that can open a mailto: link.",
-        "setting.whenLeftUnfinished": "Esc while you write",
+        "setting.whenLeftUnfinished": "When you leave a mail unfinished",
         "setting.whenLeftUnfinished.note": "What to do with a mail that isn't saved. If you close the card instead, you are asked the next time you open it.",
         "setting.whenLeftUnfinished.option.ask": "Ask",
         "setting.whenLeftUnfinished.option.save": "Save in Drafts",

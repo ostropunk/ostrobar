@@ -66,6 +66,7 @@
         "forward": "Reenviar",
         "archive": "Archivar",
         "move_to_trash": "Mover a la papelera",
+        "delete_for_good": "Eliminar para siempre",
         "read": "Leído",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} imagen de la web está oculta",
@@ -107,7 +108,7 @@
         "description": "Muestra cuántos correos sin leer tienes. Ábrela para leer, escribir y responder correos de una cuenta.",
         "setting.client": "Cliente de correo",
         "setting.client.note": "El cliente de correo que se abre cuando la píldora de correo no está en la barra: aerc, thunderbird o un comando que pueda abrir un enlace mailto:.",
-        "setting.whenLeftUnfinished": "Esc mientras escribes",
+        "setting.whenLeftUnfinished": "Al dejar un correo sin terminar",
         "setting.whenLeftUnfinished.note": "Qué hacer con un correo sin guardar. Si en su lugar cierras la tarjeta, se te pregunta la próxima vez que la abras.",
         "setting.whenLeftUnfinished.option.ask": "Preguntar",
         "setting.whenLeftUnfinished.option.save": "Guardar en borradores",

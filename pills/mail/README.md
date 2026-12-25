@@ -31,7 +31,7 @@ Drafts or discard it. You can also open it from Drafts later. It is removed when
 | Shift+R | Reply to all |
 | `f` | Forward |
 | `a` or `e` | Archive |
-| Delete or `#` | Move to the bin |
+| Delete or `#` | Move to the trash. In the trash, it deletes the mail for good |
 | `u` | Mark as read or unread |
 | `s` | Add or remove a star |
 | `j`, `k` | The next or previous mail |
