@@ -61,7 +61,8 @@ One place in `config.json`, for all captures:
   the bar's switch can't be used, because the choice would have no effect until later. What is written by hand in the file stays.
 - **An automatic bar is left out as soon as any app is.** Its pills show the titles and pictures of windows.
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
-- A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something.
+- A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something. If the setting itself is written in the wrong way, such as `"pills": "leftOut"` or an old or
+  misspelled name, the bar and all popups are left out until it is corrected.
 - Under `apps`, the name is the class of the app's windows. `passwordPrompts` stands for all windows that ask for a password.
 - The names of windows are only taken from a program's own source or desktop file, and the source is written beside each in `crates/core/src/captures.rs`. The page in ⚙ says which
   of them it recognises among the windows open now. A program that has several names, such as one for X11, is hidden under all of them.

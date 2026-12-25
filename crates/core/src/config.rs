@@ -114,7 +114,11 @@ impl Config {
             match expected_kind {
                 // Instead of a place, "location" and "home" may say where the place is saved.
                 Some(expected_kind)
-                    if value_kind(&value) != expected_kind && !is_location_saved_elsewhere(&key, &value) =>
+                    if value_kind(&value) != expected_kind
+                        && !is_location_saved_elsewhere(&key, &value)
+                        // The default would show everything, but the user has tried to hide something. `captures` hides the bar
+                        // and tells about the mistake.
+                        && key != "captures" =>
                 {
                     let kind_name = |kind| TextValue::from_key(&format!("kind.{kind}"));
                     let values = vec![

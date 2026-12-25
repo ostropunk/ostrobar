@@ -113,6 +113,7 @@
         "problem.keys_hidden": "keys.json: {key} til {action} virker ikke i kort, fordi baren bruger den til {other} der.",
         "problem.keys_taken": "keys.json: {key} til {action} kører allerede {does} i hyprland.lua, så baren bruger den ikke.",
         "problem.unknown_capture_choice": "»{setting}« kan ikke være »{value}«. Det skjules på skærmbilleder og i optagelser, indtil du ændrer det til en af disse: {choices}.",
+        "problem.wrong_captures": "\"{setting}\" er skrevet forkert. Baren og popup-notifikationerne er skjult i skærmoptagelser, indtil du retter det.",
         "problem.wrong_kind": "»{setting}« skal være {want}, men er {got}. Standardværdien bruges.",
         "problem.row_not_a_list": "bar.{row} skal være en liste",
         "problem.pill_no_file": "Din pille »{pill}« har intet program. Den skal have en fil, der hedder {file}, eller pill.py, hvis den er skrevet i Python.",

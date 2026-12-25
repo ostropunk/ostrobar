@@ -114,6 +114,9 @@ pub struct CaptureSettings {
     /// The user's own choice for the bar and for the popups. None is [`AUTOMATIC`].
     bar: Option<Visibility>,
     popups: Option<Visibility>,
+    /// Something in the setting is written in a way that can't be understood, so the user may have tried to hide something. The
+    /// bar and all popups are then left out, whatever else the setting says.
+    has_mistakes: bool,
     pub pills: BTreeMap<String, Visibility>,
     pub apps: BTreeMap<String, Visibility>,
 }
@@ -136,6 +139,7 @@ impl CaptureSettings {
         Self {
             bar: read_one("bar"),
             popups: read_one("popups"),
+            has_mistakes: captures.is_some_and(|captures| !mistakes(captures).is_empty()),
             pills: read_several("pills", Visibility::FOR_PILLS),
             apps: read_several("apps", Visibility::FOR_APPS),
         }
@@ -154,7 +158,7 @@ impl CaptureSettings {
     /// when an app is, unless the user has chosen otherwise.
     pub fn is_bar_shown(&self) -> bool {
         let is_shown = self.bar.map_or(!self.is_app_hidden(), |bar| bar == Visibility::Shown);
-        is_shown && !self.is_pill_hidden()
+        is_shown && !self.is_pill_hidden() && !self.has_mistakes
     }
 
     /// Whether captures show the popups that say nothing for themselves. Most pills and apps send ordinary notifications,
@@ -162,7 +166,8 @@ impl CaptureSettings {
     /// unless the user has chosen otherwise.
     pub fn are_all_popups_shown(&self) -> bool {
         let is_something_hidden = self.is_app_hidden() || self.is_pill_hidden();
-        self.popups.map_or(!is_something_hidden, |popups| popups == Visibility::Shown)
+        let is_shown = self.popups.map_or(!is_something_hidden, |popups| popups == Visibility::Shown);
+        is_shown && !self.has_mistakes
     }
 
     /// Whether captures leave anything out, or show a black box somewhere.
@@ -173,7 +178,8 @@ impl CaptureSettings {
     /// Whether captures show a pill's popups. `own_choice` is what the group of popups says for itself. A pill that is
     /// left out has its popups left out, whatever the group says.
     pub fn are_popups_shown(&self, pill: &str, own_choice: Option<bool>) -> bool {
-        self.pills.get(pill).is_none_or(|pill| *pill == Visibility::Shown)
+        !self.has_mistakes
+            && self.pills.get(pill).is_none_or(|pill| *pill == Visibility::Shown)
             && own_choice.unwrap_or_else(|| self.are_all_popups_shown())
     }
 
@@ -182,6 +188,18 @@ impl CaptureSettings {
         let apps = self.apps.iter().filter(|(_, app)| **app == visibility).map(|(name, _)| name.as_str());
         apps.flat_map(names_of_app).collect()
     }
+}
+
+/// Finds what is written in the wrong way in `"captures"`: names that it doesn't have, and something else than an object where
+/// one is needed. Returns the path to each, from "captures". A choice that doesn't exist is in [`unknown_choices`] instead.
+pub(crate) fn mistakes(captures: &Json) -> Vec<Vec<&str>> {
+    let Some(settings) = captures.as_object() else { return vec![vec!["captures"]] };
+    let is_mistake = |(name, setting): &(&String, &Json)| match name.as_str() {
+        "bar" | "popups" => false,
+        "pills" | "apps" => !setting.is_object(),
+        _ => true,
+    };
+    settings.iter().filter(is_mistake).map(|(name, _)| vec!["captures", name.as_str()]).collect()
 }
 
 /// Finds the choices in the user's `"captures"` that don't exist. Returns the path to each, its text and the choices that

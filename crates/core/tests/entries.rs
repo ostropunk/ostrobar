@@ -73,7 +73,6 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
             "right": [{ "tools": ["clock"], "anchor": true, "wide": true }] }
     }"#;
     let expected = [
-        ("captures.noSound", Some(4)),
         ("lens.edge", Some(3)),
         ("extras.mail.other", Some(5)),
         ("modes.work.over", Some(6)),

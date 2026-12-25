@@ -113,6 +113,7 @@
         "problem.keys_hidden": "keys.json: {key}, fyrir {action}, virkar ekki í spjöldum því stikan notar hann þar fyrir {other}.",
         "problem.keys_taken": "keys.json: {key}, fyrir {action}, keyrir nú þegar {does} í hyprland.lua, svo stikan notar hann ekki.",
         "problem.unknown_capture_choice": "„{setting}“ getur ekki verið „{value}“. Þetta er falið á skjámyndum og í upptökum þar til þú breytir því í eitt af þessu: {choices}.",
+        "problem.wrong_captures": "\"{setting}\" er rangt skrifað. Stikan og tilkynningarnar eru faldar í skjáupptökum þar til þú leiðréttir það.",
         "problem.wrong_kind": "„{setting}“ ætti að vera {want} en er {got}. Sjálfgefna gildið er notað.",
         "problem.row_not_a_list": "bar.{row} ætti að vera listi",
         "problem.pill_no_file": "Pillan þín „{pill}“ hefur ekkert forrit. Hún á að hafa skrá sem heitir {file}, eða pill.py ef hún er skrifuð í Python.",
