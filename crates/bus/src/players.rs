@@ -155,9 +155,25 @@ pub fn send_command(player: &Player, command: PlayerCommand) {
             )
         });
         if let Err(e) = result {
-            eprintln!("{service}: {method}: {}", e.message());
+            report_problem(&service, method, &e);
         }
     });
+}
+
+/// Writes to the log that a player couldn't be asked something, unless it has just been closed.
+fn report_problem(service: &str, method: &str, error: &glib::Error) {
+    if !has_left(error) {
+        eprintln!("{service}: {method}: {}", error.message());
+    }
+}
+
+/// Whether the error only says that a program isn't on the bus any more, or that it left before it answered. One that
+/// is there but doesn't answer in time gives another error.
+fn has_left(error: &glib::Error) -> bool {
+    matches!(
+        error.kind(),
+        Some(gio::DBusError::NameHasNoOwner | gio::DBusError::ServiceUnknown | gio::DBusError::NoReply)
+    )
 }
 
 struct KnownPlayer {
@@ -285,7 +301,7 @@ impl Follower {
             flags,
             ANSWER_TIME_LIMIT_MS,
         );
-        request.await.inspect_err(|e| eprintln!("{service}: {method}: {}", e.message())).ok()
+        request.await.inspect_err(|e| report_problem(service, method, e)).ok()
     }
 
     /// Finds the players that were already running.
@@ -462,6 +478,21 @@ mod tests {
     fn a_player_without_properties_is_empty() {
         let player = player_from_json(json!({}));
         assert_eq!((player.title.as_str(), player.length, player.is_playing), ("", 0.0, false));
+    }
+
+    #[test]
+    fn a_player_that_was_closed_is_no_problem_but_other_errors_are() {
+        let bus_error = |name: &str| {
+            gio::DBusError::new_for_dbus_error(&format!("org.freedesktop.DBus.Error.{name}"), "made up")
+        };
+        for name in ["NameHasNoOwner", "ServiceUnknown", "NoReply"] {
+            assert!(has_left(&bus_error(name)), "{name}");
+        }
+        for name in ["UnknownMethod", "AccessDenied", "Failed", "InvalidArgs"] {
+            assert!(!has_left(&bus_error(name)), "{name}");
+        }
+        let too_slow = glib::Error::new(gio::IOErrorEnum::TimedOut, "made up");
+        assert!(!has_left(&too_slow));
     }
 
     #[test]
