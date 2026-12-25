@@ -505,14 +505,14 @@ It works as usual, but `visible` is always `false`, and what it shows isn't show
 
 | Field | What it means |
 |---|---|
-| `visible` | The pill is shown on a screen: a tab or an open card. It is `false` if there is no room for it, or if it only runs as a [background service](#without-being-on-the-bar) |
+| `visible` | The pill is shown on a screen that is on: a tab or an open card. It is `false` if there is no room for it, if the screens that show it are off to save power, or if it only runs as a [background service](#without-being-on-the-bar) |
 | `userAway` | The mouse and the keyboard haven't been used for a while (`awayAfterMinutes`). The screen is usually still on |
 
 | | What to do |
 |---|---|
 | Shown, and the user is there | Everything |
 | Shown, and the user is away | Keep what is shown right: the time, a countdown, the minutes that are left, a level that changes. Someone may be reading, cooking or on the phone. But don't fetch anything from the network. If what is shown gets too old, say so |
-| Hidden | Rest. Do only what must happen anyway, such as an alarm that rings |
+| Hidden | Rest. Do only what must happen anyway, such as an alarm that rings. When the pill is shown again, send what is right now at once: the screen may just be coming on |
 
 ## Misspelled settings
 

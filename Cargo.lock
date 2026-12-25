@@ -938,8 +938,10 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "wayland-backend",
  "wayland-client",
  "wayland-protocols",
+ "wayland-scanner",
 ]
 
 [[package]]

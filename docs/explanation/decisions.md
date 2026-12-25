@@ -30,7 +30,8 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **The files that come with the bar** (2026-12-16) are in `share/ostrobar` next to the program's `bin` folder, or in the folder it was built in, or where
   `OSTROBAR_SHIPPED` says.
 - **A pill is told when nobody can see it** (2026-12-17), because there is no room, and separately that the user is away (2026-12-25). The screen is usually still on then, so
-  what is shown must stay right, and only the network can rest. The bar works this out once for all pills. A pill with nothing to show
+  what is shown must stay right, and only the network can rest. The bar works this out once for all pills. A screen that is off to save power shows nothing, so a pill that is only
+  on such screens is hidden. The compositor tells the bar about that (wlr-output-power-management). With a compositor that doesn't, every screen counts as on. A pill with nothing to show
   still counts as seen, since it may be waiting for something.
 
 ## Cards

@@ -16,7 +16,7 @@ use crate::{
     own_cards,
     popups::{PopupPlace, Popups},
     screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
-    screen_reader, style,
+    screen_power, screen_reader, style,
     tab::{Cards, Tab, TabEvent},
     timer::Timer,
     watch::FileWatcher,
@@ -172,6 +172,8 @@ pub struct App {
     /// Whether the user is away, which means that there has been no input for a while. The screen is usually
     /// still on, so what the bar shows must be right.
     is_away: Cell<bool>,
+    /// The names of the screens that are off to save power. Nobody can see the bars on them.
+    dark_screens: RefCell<BTreeSet<String>>,
     /// Whether a screen reader is running.
     has_screen_reader: Cell<bool>,
     theming: Theming,
@@ -273,6 +275,7 @@ impl App {
             popups: RefCell::default(),
             idle: IdleWatcher::new(away_sender),
             is_away: Cell::new(false),
+            dark_screens: RefCell::default(),
             has_screen_reader: Cell::new(false),
             theming: Theming::default(),
         });
@@ -293,6 +296,7 @@ impl App {
         this.receive_pill_messages(messages);
         this.receive_pill_exits(exits);
         this.watch_presence_and_screen_reader(away_receiver);
+        this.watch_screen_power();
         this.connect_compositor();
         this.react_to_card_changes();
         this.start_regular_pings();
@@ -364,6 +368,22 @@ impl App {
                 if let Some(this) = this.upgrade() {
                     this.has_screen_reader.set(is_running);
                     this.tell_surroundings();
+                }
+            }
+        });
+    }
+
+    /// Follows which screens are off, so that the pills rest while nobody can see them. When a screen comes on, the
+    /// pills are told at once, long before it gives any light.
+    fn watch_screen_power(self: &Rc<Self>) {
+        let (sender, receiver) = async_channel::unbounded();
+        screen_power::watch(sender);
+        glib::spawn_future_local({
+            let this = self.clone();
+            async move {
+                while let Ok(dark_screens) = receiver.recv().await {
+                    this.dark_screens.replace(dark_screens);
+                    this.tell_pills_if_visible();
                 }
             }
         });
@@ -1772,11 +1792,14 @@ impl App {
         });
     }
 
-    /// Tells each pill whether it is shown on a screen, and whether the user is away.
+    /// Tells each pill whether it is shown on a screen that is on, and whether the user is away.
     fn tell_pills_if_visible(&self) {
-        let windows = self.bar_windows.borrow();
+        let (windows, dark_screens) = (self.bar_windows.borrow(), self.dark_screens.borrow());
         let is_shown = |pill: &str, instance: &str| {
-            windows.values().any(|window| window.bar.shows_instance(pill, instance))
+            windows
+                .iter()
+                .filter(|((screen, _), _)| !dark_screens.contains(screen))
+                .any(|(_, window)| window.bar.shows_instance(pill, instance))
         };
         self.hub.borrow_mut().update_visibility(self.is_away.get(), is_shown);
     }

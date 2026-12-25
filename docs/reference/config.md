@@ -55,7 +55,7 @@ It is easier to choose your place in the [weather](../../pills/weather/README.md
 |---|---|---|
 | `hoverPeek` | `true` | Opens a pill's small card when you rest the cursor on it. `false` opens cards only when you click |
 | `cardTimes` | | Times in milliseconds: `opens` (180) before a card opens, `closes` (400) before it closes, `fadeIn` (200), `fadeOut` (80), and `indicator` (1500), how long the volume is shown on the screen |
-| `awayAfterMinutes` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things from the network. What they show goes on, such as the time and countdowns. `0` turns this off |
+| `awayAfterMinutes` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things from the network. What they show goes on, such as the time and countdowns. `0` turns this off. When all screens with the bar are off, the pills rest in any case |
 | `afterUpdate` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
 | `captures` | off | `{ "noBar": true, "noPopups": true }` [leaves them out of screenshots and recordings](setup.md#screenshots-without-the-bar) |
 | `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` (1.25–10), `size` (its width, 50–2000) and `borderWidth` (0–50) in pixels, `color` of the border (a theme colour or `#ffb000`) and `inCaptures` (whether screenshots and recordings show it). What you leave out is as in Hyprland's own config |

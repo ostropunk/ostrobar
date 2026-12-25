@@ -39,7 +39,8 @@ What changed from one version to the next. The newest is first.
 - **Misspelled names** inside the settings of Departures and Notifications are shown under ⚠.
 - **The set-up** installs SDDM, a text editor and the build tools with the package manager of your system, not only with pacman.
 - **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops.
-- **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown.
+- **While the screens are off**: the pills rest, so the audio bars no longer run on a dark screen. When a screen comes on, everything is right at once.
+- **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown, on a screen that is on.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

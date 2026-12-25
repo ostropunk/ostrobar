@@ -51,6 +51,12 @@ GTK 4, gtk4-layer-shell and the libraries under them (LGPL, MIT) aren't in the p
 
 A program that's given out built has to bring these licences' texts along.
 
+## Wayland protocols
+
+`crates/bar/protocols/wlr-output-power-management-unstable-v1.xml` is from
+[wlr-protocols](https://gitlab.freedesktop.org/wlroots/wlr-protocols), unchanged. Copyright © 2019 Purism SPC, under the MIT licence.
+Its text is in the file, and [below](#mit).
+
 ## The cursor
 
 [Bibata](https://github.com/ful1e5/Bibata_Cursor) by Abdulkaiz Khatri, GPL-3.0. Not in the repo: fetched when the cursor is turned on, with its
