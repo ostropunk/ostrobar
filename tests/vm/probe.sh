@@ -66,6 +66,10 @@ focused_description() { grep -av "^said: " "$TEST_DIR/focus" | tail -1 | grep -a
 # The file is read only once, because something may be said at any moment.
 take_announcements() { local taken new; taken=$(cat "$TEST_DIR/announcement-count" 2>/dev/null || echo 0); new=$(grep -a "^said: " "$TEST_DIR/focus" | tail -n +$((taken + 1)) | cut -c7-)
     [ -z "$new" ] || echo $((taken + $(wc -l <<<"$new"))) >"$TEST_DIR/announcement-count"; paste -sd';' <<<"$new"; }
+# language_text KEY: one of the bar's texts in English. said_count SAID TEXT: how many of the announcements in SAID, as take_announcements prints them,
+# are exactly TEXT. One that only begins in the same way isn't counted.
+language_text() { python3 -c 'import json, re, sys; print(json.loads(re.search(r"^\s*\"" + sys.argv[2] + r"\": (\"(?:[^\"\\]|\\.)*\")", open(sys.argv[1]).read(), re.M)[1]))' "$REPO/languages/en.json" "$1"; }
+said_count() { if [ -n "$2" ]; then tr ';' '\n' <<<"$1" | grep -cFx -- "$2"; else echo "no text to look for"; fi; }
 # tab_to PATTERN: presses Tab until the keyboard is there, at most TAB_LIMIT times, and counts as a test. Use a button with Space. Press Enter in a field before typing
 tab_to() { local attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt ${TAB_LIMIT:-30} ]; do press_key $TAB; done; [[ "$(focused)" == $1 ]] && echo "ok   to $1" || fail "to $1: $(focused)"; }
 # move_focus_to TEXT [KEY]: presses KEY until the keyboard is on something with TEXT in it, and prints what that is called

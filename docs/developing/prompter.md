@@ -1,6 +1,6 @@
 # The prompter
 
-This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. Others don't see it. It is for those who
+This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. It isn't visible in recordings or screen sharing. It is for those who
 change the program.
 
 What the user can do is [described here](../how-to/prompter.md).
@@ -68,7 +68,7 @@ out how far to move in a second. The same speed therefore takes the same time, w
 
 It counts three seconds down before it starts from the beginning.
 
-## Others don't see it
+## It isn't visible in captures
 
 The prompter's layer is called `ostrobar-private-prompter`. Hyprland is told to leave out that layer from captures *before* the window is opened, and again each time Hyprland has read
 its config.
@@ -80,24 +80,28 @@ So the prompter takes a picture of the screen, in the same way as other programs
 2. The prompter takes pictures until the strip is in one. This proves that the picture is new enough, and that the prompter can recognise the stripes.
 3. If the stripes of the box are in that picture too, others see the box. A faint trace is enough. If they aren't, the text is hidden. Two pictures have to agree.
 
-It does this each time it opens, and each time Hyprland has read its config again. It also looks every other second for a program that records past the compositor.
+It does this each time it opens, and each time Hyprland has read its config again. It also looks every other second for a program that records past the compositor, and for a screen that is a copy of this one.
 
 | What it finds | What it says |
 |---|---|
-| The box isn't in the picture | Others don't see this text |
-| The box is black in the picture | Others can't read this text, but they may see a black box here |
-| The box is in the picture | Others would see the text |
-| A recorder that reads the screen directly is running | A recording that is running would show the text |
+| The box isn't in the picture | This text isn't visible in recordings or screen sharing |
+| The box is black in the picture | The same, but there may be a black box in its place |
+| The box is in the picture | The text isn't shown, because others would see it |
+| A recorder that reads the screen directly is running | The text isn't shown, because of the recording |
+| Hyprland copies the screen to another one | The text isn't shown, because of the other screen |
 | The strip never shows up, no picture can be taken, or the connection to Hyprland is lost | It couldn't be checked |
 
-In the last three cases **the text isn't shown at all**, not even paused, until the user has pressed the key twice. What isn't known counts as seen. If it happens while the text runs, the text stops and is
+In the last four cases **the text isn't shown at all**, not even paused, until the user has pressed the key twice. What isn't known counts as seen. If it happens while the text runs, the text stops and is
 taken away.
+
+The words promise only what holds for captures, since a projector and the people in the room see what is on the screen. The first time, until the text has
+been started, the box warns about that.
 
 It has to be right in the other order too, when the prompter is open and a recording is started. The names of layers make this simple: **a layer whose name begins with
 `ostrobar-private` is never shown to others.** The bar sends a rule for all of them. When there is one, the capture pill records through the screen picker, as it does when something else
 is hidden, and offers no recording of an area. The rule holds for every program that names its layer so, and neither the bar nor the pill knows the prompter's name.
 
-What can't be guaranteed: a program that reads the screen directly and that the prompter doesn't know (it knows gpu-screen-recorder and ffmpeg), a mirrored projector, or somebody behind you. [More about this](captures.md#ways-past-hyprland).
+What can't be guaranteed: a program that reads the screen directly and that the prompter doesn't know (it knows gpu-screen-recorder and ffmpeg), a copy that the cable or the projector makes, or somebody behind you. [More about this](captures.md#ways-past-hyprland).
 
 ## Screen readers and movement
 

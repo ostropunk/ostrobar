@@ -219,6 +219,8 @@ pub trait Compositor: Send + Sync {
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
     /// Whether a layer is open whose name begins with [`PRIVATE_LAYER_PREFIX`].
     fn has_private_layer(&self) -> io::Result<bool>;
+    /// Whether another screen shows the same picture as this one. A copy that the cable or the projector makes isn't known.
+    fn is_mirrored(&self, screen: &str) -> io::Result<bool>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.

@@ -102,7 +102,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `apps.sh` | Themed apps, and a picture from another pill as wallpaper |
 | `editor.sh` | The theme editor |
 | `dates.sh` | Date and time in ⚙, and that the clock follows |
-| `prompter.sh` | The prompter: its keys and commands, that others don't see it, and what it costs |
+| `prompter.sh` | The prompter: its keys and commands, that captures don't show it, and what it costs |
 | `packages.sh` | Building and installing the packages, and running the set-up. `answer_questions.py` answers its questions |
 | `theming.sh` | The files written for other apps |
 

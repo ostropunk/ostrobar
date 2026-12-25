@@ -1,4 +1,4 @@
-//! `ostrobar prompter`: a text that scrolls near the camera while the user presents or records. Others don't see it.
+//! `ostrobar prompter`: a text that scrolls near the camera while the user presents or records. Captures don't show it.
 //! docs/developing/prompter.md tells why it is built like this.
 
 mod privacy;
@@ -26,7 +26,7 @@ const APP_ID: &str = "io.github.ostropunk.Ostrobar.Prompter";
 /// What another run of the program asks the open prompter to do: read another text, or carry out an [`Action`].
 const READ_ACTION: &str = "read";
 const DO_ACTION: &str = "do";
-const HELP: &str = "ostrobar prompter [--screen NAME] FILE   scrolls a text that others don't see
+const HELP: &str = "ostrobar prompter [--screen NAME] FILE   scrolls a text that recordings don't show
 ostrobar prompter [--screen NAME] -      the same, with the text from another program
 ostrobar prompter ACTION                 steers the prompter that is open:
                                          toggle, forward, back, nextLine, previousLine,

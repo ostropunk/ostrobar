@@ -91,6 +91,7 @@ Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' fi
 |---|---|---|
 | Your settings | `~/.config/ostrobar`, and a copy of the last version that worked | You delete them |
 | Copies of files that the set-up changed | `setup/` | You delete them |
+| That the prompter has warned you about other screens. The file is empty | `prompter-warning-seen` | You delete it |
 | Which pill you last sent each kind of thing to, but not what you sent | `share-last.json` | Forget everything |
 | What the automations did last, and since when the apps they follow have been open | `automations.json` | The automations are done |
 | Which [mode](../how-to/bar-modes.md) was on last, and its `onEnd` command | `mode.json` | The mode changes |

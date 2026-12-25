@@ -140,6 +140,12 @@ impl Compositor for Hyprland {
         Ok(contains_private_layer(&self.request_json("layers")?))
     }
 
+    fn is_mirrored(&self, screen: &str) -> io::Result<bool> {
+        // Only the list with "all" has the screens that are copies of another one.
+        is_mirrored(&self.request_json("monitors all")?, screen)
+            .ok_or_else(|| io::Error::other(format!("Hyprland doesn't list {screen}")))
+    }
+
     fn reload(&self) -> io::Result<()> {
         self.run_request("reload")
     }
@@ -246,6 +252,16 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
 
 /// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
 /// turned and scaled.
+/// Whether another screen is a copy of this one, or this one of another. A copy has the other screen's id in "mirrorOf". None
+/// if the screen isn't in the list, or the list doesn't tell.
+fn is_mirrored(screens: &Json, name: &str) -> Option<bool> {
+    let screens = screens.as_array()?;
+    let screen = screens.iter().find(|screen| screen["name"] == name)?;
+    let (id, own_original) = (screen["id"].as_i64()?.to_string(), screen["mirrorOf"].as_str()?);
+    let mut originals = screens.iter().filter_map(|screen| screen["mirrorOf"].as_str());
+    Some(own_original != "none" || originals.any(|original| original == id || original == name))
+}
+
 /// `layers` is what `hyprctl layers -j` answers: for each screen its levels, and for each level its layers.
 fn contains_private_layer(layers: &Json) -> bool {
     let screens = layers.as_object().into_iter().flat_map(|screens| screens.values());
@@ -381,6 +397,23 @@ mod tests {
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
         assert!(hide(HidingWay::BlackBox, &[]).contains("enabled = false"), "nothing is hidden any more");
+    }
+
+    #[test]
+    fn a_mirrored_screen_is_found() {
+        let screens = |original: &str| {
+            json!([{ "id": 0, "name": "DP-1", "mirrorOf": "none" }, { "id": 1, "name": "DP-2", "mirrorOf": "none" },
+                { "id": 2, "name": "HDMI-A-1", "mirrorOf": original }])
+        };
+        let of_screens = |original: &str| ["DP-1", "DP-2"].map(|name| is_mirrored(&screens(original), name));
+        assert_eq!(of_screens("none"), [Some(false), Some(false)]);
+        assert_eq!(
+            (of_screens("1"), of_screens("DP-2")),
+            ([Some(false), Some(true)], [Some(false), Some(true)])
+        );
+        assert_eq!(is_mirrored(&screens("1"), "HDMI-A-1"), Some(true));
+        assert_eq!(is_mirrored(&screens("1"), "DP-9"), None);
+        assert_eq!(is_mirrored(&json!([{ "id": 0, "name": "DP-1" }]), "DP-1"), None);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! The box with the text, at the top of the screen.
 
 use crate::{
-    privacy::{self, Audience, Places, STRIPE_COUNT},
+    privacy::{self, Audience, Places, STRIPE_COUNT, Surroundings},
     reading::{Layout, Reader, State},
     settings::{Action, Settings},
     style::{self, MARK_WIDTH},
@@ -12,6 +12,7 @@ use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use ostrobar_compositor::{self as compositor, Area, Change, Command, PRIVATE_LAYER_PREFIX};
 use ostrobar_core::{
+    files,
     keys::{Key, Modifiers},
     language::Language,
     loaded_settings::LoadedSettings,
@@ -20,6 +21,7 @@ use ostrobar_core::{
 };
 use std::{
     cell::{Cell, RefCell},
+    path::PathBuf,
     rc::Rc,
     thread,
     time::{Duration, Instant},
@@ -30,8 +32,8 @@ const STRIP_LAYER: &str = "ostrobar-capture-check";
 const STRIP_HEIGHT: i32 = 8;
 /// How many frames the stripes are drawn before the first picture is taken.
 const FRAMES_BEFORE_CHECK: u32 = 5;
-/// How often the prompter looks for a recording that has been started past the compositor.
-const RECORDER_CHECK_INTERVAL: Duration = Duration::from_secs(2);
+/// How often the prompter looks for recordings past the compositor, and for screens with the same picture.
+const SURROUNDINGS_CHECK_INTERVAL: Duration = Duration::from_secs(2);
 /// Where the line to read is, as a share of the height of the text's part of the box.
 const READING_LINE_FRACTION: f64 = 0.25;
 
@@ -60,8 +62,9 @@ pub struct Prompter {
     check_number: Cell<u32>,
     /// What the last check of the captures said. None while a check is going on, and then the text isn't shown.
     checked_audience: Cell<Option<Audience>>,
-    /// Whether a program is recording past the compositor. None if that isn't known.
-    is_recorded_directly: Cell<Option<bool>>,
+    surroundings: Cell<Surroundings>,
+    /// The file that is made when the user has seen the warning about other screens. None if it is there already.
+    warning_file: RefCell<Option<PathBuf>>,
     /// The prompter no longer hears from the compositor, so it wouldn't notice if the text weren't hidden any more.
     has_lost_compositor: Cell<bool>,
     /// The user has been told that others may see the text, and has started it anyway.
@@ -84,7 +87,7 @@ impl Prompter {
     ) -> Result<Rc<Self>, String> {
         let display = gdk::Display::default().ok_or("no display")?;
         let (monitor, screen) = find_monitor(&display, screen)?;
-        let LoadedSettings { config, theme, language, .. } = loaded_settings;
+        let LoadedSettings { config, theme, language, folders, .. } = loaded_settings;
         let settings = Settings::new(config.all_settings().get("prompter"), config.default_value("prompter"));
         let provider = gtk::CssProvider::new();
         provider.load_from_string(&style::css(&theme, &settings));
@@ -93,10 +96,11 @@ impl Prompter {
             &provider,
             gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
-        let prompter = Self::new(app, &monitor, screen, &theme, settings, language);
+        let prompter =
+            Self::new(app, &monitor, screen, &theme, settings, language, folders.prompter_warning_file());
         prompter.connect_window();
         prompter.watch_compositor();
-        prompter.watch_recorders();
+        prompter.watch_surroundings();
         prompter.set_text(text);
         // The rule has to be there before the window is, or the window would be shown for a moment.
         prompter.check_audience();
@@ -111,7 +115,9 @@ impl Prompter {
         theme: &Theme,
         settings: Settings,
         language: Language,
+        warning_file: PathBuf,
     ) -> Rc<Self> {
+        let surroundings = Surroundings::of_screen(&screen);
         let geometry = monitor.geometry();
         let share_of = |length: i32, percent: f64| (f64::from(length) * percent / 100.0).round() as i32;
         let (width, height) =
@@ -190,7 +196,8 @@ impl Prompter {
             screen_size: (geometry.width().into(), geometry.height().into()),
             check_number: Cell::new(0),
             checked_audience: Cell::new(None),
-            is_recorded_directly: Cell::new(privacy::is_recorded_directly().ok()),
+            surroundings: Cell::new(surroundings),
+            warning_file: RefCell::new(Some(warning_file).filter(|file| !file.exists())),
             has_lost_compositor: Cell::new(false),
             is_risk_accepted: Cell::new(false),
             is_asking: Cell::new(false),
@@ -263,12 +270,12 @@ impl Prompter {
         });
     }
 
-    fn watch_recorders(self: &Rc<Self>) {
+    fn watch_surroundings(self: &Rc<Self>) {
         let prompter = Rc::downgrade(self);
-        glib::timeout_add_local(RECORDER_CHECK_INTERVAL, move || {
+        glib::timeout_add_local(SURROUNDINGS_CHECK_INTERVAL, move || {
             let Some(prompter) = prompter.upgrade() else { return glib::ControlFlow::Break };
-            let is_recorded = privacy::is_recorded_directly().ok();
-            if prompter.is_recorded_directly.replace(is_recorded) != is_recorded {
+            let surroundings = Surroundings::of_screen(&prompter.screen);
+            if prompter.surroundings.replace(surroundings) != surroundings {
                 prompter.follow_audience();
             }
             glib::ControlFlow::Continue
@@ -278,12 +285,9 @@ impl Prompter {
     /// Who sees the text. None while that is being checked.
     fn audience(&self) -> Option<Audience> {
         let checked_audience = self.checked_audience.get()?;
-        Some(match self.is_recorded_directly.get() {
-            Some(true) => Audience::RunningRecording,
-            None if !checked_audience.may_see_text() => Audience::Unknown,
-            _ if self.has_lost_compositor.get() => Audience::Unknown,
-            _ => checked_audience,
-        })
+        let checked_audience =
+            if self.has_lost_compositor.get() { Audience::Unknown } else { checked_audience };
+        Some(checked_audience.in_surroundings(self.surroundings.get()))
     }
 
     /// Hides the box in captures, and finds out whether it worked. Meanwhile there are stripes instead of the text.
@@ -376,7 +380,7 @@ impl Prompter {
         }
         self.show_text();
         if !self.reader.borrow().is_moving() {
-            self.announce(&self.state_label.label());
+            self.announce_state();
         }
     }
 
@@ -426,7 +430,7 @@ impl Prompter {
         let mut reader = self.reader.borrow_mut();
         match action {
             Action::Toggle => {
-                if self.audience().is_none() {
+                if self.audience().is_none() || self.text.borrow().shown_text.is_empty() {
                     return;
                 }
                 if !self.may_show_text() {
@@ -436,6 +440,7 @@ impl Prompter {
                 }
                 if self.may_show_text() {
                     reader.toggle();
+                    self.remember_warning();
                 }
             }
             Action::Forward => reader.move_by_part(true),
@@ -457,8 +462,11 @@ impl Prompter {
         }
         // A voice would be heard in the recording, so nothing is said while the text runs.
         if !is_moving {
-            let changes_speed = matches!(action, Action::Faster | Action::Slower);
-            self.announce(&if changes_speed { self.details_label.label() } else { self.state_label.label() });
+            if self.may_show_text() {
+                self.announce(&self.details_label.label())
+            } else {
+                self.announce_state()
+            }
         }
     }
 
@@ -472,6 +480,18 @@ impl Prompter {
                 Err(problem) => eprintln!("ostrobar prompter: the clipboard: {problem}"),
             }
         });
+    }
+
+    /// The user has started the text, and so has had time to read the warning about other screens.
+    fn remember_warning(&self) {
+        let Some(file) = self.warning_file.take() else { return };
+        if let Err(e) = files::save(&file, "") {
+            eprintln!("ostrobar prompter: {}: {e}", file.display());
+        }
+    }
+
+    fn announce_state(&self) {
+        self.state_sentences().iter().for_each(|sentence| self.announce(sentence));
     }
 
     fn announce(&self, text: &str) {
@@ -527,33 +547,46 @@ impl Prompter {
         });
     }
 
-    /// Says in words who sees the text, whether it runs, how long is left and how fast it goes.
-    fn show_state(&self) {
+    /// Says in words who sees the text, and what the user can do about it. Without a text there is only that to say.
+    fn state_sentences(&self) -> Vec<String> {
         let t = |key: &str| self.language.t(key, &[]);
-        let reader = self.reader.borrow();
+        if self.text.borrow().shown_text.is_empty() {
+            let paste_key = self.settings.key_for(Action::Paste).unwrap_or_default();
+            return vec![self.language.t("prompter_empty", &[("key", paste_key.into())])];
+        }
         let audience = self.audience();
-        let audience_text = match audience {
+        let mut sentences = vec![match audience {
             None => t("prompter_checking"),
             Some(Audience::Nobody) => t("prompter_nobody_sees"),
             Some(Audience::NobodyButBlackBox) => t("prompter_black_box"),
             Some(_) if self.is_risk_accepted.get() => t("prompter_others_may_see"),
             Some(Audience::RunningRecording) => t("prompter_is_recorded"),
+            Some(Audience::OtherScreen) => t("prompter_is_mirrored"),
             Some(Audience::Everybody) => t("prompter_others_would_see"),
             Some(Audience::Unknown) => t("prompter_unknown"),
-        };
-        let mut sentences = vec![audience_text];
+        }];
         if self.is_asking.get() {
             sentences.push(t("prompter_press_again"));
         }
-        if audience.is_some() && self.text.borrow().shown_text.is_empty() {
-            let paste_key = self.settings.key_for(Action::Paste).unwrap_or_default();
-            sentences.push(self.language.t("prompter_empty", &[("key", paste_key.into())]));
+        if self.warning_file.borrow().is_some() && audience.is_some() {
+            sentences.push(t("prompter_mirror_warning"));
         }
-        set_text(&self.state_label, &sentences.join(" "));
-        if audience.is_some_and(Audience::may_see_text) {
+        sentences
+    }
+
+    /// Shows who sees the text, whether it runs, how long is left and how fast it goes.
+    fn show_state(&self) {
+        let t = |key: &str| self.language.t(key, &[]);
+        let reader = self.reader.borrow();
+        set_text(&self.state_label, &self.state_sentences().join(" "));
+        let has_text = !self.text.borrow().shown_text.is_empty();
+        if has_text && self.audience().is_some_and(Audience::may_see_text) {
             self.state_label.add_css_class("warning");
         } else {
             self.state_label.remove_css_class("warning");
+        }
+        if !has_text {
+            return set_text(&self.details_label, "");
         }
         let state_text = match reader.state {
             State::Paused => t("prompter_paused"),

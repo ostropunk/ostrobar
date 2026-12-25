@@ -1,6 +1,9 @@
 # The prompter
 
-The prompter shows a text that scrolls near the camera while you present or record a video. Others don't see it.
+The prompter shows a text that scrolls near the camera while you present or record a video. The text isn't visible in recordings or
+screen sharing.
+
+**A projector or another screen that shows the same picture as yours also shows the text.** So do people who can see your own screen.
 
 ## Start it
 
@@ -35,17 +38,19 @@ hl.bind("SUPER + F9", hl.dsp.exec_cmd("ostrobar prompter toggle"))
 
 The other commands are `forward`, `back`, `nextLine`, `previousLine`, `faster`, `slower`, `restart`, `paste` and `close`.
 
-## Do others see it?
+## Is it visible in recordings?
 
-Each time it opens, the prompter takes a picture of the screen to find out what others would see. You see stripes for a moment meanwhile. Below the text it then says what it
+Each time it opens, the prompter takes a picture of the screen to find out what a recording would show. You see stripes for a moment meanwhile. Below the text it then says what it
 found.
 
-- **Others don't see this text:** you can start. For this you need [the plugin for captures](../reference/setup.md).
-- **They may see a black box:** nobody can read the text, but the plugin is missing.
-- **Others would see the text,** or it can't be checked: the text isn't shown. Press Space twice if you want to start anyway.
+- **This text isn't visible in recordings or screen sharing:** you can start. For this you need [the plugin for captures](../reference/setup.md).
+- **There may be a black box in its place:** the text isn't visible either, but the plugin is missing.
+- **The text isn't shown:** others would see it, or it couldn't be checked. Press Space twice if you want to start anyway.
 
 If you start a recording that would show the text, the prompter stops and takes the text away. It knows the bar's own recordings and those of `ffmpeg`. It can't know about every program
-that reads the screen directly, such as some for remote desktops, or a projector that shows the same as your screen.
+that reads the screen directly, such as some for remote desktops.
+
+If Hyprland copies your screen to another one (`mirror`), the prompter notices and takes the text away. It can't notice if the cable or the projector makes the copy.
 
 ## Settings
 

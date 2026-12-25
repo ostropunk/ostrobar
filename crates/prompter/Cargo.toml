@@ -1,6 +1,6 @@
 [package]
 name = "ostrobar-prompter"
-description = "A text that scrolls near the camera while the user presents or records. Others don't see it."
+description = "A text that scrolls near the camera while the user presents or records. Captures don't show it."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

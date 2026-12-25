@@ -3,10 +3,10 @@
 //! A setting only says what should be hidden. Whether it is depends on the compositor, on a plugin that may be missing or too
 //! old, and on rules that another program can change. So the prompter takes a picture of the screen, in the same way as
 //! others do, while its box shows stripes in place of the text. A strip below the box, which isn't hidden, shows the same
-//! stripes. If the picture shows the strip but not the box, others don't see the text.
+//! stripes. If the picture shows the strip but not the box, captures don't show the text.
 
 use ostrobar_compositor::{
-    Area,
+    self as compositor, Area,
     picture::{Picture, capture_screen},
 };
 use std::{
@@ -32,10 +32,12 @@ const BLACK_LIGHTNESS: i32 = 6;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Audience {
     Nobody,
-    /// Others can't read the text, but they may see a black box in its place.
+    /// Captures don't show the text, but they may show a black box in its place.
     NobodyButBlackBox,
     /// A program that records past the compositor is running.
     RunningRecording,
+    /// Another screen shows the same picture, such as a projector.
+    OtherScreen,
     Everybody,
     /// It couldn't be checked, so others may see the text.
     Unknown,
@@ -44,6 +46,32 @@ pub enum Audience {
 impl Audience {
     pub fn may_see_text(self) -> bool {
         !matches!(self, Self::Nobody | Self::NobodyButBlackBox)
+    }
+
+    /// Returns who sees the text when what the pictures can't show is counted too. None in `surroundings` is something that
+    /// isn't known.
+    pub fn in_surroundings(self, surroundings: Surroundings) -> Self {
+        match surroundings {
+            Surroundings { is_recorded_directly: Some(true), .. } => Self::RunningRecording,
+            Surroundings { is_mirrored: Some(true), .. } => Self::OtherScreen,
+            _ if self.may_see_text() => self,
+            Surroundings { is_recorded_directly: Some(false), is_mirrored: Some(false) } => self,
+            _ => Self::Unknown,
+        }
+    }
+}
+
+/// Ways to see the text that pictures of the screen don't show. None is what isn't known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Surroundings {
+    pub is_recorded_directly: Option<bool>,
+    pub is_mirrored: Option<bool>,
+}
+
+impl Surroundings {
+    pub fn of_screen(screen: &str) -> Self {
+        let is_mirrored = compositor::current().and_then(|compositor| compositor.is_mirrored(screen).ok());
+        Self { is_recorded_directly: is_recorded_directly().ok(), is_mirrored }
     }
 }
 
@@ -123,7 +151,7 @@ fn has_stripes(lightness: &[i32], min_difference: i32) -> bool {
 }
 
 /// Whether a program is running that reads the screen past the compositor. This knows gpu-screen-recorder and ffmpeg.
-pub fn is_recorded_directly() -> io::Result<bool> {
+fn is_recorded_directly() -> io::Result<bool> {
     for entry in fs::read_dir("/proc")?.flatten() {
         let is_process = entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit());
         // A process that has just ended has no command any more.
@@ -211,9 +239,23 @@ mod tests {
 
     #[test]
     fn only_what_is_known_to_be_hidden_starts_at_once() {
-        let audiences = [Audience::Unknown, Audience::Everybody, Audience::RunningRecording];
+        let audiences =
+            [Audience::Unknown, Audience::Everybody, Audience::RunningRecording, Audience::OtherScreen];
         assert!(audiences.into_iter().all(Audience::may_see_text));
         assert!(!Audience::Nobody.may_see_text() && !Audience::NobodyButBlackBox.may_see_text());
+    }
+
+    #[test]
+    fn what_the_pictures_dont_show_counts_too() {
+        let in_surroundings = |audience: Audience, is_recorded_directly, is_mirrored| {
+            audience.in_surroundings(Surroundings { is_recorded_directly, is_mirrored })
+        };
+        let nobody = |is_recorded, is_mirrored| in_surroundings(Audience::Nobody, is_recorded, is_mirrored);
+        assert_eq!(nobody(Some(false), Some(false)), Audience::Nobody);
+        assert_eq!(nobody(Some(true), None), Audience::RunningRecording);
+        assert_eq!(nobody(None, Some(true)), Audience::OtherScreen);
+        assert_eq!([nobody(None, Some(false)), nobody(Some(false), None)], [Audience::Unknown; 2]);
+        assert_eq!(in_surroundings(Audience::Everybody, Some(false), None), Audience::Everybody);
     }
 
     #[test]
