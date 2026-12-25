@@ -14,7 +14,7 @@
         "what_is_running_shows_everything": "Quello che stai registrando o trasmettendo ora mostra anche ciò che hai nascosto. Fermalo e riavvialo per nasconderlo.",
         "choose_pills_and_apps_in_settings": "Scegli singole pillole e app in ⚙ → Catture.",
         "no_bar_in_captures": "Nascondi la barra nelle catture",
-        "a_hidden_pill_hides_the_bar": "La barra è nascosta perché hai nascosto: {names}. Mostralo di nuovo se vuoi mostrare la barra.",
+        "a_hidden_pill_hides_the_bar": "La barra è nascosta perché hai nascosto: {names}. Mostra di nuovo ciò che hai nascosto se vuoi mostrare la barra.",
         "no_notifications_in_captures": "Nascondi le notifiche a comparsa nelle catture",
         "send_to": "Invia a",
         "key_stream": "Attiva o disattiva la diretta",
