@@ -20,7 +20,7 @@ pub fn css(theme: &Theme, settings: &Settings) -> String {
          .prompter .mark {{ color: {accent}; font-size: {mark_size}px; }}
          .prompter .state {{ padding: {padding}px; font-size: {small_size}px; }}
          .prompter .mirrored {{ transform: scale(-1, 1); }}",
-        background = hex("bgSolid"),
+        background = hex("bg"),
         text = hex("text"),
         accent = hex("accent"),
         font = safe_font_name(&theme.font),
