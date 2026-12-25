@@ -458,7 +458,7 @@ The message always has all the popups that should be there, at most 8. Those tha
 | `group`? | A name, to keep some popups apart from others in a place of their own |
 | `spot`? | Where the group is: `corner` (`top-right`, `top-left`, `bottom-right` or `bottom-left`), `x`? and `y`? in pixels from it, and `screen`? |
 | `over`? | Also shows them over a fullscreen window |
-| `captured`? | Whether they are in screenshots and recordings. Without it, the user's setting decides |
+| `captured`? | Whether they are in screenshots and recordings. Without it, the user's setting decides. If the user has hidden your pill, they are never shown |
 
 **Each popup has:**
 
@@ -518,6 +518,9 @@ It works as usual, but `visible` is always `false`, and what it shows isn't show
 
 ⚠ points out a setting in the user's config that isn't among the `"settings"` in `<Name>Config.json`. For a setting that is an object, or a list of objects,
 list the names that it can have inside: `"innerNames": {"groups": ["name", "where"], "groups.where": ["x", "y"]}`. Without a list, any names are accepted.
+
+If your pill shows something private, such as messages, write `"private": true` in `<Name>Config.json`. ⚙ then suggests hiding it in screenshots and recordings. Nothing is
+hidden until the user chooses it.
 
 ## For the set-up
 
@@ -591,6 +594,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `others` | The other pills: `pill`, `title`, `description`, `serviceText`, `needs` (packages) and `installed` |
 | `bars` | Where pills can be: `path` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
 | `keys` | [The shortcuts](#shortcuts-in-get) |
+| `captures` | What captures show: `bar`, `popups`, `pills` and `apps`, with `name`, `title`, `visibility` (`shown`, `leftOut` or `blackBox`) and `isSuggested` for each pill and app. `isWholeBarLeftOut`, and `leavesSomethingOut` if anything isn't shown |
 | `lens` | The magnifying glass: `on`, `zoom`, `size`, `color` and `inCaptures`. Null if it isn't installed |
 
 ### A pill in `get`

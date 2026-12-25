@@ -2,7 +2,7 @@
 //! correct it. The bar makes the correction when the user agrees to it.
 
 use crate::{
-    Object, edit, folders, json_text,
+    Object, captures, edit, folders, json_text,
     loaded_settings::LoadedSettings,
     pills,
     problem::{Problem, TextValue},
@@ -118,6 +118,7 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
             fixes: Vec::new(),
         }
     }));
+    problems.extend(unknown_capture_choices(loaded_settings, &src));
     let entries = rows::all_entries(loaded_settings.config.user_settings());
     let pill_names: PillNames = entries.iter().map(|(pill, _)| pill.clone()).collect();
     for pill in pill_names {
@@ -198,6 +199,23 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
         }
     }
     problems
+}
+
+/// Finds the words in "captures" that aren't among its choices.
+fn unknown_capture_choices(loaded_settings: &LoadedSettings, src: &str) -> Vec<Problem> {
+    let unknown_choices = captures::unknown_choices(loaded_settings.config.user_settings()).into_iter();
+    let describe_problem = |(setting_path, value, choices): (Vec<String>, String, String)| Problem {
+        key: "problem.unknown_capture_choice",
+        values: vec![
+            ("setting", setting_path.join(".").into()),
+            ("value", value.into()),
+            ("choices", choices.into()),
+        ],
+        file: loaded_settings.config.user_path().into(),
+        line: json_text::line_of_path(src, &setting_path.iter().map(String::as_str).collect::<Vec<_>>()),
+        fixes: Vec::new(),
+    };
+    unknown_choices.map(describe_problem).collect()
 }
 
 /// Finds the names inside a pill's own settings that the pill doesn't read, such as a misspelled one in "colors". The

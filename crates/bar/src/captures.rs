@@ -1,57 +1,125 @@
-//! Leaves parts of the bar out of screenshots, recordings and screen sharing, as `"captures"` in config.json
-//! says. The compositor is told which of the bar's layers should not be shown.
+//! Leaves the bar, popups and apps out of screenshots, recordings and screen sharing, as `"captures"` in config.json
+//! says. The compositor is told which layers and windows should not be shown.
 
-use ostrobar_compositor::{Command, Compositor};
-use ostrobar_core::loaded_settings::LoadedSettings;
-use serde_json::Value as Json;
+use ostrobar_compositor::{Command, Compositor, HidingWay, escape_regex};
+use ostrobar_core::captures::{CaptureSettings, Visibility};
 use std::{cell::RefCell, collections::BTreeMap};
 
-/// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups. A group of popups has
-/// a name of its own that begins with `POPUPS_LAYER`.
+/// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, and `LARGE_TEXT_LAYER`
+/// for a large text from a pill. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
 pub const BAR_LAYER: &str = "ostrobar";
 pub const POPUPS_LAYER: &str = "ostrobar-popups";
+pub const LARGE_TEXT_LAYER: &str = "ostrobar-large";
 
 pub fn popups_layer(group: &str) -> String {
     if group.is_empty() { POPUPS_LAYER.into() } else { format!("{POPUPS_LAYER}-{group}") }
 }
 
-/// What the compositor has been told: each layer, and whether captures show it.
+/// Returns a pattern for the names of layers, and whether captures show the layers that it fits. `groups` are the groups
+/// of popups that are on the screen: the group's name, its pill, and whether it says for itself that captures show it. If
+/// two pills have a group with the same name, their popups are in the same layer. It is only shown if both may be.
+fn layer_rules<'a>(
+    settings: &CaptureSettings,
+    groups: impl Iterator<Item = (&'a str, &'a str, Option<bool>)>,
+) -> Vec<(String, bool)> {
+    let mut shown_groups = BTreeMap::new();
+    for (group, pill, own_choice) in groups {
+        *shown_groups.entry(group).or_insert(true) &= settings.are_popups_shown(pill, own_choice);
+    }
+    // The rule for all popups comes before those for single groups, because the last rule that fits a layer is the one
+    // that counts.
+    let mut rules = vec![
+        (BAR_LAYER.to_owned(), settings.is_bar_shown()),
+        (LARGE_TEXT_LAYER.to_owned(), settings.is_bar_shown()),
+        (format!("{POPUPS_LAYER}.*"), settings.popups == Visibility::Shown),
+    ];
+    let group_rule = |(group, is_shown): (&str, bool)| (escape_regex(&popups_layer(group)), is_shown);
+    rules.extend(shown_groups.into_iter().map(group_rule));
+    rules
+}
+
+/// What the compositor has been told.
 #[derive(Default)]
-pub struct CaptureRules(RefCell<BTreeMap<String, bool>>);
+pub struct CaptureRules {
+    /// The pattern for the layers, and whether captures show them.
+    layers: RefCell<BTreeMap<String, bool>>,
+    /// The settings that the rules for apps come from. None if none have been sent.
+    apps: RefCell<Option<BTreeMap<String, Visibility>>>,
+}
 
 impl CaptureRules {
-    /// Tells the compositor what captures show. `groups` are the groups of popups that decide this for
-    /// themselves. `is_forgotten` means that the compositor has forgotten what it was told.
+    /// Tells the compositor what captures show. The groups are as in [`layer_rules`]. `is_forgotten` means that the
+    /// compositor has forgotten what it was told.
     pub fn update<'a>(
         &self,
         compositor: &dyn Compositor,
-        loaded_settings: &LoadedSettings,
-        groups: impl Iterator<Item = (&'a str, bool)>,
+        settings: &CaptureSettings,
+        groups: impl Iterator<Item = (&'a str, &'a str, Option<bool>)>,
         is_forgotten: bool,
     ) {
-        let captures = loaded_settings.config.all_settings().get("captures");
-        let is_shown = |key: &str| captures.and_then(|c| c.get(key)) != Some(&Json::Bool(true));
-        // The rule for all popups comes before those for single groups, because the last rule that fits a
-        // layer is the one that counts.
-        let mut rules = vec![
-            (BAR_LAYER.to_owned(), is_shown("noBar")),
-            (format!("{POPUPS_LAYER}.*"), is_shown("noPopups")),
-        ];
-        rules.extend(groups.map(|(group, is_shown)| (popups_layer(group), is_shown)));
-        let mut sent_rules = self.0.borrow_mut();
+        let (mut sent_layers, mut sent_apps) = (self.layers.borrow_mut(), self.apps.borrow_mut());
         if is_forgotten {
-            sent_rules.clear();
+            sent_layers.clear();
+            *sent_apps = None;
         }
-        for (layer, is_shown) in rules {
+        for (layers, is_shown) in layer_rules(settings, groups) {
             // The first time, everything is sent, because a bar that ran before this one may have said
             // something else.
-            if sent_rules.get(&layer) == Some(&is_shown) {
+            if sent_layers.get(&layers) == Some(&is_shown) {
                 continue;
             }
-            match compositor.send(Command::SetLayerCaptured(&layer, is_shown)) {
-                Ok(()) => _ = sent_rules.insert(layer, is_shown),
-                Err(e) => log::warn!("captures may show \"{layer}\" or leave it out wrongly: {e}"),
+            match compositor.send(Command::SetLayerCaptured(&layers, is_shown)) {
+                Ok(()) => _ = sent_layers.insert(layers, is_shown),
+                Err(e) => log::warn!("captures may show \"{layers}\" or leave it out wrongly: {e}"),
             }
         }
+        if sent_apps.as_ref() == Some(&settings.apps) {
+            return;
+        }
+        let ways = [(HidingWay::LeftOut, Visibility::LeftOut), (HidingWay::BlackBox, Visibility::BlackBox)];
+        let results = ways.map(|(way, visibility)| {
+            let window_classes = settings.window_classes(visibility);
+            compositor.send(Command::HideApps { way, window_classes: &window_classes })
+        });
+        match results.into_iter().collect::<Result<Vec<_>, _>>() {
+            Ok(_) => *sent_apps = Some(settings.apps.clone()),
+            Err(e) => log::warn!("captures may show apps that should be hidden: {e}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn rules_for(captures: serde_json::Value, groups: &[(&str, &str, Option<bool>)]) -> Vec<(String, bool)> {
+        let all_settings = [("captures".to_owned(), captures)].into_iter().collect();
+        layer_rules(&CaptureSettings::new(&all_settings), groups.iter().copied())
+    }
+
+    #[test]
+    fn a_private_pill_hides_the_bar_and_the_layer_of_its_popups() {
+        let groups = [("", "clock", None), ("", "mail", Some(true)), ("chat", "clock", None)];
+        let rules = rules_for(json!({ "pills": { "mail": "leftOut" } }), &groups);
+        let expected = [
+            ("ostrobar", false),
+            ("ostrobar-large", false),
+            ("ostrobar-popups.*", true),
+            ("ostrobar\\-popups", false),
+            ("ostrobar\\-popups\\-chat", true),
+        ];
+        assert_eq!(rules, expected.map(|(layer, is_shown)| (layer.to_owned(), is_shown)));
+    }
+
+    /// A group that no longer decides for itself gets the user's choice again, and not what was sent for it before.
+    #[test]
+    fn every_group_has_a_rule() {
+        let groups = [("a.(b", "clock", None)];
+        let rules = rules_for(json!({ "popups": "leftOut" }), &groups);
+        assert_eq!(
+            rules[2..],
+            [("ostrobar-popups.*".to_owned(), false), ("ostrobar\\-popups\\-a\\.\\(b".to_owned(), false)]
+        );
     }
 }

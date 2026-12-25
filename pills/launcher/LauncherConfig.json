@@ -20,6 +20,8 @@
     "hyprland": {
         "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "opensAppMenu": true }
     },
+    // The pill can show what you have copied, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         // The command for the browser that opens websites, such as "firefox" or "zen-browser". With "", it is your default browser,
         // which you change with: xdg-settings set default-web-browser firefox.desktop

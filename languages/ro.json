@@ -113,6 +113,7 @@
         "problem.keys_hyprland": "keys.json: {key}, pentru {action}, este deja folosită de Hyprland pentru {bind}. Alege altă tastă.",
         "problem.keys_hidden": "keys.json: {key}, pentru {action}, nu funcționează în carduri, pentru că acolo bara o folosește pentru {other}.",
         "problem.keys_taken": "keys.json: {key}, pentru {action}, rulează deja {does} în hyprland.lua, așa că bara nu o folosește.",
+        "problem.unknown_capture_choice": "„{setting}” nu poate fi „{value}”. Este ascuns în capturi până când alegi una dintre aceste valori: {choices}.",
         "problem.wrong_kind": "„{setting}” ar trebui să fie {want}, dar este {got}. Se folosește valoarea implicită.",
         "problem.row_not_a_list": "bar.{row} ar trebui să fie o listă",
         "problem.pill_no_file": "Pastila ta „{pill}” nu are niciun program. Ar trebui să aibă un fișier numit {file}, sau pill.py dacă este scrisă în Python.",

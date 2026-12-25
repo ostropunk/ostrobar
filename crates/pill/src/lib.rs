@@ -65,7 +65,7 @@ pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with_input};
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::programs::{is_installed, output_of, run_succeeds};
 pub use ostrobar_core::sun::SunTimes;
-pub use ostrobar_core::{files, home_folder, keep_running, keyring, texts};
+pub use ostrobar_core::{captures, files, home_folder, keep_running, keyring, texts};
 pub use ostrobar_protocol::geo::GeoUri;
 pub use program::{Program, Start, run};
 pub use provider::Provider;

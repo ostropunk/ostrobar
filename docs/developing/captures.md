@@ -1,8 +1,10 @@
 # What others may see
 
 This page is the design for leaving single pills and apps out of screenshots, recordings and shared screens. It is for those who change the
-bar or the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture). **It isn't built yet.** What works today is
-[described here](../reference/setup.md#screenshots-without-the-bar).
+bar or the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture). What the user can do is [described here](../reference/setup.md#what-others-may-see).
+
+**Built:** the setting, the page in ⚙, the capture card, and hidden apps. **Not built yet:** showing the rest of the bar when one pill is left out. Until then, the whole
+bar is left out, so that nothing private is shown.
 
 ## What the user gets
 
@@ -120,7 +122,9 @@ One place in `config.json`, for all captures:
 
 - `bar` holds for each pill that isn't under `pills`, and `popups` for all popups. A pill that is left out has its popups left out too.
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
-- A pill suggests that it is private with `"private": true` in what it says about itself. For apps, the bar has a short list, with password managers and windows that ask
+- A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something.
+- Under `apps`, the name is the class of the app's windows. `passwordPrompts` stands for all windows that ask for a password.
+- A pill suggests that it is private with `"private": true` in its `<Name>Config.json`. For apps, the bar has a short list, with password managers and windows that ask
   for a password. **A suggestion changes nothing by itself.** Without the plugin, a single private pill turns the whole screen black in every screenshot, and nobody
   should get that without having chosen it. ⚙ marks what is suggested in words, and one button follows all suggestions.
 - Before a recording starts, the capture card says in words what is left out.

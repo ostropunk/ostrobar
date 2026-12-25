@@ -2,6 +2,7 @@
 //! what the pills show.
 
 use crate::{
+    apps,
     ask::ReceiverQuestion,
     captures::CaptureRules,
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
@@ -28,6 +29,7 @@ use gtk4 as gtk;
 use ostrobar_compositor::{self as compositor, Change as CompositorChange, Command, Compositor, LensAction};
 use ostrobar_core::{
     Object,
+    captures::{CaptureSettings, CaptureSummary},
     card::GrowDirection,
     clock, edit,
     entries::{self, Fix},
@@ -986,8 +988,8 @@ impl App {
                     names.retain(|other| other != name);
                     names.len() < count_before
                 };
-                let [wants_keys, wants_lens, wants_automations] =
-                    ["keys", "lens", automations::SENDER_NAME].map(&mut take_name);
+                let [wants_keys, wants_lens, wants_automations, wants_captures] =
+                    ["keys", "lens", automations::SENDER_NAME, "captures"].map(&mut take_name);
                 let mut answer =
                     manage::requested_values(&self.loaded_settings.borrow(), &self.active_pills(), &names)?;
                 if wants_keys {
@@ -995,6 +997,9 @@ impl App {
                 }
                 if wants_lens {
                     answer["lens"] = json!(self.current_lens());
+                }
+                if wants_captures {
+                    answer["captures"] = json!(self.capture_summary());
                 }
                 if wants_automations {
                     answer[automations::SENDER_NAME] = self.automations_as_json();
@@ -1400,11 +1405,27 @@ impl App {
     /// forgotten what it was told.
     fn update_captures(&self, is_forgotten: bool) {
         let Some(compositor) = &self.compositor else { return };
-        let popups = self.popups.borrow();
-        let choices = popups
-            .iter()
-            .filter_map(|((_, _, group), popup_group)| Some((group.as_str(), popup_group.is_captured?)));
-        self.captures.update(compositor.as_ref(), &self.loaded_settings.borrow(), choices, is_forgotten);
+        let (popups, hub) = (self.popups.borrow(), self.hub.borrow());
+        let groups = popups.iter().map(|((unit, _, group), popup_group)| {
+            (group.as_str(), hub.pill_of_unit(unit).unwrap_or(unit), popup_group.is_captured)
+        });
+        let settings = CaptureSettings::new(self.loaded_settings.borrow().config.all_settings());
+        self.captures.update(compositor.as_ref(), &settings, groups, is_forgotten);
+    }
+
+    /// Returns what captures show of the pills and of the apps.
+    fn capture_summary(&self) -> CaptureSummary {
+        let windows = self.compositor.as_ref().and_then(|c| c.state().ok()).map(|state| state.windows);
+        let app_titles = apps::installed_titles();
+        let loaded_settings = self.loaded_settings.borrow();
+        CaptureSummary::new(
+            &CaptureSettings::new(loaded_settings.config.all_settings()),
+            &loaded_settings.folders,
+            &loaded_settings.language.code,
+            &self.active_pills(),
+            windows.into_iter().flatten().map(|window| window.app_id),
+            |app| app_titles.get(&app.to_lowercase()).cloned(),
+        )
     }
 
     /// Returns the lens as it is now, or None if there is none.

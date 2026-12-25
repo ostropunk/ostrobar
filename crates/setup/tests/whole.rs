@@ -837,7 +837,7 @@ fn the_capture_plugin_is_built_and_loaded() {
     // loaded.
     home.write_file(
         ".config/ostrobar/config.json",
-        "{ \"language\": \"en\", \"captures\": { \"noBar\": true } }\n",
+        "{ \"language\": \"en\", \"captures\": { \"pills\": { \"mail\": \"leftOut\" } } }\n",
     );
     let output = home.run(&[], &[]);
     assert!(output.contains("It couldn't be built (no headers)") && output.contains("Building."), "{output}");

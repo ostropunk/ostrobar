@@ -5,6 +5,7 @@
 
 pub mod automations;
 pub mod box_positions;
+pub mod captures;
 pub mod card;
 pub mod catalogue;
 pub mod changelog;

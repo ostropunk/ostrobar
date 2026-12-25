@@ -112,6 +112,7 @@
         "problem.keys_hyprland": "keys.json: {key}, per {action}, è già usato da Hyprland per {bind}. Scegli un altro tasto.",
         "problem.keys_hidden": "keys.json: {key}, per {action}, non funziona nelle schede, perché lì la barra lo usa per {other}.",
         "problem.keys_taken": "keys.json: {key}, per {action}, esegue già {does} in hyprland.lua, quindi la barra non lo usa.",
+        "problem.unknown_capture_choice": "«{setting}» non può essere «{value}». Resta nascosto nelle catture finché non lo cambi in uno di questi valori: {choices}.",
         "problem.wrong_kind": "«{setting}» dovrebbe essere {want}, ma è {got}. Viene usato il valore predefinito.",
         "problem.row_not_a_list": "bar.{row} dovrebbe essere una lista",
         "problem.pill_no_file": "La tua pillola «{pill}» non ha un programma. Deve avere un file chiamato {file}, o pill.py se è scritta in Python.",

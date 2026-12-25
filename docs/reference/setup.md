@@ -15,7 +15,7 @@ the steps. This page has the details.
 | `ostrobar setup --add-services weather` | Runs a pill without showing it, so that other pills can use its information |
 | `ostrobar setup --pill calendar` | Runs only that pill's own set-up. Add `--undo` to take it back |
 | `ostrobar setup --accessibility` | Only the accessibility aids |
-| `ostrobar setup --capture` | Only the [plugin for screenshots without the bar](#screenshots-without-the-bar) |
+| `ostrobar setup --capture` | Only the [plugin for screenshots without the bar](#what-others-may-see) |
 | `ostrobar setup --lens` | Only the [magnifying glass](../how-to/accessibility.md#magnifying-glass) around the cursor |
 
 ## Pills with a set-up of their own
@@ -52,13 +52,23 @@ The set-up can install the login screen SDDM, with the bar's look. If you alread
 computer logs you in by itself on the first text console, that is kept, and you are not asked about SDDM. You can also do without a login
 screen: Hyprland then starts when you log in on the first text console.
 
-## Screenshots without the bar
+## What others may see
 
-You can keep the bar, or its notifications, out of screenshots, recordings and screen sharing. The setting is `"captures"`. Hyprland then
-paints those areas black.
+You can hide the bar, its notifications, single pills and apps in screenshots, recordings and screen sharing. You still see them yourself. Choose under
+⚙ → **Captures**, or with [`captures`](config.md#how-the-bar-behaves) in `config.json`. ⚙ suggests what can show private things, such as mail and
+password managers.
+
+- **A pill:** if you hide one, the whole bar is hidden, and so are the pill's notifications.
+- **An app:** it can be hidden, or shown as a black box. An app that you have hidden can't be captured or shared on its own either.
+
+Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
 
 With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. The
 set-up can build the plugin for you. The bar builds it again after each Hyprland update.
+
+The capture card says what is hidden before you start a recording. While something is hidden, you choose the screen in a picker, and you can't record only an
+area. **Some programs show everything anyway**, because they read the picture straight from the graphics card. Some programs for remote control do that. So does a
+projector that mirrors your screen.
 
 ## What undo leaves
 

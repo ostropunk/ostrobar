@@ -16,6 +16,7 @@ use ostrobar_core::{keep_running, keys::Shortcut};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use std::{
+    collections::BTreeSet,
     io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
@@ -136,9 +137,29 @@ pub enum Command<'a> {
         modifiers: &'a str,
         key: &'a str,
     },
-    /// Sets whether a layer is visible in screenshots, recordings and screen sharing. The layer is given by
-    /// its namespace.
+    /// Sets whether layers are visible in screenshots, recordings and screen sharing. The layers are given by a regular
+    /// expression for their namespace.
     SetLayerCaptured(&'a str, bool),
+    /// Hides the windows of these classes in screenshots, recordings and screen sharing, and no others of those that it
+    /// has hidden in the same way before.
+    HideApps {
+        way: HidingWay,
+        window_classes: &'a BTreeSet<&'a str>,
+    },
+}
+
+/// How captures hide a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HidingWay {
+    /// What is behind the window is shown, if the capture plugin is loaded. Otherwise it is a black box.
+    LeftOut,
+    BlackBox,
+}
+
+/// Returns a regular expression that fits just this text.
+pub fn escape_regex(text: &str) -> String {
+    let is_special = |c: char| c.is_ascii_punctuation() && c != '_';
+    text.chars().flat_map(|c| is_special(c).then_some('\\').into_iter().chain([c])).collect()
 }
 
 /// A shortcut in the compositor.
@@ -258,8 +279,8 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     UrgentWindow(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`]
-    /// and [`Compositor::configure_lens`] is lost.
+    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`],
+    /// [`Command::HideApps`] and [`Compositor::configure_lens`] is lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,

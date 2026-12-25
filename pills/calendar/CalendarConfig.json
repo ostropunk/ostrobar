@@ -22,6 +22,8 @@
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "storedData": "the_events_places_found_while_the",
+    // The pill can show your events, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         // The name of the calendar that new events are added to. With "", it is the first one that can be changed.
         "defaultCalendar": "",

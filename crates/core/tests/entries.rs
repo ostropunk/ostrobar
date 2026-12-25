@@ -64,7 +64,7 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
     let text = r#"{
         "lens": { "zoom": 2,
             "edge": 4 },
-        "captures": { "noBar": true, "noSound": true },
+        "captures": { "bar": "leftOut", "noSound": true },
         "extras": { "mail.compose": true, "mail.other": true, "somebodysPill.now": true, "battery.other": true },
         "modes": { "work": { "when": {}, "over": true,
             "notifications": { "popups": [], "bells": [] } } },

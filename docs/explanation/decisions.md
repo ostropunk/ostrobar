@@ -95,6 +95,10 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   whether they look good together.
 - **Other apps change when a theme has settled** (2026-12-19). While a slider moves there are many themes a second, and each would be written for every app.
 
+- **What captures leave out is one setting** (2026-12-25), `captures`, for the bar, the popups, single pills and apps. Pills and apps can only suggest that they are private. Without the plugin, one hidden pill can turn the whole
+  screen black in every screenshot, and nobody should get that without having chosen it.
+- **As long as one pill is hidden, the whole bar is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe, and [the plan for single pills](../developing/captures.md) says how it gets better.
+
 ## The clock
 
 - **The pill rings, with a systemd timer as a backup** (2026-12-16). The timer asks the bar first, and rings only if it gets no answer. The alarm is exact while the bar runs, and never silent when it

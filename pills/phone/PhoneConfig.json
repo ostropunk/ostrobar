@@ -12,6 +12,8 @@
     "extras": {
         "phone.send": "You can send places, routes, links, text and events from other pills to your phone. Your alarms can also ring there."
     },
+    // The pill can show your messages and calls, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         "device": ""        // the id of a device, from kdeconnect-cli -l. With "", it is the first paired phone
     }

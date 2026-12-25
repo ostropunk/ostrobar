@@ -5,6 +5,7 @@
 mod aids;
 mod apps;
 mod automations;
+mod captures;
 mod dates;
 mod desktop;
 mod elements;
@@ -20,6 +21,7 @@ mod theme_maker;
 
 use dates::Dates;
 use elements::{button, chip, column, line, line_aligned};
+use ostrobar_pill::captures::CaptureSummary;
 use ostrobar_pill::elements::scrollable;
 use ostrobar_pill::{
     Bar, DateTimeFormat, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts,
@@ -68,6 +70,8 @@ pub struct BarState {
     automations: AutomationState,
     wallpaper: desktop::Wallpaper,
     keys: keys::Keys,
+    /// None until the page with the captures has been open.
+    captures: Option<CaptureSummary>,
     /// None if the plugin for it isn't loaded.
     lens: Option<lens::LensState>,
 }
@@ -131,6 +135,17 @@ const STATE_PARTS: [&str; 12] = [
 /// The bar has to read these from every pill's files, so they are only asked for while the page with the
 /// pills is shown.
 const PILL_PAGE_PARTS: [&str; 2] = ["others", "bars"];
+/// The same for the page with the captures.
+const CAPTURE_PAGE_PARTS: [&str; 1] = ["captures"];
+
+/// Returns what only this page needs to know from the bar.
+fn extra_state_parts(page: Page) -> &'static [&'static str] {
+    match page {
+        Page::Pills => &PILL_PAGE_PARTS,
+        Page::Captures => &CAPTURE_PAGE_PARTS,
+        _ => &[],
+    }
+}
 
 impl BarState {
     fn is_setting_on(&self, key: &str) -> bool {
@@ -558,7 +573,7 @@ impl SettingsPill {
             self.save_and_leave_editor(bar)?;
             self.new_key_action = None;
         }
-        if page == Page::Pills && self.page != page {
+        if !extra_state_parts(page).is_empty() && self.page != page {
             self.page = page;
             self.request_state(bar)?;
         }
@@ -688,7 +703,7 @@ impl SettingsPill {
     }
 
     fn request_state(&mut self, bar: &Bar) -> io::Result<()> {
-        let extra_parts = if self.page == Page::Pills { &PILL_PAGE_PARTS[..] } else { &[] };
+        let extra_parts = extra_state_parts(self.page);
         self.state_request = self.send_request(bar, "get", json!([&STATE_PARTS, extra_parts].concat()))?;
         Ok(())
     }
@@ -916,6 +931,9 @@ impl SettingsPill {
                 return self.show_card_and_peek(bar);
             }
             "setUp" => return self.start_setup_step(bar, target),
+            "captures" | "capturedPill" | "capturedApp" | "hideSuggested" => {
+                return self.change_captures(bar, kind, target, &value);
+            }
             // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.
             "sections" => return bar.open_card(card_place(), Part::Full),
             "pill" => {
@@ -995,6 +1013,19 @@ impl SettingsPill {
             _ => return Ok(()),
         };
         self.send_request(bar, "set", change)?;
+        Ok(())
+    }
+
+    /// Changes what captures show.
+    fn change_captures(&mut self, bar: &Bar, kind: &str, target: &str, value: &Json) -> io::Result<()> {
+        let Some(summary) = &mut self.bar_state.captures else { return Ok(()) };
+        for (member, value) in captures::change(summary, kind, target, value) {
+            self.send_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))?;
+        }
+        if kind == "hideSuggested" {
+            // The button goes away, and what has changed may be out of sight.
+            self.announce(bar, self.texts.t("captures_leave_it_out", &[]))?;
+        }
         Ok(())
     }
 
@@ -1091,7 +1122,7 @@ impl SettingsPill {
             ),
             Page::Apps => apps::page(&self.apps, bar_state, texts, self.copied_line_id.as_deref()),
             Page::Accessibility => self.setup_state.accessibility_page(bar_state, texts),
-            Page::Captures => self.setup_state.captures_page(bar_state, texts),
+            Page::Captures => self.setup_state.captures_page(bar_state.captures.as_ref(), texts),
             Page::Automations => {
                 automations::page(bar_state, texts, &self.date_time_format, &self.automation_draft)
             }

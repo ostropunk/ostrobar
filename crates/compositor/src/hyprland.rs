@@ -3,8 +3,8 @@
 //! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
 use crate::{
-    Area, Bind, Change, Command, Compositor, Keyboard, Lens, LensAction, Screen, Shortcut, State, Window,
-    Workspace, binds,
+    Area, Bind, Change, Command, Compositor, HidingWay, Keyboard, Lens, LensAction, Screen, Shortcut, State,
+    Window, Workspace, binds, escape_regex,
 };
 use serde_json::Value as Json;
 use std::{
@@ -77,7 +77,8 @@ impl Compositor for Hyprland {
 
     fn send(&self, command: Command) -> io::Result<()> {
         // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
-        let request_name = if matches!(command, Command::SetLayerCaptured(..)) { "eval" } else { "dispatch" };
+        let is_rule = matches!(command, Command::SetLayerCaptured(..) | Command::HideApps { .. });
+        let request_name = if is_rule { "eval" } else { "dispatch" };
         self.run_request(&format!("{request_name} {}", command_in_lua(command)))
     }
 
@@ -327,6 +328,19 @@ fn command_in_lua(command: Command) -> String {
                 !is_captured
             )
         }
+        // One rule for all apps of each kind, so that a rule from a bar that ran before this one never stays.
+        Command::HideApps { way, window_classes } => {
+            let (name, tag) = match way {
+                HidingWay::LeftOut => ("apps-left-out", ", tag = \"+left-out-of-captures\""),
+                HidingWay::BlackBox => ("apps-black-box", ""),
+            };
+            let patterns: Vec<_> = window_classes.iter().map(|class| escape_regex(class)).collect();
+            let pattern = quoted(&format!("(?i)({})", patterns.join("|")));
+            let is_used = !window_classes.is_empty();
+            format!(
+                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true{tag} }})"
+            )
+        }
     }
 }
 
@@ -340,6 +354,21 @@ fn lens_config_in_lua(settings: &[(&str, Json)]) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn hidden_apps_are_rules_that_can_be_changed() {
+        let hide = |way, classes: &[&str]| {
+            command_in_lua(Command::HideApps { way, window_classes: &classes.iter().copied().collect() })
+        };
+        assert_eq!(
+            hide(HidingWay::LeftOut, &["org.example.App", "my_app"]),
+            r#"hl.window_rule({ name = "apps-left-out", enabled = true, match = { class = "(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, tag = "+left-out-of-captures" })"#
+        );
+        // A name can't end the text or the pattern.
+        let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
+        assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
+        assert!(hide(HidingWay::BlackBox, &[]).contains("enabled = false"), "nothing is hidden any more");
+    }
 
     #[test]
     fn the_lens_plugin_has_words_of_its_own() {

@@ -4,10 +4,16 @@
 use crate::{
     BarState,
     aids::Aid,
-    elements::{button, heading, help_text, state_line, toggle, wrapped_label},
+    captures,
+    elements::{button, drop_down, heading, help_text, state_line, toggle, wrapped_label},
     lens,
 };
-use ostrobar_pill::{TerminalWindow, Texts, elements::small_wrapped_text, launch_in_terminal};
+use ostrobar_pill::{
+    TerminalWindow, Texts,
+    captures::{CaptureSummary, ListedPart, PASSWORD_PROMPTS_NAME, Visibility},
+    elements::small_wrapped_text,
+    launch_in_terminal,
+};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -71,25 +77,49 @@ impl SetupState {
         crate::elements::column(1.5, parts)
     }
 
-    pub fn captures_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
+    /// Builds the page with what captures show. Without a summary, the bar hasn't told yet.
+    pub fn captures_page(&self, summary: Option<&CaptureSummary>, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
-        let (is_bar_hidden, are_notifications_hidden) = (
-            bar_state.is_nested_setting_on("captures", "noBar"),
-            bar_state.is_nested_setting_on("captures", "noPopups"),
-        );
-        let mut parts = vec![
-            help_text(t("what_screenshots_recordings_and_screen_sharing")),
-            toggle(t("no_bar_in_captures"), is_bar_hidden, "set:captures.noBar"),
-            toggle(t("no_notifications_in_captures"), are_notifications_hidden, "set:captures.noPopups"),
+        let mut parts = vec![help_text(t("what_screenshots_recordings_and_screen_sharing"))];
+        let Some(summary) = summary else { return crate::elements::column(1.5, parts) };
+        let is_hidden = |visibility| visibility != Visibility::Shown;
+        parts.push(toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar"));
+        parts.push(toggle(t("no_notifications_in_captures"), is_hidden(summary.popups), "captures:popups"));
+        // What the bar suggests is said with a word in the name, so that a screen reader says it too.
+        let name_with_suggestion = |part: &ListedPart| {
+            let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
+            let title = if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() };
+            if part.is_suggested { texts.t("suggested_name", &[("name", title.into())]) } else { title }
+        };
+        if captures::has_unfollowed_suggestions(summary) {
+            parts.push(help_text(t("what_is_suggested_can_be_private")));
+            parts.push(button(t("hide_all_that_is_suggested"), "", "hideSuggested").id("hideSuggested"));
+        }
+        parts.push(heading(t("pills")));
+        parts.push(help_text(t("hiding_a_pill_hides_the_bar")));
+        parts.extend(summary.pills.iter().map(|pill| {
+            let label = texts.t("hide_name", &[("name", name_with_suggestion(pill).into())]);
+            toggle(label, is_hidden(pill.visibility), &format!("capturedPill:{}", pill.name))
+        }));
+        parts.push(heading(t("apps_in_captures")));
+        let choices = [
+            (Visibility::Shown, "captures_show_it"),
+            (Visibility::LeftOut, "captures_leave_it_out"),
+            (Visibility::BlackBox, "captures_show_a_black_box"),
         ];
-        let is_anything_hidden = is_bar_hidden || are_notifications_hidden;
-        if is_anything_hidden {
+        parts.extend(summary.apps.iter().map(|app| {
+            let options = choices.map(|(choice, key)| (choice.name().to_owned(), t(key)));
+            let action = format!("capturedApp:{}", app.name);
+            drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
+        }));
+        if summary.leaves_something_out {
             parts.push(help_text(t("screen_recordings_then_go_through_the")));
+            parts.push(help_text(t("some_programs_show_everything")));
         }
         match self.capture {
             Some(true) => parts.push(help_text(format!("✓ {}", t("the_capture_plugin_is_loaded_what")))),
             Some(false) => {
-                let color = if is_anything_hidden { "warning" } else { "textFaint" };
+                let color = if summary.leaves_something_out { "warning" } else { "textFaint" };
                 let warning = small_wrapped_text(t("without_the_capture_plugin_what_s"), color);
                 parts.push(warning);
                 parts.push(button(t("install_the_capture_plugin"), "", "setUp:capture"));
@@ -97,5 +127,56 @@ impl SetupState {
             None => {}
         }
         crate::elements::column(1.5, parts)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_pill::load_texts;
+    use ostrobar_protocol::{
+        check,
+        look::CardWidth,
+        message::Surroundings,
+        view::{Style, View},
+    };
+    use serde_json::json;
+
+    #[test]
+    fn the_page_says_in_words_what_is_hidden_and_suggested() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let page = |mail: &str, app: &str| {
+            let summary = json!({
+                "bar": "shown", "popups": "shown", "isWholeBarLeftOut": false, "leavesSomethingOut": false,
+                "pills": [{ "name": "mail", "title": "Mail", "visibility": mail, "isSuggested": true },
+                    { "name": "clock", "title": "Clock", "visibility": "shown", "isSuggested": false }],
+                "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true }],
+            });
+            let summary = serde_json::from_value(summary).unwrap();
+            let root = SetupState::default().captures_page(Some(&summary), &texts);
+            let view =
+                View { root, title: "Captures".into(), width: CardWidth::M, style: Style::Card, focus: None };
+            assert_eq!(check::check_view(&view), check::Report::default());
+            view.root
+        };
+        let root = page("shown", "leftOut");
+        let toggle_of = |root: &Node, id: &str| match &root.find(id).unwrap().kind {
+            ostrobar_protocol::node::Kind::Toggle { label, on, .. } => (label.clone(), *on),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(toggle_of(&root, "capturedPill:mail"), ("Hide: Mail (suggested)".into(), false));
+        assert_eq!(toggle_of(&root, "capturedPill:clock"), ("Hide: Clock".into(), false));
+        let ostrobar_protocol::node::Kind::DropDown { label, value, options, .. } =
+            &root.find("capturedApp:passwordPrompts").unwrap().kind
+        else {
+            panic!("no drop-down list");
+        };
+        assert_eq!(
+            (label.as_str(), value.as_str(), options.len()),
+            ("Windows that ask for a password (suggested)", "leftOut", 3)
+        );
+        assert!(root.find("hideSuggested").is_some());
+        let root = page("leftOut", "blackBox");
+        assert!(toggle_of(&root, "capturedPill:mail").1 && root.find("hideSuggested").is_none());
     }
 }

@@ -117,6 +117,7 @@
         "problem.keys_hyprland": "keys.json：{action} に指定された {key} は、Hyprland がすでに {bind} に使っています。別のキーを選んでください。",
         "problem.keys_hidden": "keys.json：{action} に指定された {key} は、カードの中では働きません。バーがそこで {other} に使うためです。",
         "problem.keys_taken": "keys.json：{action} に指定された {key} は、hyprland.lua ですでに {does} を実行します。そのため、バーでは使いません。",
+        "problem.unknown_capture_choice": "「{setting}」に「{value}」は指定できません。次のどれかに変えるまで、キャプチャでは隠されます: {choices}",
         "problem.wrong_kind": "「{setting}」には {want} を指定してください。今は {got} です。既定値が使われます。",
         "problem.row_not_a_list": "bar.{row} はリストにしてください",
         "problem.pill_no_file": "自作のピル「{pill}」にプログラムがありません。{file} というファイルが必要です。Python で書いた場合は pill.py にしてください。",

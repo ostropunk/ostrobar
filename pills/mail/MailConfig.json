@@ -21,6 +21,8 @@
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
     "storedData": "the_addresses_learned_from_your_mail",
+    // The pill can show who writes to you and what about, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         // The mail client to open when the envelope isn't on a bar and the pill only runs in the background. It is "aerc" (which opens in
         // a terminal), "thunderbird", or a command that takes a mailto: link as its last argument.

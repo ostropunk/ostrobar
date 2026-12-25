@@ -111,6 +111,7 @@
         "problem.keys_hyprland": "keys.json: {key}, for {action}, is already used by Hyprland for {bind}. Choose another key.",
         "problem.keys_hidden": "keys.json: {key}, for {action}, doesn't work in cards, because the bar uses it for {other} there.",
         "problem.keys_taken": "keys.json: {key}, for {action}, already runs {does} in hyprland.lua, so the bar doesn't use it.",
+        "problem.unknown_capture_choice": "\"{setting}\" can't be \"{value}\". It is hidden in captures until you change it to one of these: {choices}.",
         "problem.wrong_kind": "\"{setting}\" should be {want}, but it is {got}. The default is used.",
         "problem.row_not_a_list": "bar.{row} should be a list",
         "problem.pill_no_file": "Your pill \"{pill}\" has no program. It should have a file called {file}, or pill.py if it is written in Python.",

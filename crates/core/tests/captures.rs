@@ -1,0 +1,153 @@
+//! Tests what captures show, as `"captures"` in config.json says.
+
+#![allow(clippy::unwrap_used)]
+
+use ostrobar_core::{
+    Object,
+    captures::{CaptureSettings, CaptureSummary, Visibility},
+    entries,
+    folders::Folders,
+    loaded_settings::LoadedSettings,
+    pill_settings::ActiveEntry,
+};
+use serde_json::{Value as Json, json};
+use std::path::{Path, PathBuf};
+
+fn capture_settings(captures: Json) -> CaptureSettings {
+    CaptureSettings::new(&[("captures".to_owned(), captures)].into_iter().collect())
+}
+
+#[test]
+fn nothing_is_left_out_unless_the_user_says_so() {
+    let settings = CaptureSettings::new(&Object::new());
+    assert!(settings.is_bar_shown() && settings.are_popups_shown("mail", None));
+    assert!(!settings.leaves_something_out());
+    assert!(
+        !capture_settings(json!({ "pills": { "mail": "shown" }, "apps": { "a": "shown" } }))
+            .leaves_something_out()
+    );
+}
+
+#[test]
+fn one_private_pill_hides_the_whole_bar_and_its_own_popups() {
+    let settings = capture_settings(json!({ "pills": { "mail": "leftOut" } }));
+    assert!(!settings.is_bar_shown() && settings.leaves_something_out());
+    assert!(!settings.are_popups_shown("mail", None));
+    assert!(!settings.are_popups_shown("mail", Some(true)), "a group can't show what the user hides");
+    assert!(settings.are_popups_shown("clock", None));
+}
+
+#[test]
+fn a_group_of_popups_decides_before_the_setting_for_all() {
+    let settings = capture_settings(json!({ "popups": "leftOut" }));
+    assert!(settings.is_bar_shown() && settings.leaves_something_out());
+    let is_shown = |own_choice| settings.are_popups_shown("clock", own_choice);
+    assert_eq!([is_shown(None), is_shown(Some(true)), is_shown(Some(false))], [false, true, false]);
+}
+
+/// Somebody who writes a word that doesn't exist has tried to hide something.
+#[test]
+fn what_cant_be_understood_is_hidden() {
+    for word in [json!("hidden"), json!(true), json!(null), json!("blackBox")] {
+        assert!(!capture_settings(json!({ "bar": word })).is_bar_shown(), "{word}");
+        assert!(!capture_settings(json!({ "pills": { "mail": word } })).is_bar_shown(), "{word}");
+    }
+    let settings = capture_settings(json!({ "apps": { "a": "blackBox", "b": "blackbox", "c": "shown" } }));
+    assert_eq!(settings.window_classes(Visibility::BlackBox), ["a"].into());
+    assert_eq!(settings.window_classes(Visibility::LeftOut), ["b"].into());
+}
+
+#[test]
+fn password_prompts_are_many_windows() {
+    let settings =
+        capture_settings(json!({ "apps": { "passwordPrompts": "leftOut", "org.example.App": "leftOut" } }));
+    let classes = settings.window_classes(Visibility::LeftOut);
+    assert!(classes.contains("gcr-prompter") && classes.contains("org.example.App"), "{classes:?}");
+    assert!(!classes.contains("passwordPrompts"));
+}
+
+fn settings_with_config(name: &str, config: &str) -> LoadedSettings {
+    let home = std::env::temp_dir().join(format!("ostrobar-captures-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(home.join(".config/ostrobar")).unwrap();
+    std::fs::write(home.join(".config/ostrobar/config.json"), config).unwrap();
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let home_path = home.display().to_string();
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| home_path.clone())).unwrap();
+    LoadedSettings::read(folders)
+}
+
+#[test]
+fn a_choice_that_doesnt_exist_is_pointed_out() {
+    let config = "{ \"captures\": {\n\"bar\": \"hidden\",\n\"pills\": { \"mail\": \"leftOut\",\n\"clock\": \"blackBox\" },\n\"apps\": { \"a\": \"blackBox\" } } }";
+    let loaded_settings = settings_with_config("choices", config);
+    let problems = entries::problems(&loaded_settings);
+    std::fs::remove_dir_all(loaded_settings.config.user_path().parent().unwrap().join("../..")).unwrap();
+    let found: Vec<_> = problems
+        .iter()
+        .map(|problem| {
+            (
+                problem.key,
+                problem.text_value("setting").unwrap(),
+                problem.text_value("choices").unwrap(),
+                problem.line,
+            )
+        })
+        .collect();
+    let key = "problem.unknown_capture_choice";
+    let expected = [
+        (key, "captures.bar", "shown, leftOut", Some(2)),
+        (key, "captures.pills.clock", "shown, leftOut", Some(4)),
+    ];
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn the_summary_lists_what_can_be_left_out() {
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| "/nowhere".into())).unwrap();
+    let active_pill = |pill: &str| ActiveEntry {
+        pill: pill.into(),
+        instance: pill.into(),
+        entry_settings: Object::new(),
+        can_open: true,
+        is_on_side_bar: false,
+        gets_location: false,
+        is_only_service: false,
+    };
+    let settings = capture_settings(
+        json!({ "pills": { "gone": "leftOut" }, "apps": { "org.example.Old": "blackBox" } }),
+    );
+    let app_title = |app: &str| match app {
+        "org.keepassxc.KeePassXC" => Some("KeePassXC".to_owned()),
+        "org.example.Open" => Some("Open app".to_owned()),
+        _ => None,
+    };
+    let open_apps = ["org.example.Open".to_owned(), String::new(), "org.example.Open".to_owned()];
+    let active_pills = [active_pill("mail"), active_pill("clock"), active_pill("clock")];
+    let summary = json!(CaptureSummary::new(&settings, &folders, "en", &active_pills, open_apps, app_title));
+    let names_of = |key: &str| -> Vec<(String, String, bool)> {
+        let text = |part: &Json, key: &str| part[key].as_str().unwrap().to_owned();
+        let parts = summary[key].as_array().unwrap().iter();
+        parts
+            .map(|part| (text(part, "name"), text(part, "visibility"), part["isSuggested"] == true))
+            .collect()
+    };
+    let part =
+        |name: &str, visibility: &str, is_suggested| (name.to_owned(), visibility.to_owned(), is_suggested);
+    assert_eq!(
+        names_of("pills"),
+        [part("clock", "shown", false), part("gone", "leftOut", false), part("mail", "shown", true)]
+    );
+    assert_eq!(
+        names_of("apps"),
+        [
+            part("passwordPrompts", "shown", true),
+            part("org.keepassxc.KeePassXC", "shown", true),
+            part("org.example.Open", "shown", false),
+            part("org.example.Old", "blackBox", false),
+        ]
+    );
+    assert_eq!((&summary["isWholeBarLeftOut"], &summary["leavesSomethingOut"]), (&json!(true), &json!(true)));
+}

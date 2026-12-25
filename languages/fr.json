@@ -112,6 +112,7 @@
         "problem.keys_hyprland": "keys.json : {key}, pour {action}, est déjà utilisé par Hyprland pour {bind}. Choisissez une autre touche.",
         "problem.keys_hidden": "keys.json : {key}, pour {action}, ne fonctionne pas dans les cartes, car la barre l’y utilise pour {other}.",
         "problem.keys_taken": "keys.json : {key}, pour {action}, lance déjà {does} dans hyprland.lua. La barre ne l’utilise donc pas.",
+        "problem.unknown_capture_choice": "« {setting} » ne peut pas être « {value} ». C’est masqué dans les captures jusqu’à ce que vous choisissiez l’une de ces valeurs : {choices}.",
         "problem.wrong_kind": "« {setting} » devrait être {want}, mais c’est {got}. La valeur par défaut est utilisée.",
         "problem.row_not_a_list": "bar.{row} doit être une liste",
         "problem.pill_no_file": "Votre pilule « {pill} » n’a pas de programme. Elle doit avoir un fichier appelé {file}, ou pill.py si elle est écrite en Python.",

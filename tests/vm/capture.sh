@@ -80,15 +80,29 @@ echo '[{"id": 7, "info": {"props": {"node.name": "xdph-streaming-1"}}}]' >>"$TES
 echo "== what captures leave out"
 is_area_black() { "$REAL_GRIM" -g "${1:-2,2 200x26}" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
 move_cursor 900 600; expect "the bar is in them" "$(is_area_black)" 0; click $(open_point); sleep 0.5; move_focus_to 'Hide the bar' >/dev/null; press_key $SPACE; press_key $ESC; move_cursor 900 600
-expect "hiding the bar in captures is written in the config" "$(config_value captures)" '{"noBar": true}'; expect "the bar isn't" "$(wait_until is_area_black 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; expect "nor when Hyprland has read its config again" "$(wait_until is_area_black 1)" 1
+expect "hiding the bar in captures is written in the config" "$(config_value captures)" '{"bar": "leftOut"}'; expect "the bar isn't" "$(wait_until is_area_black 1)" 1; timeout 5 hyprctl reload >/dev/null; sleep 1.5; expect "nor when Hyprland has read its config again" "$(wait_until is_area_black 1)" 1
 stop_bar; find "$TEST_DIR/state" -name choices.json -delete; CAPTURE_STATE_DIR=$TEST_DIR/state/ostrobar/pills/capture; expect "the pill keeps its choices where the test writes them" "$([ -d "$CAPTURE_STATE_DIR" ] && echo there)" there; echo '{"screen": true, "sound": "both"}' >"$CAPTURE_STATE_DIR/choices.json"; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; sleep 2.5; record_focus
 COUNT_BEFORE=$(request_count '^recorder'); ostrobar capture record; expect "the screen goes through the picker then" "$(wait_until 'request_count "cli start-replay-recording"' 1) $(last_request recorder | grep -c -- '-w portal -restore-portal-session yes .*-a default_output|default_input')" "1 1"
 sleep 0.5; ostrobar capture stopRecording; expect "and is saved by its own name" "$(wait_until 'request_count "cli stop-replay-recording"' 1) $(wait_until 'grep -c "The recording is saved" "$TEST_DIR/notifications"' 4)" "1 4"; expect_none "and not by the recorder's" Own "$TEST_DIR/bin/gsr-cli" <(ls "$TEST_DIR/videos")
 touch "$TEST_DIR/recorder-ends-early"; COUNT_BEFORE=$(ls "$TEST_DIR/videos" | wc -l); ostrobar capture record; expect "saved too when the recorder ends by itself" "$(wait_until 'grep -c "The recording is saved" "$TEST_DIR/notifications"' 5) $(($(ls "$TEST_DIR/videos" | wc -l) - COUNT_BEFORE))" "5 1"; expect_none "that one too by its own name" Video_2026-01-01 "$TEST_DIR/bin/gpu-screen-recorder" <(ls "$TEST_DIR/videos")
+echo '{"screen": false, "sound": "none"}' >"$CAPTURE_STATE_DIR/choices.json"; stop_bar; start_bar; COUNT_BEFORE=$(request_count 'cli start-replay-recording'); ostrobar capture record; expect "an area isn't recorded straight from the screen then" "$(wait_until 'request_count "cli start-replay-recording"' $((COUNT_BEFORE + 1))) $(last_request recorder | grep -c -- '-w portal')" "$((COUNT_BEFORE + 1)) 1"; ostrobar capture stopRecording; sleep 1
 configure_capture; expect "in them again" "$(wait_until is_area_black 0)" 0
 python3 - "$CONFIG" <<'P'
 import json, sys
-config = json.load(open(sys.argv[1])); config["captures"] = {"noBar": True}; json.dump(config, open(sys.argv[1], "w"))
+config = json.load(open(sys.argv[1])); config["captures"] = {"pills": {"clock": "leftOut"}}; json.dump(config, open(sys.argv[1], "w"))
 P
-expect "out of them" "$(wait_until is_area_black 1)" 1; stop_bar; configure_capture; start_bar; expect "turned off while the bar isn't running: in them again" "$(wait_until is_area_black 0)" 0
+expect "one hidden pill takes the whole bar out of them" "$(wait_until is_area_black 1)" 1; stop_bar; configure_capture; start_bar; expect "turned off while the bar isn't running: in them again" "$(wait_until is_area_black 0)" 0
+
+echo "== a hidden app"
+set_captures() { python3 - "$CONFIG" "$1" <<'P'
+import json, sys
+config = json.load(open(sys.argv[1])); config["captures"] = json.loads(sys.argv[2]); json.dump(config, open(sys.argv[1], "w"))
+P
+}
+kitty --class private.app -o background=#ffffff sleep 60 >/dev/null 2>&1 & WINDOW_PID=$!; sleep 2
+window_middle=$(hyprctl clients -j | python3 -c 'import json, sys; window = next(window for window in json.load(sys.stdin) if window["class"] == "private.app"); (x, y), (width, height) = window["at"], window["size"]; print(f"{x + width // 2 - 50},{y + height // 2 - 50} 100x100")')
+expect "an app is seen in captures" "$(is_area_black "$window_middle")" 0
+set_captures '{"apps": {"private.app": "blackBox"}}'; expect "a black box is there instead" "$(wait_until 'is_area_black "$window_middle"' 1)" 1; expect "and the bar is still seen" "$(is_area_black)" 0
+set_captures '{"apps": {"privateXapp": "blackBox"}}'; expect "the name isn't a pattern, and the app is seen again" "$(wait_until 'is_area_black "$window_middle"' 0)" 0
+kill $WINDOW_PID
 finish

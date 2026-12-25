@@ -87,6 +87,19 @@ pub fn dim_if(icon: gtk::Widget, is_faint: bool) -> gtk::Widget {
     icon
 }
 
+/// Returns the titles of all installed apps, by the id of each and by the class of its windows, in lower case.
+pub fn installed_titles() -> HashMap<String, String> {
+    let entries = gio::AppInfo::all().into_iter().filter_map(|app| app.downcast::<DesktopAppInfo>().ok());
+    let names_and_title = |entry: DesktopAppInfo| {
+        let title = String::from(entry.name());
+        let names = [entry.startup_wm_class(), entry.id()].into_iter().flatten();
+        names
+            .map(|name| (name.trim_end_matches(".desktop").to_lowercase(), title.clone()))
+            .collect::<Vec<_>>()
+    };
+    entries.flat_map(names_and_title).collect()
+}
+
 fn find_icon(app: &str) -> Option<gio::Icon> {
     if app.is_empty() {
         return None;
