@@ -140,7 +140,7 @@ impl Updates {
     /// Returns the time between checks, in milliseconds. Returns None if the pill should only check after it
     /// starts.
     fn check_interval_ms(&self) -> Option<i64> {
-        let hours = first_settings(&self.instances).get("checkEvery").and_then(|hours| hours.as_f64());
+        let hours = first_settings(&self.instances).get("updateEveryHours").and_then(|hours| hours.as_f64());
         hours.filter(|hours| *hours > 0.0).map(|hours| (hours.max(1.0) * HOUR_MS as f64) as i64)
     }
 

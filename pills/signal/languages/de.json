@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Nachrichten von Signal kommen nicht in die Liste der Benachrichtigungen, weil du sie schon in der Signal-Pille siehst. Ein Popup bekommst du trotzdem.",
+        "config.extra.signal.ownNotifications": "Nachrichten von Signal kommen nicht in die Liste der Benachrichtigungen, weil du sie schon in der Signal-Pille siehst. Ein Popup bekommst du trotzdem.",
         "pill_name": "Signal",
         "description": "Ein Knopf, der Signal auf einem eigenen Arbeitsbereich ein- und ausblendet, mit der Zahl der ungelesenen Nachrichten. Wenn Signal nicht läuft, startet der Knopf es."
     }

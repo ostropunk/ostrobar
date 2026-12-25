@@ -10,6 +10,6 @@
         "action.shutdown": "apagar",
         "pill_name": "Energía",
         "description": "Bloquea, suspende, hiberna, reinicia o apaga el ordenador. Las tres últimas acciones piden dos clics.",
-        "setting.lock": "Comando para bloquear"
+        "setting.lockCommand": "Comando para bloquear"
     }
 }

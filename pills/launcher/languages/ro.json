@@ -43,7 +43,7 @@
         "description": "Deschide aplicații și site-uri, caută pe web și face calcule. Găsești aici și emoji, simboluri și lucruri pe care le-ai copiat.",
         "setting.browser": "Browser",
         "setting.browser.note": "Comanda pentru browserul care deschide site-urile, de exemplu firefox. Lasă gol ca să folosești browserul implicit.",
-        "setting.search": "Căutare pe web",
-        "setting.search.note": "Adresa motorului tău de căutare, cu %s în locul cuvintelor căutate. Lasă gol ca să-l folosești pe cel al browserului. Pentru asta e nevoie de un browser bazat pe Firefox, pe care îl alegi la Browser."
+        "setting.searchAddress": "Căutare pe web",
+        "setting.searchAddress.note": "Adresa motorului tău de căutare, cu %s în locul cuvintelor căutate. Lasă gol ca să-l folosești pe cel al browserului. Pentru asta e nevoie de un browser bazat pe Firefox, pe care îl alegi la Browser."
     }
 }

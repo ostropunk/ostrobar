@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Bluetooth-forrit",
         "setting.manager.note": "Forritið sem opnast þegar þú ýtir á ⚙ í spjaldinu. Hafðu reitinn auðan til að fela hnappinn.",
-        "setting.low": "Lág rafhlaða (%)"
+        "setting.lowBattery": "Lág rafhlaða (%)"
     }
 }

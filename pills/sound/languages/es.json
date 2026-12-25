@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Micrófono en uso: {recorder_names}",
         "apps": "Aplicaciones",
         "no_apps_are_playing_sound": "Ninguna aplicación está reproduciendo sonido",
-        "config.gives": "Muestra el volumen en la pantalla cuando lo cambias.",
+        "config.serviceText": "Muestra el volumen en la pantalla cuando lo cambias.",
         "pill_name": "Sonido",
         "description": "Muestra el volumen, y un micrófono rojo mientras una aplicación está escuchando. Ábrela para elegir los altavoces y el micrófono, y para ajustar el volumen de cada aplicación.",
-        "setting.osd": "Mostrar cambios",
-        "setting.osd.note": "Muestra un momento el volumen en la pantalla cuando no ves la barra, por ejemplo detrás de una ventana a pantalla completa.",
+        "setting.showChanges": "Mostrar cambios",
+        "setting.showChanges.note": "Muestra un momento el volumen en la pantalla cuando no ves la barra, por ejemplo detrás de una ventana a pantalla completa.",
         "setting.level": "Mostrar porcentaje",
         "setting.level.note": "Muestra el volumen en porcentaje junto al icono.",
         "percent": "{n} %",
         "spoken.on": "{name}, activado",
         "setting.step": "Cambio por paso (%)",
-        "setting.most": "Volumen máximo (%)",
-        "setting.most.note": "El volumen más alto que puedes poner con la rueda y las flechas, de 100 a 150. El control deslizante llega hasta 100."
+        "setting.maxVolume": "Volumen máximo (%)",
+        "setting.maxVolume.note": "El volumen más alto que puedes poner con la rueda y las flechas, de 100 a 150. El control deslizante llega hasta 100."
     }
 }

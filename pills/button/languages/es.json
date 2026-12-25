@@ -21,7 +21,7 @@
         "setting.off.note": "el comando que lo apaga",
         "setting.check": "Comprobación",
         "setting.check.note": "un comando que termina bien cuando está encendido",
-        "setting.checkEvery": "Segundos entre comprobaciones",
-        "setting.checkEvery.note": "De 1 a 3600."
+        "setting.updateEverySeconds": "Segundos entre comprobaciones",
+        "setting.updateEverySeconds.note": "De 1 a 3600."
     }
 }

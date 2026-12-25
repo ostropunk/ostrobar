@@ -27,7 +27,7 @@
             "other": "{count} watts"
         },
         "power_profile": "Profil d’énergie",
-        "config.gives": "Vous prévient quand la batterie est presque vide.",
+        "config.serviceText": "Vous prévient quand la batterie est presque vide.",
         "pill_name": "Batterie",
         "description": "Montre ce qu’il reste dans la batterie de votre ordinateur portable. La pilule est masquée sur les ordinateurs sans batterie.",
         "setting.warnAt": "Avertir à (%)",

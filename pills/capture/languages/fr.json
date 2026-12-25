@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Ce n’est pas une adresse RTMP avec une clé, comme rtmp://serveur/app/clé. Rien n’a été enregistré.",
         "the_secret_service_didn_t_take": "La clé de stream n’a pas été enregistrée dans le trousseau. Vérifiez que le trousseau est déverrouillé.",
         "cant_save_in": "Impossible d’enregistrer dans {folder}. Changez {setting} sous ⚙ → Pilules",
-        "config.gives": "Vous pouvez prendre des captures d’écran, enregistrer l’écran et sauvegarder des replays avec des raccourcis clavier.",
+        "config.serviceText": "Vous pouvez prendre des captures d’écran, enregistrer l’écran et sauvegarder des replays avec des raccourcis clavier.",
         "pill_name": "Capture d’écran",
         "description": "Prend des captures d’écran, enregistre l’écran, sauvegarde les dernières secondes et diffuse en direct. La barre indique quand votre écran est enregistré, même par d’autres applis.",
         "setting.shotFolder": "Dossier des captures",

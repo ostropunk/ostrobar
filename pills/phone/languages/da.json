@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Kør derefter dette igen.",
         "config_json_names_the_device_which": "Den telefon, du har valgt ({setting}), er ikke længere parret.",
         "the_phone": "Telefonen: {label}",
-        "config.gives": "Du kan sende ting til din telefon, og dine alarmer kan ringe der.",
+        "config.serviceText": "Du kan sende ting til din telefon, og dine alarmer kan ringe der.",
         "config.extra.phone.send": "Du kan sende steder, ruter, links, tekst og begivenheder fra andre piller til din telefon. Dine alarmer kan også ringe der.",
         "pill_name": "Telefon",
         "description": "Viser din telefons batteri. Du kan også sende ting til telefonen, få den til at ringe og læse og skrive sms'er. Pillen bruger appen KDE Connect.",

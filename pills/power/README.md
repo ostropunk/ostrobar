@@ -6,11 +6,11 @@ Click the pill and choose. For hibernate, restart and shut down, you have to pre
 
 ## Settings
 
-Change this under ⚙ → **Pills**, or in `config.json`: `{ "power": { "lock": "swaylock" } }`.
+Change this under ⚙ → **Pills**, or in `config.json`: `{ "power": { "lockCommand": "swaylock" } }`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `lock` | `"pidof hyprlock \|\| hyprlock"` | The command that locks the screen |
+| `lockCommand` | `"pidof hyprlock \|\| hyprlock"` | The command that locks the screen |
 
 ## What it needs
 

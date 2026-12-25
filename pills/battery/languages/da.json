@@ -27,7 +27,7 @@
             "other": "{count} watt"
         },
         "power_profile": "Strømprofil",
-        "config.gives": "Giver dig besked, når batteriet er ved at løbe tør.",
+        "config.serviceText": "Giver dig besked, når batteriet er ved at løbe tør.",
         "pill_name": "Batteri",
         "description": "Viser, hvor meget batteri din bærbare computer har tilbage. Pillen er skjult på computere uden batteri.",
         "setting.warnAt": "Advar ved (%)",

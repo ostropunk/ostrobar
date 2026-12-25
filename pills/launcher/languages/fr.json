@@ -38,7 +38,7 @@
         "description": "Ouvre des applis et des sites, cherche sur le Web et fait des calculs. Vous y trouvez aussi des emojis, des symboles et ce que vous avez copié.",
         "setting.browser": "Navigateur",
         "setting.browser.note": "La commande du navigateur qui ouvre les sites, par exemple firefox. Laissez vide pour utiliser votre navigateur par défaut.",
-        "setting.search": "Recherche web",
-        "setting.search.note": "L’adresse de votre moteur de recherche, avec %s à la place des mots recherchés. Laissez vide pour utiliser celui du navigateur. Il faut pour cela un navigateur basé sur Firefox, à choisir dans Navigateur."
+        "setting.searchAddress": "Recherche web",
+        "setting.searchAddress.note": "L’adresse de votre moteur de recherche, avec %s à la place des mots recherchés. Laissez vide pour utiliser celui du navigateur. Il faut pour cela un navigateur basé sur Firefox, à choisir dans Navigateur."
     }
 }

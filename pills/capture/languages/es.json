@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Eso no es una dirección RTMP con clave, como rtmp://servidor/app/clave. No se ha guardado nada.",
         "the_secret_service_didn_t_take": "La clave de emisión no se guardó en el llavero. Comprueba que el llavero esté desbloqueado.",
         "cant_save_in": "No se puede guardar en {folder}. Cambia {setting} en ⚙ → Píldoras",
-        "config.gives": "Puedes hacer capturas de pantalla, grabar la pantalla y guardar repeticiones con atajos de teclado.",
+        "config.serviceText": "Puedes hacer capturas de pantalla, grabar la pantalla y guardar repeticiones con atajos de teclado.",
         "pill_name": "Captura de pantalla",
         "description": "Hace capturas de pantalla, graba la pantalla, guarda los últimos segundos y emite en directo. La barra muestra cuándo se está grabando tu pantalla, también si lo hacen otras aplicaciones.",
         "setting.shotFolder": "Carpeta de capturas",

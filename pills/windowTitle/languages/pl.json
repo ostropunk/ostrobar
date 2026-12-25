@@ -4,7 +4,7 @@
         "window_title": "Tytuł okna",
         "pill_name": "Tytuł okna",
         "description": "Pokazuje tytuł okna, którego używasz.",
-        "setting.most": "Najdłuższy tytuł (znaki)",
-        "setting.most.note": "Dłuższe tytuły są skracane. Gdy na pasku jest mało miejsca, widać tylko połowę tej długości."
+        "setting.maxCharacters": "Najdłuższy tytuł (znaki)",
+        "setting.maxCharacters.note": "Dłuższe tytuły są skracane. Gdy na pasku jest mało miejsca, widać tylko połowę tej długości."
     }
 }

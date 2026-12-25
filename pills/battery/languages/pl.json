@@ -30,7 +30,7 @@
             "many": "{count} watów"
         },
         "power_profile": "Profil zasilania",
-        "config.gives": "Informuje, gdy bateria się wyczerpuje.",
+        "config.serviceText": "Informuje, gdy bateria się wyczerpuje.",
         "pill_name": "Bateria",
         "description": "Pokazuje, ile energii zostało w baterii laptopa. Na komputerach bez baterii jest ukryta.",
         "setting.warnAt": "Ostrzegaj przy (%)",

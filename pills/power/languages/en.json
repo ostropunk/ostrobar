@@ -10,6 +10,6 @@
         "action.shutdown": "shut down",
         "pill_name": "Power",
         "description": "Locks, suspends, hibernates, restarts or shuts down the computer. The last three ask you to click twice.",
-        "setting.lock": "Lock command"
+        "setting.lockCommand": "Lock command"
     }
 }

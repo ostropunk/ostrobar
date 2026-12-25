@@ -74,7 +74,7 @@ impl BuiltInProvider for Sl {
                 delay,
                 cancelled,
                 platform: read_text(&entry["stop_point"]["designation"]),
-                notes: read_messages(&entry["deviations"]),
+                disruptions: read_messages(&entry["deviations"]),
                 gone: false,
             }
         };
@@ -86,7 +86,7 @@ impl BuiltInProvider for Sl {
                 .find(|name| !name.is_empty())
                 .unwrap_or_default(),
             departures: entries.iter().map(read_departure).collect(),
-            notes: read_messages(&answer["stop_deviations"]),
+            disruptions: read_messages(&answer["stop_deviations"]),
         })
     }
 
@@ -215,7 +215,7 @@ fn mode_from_name(name: &str) -> TransportMode {
         "TRAIN" => TransportMode::Train,
         "TRAM" => TransportMode::Tram,
         "BUS" => TransportMode::Bus,
-        "SHIP" | "FERRY" => TransportMode::Ship,
+        "SHIP" | "FERRY" => TransportMode::Boat,
         "TAXI" => TransportMode::Taxi,
         _ => TransportMode::Other,
     }
@@ -228,7 +228,7 @@ fn mode_from_class(class: &Json) -> TransportMode {
         Some(2) => TransportMode::Metro,
         Some(4) => TransportMode::Tram,
         Some(5 | 7) => TransportMode::Bus,
-        Some(9) => TransportMode::Ship,
+        Some(9) => TransportMode::Boat,
         Some(10) => TransportMode::Taxi,
         _ => TransportMode::Other,
     }

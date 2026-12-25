@@ -35,7 +35,7 @@
         "description": "Öffnet Apps und Websites, sucht im Web und rechnet. Du findest hier auch Emoji, Symbole und Dinge, die du kopiert hast.",
         "setting.browser": "Browser",
         "setting.browser.note": "Der Befehl für den Browser, der Websites öffnet, zum Beispiel firefox. Lass das Feld leer, um deinen Standardbrowser zu verwenden.",
-        "setting.search": "Websuche",
-        "setting.search.note": "Die Adresse deiner Suchmaschine, mit %s an der Stelle der Suchwörter. Lass das Feld leer, um die des Browsers zu verwenden. Dafür brauchst du einen Browser auf Firefox-Basis, den du unter Browser wählst."
+        "setting.searchAddress": "Websuche",
+        "setting.searchAddress.note": "Die Adresse deiner Suchmaschine, mit %s an der Stelle der Suchwörter. Lass das Feld leer, um die des Browsers zu verwenden. Dafür brauchst du einen Browser auf Firefox-Basis, den du unter Browser wählst."
     }
 }

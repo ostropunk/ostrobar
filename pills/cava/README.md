@@ -23,7 +23,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "cava": { "bars": 
 | `bars` | `12` | How many bars there are (2 to 64) |
 | `framerate` | `30` | How many times a second they move (10 to 60) |
 | `direction` | `"up"` | Where the bars grow: `"up"`, `"down"` or `"center"` |
-| `optional` | `true` | Hides this pill first when there is little room on the bar |
+| `hideFirst` | `true` | Hides this pill first when there is little room on the bar |
 
 If you have several of these pills, all of them use `bars` and `framerate` from the first one.
 

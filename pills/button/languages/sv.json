@@ -21,7 +21,7 @@
         "setting.off.note": "kommandot som slår av",
         "setting.check": "Kontroll",
         "setting.check.note": "ett kommando som lyckas när den är på",
-        "setting.checkEvery": "Sekunder mellan kontrollerna",
-        "setting.checkEvery.note": "Från 1 till 3600."
+        "setting.updateEverySeconds": "Sekunder mellan kontrollerna",
+        "setting.updateEverySeconds.note": "Från 1 till 3600."
     }
 }

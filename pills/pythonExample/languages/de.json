@@ -15,7 +15,7 @@
         "setting.mounts.note": "Die gezeigten Platten, je durch einen Ordner darauf.",
         "setting.warnAt": "Warnen bei",
         "setting.warnAt.note": "So voll (0–1): das Symbol in der Warnfarbe.",
-        "setting.every": "Prüfen alle (s)",
-        "setting.every.note": "Sekunden zwischen den Prüfungen."
+        "setting.updateEverySeconds": "Prüfen alle (s)",
+        "setting.updateEverySeconds.note": "Sekunden zwischen den Prüfungen."
     }
 }

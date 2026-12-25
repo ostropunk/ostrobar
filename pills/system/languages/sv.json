@@ -15,7 +15,7 @@
         "description": "Visar hur belastade processorn och minnet är. Det blir gult eller rött när processorn är hårt belastad eller varm.",
         "setting.show": "Visar",
         "setting.show.note": "Vad baren visar: cpu (processor), ram (minne) och temp (temperatur), i den ordning du skriver dem.",
-        "setting.interval": "Uppdatera var (s)",
-        "setting.interval.note": "Hur ofta siffrorna uppdateras."
+        "setting.updateEverySeconds": "Uppdatera var (s)",
+        "setting.updateEverySeconds.note": "Hur ofta siffrorna uppdateras."
     }
 }

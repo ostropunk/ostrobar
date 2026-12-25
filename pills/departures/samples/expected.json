@@ -89,7 +89,7 @@
     "name": "T-Centralen",
     "locality": "Stockholm",
     "id": "9001",
-    "tripId": "9091001000009001",
+    "plannerId": "9091001000009001",
     "modes": [
      "BUS",
      "METRO"
@@ -99,9 +99,9 @@
     "name": "Centralen",
     "locality": "",
     "id": "",
-    "tripId": "9091001000001234",
+    "plannerId": "9091001000001234",
     "modes": [
-     "SHIP"
+     "BOAT"
     ]
    }
   ],
@@ -232,7 +232,7 @@
     },
     {
      "line": "BAT",
-     "mode": "SHIP",
+     "mode": "BOAT",
      "group": "",
      "destination": "Küsnacht",
      "direction": 792364,
@@ -271,7 +271,7 @@
     "name": "Zürich HB",
     "locality": "",
     "id": "8503000",
-    "tripId": "8503000",
+    "plannerId": "8503000",
     "modes": [
      "TRAIN"
     ]
@@ -280,7 +280,7 @@
     "name": "Zoo",
     "locality": "Zürich",
     "id": "8591451",
-    "tripId": "8591451",
+    "plannerId": "8591451",
     "modes": [
      "TRAM"
     ]
@@ -412,7 +412,7 @@
     "name": "Jernbanetorget",
     "locality": "Oslo",
     "id": "NSR:StopPlace:4000",
-    "tripId": "NSR:StopPlace:4000",
+    "plannerId": "NSR:StopPlace:4000",
     "modes": [
      "BUS",
      "METRO",
@@ -423,9 +423,9 @@
     "name": "Flåm",
     "locality": "Vestland",
     "id": "NSR:StopPlace:5",
-    "tripId": "NSR:StopPlace:5",
+    "plannerId": "NSR:StopPlace:5",
     "modes": [
-     "SHIP",
+     "BOAT",
      "TRAIN"
     ]
    }
@@ -559,7 +559,7 @@
     "name": "Zoologischer Garten",
     "locality": "Berlin",
     "id": "de_1",
-    "tripId": "de_1",
+    "plannerId": "de_1",
     "modes": [
      "BUS",
      "METRO"
@@ -569,7 +569,7 @@
     "name": "Zoo",
     "locality": "Eskilstuna",
     "id": "se_2",
-    "tripId": "se_2",
+    "plannerId": "se_2",
     "modes": []
    }
   ],
@@ -629,7 +629,7 @@
      {
       "walk": false,
       "line": "F1",
-      "mode": "SHIP",
+      "mode": "BOAT",
       "color": "",
       "from": "Potsdam",
       "to": "END",

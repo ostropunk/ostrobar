@@ -20,7 +20,7 @@
         "setting.helper.note": "Programmet som oppdaterer pakker fra AUR: yay, paru, pikaur eller none (ingen). Med auto brukes det første som er installert.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "Terminalen oppdateringen kjører i. La feltet stå tomt for å bruke den vanlige terminalen din.",
-        "setting.checkEvery": "Sjekk hver (t)",
-        "setting.checkEvery.note": "Hvor ofte det sjekkes om det finnes oppdateringer. Med 0 sjekkes det bare når baren starter og når du trykker på ↻."
+        "setting.updateEveryHours": "Sjekk hver (t)",
+        "setting.updateEveryHours.note": "Hvor ofte det sjekkes om det finnes oppdateringer. Med 0 sjekkes det bare når baren starter og når du trykker på ↻."
     }
 }

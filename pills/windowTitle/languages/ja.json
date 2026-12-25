@@ -4,7 +4,7 @@
         "window_title": "ウィンドウのタイトル",
         "pill_name": "ウィンドウのタイトル",
         "description": "使用中のウィンドウのタイトルを表示します。",
-        "setting.most": "タイトルの最大の長さ（文字数）",
-        "setting.most.note": "これより長いタイトルは途中で切れます。バーの場所が足りないときは、この半分だけ表示します。"
+        "setting.maxCharacters": "タイトルの最大の長さ（文字数）",
+        "setting.maxCharacters.note": "これより長いタイトルは途中で切れます。バーの場所が足りないときは、この半分だけ表示します。"
     }
 }

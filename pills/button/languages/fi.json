@@ -21,7 +21,7 @@
         "setting.off.note": "komento, joka kytkee sen pois",
         "setting.check": "Tarkistus",
         "setting.check.note": "komento, joka onnistuu, kun se on päällä",
-        "setting.checkEvery": "Sekunteja tarkistusten välillä",
-        "setting.checkEvery.note": "Välillä 1–3600."
+        "setting.updateEverySeconds": "Sekunteja tarkistusten välillä",
+        "setting.updateEverySeconds.note": "Välillä 1–3600."
     }
 }

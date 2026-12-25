@@ -10,6 +10,6 @@
         "action.shutdown": "stäng av",
         "pill_name": "Ström",
         "description": "Låser datorn, försätter den i vänteläge eller viloläge, startar om den eller stänger av den. De tre sista kräver två klick.",
-        "setting.lock": "Låskommando"
+        "setting.lockCommand": "Låskommando"
     }
 }

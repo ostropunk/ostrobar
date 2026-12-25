@@ -8,9 +8,9 @@
         "description": "Sýnir vinnusvæðin þín. Smelltu á vinnusvæði til að fara þangað, eða skrunaðu til að skipta á milli þeirra.",
         "setting.hidden": "Falin",
         "setting.hidden.note": "Heiti vinnusvæðanna sem þú vilt ekki sjá. Svæðin fyrir tónlist og Signal eru falin frá upphafi, því þau hafa sínar eigin pillur.",
-        "setting.preview": "Forskoðun við sveimun",
-        "setting.preview.note": "Sýnir glugga vinnusvæðis þegar þú lætur bendilinn hvíla á því. Smelltu á glugga til að fara í hann.",
-        "setting.thumbnails": "Myndir",
-        "setting.thumbnails.note": "Sýnir myndir af fyrstu sex gluggunum þegar þú hægrismellir á vinnusvæði."
+        "setting.windowList": "Forskoðun við sveimun",
+        "setting.windowList.note": "Sýnir glugga vinnusvæðis þegar þú lætur bendilinn hvíla á því. Smelltu á glugga til að fara í hann.",
+        "setting.pictures": "Myndir",
+        "setting.pictures.note": "Sýnir myndir af fyrstu sex gluggunum þegar þú hægrismellir á vinnusvæði."
     }
 }

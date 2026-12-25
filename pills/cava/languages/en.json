@@ -10,7 +10,7 @@
         "setting.framerate.note": "How many times a second the bars move, from 10 to 60.",
         "setting.direction": "Direction",
         "setting.direction.note": "Which way the bars grow: up, down, or center for both ways from the middle.",
-        "setting.optional": "Hide when space is short",
-        "setting.optional.note": "Hides this pill first when there isn't room for everything on the bar."
+        "setting.hideFirst": "Hide when space is short",
+        "setting.hideFirst.note": "Hides this pill first when there isn't room for everything on the bar."
     }
 }

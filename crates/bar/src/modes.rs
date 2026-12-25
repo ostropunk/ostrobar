@@ -78,7 +78,7 @@ impl Mode {
     }
 
     fn open_command(&self) -> Option<&str> {
-        self.settings.get("open").and_then(Json::as_str).filter(|command| !command.is_empty())
+        self.settings.get("startCommand").and_then(Json::as_str).filter(|command| !command.is_empty())
     }
 }
 
@@ -251,7 +251,7 @@ impl Modes {
 
     /// Whether the bar should also be on top of fullscreen windows.
     pub fn is_above_fullscreen(&self) -> bool {
-        self.current_settings().and_then(|settings| settings.get("overlay")).and_then(Json::as_bool)
+        self.current_settings().and_then(|settings| settings.get("aboveFullscreen")).and_then(Json::as_bool)
             == Some(true)
     }
 
@@ -319,7 +319,7 @@ mod tests {
 
     fn modes() -> Modes {
         let config = json!({ "modes": {
-            "game": { "when": { "apps": ["^steam_app_"], "titles": ["Big.?Picture"], "background": true }, "open": "steam" },
+            "game": { "when": { "apps": ["^steam_app_"], "titles": ["Big.?Picture"], "background": true }, "startCommand": "steam" },
             "film": { "when": { "apps": ["^mpv$", "("] } },
             "quiet": { "bar": false },
         } });

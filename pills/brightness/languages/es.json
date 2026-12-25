@@ -8,12 +8,12 @@
         "brightness": "Brillo",
         "screen": "Pantalla",
         "keyboard": "Teclado",
-        "config.gives": "Muestra el nuevo brillo en la pantalla cuando lo cambias con una tecla.",
+        "config.serviceText": "Muestra el nuevo brillo en la pantalla cuando lo cambias con una tecla.",
         "config.extra.brightness.screen": "Tus automatizaciones pueden subir o bajar el brillo de la pantalla.",
         "pill_name": "Brillo",
         "description": "Cambia el brillo de la pantalla y del teclado de un portátil. No aparece en ordenadores donde no es posible.",
-        "setting.osd": "Mostrar cambios",
-        "setting.osd.note": "Muestra un momento el nuevo brillo en la pantalla cuando no ves la barra, por ejemplo detrás de una ventana a pantalla completa.",
+        "setting.showChanges": "Mostrar cambios",
+        "setting.showChanges.note": "Muestra un momento el nuevo brillo en la pantalla cuando no ves la barra, por ejemplo detrás de una ventana a pantalla completa.",
         "percent": "{n} %",
         "setting.step": "Cambio por paso (%)"
     }

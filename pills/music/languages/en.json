@@ -35,7 +35,7 @@
         "tab.playlists": "Playlists",
         "pill_name": "Music",
         "description": "Shows what is playing, in any music player or browser. Open it to see the cover, pause, and move in the track.",
-        "setting.step": "Skip (seconds)",
-        "setting.step.note": "How far ← and → move in the track."
+        "setting.seekSeconds": "Skip (seconds)",
+        "setting.seekSeconds.note": "How far ← and → move in the track."
     }
 }

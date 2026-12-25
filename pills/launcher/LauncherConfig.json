@@ -6,7 +6,7 @@
     "api": 1,
     "dependencies": ["libqalculate", "rofimoji", "noto-fonts-emoji", "cliphist", "wl-clipboard", "xdg-utils"],
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "which_apps_you_start_how_often",
+    "storedData": "which_apps_you_start_how_often",
     // Shortcuts that work while you type in the launcher's field. They come before the bar's own keys.
     "keys": {
         "launcher.nextTab": ["Tab"],
@@ -15,10 +15,10 @@
         "launcher.removeClip": ["Shift+Delete"]
     },
     // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
-    // screen, and "repeating" ones run again while the key is held down. "menu" means that the command opens the apps, so the set-up
+    // screen, and "repeating" ones run again while the key is held down. "opensAppMenu" means that the command opens the apps, so the set-up
     // uses it for the menu key in Hyprland's example config. See docs/reference/keys.md.
     "hyprland": {
-        "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "menu": true }
+        "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "opensAppMenu": true }
     },
     "settings": {
         // The command for the browser that opens websites, such as "firefox" or "zen-browser". With "", it is your default browser,
@@ -26,6 +26,6 @@
         "browser": "",
         // The address for web searches, where %s is replaced by what you typed. With "", the browser's own search engine is used. That
         // only works with browsers based on Firefox, such as Firefox, Zen and LibreWolf, and "browser" must be set.
-        "search": "https://duckduckgo.com/?q=%s"
+        "searchAddress": "https://duckduckgo.com/?q=%s"
     }
 }

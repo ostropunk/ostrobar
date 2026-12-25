@@ -23,7 +23,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "brightness": { "s
 | Setting | Default | What it does |
 |---|---|---|
 | `step` | `5` | How much each step changes the brightness, in % (1 to 25) |
-| `osd` | `true` | Shows the level on the screen for a moment when the bar is hidden, such as behind a fullscreen window |
+| `showChanges` | `true` | Shows the level on the screen for a moment when the bar is hidden, such as behind a fullscreen window |
 
 ## What it needs
 

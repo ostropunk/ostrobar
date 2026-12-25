@@ -10,6 +10,6 @@
         "action.shutdown": "herunterfahren",
         "pill_name": "Energie",
         "description": "Sperrt den Computer, versetzt ihn in Bereitschaft oder in den Ruhezustand, startet ihn neu oder fährt ihn herunter. Bei den letzten drei musst du zweimal klicken.",
-        "setting.lock": "Sperrbefehl"
+        "setting.lockCommand": "Sperrbefehl"
     }
 }

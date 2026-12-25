@@ -4,7 +4,7 @@
         "window_title": "Titlul ferestrei",
         "pill_name": "Titlul ferestrei",
         "description": "Arată titlul ferestrei pe care o folosești.",
-        "setting.most": "Cel mai lung titlu (caractere)",
-        "setting.most.note": "Titlurile mai lungi se scurtează. Când e puțin loc pe bară, se arată doar jumătate din această lungime."
+        "setting.maxCharacters": "Cel mai lung titlu (caractere)",
+        "setting.maxCharacters.note": "Titlurile mai lungi se scurtează. Când e puțin loc pe bară, se arată doar jumătate din această lungime."
     }
 }

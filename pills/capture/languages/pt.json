@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Isso não é um endereço RTMP com chave, como rtmp://servidor/app/chave. Nada foi guardado.",
         "the_secret_service_didn_t_take": "A chave de transmissão não foi guardada no chaveiro. Verifique se o chaveiro está desbloqueado.",
         "cant_save_in": "Não é possível guardar em {folder}. Altere {setting} em ⚙ → Pílulas",
-        "config.gives": "Pode fazer capturas de ecrã, gravar o ecrã e guardar repetições com atalhos de teclado.",
+        "config.serviceText": "Pode fazer capturas de ecrã, gravar o ecrã e guardar repetições com atalhos de teclado.",
         "pill_name": "Captura de ecrã",
         "description": "Faz capturas de ecrã, grava o ecrã, guarda os últimos segundos e transmite em direto. A barra mostra quando o seu ecrã está a ser gravado, também por outras apps.",
         "setting.shotFolder": "Pasta das capturas",

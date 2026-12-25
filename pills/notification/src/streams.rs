@@ -1,4 +1,4 @@
-//! Groups of popups that each have a place of their own. They come from the setting `"streams"`.
+//! Groups of popups that each have a place of their own. They come from the setting `"popupGroups"`.
 
 use crate::note::Notification;
 use gio::glib::{Regex, RegexCompileFlags, RegexMatchFlags};
@@ -28,24 +28,24 @@ pub fn read_popup_groups(settings: &Settings) -> Vec<PopupGroup> {
         Some(values.iter().filter_map(Json::as_str).map(Into::into).collect())
     };
     let mut popup_groups: Vec<PopupGroup> = Vec::new();
-    for group_json in settings.get("streams").and_then(Json::as_array).into_iter().flatten() {
+    for group_json in settings.get("popupGroups").and_then(Json::as_array).into_iter().flatten() {
         let name = group_json.get("name").and_then(Json::as_str).unwrap_or_default().to_lowercase();
         let name = name.replace(|c: char| !c.is_ascii_alphanumeric() && c != '-', "-");
         if name.is_empty() || popup_groups.iter().any(|popup_group| popup_group.name == name) {
-            eprintln!("\"streams\": each needs a \"name\" of its own: {group_json}");
+            eprintln!("\"popupGroups\": each needs a \"name\" of its own: {group_json}");
             continue;
         }
         let place_json = group_json.get("where").filter(|value| value.is_object());
         let spot = place_json.map(|place_json| {
             // "focused" means the screen that the user is on, which is `None` here.
             let mut spot: PopupSpot = serde_json::from_value(place_json.clone()).unwrap_or_else(|e| {
-                eprintln!("\"streams\": the place of \"{name}\": {e}");
+                eprintln!("\"popupGroups\": the place of \"{name}\": {e}");
                 PopupSpot::default()
             });
             spot.screen = spot.screen.filter(|screen| screen != "focused");
             spot
         });
-        let is_over_fullscreen = group_json.get("overlay") == Some(&Json::Bool(true));
+        let is_over_fullscreen = group_json.get("aboveFullscreen") == Some(&Json::Bool(true));
         let is_captured = group_json.get("captured").and_then(Json::as_bool);
         popup_groups.push(PopupGroup {
             name,
@@ -105,9 +105,9 @@ mod tests {
 
     #[test]
     fn the_first_popup_group_that_accepts_it_gets_it() {
-        let settings = json!({ "streams": [
+        let settings = json!({ "popupGroups": [
             { "name": "Chat!", "apps": ["^disc", "twitch"], "where": { "screen": "DP-1", "corner": "bottom-left", "x": 40 } },
-            { "name": "loud", "urgency": ["Critical"], "overlay": true }, { "apps": [] }, { "name": "loud" }
+            { "name": "loud", "urgency": ["Critical"], "aboveFullscreen": true }, { "apps": [] }, { "name": "loud" }
         ] });
         let popup_groups = read_popup_groups(settings.as_object().unwrap());
         assert_eq!(

@@ -48,7 +48,7 @@
         "timer_is_done": "Temporizatorul de {duration} s-a terminat",
         "shift.more": "mai mult",
         "shift.less": "mai puțin",
-        "config.gives": "Sună alarmele tale și arată o notificare.",
+        "config.serviceText": "Sună alarmele tale și arată o notificare.",
         "config.extra.clock.alarm": "Poți trimite un eveniment din altă pastilă ca să setezi o alarmă pentru el.",
         "minutes": { "one": "{count} minut", "few": "{count} minute", "other": "{count} de minute" },
         "minutes_short": "{n} min",
@@ -59,9 +59,9 @@
         "description": "Arată ora, temporizatorul și următoarea alarmă. Deschide-o ca să setezi un temporizator sau o alarmă.",
         "setting.ringElsewhere": "Sună și pe alte dispozitive",
         "setting.ringElsewhere.note": "Trimite alarmele tale și pe telefon. Pentru asta e nevoie de pastila telefonului.",
-        "setting.ringFor": "Sună timp de (secunde)",
-        "setting.snooze": "Amânare (minute)",
-        "setting.ringLate": "Întârzierea maximă a unei alarme (minute)",
-        "setting.ringLate.note": "Dacă calculatorul era în repaus și o alarmă întârzie mai mult de atât, nu sună. Primești o notificare că ai ratat-o."
+        "setting.ringSeconds": "Sună timp de (secunde)",
+        "setting.snoozeMinutes": "Amânare (minute)",
+        "setting.maxLateMinutes": "Întârzierea maximă a unei alarme (minute)",
+        "setting.maxLateMinutes.note": "Dacă calculatorul era în repaus și o alarmă întârzie mai mult de atât, nu sună. Primești o notificare că ai ratat-o."
     }
 }

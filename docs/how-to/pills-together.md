@@ -27,10 +27,10 @@ Or write it under `"extras"` in `~/.config/ostrobar/config.json`:
 | `atlas.route` | You can see a trip from the departures pill on the map |
 | `atlas.scheme` | Automations can make the map light or dark |
 | `mail.compose` | You can send a place, a link, a text or an event from another pill to put it in a new mail |
-| `mail.notices` | New mail isn't added to the notification list, since you already see it in the mail pill. It still pops up |
-| `signal.notices` | Signal's messages aren't added to the notification list, since you already see them in the Signal pill. They still pop up |
+| `mail.ownNotifications` | New mail isn't added to the notification list, since you already see it in the mail pill. It still pops up |
+| `signal.ownNotifications` | Signal's messages aren't added to the notification list, since you already see them in the Signal pill. They still pop up |
 | `phone.send` | You can send places, routes, links, text and events from other pills to your phone. Your alarms can also ring there |
-| `notification.dnd` | Automations can turn do not disturb on and off |
+| `notification.doNotDisturb` | Automations can turn do not disturb on and off |
 | `brightness.screen` | Automations can make the screen brighter or darker |
 | `settings.wallpaper` | You can send a picture from another pill to use it as the wallpaper for your current theme |
 

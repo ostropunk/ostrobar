@@ -38,7 +38,7 @@
         "description": "Öppnar appar och webbplatser, söker på webben och räknar åt dig. Du hittar också emoji, symboler och sådant du har kopierat.",
         "setting.browser": "Webbläsare",
         "setting.browser.note": "Kommandot för webbläsaren som öppnar webbplatser, till exempel firefox. Lämna tomt för att använda din standardwebbläsare.",
-        "setting.search": "Webbsökning",
-        "setting.search.note": "Adressen till din sökmotor, med %s där sökorden ska stå. Lämna tomt för att använda webbläsarens egen. Det kräver en webbläsare baserad på Firefox, som du väljer i Webbläsare."
+        "setting.searchAddress": "Webbsökning",
+        "setting.searchAddress.note": "Adressen till din sökmotor, med %s där sökorden ska stå. Lämna tomt för att använda webbläsarens egen. Det kräver en webbläsare baserad på Firefox, som du väljer i Webbläsare."
     }
 }

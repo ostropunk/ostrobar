@@ -17,13 +17,13 @@ Shows your workspaces: first those with numbers, then those with names, and last
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "workspaces": { "preview": false } }`.
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "workspaces": { "windowList": false } }`.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `hidden` | `["special:music", "special:signal"]` | Workspaces to leave out. These two have [pills](../musicClient/README.md) [of their own](../signal/README.md) |
-| `preview` | `true` | Shows a workspace's windows when you rest the cursor on it |
-| `thumbnails` | `true` | Shows pictures of the windows when you right-click |
+| `windowList` | `true` | Shows a workspace's windows when you rest the cursor on it |
+| `pictures` | `true` | Shows pictures of the windows when you right-click |
 
 ## What it needs
 

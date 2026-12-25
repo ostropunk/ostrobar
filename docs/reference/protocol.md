@@ -91,7 +91,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 | `surroundings` | `surroundings` | [Something around the pill](#surroundings) has changed |
 | `ping` | `request` | Answer with `pong`, to show that the pill hasn't stopped responding |
 | `showSettings` | `pill`, `instance` | Only to a pill that manages the bar: the user wants to change this pill's settings |
-| `forgetUser` | | The user wants to delete what is saved about them. Delete what is listed under `"keeps"` in `<Name>Config.json` |
+| `forgetUser` | | The user wants to delete what is saved about them. Delete what is listed under `"storedData"` in `<Name>Config.json` |
 | `bye` | | Time to stop. The pill has a moment to do so |
 
 **What the user does:**
@@ -494,7 +494,7 @@ Without systemd, memory and processor aren't limited.
 
 ## Without being on the bar
 
-Some pills are useful without being shown, such as a clock that rings. Describe what it does in `<Name>Config.json`: `"service": "Alarms, which ring with a notification."`. The user can then run it as a
+Some pills are useful without being shown, such as a clock that rings. Describe what it does in `<Name>Config.json`: `"serviceText": "Alarms, which ring with a notification."`. The user can then run it as a
 [background service](../how-to/pills-together.md).
 
 It works as usual, but `seen` is always false, and what it shows isn't shown.
@@ -507,7 +507,7 @@ It works as usual, but `seen` is always false, and what it shows isn't shown.
 |---|---|
 | `dependencies` | The packages that the pill needs |
 | `takes` | Names on the session's D-Bus that only one program can have. The set-up warns if another program has one of them |
-| `hyprland` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). `"menu": true` marks the one that replaces the menu in Hyprland's example |
+| `hyprland` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). `"opensAppMenu": true` marks the one that replaces the menu in Hyprland's example |
 | `system` | Changes to the system. The pill's folder has an `install.sh`, which runs with sudo if the user agrees, and takes it back with `--remove`. `makes` is a file that shows that it is done. The texts are `system.name`, `system.about`, `system.ask`, `system.done` and `system.there` in the pill's languages |
 | `setup` | `true` if the pill has its own set-up in the terminal |
 

@@ -81,5 +81,5 @@ def open_folder(event):
 for mount in mounts:
     pill.on("open:" + mount)(open_folder)
 
-pill.every(pill.settings.get("every", 60), update)
+pill.every(pill.settings.get("updateEverySeconds", 60), update)
 pill.run()

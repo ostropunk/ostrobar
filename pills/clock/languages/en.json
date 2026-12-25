@@ -47,7 +47,7 @@
         "timer_is_done": "The {duration} timer is done",
         "shift.more": "more",
         "shift.less": "less",
-        "config.gives": "Rings your alarms and shows a notification.",
+        "config.serviceText": "Rings your alarms and shows a notification.",
         "config.extra.clock.alarm": "You can send an event from another pill to set an alarm for it.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n}m",
@@ -58,9 +58,9 @@
         "description": "Shows the time, your timer and your next alarm. Open it to set a timer or an alarm.",
         "setting.ringElsewhere": "Ring on other devices too",
         "setting.ringElsewhere.note": "Also sends your alarms to your phone. This needs the phone pill.",
-        "setting.ringFor": "Ring for (seconds)",
-        "setting.snooze": "Snooze (minutes)",
-        "setting.ringLate": "Longest delay for an alarm (minutes)",
-        "setting.ringLate.note": "If the computer was asleep and an alarm is later than this, it doesn't ring. You get a notification that you missed it."
+        "setting.ringSeconds": "Ring for (seconds)",
+        "setting.snoozeMinutes": "Snooze (minutes)",
+        "setting.maxLateMinutes": "Longest delay for an alarm (minutes)",
+        "setting.maxLateMinutes.note": "If the computer was asleep and an alarm is later than this, it doesn't ring. You get a notification that you missed it."
     }
 }

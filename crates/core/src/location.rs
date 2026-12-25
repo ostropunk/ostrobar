@@ -125,7 +125,7 @@ impl<'a> Locations<'a> {
 
     /// Returns the width in metres of the square that hides the exact position of the home.
     fn square_width(self) -> f64 {
-        self.config.get("roundHomeTo").and_then(Json::as_f64).unwrap_or(200.0).clamp(50.0, 10_000.0)
+        self.config.get("roundHomeToMetres").and_then(Json::as_f64).unwrap_or(200.0).clamp(50.0, 10_000.0)
     }
 
     /// Returns the places that have to be read from the keyring before [`Self::setting`] can be used.
@@ -382,7 +382,7 @@ mod tests {
         let offset = ((at_home.lat - house.lat).abs(), (at_home.lon - house.lon).abs());
         assert!(offset.0 <= 0.0009 && offset.1 <= 0.0018 && offset != (0.0, 0.0), "{offset:?}");
         let mut wide_config = config(json!("home"));
-        wide_config["roundHomeTo"] = json!(2000);
+        wide_config["roundHomeToMetres"] = json!(2000);
         let wide_location = locations_told(&wide_config, None, Some(house.clone())).1.unwrap();
         assert!((wide_location.lat - house.lat).abs() <= 0.009 && wide_location.lat != at_home.lat);
         // The place is a little beside the home. It gets the same square as the home, even if another square

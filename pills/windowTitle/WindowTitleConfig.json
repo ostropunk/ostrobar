@@ -1,10 +1,10 @@
 // The title of the active window, if its workspace is on the screen.
 //
-// These are the settings and their defaults. To change one, write it in config.json and not here: { "windowTitle": { "most": 60 } }.
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "windowTitle": { "maxCharacters": 60 } }.
 {
     "api": 1,
     "settings": {
         // The most characters that are shown (10–200). If the bar has too little room, it is half as many.
-        "most": 40
+        "maxCharacters": 40
     }
 }

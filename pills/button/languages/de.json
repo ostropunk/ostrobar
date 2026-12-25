@@ -21,7 +21,7 @@
         "setting.off.note": "der Befehl, der ausschaltet",
         "setting.check": "Prüfung",
         "setting.check.note": "ein Befehl, der erfolgreich ist, solange eingeschaltet ist",
-        "setting.checkEvery": "Sekunden zwischen den Prüfungen",
-        "setting.checkEvery.note": "Von 1 bis 3600."
+        "setting.updateEverySeconds": "Sekunden zwischen den Prüfungen",
+        "setting.updateEverySeconds.note": "Von 1 bis 3600."
     }
 }

@@ -15,7 +15,7 @@
         "description": "Montre à quel point le processeur et la mémoire sont occupés. La pilule devient jaune ou rouge quand le processeur est très occupé ou chaud.",
         "setting.show": "Affiche",
         "setting.show.note": "Ce que la barre affiche : cpu (processeur), ram (mémoire) et temp (température), dans l’ordre où vous les écrivez.",
-        "setting.interval": "Actualiser toutes les (s)",
-        "setting.interval.note": "À quelle fréquence les chiffres sont actualisés."
+        "setting.updateEverySeconds": "Actualiser toutes les (s)",
+        "setting.updateEverySeconds.note": "À quelle fréquence les chiffres sont actualisés."
     }
 }

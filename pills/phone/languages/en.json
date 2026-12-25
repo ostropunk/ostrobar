@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Then run this again.",
         "config_json_names_the_device_which": "The phone you have chosen ({setting}) is no longer paired.",
         "the_phone": "The phone: {label}",
-        "config.gives": "You can send things to your phone, and your alarms can ring there.",
+        "config.serviceText": "You can send things to your phone, and your alarms can ring there.",
         "config.extra.phone.send": "You can send places, routes, links, text and events from other pills to your phone. Your alarms can also ring there.",
         "pill_name": "Phone",
         "description": "Shows your phone's battery. You can also send things to the phone, make it ring, and read and write SMS. It uses the app KDE Connect.",

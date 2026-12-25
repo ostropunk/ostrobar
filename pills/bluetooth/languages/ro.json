@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Program Bluetooth",
         "setting.manager.note": "Programul care se deschide când apeși ⚙ în card. Lasă gol ca să ascunzi butonul.",
-        "setting.low": "Baterie descărcată (%)"
+        "setting.lowBattery": "Baterie descărcată (%)"
     }
 }

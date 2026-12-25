@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Beskeder fra Signal kommer ikke på notifikationslisten, da du allerede ser dem i Signal-pillen. Du får stadig et pop op-vindue.",
+        "config.extra.signal.ownNotifications": "Beskeder fra Signal kommer ikke på notifikationslisten, da du allerede ser dem i Signal-pillen. Du får stadig et pop op-vindue.",
         "pill_name": "Signal",
         "description": "En knap, der viser og skjuler Signal på dets eget arbejdsområde, med antallet af ulæste beskeder. Hvis Signal ikke kører, starter knappen det."
     }

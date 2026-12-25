@@ -10,8 +10,8 @@
         // The names of workspaces that are left out. These two have pills of their own: musicClient and signal.
         "hidden": ["special:music", "special:signal"],
         // Shows the windows of a workspace that isn't visible when the cursor rests on it.
-        "preview": true,
+        "windowList": true,
         // Shows still pictures of the first six windows when a right click keeps the card open.
-        "thumbnails": true
+        "pictures": true
     }
 }

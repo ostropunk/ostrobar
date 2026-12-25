@@ -4,7 +4,7 @@
         "window_title": "Window title",
         "pill_name": "Window title",
         "description": "Shows the title of the window you are using.",
-        "setting.most": "Longest title (characters)",
-        "setting.most.note": "Longer titles are cut off. When there is little room on the bar, only half as much is shown."
+        "setting.maxCharacters": "Longest title (characters)",
+        "setting.maxCharacters.note": "Longer titles are cut off. When there is little room on the bar, only half as much is shown."
     }
 }

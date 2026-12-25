@@ -51,7 +51,7 @@ pub struct Bar {
 pub struct PillBox {
     pub name: String,
     /// Which way the box's cards grow, if the config says so: "left", "right" or "center".
-    pub grow_direction: Option<String>,
+    pub cards_open_towards: Option<String>,
     /// Whether this box, or a pill in it, is placed in the middle of the screen.
     pub is_anchor: bool,
     pub pills: Vec<Pill>,
@@ -61,7 +61,7 @@ pub struct PillBox {
 pub struct Pill {
     pub name: String,
     /// Whether the pill is hidden while another box in the row has a pinned card.
-    pub yields_to_pinned_card: bool,
+    pub is_hidden_by_pinned_card: bool,
     /// Whether the pill asks for its box to be placed in the middle of the screen.
     pub is_anchor: bool,
     /// The settings that the user has written. The defaults for the others are in the pill's own config file.
@@ -142,16 +142,17 @@ fn read_boxes(row: Option<&Json>) -> Vec<PillBox> {
             let pills: Vec<Pill> = list.iter().filter_map(read_pill).collect();
             return Some(PillBox {
                 name: name.clone(),
-                grow_direction: text_value(entry.get("grow")),
+                cards_open_towards: text_value(entry.get("cardsOpenTowards")),
                 is_anchor: is_true(entry.get("anchor")) || pills.iter().any(|pill| pill.is_anchor),
                 pills,
             });
         }
         let pill = read_pill(entry)?;
-        let grow = text_value(entry.get(&pill.name).and_then(|settings| settings.get("grow")));
+        let cards_open_towards =
+            text_value(entry.get(&pill.name).and_then(|settings| settings.get("cardsOpenTowards")));
         Some(PillBox {
             name: pill.name.clone(),
-            grow_direction: grow,
+            cards_open_towards,
             is_anchor: pill.is_anchor,
             pills: vec![pill],
         })
@@ -174,14 +175,14 @@ pub(crate) fn read_pill(entry: &Json) -> Option<Pill> {
         return None;
     }
     let (yields_to_pinned_card, is_anchor) =
-        (is_true(settings.get("yields")), is_true(settings.get("anchor")));
+        (is_true(settings.get("hiddenByCards")), is_true(settings.get("anchor")));
     settings = settings_of_pill(&settings);
-    Some(Pill { name, yields_to_pinned_card, is_anchor, settings })
+    Some(Pill { name, is_hidden_by_pinned_card: yields_to_pinned_card, is_anchor, settings })
 }
 
 /// Returns the settings in an entry that belong to the pill, without those that belong to the box.
 pub fn settings_of_pill(entry: &Object) -> Object {
-    let box_settings = ["yields", "anchor", "grow"];
+    let box_settings = ["hiddenByCards", "anchor", "cardsOpenTowards"];
     entry
         .iter()
         .filter(|(key, _)| !box_settings.contains(&key.as_str()))

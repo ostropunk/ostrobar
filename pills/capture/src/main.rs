@@ -162,7 +162,7 @@ impl Program for Pill {
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
                 (self.leaves_out_bar, self.leaves_out_notices) =
-                    (is_left_out("noBar"), is_left_out("noNotifications"));
+                    (is_left_out("noBar"), is_left_out("noPopups"));
             }
             ToPill::Managed { result: Err(e), .. } => eprintln!("the bar: {e}"),
             ToPill::Opened { place, .. } => {
@@ -271,9 +271,9 @@ impl Pill {
                 let sound = serde_json::from_value(argument.into()).unwrap_or_default();
                 self.save_choices(Choices { sound, ..self.choices });
             }
-            "countIn" => {
+            "countdownSeconds" => {
                 let value = argument.parse::<i64>().ok().map_or(Json::Null, Json::from);
-                let (instance, setting) = (place.instance.clone(), "countIn".into());
+                let (instance, setting) = (place.instance.clone(), "countdownSeconds".into());
                 bar.send(&FromPill::Set { instance, setting, value })?;
             }
             "replay" => self.set_replay(!self.recorders.contains_key(&RecorderKind::Replay)),
@@ -296,7 +296,7 @@ impl Pill {
             "cancel" => (self.asked_service, self.stream_message_key) = (None, None),
             "withoutBar" => self.set_left_out(bar, "noBar", value == Some(ElementValue::Bool(true)))?,
             "withoutNotices" => {
-                self.set_left_out(bar, "noNotifications", value == Some(ElementValue::Bool(true)))?
+                self.set_left_out(bar, "noPopups", value == Some(ElementValue::Bool(true)))?
             }
             "last" => {
                 if let Some(screenshot) = &self.last_screenshot {
@@ -666,7 +666,7 @@ impl Pill {
             }
             WorkResult::ScreenshotTaken(Err(e)) => self.notify_failure("the_screenshot_failed", &e),
             WorkResult::RecordingPrepared(Ok(Some(recording))) => {
-                let seconds = number_setting(self.settings(), "countIn", 0..=60);
+                let seconds = number_setting(self.settings(), "countdownSeconds", 0..=60);
                 if seconds == 0 {
                     self.start_recording(recording, Duration::ZERO);
                 } else {
@@ -776,7 +776,7 @@ impl Pill {
                     && self.busy_kinds.is_empty(),
                 sound: self.choices.sound,
                 is_whole_screen: self.choices.screen,
-                countdown_seconds: number_setting(settings, "countIn", 0..=60),
+                countdown_seconds: number_setting(settings, "countdownSeconds", 0..=60),
                 replay_seconds: number_setting(settings, "replaySeconds", 5..=3_600),
                 can_stream: self.can_stream,
                 asked_service: self.asked_service,

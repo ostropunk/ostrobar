@@ -27,7 +27,7 @@
             "other": "{count} watt"
         },
         "power_profile": "Energiprofil",
-        "config.gives": "Säger till när batteriet börjar ta slut.",
+        "config.serviceText": "Säger till när batteriet börjar ta slut.",
         "pill_name": "Batteri",
         "description": "Visar hur mycket batteri datorn har kvar. Det är dolt på datorer utan batteri.",
         "setting.warnAt": "Varna vid (%)",

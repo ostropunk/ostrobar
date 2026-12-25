@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Þetta er ekki RTMP-slóð með lykli, eins og rtmp://server/app/lykill. Ekkert var vistað.",
         "the_secret_service_didn_t_take": "Streymislykillinn var ekki vistaður í lyklakippunni. Athugaðu hvort lyklakippan er opin.",
         "cant_save_in": "Ekki er hægt að vista í {folder}. Breyttu {setting} undir ⚙ → Pillur",
-        "config.gives": "Þú getur tekið skjámyndir, tekið upp skjáinn og vistað endurspilanir með flýtilyklum.",
+        "config.serviceText": "Þú getur tekið skjámyndir, tekið upp skjáinn og vistað endurspilanir með flýtilyklum.",
         "pill_name": "Skjáupptaka",
         "description": "Tekur skjámyndir, tekur upp skjáinn, vistar síðustu sekúndurnar og sendir út beint. Stikan sýnir þegar verið er að taka upp skjáinn þinn, líka þegar önnur forrit gera það.",
         "setting.shotFolder": "Mappa fyrir skjámyndir",

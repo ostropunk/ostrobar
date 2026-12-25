@@ -20,7 +20,7 @@
         "setting.helper.note": "Le programme qui met à jour les paquets de l’AUR : yay, paru, pikaur ou none (aucun). Avec auto, le premier qui est installé est utilisé.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "Le terminal dans lequel la mise à jour s’exécute. Laissez vide pour utiliser votre terminal habituel.",
-        "setting.checkEvery": "Vérifier toutes les (h)",
-        "setting.checkEvery.note": "À quelle fréquence rechercher des mises à jour. Avec 0, la recherche se fait seulement au démarrage de la barre et quand vous appuyez sur ↻."
+        "setting.updateEveryHours": "Vérifier toutes les (h)",
+        "setting.updateEveryHours.note": "À quelle fréquence rechercher des mises à jour. Avec 0, la recherche se fait seulement au démarrage de la barre et quand vous appuyez sur ↻."
     }
 }

@@ -24,7 +24,7 @@
             "other": "{count} ワット"
         },
         "power_profile": "電源プロファイル",
-        "config.gives": "バッテリーが少なくなるとお知らせします。",
+        "config.serviceText": "バッテリーが少なくなるとお知らせします。",
         "pill_name": "バッテリー",
         "description": "ノートパソコンのバッテリー残量を表示します。バッテリーのないコンピューターでは表示されません。",
         "setting.warnAt": "警告する残量（%）",

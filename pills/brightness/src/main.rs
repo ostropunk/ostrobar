@@ -160,7 +160,7 @@ impl Program for Pill {
 /// first entry.
 fn read_settings(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
     let shows_indicator =
-        instances.iter().map(|(name, settings)| (name.clone(), is_not_turned_off(settings, "osd")));
+        instances.iter().map(|(name, settings)| (name.clone(), is_not_turned_off(settings, "showChanges")));
     (shows_indicator.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
 }
 

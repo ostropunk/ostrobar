@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Questo non è un indirizzo RTMP con una chiave, come rtmp://server/app/chiave. Non è stato salvato nulla.",
         "the_secret_service_didn_t_take": "La chiave di streaming non è stata salvata nel portachiavi. Controlla che il portachiavi sia sbloccato.",
         "cant_save_in": "Impossibile salvare in {folder}. Cambia {setting} in ⚙ → Pillole",
-        "config.gives": "Puoi fare screenshot, registrare lo schermo e salvare replay con le scorciatoie da tastiera.",
+        "config.serviceText": "Puoi fare screenshot, registrare lo schermo e salvare replay con le scorciatoie da tastiera.",
         "pill_name": "Cattura schermo",
         "description": "Fa screenshot, registra lo schermo, salva gli ultimi secondi e trasmette in diretta. La barra mostra quando il tuo schermo viene registrato, anche da altre app.",
         "setting.shotFolder": "Cartella degli screenshot",

@@ -5,8 +5,8 @@
     "api": 1,
     "dependencies": ["pacman-contrib", "libnotify"],
     "settings": {
-        "helper": "auto",       // the AUR helper: "yay", "paru", "pikaur", "none", or "auto" for the first one that is installed
-        "terminal": "",         // the terminal for the update. With "", it is $TERMINAL, or else the first one that is installed
-        "checkEvery": 6         // how many hours there are between the checks. With 0, it only checks when it starts and when you press ↻
+        "helper": "auto",        // the AUR helper: "yay", "paru", "pikaur", "none", or "auto" for the first one that is installed
+        "terminal": "",          // the terminal for the update. With "", it is $TERMINAL, or else the first one that is installed
+        "updateEveryHours": 6    // how many hours there are between the checks. With 0, it only checks when it starts and when you press ↻
     }
 }

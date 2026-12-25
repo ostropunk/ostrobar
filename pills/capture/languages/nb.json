@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Det er ikke en RTMP-adresse med nøkkel, som rtmp://server/app/nøkkel. Ingenting ble lagret.",
         "the_secret_service_didn_t_take": "Strømmenøkkelen ble ikke lagret i nøkkelringen. Kontroller at nøkkelringen er låst opp.",
         "cant_save_in": "Kan ikke lagre i {folder}. Endre {setting} under ⚙ → Piller",
-        "config.gives": "Du kan ta skjermbilder, ta opp skjermen og lagre repriser med hurtigtaster.",
+        "config.serviceText": "Du kan ta skjermbilder, ta opp skjermen og lagre repriser med hurtigtaster.",
         "pill_name": "Skjermopptak",
         "description": "Tar skjermbilder, tar opp skjermen, lagrer de siste sekundene og sender direkte. Baren viser når skjermen din blir tatt opp, også av andre apper.",
         "setting.shotFolder": "Mappe for skjermbilder",

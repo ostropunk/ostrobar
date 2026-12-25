@@ -44,7 +44,7 @@
         "timer_is_done": "Der Timer ({duration}) ist abgelaufen",
         "shift.more": "mehr",
         "shift.less": "weniger",
-        "config.gives": "Lässt deine Wecker klingeln und zeigt eine Benachrichtigung.",
+        "config.serviceText": "Lässt deine Wecker klingeln und zeigt eine Benachrichtigung.",
         "config.extra.clock.alarm": "Du kannst einen Termin aus einer anderen Pille senden, um einen Wecker dafür zu stellen.",
         "minutes": { "one": "{count} Minute", "other": "{count} Minuten" },
         "minutes_short": "{n} Min.",
@@ -55,9 +55,9 @@
         "description": "Zeigt die Uhrzeit, deinen Timer und deinen nächsten Wecker. Öffne die Pille, um einen Timer oder einen Wecker zu stellen.",
         "setting.ringElsewhere": "Auch auf anderen Geräten klingeln",
         "setting.ringElsewhere.note": "Sendet deine Wecker auch an dein Handy. Dafür brauchst du die Handy-Pille.",
-        "setting.ringFor": "Klingeln für (Sekunden)",
-        "setting.snooze": "Schlummern (Minuten)",
-        "setting.ringLate": "Größte Verspätung eines Weckers (Minuten)",
-        "setting.ringLate.note": "Wenn der Computer in Bereitschaft war und ein Wecker später dran ist als hier angegeben, klingelt er nicht. Du bekommst eine Benachrichtigung, dass du ihn verpasst hast."
+        "setting.ringSeconds": "Klingeln für (Sekunden)",
+        "setting.snoozeMinutes": "Schlummern (Minuten)",
+        "setting.maxLateMinutes": "Größte Verspätung eines Weckers (Minuten)",
+        "setting.maxLateMinutes.note": "Wenn der Computer in Bereitschaft war und ein Wecker später dran ist als hier angegeben, klingelt er nicht. Du bekommst eine Benachrichtigung, dass du ihn verpasst hast."
     }
 }

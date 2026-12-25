@@ -21,6 +21,6 @@
         "percent": "{n} %",
         "setting.manager": "Programa de Bluetooth",
         "setting.manager.note": "El programa que se abre cuando pulsas ⚙ en la tarjeta. Déjalo vacío para ocultar el botón.",
-        "setting.low": "Batería baja (%)"
+        "setting.lowBattery": "Batería baja (%)"
     }
 }

@@ -12,7 +12,7 @@ pub enum TransportMode {
     Train,
     Tram,
     Bus,
-    Ship,
+    Boat,
     Taxi,
     #[default]
     Other,
@@ -27,7 +27,7 @@ impl TransportMode {
             Self::Train => "train",
             Self::Tram => "tram",
             Self::Bus => "bus",
-            Self::Ship => "boat",
+            Self::Boat => "boat",
             Self::Taxi | Self::Other => return None,
         })
     }
@@ -65,7 +65,7 @@ pub struct Departure {
     pub cancelled: bool,
     pub platform: String,
     /// Messages about disruptions.
-    pub notes: Vec<String>,
+    pub disruptions: Vec<String>,
     /// The departure is no longer on the provider's board. It stays in the list because a card that shows it
     /// is still open.
     pub gone: bool,
@@ -89,7 +89,7 @@ pub struct DepartureBoard {
     /// In order of time.
     pub departures: Vec<Departure>,
     /// Messages about disruptions at the stop itself.
-    pub notes: Vec<String>,
+    pub disruptions: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

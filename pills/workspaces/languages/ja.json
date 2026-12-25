@@ -8,9 +8,9 @@
         "description": "ワークスペースを表示します。クリックするとそこに移動し、スクロールすると順に切り替わります。",
         "setting.hidden": "隠す",
         "setting.hidden.note": "表示したくないワークスペースの名前です。音楽用と Signal 用は、専用のピルがあるため、最初から隠れています。",
-        "setting.preview": "ホバーでプレビュー",
-        "setting.preview.note": "ポインターを置くと、ワークスペースのウィンドウを表示します。ウィンドウをクリックすると、そこに移動します。",
-        "setting.thumbnails": "画像",
-        "setting.thumbnails.note": "ワークスペースを右クリックすると、最初の 6 つのウィンドウの画像を表示します。"
+        "setting.windowList": "ホバーでプレビュー",
+        "setting.windowList.note": "ポインターを置くと、ワークスペースのウィンドウを表示します。ウィンドウをクリックすると、そこに移動します。",
+        "setting.pictures": "画像",
+        "setting.pictures.note": "ワークスペースを右クリックすると、最初の 6 つのウィンドウの画像を表示します。"
     }
 }

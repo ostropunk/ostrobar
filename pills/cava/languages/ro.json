@@ -10,7 +10,7 @@
         "setting.framerate.note": "De câte ori pe secundă se mișcă barele, de la 10 la 60.",
         "setting.direction": "Direcție",
         "setting.direction.note": "În ce direcție cresc barele: up (în sus), down (în jos) sau center (în ambele direcții, din mijloc).",
-        "setting.optional": "Ascunde când nu e loc",
-        "setting.optional.note": "Ascunde prima dată această pastilă când nu e loc pentru toate pe bară."
+        "setting.hideFirst": "Ascunde când nu e loc",
+        "setting.hideFirst.note": "Ascunde prima dată această pastilă când nu e loc pentru toate pe bară."
     }
 }

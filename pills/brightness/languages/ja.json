@@ -8,12 +8,12 @@
         "brightness": "明るさ",
         "screen": "画面",
         "keyboard": "キーボード",
-        "config.gives": "キーで明るさを変えたとき、新しい明るさを画面に表示します。",
+        "config.serviceText": "キーで明るさを変えたとき、新しい明るさを画面に表示します。",
         "config.extra.brightness.screen": "オートメーションで、画面を明るくしたり暗くしたりできます。",
         "pill_name": "明るさ",
         "description": "ノートパソコンの画面とキーボードの明るさを変えます。変えられないコンピューターでは表示されません。",
-        "setting.osd": "変更を表示",
-        "setting.osd.note": "全画面のウィンドウに隠れているときなど、バーが見えないときに、新しい明るさを画面に少しの間表示します。",
+        "setting.showChanges": "変更を表示",
+        "setting.showChanges.note": "全画面のウィンドウに隠れているときなど、バーが見えないときに、新しい明るさを画面に少しの間表示します。",
         "percent": "{n}%",
         "setting.step": "1段階の変化量 (%)"
     }

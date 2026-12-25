@@ -41,7 +41,7 @@
         "description": "Avaa sovelluksia ja verkkosivustoja, hakee verkosta ja laskee. Löydät siitä myös emojeja, symboleja ja kopioimiasi asioita.",
         "setting.browser": "Selain",
         "setting.browser.note": "Komento selaimelle, joka avaa verkkosivustot, esimerkiksi firefox. Jätä tyhjäksi, jos haluat käyttää oletusselaintasi.",
-        "setting.search": "Verkkohaku",
-        "setting.search.note": "Hakukoneesi osoite, jossa hakusanojen kohdalla on %s. Jätä tyhjäksi, jos haluat käyttää selaimen omaa hakukonetta. Siihen tarvitaan Firefoxiin perustuva selain, jonka valitset kohdassa Selain."
+        "setting.searchAddress": "Verkkohaku",
+        "setting.searchAddress.note": "Hakukoneesi osoite, jossa hakusanojen kohdalla on %s. Jätä tyhjäksi, jos haluat käyttää selaimen omaa hakukonetta. Siihen tarvitaan Firefoxiin perustuva selain, jonka valitset kohdassa Selain."
     }
 }

@@ -50,14 +50,14 @@ impl BuiltInProvider for Swiss {
                 delay: stop["delay"].as_i64().unwrap_or_default(),
                 cancelled: false,
                 platform: first_text([&stop["prognosis"]["platform"], &stop["platform"]]),
-                notes: Vec::new(),
+                disruptions: Vec::new(),
                 gone: false,
             }
         };
         Some(DepartureBoard {
             stop_name: read_text(&answer["station"]["name"]),
             departures: answer["stationboard"].as_array()?.iter().map(read_departure).collect(),
-            notes: Vec::new(),
+            disruptions: Vec::new(),
         })
     }
 
@@ -80,7 +80,7 @@ impl BuiltInProvider for Swiss {
                 Some("train") => TransportMode::Train,
                 Some("tram") => TransportMode::Tram,
                 Some("bus") => TransportMode::Bus,
-                Some("ship") => TransportMode::Ship,
+                Some("ship") => TransportMode::Boat,
                 _ => TransportMode::Other,
             };
             let stop = Stop {
@@ -178,7 +178,7 @@ fn mode_of_category(category: &str) -> TransportMode {
         "T" | "TRAM" | "FUN" | "CC" => TransportMode::Tram,
         "B" | "BUS" | "NFB" | "NFO" | "BN" | "EV" => TransportMode::Bus,
         "M" => TransportMode::Metro,
-        "BAT" | "BAV" | "FAE" => TransportMode::Ship,
+        "BAT" | "BAV" | "FAE" => TransportMode::Boat,
         _ => TransportMode::Other,
     }
 }

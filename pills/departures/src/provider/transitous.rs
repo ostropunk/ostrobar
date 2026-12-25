@@ -64,27 +64,30 @@ impl BuiltInProvider for Transitous {
                 delay: if is_live && scheduled != 0 { ms_to_minutes(expected - scheduled) } else { 0 },
                 cancelled: stop_time["cancelled"] == true || stop_time["tripCancelled"] == true,
                 platform: first_text([&place["track"], &place["scheduledTrack"]]),
-                notes: read_alerts(&place["alerts"]),
+                disruptions: read_alerts(&place["alerts"]),
                 gone: false,
             }
         };
         let stop_times = answer["stopTimes"].as_array()?;
         let mut departures: Vec<_> = stop_times.iter().map(read_departure).collect();
         // A message that more than two departures have is about the stop itself.
-        let mut notes: Vec<String> = Vec::new();
-        for note in departures.iter().flat_map(|departure| &departure.notes) {
-            if !notes.contains(note)
-                && departures.iter().filter(|departure| departure.notes.contains(note)).count() > 2
+        let mut disruptions: Vec<String> = Vec::new();
+        for disruption in departures.iter().flat_map(|departure| &departure.disruptions) {
+            if !disruptions.contains(disruption)
+                && departures.iter().filter(|departure| departure.disruptions.contains(disruption)).count()
+                    > 2
             {
-                notes.push(note.clone());
+                disruptions.push(disruption.clone());
             }
         }
-        departures.iter_mut().for_each(|departure| departure.notes.retain(|note| !notes.contains(note)));
+        departures.iter_mut().for_each(|departure| {
+            departure.disruptions.retain(|disruption| !disruptions.contains(disruption))
+        });
         let stop_name = stop_times
             .iter()
             .map(|stop_time| read_text(&stop_time["place"]["name"]))
             .find(|name| !name.is_empty());
-        Some(DepartureBoard { stop_name: stop_name.unwrap_or_default(), departures, notes })
+        Some(DepartureBoard { stop_name: stop_name.unwrap_or_default(), departures, disruptions })
     }
 
     fn stops_request(&self, name: &str) -> Request {
@@ -185,7 +188,7 @@ fn read_mode(value: &Json) -> TransportMode {
         ) => TransportMode::Train,
         Some("TRAM" | "FUNICULAR") => TransportMode::Tram,
         Some("BUS" | "COACH") => TransportMode::Bus,
-        Some("FERRY") => TransportMode::Ship,
+        Some("FERRY") => TransportMode::Boat,
         _ => TransportMode::Other,
     }
 }

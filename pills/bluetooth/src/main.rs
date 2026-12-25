@@ -140,7 +140,7 @@ impl Program for Pill {
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
         manager_command: text_setting(settings, "manager").trim().into(),
-        low_percent: number_setting(settings, "low", 0..=100) as u8,
+        low_percent: number_setting(settings, "lowBattery", 0..=100) as u8,
     };
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }

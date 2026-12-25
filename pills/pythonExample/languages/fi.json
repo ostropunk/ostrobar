@@ -15,7 +15,7 @@
         "setting.mounts.note": "Näytettävät levyt, kustakin jokin kansio.",
         "setting.warnAt": "Varoita",
         "setting.warnAt.note": "Näin täynnä (0–1): kuvake varoitusvärissä.",
-        "setting.every": "Tarkista joka (s)",
-        "setting.every.note": "Sekuntia tarkistusten välillä."
+        "setting.updateEverySeconds": "Tarkista joka (s)",
+        "setting.updateEverySeconds.note": "Sekuntia tarkistusten välillä."
     }
 }

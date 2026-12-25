@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Mikrofonen er i bruk: {recorder_names}",
         "apps": "Apper",
         "no_apps_are_playing_sound": "Ingen apper spiller lyd",
-        "config.gives": "Viser volumet på skjermen når du endrer det.",
+        "config.serviceText": "Viser volumet på skjermen når du endrer det.",
         "pill_name": "Lyd",
         "description": "Viser volumet, og en rød mikrofon mens en app lytter. Åpne pillen for å velge høyttalere og mikrofon, og for å stille inn volumet for hver app.",
-        "setting.osd": "Vis endringer",
-        "setting.osd.note": "Viser volumet på skjermen et øyeblikk når du ikke kan se baren, for eksempel bak et fullskjermvindu.",
+        "setting.showChanges": "Vis endringer",
+        "setting.showChanges.note": "Viser volumet på skjermen et øyeblikk når du ikke kan se baren, for eksempel bak et fullskjermvindu.",
         "setting.level": "Vis prosent",
         "setting.level.note": "Viser volumet i prosent ved siden av ikonet.",
         "percent": "{n} %",
         "spoken.on": "{name}, på",
         "setting.step": "Endring per trinn (%)",
-        "setting.most": "Høyeste volum (%)",
-        "setting.most.note": "Det høyeste volumet du kan stille inn med hjulet og piltastene, fra 100 til 150. Glidebryteren stopper på 100."
+        "setting.maxVolume": "Høyeste volum (%)",
+        "setting.maxVolume.note": "Det høyeste volumet du kan stille inn med hjulet og piltastene, fra 100 til 150. Glidebryteren stopper på 100."
     }
 }

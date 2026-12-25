@@ -15,7 +15,7 @@
         "setting.mounts.note": "Diskarnir sem sýndir eru, með möppu á hverjum.",
         "setting.warnAt": "Vara við",
         "setting.warnAt.note": "Svona fullur (0–1): táknið í viðvörunarlitnum.",
-        "setting.every": "Athuga á (s) fresti",
-        "setting.every.note": "Sekúndur milli athugana."
+        "setting.updateEverySeconds": "Athuga á (s) fresti",
+        "setting.updateEverySeconds.note": "Sekúndur milli athugana."
     }
 }

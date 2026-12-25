@@ -116,8 +116,8 @@ impl Program for Workspaces {
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
         hidden_ids: list_setting(settings, "hidden").map(Into::into).collect(),
-        shows_list: is_not_turned_off(settings, "preview"),
-        shows_pictures: is_not_turned_off(settings, "thumbnails"),
+        shows_list: is_not_turned_off(settings, "windowList"),
+        shows_pictures: is_not_turned_off(settings, "pictures"),
     };
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }

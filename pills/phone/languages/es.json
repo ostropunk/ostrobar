@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Después, vuelve a ejecutar esto.",
         "config_json_names_the_device_which": "El móvil que elegiste ({setting}) ya no está emparejado.",
         "the_phone": "El móvil: {label}",
-        "config.gives": "Puedes enviar cosas a tu móvil, y tus alarmas pueden sonar en él.",
+        "config.serviceText": "Puedes enviar cosas a tu móvil, y tus alarmas pueden sonar en él.",
         "config.extra.phone.send": "Puedes enviar lugares, rutas, enlaces, texto y eventos desde otras píldoras a tu móvil. Tus alarmas también pueden sonar en él.",
         "pill_name": "Móvil",
         "description": "Muestra la batería de tu móvil. También puedes enviar cosas al móvil, hacerlo sonar, y leer y escribir SMS. Usa la aplicación KDE Connect.",

@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Programma Bluetooth",
         "setting.manager.note": "Il programma che si apre quando premi ⚙ nella scheda. Lascia vuoto per nascondere il pulsante.",
-        "setting.low": "Batteria scarica (%)"
+        "setting.lowBattery": "Batteria scarica (%)"
     }
 }

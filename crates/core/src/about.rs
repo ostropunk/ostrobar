@@ -48,7 +48,7 @@ pub struct PillPage {
     pub extras: Vec<Extra>,
     /// Whether the pill is told the bar's geographic location.
     pub knows_location: bool,
-    /// What the pill stores about the user, in the user's language. It comes from `"keeps"`, and is empty if
+    /// What the pill stores about the user, in the user's language. It comes from `"storedData"`, and is empty if
     /// the pill stores nothing.
     pub stored_data: String,
     /// What the pill provides without being on the bar. It is empty if it provides nothing.
@@ -57,7 +57,7 @@ pub struct PillPage {
     pub runs_in_background: bool,
     pub on_the_bar: bool,
     /// The setting that tells the entries apart, if the pill can be on the bar several times. It comes from
-    /// `"several"`.
+    /// `"idSetting"`.
     pub id_setting: Option<String>,
     /// The rows that the pill is in, each written as the path to it in the config, such as "bar/right".
     pub rows: Vec<String>,
@@ -192,7 +192,7 @@ pub fn pill_page(
             .unwrap_or_else(|| description.as_str().unwrap_or_default().into()),
         on: is_enabled(id),
     });
-    let stored_data = pill_info.config.get("keeps").and_then(Json::as_str).unwrap_or_default();
+    let stored_data = pill_info.config.get("storedData").and_then(Json::as_str).unwrap_or_default();
     Some(PillPage {
         pill: active_pill.pill.clone(),
         instance: active_pill.instance.clone(),
@@ -211,7 +211,7 @@ pub fn pill_page(
             .iter()
             .any(|service| service.name == active_pill.pill),
         on_the_bar: !active_pill.is_only_service,
-        id_setting: pill_info.config.get("several").and_then(Json::as_str).map(Into::into),
+        id_setting: pill_info.config.get("idSetting").and_then(Json::as_str).map(Into::into),
         rows: rows::rows_with_entry(
             config,
             &active_pill.pill,
@@ -362,7 +362,7 @@ impl PillTexts {
 
     fn service_text(&self, pill_info: &InstalledPill) -> String {
         let Some(service) = pill_info.service_description() else { return String::new() };
-        self.text("config.gives").unwrap_or_else(|| service.into())
+        self.text("config.serviceText").unwrap_or_else(|| service.into())
     }
 
     fn setting_text(&self, key: &str, part: &str) -> Option<String> {

@@ -40,7 +40,7 @@ const KELVIN_RANGE: (f64, f64) = (1_000.0, 20_000.0);
 const PAUSED_BY_HAND: &str = "by hand";
 /// The settings that make an automation do something.
 const ACTION_KEYS: [&str; 8] =
-    ["variant", "theme", "dnd", "nightLight", "wallpaper", "set", "launch", "mode"];
+    ["variant", "theme", "doNotDisturb", "nightLight", "wallpaper", "set", "launch", "mode"];
 
 #[derive(Default)]
 pub struct Automations {
@@ -153,7 +153,10 @@ fn need_location(automation_list: &[Object]) -> bool {
 /// Returns what an automation sends for a type, as the text that is sent.
 fn value_to_send(automation: &Object, kind: &str) -> Option<String> {
     if kind == DO_NOT_DISTURB {
-        return automation.get("dnd")?.as_bool().map(|is_on| if is_on { "on" } else { "off" }.into());
+        return automation
+            .get("doNotDisturb")?
+            .as_bool()
+            .map(|is_on| if is_on { "on" } else { "off" }.into());
     }
     match automation.get("set")?.get(kind)? {
         Json::Null => None,
@@ -490,7 +493,7 @@ impl App {
         kinds.extend(
             automation_list
                 .iter()
-                .any(|automation| automation.contains_key("dnd"))
+                .any(|automation| automation.contains_key("doNotDisturb"))
                 .then(|| DO_NOT_DISTURB.into()),
         );
         // Include what was set earlier by an automation that is gone now.
@@ -768,8 +771,9 @@ mod tests {
     #[test]
     fn an_automation_has_values_and_a_color_temperature() {
         let object = |value: Json| value.as_object().cloned().unwrap();
-        let automation =
-            object(json!({ "dnd": true, "set": { "brightness": 30, "map-scheme": "dark", "x": null } }));
+        let automation = object(
+            json!({ "doNotDisturb": true, "set": { "brightness": 30, "map-scheme": "dark", "x": null } }),
+        );
         assert_eq!(value_to_send(&automation, DO_NOT_DISTURB).as_deref(), Some("on"));
         assert_eq!(value_to_send(&automation, "brightness").as_deref(), Some("30"));
         assert_eq!(value_to_send(&automation, "map-scheme").as_deref(), Some("dark"));

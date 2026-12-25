@@ -10,6 +10,6 @@
         "action.shutdown": "oprește",
         "pill_name": "Alimentare",
         "description": "Blochează, suspendă, hibernează, repornește sau oprește calculatorul. Ultimele trei îți cer să dai clic de două ori.",
-        "setting.lock": "Comandă de blocare"
+        "setting.lockCommand": "Comandă de blocare"
     }
 }

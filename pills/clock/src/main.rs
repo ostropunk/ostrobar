@@ -480,7 +480,7 @@ impl Pill {
             self.page = Page::Timer;
             self.start_ringing(bar, &self.timer_notification_texts())?;
         }
-        let late_limit_ms = self.first_number_setting("ringLate", 1..=24 * 60) * 60_000;
+        let late_limit_ms = self.first_number_setting("maxLateMinutes", 1..=24 * 60) * 60_000;
         for alarm in self.alarms.take_due_alarms(now) {
             self.rung_ids.insert((ring_id(&alarm), due_seconds(&alarm)));
             if now - alarm.due_at().unwrap_or(now) >= late_limit_ms {
@@ -563,12 +563,12 @@ impl Pill {
     }
 
     fn snooze_minutes(&self) -> i64 {
-        self.first_number_setting("snooze", 1..=60)
+        self.first_number_setting("snoozeMinutes", 1..=60)
     }
 
     /// Returns for how many seconds it rings if nobody answers.
     fn ring_seconds(&self) -> i64 {
-        self.first_number_setting("ringFor", 1..=600)
+        self.first_number_setting("ringSeconds", 1..=600)
     }
 
     /// Describes an alarm, such as "07:40 · Dentist".

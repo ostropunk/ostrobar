@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "That isn't an RTMP address with a key, such as rtmp://server/app/key. Nothing was saved.",
         "the_secret_service_didn_t_take": "The stream key wasn't saved in the keyring. Check that the keyring is unlocked.",
         "cant_save_in": "Can't save in {folder}. Change {setting} under ⚙ → Pills",
-        "config.gives": "You can take screenshots, record the screen and save replays with keyboard shortcuts.",
+        "config.serviceText": "You can take screenshots, record the screen and save replays with keyboard shortcuts.",
         "pill_name": "Screen capture",
         "description": "Takes screenshots, records the screen, saves the last few seconds and streams live. The bar shows when your screen is being recorded, also by other apps.",
         "setting.shotFolder": "Screenshot folder",

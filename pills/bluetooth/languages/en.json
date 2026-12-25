@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Bluetooth program",
         "setting.manager.note": "The program that opens when you press ⚙ in the card. Leave it empty to hide the button.",
-        "setting.low": "Low battery (%)"
+        "setting.lowBattery": "Low battery (%)"
     }
 }

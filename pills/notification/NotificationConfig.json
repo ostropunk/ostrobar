@@ -8,13 +8,13 @@
     // The name that the pill takes on the session bus. Only one program can have it, so the set-up looks for others that do.
     "takes": ["org.freedesktop.Notifications"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Shows new notifications on the screen, but not when do not disturb is on. To see earlier ones, you need the pill on the bar.",
-    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "notification.dnd": true } }
+    "serviceText": "Shows new notifications on the screen, but not when do not disturb is on. To see earlier ones, you need the pill on the bar.",
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "notification.doNotDisturb": true } }
     "extras": {
-        "notification.dnd": "Your automations can turn do not disturb on and off."
+        "notification.doNotDisturb": "Your automations can turn do not disturb on and off."
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "the_notifications_kept_in_the_bell",
+    "storedData": "the_notifications_kept_in_the_bell",
     // Shortcuts for a notification in the list: the first removes it, and the second opens the first link in it.
     "keys": { "notification.dismiss": ["Delete"], "notification.link": ["o"] },
     "settings": {
@@ -24,6 +24,6 @@
         // Lets a screen reader say each new popup. The list can be read with a screen reader even if this is false.
         "announce": true,
         // Groups of popups, each with its own place on the screen. "Streams" in README.md explains them.
-        "streams": [{ "name": "rest" }]
+        "popupGroups": [{ "name": "rest" }]
     }
 }

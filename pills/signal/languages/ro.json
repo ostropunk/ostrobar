@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Mesajele Signal nu se adaugă în lista de notificări, pentru că le vezi deja în pastila Signal. Fereastra pop-up apare în continuare.",
+        "config.extra.signal.ownNotifications": "Mesajele Signal nu se adaugă în lista de notificări, pentru că le vezi deja în pastila Signal. Fereastra pop-up apare în continuare.",
         "pill_name": "Signal",
         "description": "Un buton care arată și ascunde Signal în propriul spațiu de lucru, cu numărul de mesaje necitite. Dacă Signal nu rulează, butonul îl pornește."
     }

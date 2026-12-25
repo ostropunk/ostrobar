@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Mikrofon in Benutzung: {recorder_names}",
         "apps": "Apps",
         "no_apps_are_playing_sound": "Keine App spielt Ton ab",
-        "config.gives": "Zeigt die Lautstärke auf dem Bildschirm, wenn du sie änderst.",
+        "config.serviceText": "Zeigt die Lautstärke auf dem Bildschirm, wenn du sie änderst.",
         "pill_name": "Ton",
         "description": "Zeigt die Lautstärke, und ein rotes Mikrofon, solange eine App zuhört. Öffne die Pille, um Lautsprecher und Mikrofon zu wählen und die Lautstärke für jede App einzustellen.",
-        "setting.osd": "Änderungen zeigen",
-        "setting.osd.note": "Zeigt die Lautstärke kurz auf dem Bildschirm, wenn du die Leiste nicht sehen kannst, zum Beispiel hinter einem Vollbildfenster.",
+        "setting.showChanges": "Änderungen zeigen",
+        "setting.showChanges.note": "Zeigt die Lautstärke kurz auf dem Bildschirm, wenn du die Leiste nicht sehen kannst, zum Beispiel hinter einem Vollbildfenster.",
         "setting.level": "Prozent anzeigen",
         "setting.level.note": "Zeigt die Lautstärke in Prozent neben dem Symbol.",
         "percent": "{n} %",
         "spoken.on": "{name}, an",
         "setting.step": "Änderung pro Schritt (%)",
-        "setting.most": "Höchste Lautstärke (%)",
-        "setting.most.note": "Die höchste Lautstärke, die du mit dem Mausrad und den Pfeiltasten einstellen kannst, von 100 bis 150. Der Schieberegler endet bei 100."
+        "setting.maxVolume": "Höchste Lautstärke (%)",
+        "setting.maxVolume.note": "Die höchste Lautstärke, die du mit dem Mausrad und den Pfeiltasten einstellen kannst, von 100 bis 150. Der Schieberegler endet bei 100."
     }
 }

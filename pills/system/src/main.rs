@@ -197,7 +197,7 @@ impl System {
         self.read_interval_seconds = self
             .instances
             .values()
-            .map(|settings| number_setting(settings, "interval", 1..=60))
+            .map(|settings| number_setting(settings, "updateEverySeconds", 1..=60))
             .min()
             .unwrap_or(1);
         self.sent_views.forget_part(protocol_view::Part::Peek);

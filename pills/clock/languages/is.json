@@ -47,7 +47,7 @@
         "timer_is_done": "Tímastillirinn ({duration}) er búinn",
         "shift.more": "meira",
         "shift.less": "minna",
-        "config.gives": "Lætur vekjarana þína hringja og sýnir tilkynningu.",
+        "config.serviceText": "Lætur vekjarana þína hringja og sýnir tilkynningu.",
         "config.extra.clock.alarm": "Þú getur sent viðburð úr annarri pillu til að stilla vekjara fyrir hann.",
         "minutes": { "one": "{count} mínúta", "other": "{count} mínútur" },
         "minutes_short": "{n} mín",
@@ -58,9 +58,9 @@
         "description": "Sýnir tímann, tímastillinn þinn og næsta vekjara. Opnaðu pilluna til að stilla tímastilli eða vekjara.",
         "setting.ringElsewhere": "Hringja líka í öðrum tækjum",
         "setting.ringElsewhere.note": "Sendir vekjarana þína líka í símann þinn. Til þess þarf símapilluna.",
-        "setting.ringFor": "Hringja í (sekúndur)",
-        "setting.snooze": "Blunda (mínútur)",
-        "setting.ringLate": "Mesta seinkun vekjara (mínútur)",
-        "setting.ringLate.note": "Ef tölvan var í svefni og vekjari er seinni en þetta hringir hann ekki. Þú færð tilkynningu um að þú hafir misst af honum."
+        "setting.ringSeconds": "Hringja í (sekúndur)",
+        "setting.snoozeMinutes": "Blunda (mínútur)",
+        "setting.maxLateMinutes": "Mesta seinkun vekjara (mínútur)",
+        "setting.maxLateMinutes.note": "Ef tölvan var í svefni og vekjari er seinni en þetta hringir hann ekki. Þú færð tilkynningu um að þú hafir misst af honum."
     }
 }

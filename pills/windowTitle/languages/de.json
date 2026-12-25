@@ -4,7 +4,7 @@
         "window_title": "Fenstertitel",
         "pill_name": "Fenstertitel",
         "description": "Zeigt den Titel des Fensters, das du gerade verwendest.",
-        "setting.most": "Längster Titel (Zeichen)",
-        "setting.most.note": "Längere Titel werden gekürzt. Wenn auf der Leiste wenig Platz ist, wird nur halb so viel angezeigt."
+        "setting.maxCharacters": "Längster Titel (Zeichen)",
+        "setting.maxCharacters.note": "Längere Titel werden gekürzt. Wenn auf der Leiste wenig Platz ist, wird nur halb so viel angezeigt."
     }
 }

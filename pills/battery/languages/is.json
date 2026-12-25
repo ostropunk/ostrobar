@@ -27,7 +27,7 @@
             "other": "{count} vött"
         },
         "power_profile": "Orkusnið",
-        "config.gives": "Lætur þig vita þegar rafhlaðan er að tæmast.",
+        "config.serviceText": "Lætur þig vita þegar rafhlaðan er að tæmast.",
         "pill_name": "Rafhlaða",
         "description": "Sýnir hve mikið er eftir á rafhlöðu fartölvunnar. Pillan er falin á tölvum án rafhlöðu.",
         "setting.warnAt": "Vara við (%)",

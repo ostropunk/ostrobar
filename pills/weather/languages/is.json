@@ -92,7 +92,7 @@
         "compass_spoken.sw": "úr suðvestri",
         "compass_spoken.w": "úr vestri",
         "compass_spoken.nw": "úr norðvestri",
-        "config.gives": "Lætur sjálfvirku aðgerðirnar þínar fylgja veðrinu, til dæmis þegar rignir eða snjóar.",
+        "config.serviceText": "Lætur sjálfvirku aðgerðirnar þínar fylgja veðrinu, til dæmis þegar rignir eða snjóar.",
         "config.extra.weather.now": "Sjálfvirku aðgerðirnar þínar geta fylgt veðrinu og dagatalið sýnir spána fyrir hvern dag.",
         "pill_name": "Veður",
         "description": "Sýnir veðrið núna, næstu klukkustundir og næstu daga. Þú þarft engan aðgang.",
@@ -113,8 +113,8 @@
         "setting.model.note": "Hafðu reitinn auðan til að láta Open-Meteo velja besta líkanið. Annars skaltu skrifa heiti, til dæmis icon_seamless, metno_seamless eða ukmo_seamless.",
         "setting.contact": "Tengiliður fyrir MET Norway",
         "setting.contact.note": "MET Norway vill geta náð í þig, á vefsíðu eða með netfangi. Það er aðeins sent til þeirra.",
-        "setting.refresh": "Uppfæra á (mínútna) fresti",
-        "setting.refresh.note": "Frá 10 til 360.",
+        "setting.updateEveryMinutes": "Uppfæra á (mínútna) fresti",
+        "setting.updateEveryMinutes.note": "Frá 10 til 360.",
         "setting.hours": "Sýndar klukkustundir",
         "setting.days": "Sýndir dagar"
     }

@@ -212,7 +212,7 @@ impl InstalledPill {
     /// Returns what the pill provides without being on the bar, in English, or None if it provides nothing
     /// then.
     pub fn service_description(&self) -> Option<&str> {
-        self.config.get("service").and_then(Json::as_str).filter(|description| !description.is_empty())
+        self.config.get("serviceText").and_then(Json::as_str).filter(|description| !description.is_empty())
     }
 
     /// Whether the pill is run with Python. The file doesn't have to be executable.

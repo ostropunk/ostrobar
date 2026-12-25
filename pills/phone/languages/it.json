@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Poi esegui di nuovo questo comando.",
         "config_json_names_the_device_which": "Il telefono che hai scelto ({setting}) non è più associato.",
         "the_phone": "Il telefono: {label}",
-        "config.gives": "Puoi inviare cose al telefono, e le tue sveglie possono suonare lì.",
+        "config.serviceText": "Puoi inviare cose al telefono, e le tue sveglie possono suonare lì.",
         "config.extra.phone.send": "Puoi inviare al telefono luoghi, percorsi, link, testo ed eventi da altre pillole. Anche le tue sveglie possono suonare lì.",
         "pill_name": "Telefono",
         "description": "Mostra la batteria del telefono. Puoi anche inviare cose al telefono, farlo squillare, e leggere e scrivere SMS. Usa l’app KDE Connect.",

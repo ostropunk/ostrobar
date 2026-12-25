@@ -10,7 +10,7 @@
         "setting.framerate.note": "バーが 1 秒間に動く回数です。10～60。",
         "setting.direction": "向き",
         "setting.direction.note": "バーが伸びる向きです：up（上）、down（下）、center（中央から上下両方）。",
-        "setting.optional": "場所が足りないときに隠す",
-        "setting.optional.note": "バーにすべてが収まらないとき、このピルを最初に隠します。"
+        "setting.hideFirst": "場所が足りないときに隠す",
+        "setting.hideFirst.note": "バーにすべてが収まらないとき、このピルを最初に隠します。"
     }
 }

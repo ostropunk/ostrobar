@@ -81,7 +81,7 @@ fn settings_the_defaults_only_tell_of() {
     let check_setting =
         |key: &str, value| check_change(&shipped_settings(), &[], &json!({ "key": key, "value": value }));
     assert!(
-        check_setting("automations", json!([{ "dnd": true }])).is_ok()
+        check_setting("automations", json!([{ "doNotDisturb": true }])).is_ok()
             && check_setting("automationsOn", json!(null)).is_ok()
     );
     assert!(check_setting("automations", json!({})).is_err() && check_setting("home", json!({})).is_err());
@@ -124,7 +124,7 @@ fn home_with_pill() -> (PathBuf, Folders) {
     let config = r#"// A pill.
 {
     "extras": { "sky.now": "The weather, for others." },
-    "keeps": "the_clouds",
+    "storedData": "the_clouds",
     "settings": {
         // where it comes from; one of
         // "smhi"     SMHI (Sweden)
@@ -196,7 +196,8 @@ fn a_pills_settings_with_their_help() {
     let (home, folders) = home_with_pill();
     let extras = json!({ "extras": { "sky.now": true } }).as_object().cloned().unwrap();
     let pill =
-        pill_page(&folders, "sv", &extras, &pill_on_bar(json!({ "warnAt": 0.5, "yields": true }))).unwrap();
+        pill_page(&folders, "sv", &extras, &pill_on_bar(json!({ "warnAt": 0.5, "hiddenByCards": true })))
+            .unwrap();
     assert_eq!(
         (pill.title.as_str(), pill.extras[0].on, pill.extras[0].description.as_str()),
         ("Himlen", true, "The weather, for others.")
@@ -242,7 +243,7 @@ fn a_pills_settings_with_their_help() {
         changes.map(serde_json::Value::Object)
     };
     assert_eq!(changed_settings(json!({}), "warnAt", Some(json!(0.9))), Ok(json!({ "warnAt": 0.9 })));
-    let own_settings = json!({ "provider": "metno", "contact": "me", "yields": true });
+    let own_settings = json!({ "provider": "metno", "contact": "me", "hiddenByCards": true });
     assert_eq!(
         changed_settings(own_settings.clone(), "provider", Some(json!("smhi"))),
         Ok(json!({ "provider": null, "contact": null }))

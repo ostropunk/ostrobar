@@ -65,7 +65,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "launcher": { "bro
 | Setting | Default | What it does |
 |---|---|---|
 | `browser` | `""` | The browser that pages open in. `""` is your usual one |
-| `search` | DuckDuckGo | The search engine's address, with `%s` where your words go. `""` uses the browser's own search engine. That works with Firefox and similar browsers, and needs `browser` |
+| `searchAddress` | DuckDuckGo | The search engine's address, with `%s` where your words go. `""` uses the browser's own search engine. That works with Firefox and similar browsers, and needs `browser` |
 
 ## What it needs
 

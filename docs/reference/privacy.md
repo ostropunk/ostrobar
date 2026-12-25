@@ -55,7 +55,7 @@ Most of the bar's requests also say that they come from ostrobar.
 | **Themes** | The National Gallery of Art, for our themes. Otherwise where the theme's picture is stored | Which picture | The first time you use a theme, unless you have your own wallpaper for it |
 | | GitHub | Which version of the cursor | The first time the cursor follows the theme |
 
-When you have been away for five minutes, the pills stop fetching what they show on the screen. You can change the time with `"awayAfter"`. The check for
+When you have been away for five minutes, the pills stop fetching what they show on the screen. You can change the time with `"awayAfterMinutes"`. The check for
 updates goes on.
 
 **The microphone** is used while the card of the sound pill is open, to show its level. The sound isn't saved or sent anywhere.

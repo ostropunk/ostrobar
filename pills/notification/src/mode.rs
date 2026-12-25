@@ -39,7 +39,7 @@ impl ModeRules {
         Self {
             popup_apps: read_names("popups"),
             bell_apps: read_names("bell"),
-            popup_groups: read_names("streams"),
+            popup_groups: read_names("popupGroups"),
             is_critical_limited,
         }
     }
@@ -94,7 +94,7 @@ mod tests {
             no_popup_rules.held_part(&new_notification("chat", Urgency::Critical), "rest"),
             HeldPart::Popup
         );
-        let popup_group_rules = new_rules(json!({ "streams": ["Chat"] }));
+        let popup_group_rules = new_rules(json!({ "popupGroups": ["Chat"] }));
         assert_eq!(
             popup_group_rules.held_part(&new_notification("a", Urgency::Normal), "chat"),
             HeldPart::Nothing

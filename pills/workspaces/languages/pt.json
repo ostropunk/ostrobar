@@ -8,9 +8,9 @@
         "description": "Mostra as suas áreas de trabalho. Clique numa para ir para lá, ou use a roda do rato para passar de uma para outra.",
         "setting.hidden": "Ocultas",
         "setting.hidden.note": "Os nomes das áreas de trabalho que não quer ver. As da música e do Signal estão ocultas desde o início, porque têm as suas próprias pílulas.",
-        "setting.preview": "Pré-visualização ao passar",
-        "setting.preview.note": "Mostra as janelas de uma área de trabalho quando deixa o ponteiro sobre ela. Clique numa janela para ir para ela.",
-        "setting.thumbnails": "Imagens",
-        "setting.thumbnails.note": "Mostra imagens das primeiras seis janelas quando clica com o botão direito numa área de trabalho."
+        "setting.windowList": "Pré-visualização ao passar",
+        "setting.windowList.note": "Mostra as janelas de uma área de trabalho quando deixa o ponteiro sobre ela. Clique numa janela para ir para ela.",
+        "setting.pictures": "Imagens",
+        "setting.pictures.note": "Mostra imagens das primeiras seis janelas quando clica com o botão direito numa área de trabalho."
     }
 }

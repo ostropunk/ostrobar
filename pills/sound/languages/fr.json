@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Micro utilisé : {recorder_names}",
         "apps": "Applis",
         "no_apps_are_playing_sound": "Aucune appli ne joue de son",
-        "config.gives": "Montre le volume à l’écran quand vous le changez.",
+        "config.serviceText": "Montre le volume à l’écran quand vous le changez.",
         "pill_name": "Son",
         "description": "Montre le volume, et un micro rouge quand une appli écoute. Ouvrez la pilule pour choisir les haut-parleurs et le micro, et pour régler le volume de chaque appli.",
-        "setting.osd": "Montrer les changements",
-        "setting.osd.note": "Montre brièvement le volume à l’écran quand vous ne voyez pas la barre, par exemple derrière une fenêtre en plein écran.",
+        "setting.showChanges": "Montrer les changements",
+        "setting.showChanges.note": "Montre brièvement le volume à l’écran quand vous ne voyez pas la barre, par exemple derrière une fenêtre en plein écran.",
         "setting.level": "Afficher le pourcentage",
         "setting.level.note": "Affiche le volume en pourcentage à côté de l’icône.",
         "percent": "{n} %",
         "spoken.on": "{name}, activé",
         "setting.step": "Variation par cran (%)",
-        "setting.most": "Volume maximal (%)",
-        "setting.most.note": "Le volume maximal que vous pouvez régler avec la molette et les flèches, de 100 à 150. Le curseur s’arrête à 100."
+        "setting.maxVolume": "Volume maximal (%)",
+        "setting.maxVolume.note": "Le volume maximal que vous pouvez régler avec la molette et les flèches, de 100 à 150. Le curseur s’arrête à 100."
     }
 }

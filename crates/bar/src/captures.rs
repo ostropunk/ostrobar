@@ -35,7 +35,7 @@ impl CaptureRules {
         // layer is the one that counts.
         let mut rules = vec![
             (BAR_LAYER.to_owned(), is_shown("noBar")),
-            (format!("{POPUPS_LAYER}.*"), is_shown("noNotifications")),
+            (format!("{POPUPS_LAYER}.*"), is_shown("noPopups")),
         ];
         rules.extend(groups.map(|(group, is_shown)| (popups_layer(group), is_shown)));
         let mut sent_rules = self.0.borrow_mut();

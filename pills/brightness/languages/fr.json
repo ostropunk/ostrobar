@@ -8,12 +8,12 @@
         "brightness": "Luminosité",
         "screen": "Écran",
         "keyboard": "Clavier",
-        "config.gives": "Montre la nouvelle luminosité à l’écran quand vous la changez avec une touche.",
+        "config.serviceText": "Montre la nouvelle luminosité à l’écran quand vous la changez avec une touche.",
         "config.extra.brightness.screen": "Vos automatisations peuvent éclaircir ou assombrir l’écran.",
         "pill_name": "Luminosité",
         "description": "Règle la luminosité de l’écran et du clavier d’un ordinateur portable. La pilule est masquée sur les ordinateurs où ce n’est pas possible.",
-        "setting.osd": "Montrer les changements",
-        "setting.osd.note": "Montre brièvement la nouvelle luminosité à l’écran quand vous ne voyez pas la barre, par exemple derrière une fenêtre en plein écran.",
+        "setting.showChanges": "Montrer les changements",
+        "setting.showChanges.note": "Montre brièvement la nouvelle luminosité à l’écran quand vous ne voyez pas la barre, par exemple derrière une fenêtre en plein écran.",
         "percent": "{n} %",
         "setting.step": "Variation par cran (%)"
     }

@@ -34,7 +34,7 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 | `wallpaper` | | Your [wallpapers](theme-apps.md#the-wallpaper) |
 | `themeApps` | | Which [other apps](theme-apps.md#in-the-settings-file) follow the theme |
 | `cursorColor`, `cursorOutline`, `cursorTheme` | `""` | The [cursor](theme-apps.md#the-cursor) |
-| `loginScreen` | `{}` | `{ "welcome": "Hello!" }` changes the text on the login screen. `""` removes it |
+| `loginScreenTexts` | `{}` | `{ "welcome": "Hello!" }` changes the text on the login screen. `""` removes it |
 
 ## Language and region
 
@@ -45,7 +45,7 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 | `location` | Stockholm | The place for the weather and the sunset: `{ "name": "Stockholm", "lat": 59.33, "lon": 18.07 }`. `"home"` uses your home. `"keyring"` means that it is saved in your keyring |
 | `home` | | Your home, written in the same way |
 | `roundHome` | `false` | `true` hides [exactly where your home is](privacy.md#your-location) |
-| `roundHomeTo` | `200` | By how much, in metres (50 to 10000) |
+| `roundHomeToMetres` | `200` | By how much, in metres (50 to 10000) |
 
 It is easier to choose your place in the [weather](../../pills/weather/README.md#choose-your-place), and safer: it is then saved in your keyring.
 
@@ -55,10 +55,10 @@ It is easier to choose your place in the [weather](../../pills/weather/README.md
 |---|---|---|
 | `hoverPeek` | `true` | Opens a pill's small card when you rest the cursor on it. `false` opens cards only when you click |
 | `cardTimes` | | Times in milliseconds: `opens` (180) before a card opens, `closes` (400) before it closes, `fadeIn` (200), `fadeOut` (80), and `indicator` (1500), how long the volume is shown on the screen |
-| `awayAfter` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things. `0` turns this off |
-| `reload` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
-| `captures` | off | `{ "noBar": true, "noNotifications": true }` [leaves them out of screenshots and recordings](setup.md#screenshots-without-the-bar) |
-| `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` (1.25–10), `size` (its width, 50–2000) and `border` (0–50) in pixels, `color` of the border (a theme colour or `#ffb000`) and `inCaptures` (whether screenshots and recordings show it). What you leave out is as in Hyprland's own config |
+| `awayAfterMinutes` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things. `0` turns this off |
+| `afterUpdate` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
+| `captures` | off | `{ "noBar": true, "noPopups": true }` [leaves them out of screenshots and recordings](setup.md#screenshots-without-the-bar) |
+| `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` (1.25–10), `size` (its width, 50–2000) and `borderWidth` (0–50) in pixels, `color` of the border (a theme colour or `#ffb000`) and `inCaptures` (whether screenshots and recordings show it). What you leave out is as in Hyprland's own config |
 
 ## Keyboard and accessibility
 
@@ -97,7 +97,7 @@ If you write `bar`, write all of it: it replaces the usual bar. [All pills and t
 |---|---|
 | `opensAs` | `"card"` or `"panel"`: whether its card grows out of the bar, or opens below it |
 | `sideText` | `true` shows its text on a side bar too, not only its icon |
-| `yields` | `true` hides the pill while another card in the same part of the bar is open |
+| `hiddenByCards` | `true` hides the pill while another card in the same part of the bar is open |
 | `dateTime`, `units` | [Another date format or unit](../how-to/dates-and-units.md#a-different-format-for-one-pill) for this pill |
 
 **For the boxes:**
@@ -105,7 +105,7 @@ If you write `bar`, write all of it: it replaces the usual bar. [All pills and t
 | Setting | What it does |
 |---|---|
 | `"anchor": true` | Puts this box, or a certain pill in it, exactly in the middle of the screen |
-| `"grow"` | Which way its cards open: `"left"`, `"right"` or `"center"` |
+| `"cardsOpenTowards"` | Which way its cards open: `"left"`, `"right"` or `"center"` |
 
 They are written next to the pills: `{ "clock": ["calendar", "clock"], "anchor": true }`.
 
@@ -141,16 +141,16 @@ They are written next to the pills: `{ "clock": ["calendar", "clock"], "anchor":
 
 ## When there is too little room
 
-On a narrow screen, some pills shrink or move away. They come back when there is room. Pills with `"optional": true`, such as the audio bars, go first.
+On a narrow screen, some pills shrink or move away. They come back when there is room. Pills with `"hideFirst": true`, such as the audio bars, go first.
 
 `giveWay` says what happens next, in order:
 
 ```json
-{ "giveWay": ["shrink music", "shrink departures", "hide weather"] }
+{ "giveWay": ["shrink music", "shrink departures", "move weather"] }
 ```
 
 - `shrink` makes a pill shorter. The music shows only its play button, for example.
-- `hide` moves a pill's whole box to a second row. Press ⋯ on the bar to see it.
+- `move` moves a pill's whole box to a second row. Press ⋯ on the bar to see it.
 - `[]` turns this off.
 
 If that isn't enough, the bar moves more boxes by itself. It never moves the one with the notifications, or the first and last on the bar.

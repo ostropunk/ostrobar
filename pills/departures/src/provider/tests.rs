@@ -56,7 +56,7 @@ fn every_provider_gives_the_expected_answers() -> Result<(), Box<dyn std::error:
         let mut board = api.read_board(&sample["board"]).ok_or(name)?;
         board.departures.sort_by_key(|departure| departure.expected);
         assert_eq!(board.stop_name, read_text(&expected["board"]["stopName"]), "{name}");
-        assert_eq!(serde_json::json!(board.notes), expected["board"]["stopDeviations"], "{name}");
+        assert_eq!(serde_json::json!(board.disruptions), expected["board"]["stopDeviations"], "{name}");
         let expected_departures = expected["board"]["departures"].as_array().ok_or("departures")?;
         assert_eq!(board.departures.len(), expected_departures.len(), "{name}");
         for (departure, expected_departure) in board.departures.iter().zip(expected_departures) {
@@ -71,7 +71,7 @@ fn every_provider_gives_the_expected_answers() -> Result<(), Box<dyn std::error:
                 departure.delay,
                 departure.cancelled,
                 departure.platform,
-                departure.notes
+                departure.disruptions
             ]);
             let keys = [
                 "destination",
@@ -98,7 +98,7 @@ fn every_provider_gives_the_expected_answers() -> Result<(), Box<dyn std::error:
             let mut modes: Vec<_> = stop.modes.iter().map(|mode| expected_mode_name(*mode)).collect();
             modes.sort();
             let values = serde_json::json!([stop.name, stop.locality, stop.id, stop.planner_id, modes]);
-            let keys = ["name", "locality", "id", "tripId", "modes"];
+            let keys = ["name", "locality", "id", "plannerId", "modes"];
             assert_eq!(values, Json::from(keys.map(|key| expected_stop[key].clone()).to_vec()), "{name}");
         }
 

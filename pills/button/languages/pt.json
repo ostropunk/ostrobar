@@ -21,7 +21,7 @@
         "setting.off.note": "o comando que o desliga",
         "setting.check": "Verificação",
         "setting.check.note": "um comando que termina com êxito quando está ligado",
-        "setting.checkEvery": "Segundos entre verificações",
-        "setting.checkEvery.note": "De 1 a 3600."
+        "setting.updateEverySeconds": "Segundos entre verificações",
+        "setting.updateEverySeconds.note": "De 1 a 3600."
     }
 }

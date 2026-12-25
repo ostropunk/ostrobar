@@ -21,6 +21,6 @@
         "percent": "{n} %",
         "setting.manager": "Bluetooth-ohjelma",
         "setting.manager.note": "Ohjelma, joka avautuu, kun painat kortissa ⚙. Jätä tyhjäksi, jos haluat piilottaa painikkeen.",
-        "setting.low": "Akku vähissä (%)"
+        "setting.lowBattery": "Akku vähissä (%)"
     }
 }

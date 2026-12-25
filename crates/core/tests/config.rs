@@ -114,8 +114,8 @@ fn each_way_to_write_a_box() {
     let config = config(
         &json!({ "bar": { "center": [
             "weather",
-            { "lockKey": { "key": "num", "yields": true, "grow": "left" } },
-            { "time": ["calendar", { "clock": { "anchor": true } }], "grow": "center" },
+            { "lockKey": { "key": "num", "hiddenByCards": true, "cardsOpenTowards": "left" } },
+            { "time": ["calendar", { "clock": { "anchor": true } }], "cardsOpenTowards": "center" },
             { "mid": ["tray"], "anchor": true },
             5, "", { "two": {}, "pills": {} }
         ] } })
@@ -123,7 +123,7 @@ fn each_way_to_write_a_box() {
     );
     let center = &config.bars("DP-1")[0].center;
     let names: Vec<_> =
-        center.iter().map(|b| (b.name.as_str(), b.grow_direction.as_deref(), b.is_anchor)).collect();
+        center.iter().map(|b| (b.name.as_str(), b.cards_open_towards.as_deref(), b.is_anchor)).collect();
     assert_eq!(
         names,
         [
@@ -135,7 +135,7 @@ fn each_way_to_write_a_box() {
     );
     let lock_key = &center[1].pills[0];
     assert_eq!(
-        (json!(lock_key.settings), lock_key.yields_to_pinned_card),
+        (json!(lock_key.settings), lock_key.is_hidden_by_pinned_card),
         (json!({ "key": "num" }), true),
         "what's the bar's isn't passed on"
     );

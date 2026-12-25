@@ -81,7 +81,7 @@
         "that_isn_t_an_rtmp_address": "To nie jest adres RTMP z kluczem, taki jak rtmp://serwer/app/klucz. Nic nie zapisano.",
         "the_secret_service_didn_t_take": "Klucz transmisji nie został zapisany w pęku kluczy. Sprawdź, czy pęk kluczy jest odblokowany.",
         "cant_save_in": "Nie można zapisać w {folder}. Zmień {setting} w ⚙ → Pigułki",
-        "config.gives": "Możesz skrótami klawiszowymi robić zrzuty ekranu, nagrywać ekran i zapisywać powtórki.",
+        "config.serviceText": "Możesz skrótami klawiszowymi robić zrzuty ekranu, nagrywać ekran i zapisywać powtórki.",
         "pill_name": "Przechwytywanie ekranu",
         "description": "Robi zrzuty ekranu, nagrywa ekran, zapisuje ostatnie sekundy i transmituje na żywo. Pasek pokazuje, kiedy ekran jest nagrywany, także przez inne aplikacje.",
         "setting.shotFolder": "Folder zrzutów",

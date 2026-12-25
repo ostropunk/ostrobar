@@ -41,7 +41,7 @@
         "description": "Opnar forrit og vefsíður, leitar á vefnum og reiknar. Þú getur líka fundið emoji, tákn og það sem þú hefur afritað.",
         "setting.browser": "Vafri",
         "setting.browser.note": "Skipunin fyrir vafrann sem opnar vefsíður, til dæmis firefox. Hafðu reitinn auðan til að nota sjálfgefna vafrann þinn.",
-        "setting.search": "Vefleit",
-        "setting.search.note": "Slóð leitarvélarinnar þinnar, með %s þar sem leitarorðin eiga að vera. Hafðu reitinn auðan til að nota leitarvél vafrans. Til þess þarf vafra sem byggir á Firefox, sem þú velur í Vafri."
+        "setting.searchAddress": "Vefleit",
+        "setting.searchAddress.note": "Slóð leitarvélarinnar þinnar, með %s þar sem leitarorðin eiga að vera. Hafðu reitinn auðan til að nota leitarvél vafrans. Til þess þarf vafra sem byggir á Firefox, sem þú velur í Vafri."
     }
 }

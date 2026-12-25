@@ -10,7 +10,7 @@
         "setting.framerate.note": "Combien de fois par seconde les barres bougent, de 10 à 60.",
         "setting.direction": "Direction",
         "setting.direction.note": "Dans quel sens les barres grandissent : up (vers le haut), down (vers le bas), ou center (dans les deux sens depuis le milieu).",
-        "setting.optional": "Masquer si la place manque",
-        "setting.optional.note": "Masque cette pilule en premier quand il n’y a pas assez de place pour tout sur la barre."
+        "setting.hideFirst": "Masquer si la place manque",
+        "setting.hideFirst.note": "Masque cette pilule en premier quand il n’y a pas assez de place pour tout sur la barre."
     }
 }

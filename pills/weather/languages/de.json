@@ -92,7 +92,7 @@
         "compass_spoken.sw": "aus Südwest",
         "compass_spoken.w": "aus West",
         "compass_spoken.nw": "aus Nordwest",
-        "config.gives": "Lässt deine Automatisierungen dem Wetter folgen, zum Beispiel wenn es regnet oder schneit.",
+        "config.serviceText": "Lässt deine Automatisierungen dem Wetter folgen, zum Beispiel wenn es regnet oder schneit.",
         "config.extra.weather.now": "Deine Automatisierungen können dem Wetter folgen, und der Kalender zeigt die Vorhersage für jeden Tag.",
         "pill_name": "Wetter",
         "description": "Zeigt das Wetter jetzt, in den nächsten Stunden und an den kommenden Tagen. Du brauchst kein Konto.",
@@ -113,8 +113,8 @@
         "setting.model.note": "Lass das Feld leer, damit Open-Meteo das beste Modell wählt. Gib sonst einen Namen ein, zum Beispiel icon_seamless, metno_seamless oder ukmo_seamless.",
         "setting.contact": "Kontakt für MET Norway",
         "setting.contact.note": "MET Norway möchte dich erreichen können, über eine Website oder eine E-Mail-Adresse. Sie wird nur dorthin gesendet.",
-        "setting.refresh": "Aktualisieren alle (Minuten)",
-        "setting.refresh.note": "Von 10 bis 360.",
+        "setting.updateEveryMinutes": "Aktualisieren alle (Minuten)",
+        "setting.updateEveryMinutes.note": "Von 10 bis 360.",
         "setting.hours": "Angezeigte Stunden",
         "setting.days": "Angezeigte Tage"
     }

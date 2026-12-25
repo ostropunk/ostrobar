@@ -9,6 +9,6 @@
         // The program that ⚙ in the card starts, for pairing and everything else. With "", there is no such button.
         "manager": "blueman-manager",
         // A device whose battery is down to this many percent is shown in red.
-        "low": 20
+        "lowBattery": 20
     }
 }

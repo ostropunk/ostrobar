@@ -92,7 +92,7 @@
         "compass_spoken.sw": "lounaasta",
         "compass_spoken.w": "lännestä",
         "compass_spoken.nw": "luoteesta",
-        "config.gives": "Antaa automaatioidesi seurata säätä, esimerkiksi kun sataa vettä tai lunta.",
+        "config.serviceText": "Antaa automaatioidesi seurata säätä, esimerkiksi kun sataa vettä tai lunta.",
         "config.extra.weather.now": "Automaatiosi voivat seurata säätä, ja kalenteri näyttää ennusteen jokaiselle päivälle.",
         "pill_name": "Sää",
         "description": "Näyttää sään nyt, lähituntien ajan ja tulevina päivinä. Et tarvitse tiliä.",
@@ -113,8 +113,8 @@
         "setting.model.note": "Jätä tyhjäksi, niin Open-Meteo valitsee parhaan mallin. Muuten kirjoita nimi, esimerkiksi icon_seamless, metno_seamless tai ukmo_seamless.",
         "setting.contact": "Yhteystieto MET Norwaylle",
         "setting.contact.note": "MET Norway haluaa tavan saada sinuun yhteyden: verkkosivuston tai sähköpostiosoitteen. Se lähetetään vain sinne.",
-        "setting.refresh": "Päivitysväli (minuuttia)",
-        "setting.refresh.note": "Välillä 10–360.",
+        "setting.updateEveryMinutes": "Päivitysväli (minuuttia)",
+        "setting.updateEveryMinutes.note": "Välillä 10–360.",
         "setting.hours": "Näytettävät tunnit",
         "setting.days": "Näytettävät päivät"
     }

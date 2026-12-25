@@ -31,7 +31,7 @@ If there is no bell on the screen, notifications pop up in the top right corner.
 You can make groups, called **streams**, that pop up somewhere else on the screen. This one puts chat messages in the bottom left corner:
 
 ```json
-{ "notification": { "streams": [
+{ "notification": { "popupGroups": [
     { "name": "chat", "apps": ["discord", "twitch"], "where": { "screen": "DP-1", "corner": "bottom-left", "x": 40, "y": 40 } },
     { "name": "rest" }
 ] } }
@@ -45,12 +45,12 @@ A notification goes to the first group that fits. If none does, it pops up under
 | `apps` | Names of apps. Leave it out for all apps |
 | `urgency` | `"low"`, `"normal"` or `"critical"`. Leave it out for all |
 | `where` | `screen`, `corner`, and the distance from the corner in pixels, `x` and `y`. Without `screen`, it is the one you are using. Leave out `where` to show them under the bell |
-| `overlay` | `true` shows them on top of fullscreen windows |
+| `aboveFullscreen` | `true` shows them on top of fullscreen windows |
 | `captured` | `false` keeps them out of screenshots and recordings, and `true` includes them. Leave it out to follow the setting for the whole bar |
 
 ## Together with other pills
 
-With `notification.dnd` turned on, [automations](../../docs/how-to/automations.md) can turn do not disturb on and off.
+With `notification.doNotDisturb` turned on, [automations](../../docs/how-to/automations.md) can turn do not disturb on and off.
 [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings
@@ -61,7 +61,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "notification": { 
 |---|---|---|
 | `popupSeconds` | `6` | How many seconds a notification stays |
 | `announce` | `true` | Lets a screen reader read each new notification |
-| `streams` | one, for all | Groups with a place of their own. See above |
+| `popupGroups` | one, for all | Groups with a place of their own. See above |
 
 ## If the bell shows ⚠
 

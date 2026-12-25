@@ -51,7 +51,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "weather": { "prov
 | Setting | Default | What it does |
 |---|---|---|
 | `provider` | `"smhi"` | The weather service. See above |
-| `refresh` | `30` | Minutes between updates (10 to 360), while the pill is visible |
+| `updateEveryMinutes` | `30` | Minutes between updates (10 to 360), while the pill is visible |
 | `hours` | `12` | How many hours the card shows (1 to 24) |
 | `days` | `7` | How many days the card shows (1 to 14). The service may have fewer |
 | `model` | `""` | Only for `openmeteo`: uses the forecast of a certain weather service, such as `"icon_seamless"` (Germany). `""` lets Open-Meteo choose |

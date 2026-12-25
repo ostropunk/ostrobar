@@ -26,7 +26,7 @@ Automations are kept in `~/.config/ostrobar/config.json`:
 { "automations": [
     { "from": "sunrise", "to": "sunset", "variant": "light" },
     { "from": "sunset", "to": "sunrise", "variant": "dark", "nightLight": 3500 },
-    { "from": "23:00", "to": "07:00", "dnd": true },
+    { "from": "23:00", "to": "07:00", "doNotDisturb": true },
     { "app": "steam", "launch": "discord", "close": true }
 ] }
 ```
@@ -66,7 +66,7 @@ If you give several conditions, all of them must be true. Without `from` and `to
 |---|---|
 | `variant` | `light` or `dark`: changes your theme to its light or dark version. It stays when the automation ends |
 | `theme` | Changes to another theme, such as `nord/dark`. It stays when the automation ends |
-| `dnd` | `true` turns on do not disturb |
+| `doNotDisturb` | `true` turns on do not disturb |
 | `nightLight` | Makes the screen warmer. The number is a colour temperature: 3500 is warm, and lower is warmer |
 | `wallpaper` | Shows a picture, or one from a folder |
 | `mode` | Turns on a [mode](bar-modes.md). A mode that is on because of an open window goes first |
@@ -79,7 +79,7 @@ If you give several conditions, all of them must be true. Without `from` and `to
 |---|---|
 | `weather`, `forecast`, `temperature` | The weather pill, and [`weather.now`](pills-together.md) turned on |
 | `event` | The calendar pill, and [`calendar.add`](pills-together.md) turned on |
-| `dnd` | The notification pill, and [`notification.dnd`](pills-together.md) turned on |
+| `doNotDisturb` | The notification pill, and [`notification.doNotDisturb`](pills-together.md) turned on |
 | `set` with `brightness` or `map-scheme` | [`brightness.screen` or `atlas.scheme`](pills-together.md) turned on |
 | `nightLight` | The program hyprsunset, started at login with `hyprsunset --identity` |
 

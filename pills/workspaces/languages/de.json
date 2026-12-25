@@ -8,9 +8,9 @@
         "description": "Zeigt deine Arbeitsbereiche. Klicke auf einen, um dorthin zu gehen, oder scrolle, um zwischen ihnen zu wechseln.",
         "setting.hidden": "Versteckt",
         "setting.hidden.note": "Die Namen der Arbeitsbereiche, die du nicht sehen möchtest. Die für Musik und Signal sind von Anfang an ausgeblendet, weil sie eigene Pillen haben.",
-        "setting.preview": "Vorschau beim Überfahren",
-        "setting.preview.note": "Zeigt die Fenster eines Arbeitsbereichs, wenn du den Zeiger darauf ruhen lässt. Klicke auf ein Fenster, um dorthin zu gehen.",
-        "setting.thumbnails": "Bilder",
-        "setting.thumbnails.note": "Zeigt Bilder der ersten sechs Fenster, wenn du mit der rechten Maustaste auf einen Arbeitsbereich klickst."
+        "setting.windowList": "Vorschau beim Überfahren",
+        "setting.windowList.note": "Zeigt die Fenster eines Arbeitsbereichs, wenn du den Zeiger darauf ruhen lässt. Klicke auf ein Fenster, um dorthin zu gehen.",
+        "setting.pictures": "Bilder",
+        "setting.pictures.note": "Zeigt Bilder der ersten sechs Fenster, wenn du mit der rechten Maustaste auf einen Arbeitsbereich klickst."
     }
 }

@@ -47,7 +47,7 @@
         "timer_is_done": "Timeren på {duration} er færdig",
         "shift.more": "mere",
         "shift.less": "mindre",
-        "config.gives": "Ringer med dine alarmer og viser en notifikation.",
+        "config.serviceText": "Ringer med dine alarmer og viser en notifikation.",
         "config.extra.clock.alarm": "Du kan sende en begivenhed fra en anden pille for at sætte en alarm til den.",
         "minutes": { "one": "{count} minut", "other": "{count} minutter" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Viser klokken, din timer og din næste alarm. Åbn pillen for at sætte en timer eller en alarm.",
         "setting.ringElsewhere": "Ring også på andre enheder",
         "setting.ringElsewhere.note": "Sender også dine alarmer til din telefon. Det kræver telefonpillen.",
-        "setting.ringFor": "Ring i (sekunder)",
-        "setting.snooze": "Snooze (minutter)",
-        "setting.ringLate": "Længste forsinkelse for en alarm (minutter)",
-        "setting.ringLate.note": "Hvis computeren var i dvale, og en alarm er mere forsinket end dette, ringer den ikke. Du får en notifikation om, at du gik glip af den."
+        "setting.ringSeconds": "Ring i (sekunder)",
+        "setting.snoozeMinutes": "Snooze (minutter)",
+        "setting.maxLateMinutes": "Længste forsinkelse for en alarm (minutter)",
+        "setting.maxLateMinutes.note": "Hvis computeren var i dvale, og en alarm er mere forsinket end dette, ringer den ikke. Du får en notifikation om, at du gik glip af den."
     }
 }

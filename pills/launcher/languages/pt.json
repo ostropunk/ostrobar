@@ -38,7 +38,7 @@
         "description": "Abre apps e sites, pesquisa na web e faz contas. Também encontra emojis, símbolos e coisas que copiou.",
         "setting.browser": "Navegador",
         "setting.browser.note": "O comando do navegador que abre os sites, por exemplo firefox. Deixe vazio para usar o seu navegador predefinido.",
-        "setting.search": "Pesquisa na web",
-        "setting.search.note": "O endereço do seu motor de pesquisa, com %s no lugar das palavras a pesquisar. Deixe vazio para usar o do próprio navegador. Para isso é preciso um navegador baseado no Firefox, que escolhe em Navegador."
+        "setting.searchAddress": "Pesquisa na web",
+        "setting.searchAddress.note": "O endereço do seu motor de pesquisa, com %s no lugar das palavras a pesquisar. Deixe vazio para usar o do próprio navegador. Para isso é preciso um navegador baseado no Firefox, que escolhe em Navegador."
     }
 }

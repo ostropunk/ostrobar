@@ -21,7 +21,7 @@ const MAX_RECENT_DESTINATIONS: usize = 5;
 pub struct SavedStop {
     pub provider: String,
     pub id: String,
-    pub trip_id: String,
+    pub planner_id: String,
     pub name: String,
 }
 
@@ -30,7 +30,7 @@ impl SavedStop {
         Self {
             provider: provider.id().into(),
             id: stop.id.clone(),
-            trip_id: stop.planner_id.clone(),
+            planner_id: stop.planner_id.clone(),
             name: stop.name.clone(),
         }
     }
@@ -41,15 +41,15 @@ impl SavedStop {
         if saved_stop.provider.is_empty() {
             saved_stop.provider = provider.id().into();
         }
-        if saved_stop.trip_id.is_empty() {
-            saved_stop.trip_id.clone_from(&saved_stop.id);
+        if saved_stop.planner_id.is_empty() {
+            saved_stop.planner_id.clone_from(&saved_stop.id);
         }
         Some(saved_stop)
             .filter(|saved_stop| !saved_stop.id.is_empty() && saved_stop.provider == provider.id())
     }
 
     pub fn to_setting(&self) -> Json {
-        json!({ "provider": self.provider, "id": self.id, "tripId": self.trip_id, "name": self.name })
+        json!({ "provider": self.provider, "id": self.id, "plannerId": self.planner_id, "name": self.name })
     }
 
     pub fn is_same_stop(&self, other: &Self) -> bool {
@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(SavedStop::from_setting(&json!({ "provider": "sl", "id": "9001" }), swiss), None);
         assert_eq!(SavedStop::from_setting(&json!(""), swiss), None);
         let stop = SavedStop::from_setting(&json!({ "id": "8503000" }), swiss).unwrap_or_default();
-        assert_eq!((stop.provider.as_str(), stop.trip_id.as_str()), ("swiss", "8503000"));
+        assert_eq!((stop.provider.as_str(), stop.planner_id.as_str()), ("swiss", "8503000"));
     }
 
     #[test]

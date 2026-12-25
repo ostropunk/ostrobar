@@ -10,6 +10,6 @@
         "action.shutdown": "シャットダウン",
         "pill_name": "電源",
         "description": "コンピューターのロック、サスペンド、ハイバネート、再起動、シャットダウンができます。最後の 3 つは、2 回クリックする必要があります。",
-        "setting.lock": "ロックのコマンド"
+        "setting.lockCommand": "ロックのコマンド"
     }
 }

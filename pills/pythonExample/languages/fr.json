@@ -15,7 +15,7 @@
         "setting.mounts.note": "Les disques à montrer, par un dossier sur chacun.",
         "setting.warnAt": "Avertir à",
         "setting.warnAt.note": "Aussi plein (0–1) : l'icône dans la couleur d'avertissement.",
-        "setting.every": "Vérifier toutes les (s)",
-        "setting.every.note": "Secondes entre les vérifications."
+        "setting.updateEverySeconds": "Vérifier toutes les (s)",
+        "setting.updateEverySeconds.note": "Secondes entre les vérifications."
     }
 }

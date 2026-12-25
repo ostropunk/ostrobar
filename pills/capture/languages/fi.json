@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Tämä ei ole RTMP-osoite, jossa on avain, kuten rtmp://palvelin/sovellus/avain. Mitään ei tallennettu.",
         "the_secret_service_didn_t_take": "Lähetysavainta ei tallennettu avainnippuun. Tarkista, että avainnipun lukitus on avattu.",
         "cant_save_in": "Kansioon {folder} ei voi tallentaa. Muuta asetusta {setting} kohdassa ⚙ → Pillerit",
-        "config.gives": "Voit ottaa kuvakaappauksia, tallentaa näyttöä ja tallentaa uusintoja pikanäppäimillä.",
+        "config.serviceText": "Voit ottaa kuvakaappauksia, tallentaa näyttöä ja tallentaa uusintoja pikanäppäimillä.",
         "pill_name": "Näytönkaappaus",
         "description": "Ottaa kuvakaappauksia, tallentaa näyttöä, tallentaa viimeiset sekunnit ja lähettää livenä. Palkista näet, kun näyttöäsi tallennetaan, myös silloin kun sen tekee toinen sovellus.",
         "setting.shotFolder": "Kuvakaappausten kansio",

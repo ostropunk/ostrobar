@@ -15,7 +15,7 @@
         "setting.mounts.note": "The disks to show, by a folder on each.",
         "setting.warnAt": "Warn at",
         "setting.warnAt.note": "This full (0–1): the icon in the warning colour.",
-        "setting.every": "Check every (s)",
-        "setting.every.note": "Seconds between checks."
+        "setting.updateEverySeconds": "Check every (s)",
+        "setting.updateEverySeconds.note": "Seconds between checks."
     }
 }

@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Kör sedan detta igen.",
         "config_json_names_the_device_which": "Telefonen du har valt ({setting}) är inte längre parkopplad.",
         "the_phone": "Telefonen: {label}",
-        "config.gives": "Du kan skicka saker till din telefon, och dina larm kan ringa där.",
+        "config.serviceText": "Du kan skicka saker till din telefon, och dina larm kan ringa där.",
         "config.extra.phone.send": "Du kan skicka platser, vägar, länkar, text och händelser från andra piller till din telefon. Dina larm kan också ringa där.",
         "pill_name": "Telefon",
         "description": "Visar telefonens batteri. Du kan också skicka saker till telefonen, få den att ringa, och läsa och skriva sms. Det använder appen KDE Connect.",

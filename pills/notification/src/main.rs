@@ -32,7 +32,7 @@ use std::{
 use streams::PopupGroup;
 use view::{BellState, NotificationPlace, ViewBuilder};
 
-const RECEIVER_ID: &str = "notification.dnd";
+const RECEIVER_ID: &str = "notification.doNotDisturb";
 const DO_NOT_DISTURB_TYPE: &str = "do-not-disturb";
 /// The question to other pills about whether they show a notification themselves.
 const OWN_NOTIFICATION_QUESTION: &str = "notice";

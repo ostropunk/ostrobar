@@ -10,7 +10,7 @@
         "setting.framerate.note": "Quante volte al secondo si muovono le barre, da 10 a 60.",
         "setting.direction": "Direzione",
         "setting.direction.note": "In che direzione crescono le barre: up (verso l’alto), down (verso il basso) o center (in entrambe le direzioni dal centro).",
-        "setting.optional": "Nascondi se manca spazio",
-        "setting.optional.note": "Nasconde per prima questa pillola quando sulla barra non c’è posto per tutto."
+        "setting.hideFirst": "Nascondi se manca spazio",
+        "setting.hideFirst.note": "Nasconde per prima questa pillola quando sulla barra non c’è posto per tutto."
     }
 }

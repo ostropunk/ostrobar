@@ -11,7 +11,7 @@ use serde_json::{Value as Json, json};
 
 /// The settings that any pill's entry can have. They belong to the box or to the bar, not to the pill.
 const COMMON_SETTINGS: [&str; 8] =
-    ["yields", "anchor", "grow", "optional", "opensAs", "sideText", "dateTime", "units"];
+    ["hiddenByCards", "anchor", "cardsOpenTowards", "hideFirst", "opensAs", "sideText", "dateTime", "units"];
 
 /// What can be done about a problem.
 #[derive(Debug, Clone, PartialEq)]
@@ -120,7 +120,7 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
                 );
             }
         }
-        let Some(key) = pill_config.get("several").and_then(Json::as_str) else { continue };
+        let Some(key) = pill_config.get("idSetting").and_then(Json::as_str) else { continue };
         let id_of = |entry_settings: &Object| {
             entry_settings.get(key).and_then(Json::as_str).unwrap_or_default().trim().to_owned()
         };
@@ -176,7 +176,7 @@ fn as_misplaced_pill_problem(loaded_settings: &LoadedSettings, src: &str, proble
         .filter(|(name, _)| *name == pill)
         .count();
     let mut fixes = Vec::new();
-    if pill_config.contains_key("several") && single_entry.is_some() | several_entries.is_some()
+    if pill_config.contains_key("idSetting") && single_entry.is_some() | several_entries.is_some()
         || entry_count == 0 && single_entry.is_some()
     {
         fixes.push(Fix::MoveToRow {

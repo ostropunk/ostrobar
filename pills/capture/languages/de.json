@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Das ist keine RTMP-Adresse mit Schlüssel, wie rtmp://server/app/schlüssel. Es wurde nichts gespeichert.",
         "the_secret_service_didn_t_take": "Der Stream-Schlüssel wurde nicht im Schlüsselbund gespeichert. Prüfe, ob der Schlüsselbund entsperrt ist.",
         "cant_save_in": "In {folder} kann nicht gespeichert werden. Ändere {setting} unter ⚙ → Pillen",
-        "config.gives": "Du kannst mit Tastenkürzeln Bildschirmfotos machen, den Bildschirm aufnehmen und Wiederholungen speichern.",
+        "config.serviceText": "Du kannst mit Tastenkürzeln Bildschirmfotos machen, den Bildschirm aufnehmen und Wiederholungen speichern.",
         "pill_name": "Bildschirmaufnahme",
         "description": "Macht Bildschirmfotos, nimmt den Bildschirm auf, speichert die letzten Sekunden und überträgt live. Die Leiste zeigt, wenn dein Bildschirm aufgenommen wird, auch von anderen Apps.",
         "setting.shotFolder": "Ordner für Bildschirmfotos",

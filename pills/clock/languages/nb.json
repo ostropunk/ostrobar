@@ -47,7 +47,7 @@
         "timer_is_done": "Tidtakeren på {duration} er ferdig",
         "shift.more": "mer",
         "shift.less": "mindre",
-        "config.gives": "Ringer med alarmene dine og viser et varsel.",
+        "config.serviceText": "Ringer med alarmene dine og viser et varsel.",
         "config.extra.clock.alarm": "Du kan sende en hendelse fra en annen pille for å stille en alarm for den.",
         "minutes": { "one": "{count} minutt", "other": "{count} minutter" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Viser klokken, tidtakeren og den neste alarmen din. Åpne pillen for å stille en tidtaker eller en alarm.",
         "setting.ringElsewhere": "Ring på andre enheter også",
         "setting.ringElsewhere.note": "Sender også alarmene dine til telefonen. Dette krever telefonpillen.",
-        "setting.ringFor": "Ring i (sekunder)",
-        "setting.snooze": "Slumre (minutter)",
-        "setting.ringLate": "Lengste forsinkelse for en alarm (minutter)",
-        "setting.ringLate.note": "Hvis datamaskinen var i hvilemodus og en alarm er mer forsinket enn dette, ringer den ikke. Du får et varsel om at du gikk glipp av den."
+        "setting.ringSeconds": "Ring i (sekunder)",
+        "setting.snoozeMinutes": "Slumre (minutter)",
+        "setting.maxLateMinutes": "Lengste forsinkelse for en alarm (minutter)",
+        "setting.maxLateMinutes.note": "Hvis datamaskinen var i hvilemodus og en alarm er mer forsinket enn dette, ringer den ikke. Du får et varsel om at du gikk glipp av den."
     }
 }

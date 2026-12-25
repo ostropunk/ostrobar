@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Meldinger fra Signal legges ikke til i varsellisten, siden du allerede ser dem i Signal-pillen. Du får fortsatt et sprettoppvindu.",
+        "config.extra.signal.ownNotifications": "Meldinger fra Signal legges ikke til i varsellisten, siden du allerede ser dem i Signal-pillen. Du får fortsatt et sprettoppvindu.",
         "pill_name": "Signal",
         "description": "En knapp som viser og skjuler Signal på et eget arbeidsområde, med antallet uleste meldinger. Hvis Signal ikke kjører, starter knappen det."
     }

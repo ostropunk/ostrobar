@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Los mensajes de Signal no se añaden a la lista de notificaciones, porque ya los ves en la píldora de Signal. La ventana emergente sigue apareciendo.",
+        "config.extra.signal.ownNotifications": "Los mensajes de Signal no se añaden a la lista de notificaciones, porque ya los ves en la píldora de Signal. La ventana emergente sigue apareciendo.",
         "pill_name": "Signal",
         "description": "Un botón que muestra y oculta Signal en su propio espacio de trabajo, con el número de mensajes sin leer. Si Signal no está en marcha, el botón lo inicia."
     }

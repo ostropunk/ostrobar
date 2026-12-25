@@ -15,7 +15,7 @@
         "description": "Mostra quanto sono occupati il processore e la memoria. Diventa gialla o rossa quando il processore è molto occupato o caldo.",
         "setting.show": "Mostra",
         "setting.show.note": "Che cosa mostra la barra: cpu (processore), ram (memoria) e temp (temperatura), nell’ordine in cui li scrivi.",
-        "setting.interval": "Aggiorna ogni (s)",
-        "setting.interval.note": "Ogni quanto vengono aggiornati i numeri."
+        "setting.updateEverySeconds": "Aggiorna ogni (s)",
+        "setting.updateEverySeconds.note": "Ogni quanto vengono aggiornati i numeri."
     }
 }

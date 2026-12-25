@@ -21,7 +21,7 @@
         "setting.off.note": "il comando che lo disattiva",
         "setting.check": "Controllo",
         "setting.check.note": "un comando che riesce quando è attivo",
-        "setting.checkEvery": "Secondi tra i controlli",
-        "setting.checkEvery.note": "Da 1 a 3600."
+        "setting.updateEverySeconds": "Secondi tra i controlli",
+        "setting.updateEverySeconds.note": "Da 1 a 3600."
     }
 }

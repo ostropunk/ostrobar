@@ -88,7 +88,7 @@ impl DraftEditor {
 
 /// What to do with a mail that the user leaves without sending it. These are the values of the setting.
 pub const SAVE: &str = "save";
-pub const DISCARD: &str = "discard";
+pub const DISCARD: &str = "dontSave";
 
 /// The state of the full card.
 #[derive(Debug, Default)]

@@ -10,7 +10,7 @@
         "setting.framerate.note": "Hve oft á sekúndu súlurnar hreyfast, frá 10 til 60.",
         "setting.direction": "Stefna",
         "setting.direction.note": "Í hvaða átt súlurnar vaxa: up (upp), down (niður) eða center (í báðar áttir frá miðju).",
-        "setting.optional": "Fela þegar pláss er lítið",
-        "setting.optional.note": "Felur þessa pillu fyrst þegar ekki er pláss fyrir allt á stikunni."
+        "setting.hideFirst": "Fela þegar pláss er lítið",
+        "setting.hideFirst.note": "Felur þessa pillu fyrst þegar ekki er pláss fyrir allt á stikunni."
     }
 }

@@ -94,7 +94,7 @@
         "compass_spoken.sw": "dinspre sud-vest",
         "compass_spoken.w": "dinspre vest",
         "compass_spoken.nw": "dinspre nord-vest",
-        "config.gives": "Permite automatizărilor tale să urmeze vremea, de exemplu când plouă sau ninge.",
+        "config.serviceText": "Permite automatizărilor tale să urmeze vremea, de exemplu când plouă sau ninge.",
         "config.extra.weather.now": "Automatizările tale pot urma vremea, iar calendarul arată prognoza pentru fiecare zi.",
         "pill_name": "Vreme",
         "description": "Arată vremea de acum, din următoarele ore și din zilele care urmează. Nu ai nevoie de cont.",
@@ -115,8 +115,8 @@
         "setting.model.note": "Lasă gol ca Open-Meteo să aleagă cel mai bun model. Altfel, scrie un nume, de exemplu icon_seamless, metno_seamless sau ukmo_seamless.",
         "setting.contact": "Contact pentru MET Norway",
         "setting.contact.note": "MET Norway vrea o modalitate de a te contacta: un site web sau o adresă de e-mail. Se trimite doar către ei.",
-        "setting.refresh": "Actualizează la fiecare (minute)",
-        "setting.refresh.note": "De la 10 la 360.",
+        "setting.updateEveryMinutes": "Actualizează la fiecare (minute)",
+        "setting.updateEveryMinutes.note": "De la 10 la 360.",
         "setting.hours": "Ore afișate",
         "setting.days": "Zile afișate"
     }

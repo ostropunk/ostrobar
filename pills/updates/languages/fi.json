@@ -20,7 +20,7 @@
         "setting.helper.note": "Ohjelma, joka päivittää AURin paketit: yay, paru, pikaur tai none (ei mitään). Kun arvo on auto, käytetään ensimmäistä asennettua.",
         "setting.terminal": "Pääte",
         "setting.terminal.note": "Pääte, jossa päivitys suoritetaan. Jätä tyhjäksi, jos haluat käyttää tavallista päätettäsi.",
-        "setting.checkEvery": "Tarkistusväli (h)",
-        "setting.checkEvery.note": "Kuinka usein päivityksiä etsitään. Jos arvo on 0, niitä etsitään vain, kun palkki käynnistyy ja kun painat ↻."
+        "setting.updateEveryHours": "Tarkistusväli (h)",
+        "setting.updateEveryHours.note": "Kuinka usein päivityksiä etsitään. Jos arvo on 0, niitä etsitään vain, kun palkki käynnistyy ja kun painat ↻."
     }
 }

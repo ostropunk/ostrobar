@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "I messaggi di Signal non vengono aggiunti all’elenco delle notifiche, perché li vedi già nella pillola Signal. Ricevi comunque un popup.",
+        "config.extra.signal.ownNotifications": "I messaggi di Signal non vengono aggiunti all’elenco delle notifiche, perché li vedi già nella pillola Signal. Ricevi comunque un popup.",
         "pill_name": "Signal",
         "description": "Un pulsante che mostra e nasconde Signal nel suo spazio di lavoro, con il numero di messaggi non letti. Se Signal non è in esecuzione, il pulsante lo avvia."
     }

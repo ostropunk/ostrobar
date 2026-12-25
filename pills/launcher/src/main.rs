@@ -270,7 +270,7 @@ impl Drop for Launcher {
 
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, (String, String)> {
     let read_text = |settings, key| text_setting(settings, key).trim().to_owned();
-    let read_instance = |settings| (read_text(settings, "browser"), read_text(settings, "search"));
+    let read_instance = |settings| (read_text(settings, "browser"), read_text(settings, "searchAddress"));
     instances.iter().map(|(instance, settings)| (instance.clone(), read_instance(settings))).collect()
 }
 

@@ -43,7 +43,7 @@
         "description": "Otwiera aplikacje i strony internetowe, szuka w sieci i wykonuje obliczenia. Znajdziesz tu też emoji, symbole i skopiowane rzeczy.",
         "setting.browser": "Przeglądarka",
         "setting.browser.note": "Polecenie przeglądarki, która otwiera strony, na przykład firefox. Zostaw puste, aby używać przeglądarki domyślnej.",
-        "setting.search": "Wyszukiwanie w sieci",
-        "setting.search.note": "Adres wyszukiwarki, z %s w miejscu szukanych słów. Zostaw puste, aby używać wyszukiwarki z przeglądarki. Wymaga to przeglądarki opartej na Firefoksie, wybranej w ustawieniu Przeglądarka."
+        "setting.searchAddress": "Wyszukiwanie w sieci",
+        "setting.searchAddress.note": "Adres wyszukiwarki, z %s w miejscu szukanych słów. Zostaw puste, aby używać wyszukiwarki z przeglądarki. Wymaga to przeglądarki opartej na Firefoksie, wybranej w ustawieniu Przeglądarka."
     }
 }

@@ -90,7 +90,7 @@
         "compass_spoken.sw": "南西から",
         "compass_spoken.w": "西から",
         "compass_spoken.nw": "北西から",
-        "config.gives": "雨や雪が降ったときなど、オートメーションを天気に合わせられます。",
+        "config.serviceText": "雨や雪が降ったときなど、オートメーションを天気に合わせられます。",
         "config.extra.weather.now": "オートメーションを天気に合わせられます。カレンダーには毎日の予報が表示されます。",
         "pill_name": "天気",
         "description": "今の天気と、この先の数時間と数日の予報を表示します。アカウントは必要ありません。",
@@ -111,8 +111,8 @@
         "setting.model.note": "空欄にすると、Open-Meteo が最適なモデルを選びます。指定する場合は、icon_seamless、metno_seamless、ukmo_seamless などの名前を入力してください。",
         "setting.contact": "MET Norway への連絡先",
         "setting.contact.note": "MET Norway は、連絡先としてウェブサイトかメールアドレスを求めています。MET Norway にだけ送信されます。",
-        "setting.refresh": "更新間隔（分）",
-        "setting.refresh.note": "10～360。",
+        "setting.updateEveryMinutes": "更新間隔（分）",
+        "setting.updateEveryMinutes.note": "10～360。",
         "setting.hours": "表示する時間数",
         "setting.days": "表示する日数"
     }

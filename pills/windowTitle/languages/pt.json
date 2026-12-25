@@ -4,7 +4,7 @@
         "window_title": "Título da janela",
         "pill_name": "Título da janela",
         "description": "Mostra o título da janela que está a usar.",
-        "setting.most": "Título mais longo (caracteres)",
-        "setting.most.note": "Os títulos mais longos são cortados. Quando há pouco espaço na barra, só é mostrada metade."
+        "setting.maxCharacters": "Título mais longo (caracteres)",
+        "setting.maxCharacters.note": "Os títulos mais longos são cortados. Quando há pouco espaço na barra, só é mostrada metade."
     }
 }

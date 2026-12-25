@@ -111,7 +111,7 @@ impl Program for Pill {
 fn read_lock_commands(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, String> {
     instances
         .iter()
-        .map(|(name, settings)| (name.clone(), text_setting(settings, "lock").to_owned()))
+        .map(|(name, settings)| (name.clone(), text_setting(settings, "lockCommand").to_owned()))
         .collect()
 }
 

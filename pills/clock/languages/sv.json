@@ -44,7 +44,7 @@
         "timer_is_done": "Timern på {duration} är klar",
         "shift.more": "mer",
         "shift.less": "mindre",
-        "config.gives": "Ringer dina larm och visar en avisering.",
+        "config.serviceText": "Ringer dina larm och visar en avisering.",
         "config.extra.clock.alarm": "Du kan skicka en händelse från ett annat piller och ställa ett larm för den.",
         "minutes": { "one": "{count} minut", "other": "{count} minuter" },
         "minutes_short": "{n} min",
@@ -55,9 +55,9 @@
         "description": "Visar klockan, din timer och ditt nästa larm. Öppna det för att ställa en timer eller ett larm.",
         "setting.ringElsewhere": "Ring även på andra enheter",
         "setting.ringElsewhere.note": "Skickar även dina larm till telefonen. Det kräver telefonpillret.",
-        "setting.ringFor": "Ring i (sekunder)",
-        "setting.snooze": "Snooze (minuter)",
-        "setting.ringLate": "Längsta försening för ett larm (minuter)",
-        "setting.ringLate.note": "Om datorn var i viloläge och ett larm är senare än så här ringer det inte. Du får en avisering om att du missade det."
+        "setting.ringSeconds": "Ring i (sekunder)",
+        "setting.snoozeMinutes": "Snooze (minuter)",
+        "setting.maxLateMinutes": "Längsta försening för ett larm (minuter)",
+        "setting.maxLateMinutes.note": "Om datorn var i viloläge och ett larm är senare än så här ringer det inte. Du får en avisering om att du missade det."
     }
 }

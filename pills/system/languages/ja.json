@@ -15,7 +15,7 @@
         "description": "CPU とメモリの使用状況を表示します。CPU の負荷や温度が高くなると、黄色や赤になります。",
         "setting.show": "表示",
         "setting.show.note": "バーに表示するものです：cpu（CPU）、ram（メモリ）、temp（温度）。書いた順に表示されます。",
-        "setting.interval": "更新間隔（秒）",
-        "setting.interval.note": "数値を更新する間隔です。"
+        "setting.updateEverySeconds": "更新間隔（秒）",
+        "setting.updateEverySeconds.note": "数値を更新する間隔です。"
     }
 }

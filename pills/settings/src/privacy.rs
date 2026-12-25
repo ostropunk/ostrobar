@@ -46,8 +46,11 @@ impl Privacy {
         };
 
         let is_rounded = bar_state.is_setting_on("roundHome");
-        let metres =
-            bar_state.settings.get("roundHomeTo").and_then(|metres| metres.as_f64()).unwrap_or_default();
+        let metres = bar_state
+            .settings
+            .get("roundHomeToMetres")
+            .and_then(|metres| metres.as_f64())
+            .unwrap_or_default();
         let text_values = [("metres", (metres as i64).to_string().into())];
         let mut place_nodes = vec![
             yes_no_choice(

@@ -8,12 +8,12 @@
         "brightness": "Helligkeit",
         "screen": "Bildschirm",
         "keyboard": "Tastatur",
-        "config.gives": "Zeigt die neue Helligkeit auf dem Bildschirm, wenn du sie mit einer Taste änderst.",
+        "config.serviceText": "Zeigt die neue Helligkeit auf dem Bildschirm, wenn du sie mit einer Taste änderst.",
         "config.extra.brightness.screen": "Deine Automatisierungen können den Bildschirm heller oder dunkler machen.",
         "pill_name": "Helligkeit",
         "description": "Ändert die Helligkeit von Bildschirm und Tastatur eines Laptops. Auf Computern, bei denen das nicht geht, ist die Pille ausgeblendet.",
-        "setting.osd": "Änderungen zeigen",
-        "setting.osd.note": "Zeigt die neue Helligkeit kurz auf dem Bildschirm, wenn du die Leiste nicht sehen kannst, zum Beispiel hinter einem Vollbildfenster.",
+        "setting.showChanges": "Änderungen zeigen",
+        "setting.showChanges.note": "Zeigt die neue Helligkeit kurz auf dem Bildschirm, wenn du die Leiste nicht sehen kannst, zum Beispiel hinter einem Vollbildfenster.",
         "percent": "{n} %",
         "setting.step": "Änderung pro Schritt (%)"
     }

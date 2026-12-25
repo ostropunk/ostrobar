@@ -1,6 +1,6 @@
 // The track that is playing, in any player.
 //
-// These are the settings and their defaults. To change one, write it in config.json and not here: { "music": { "step": 10 } }.
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "music": { "seekSeconds": 10 } }.
 {
     "api": 1,
     // mpd is for the queue and the playlists, and mpd-mpris lets the pill see which track MPD plays.
@@ -21,6 +21,6 @@
     },
     "settings": {
         // How many seconds ← and → move in the track (1–60).
-        "step": 5
+        "seekSeconds": 5
     }
 }

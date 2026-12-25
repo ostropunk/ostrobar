@@ -4,7 +4,7 @@
         "window_title": "Ikkunan otsikko",
         "pill_name": "Ikkunan otsikko",
         "description": "Näyttää käyttämäsi ikkunan otsikon.",
-        "setting.most": "Pisin otsikko (merkkiä)",
-        "setting.most.note": "Pidemmät otsikot katkaistaan. Kun palkissa on vähän tilaa, näytetään vain puolet tästä."
+        "setting.maxCharacters": "Pisin otsikko (merkkiä)",
+        "setting.maxCharacters.note": "Pidemmät otsikot katkaistaan. Kun palkissa on vähän tilaa, näytetään vain puolet tästä."
     }
 }

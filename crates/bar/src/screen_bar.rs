@@ -46,7 +46,7 @@ pub struct TabBox {
     pub is_centered: bool,
     /// The direction in which its cards grow. None gives the usual one: away from the end of the bar that the
     /// box is at, or both ways from the centre.
-    pub grow_direction: Option<GrowDirection>,
+    pub cards_open_towards: Option<GrowDirection>,
     pub tabs: Vec<Tab>,
 }
 
@@ -1417,7 +1417,7 @@ impl ScreenBar {
                     name: tab.pill.clone(),
                     full_length,
                     short_length,
-                    is_optional: tab.is_optional,
+                    hides_first: tab.hides_first,
                 }
             };
             positions.push((row_index, box_index));
@@ -1736,7 +1736,7 @@ impl ScreenBar {
         let imp = self.imp();
         let box_area = imp.box_areas.borrow().iter().find(|(other, _)| *other == (position.0, position.1))?.1;
         let tab_area = imp.tab_areas.borrow().iter().find(|(other, _)| *other == position)?.1;
-        let chosen_direction = imp.rows.borrow().get(position.0)?.get(position.1)?.grow_direction;
+        let chosen_direction = imp.rows.borrow().get(position.0)?.get(position.1)?.cards_open_towards;
         let direction = chosen_direction
             .unwrap_or([GrowDirection::Right, GrowDirection::Both, GrowDirection::Left][position.0.min(2)]);
         Some(Origin { box_rect: box_area, pill_rect: tab_area, grow_direction: direction })

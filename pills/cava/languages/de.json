@@ -10,7 +10,7 @@
         "setting.framerate.note": "Wie oft pro Sekunde sich die Balken bewegen, von 10 bis 60.",
         "setting.direction": "Richtung",
         "setting.direction.note": "In welche Richtung die Balken wachsen: up (nach oben), down (nach unten) oder center (von der Mitte in beide Richtungen).",
-        "setting.optional": "Bei Platzmangel ausblenden",
-        "setting.optional.note": "Blendet diese Pille zuerst aus, wenn nicht alles auf die Leiste passt."
+        "setting.hideFirst": "Bei Platzmangel ausblenden",
+        "setting.hideFirst.note": "Blendet diese Pille zuerst aus, wenn nicht alles auf die Leiste passt."
     }
 }

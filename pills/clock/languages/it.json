@@ -47,7 +47,7 @@
         "timer_is_done": "Il timer di {duration} è finito",
         "shift.more": "più",
         "shift.less": "meno",
-        "config.gives": "Fa suonare le tue sveglie e mostra una notifica.",
+        "config.serviceText": "Fa suonare le tue sveglie e mostra una notifica.",
         "config.extra.clock.alarm": "Puoi inviare un evento da un’altra pillola per impostare una sveglia.",
         "minutes": { "one": "{count} minuto", "other": "{count} minuti" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Mostra l’ora, il timer e la prossima sveglia. Aprila per impostare un timer o una sveglia.",
         "setting.ringElsewhere": "Suona anche su altri dispositivi",
         "setting.ringElsewhere.note": "Invia le tue sveglie anche al telefono. Serve la pillola Telefono.",
-        "setting.ringFor": "Suona per (secondi)",
-        "setting.snooze": "Posticipa (minuti)",
-        "setting.ringLate": "Ritardo massimo di una sveglia (minuti)",
-        "setting.ringLate.note": "Se il computer era in sospensione e una sveglia ha un ritardo maggiore di questo, non suona. Ricevi una notifica che ti dice che l’hai persa."
+        "setting.ringSeconds": "Suona per (secondi)",
+        "setting.snoozeMinutes": "Posticipa (minuti)",
+        "setting.maxLateMinutes": "Ritardo massimo di una sveglia (minuti)",
+        "setting.maxLateMinutes.note": "Se il computer era in sospensione e una sveglia ha un ritardo maggiore di questo, non suona. Ricevi una notifica che ti dice che l’hai persa."
     }
 }

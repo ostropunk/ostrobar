@@ -7,7 +7,7 @@
     "setup": true,
     "dependencies": ["kdeconnect", "libnotify", "xdg-desktop-portal"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "You can send things to your phone, and your alarms can ring there.",
+    "serviceText": "You can send things to your phone, and your alarms can ring there.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "phone.send": true } }
     "extras": {
         "phone.send": "You can send places, routes, links, text and events from other pills to your phone. Your alarms can also ring there."

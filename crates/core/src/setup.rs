@@ -272,7 +272,7 @@ impl LoadedSettings {
         ];
         let mut lines: Object =
             TEXT_KEYS.iter().map(|(line, key)| ((*line).into(), self.language.t(key, &[]).into())).collect();
-        let own_welcome = self.config.get("loginScreen", "welcome").and_then(Json::as_str);
+        let own_welcome = self.config.get("loginScreenTexts", "welcome").and_then(Json::as_str);
         let welcome = own_welcome.map_or_else(|| self.language.t("welcome_buddy", &[]), Into::into);
         lines.insert("welcome".into(), welcome.into());
         lines.insert("radius".into(), self.theme.sizes.radius.to_string().into());

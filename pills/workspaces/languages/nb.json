@@ -8,9 +8,9 @@
         "description": "Viser arbeidsområdene dine. Klikk på et for å gå dit, eller rull for å bytte mellom dem.",
         "setting.hidden": "Skjulte",
         "setting.hidden.note": "Navnene på arbeidsområdene du ikke vil se. De for musikk og Signal er skjult fra starten, siden de har egne piller.",
-        "setting.preview": "Forhåndsvisning når du peker",
-        "setting.preview.note": "Viser vinduene på et arbeidsområde når du lar pekeren hvile på det. Klikk på et vindu for å gå til det.",
-        "setting.thumbnails": "Bilder",
-        "setting.thumbnails.note": "Viser bilder av de første seks vinduene når du høyreklikker på et arbeidsområde."
+        "setting.windowList": "Forhåndsvisning når du peker",
+        "setting.windowList.note": "Viser vinduene på et arbeidsområde når du lar pekeren hvile på det. Klikk på et vindu for å gå til det.",
+        "setting.pictures": "Bilder",
+        "setting.pictures.note": "Viser bilder av de første seks vinduene når du høyreklikker på et arbeidsområde."
     }
 }

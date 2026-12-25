@@ -27,7 +27,7 @@
             "other": "{count} watts"
         },
         "power_profile": "Power profile",
-        "config.gives": "Tells you when the battery is running low.",
+        "config.serviceText": "Tells you when the battery is running low.",
         "pill_name": "Battery",
         "description": "Shows how much battery your laptop has left. It is hidden on computers without a battery.",
         "setting.warnAt": "Warn at (%)",

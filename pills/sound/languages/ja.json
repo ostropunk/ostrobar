@@ -13,17 +13,17 @@
         "microphone_in_use_2": "マイク使用中：{recorder_names}",
         "apps": "アプリ",
         "no_apps_are_playing_sound": "音を出しているアプリはありません",
-        "config.gives": "音量を変えたとき、画面に表示します。",
+        "config.serviceText": "音量を変えたとき、画面に表示します。",
         "pill_name": "サウンド",
         "description": "音量を表示します。アプリがマイクを使っている間は、赤いマイクも表示します。開くと、スピーカーとマイクを選んだり、アプリごとの音量を調整したりできます。",
-        "setting.osd": "変更を表示",
-        "setting.osd.note": "全画面のウィンドウに隠れているときなど、バーが見えないときに、音量を画面に少しの間表示します。",
+        "setting.showChanges": "変更を表示",
+        "setting.showChanges.note": "全画面のウィンドウに隠れているときなど、バーが見えないときに、音量を画面に少しの間表示します。",
         "setting.level": "パーセントを表示",
         "setting.level.note": "アイコンの横に、音量をパーセントで表示します。",
         "percent": "{n}%",
         "spoken.on": "{name}、オン",
         "setting.step": "1段階の変化量 (%)",
-        "setting.most": "最大音量 (%)",
-        "setting.most.note": "ホイールと矢印キーで設定できる最大の音量です。100～150。スライダーは 100 までです。"
+        "setting.maxVolume": "最大音量 (%)",
+        "setting.maxVolume.note": "ホイールと矢印キーで設定できる最大の音量です。100～150。スライダーは 100 までです。"
     }
 }

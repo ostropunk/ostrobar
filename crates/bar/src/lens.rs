@@ -116,7 +116,7 @@ fn read_settings(config: Option<&Json>, color: impl Fn(&str) -> Option<String>) 
     let plugin_settings = [
         ("zoom", setting("zoom").and_then(Json::as_f64).map(|zoom| json!(zoom.clamp(1.25, 10.0)))),
         ("size", whole_number("size", 50.0, 2000.0)),
-        ("border_size", whole_number("border", 0.0, 50.0)),
+        ("border_size", whole_number("borderWidth", 0.0, 50.0)),
         ("border_color", border_color.map(|hex| json!(format!("rgba({}ff)", hex.trim_start_matches('#'))))),
         ("in_captures", setting("inCaptures").and_then(Json::as_bool).map(|is_on| json!(is_on))),
     ];
@@ -133,7 +133,7 @@ mod tests {
         let settings_of = |config: Json| read_settings(Some(&config), color);
         assert!(read_settings(None, color).is_empty() && settings_of(json!({})).is_empty());
         let config =
-            json!({ "zoom": 2.5, "size": 400.0, "border": 4, "color": "accent", "inCaptures": false });
+            json!({ "zoom": 2.5, "size": 400.0, "borderWidth": 4, "color": "accent", "inCaptures": false });
         let expected = [
             ("zoom", json!(2.5)),
             ("size", json!(400)),

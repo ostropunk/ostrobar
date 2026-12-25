@@ -55,7 +55,7 @@ These changes aren't written to your settings. They last until you change the th
 | `ostrobar mode set game` | Turns on a mode |
 | `ostrobar mode set off` | Turns modes off, whatever windows are open |
 | `ostrobar mode set auto` | Lets the open windows decide again |
-| `ostrobar mode toggle game` | [Turns a mode on or off](../how-to/bar-modes.md#turn-a-mode-on-and-off-yourself). Without a name, it uses the first mode that has an `open` command |
+| `ostrobar mode toggle game` | [Turns a mode on or off](../how-to/bar-modes.md#turn-a-mode-on-and-off-yourself). Without a name, it uses the first mode that has a `startCommand` |
 | `ostrobar automations now` | Shows what the [automations](../how-to/automations.md) are doing |
 | `ostrobar automations pause` | Pauses the night light until its time ends, or resumes it |
 | `ostrobar automations setPause true` | Pauses the night light. `false` resumes it |

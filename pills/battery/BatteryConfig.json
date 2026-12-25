@@ -5,7 +5,7 @@
     "api": 1,
     "dependencies": ["upower"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Tells you when the battery is running low.",
+    "serviceText": "Tells you when the battery is running low.",
     "settings": {
         // When the battery is down to this many percent, you get a notification and the pill turns red. 0 turns it off.
         "warnAt": 10

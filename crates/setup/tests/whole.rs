@@ -39,9 +39,9 @@ impl TestHome {
         }
         home.write_file(
             "shipped/pills.json",
-            r#"{ "weather": { "package": "ostrobar-weather", "needs": ["cliphist"], "title": { "en": "Weather", "sv": "Väder" }, "about": { "en": "The weather." },
-                 "gives": { "en": "The weather for the automations." }, "extras": { "weather.now": { "en": "The weather now." } } },
-                "mail": { "package": "ostrobar-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "about": { "en": "Mails." }, "extras": {} } }"#,
+            r#"{ "weather": { "package": "ostrobar-weather", "needs": ["cliphist"], "title": { "en": "Weather", "sv": "Väder" }, "description": { "en": "The weather." },
+                 "serviceText": { "en": "The weather for the automations." }, "extras": { "weather.now": { "en": "The weather now." } } },
+                "mail": { "package": "ostrobar-mail", "needs": ["aerc"], "title": { "en": "Mail" }, "description": { "en": "Mails." }, "extras": {} } }"#,
         );
         // The packages that aren't installed are the bar's own.
         home.add_program(
@@ -249,7 +249,7 @@ fn a_bar_is_made_and_undone() {
 #[test]
 fn settings_that_are_not_asked_about_are_kept() {
     let home = TestHome::new("kept");
-    let own_text = "// mine\n{\n    // big\n    \"look\": { \"radius\": 12 },\n    \"theme\": \"nord/dark\",\n    \"bar\": { \"left\": [{ \"clock\": { \"ringFor\": 30 } }, \"mine\"] },\n    \"extras\": { \"clock.alarm\": true, \"other.x\": true }\n}\n";
+    let own_text = "// mine\n{\n    // big\n    \"look\": { \"radius\": 12 },\n    \"theme\": \"nord/dark\",\n    \"bar\": { \"left\": [{ \"clock\": { \"ringSeconds\": 30 } }, \"mine\"] },\n    \"extras\": { \"clock.alarm\": true, \"other.x\": true }\n}\n";
     home.write_file(".config/ostrobar/config.json", own_text);
     home.write_file(".config/ostrobar/pills/mine/pill", "");
     // Enter for the language, which gives Swedish. Then ⚙ is put on the bar, and the rest stays as it is.
@@ -259,7 +259,7 @@ fn settings_that_are_not_asked_about_are_kept() {
     let new_text = home.read_text(".config/ostrobar/config.json");
     assert!(new_text.contains("// big\n    \"look\": { \"radius\": 12 },"), "{new_text}");
     let config = home.read_config();
-    assert_eq!(config["bar"]["left"], json!([{ "clock": { "ringFor": 30 } }, "mine"]));
+    assert_eq!(config["bar"]["left"], json!([{ "clock": { "ringSeconds": 30 } }, "mine"]));
     assert_eq!(config["bar"]["right"], json!([{ "session": ["settings"] }]));
     assert_eq!(
         (&config["language"], &config["extras"]),
@@ -649,7 +649,7 @@ fn accessibility_has_a_run_of_its_own() {
 fn home_with_package_manager(name: &str) -> TestHome {
     let home = TestHome::new(name);
     let (pill_folder, sudo_log) = (home.0.join("shipped/pills/weather"), home.0.join("sudo"));
-    let pill_json = "{ \\\"service\\\": \\\"The weather.\\\" }";
+    let pill_json = "{ \\\"serviceText\\\": \\\"The weather.\\\" }";
     home.add_program(
         "sudo",
         &format!(

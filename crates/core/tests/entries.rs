@@ -46,8 +46,8 @@ fn apply_fix(loaded_settings: &LoadedSettings, text: &str, fix: &Fix) -> (String
 #[test]
 fn good_entries_have_no_problems() {
     let text = r#"{ "bar": {
-        "left": ["workspaces", { "button": { "id": "a", "on": "x", "yields": true } }, { "button": { "id": "b" } }],
-        "right": [{ "box": [{ "clock": { "sideText": true, "dateTime": { "clock": "12h" }, "units": {}, "optional": true } }], "grow": true }]
+        "left": ["workspaces", { "button": { "id": "a", "on": "x", "hiddenByCards": true } }, { "button": { "id": "b" } }],
+        "right": [{ "box": [{ "clock": { "sideText": true, "dateTime": { "clock": "12h" }, "units": {}, "hideFirst": true } }], "cardsOpenTowards": true }]
     } }"#;
     assert!(problem_summaries(&settings_and_problems("well", text).1).is_empty());
     assert!(problem_summaries(&settings_and_problems("nothing", "{}").1).is_empty());

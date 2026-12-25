@@ -15,7 +15,7 @@
         "description": "Näyttää, kuinka kuormitettuja suoritin ja muisti ovat. Pilleri muuttuu keltaiseksi tai punaiseksi, kun suoritin on kuormittunut tai kuuma.",
         "setting.show": "Näyttää",
         "setting.show.note": "Mitä palkki näyttää: cpu (suoritin), ram (muisti) ja temp (lämpötila), siinä järjestyksessä kuin kirjoitat ne.",
-        "setting.interval": "Päivitysväli (s)",
-        "setting.interval.note": "Kuinka usein luvut päivitetään."
+        "setting.updateEverySeconds": "Päivitysväli (s)",
+        "setting.updateEverySeconds.note": "Kuinka usein luvut päivitetään."
     }
 }

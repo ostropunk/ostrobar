@@ -23,7 +23,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "system": { "show"
 | Setting | Default | What it does |
 |---|---|---|
 | `show` | `["cpu", "ram"]` | What is shown on the bar, in this order: `"cpu"`, `"ram"` and `"temp"` |
-| `interval` | `2` | Seconds between updates (1 to 60) |
+| `updateEverySeconds` | `2` | Seconds between updates (1 to 60) |
 
 Celsius or Fahrenheit is chosen for the whole bar: [temperatures](../../docs/how-to/dates-and-units.md).
 

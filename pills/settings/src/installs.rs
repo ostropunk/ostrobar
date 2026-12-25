@@ -75,16 +75,12 @@ impl SetupState {
         let t = |key: &str| texts.t(key, &[]);
         let (is_bar_hidden, are_notifications_hidden) = (
             bar_state.is_nested_setting_on("captures", "noBar"),
-            bar_state.is_nested_setting_on("captures", "noNotifications"),
+            bar_state.is_nested_setting_on("captures", "noPopups"),
         );
         let mut parts = vec![
             help_text(t("what_screenshots_recordings_and_screen_sharing")),
             toggle(t("no_bar_in_captures"), is_bar_hidden, "set:captures.noBar"),
-            toggle(
-                t("no_notifications_in_captures"),
-                are_notifications_hidden,
-                "set:captures.noNotifications",
-            ),
+            toggle(t("no_notifications_in_captures"), are_notifications_hidden, "set:captures.noPopups"),
         ];
         let is_anything_hidden = is_bar_hidden || are_notifications_hidden;
         if is_anything_hidden {

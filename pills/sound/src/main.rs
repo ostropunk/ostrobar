@@ -108,10 +108,10 @@ impl Program for Pill {
 
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
-        shows_indicator: is_not_turned_off(settings, "osd"),
+        shows_indicator: is_not_turned_off(settings, "showChanges"),
         shows_percent: is_not_turned_off(settings, "level"),
         step: number_setting(settings, "step", 1..=25) as f64 / 100.0,
-        max_volume: number_setting(settings, "most", 100..=150) as f64 / 100.0,
+        max_volume: number_setting(settings, "maxVolume", 100..=150) as f64 / 100.0,
     };
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }

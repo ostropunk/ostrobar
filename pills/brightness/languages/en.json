@@ -8,12 +8,12 @@
         "brightness": "Brightness",
         "screen": "Screen",
         "keyboard": "Keyboard",
-        "config.gives": "Shows the new brightness on the screen when you change it with a key.",
+        "config.serviceText": "Shows the new brightness on the screen when you change it with a key.",
         "config.extra.brightness.screen": "Your automations can make the screen brighter or darker.",
         "pill_name": "Brightness",
         "description": "Changes the brightness of a laptop's screen and keyboard. It is hidden on computers where that isn't possible.",
-        "setting.osd": "Show changes",
-        "setting.osd.note": "Shows the new brightness on the screen for a moment when you can't see the bar, such as behind a fullscreen window.",
+        "setting.showChanges": "Show changes",
+        "setting.showChanges.note": "Shows the new brightness on the screen for a moment when you can't see the bar, such as behind a fullscreen window.",
         "percent": "{n}%",
         "setting.step": "Change per step (%)"
     }

@@ -8,12 +8,12 @@
         "brightness": "Jasność",
         "screen": "Ekran",
         "keyboard": "Klawiatura",
-        "config.gives": "Pokazuje nową jasność na ekranie, gdy zmieniasz ją klawiszem.",
+        "config.serviceText": "Pokazuje nową jasność na ekranie, gdy zmieniasz ją klawiszem.",
         "config.extra.brightness.screen": "Twoje automatyzacje mogą rozjaśniać lub przyciemniać ekran.",
         "pill_name": "Jasność",
         "description": "Zmienia jasność ekranu i klawiatury laptopa. Na komputerach, na których to niemożliwe, jest ukryta.",
-        "setting.osd": "Pokazuj zmiany",
-        "setting.osd.note": "Pokazuje przez chwilę nową jasność na ekranie, gdy nie widać paska, na przykład za oknem pełnoekranowym.",
+        "setting.showChanges": "Pokazuj zmiany",
+        "setting.showChanges.note": "Pokazuje przez chwilę nową jasność na ekranie, gdy nie widać paska, na przykład za oknem pełnoekranowym.",
         "percent": "{n}%",
         "setting.step": "Zmiana na krok (%)"
     }

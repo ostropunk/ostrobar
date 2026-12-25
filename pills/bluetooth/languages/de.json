@@ -21,6 +21,6 @@
         "percent": "{n} %",
         "setting.manager": "Bluetooth-Programm",
         "setting.manager.note": "Das Programm, das sich öffnet, wenn du in der Karte auf ⚙ drückst. Lass das Feld leer, um den Knopf auszublenden.",
-        "setting.low": "Niedriger Akkustand (%)"
+        "setting.lowBattery": "Niedriger Akkustand (%)"
     }
 }

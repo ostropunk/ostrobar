@@ -352,7 +352,9 @@ fn change_setting(
             }
         }
         ("wallpaper" | "launch", _) => set_value(automation, setting, json!(input)),
-        ("dnd" | "close", _) => set_value(automation, setting, if is_on { json!(true) } else { Json::Null }),
+        ("doNotDisturb" | "close", _) => {
+            set_value(automation, setting, if is_on { json!(true) } else { Json::Null })
+        }
         ("mode", "") => {
             let first_mode = bar_state.mode_names().into_iter().next().filter(|_| is_on);
             set_value(automation, setting, json!(first_mode));
@@ -831,9 +833,9 @@ impl Form<'_> {
         nodes.extend(self.text_setting_nodes(index, automation, "wallpaper", &hint));
         nodes.push(self.switch(
             capitalize(&self.t("do_not_disturb")),
-            automation.get("dnd") == Some(&json!(true)),
+            automation.get("doNotDisturb") == Some(&json!(true)),
             index,
-            "dnd",
+            "doNotDisturb",
         ));
         let (mode, mode_names) = (text_value(automation, "mode"), self.bar_state.mode_names());
         if !mode_names.is_empty() || !mode.is_empty() {
@@ -1044,9 +1046,9 @@ mod tests {
         assert_eq!(apply_steps(nord, &[("look", json!(false))]), json!({}));
         let turned_on = apply_steps(
             json!({}),
-            &[("nightLight", json!(true)), ("dnd", json!(true)), ("mode", json!(true))],
+            &[("nightLight", json!(true)), ("doNotDisturb", json!(true)), ("mode", json!(true))],
         );
-        assert_eq!(turned_on, json!({ "nightLight": 3500, "dnd": true, "mode": "game" }));
+        assert_eq!(turned_on, json!({ "nightLight": 3500, "doNotDisturb": true, "mode": "game" }));
         assert_eq!(apply_steps(json!({}), &[("launch", json!(true))]), json!({}), "nothing to start yet");
         let steps = [("launch.text", json!(" steam ")), ("close", json!(true))];
         let launching = apply_steps(json!({ "event": true }), &steps);
@@ -1079,10 +1081,10 @@ mod tests {
             handle_action(automations, action, &Json::Null, &mut draft, &bar_state)
         };
         assert_eq!(handle_action(&mut automations, "add"), Some(ActionResult::Changed));
-        automations.push(json!({ "dnd": true }));
+        automations.push(json!({ "doNotDisturb": true }));
         assert_eq!(
             (handle_action(&mut automations, "1:up"), &automations[0]),
-            (Some(ActionResult::Changed), &json!({ "dnd": true }))
+            (Some(ActionResult::Changed), &json!({ "doNotDisturb": true }))
         );
         assert_eq!(handle_action(&mut automations, "0:up"), Some(ActionResult::OnlyFormChanged));
         assert_eq!(

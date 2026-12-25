@@ -8,9 +8,9 @@
         "description": "Mostra i tuoi spazi di lavoro. Fai clic su uno per andarci, o usa la rotellina per passare dall’uno all’altro.",
         "setting.hidden": "Nascosti",
         "setting.hidden.note": "I nomi degli spazi di lavoro che non vuoi vedere. Quelli della musica e di Signal sono nascosti dall’inizio, perché hanno le proprie pillole.",
-        "setting.preview": "Anteprima al passaggio",
-        "setting.preview.note": "Mostra le finestre di uno spazio di lavoro quando ci lasci sopra il puntatore. Fai clic su una finestra per andarci.",
-        "setting.thumbnails": "Immagini",
-        "setting.thumbnails.note": "Mostra le immagini delle prime sei finestre quando fai clic destro su uno spazio di lavoro."
+        "setting.windowList": "Anteprima al passaggio",
+        "setting.windowList.note": "Mostra le finestre di uno spazio di lavoro quando ci lasci sopra il puntatore. Fai clic su una finestra per andarci.",
+        "setting.pictures": "Immagini",
+        "setting.pictures.note": "Mostra le immagini delle prime sei finestre quando fai clic destro su uno spazio di lavoro."
     }
 }

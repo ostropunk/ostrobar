@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Hljóðneminn er í notkun: {recorder_names}",
         "apps": "Forrit",
         "no_apps_are_playing_sound": "Ekkert forrit spilar hljóð",
-        "config.gives": "Sýnir hljóðstyrkinn á skjánum þegar þú breytir honum.",
+        "config.serviceText": "Sýnir hljóðstyrkinn á skjánum þegar þú breytir honum.",
         "pill_name": "Hljóð",
         "description": "Sýnir hljóðstyrkinn, og rauðan hljóðnema á meðan forrit hlustar. Opnaðu pilluna til að velja hátalara og hljóðnema og stilla hljóðstyrk hvers forrits.",
-        "setting.osd": "Sýna breytingar",
-        "setting.osd.note": "Sýnir hljóðstyrkinn á skjánum í smástund þegar þú sérð ekki stikuna, til dæmis á bak við glugga sem fyllir skjáinn.",
+        "setting.showChanges": "Sýna breytingar",
+        "setting.showChanges.note": "Sýnir hljóðstyrkinn á skjánum í smástund þegar þú sérð ekki stikuna, til dæmis á bak við glugga sem fyllir skjáinn.",
         "setting.level": "Sýna prósentur",
         "setting.level.note": "Sýnir hljóðstyrkinn í prósentum við hliðina á tákninu.",
         "percent": "{n}%",
         "spoken.on": "{name}, kveikt",
         "setting.step": "Breyting í hverju þrepi (%)",
-        "setting.most": "Mesti hljóðstyrkur (%)",
-        "setting.most.note": "Mesti hljóðstyrkur sem þú getur stillt með hjólinu og örvalyklunum, frá 100 til 150. Sleðinn stöðvast við 100."
+        "setting.maxVolume": "Mesti hljóðstyrkur (%)",
+        "setting.maxVolume.note": "Mesti hljóðstyrkur sem þú getur stillt með hjólinu og örvalyklunum, frá 100 til 150. Sleðinn stöðvast við 100."
     }
 }

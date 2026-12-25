@@ -92,7 +92,7 @@
         "compass_spoken.sw": "fra sydvest",
         "compass_spoken.w": "fra vest",
         "compass_spoken.nw": "fra nordvest",
-        "config.gives": "Lader dine automatiseringer følge vejret, for eksempel når det regner eller sner.",
+        "config.serviceText": "Lader dine automatiseringer følge vejret, for eksempel når det regner eller sner.",
         "config.extra.weather.now": "Dine automatiseringer kan følge vejret, og kalenderen viser vejrudsigten for hver dag.",
         "pill_name": "Vejr",
         "description": "Viser vejret nu, de næste timer og de kommende dage. Du behøver ikke en konto.",
@@ -113,8 +113,8 @@
         "setting.model.note": "Lad feltet stå tomt for at lade Open-Meteo vælge den bedste model. Skriv ellers et navn, for eksempel icon_seamless, metno_seamless eller ukmo_seamless.",
         "setting.contact": "Kontakt til MET Norway",
         "setting.contact.note": "MET Norway vil kunne kontakte dig via et websted eller en e-mailadresse. Den sendes kun til dem.",
-        "setting.refresh": "Opdater hvert (minutter)",
-        "setting.refresh.note": "Fra 10 til 360.",
+        "setting.updateEveryMinutes": "Opdater hvert (minutter)",
+        "setting.updateEveryMinutes.note": "Fra 10 til 360.",
         "setting.hours": "Viste timer",
         "setting.days": "Viste dage"
     }

@@ -511,7 +511,7 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
             command: command.into(),
             locked,
             repeating: false,
-            menu: false,
+            opens_app_menu: false,
         };
         let shortcuts = [
             shortcut("bar.nav", &["Super+b"], "bar nav", false),

@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Det er ikke en RTMP-adresse med en nøgle, som rtmp://server/app/nøgle. Intet blev gemt.",
         "the_secret_service_didn_t_take": "Streamnøglen blev ikke gemt i nøgleringen. Kontroller, at nøgleringen er låst op.",
         "cant_save_in": "Kan ikke gemme i {folder}. Ret {setting} under ⚙ → Piller",
-        "config.gives": "Du kan tage skærmbilleder, optage skærmen og gemme genafspilninger med tastaturgenveje.",
+        "config.serviceText": "Du kan tage skærmbilleder, optage skærmen og gemme genafspilninger med tastaturgenveje.",
         "pill_name": "Skærmoptagelse",
         "description": "Tager skærmbilleder, optager skærmen, gemmer de sidste sekunder og livestreamer. Baren viser, når din skærm bliver optaget, også af andre apps.",
         "setting.shotFolder": "Mappe til skærmbilleder",

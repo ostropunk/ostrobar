@@ -16,7 +16,7 @@ use ostrobar_protocol::{
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, io, process::ExitCode};
 
-const RECEIVER_ID: &str = "signal.notices";
+const RECEIVER_ID: &str = "signal.ownNotifications";
 /// The question whether a notification is already shown by some pill.
 const OWN_NOTIFICATION_QUESTION: &str = "notice";
 /// The name of the app that Signal's windows have.

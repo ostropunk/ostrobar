@@ -54,13 +54,13 @@ are also [commands](../../docs/reference/commands.md#the-pills).
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "capture": { "countIn": 3 } }`.
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "capture": { "countdownSeconds": 3 } }`.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `shotFolder` | `""` | Where screenshots are saved. `""` is a Screenshots folder in your Pictures folder |
 | `videoFolder` | `""` | Where recordings are saved. `""` is your Videos folder |
-| `countIn` | `0` | Counts down this many seconds before a recording starts (up to 60). ■ cancels it |
+| `countdownSeconds` | `0` | Counts down this many seconds before a recording starts (up to 60). ■ cancels it |
 | `replaySeconds` | `30` | How many seconds Replay keeps |
 | `streamBitrate` | `6000` | The quality of a stream, in kbit/s. Twitch allows up to 6000, YouTube more |
 

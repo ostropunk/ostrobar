@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Keyrðu þetta svo aftur.",
         "config_json_names_the_device_which": "Síminn sem þú hefur valið ({setting}) er ekki lengur paraður.",
         "the_phone": "Síminn: {label}",
-        "config.gives": "Þú getur sent hluti í símann þinn og vekjararnir þínir geta hringt þar.",
+        "config.serviceText": "Þú getur sent hluti í símann þinn og vekjararnir þínir geta hringt þar.",
         "config.extra.phone.send": "Þú getur sent staði, leiðir, tengla, texta og viðburði úr öðrum pillum í símann þinn. Vekjararnir þínir geta líka hringt þar.",
         "pill_name": "Sími",
         "description": "Sýnir rafhlöðu símans þíns. Þú getur líka sent hluti í símann, látið hann hringja og lesið og skrifað SMS. Pillan notar forritið KDE Connect.",

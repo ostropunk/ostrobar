@@ -15,7 +15,7 @@
         "setting.mounts.note": "Diskene der vises, ved en mappe på hver.",
         "setting.warnAt": "Advar ved",
         "setting.warnAt.note": "Så fuld (0–1): ikonet i advarselsfarven.",
-        "setting.every": "Tjek hvert (s)",
-        "setting.every.note": "Sekunder mellem tjek."
+        "setting.updateEverySeconds": "Tjek hvert (s)",
+        "setting.updateEverySeconds.note": "Sekunder mellem tjek."
     }
 }

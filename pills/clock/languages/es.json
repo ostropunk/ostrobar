@@ -47,7 +47,7 @@
         "timer_is_done": "El temporizador de {duration} ha terminado",
         "shift.more": "más",
         "shift.less": "menos",
-        "config.gives": "Hace sonar tus alarmas y muestra una notificación.",
+        "config.serviceText": "Hace sonar tus alarmas y muestra una notificación.",
         "config.extra.clock.alarm": "Puedes enviar un evento desde otra píldora para ponerle una alarma.",
         "minutes": { "one": "{count} minuto", "other": "{count} minutos" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Muestra la hora, tu temporizador y tu próxima alarma. Ábrela para poner un temporizador o una alarma.",
         "setting.ringElsewhere": "Sonar también en otros dispositivos",
         "setting.ringElsewhere.note": "Envía también tus alarmas a tu móvil. Para eso hace falta la píldora del móvil.",
-        "setting.ringFor": "Sonar durante (segundos)",
-        "setting.snooze": "Posponer (minutos)",
-        "setting.ringLate": "Retraso máximo de una alarma (minutos)",
-        "setting.ringLate.note": "Si el ordenador estaba suspendido y una alarma llega con más retraso que este, no suena. Recibes una notificación de que te la has perdido."
+        "setting.ringSeconds": "Sonar durante (segundos)",
+        "setting.snoozeMinutes": "Posponer (minutos)",
+        "setting.maxLateMinutes": "Retraso máximo de una alarma (minutos)",
+        "setting.maxLateMinutes.note": "Si el ordenador estaba suspendido y una alarma llega con más retraso que este, no suena. Recibes una notificación de que te la has perdido."
     }
 }

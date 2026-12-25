@@ -8,12 +8,12 @@
         "brightness": "Lysstyrke",
         "screen": "Skjerm",
         "keyboard": "Tastatur",
-        "config.gives": "Viser den nye lysstyrken på skjermen når du endrer den med en tast.",
+        "config.serviceText": "Viser den nye lysstyrken på skjermen når du endrer den med en tast.",
         "config.extra.brightness.screen": "Automatiseringene dine kan gjøre skjermen lysere eller mørkere.",
         "pill_name": "Lysstyrke",
         "description": "Endrer lysstyrken på skjermen og tastaturet på en bærbar datamaskin. Pillen er skjult på datamaskiner der det ikke er mulig.",
-        "setting.osd": "Vis endringer",
-        "setting.osd.note": "Viser den nye lysstyrken på skjermen et øyeblikk når du ikke kan se baren, for eksempel bak et fullskjermvindu.",
+        "setting.showChanges": "Vis endringer",
+        "setting.showChanges.note": "Viser den nye lysstyrken på skjermen et øyeblikk når du ikke kan se baren, for eksempel bak et fullskjermvindu.",
         "percent": "{n} %",
         "setting.step": "Endring per trinn (%)"
     }

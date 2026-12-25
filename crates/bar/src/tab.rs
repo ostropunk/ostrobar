@@ -82,7 +82,7 @@ pub struct Tab {
     /// Whether the user has opened the card.
     is_card_open: Rc<Cell<bool>>,
     /// Whether this tab is hidden before others when there is too little room.
-    pub is_optional: bool,
+    pub hides_first: bool,
     /// Whether this tab is hidden while a card from another box in its row is pinned.
     pub hides_for_pinned_card: bool,
     /// How the user wants times and percentages to be written in the cards.
@@ -173,7 +173,7 @@ impl Tab {
             is_centered,
             cards,
             is_card_open,
-            is_optional: false,
+            hides_first: false,
             hides_for_pinned_card: false,
             formats: FormatSettings::default(),
             default_shortcuts: None,

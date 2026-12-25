@@ -19,7 +19,7 @@
         "setting.helper.note": "AUR のパッケージをアップデートするプログラムです：yay、paru、pikaur、none（なし）。auto では、インストール済みのもののうち最初のものを使います。",
         "setting.terminal": "端末",
         "setting.terminal.note": "アップデートを実行する端末です。空欄にすると、いつもの端末を使います。",
-        "setting.checkEvery": "確認間隔（時間）",
-        "setting.checkEvery.note": "アップデートを確認する間隔です。0 にすると、バーの起動時と ↻ を押したときだけ確認します。"
+        "setting.updateEveryHours": "確認間隔（時間）",
+        "setting.updateEveryHours.note": "アップデートを確認する間隔です。0 にすると、バーの起動時と ↻ を押したときだけ確認します。"
     }
 }

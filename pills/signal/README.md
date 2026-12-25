@@ -18,7 +18,7 @@ hl.window_rule({ match = { class = "^signal$" }, workspace = "special:signal sil
 
 ## Together with the notifications
 
-With `signal.notices` turned on, Signal messages aren't also listed under the bell. They still pop up. This also goes for Signal messages from your
+With `signal.ownNotifications` turned on, Signal messages aren't also listed under the bell. They still pop up. This also goes for Signal messages from your
 phone. [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings

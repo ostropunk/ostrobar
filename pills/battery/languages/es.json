@@ -27,7 +27,7 @@
             "other": "{count} vatios"
         },
         "power_profile": "Perfil de energía",
-        "config.gives": "Te avisa cuando queda poca batería.",
+        "config.serviceText": "Te avisa cuando queda poca batería.",
         "pill_name": "Batería",
         "description": "Muestra cuánta batería le queda a tu portátil. No aparece en ordenadores sin batería.",
         "setting.warnAt": "Avisar al (%)",

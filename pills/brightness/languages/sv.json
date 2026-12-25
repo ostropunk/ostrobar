@@ -8,12 +8,12 @@
         "brightness": "Ljusstyrka",
         "screen": "Skärm",
         "keyboard": "Tangentbord",
-        "config.gives": "Visar den nya ljusstyrkan på skärmen när du ändrar den med en tangent.",
+        "config.serviceText": "Visar den nya ljusstyrkan på skärmen när du ändrar den med en tangent.",
         "config.extra.brightness.screen": "Dina automationer kan göra skärmen ljusare eller mörkare.",
         "pill_name": "Ljusstyrka",
         "description": "Ändrar ljusstyrkan på den bärbara datorns skärm och tangentbord. Det är dolt på datorer där det inte går.",
-        "setting.osd": "Visa ändringar",
-        "setting.osd.note": "Visar den nya ljusstyrkan på skärmen en stund när du inte ser baren, till exempel bakom ett helskärmsfönster.",
+        "setting.showChanges": "Visa ändringar",
+        "setting.showChanges.note": "Visar den nya ljusstyrkan på skärmen en stund när du inte ser baren, till exempel bakom ett helskärmsfönster.",
         "percent": "{n} %",
         "setting.step": "Ändring per steg (%)"
     }

@@ -21,7 +21,7 @@
         "setting.off.note": "comanda care îl oprește",
         "setting.check": "Verificare",
         "setting.check.note": "o comandă care reușește când este pornit",
-        "setting.checkEvery": "Secunde între verificări",
-        "setting.checkEvery.note": "De la 1 la 3600."
+        "setting.updateEverySeconds": "Secunde între verificări",
+        "setting.updateEverySeconds.note": "De la 1 la 3600."
     }
 }

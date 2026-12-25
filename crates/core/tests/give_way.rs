@@ -8,7 +8,7 @@ use ostrobar_core::{
 };
 
 fn pill(name: &str, full_length: i32, short_length: i32) -> PillLengths {
-    PillLengths { name: name.into(), full_length, short_length, is_optional: false }
+    PillLengths { name: name.into(), full_length, short_length, hides_first: false }
 }
 
 fn bar_box(name: &str, row: usize, pills: Vec<PillLengths>) -> BoxLengths {
@@ -18,7 +18,7 @@ fn bar_box(name: &str, row: usize, pills: Vec<PillLengths>) -> BoxLengths {
 /// Returns six boxes with the lengths 100, 104, 100, 100, 100 and 100. With gaps of 4 and 10 free at each
 /// end, they need 644.
 fn bar() -> Vec<BoxLengths> {
-    let cava = PillLengths { is_optional: true, ..pill("cava", 50, 50) };
+    let cava = PillLengths { hides_first: true, ..pill("cava", 50, 50) };
     vec![
         bar_box("workspaces", 0, vec![pill("workspaces", 100, 100)]),
         bar_box("player", 0, vec![cava, pill("music", 50, 20)]),
@@ -30,7 +30,7 @@ fn bar() -> Vec<BoxLengths> {
 }
 
 fn fit_at(boxes: &[BoxLengths], length: i32, steps_before: usize) -> Fit {
-    let user_steps = ["shrink music", "shrink clock", "hide weather"].map(Into::into);
+    let user_steps = ["shrink music", "shrink clock", "move weather"].map(Into::into);
     let (steps, unreadable) = read_steps(boxes, &user_steps, true);
     assert!(unreadable.is_empty());
     fit_boxes(
@@ -45,7 +45,7 @@ fn fit_at(boxes: &[BoxLengths], length: i32, steps_before: usize) -> Fit {
 
 #[test]
 fn the_steps_are_the_optional_ones_the_users_and_the_rest() {
-    let user_steps = ["shrink clock", "hide weather", "hide nothing", "fly away", "shrink"].map(Into::into);
+    let user_steps = ["shrink clock", "move weather", "move nothing", "fly away", "shrink"].map(Into::into);
     let (steps, unreadable) = read_steps(&bar(), &user_steps, true);
     assert_eq!(unreadable, ["fly away", "shrink"]);
     let expected = [

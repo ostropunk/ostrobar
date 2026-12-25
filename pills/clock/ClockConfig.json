@@ -6,7 +6,7 @@
     "api": 1,
     "dependencies": ["pipewire", "sound-theme-freedesktop"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Rings your alarms and shows a notification.",
+    "serviceText": "Rings your alarms and shows a notification.",
     // On a bar at the side, the pill shows its text and not only its icon. To change that: { "clock": { "sideText": false } }
     "sideText": true,
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "clock.alarm": true } }
@@ -18,11 +18,11 @@
         // rings on the computer.
         "ringElsewhere": true,
         // How many seconds an alarm rings if nobody answers it (1–600).
-        "ringFor": 60,
+        "ringSeconds": 60,
         // How many minutes an alarm is snoozed (1–60).
-        "snooze": 5,
+        "snoozeMinutes": 5,
         // If the computer was asleep and an alarm is at least this many minutes late (1–1440), it doesn't ring. You get a
         // notification that it was missed.
-        "ringLate": 10
+        "maxLateMinutes": 10
     }
 }

@@ -15,7 +15,7 @@
         "description": "Viser, hvor belastet processoren og hukommelsen er. Pillen bliver gul eller rød, når processoren er hårdt belastet eller varm.",
         "setting.show": "Viser",
         "setting.show.note": "Hvad baren viser: cpu (processor), ram (hukommelse) og temp (temperatur), i den rækkefølge, du skriver dem.",
-        "setting.interval": "Opdater hvert (s)",
-        "setting.interval.note": "Hvor tit tallene opdateres."
+        "setting.updateEverySeconds": "Opdater hvert (s)",
+        "setting.updateEverySeconds.note": "Hvor tit tallene opdateres."
     }
 }

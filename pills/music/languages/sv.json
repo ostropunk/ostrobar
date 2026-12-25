@@ -32,7 +32,7 @@
         "tab.playlists": "Spellistor",
         "pill_name": "Musik",
         "description": "Visar vad som spelas, i valfri musikspelare eller webbläsare. Öppna det för att se omslaget, pausa och hoppa i låten.",
-        "setting.step": "Hoppa (sekunder)",
-        "setting.step.note": "Hur långt ← och → hoppar i låten."
+        "setting.seekSeconds": "Hoppa (sekunder)",
+        "setting.seekSeconds.note": "Hur långt ← och → hoppar i låten."
     }
 }

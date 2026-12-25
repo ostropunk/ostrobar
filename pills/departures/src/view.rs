@@ -188,18 +188,18 @@ impl ViewData<'_> {
             }
             parts.push(self.platform_text(departure));
         }
-        parts.extend(departure.notes.iter().cloned());
+        parts.extend(departure.disruptions.iter().cloned());
         join_filled(parts, ", ")
     }
 
     // ── the tab ──
 
     pub fn tab(&self) -> View {
-        let has_notes = self.timetable.board.as_ref().is_some_and(|board| !board.notes.is_empty());
+        let has_notes = self.timetable.board.as_ref().is_some_and(|board| !board.disruptions.is_empty());
         let mut has_warning = has_notes || self.timetable.is_stale(FetchLimits::new(self.settings), self.now);
         let mut parts = Vec::new();
         let spoken = if let Some(next) = self.next_departure() {
-            has_warning |= !next.notes.is_empty();
+            has_warning |= !next.disruptions.is_empty();
             parts.extend([
                 self.line_badge(&next.line),
                 bold_text(next.destination.clone(), TextSize::Body, "text").extra(),
@@ -266,7 +266,7 @@ impl ViewData<'_> {
             TransportMode::Train => "train",
             TransportMode::Tram => "tram",
             TransportMode::Bus => "bus",
-            TransportMode::Ship => "ship",
+            TransportMode::Boat => "boat",
             TransportMode::Taxi | TransportMode::Other => "",
         };
         let mode_color = self.settings.get("colors").and_then(|mode_colors| mode_colors.get(mode_key));
@@ -415,7 +415,7 @@ impl ViewData<'_> {
             self.scrollable("departures", Kind::Table { gap: 2.0, children: departure_rows }.into())
         });
         // Messages about the stop itself are below the board and not above it.
-        let notes = self.timetable.board.as_ref().map_or(&[][..], |board| &board.notes);
+        let notes = self.timetable.board.as_ref().map_or(&[][..], |board| &board.disruptions);
         if !notes.is_empty() {
             let notes_text = notes.join("  ·  ");
             let note_parts = vec![
@@ -580,8 +580,8 @@ impl ViewData<'_> {
             bold_text(departure.destination.clone(), TextSize::Medium, main_color),
             text(details, TextSize::Small, details_color),
         ];
-        if !departure.notes.is_empty() && !has_left {
-            description_parts.push(text(departure.notes.join(" · "), TextSize::Tiny, "error"));
+        if !departure.disruptions.is_empty() && !has_left {
+            description_parts.push(text(departure.disruptions.join(" · "), TextSize::Tiny, "error"));
         }
         let (time_text, time_size, time_color) = match () {
             () if departure.cancelled => ("–".into(), TextSize::Title, main_color),
@@ -1069,7 +1069,7 @@ mod tests {
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
         let texts = load_texts(&surroundings);
         let colors =
-            json!({ "metro": "blue", "train": "purple", "tram": "yellow", "bus": "red", "ship": "aqua" });
+            json!({ "metro": "blue", "train": "purple", "tram": "yellow", "bus": "red", "boat": "aqua" });
         let mut settings = Settings::new();
         settings.insert("colors".into(), colors);
         let provider = DepartureProvider::from_id("sl");

@@ -15,7 +15,7 @@
         "setting.mounts.note": "Discurile de arătat, printr-un dosar de pe fiecare.",
         "setting.warnAt": "Avertizează la",
         "setting.warnAt.note": "Atât de plin (0–1): pictograma în culoarea de avertizare.",
-        "setting.every": "Verifică la fiecare (s)",
-        "setting.every.note": "Secunde între verificări."
+        "setting.updateEverySeconds": "Verifică la fiecare (s)",
+        "setting.updateEverySeconds.note": "Secunde între verificări."
     }
 }

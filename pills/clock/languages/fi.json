@@ -47,7 +47,7 @@
         "timer_is_done": "Ajastin on valmis: {duration}",
         "shift.more": "enemmän",
         "shift.less": "vähemmän",
-        "config.gives": "Soittaa hälytyksesi ja näyttää ilmoituksen.",
+        "config.serviceText": "Soittaa hälytyksesi ja näyttää ilmoituksen.",
         "config.extra.clock.alarm": "Voit lähettää tapahtuman toisesta pilleristä ja asettaa sille hälytyksen.",
         "minutes": { "one": "{count} minuutti", "other": "{count} minuuttia" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Näyttää kellonajan, ajastimesi ja seuraavan hälytyksesi. Avaa se, kun haluat asettaa ajastimen tai hälytyksen.",
         "setting.ringElsewhere": "Soi myös muilla laitteilla",
         "setting.ringElsewhere.note": "Lähettää hälytyksesi myös puhelimeesi. Tähän tarvitaan puhelinpilleri.",
-        "setting.ringFor": "Soi (sekuntia)",
-        "setting.snooze": "Torkku (minuuttia)",
-        "setting.ringLate": "Hälytyksen suurin viive (minuuttia)",
-        "setting.ringLate.note": "Jos tietokone oli lepotilassa ja hälytys on tätä enemmän myöhässä, se ei soi. Saat ilmoituksen, että se jäi väliin."
+        "setting.ringSeconds": "Soi (sekuntia)",
+        "setting.snoozeMinutes": "Torkku (minuuttia)",
+        "setting.maxLateMinutes": "Hälytyksen suurin viive (minuuttia)",
+        "setting.maxLateMinutes.note": "Jos tietokone oli lepotilassa ja hälytys on tätä enemmän myöhässä, se ei soi. Saat ilmoituksen, että se jäi väliin."
     }
 }

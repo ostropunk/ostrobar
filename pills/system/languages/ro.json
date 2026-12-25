@@ -15,7 +15,7 @@
         "description": "Arată cât de ocupate sunt procesorul și memoria. Devine galbenă sau roșie când procesorul este ocupat sau fierbinte.",
         "setting.show": "Arată",
         "setting.show.note": "Ce arată bara: cpu (procesor), ram (memorie) și temp (temperatură), în ordinea în care le scrii.",
-        "setting.interval": "Actualizează la fiecare (s)",
-        "setting.interval.note": "Cât de des se actualizează cifrele."
+        "setting.updateEverySeconds": "Actualizează la fiecare (s)",
+        "setting.updateEverySeconds.note": "Cât de des se actualizează cifrele."
     }
 }

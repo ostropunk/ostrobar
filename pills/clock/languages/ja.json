@@ -44,7 +44,7 @@
         "timer_is_done": "{duration} のタイマーが終了しました",
         "shift.more": "増やす",
         "shift.less": "減らす",
-        "config.gives": "アラームを鳴らし、通知を表示します。",
+        "config.serviceText": "アラームを鳴らし、通知を表示します。",
         "config.extra.clock.alarm": "ほかのピルから予定を送って、アラームを設定できます。",
         "minutes": { "other": "{count}分" },
         "minutes_short": "{n}分",
@@ -55,9 +55,9 @@
         "description": "時刻、タイマー、次のアラームを表示します。開くと、タイマーやアラームを設定できます。",
         "setting.ringElsewhere": "ほかのデバイスでも鳴らす",
         "setting.ringElsewhere.note": "アラームをスマホにも送ります。スマホのピルが必要です。",
-        "setting.ringFor": "鳴らす時間（秒）",
-        "setting.snooze": "スヌーズ（分）",
-        "setting.ringLate": "アラームの最大の遅れ（分）",
-        "setting.ringLate.note": "コンピューターがスリープしていて、アラームがこれより遅れた場合は鳴りません。鳴らなかったことを通知でお知らせします。"
+        "setting.ringSeconds": "鳴らす時間（秒）",
+        "setting.snoozeMinutes": "スヌーズ（分）",
+        "setting.maxLateMinutes": "アラームの最大の遅れ（分）",
+        "setting.maxLateMinutes.note": "コンピューターがスリープしていて、アラームがこれより遅れた場合は鳴りません。鳴らなかったことを通知でお知らせします。"
     }
 }

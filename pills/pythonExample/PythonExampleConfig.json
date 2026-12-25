@@ -5,8 +5,8 @@
 {
     "dependencies": [],
     "settings": {
-        "mounts": ["/"],        // a folder on each disk to show
-        "warnAt": 0.85,         // how full a disk can be before the icon gets the warning colour (0–1)
-        "every": 60             // how many seconds there are between the checks
+        "mounts": ["/"],            // a folder on each disk to show
+        "warnAt": 0.85,             // how full a disk can be before the icon gets the warning colour (0–1)
+        "updateEverySeconds": 60    // how many seconds there are between the checks
     }
 }

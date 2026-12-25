@@ -214,8 +214,8 @@ pub struct Shortcut {
     pub repeating: bool,
     /// Whether the command opens a menu of the apps. The setup then uses it for the menu in Hyprland's
     /// example config.
-    #[serde(default)]
-    pub menu: bool,
+    #[serde(rename = "opensAppMenu", default)]
+    pub opens_app_menu: bool,
 }
 
 /// Every action that can have a key, with the keys it comes with.
@@ -245,7 +245,7 @@ impl DefaultKeys {
             command: format!("mode toggle {}", quote_for_shell(mode)),
             locked: false,
             repeating: false,
-            menu: false,
+            opens_app_menu: false,
         }));
         let mut cards = BTreeMap::new();
         for pill in folders.pill_names() {

@@ -80,7 +80,7 @@
         "that_isn_t_an_rtmp_address": "Det är ingen RTMP-adress med nyckel, som rtmp://server/app/nyckel. Inget sparades.",
         "the_secret_service_didn_t_take": "Strömnyckeln sparades inte i nyckelringen. Kontrollera att nyckelringen är upplåst.",
         "cant_save_in": "Det går inte att spara i {folder}. Ändra {setting} under ⚙ → Piller",
-        "config.gives": "Du kan ta skärmbilder, spela in skärmen och spara repriser med kortkommandon.",
+        "config.serviceText": "Du kan ta skärmbilder, spela in skärmen och spara repriser med kortkommandon.",
         "pill_name": "Skärmfångst",
         "description": "Tar skärmbilder, spelar in skärmen, sparar de senaste sekunderna och sänder live. Baren visar när din skärm spelas in, även av andra appar.",
         "setting.shotFolder": "Mapp för skärmbilder",

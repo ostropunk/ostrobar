@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Signalin viestejä ei lisätä ilmoitusluetteloon, koska näet ne jo Signal-pillerissä. Saat silti ponnahdusikkunan.",
+        "config.extra.signal.ownNotifications": "Signalin viestejä ei lisätä ilmoitusluetteloon, koska näet ne jo Signal-pillerissä. Saat silti ponnahdusikkunan.",
         "pill_name": "Signal",
         "description": "Painike, joka näyttää ja piilottaa Signalin omassa työtilassaan ja kertoo lukemattomien viestien määrän. Jos Signal ei ole käynnissä, painike käynnistää sen."
     }

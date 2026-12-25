@@ -21,7 +21,7 @@
         "setting.off.note": "kommandoen som slår den av",
         "setting.check": "Sjekk",
         "setting.check.note": "en kommando som lykkes når den er på",
-        "setting.checkEvery": "Sekunder mellom sjekkene",
-        "setting.checkEvery.note": "Fra 1 til 3600."
+        "setting.updateEverySeconds": "Sekunder mellom sjekkene",
+        "setting.updateEverySeconds.note": "Fra 1 til 3600."
     }
 }

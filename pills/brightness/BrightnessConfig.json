@@ -1,11 +1,11 @@
 // The brightness of the screen and of the keyboard's light. The pill is only shown on a computer that has one of them, such as
 // a laptop.
 //
-// These are the settings and their defaults. To change one, write it in config.json and not here: { "brightness": { "osd": false } }.
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "brightness": { "showChanges": false } }.
 {
     "api": 1,
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Shows the new brightness on the screen when you change it with a key.",
+    "serviceText": "Shows the new brightness on the screen when you change it with a key.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "brightness.screen": true } }
     "extras": {
         "brightness.screen": "Your automations can make the screen brighter or darker."
@@ -21,7 +21,7 @@
     "settings": {
         // Shows the new brightness on the screen for a moment when you change it with a key or a command and the bar can't be seen,
         // for example behind a fullscreen window.
-        "osd": true,
+        "showChanges": true,
         // How much the wheel, the arrow keys and the commands change the brightness, in percent (1–25). When the screen is nearly
         // dark, it changes by 1.
         "step": 5

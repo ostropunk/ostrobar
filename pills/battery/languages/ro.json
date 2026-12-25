@@ -30,7 +30,7 @@
             "other": "{count} de wați"
         },
         "power_profile": "Profil de energie",
-        "config.gives": "Îți spune când bateria e pe terminate.",
+        "config.serviceText": "Îți spune când bateria e pe terminate.",
         "pill_name": "Baterie",
         "description": "Arată câtă baterie mai are laptopul tău. Este ascunsă pe calculatoarele fără baterie.",
         "setting.warnAt": "Avertizează la (%)",

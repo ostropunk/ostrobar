@@ -13,7 +13,7 @@ pub struct PillLengths {
     /// The length of the tab in its short form.
     pub short_length: i32,
     /// Whether the pill goes away before anything else does.
-    pub is_optional: bool,
+    pub hides_first: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -77,7 +77,7 @@ pub fn read_steps(
             .flat_map(|(b, bar_box)| bar_box.pills.iter().enumerate().map(move |(p, pill)| (b, p, pill)))
     };
     let mut steps: Vec<_> = all_pills()
-        .filter(|(.., pill)| pill.is_optional)
+        .filter(|(.., pill)| pill.hides_first)
         .map(|(b, p, _)| GiveWayStep::HidePill(b, p))
         .collect();
     let mut unreadable = Vec::new();
@@ -90,7 +90,7 @@ pub fn read_steps(
                 let pills: Vec<_> = all_pills().filter(is_named).map(|(b, p, _)| (b, p)).collect();
                 steps.extend((!pills.is_empty()).then_some(GiveWayStep::ShortenPills(pills)));
             }
-            ["hide", name] => {
+            ["move", name] => {
                 let is_named = |bar_box: &BoxLengths| {
                     !bar_box.stays_on_bar
                         && (bar_box.name == name || bar_box.pills.iter().any(|p| p.name == name))

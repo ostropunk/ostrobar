@@ -10,7 +10,7 @@
         "setting.framerate.note": "Hvor mange gange i sekundet søjlerne bevæger sig, fra 10 til 60.",
         "setting.direction": "Retning",
         "setting.direction.note": "Hvilken vej søjlerne vokser: up (op), down (ned) eller center (begge veje fra midten).",
-        "setting.optional": "Skjul, når pladsen er trang",
-        "setting.optional.note": "Skjuler denne pille først, når der ikke er plads til det hele på baren."
+        "setting.hideFirst": "Skjul, når pladsen er trang",
+        "setting.hideFirst.note": "Skjuler denne pille først, når der ikke er plads til det hele på baren."
     }
 }

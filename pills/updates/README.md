@@ -13,11 +13,11 @@ You also get a notification about new updates.
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "updates": { "checkEvery": 12 } }`.
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "updates": { "updateEveryHours": 12 } }`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `checkEvery` | `6` | Hours between checks. `0` checks only when the bar starts and when you press ↻ |
+| `updateEveryHours` | `6` | Hours between checks. `0` checks only when the bar starts and when you press ↻ |
 | `helper` | `"auto"` | The program that handles packages from the AUR: `"yay"`, `"paru"` or `"pikaur"`. `"auto"` uses the first one you have, and `"none"` skips the AUR |
 | `terminal` | `""` | The terminal to install updates in. `""` uses `$TERMINAL`, or else the first one it finds |
 

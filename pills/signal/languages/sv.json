@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Meddelanden från Signal läggs inte till i aviseringslistan, eftersom du redan ser dem i Signal-pillret. Du får fortfarande en popup-ruta.",
+        "config.extra.signal.ownNotifications": "Meddelanden från Signal läggs inte till i aviseringslistan, eftersom du redan ser dem i Signal-pillret. Du får fortfarande en popup-ruta.",
         "pill_name": "Signal",
         "description": "En knapp som visar och döljer Signal på en egen arbetsyta, med antalet olästa meddelanden. Om Signal inte är igång startar knappen det."
     }

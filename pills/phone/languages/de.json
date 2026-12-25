@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Führe dies danach erneut aus.",
         "config_json_names_the_device_which": "Das Handy, das du gewählt hast ({setting}), ist nicht mehr gekoppelt.",
         "the_phone": "Das Handy: {label}",
-        "config.gives": "Du kannst Dinge an dein Handy senden, und deine Wecker können dort klingeln.",
+        "config.serviceText": "Du kannst Dinge an dein Handy senden, und deine Wecker können dort klingeln.",
         "config.extra.phone.send": "Du kannst Orte, Routen, Links, Text und Termine aus anderen Pillen an dein Handy senden. Deine Wecker können auch dort klingeln.",
         "pill_name": "Handy",
         "description": "Zeigt den Akku deines Handys. Du kannst auch Dinge an das Handy senden, es klingeln lassen und SMS lesen und schreiben. Dafür wird die App KDE Connect verwendet.",

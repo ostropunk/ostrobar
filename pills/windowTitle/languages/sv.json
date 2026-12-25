@@ -4,7 +4,7 @@
         "window_title": "Fönstertitel",
         "pill_name": "Fönstertitel",
         "description": "Visar titeln på fönstret du använder.",
-        "setting.most": "Längsta titel (tecken)",
-        "setting.most.note": "Längre titlar kortas av. När det är ont om plats på baren visas bara hälften så mycket."
+        "setting.maxCharacters": "Längsta titel (tecken)",
+        "setting.maxCharacters.note": "Längre titlar kortas av. När det är ont om plats på baren visas bara hälften så mycket."
     }
 }

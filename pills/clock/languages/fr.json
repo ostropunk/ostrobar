@@ -47,7 +47,7 @@
         "timer_is_done": "Le minuteur de {duration} est terminé",
         "shift.more": "plus",
         "shift.less": "moins",
-        "config.gives": "Fait sonner vos alarmes et affiche une notification.",
+        "config.serviceText": "Fait sonner vos alarmes et affiche une notification.",
         "config.extra.clock.alarm": "Vous pouvez envoyer un événement depuis une autre pilule pour régler une alarme.",
         "minutes": { "one": "{count} minute", "other": "{count} minutes" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Montre l’heure, votre minuteur et votre prochaine alarme. Ouvrez la pilule pour régler un minuteur ou une alarme.",
         "setting.ringElsewhere": "Sonner aussi sur d’autres appareils",
         "setting.ringElsewhere.note": "Envoie aussi vos alarmes à votre téléphone. La pilule Téléphone est nécessaire.",
-        "setting.ringFor": "Sonner pendant (secondes)",
-        "setting.snooze": "Rappel (minutes)",
-        "setting.ringLate": "Retard maximal d’une alarme (minutes)",
-        "setting.ringLate.note": "Si l’ordinateur était en veille et qu’une alarme a plus de retard que cela, elle ne sonne pas. Une notification vous dit que vous l’avez manquée."
+        "setting.ringSeconds": "Sonner pendant (secondes)",
+        "setting.snoozeMinutes": "Rappel (minutes)",
+        "setting.maxLateMinutes": "Retard maximal d’une alarme (minutes)",
+        "setting.maxLateMinutes.note": "Si l’ordinateur était en veille et qu’une alarme a plus de retard que cela, elle ne sonne pas. Une notification vous dit que vous l’avez manquée."
     }
 }

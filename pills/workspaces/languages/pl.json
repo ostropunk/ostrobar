@@ -8,9 +8,9 @@
         "description": "Pokazuje twoje obszary robocze. Kliknij obszar, aby do niego przejść, lub przewijaj, aby się między nimi przełączać.",
         "setting.hidden": "Ukryte",
         "setting.hidden.note": "Nazwy obszarów roboczych, których nie chcesz widzieć. Obszary muzyki i Signala są od początku ukryte, bo mają własne pigułki.",
-        "setting.preview": "Podgląd po najechaniu",
-        "setting.preview.note": "Pokazuje okna obszaru roboczego, gdy zatrzymasz na nim wskaźnik. Kliknij okno, aby do niego przejść.",
-        "setting.thumbnails": "Obrazy",
-        "setting.thumbnails.note": "Pokazuje obrazy pierwszych sześciu okien, gdy klikniesz obszar roboczy prawym przyciskiem."
+        "setting.windowList": "Podgląd po najechaniu",
+        "setting.windowList.note": "Pokazuje okna obszaru roboczego, gdy zatrzymasz na nim wskaźnik. Kliknij okno, aby do niego przejść.",
+        "setting.pictures": "Obrazy",
+        "setting.pictures.note": "Pokazuje obrazy pierwszych sześciu okien, gdy klikniesz obszar roboczy prawym przyciskiem."
     }
 }

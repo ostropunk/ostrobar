@@ -283,7 +283,7 @@ impl Program for Pill {
             let provider = self.provider;
             self.work.start(move || WorkResult::Stops(search_number, provider::fetch_stops(provider, &name)));
         }
-        let start_id = self.current_stop().map(|stop| stop.trip_id.clone());
+        let start_id = self.current_stop().map(|stop| stop.planner_id.clone());
         if let Some(start_id) = start_id
             && let Some((question_number, destination, trip_time)) = self.trip.take_due_request(now)
         {
@@ -369,7 +369,7 @@ impl Pill {
         }
         self.home_stop =
             self.settings().get("stop").and_then(|setting| SavedStop::from_setting(setting, provider));
-        let walk_minutes = number_setting(self.settings(), "walk", 0..=choices::MAX_WALK_MINUTES);
+        let walk_minutes = number_setting(self.settings(), "walkMinutes", 0..=choices::MAX_WALK_MINUTES);
         let home_stop = self.home_stop.clone();
         self.change_choices(|choices| _ = choices.apply_settings(home_stop, walk_minutes));
     }
@@ -505,7 +505,7 @@ impl Pill {
         if question != LEAVE_BY_QUESTION || !allows_transit {
             return bar.send(&FromPill::Answer { request, answer: Json::Null });
         }
-        let (start_id, provider) = (start_stop.trip_id.clone(), self.provider);
+        let (start_id, provider) = (start_stop.planner_id.clone(), self.provider);
         let destination =
             Destination { name: address.name, goal: Goal::Place { lat: address.lat, lon: address.lon } };
         let trip_time = Some(TripTime { wanted_time: arrives_at, is_arrival: true });

@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Signal's messages aren't added to the notification list, since you already see them in the Signal pill. You still get a popup.",
+        "config.extra.signal.ownNotifications": "Signal's messages aren't added to the notification list, since you already see them in the Signal pill. You still get a popup.",
         "pill_name": "Signal",
         "description": "A button that shows and hides Signal on its own workspace, with the number of unread messages. If Signal isn't running, the button starts it."
     }

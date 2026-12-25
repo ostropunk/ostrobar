@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Suorita tämä sitten uudelleen.",
         "config_json_names_the_device_which": "Valitsemasi puhelin ({setting}) ei ole enää paritettu.",
         "the_phone": "Puhelin: {label}",
-        "config.gives": "Voit lähettää asioita puhelimeesi, ja hälytyksesi voivat soida siinä.",
+        "config.serviceText": "Voit lähettää asioita puhelimeesi, ja hälytyksesi voivat soida siinä.",
         "config.extra.phone.send": "Voit lähettää paikkoja, reittejä, linkkejä, tekstiä ja tapahtumia muista pillereistä puhelimeesi. Myös hälytyksesi voivat soida siinä.",
         "pill_name": "Puhelin",
         "description": "Näyttää puhelimesi akun. Voit myös lähettää asioita puhelimeen, laittaa sen soimaan sekä lukea ja kirjoittaa tekstiviestejä. Pilleri käyttää KDE Connect -sovellusta.",

@@ -4,7 +4,7 @@
         "window_title": "Titolo della finestra",
         "pill_name": "Titolo della finestra",
         "description": "Mostra il titolo della finestra che stai usando.",
-        "setting.most": "Lunghezza massima del titolo (caratteri)",
-        "setting.most.note": "I titoli più lunghi vengono tagliati. Quando c’è poco spazio sulla barra, se ne mostra solo la metà."
+        "setting.maxCharacters": "Lunghezza massima del titolo (caratteri)",
+        "setting.maxCharacters.note": "I titoli più lunghi vengono tagliati. Quando c’è poco spazio sulla barra, se ne mostra solo la metà."
     }
 }

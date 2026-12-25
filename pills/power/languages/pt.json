@@ -10,6 +10,6 @@
         "action.shutdown": "encerrar",
         "pill_name": "Energia",
         "description": "Bloqueia, suspende, hiberna, reinicia ou encerra o computador. As três últimas ações pedem dois cliques.",
-        "setting.lock": "Comando de bloqueio"
+        "setting.lockCommand": "Comando de bloqueio"
     }
 }

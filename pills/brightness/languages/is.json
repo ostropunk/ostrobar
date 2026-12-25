@@ -8,12 +8,12 @@
         "brightness": "Birta",
         "screen": "Skjár",
         "keyboard": "Lyklaborð",
-        "config.gives": "Sýnir nýju birtuna á skjánum þegar þú breytir henni með lykli.",
+        "config.serviceText": "Sýnir nýju birtuna á skjánum þegar þú breytir henni með lykli.",
         "config.extra.brightness.screen": "Sjálfvirku aðgerðirnar þínar geta gert skjáinn bjartari eða dekkri.",
         "pill_name": "Birta",
         "description": "Breytir birtu skjás og lyklaborðs á fartölvu. Pillan er falin á tölvum þar sem það er ekki hægt.",
-        "setting.osd": "Sýna breytingar",
-        "setting.osd.note": "Sýnir nýju birtuna á skjánum í smástund þegar þú sérð ekki stikuna, til dæmis á bak við glugga sem fyllir skjáinn.",
+        "setting.showChanges": "Sýna breytingar",
+        "setting.showChanges.note": "Sýnir nýju birtuna á skjánum í smástund þegar þú sérð ekki stikuna, til dæmis á bak við glugga sem fyllir skjáinn.",
         "percent": "{n}%",
         "setting.step": "Breyting í hverju þrepi (%)"
     }

@@ -8,9 +8,9 @@
         "description": "Visar dina arbetsytor. Klicka på en för att gå dit, eller rulla för att byta mellan dem.",
         "setting.hidden": "Dolda",
         "setting.hidden.note": "Namnen på arbetsytorna du inte vill se. De för musik och Signal är dolda från början, eftersom de har egna piller.",
-        "setting.preview": "Förhandsvisning vid hovring",
-        "setting.preview.note": "Visar fönstren på en arbetsyta när du vilar pekaren på den. Klicka på ett fönster för att gå till det.",
-        "setting.thumbnails": "Bilder",
-        "setting.thumbnails.note": "Visar bilder av de första sex fönstren när du högerklickar på en arbetsyta."
+        "setting.windowList": "Förhandsvisning vid hovring",
+        "setting.windowList.note": "Visar fönstren på en arbetsyta när du vilar pekaren på den. Klicka på ett fönster för att gå till det.",
+        "setting.pictures": "Bilder",
+        "setting.pictures.note": "Visar bilder av de första sex fönstren när du högerklickar på en arbetsyta."
     }
 }

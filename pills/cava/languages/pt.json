@@ -10,7 +10,7 @@
         "setting.framerate.note": "Quantas vezes por segundo as barras se movem, de 10 a 60.",
         "setting.direction": "Direção",
         "setting.direction.note": "Para onde crescem as barras: up (para cima), down (para baixo) ou center (para os dois lados a partir do meio).",
-        "setting.optional": "Ocultar se faltar espaço",
-        "setting.optional.note": "Oculta primeiro esta pílula quando não cabe tudo na barra."
+        "setting.hideFirst": "Ocultar se faltar espaço",
+        "setting.hideFirst.note": "Oculta primeiro esta pílula quando não cabe tudo na barra."
     }
 }

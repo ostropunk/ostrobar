@@ -429,7 +429,8 @@ impl Pill {
 
     /// Returns the layers that the user has chosen to have, in the order of `LAYERS`.
     fn layers(&self) -> Vec<&'static Layer> {
-        let is_wanted = |layer: &&Layer| list_setting(&self.settings, "layers").any(|id| id == layer.id);
+        let is_wanted =
+            |layer: &&Layer| list_setting(&self.settings, "layerChoices").any(|id| id == layer.id);
         LAYERS.iter().filter(is_wanted).collect()
     }
 
@@ -790,7 +791,7 @@ impl Pill {
     fn locate_computer(&mut self) {
         self.computer_place = None;
         self.locate_request = self.next_request();
-        if self.setting("locate") == "home" {
+        if self.setting("locate") == "bar" {
             self.location_note.clear();
             return;
         }
@@ -997,7 +998,7 @@ impl Pill {
                 }
             };
             let tile_settings = TileSettings {
-                osm_server: text_setting(&self.settings, "tiles"),
+                osm_server: text_setting(&self.settings, "tileServer"),
                 language: &self.surroundings.language,
             };
             self.tiles.request(&missing, tile_settings);

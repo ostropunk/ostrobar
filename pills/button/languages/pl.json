@@ -21,7 +21,7 @@
         "setting.off.note": "polecenie, które wyłącza",
         "setting.check": "Sprawdzanie",
         "setting.check.note": "polecenie, które kończy się powodzeniem, gdy jest włączone",
-        "setting.checkEvery": "Sekundy między sprawdzeniami",
-        "setting.checkEvery.note": "Od 1 do 3600."
+        "setting.updateEverySeconds": "Sekundy między sprawdzeniami",
+        "setting.updateEverySeconds.note": "Od 1 do 3600."
     }
 }

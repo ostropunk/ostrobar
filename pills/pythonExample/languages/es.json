@@ -15,7 +15,7 @@
         "setting.mounts.note": "Los discos que se muestran, por una carpeta en cada uno.",
         "setting.warnAt": "Avisar al",
         "setting.warnAt.note": "Así de lleno (0–1): el icono en el color de aviso.",
-        "setting.every": "Comprobar cada (s)",
-        "setting.every.note": "Segundos entre comprobaciones."
+        "setting.updateEverySeconds": "Comprobar cada (s)",
+        "setting.updateEverySeconds.note": "Segundos entre comprobaciones."
     }
 }

@@ -21,7 +21,7 @@
         "setting.off.note": "skipunin sem slekkur",
         "setting.check": "Athugun",
         "setting.check.note": "skipun sem heppnast þegar kveikt er",
-        "setting.checkEvery": "Sekúndur milli athugana",
-        "setting.checkEvery.note": "Frá 1 til 3600."
+        "setting.updateEverySeconds": "Sekúndur milli athugana",
+        "setting.updateEverySeconds.note": "Frá 1 til 3600."
     }
 }

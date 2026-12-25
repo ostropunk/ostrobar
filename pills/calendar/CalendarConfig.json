@@ -7,7 +7,7 @@
     "setup": true,
     "dependencies": ["khal", "vdirsyncer"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "You can send events to your calendar, and your automations can follow your events.",
+    "serviceText": "You can send events to your calendar, and your automations can follow your events.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "calendar.add": true } }
     "extras": {
         "calendar.add": "You can send an event from another pill to add it to your calendar. Your automations can also follow your events."
@@ -21,19 +21,19 @@
         "calendar.monthBefore": ["PageUp"], "calendar.monthAfter": ["PageDown"], "calendar.weekFirst": ["Home"], "calendar.weekLast": ["End"]
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "the_events_places_found_while_the",
+    "storedData": "the_events_places_found_while_the",
     "settings": {
         // The name of the calendar that new events are added to. With "", it is the first one that can be changed.
         "defaultCalendar": "",
         // How many minutes before an event the reminder comes when you send the event to the clock's alarm or to the phone (0–1440).
-        "alarmBefore": 15,
+        "alarmMinutesBefore": 15,
         // How you travel from your home to an event: "transit" (public transport), "walk", "bike" or "car". The departures pill and
         // the map pill use it to work out when you have to leave.
         "travelBy": "transit",
         // The folder with the calendars. Each calendar is a folder in it, which vdirsyncer syncs and khal reads.
         "folder": "~/.local/share/calendars",
         // How often the calendars are read again while the card is open, in minutes (1–1440).
-        "refreshAfter": 15,
+        "updateEveryMinutes": 15,
         // How high the list of events can be before it scrolls, in rows of text (6–40).
         "rows": 16
     }

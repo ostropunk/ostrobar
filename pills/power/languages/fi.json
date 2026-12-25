@@ -10,6 +10,6 @@
         "action.shutdown": "sammuta",
         "pill_name": "Virta",
         "description": "Lukitsee tietokoneen, siirtää sen valmiustilaan tai horrostilaan, käynnistää sen uudelleen tai sammuttaa sen. Kolme viimeistä vaativat kaksi napsautusta.",
-        "setting.lock": "Lukituskomento"
+        "setting.lockCommand": "Lukituskomento"
     }
 }

@@ -21,7 +21,7 @@
         "setting.off.note": "the command that turns it off",
         "setting.check": "Check",
         "setting.check.note": "a command that succeeds when it is on",
-        "setting.checkEvery": "Seconds between checks",
-        "setting.checkEvery.note": "From 1 to 3600."
+        "setting.updateEverySeconds": "Seconds between checks",
+        "setting.updateEverySeconds.note": "From 1 to 3600."
     }
 }

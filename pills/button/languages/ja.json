@@ -21,7 +21,7 @@
         "setting.off.note": "オフにするコマンド",
         "setting.check": "確認",
         "setting.check.note": "オンのときに成功するコマンド",
-        "setting.checkEvery": "確認の間隔（秒）",
-        "setting.checkEvery.note": "1～3600。"
+        "setting.updateEverySeconds": "確認の間隔（秒）",
+        "setting.updateEverySeconds.note": "1～3600。"
     }
 }

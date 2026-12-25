@@ -21,7 +21,7 @@
         "setting.helper.note": "Program, który aktualizuje pakiety z AUR: yay, paru, pikaur lub none (żaden). Przy auto używany jest pierwszy zainstalowany.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "Terminal, w którym działa aktualizacja. Zostaw puste, aby używać tego co zwykle.",
-        "setting.checkEvery": "Sprawdzaj co (h)",
-        "setting.checkEvery.note": "Jak często szukać aktualizacji. Przy 0 szuka tylko przy uruchomieniu paska i po naciśnięciu ↻."
+        "setting.updateEveryHours": "Sprawdzaj co (h)",
+        "setting.updateEveryHours.note": "Jak często szukać aktualizacji. Przy 0 szuka tylko przy uruchomieniu paska i po naciśnięciu ↻."
     }
 }

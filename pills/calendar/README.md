@@ -60,11 +60,11 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "calendar": { "row
 | Setting | Default | What it does |
 |---|---|---|
 | `defaultCalendar` | `""` | The name of the calendar for new events. `""` uses the first one that can be changed |
-| `alarmBefore` | `15` | How many minutes before an event its alarm rings |
+| `alarmMinutesBefore` | `15` | How many minutes before an event its alarm rings |
 | `travelBy` | `"transit"` | How you travel to events: `"transit"` (public transport), `"walk"`, `"bike"` or `"car"` |
 | `rows` | `16` | How many rows of events are shown before the list scrolls (6 to 40) |
 | `folder` | `"~/.local/share/calendars"` | Where your calendars are saved |
-| `refreshAfter` | `15` | How often the calendars are read again while the card is open, in minutes |
+| `updateEveryMinutes` | `15` | How often the calendars are read again while the card is open, in minutes |
 
 How dates are written, and which day a week starts on, is chosen for the whole bar: [dates and times](../../docs/how-to/dates-and-units.md).
 

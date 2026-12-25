@@ -219,7 +219,8 @@ impl ViewData<'_> {
                 0 => (self.t("no_count_in"), self.t("no_count_in")),
                 _ => (self.texts.t("count_s", &values), self.texts.t("s_count_in", &values)),
             };
-            chip(label, self.countdown_seconds == countdown, format!("countIn:{countdown}")).spoken(spoken)
+            chip(label, self.countdown_seconds == countdown, format!("countdownSeconds:{countdown}"))
+                .spoken(spoken)
         });
         let chip_row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
         let target_chips =

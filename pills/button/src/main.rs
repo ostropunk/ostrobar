@@ -54,7 +54,7 @@ impl ButtonSettings {
         let name = Some(read_text("name")).filter(|name| !name.is_empty()).unwrap_or_else(|| read_text("id"));
         let refused_check = guard::find_refused_part(text_setting(settings, "check"));
         let check_command = if refused_check.is_some() { String::new() } else { read_text("check") };
-        let check_interval_ms = number_setting(settings, "checkEvery", 1..=3600) * 1000;
+        let check_interval_ms = number_setting(settings, "updateEverySeconds", 1..=3600) * 1000;
         Self {
             refused_check,
             name,

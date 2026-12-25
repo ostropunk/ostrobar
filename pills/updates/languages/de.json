@@ -20,7 +20,7 @@
         "setting.helper.note": "Das Programm, das Pakete aus dem AUR aktualisiert: yay, paru, pikaur oder none (keines). Mit auto wird das erste verwendet, das installiert ist.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "Das Terminal, in dem das Update läuft. Lass das Feld leer, um dein übliches zu verwenden.",
-        "setting.checkEvery": "Prüfen alle (h)",
-        "setting.checkEvery.note": "Wie oft nach Updates gesucht wird. Mit 0 wird nur gesucht, wenn die Leiste startet und wenn du auf ↻ drückst."
+        "setting.updateEveryHours": "Prüfen alle (h)",
+        "setting.updateEveryHours.note": "Wie oft nach Updates gesucht wird. Mit 0 wird nur gesucht, wenn die Leiste startet und wenn du auf ↻ drückst."
     }
 }

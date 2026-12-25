@@ -70,7 +70,7 @@
         "and_run_this_again": "{kdeconnectd}  そのあと、もう一度実行してください。",
         "config_json_names_the_device_which": "選択したスマホ（{setting}）は、もうペアリングされていません。",
         "the_phone": "スマホ：{label}",
-        "config.gives": "スマホにものを送ったり、アラームをスマホで鳴らしたりできます。",
+        "config.serviceText": "スマホにものを送ったり、アラームをスマホで鳴らしたりできます。",
         "config.extra.phone.send": "ほかのピルから、場所、経路、リンク、テキスト、予定をスマホに送れます。アラームをスマホで鳴らすこともできます。",
         "pill_name": "スマホ",
         "description": "スマホのバッテリー残量を表示します。スマホにものを送ったり、スマホを鳴らしたり、SMS を読み書きしたりもできます。KDE Connect アプリを使います。",

@@ -81,7 +81,7 @@ Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pi
 | Name | What you get |
 |---|---|
 | `mail.compose` | You can send a place, a link, a text or an event from another pill to put it in a new mail |
-| `mail.notices` | New mail isn't added to the notification list, since you already see it in the mail pill. It still pops up |
+| `mail.ownNotifications` | New mail isn't added to the notification list, since you already see it in the mail pill. It still pops up |
 
 ## Settings
 
@@ -90,7 +90,7 @@ Change this under ⚙ → **Pills**, or in `config.json`: `{ "mail": { "client":
 | Setting | Default | What it does |
 |---|---|---|
 | `client` | `"aerc"` | The mail program used when the pill isn't on the bar: `"aerc"`, `"thunderbird"`, or a command that takes a `mailto:` link last |
-| `unsaved` | `"ask"` | What Esc does with a mail you are writing: `"ask"`, `"save"` (in Drafts) or `"discard"` |
+| `whenLeftUnfinished` | `"ask"` | What Esc does with a mail you are writing: `"ask"`, `"save"` (in Drafts) or `"dontSave"` |
 
 ## What it saves
 

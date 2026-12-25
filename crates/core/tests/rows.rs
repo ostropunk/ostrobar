@@ -45,10 +45,10 @@ fn pills_are_found_wherever_they_are() {
 
 #[test]
 fn those_taken_off_go_and_the_rest_stays() {
-    let bar = json!({ "left": ["mine", { "clock": ["calendar", "clock"], "grow": "left" }], "right": [{ "sound": { "level": false } }, { "x": ["mail"] }] });
+    let bar = json!({ "left": ["mine", { "clock": ["calendar", "clock"], "cardsOpenTowards": "left" }], "right": [{ "sound": { "level": false } }, { "x": ["mail"] }] });
     assert_eq!(
         rows_with(bar, &["clock", "sound"]),
-        json!({ "left": ["mine", { "clock": ["clock"], "grow": "left" }], "right": [{ "sound": { "level": false } }] }),
+        json!({ "left": ["mine", { "clock": ["clock"], "cardsOpenTowards": "left" }], "right": [{ "sound": { "level": false } }] }),
         "one that isn't known is the user's own"
     );
 }
@@ -117,12 +117,12 @@ fn rows_on_edges_of_their_own() {
 fn the_rows_are_written_on_lines_of_their_own() {
     let source = "// mine\n{\n    // the theme\n    \"theme\": \"nord/dark\"\n}\n";
     let bar = object(
-        json!({ "left": ["clock", { "x": ["mail"], "grow": "left" }], "right": [], "top": { "left": ["sound"] } }),
+        json!({ "left": ["clock", { "x": ["mail"], "cardsOpenTowards": "left" }], "right": [], "top": { "left": ["sound"] } }),
     );
     let new_text = edit::set_rows(source, "bar", &bar).unwrap();
     assert_eq!(
         new_text,
-        "// mine\n{\n    \"bar\": {\n        \"left\": [\n            \"clock\",\n            { \"x\": [\"mail\"], \"grow\": \"left\" }\n        ],\n        \
+        "// mine\n{\n    \"bar\": {\n        \"left\": [\n            \"clock\",\n            { \"x\": [\"mail\"], \"cardsOpenTowards\": \"left\" }\n        ],\n        \
          \"right\": [],\n        \"top\": {\n            \"left\": [\n                \"sound\"\n            ]\n        }\n    },\n    \
          // the theme\n    \"theme\": \"nord/dark\"\n}\n"
     );
@@ -133,7 +133,7 @@ fn the_rows_are_written_on_lines_of_their_own() {
 fn where_one_of_several_is() {
     let config = object(json!({
         "bar": { "left": [{ "button": { "id": "a" } }, { "mine": ["clock", { "button": { "id": "b" } }] }], "right": ["button"] },
-        "monitors": { "DP-1": { "top": { "right": [{ "button": { "id": "a", "yields": true } }] } } },
+        "monitors": { "DP-1": { "top": { "right": [{ "button": { "id": "a", "hiddenByCards": true } }] } } },
     }));
     let rows_with_button = |settings: Json| rows::rows_with_entry(&config, "button", &object(settings));
     assert_eq!(rows_with_button(json!({ "id": "a" })), ["bar/left", "monitors/DP-1/top/right"]);

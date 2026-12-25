@@ -167,7 +167,7 @@ fn only_the_wanted_entry_is_changed() {
     let src = r#"{ "bar": { "left": [
         { "lock": {
             "key": "num",   // the one on the left
-            "yields": true
+            "hiddenByCards": true
         } },
         { "lock": { "key": "caps" } }, "lock"
     ] } }"#;
@@ -177,7 +177,7 @@ fn only_the_wanted_entry_is_changed() {
     let edited_text = change_lock(json!({ "key": "num" }), json!({ "wide": true })).unwrap();
     assert_eq!(
         edited_text,
-        src.replace("\"yields\": true", "\"yields\": true, \"wide\": true"),
+        src.replace("\"hiddenByCards\": true", "\"hiddenByCards\": true, \"wide\": true"),
         "its comment is still there"
     );
     assert_eq!(
@@ -193,8 +193,7 @@ fn only_the_wanted_entry_is_changed() {
 
 /// Returns `src` with a pill added last in a row. The default config has a bar and a mode.
 fn with_pill_added(src: &str, row: &str) -> Option<String> {
-    let defaults =
-        r#"{ "bar": { "left": ["clock"], "right": ["power"] }, "modes": { "game": { "open": "steam" } } }"#;
+    let defaults = r#"{ "bar": { "left": ["clock"], "right": ["power"] }, "modes": { "game": { "startCommand": "steam" } } }"#;
     let mut all_settings = text_to_object(defaults);
     all_settings.extend(text_to_object(src));
     edit::add_pill(src, defaults, &all_settings, &row.split('/').collect::<Vec<_>>(), "sky")
@@ -243,7 +242,7 @@ fn rows_of_the_defaults_are_the_users_first() {
     );
     assert_eq!(
         config_after("{\n}\n", "modes/game/bar/left"),
-        json!({ "modes": { "game": { "open": "steam", "bar": { "left": ["sky"] } } } })
+        json!({ "modes": { "game": { "startCommand": "steam", "bar": { "left": ["sky"] } } } })
     );
 }
 
@@ -263,7 +262,7 @@ fn one_of_several_entries_is_moved_and_removed() {
         // my scripts
         "left": [
             // the first
-            { "button": { "id": "a", "on": "x", "yields": true } }, // best
+            { "button": { "id": "a", "on": "x", "hiddenByCards": true } }, // best
             { "mine": [{ "button": { "id": "b" } }] }
         ],
         "right": ["clock"]
@@ -275,7 +274,11 @@ fn one_of_several_entries_is_moved_and_removed() {
     let read_config = |text: &str| Json::Object(config::read_object(text).unwrap());
     let (remaining_text, removed_entry) =
         edit::remove_entry(src, "button", &settings_a, Some("bar/left")).unwrap();
-    assert_eq!(removed_entry, json!({ "button": { "id": "a", "on": "x", "yields": true } }), "as it was");
+    assert_eq!(
+        removed_entry,
+        json!({ "button": { "id": "a", "on": "x", "hiddenByCards": true } }),
+        "as it was"
+    );
     for comment in ["// mine", "// my scripts", "// the first", "// best"] {
         assert!(remaining_text.contains(comment), "{comment}: {remaining_text}");
     }

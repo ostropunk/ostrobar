@@ -35,7 +35,7 @@
         "tab.playlists": "Soittolistat",
         "pill_name": "Musiikki",
         "description": "Näyttää, mitä missä tahansa musiikkisoittimessa tai selaimessa soi. Avaa se, kun haluat nähdä kansikuvan, pitää tauon tai siirtyä kappaleessa.",
-        "setting.step": "Hyppy (sekuntia)",
-        "setting.step.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa."
+        "setting.seekSeconds": "Hyppy (sekuntia)",
+        "setting.seekSeconds.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa."
     }
 }

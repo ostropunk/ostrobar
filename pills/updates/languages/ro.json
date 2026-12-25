@@ -21,7 +21,7 @@
         "setting.helper.note": "Programul care actualizează pachetele din AUR: yay, paru, pikaur sau none (niciunul). Cu auto se folosește primul instalat.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "Terminalul în care rulează actualizarea. Lasă gol ca să-l folosești pe cel obișnuit.",
-        "setting.checkEvery": "Verifică la fiecare (h)",
-        "setting.checkEvery.note": "Cât de des se caută actualizări. Cu 0 se caută doar când pornește bara și când apeși ↻."
+        "setting.updateEveryHours": "Verifică la fiecare (h)",
+        "setting.updateEveryHours.note": "Cât de des se caută actualizări. Cu 0 se caută doar când pornește bara și când apeși ↻."
     }
 }

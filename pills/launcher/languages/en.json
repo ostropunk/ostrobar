@@ -41,7 +41,7 @@
         "description": "Opens apps and websites, searches the web and does sums. You can also find emoji, symbols and things you have copied.",
         "setting.browser": "Browser",
         "setting.browser.note": "The command for the browser that opens websites, such as firefox. Leave it empty to use your default browser.",
-        "setting.search": "Web search",
-        "setting.search.note": "The address of your search engine, with %s where the search words go. Leave it empty to use the browser's own. That needs a browser based on Firefox, which you choose in Browser."
+        "setting.searchAddress": "Web search",
+        "setting.searchAddress.note": "The address of your search engine, with %s where the search words go. Leave it empty to use the browser's own. That needs a browser based on Firefox, which you choose in Browser."
     }
 }

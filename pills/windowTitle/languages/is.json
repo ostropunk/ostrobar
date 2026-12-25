@@ -4,7 +4,7 @@
         "window_title": "Gluggatitill",
         "pill_name": "Gluggatitill",
         "description": "Sýnir titil gluggans sem þú ert að nota.",
-        "setting.most": "Lengsti titill (stafir)",
-        "setting.most.note": "Lengri titlar eru styttir. Þegar lítið pláss er á stikunni er aðeins helmingurinn af þessu sýndur."
+        "setting.maxCharacters": "Lengsti titill (stafir)",
+        "setting.maxCharacters.note": "Lengri titlar eru styttir. Þegar lítið pláss er á stikunni er aðeins helmingurinn af þessu sýndur."
     }
 }

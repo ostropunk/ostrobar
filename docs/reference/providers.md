@@ -107,7 +107,7 @@ A `stop` in a question is an `id` that the provider has given itself.
 | `ask` | Fields | The answer |
 |---|---|---|
 | `stops` | `name`: what the user typed | `{ "stops": [ … ] }`: the stops that match, the best first |
-| `board` | `stop` | `{ "stop": "Central station", "departures": [ … ], "notes": [ … ] }` |
+| `board` | `stop` | `{ "stop": "Central station", "departures": [ … ], "disruptions": [ … ] }` |
 | `trip`, if `trips` is `true` in `Provider.json` | `from`: a stop. `to`: `{ "stop": "…" }` or `{ "lat": …, "lon": … }`. `at`?: a time, and `arrive`: whether to arrive by then | `{ "journeys": [ … ] }` |
 
 **A stop** has `id` and `name`, and can have `locality` (the town) and `modes` (a list).
@@ -128,14 +128,14 @@ A `stop` in a question is an `id` that the provider has given itself.
 | `directionName`? | What the line calls that direction |
 | `platform`? | The platform, track or stand |
 | `cancelled`? | `true` if it doesn't run |
-| `notes`? | Messages about it, as a list of texts |
+| `disruptions`? | Messages about it, as a list of texts |
 
 **A journey** has `legs`, in order. A leg has `from`, `to`, `leaves` and `arrives`. It also has the `line`, or `"walk": true`, and can have `delay` in minutes and
 `shape`: the way on the map, as a list of `[lat, lon]`.
 
 ## What the pill looks after
 
-- **How often the weather asks.** Every half hour, or as set with `refresh`. After an error, it waits longer and longer.
+- **How often the weather asks.** Every half hour, or as set with `updateEveryMinutes`. After an error, it waits longer and longer.
 - **How often the departures ask.** For a board when the old one is running out, when the user opens the card or asks for it, and at most once a minute by
   itself. After an error, it waits three minutes. For stops while the user types.
 - **The time.** A program that hasn't answered after 20 seconds is stopped, with everything it has started. Don't leave anything running in the background.

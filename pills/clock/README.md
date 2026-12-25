@@ -29,13 +29,13 @@ If you have the phone pill, an alarm can also ring on your phone.
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "clock": { "snooze": 10 } }`.
+Change these under ⚙ → **Pills**, or in `config.json`: `{ "clock": { "snoozeMinutes": 10 } }`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `snooze` | `5` | How long an alarm snoozes, in minutes |
-| `ringFor` | `60` | How long it rings if nobody answers, in seconds |
-| `ringLate` | `10` | An alarm that is this many minutes late doesn't ring. You get a notification instead |
+| `snoozeMinutes` | `5` | How long an alarm snoozes, in minutes |
+| `ringSeconds` | `60` | How long it rings if nobody answers, in seconds |
+| `maxLateMinutes` | `10` | An alarm that is this many minutes late doesn't ring. You get a notification instead |
 | `ringElsewhere` | `true` | Also rings on your phone, if the phone pill allows it |
 
 A 12- or 24-hour clock is chosen for the whole bar: [dates and times](../../docs/how-to/dates-and-units.md).

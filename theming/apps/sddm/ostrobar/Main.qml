@@ -168,7 +168,7 @@ Rectangle {
                 MouseArea { id: rm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: ch.step(1) } }
     }
 
-    Text {   // The welcome text, from "loginScreen": { "welcome": … } in config.json. With "", there is none.
+    Text {   // The welcome text, from "loginScreenTexts": { "welcome": … } in config.json. With "", there is none.
         visible: primaryScreen && text !== ""
         anchors.bottom: card.top; anchors.bottomMargin: 28
         anchors.horizontalCenter: card.horizontalCenter

@@ -8,12 +8,12 @@
         "brightness": "Kirkkaus",
         "screen": "Näyttö",
         "keyboard": "Näppäimistö",
-        "config.gives": "Näyttää uuden kirkkauden näytöllä, kun muutat sitä näppäimellä.",
+        "config.serviceText": "Näyttää uuden kirkkauden näytöllä, kun muutat sitä näppäimellä.",
         "config.extra.brightness.screen": "Automaatiosi voivat kirkastaa tai himmentää näyttöä.",
         "pill_name": "Kirkkaus",
         "description": "Säätää kannettavan näytön ja näppäimistön kirkkautta. Pilleri on piilossa tietokoneissa, joissa se ei ole mahdollista.",
-        "setting.osd": "Näytä muutokset",
-        "setting.osd.note": "Näyttää uuden kirkkauden hetken näytöllä, kun et näe palkkia, esimerkiksi koko näytön ikkunan takana.",
+        "setting.showChanges": "Näytä muutokset",
+        "setting.showChanges.note": "Näyttää uuden kirkkauden hetken näytöllä, kun et näe palkkia, esimerkiksi koko näytön ikkunan takana.",
         "percent": "{n} %",
         "setting.step": "Muutos askelta kohti (%)"
     }

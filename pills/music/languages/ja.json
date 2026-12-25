@@ -29,7 +29,7 @@
         "tab.playlists": "プレイリスト",
         "pill_name": "音楽",
         "description": "音楽プレーヤーやブラウザーで再生中のものを表示します。開くと、ジャケットを見たり、一時停止したり、曲の中を移動したりできます。",
-        "setting.step": "スキップ（秒）",
-        "setting.step.note": "← と → で曲の中を移動する長さです。"
+        "setting.seekSeconds": "スキップ（秒）",
+        "setting.seekSeconds.note": "← と → で曲の中を移動する長さです。"
     }
 }

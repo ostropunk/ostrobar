@@ -4,7 +4,7 @@
         "window_title": "Vindustittel",
         "pill_name": "Vindustittel",
         "description": "Viser tittelen på vinduet du bruker.",
-        "setting.most": "Lengste tittel (tegn)",
-        "setting.most.note": "Lengre titler kortes ned. Når det er lite plass på baren, vises bare halvparten så mye."
+        "setting.maxCharacters": "Lengste tittel (tegn)",
+        "setting.maxCharacters.note": "Lengre titler kortes ned. Når det er lite plass på baren, vises bare halvparten så mye."
     }
 }

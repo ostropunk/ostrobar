@@ -15,7 +15,7 @@
         "description": "Muestra lo ocupados que están el procesador y la memoria. Se pone amarilla o roja cuando el procesador está muy ocupado o caliente.",
         "setting.show": "Muestra",
         "setting.show.note": "Lo que muestra la barra: cpu (procesador), ram (memoria) y temp (temperatura), en el orden en que los escribes.",
-        "setting.interval": "Actualizar cada (s)",
-        "setting.interval.note": "Cada cuánto se actualizan los números."
+        "setting.updateEverySeconds": "Actualizar cada (s)",
+        "setting.updateEverySeconds.note": "Cada cuánto se actualizan los números."
     }
 }

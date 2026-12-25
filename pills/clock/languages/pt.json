@@ -47,7 +47,7 @@
         "timer_is_done": "O temporizador de {duration} terminou",
         "shift.more": "mais",
         "shift.less": "menos",
-        "config.gives": "Toca os seus alarmes e mostra uma notificação.",
+        "config.serviceText": "Toca os seus alarmes e mostra uma notificação.",
         "config.extra.clock.alarm": "Pode enviar um evento de outra pílula para lhe definir um alarme.",
         "minutes": { "one": "{count} minuto", "other": "{count} minutos" },
         "minutes_short": "{n} min",
@@ -58,9 +58,9 @@
         "description": "Mostra as horas, o seu temporizador e o próximo alarme. Abra-a para definir um temporizador ou um alarme.",
         "setting.ringElsewhere": "Tocar também noutros dispositivos",
         "setting.ringElsewhere.note": "Envia também os seus alarmes para o telemóvel. Para isso é precisa a pílula do telemóvel.",
-        "setting.ringFor": "Tocar durante (segundos)",
-        "setting.snooze": "Adiar (minutos)",
-        "setting.ringLate": "Atraso máximo de um alarme (minutos)",
-        "setting.ringLate.note": "Se o computador estava suspenso e um alarme estiver mais atrasado do que isto, não toca. Recebe uma notificação de que o perdeu."
+        "setting.ringSeconds": "Tocar durante (segundos)",
+        "setting.snoozeMinutes": "Adiar (minutos)",
+        "setting.maxLateMinutes": "Atraso máximo de um alarme (minutos)",
+        "setting.maxLateMinutes.note": "Se o computador estava suspenso e um alarme estiver mais atrasado do que isto, não toca. Recebe uma notificação de que o perdeu."
     }
 }

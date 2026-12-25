@@ -4,7 +4,7 @@
 {
     "api": 1,
     "settings": {
-        "show": ["cpu", "ram"],     // what the bar shows: "cpu", "ram" and "temp", in the order you write them
-        "interval": 2               // how often it is updated, in seconds (1–60)
+        "show": ["cpu", "ram"],    // what the bar shows: "cpu", "ram" and "temp", in the order you write them
+        "updateEverySeconds": 2    // how often it is updated, in seconds (1–60)
     }
 }

@@ -194,9 +194,9 @@ fn what_a_pill_says_of_itself_is_translated() {
         let english = text::read_json(&english).unwrap();
         let extras = pill_config["extras"].as_object().into_iter().flatten();
         let extras = extras.map(|(id, description)| (format!("config.extra.{id}"), description));
-        let description = pill_config.get("service").filter(|service| service.is_string());
+        let description = pill_config.get("serviceText").filter(|service_text| service_text.is_string());
         for (key, description) in
-            extras.chain(description.map(|service| ("config.gives".to_owned(), service)))
+            extras.chain(description.map(|service_text| ("config.serviceText".to_owned(), service_text)))
         {
             assert_eq!(english["text"].get(&key), Some(description), "{}: \"{key}\"", folder.display());
         }

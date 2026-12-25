@@ -2,7 +2,7 @@
 {
     "text": {
         "signal": "Signal",
-        "config.extra.signal.notices": "Signal のメッセージは Signal のピルに表示されるため、通知の一覧には追加されません。ポップアップは表示されます。",
+        "config.extra.signal.ownNotifications": "Signal のメッセージは Signal のピルに表示されるため、通知の一覧には追加されません。ポップアップは表示されます。",
         "pill_name": "Signal",
         "description": "専用のワークスペースで Signal の表示と非表示を切り替えるボタンです。未読メッセージの数も表示します。Signal が起動していなければ起動します。"
     }

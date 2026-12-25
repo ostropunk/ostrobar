@@ -55,9 +55,9 @@ def catalogue(packaged=True):
         # The English text is in the pill's config. The files in languages/ have the translations.
         extras = {name: {"en": says} | words(pill, f"config.extra.{name}") for name, says in its.get("extras", {}).items()}
         out = ({"package": package(pill)} if packaged else {}) | {"needs": needs(pill), "title": words(pill, "pill_name"),
-               "about": words(pill, "description"), "extras": extras}
-        out |= {"several": its["several"]} if its.get("several") else {}
-        return out | ({"gives": {"en": its["service"]} | words(pill, "config.gives")} if its.get("service") else {})
+               "description": words(pill, "description"), "extras": extras}
+        out |= {"idSetting": its["idSetting"]} if its.get("idSetting") else {}
+        return out | ({"serviceText": {"en": its["serviceText"]} | words(pill, "config.serviceText")} if its.get("serviceText") else {})
 
     return {pill: one(pill) for pill in pills()}
 

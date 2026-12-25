@@ -15,7 +15,7 @@
         "description": "Zeigt, wie stark Prozessor und Arbeitsspeicher ausgelastet sind. Die Pille wird gelb oder rot, wenn der Prozessor stark ausgelastet oder heiß ist.",
         "setting.show": "Zeigt",
         "setting.show.note": "Was die Leiste zeigt: cpu (Prozessor), ram (Arbeitsspeicher) und temp (Temperatur), in der Reihenfolge, in der du sie schreibst.",
-        "setting.interval": "Aktualisieren alle (s)",
-        "setting.interval.note": "Wie oft die Zahlen aktualisiert werden."
+        "setting.updateEverySeconds": "Aktualisieren alle (s)",
+        "setting.updateEverySeconds.note": "Wie oft die Zahlen aktualisiert werden."
     }
 }

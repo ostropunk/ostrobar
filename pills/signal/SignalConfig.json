@@ -5,9 +5,9 @@
 {
     "api": 1,
     "dependencies": ["signal-desktop", "hyprland"],
-    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "signal.notices": true } }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "signal.ownNotifications": true } }
     "extras": {
-        "signal.notices": "Signal's messages aren't added to the notification list, since you already see them in the Signal pill. You still get a popup."
+        "signal.ownNotifications": "Signal's messages aren't added to the notification list, since you already see them in the Signal pill. You still get a popup."
     },
     "settings": {
         // The name of the special workspace, which is special:signal in Hyprland. If you change it, also change "hidden" for the

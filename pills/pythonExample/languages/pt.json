@@ -15,7 +15,7 @@
         "setting.mounts.note": "Os discos a mostrar, por uma pasta em cada um.",
         "setting.warnAt": "Avisar aos",
         "setting.warnAt.note": "Assim cheio (0–1): o ícone na cor de aviso.",
-        "setting.every": "Verificar a cada (s)",
-        "setting.every.note": "Segundos entre verificações."
+        "setting.updateEverySeconds": "Verificar a cada (s)",
+        "setting.updateEverySeconds.note": "Segundos entre verificações."
     }
 }

@@ -48,7 +48,7 @@
         "timer_is_done": "Minutnik ({duration}) zakończył odliczanie",
         "shift.more": "więcej",
         "shift.less": "mniej",
-        "config.gives": "Dzwoni o ustawionych godzinach i pokazuje powiadomienie.",
+        "config.serviceText": "Dzwoni o ustawionych godzinach i pokazuje powiadomienie.",
         "config.extra.clock.alarm": "Możesz wysłać wydarzenie z innej pigułki, aby ustawić dla niego budzik.",
         "minutes": { "one": "{count} minuta", "few": "{count} minuty", "many": "{count} minut" },
         "minutes_short": "{n} min",
@@ -59,9 +59,9 @@
         "description": "Pokazuje godzinę, minutnik i następny budzik. Otwórz ją, aby ustawić minutnik lub budzik.",
         "setting.ringElsewhere": "Dzwoń też na innych urządzeniach",
         "setting.ringElsewhere.note": "Wysyła budziki także na telefon. Wymaga to pigułki telefonu.",
-        "setting.ringFor": "Dzwoń przez (sekundy)",
-        "setting.snooze": "Drzemka (minuty)",
-        "setting.ringLate": "Największe opóźnienie budzika (minuty)",
-        "setting.ringLate.note": "Jeśli komputer był uśpiony i budzik jest spóźniony bardziej niż o tyle, nie zadzwoni. Dostaniesz powiadomienie o przegapionym budziku."
+        "setting.ringSeconds": "Dzwoń przez (sekundy)",
+        "setting.snoozeMinutes": "Drzemka (minuty)",
+        "setting.maxLateMinutes": "Największe opóźnienie budzika (minuty)",
+        "setting.maxLateMinutes.note": "Jeśli komputer był uśpiony i budzik jest spóźniony bardziej niż o tyle, nie zadzwoni. Dostaniesz powiadomienie o przegapionym budziku."
     }
 }

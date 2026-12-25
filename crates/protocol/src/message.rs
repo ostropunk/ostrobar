@@ -374,7 +374,7 @@ pub enum ToPill {
     },
 
     /// The user wants the bar to forget everything about them. The pill must delete what its
-    /// `<Name>Config.json` lists under `"keeps"`.
+    /// `<Name>Config.json` lists under `"storedData"`.
     ForgetUser,
     /// Something that `manage` returns may have changed. It is only sent to a pill that manages the bar.
     BarChanged,

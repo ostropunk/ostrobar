@@ -15,7 +15,7 @@
         "setting.mounts.note": "Pokazywane dyski, wskazane folderem na każdym.",
         "setting.warnAt": "Ostrzegaj przy",
         "setting.warnAt.note": "Tak pełny (0–1): ikona w kolorze ostrzeżenia.",
-        "setting.every": "Sprawdzaj co (s)",
-        "setting.every.note": "Sekundy między sprawdzeniami."
+        "setting.updateEverySeconds": "Sprawdzaj co (s)",
+        "setting.updateEverySeconds.note": "Sekundy między sprawdzeniami."
     }
 }

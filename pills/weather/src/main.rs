@@ -324,7 +324,7 @@ impl Pill {
             WantedForecast {
                 request: ForecastRequest::new(provider, model, location.lat, location.lon),
                 contact: contact.into(),
-                interval_ms: number_setting(settings, "refresh", 10..=360) * 60_000,
+                interval_ms: number_setting(settings, "updateEveryMinutes", 10..=360) * 60_000,
             }
         };
         let wanted_forecasts: Vec<_> = self.instances.values().map(to_wanted_forecast).collect();

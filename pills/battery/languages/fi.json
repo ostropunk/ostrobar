@@ -27,7 +27,7 @@
             "other": "{count} wattia"
         },
         "power_profile": "Virtaprofiili",
-        "config.gives": "Kertoo, kun akku on loppumassa.",
+        "config.serviceText": "Kertoo, kun akku on loppumassa.",
         "pill_name": "Akku",
         "description": "Näyttää, kuinka paljon kannettavan akussa on jäljellä. Pilleri on piilossa tietokoneissa, joissa ei ole akkua.",
         "setting.warnAt": "Varoita (%)",

@@ -27,7 +27,7 @@
             "other": "{count} watt"
         },
         "power_profile": "Strømprofil",
-        "config.gives": "Sier fra når batteriet begynner å gå tomt.",
+        "config.serviceText": "Sier fra når batteriet begynner å gå tomt.",
         "pill_name": "Batteri",
         "description": "Viser hvor mye batteri den bærbare datamaskinen har igjen. Pillen er skjult på datamaskiner uten batteri.",
         "setting.warnAt": "Varsle ved (%)",

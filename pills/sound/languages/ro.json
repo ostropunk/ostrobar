@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Microfonul este folosit: {recorder_names}",
         "apps": "Aplicații",
         "no_apps_are_playing_sound": "Nicio aplicație nu redă sunet",
-        "config.gives": "Arată volumul pe ecran când îl schimbi.",
+        "config.serviceText": "Arată volumul pe ecran când îl schimbi.",
         "pill_name": "Sunet",
         "description": "Arată volumul, și un microfon roșu cât timp o aplicație ascultă. Deschide-o ca să alegi difuzoarele și microfonul și ca să setezi volumul fiecărei aplicații.",
-        "setting.osd": "Arată schimbările",
-        "setting.osd.note": "Arată pentru o clipă volumul pe ecran când nu vezi bara, de exemplu în spatele unei ferestre pe tot ecranul.",
+        "setting.showChanges": "Arată schimbările",
+        "setting.showChanges.note": "Arată pentru o clipă volumul pe ecran când nu vezi bara, de exemplu în spatele unei ferestre pe tot ecranul.",
         "setting.level": "Arată procentul",
         "setting.level.note": "Arată volumul în procente lângă pictogramă.",
         "percent": "{n}%",
         "spoken.on": "{name}, pornit",
         "setting.step": "Schimbare pe pas (%)",
-        "setting.most": "Volum maxim (%)",
-        "setting.most.note": "Cel mai mare volum pe care îl poți seta cu rotița și cu săgețile, de la 100 la 150. Glisorul se oprește la 100."
+        "setting.maxVolume": "Volum maxim (%)",
+        "setting.maxVolume.note": "Cel mai mare volum pe care îl poți seta cu rotița și cu săgețile, de la 100 la 150. Glisorul se oprește la 100."
     }
 }

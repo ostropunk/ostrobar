@@ -15,7 +15,7 @@
         "description": "Pokazuje obciążenie procesora i pamięci. Zmienia kolor na żółty lub czerwony, gdy procesor jest obciążony lub gorący.",
         "setting.show": "Pokazuje",
         "setting.show.note": "Co pokazuje pasek: cpu (procesor), ram (pamięć) i temp (temperatura), w kolejności, w jakiej je wpiszesz.",
-        "setting.interval": "Aktualizuj co (s)",
-        "setting.interval.note": "Jak często aktualizowane są liczby."
+        "setting.updateEverySeconds": "Aktualizuj co (s)",
+        "setting.updateEverySeconds.note": "Jak często aktualizowane są liczby."
     }
 }

@@ -14,7 +14,7 @@ use std::process::Command;
 /// The programs needed to build the plugin, and the packages they are in.
 const BUILD_TOOLS: [(&str, &str); 4] =
     [("git", "git"), ("make", "make"), ("c++", "gcc"), ("pkg-config", "pkgconf")];
-const LEAVE_OUT_KEYS: [&str; 2] = ["noBar", "noNotifications"];
+const LEAVE_OUT_KEYS: [&str; 2] = ["noBar", "noPopups"];
 
 /// One of the plugins.
 struct Plugin {

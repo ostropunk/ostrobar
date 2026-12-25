@@ -32,7 +32,7 @@
         "tab.playlists": "Spillelister",
         "pill_name": "Musikk",
         "description": "Viser hva som spilles, i en hvilken som helst musikkspiller eller nettleser. Åpne pillen for å se omslaget, sette på pause og hoppe i sporet.",
-        "setting.step": "Hopp (sekunder)",
-        "setting.step.note": "Hvor langt ← og → hopper i sporet."
+        "setting.seekSeconds": "Hopp (sekunder)",
+        "setting.seekSeconds.note": "Hvor langt ← og → hopper i sporet."
     }
 }

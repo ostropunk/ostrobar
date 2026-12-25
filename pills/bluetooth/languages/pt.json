@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Programa de Bluetooth",
         "setting.manager.note": "O programa que abre quando prime ⚙ no cartão. Deixe vazio para ocultar o botão.",
-        "setting.low": "Bateria fraca (%)"
+        "setting.lowBattery": "Bateria fraca (%)"
     }
 }

@@ -10,7 +10,7 @@
         "setting.framerate.note": "Kuinka monta kertaa sekunnissa palkit liikkuvat, 10–60.",
         "setting.direction": "Suunta",
         "setting.direction.note": "Mihin suuntaan palkit kasvavat: up (ylös), down (alas) tai center (keskeltä molempiin suuntiin).",
-        "setting.optional": "Piilota, kun tila on vähissä",
-        "setting.optional.note": "Piilottaa tämän pillerin ensimmäisenä, kun kaikki ei mahdu palkkiin."
+        "setting.hideFirst": "Piilota, kun tila on vähissä",
+        "setting.hideFirst.note": "Piilottaa tämän pillerin ensimmäisenä, kun kaikki ei mahdu palkkiin."
     }
 }

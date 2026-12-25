@@ -46,11 +46,11 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom":
 |---|---|---|
 | `zoom` | `14` | How close the map starts, from 1 (the world) to 19 (a house) |
 | `scheme` | `"auto"` | `"light"`, `"dark"`, or `"auto"` to follow the theme |
-| `locate` | `"auto"` | `"auto"` asks the computer where you are. `"home"` always uses the bar's place |
-| `layers` | all | The kinds of map to choose from: `"osm"` (standard), `"topo"` (terrain), `"cycle"`, `"transit"` and `"hot"` (humanitarian) |
+| `locate` | `"auto"` | `"auto"` asks the computer where you are. `"bar"` always uses the bar's place |
+| `layerChoices` | all | The kinds of map to choose from: `"osm"` (standard), `"topo"` (terrain), `"cycle"`, `"transit"` and `"hot"` (humanitarian) |
 | `themed` | `true` | Draws the standard map in the theme's colours |
 | `darken` | `true` | Makes the other maps darker when the theme is dark |
-| `tiles` | OpenStreetMap | The server for the standard map when `themed` is `false` |
+| `tileServer` | OpenStreetMap | The server for the standard map when `themed` is `false` |
 
 ## What it needs
 

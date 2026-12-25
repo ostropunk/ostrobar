@@ -15,7 +15,7 @@
         "description": "Sýnir hve mikið álag er á örgjörvanum og minninu. Pillan verður gul eða rauð þegar mikið álag er á örgjörvanum eða hann er heitur.",
         "setting.show": "Sýnir",
         "setting.show.note": "Hvað stikan sýnir: cpu (örgjörvi), ram (minni) og temp (hitastig), í þeirri röð sem þú skrifar það.",
-        "setting.interval": "Uppfæra á (s) fresti",
-        "setting.interval.note": "Hve oft tölurnar eru uppfærðar."
+        "setting.updateEverySeconds": "Uppfæra á (s) fresti",
+        "setting.updateEverySeconds.note": "Hve oft tölurnar eru uppfærðar."
     }
 }

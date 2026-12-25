@@ -8,12 +8,12 @@
         "brightness": "Luminosità",
         "screen": "Schermo",
         "keyboard": "Tastiera",
-        "config.gives": "Mostra la nuova luminosità sullo schermo quando la cambi con un tasto.",
+        "config.serviceText": "Mostra la nuova luminosità sullo schermo quando la cambi con un tasto.",
         "config.extra.brightness.screen": "Le tue automazioni possono rendere lo schermo più luminoso o più scuro.",
         "pill_name": "Luminosità",
         "description": "Regola la luminosità dello schermo e della tastiera di un portatile. È nascosta sui computer dove non è possibile.",
-        "setting.osd": "Mostra le modifiche",
-        "setting.osd.note": "Mostra per un momento la nuova luminosità sullo schermo quando non vedi la barra, per esempio dietro una finestra a schermo intero.",
+        "setting.showChanges": "Mostra le modifiche",
+        "setting.showChanges.note": "Mostra per un momento la nuova luminosità sullo schermo quando non vedi la barra, per esempio dietro una finestra a schermo intero.",
         "percent": "{n}%",
         "setting.step": "Variazione per scatto (%)"
     }

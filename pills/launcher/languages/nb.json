@@ -35,7 +35,7 @@
         "description": "Åpner apper og nettsteder, søker på nettet og regner. Du kan også finne emoji, symboler og ting du har kopiert.",
         "setting.browser": "Nettleser",
         "setting.browser.note": "Kommandoen for nettleseren som åpner nettsteder, for eksempel firefox. La feltet stå tomt for å bruke standardnettleseren din.",
-        "setting.search": "Nettsøk",
-        "setting.search.note": "Adressen til søkemotoren din, med %s der søkeordene skal stå. La feltet stå tomt for å bruke nettleserens egen. Det krever en nettleser basert på Firefox, som du velger i Nettleser."
+        "setting.searchAddress": "Nettsøk",
+        "setting.searchAddress.note": "Adressen til søkemotoren din, med %s der søkeordene skal stå. La feltet stå tomt for å bruke nettleserens egen. Det krever en nettleser basert på Firefox, som du velger i Nettleser."
     }
 }

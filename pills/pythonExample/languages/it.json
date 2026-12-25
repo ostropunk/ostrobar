@@ -15,7 +15,7 @@
         "setting.mounts.note": "I dischi da mostrare, con una cartella su ciascuno.",
         "setting.warnAt": "Avvisa al",
         "setting.warnAt.note": "Così pieno (0–1): l'icona nel colore di avviso.",
-        "setting.every": "Controlla ogni (s)",
-        "setting.every.note": "Secondi tra un controllo e l'altro."
+        "setting.updateEverySeconds": "Controlla ogni (s)",
+        "setting.updateEverySeconds.note": "Secondi tra un controllo e l'altro."
     }
 }

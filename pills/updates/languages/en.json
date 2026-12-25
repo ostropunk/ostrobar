@@ -20,7 +20,7 @@
         "setting.helper.note": "The program that updates packages from the AUR: yay, paru, pikaur or none. With auto, the first one installed is used.",
         "setting.terminal": "Terminal",
         "setting.terminal.note": "The terminal that the update runs in. Leave it empty to use your usual one.",
-        "setting.checkEvery": "Check every (h)",
-        "setting.checkEvery.note": "How often to look for updates. With 0, it only looks when the bar starts and when you press ↻."
+        "setting.updateEveryHours": "Check every (h)",
+        "setting.updateEveryHours.note": "How often to look for updates. With 0, it only looks when the bar starts and when you press ↻."
     }
 }

@@ -15,7 +15,7 @@
         "setting.mounts.note": "Diskarna som visas, genom en mapp på var och en.",
         "setting.warnAt": "Varna vid",
         "setting.warnAt.note": "Så här full (0–1): ikonen i varningsfärgen.",
-        "setting.every": "Kontrollera var (s)",
-        "setting.every.note": "Sekunder mellan kontrollerna."
+        "setting.updateEverySeconds": "Kontrollera var (s)",
+        "setting.updateEverySeconds.note": "Sekunder mellan kontrollerna."
     }
 }

@@ -420,7 +420,8 @@ impl Pill {
         match self.last_read {
             _ if self.is_reading => None,
             Some((days, read_at)) if days == self.first_and_last_shown_day() => {
-                let refresh_after_ms = number_setting(self.settings(), "refreshAfter", 1..=1440) * MINUTE_MS;
+                let refresh_after_ms =
+                    number_setting(self.settings(), "updateEveryMinutes", 1..=1440) * MINUTE_MS;
                 (!self.open_parts.is_empty()).then_some(read_at + refresh_after_ms)
             }
             _ => Some(0),
@@ -529,7 +530,7 @@ impl Pill {
     /// leave.
     fn send_to_receiver(&mut self, bar: &Bar, item: &str, receiver_id: &str) -> io::Result<()> {
         let Some(event) = self.open_event().cloned() else { return Ok(()) };
-        let alarm_minutes = number_setting(self.settings(), "alarmBefore", 0..=1440);
+        let alarm_minutes = number_setting(self.settings(), "alarmMinutesBefore", 0..=1440);
         let (kind, parcel) = match item {
             "event" => (EVENT_TYPE, view::event_parcel(&event, alarm_minutes, None)),
             "leave" => {

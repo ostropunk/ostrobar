@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Depois, execute isto novamente.",
         "config_json_names_the_device_which": "O telemóvel que escolheu ({setting}) já não está emparelhado.",
         "the_phone": "O telemóvel: {label}",
-        "config.gives": "Pode enviar coisas para o seu telemóvel, e os seus alarmes podem tocar nele.",
+        "config.serviceText": "Pode enviar coisas para o seu telemóvel, e os seus alarmes podem tocar nele.",
         "config.extra.phone.send": "Pode enviar locais, percursos, ligações, texto e eventos de outras pílulas para o seu telemóvel. Os seus alarmes também podem tocar nele.",
         "pill_name": "Telemóvel",
         "description": "Mostra a bateria do seu telemóvel. Também pode enviar coisas para o telemóvel, fazê-lo tocar, e ler e escrever SMS. Usa a app KDE Connect.",

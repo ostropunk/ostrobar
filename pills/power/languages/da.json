@@ -10,6 +10,6 @@
         "action.shutdown": "sluk",
         "pill_name": "Strøm",
         "description": "Låser computeren, sætter den i dvale eller dyb dvale, genstarter den eller slukker den. De sidste tre kræver, at du klikker to gange.",
-        "setting.lock": "Låsekommando"
+        "setting.lockCommand": "Låsekommando"
     }
 }

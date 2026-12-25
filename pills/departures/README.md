@@ -49,10 +49,10 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "departures": { "p
 |---|---|---|
 | `provider` | `"sl"` | Where the times come from. See above |
 | `stop` | T-Centralen | Your home stop. Choose it with ⌂ in the card |
-| `walk` | `5` | Minutes to walk to the stop (0 to 60). You can also change it in the card |
+| `walkMinutes` | `5` | Minutes to walk to the stop (0 to 60). You can also change it in the card |
 | `rows` | `18` | How many rows are shown before the list scrolls (6 to 40) |
 | `lineColors` | `"official"` | `"official"` uses each line's own colour. `"theme"` uses one colour for each kind of transport. Only for `entur` and `transitous` |
-| `colors` | | The theme's colour for each kind of transport: `metro`, `train`, `tram`, `bus` and `ship` |
+| `colors` | | The theme's colour for each kind of transport: `metro`, `train`, `tram`, `bus` and `boat` |
 
 **How often it updates**
 
@@ -61,10 +61,10 @@ service doesn't answer, you see the last times, marked "offline".
 
 | Setting | Default | The board updates when |
 |---|---|---|
-| `boardLow` | `30` | Less than half of its time is left, or at the latest when this many minutes are left |
-| `boardOld` | `60` | It is this many minutes old |
-| `openAfter` | `120` | You open the card and it is older than this many seconds |
-| `lineAfter` | `90` | You pick a line and it is older than this many seconds |
+| `updateWhenMinutesLeft` | `30` | Less than half of its time is left, or at the latest when this many minutes are left |
+| `updateWhenMinutesOld` | `60` | It is this many minutes old |
+| `maxAgeSecondsOnOpen` | `120` | You open the card and it is older than this many seconds |
+| `maxAgeSecondsOnLine` | `90` | You pick a line and it is older than this many seconds |
 
 ## What it needs
 

@@ -123,7 +123,7 @@ impl Program for Pill {
 }
 
 fn read_seek_seconds(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, f64> {
-    let seek_seconds = |settings| number_setting(settings, "step", 1..=60) as f64;
+    let seek_seconds = |settings| number_setting(settings, "seekSeconds", 1..=60) as f64;
     instances.iter().map(|(instance, settings)| (instance.clone(), seek_seconds(settings))).collect()
 }
 

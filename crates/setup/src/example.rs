@@ -58,7 +58,7 @@ pub fn offer_settings(run: &mut Run, shortcuts: &[Shortcut]) -> Result<(), Strin
     println!("{}", run.t("a_few_settings_to_go_with", &[]));
     let menu_command = shortcuts
         .iter()
-        .find(|shortcut| shortcut.menu)
+        .find(|shortcut| shortcut.opens_app_menu)
         .map(|shortcut| format!("{} {}", run.start_command(), shortcut.command));
     let system_layout = keyboard::system_layout();
     let groups = [

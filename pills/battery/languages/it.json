@@ -27,7 +27,7 @@
             "other": "{count} watt"
         },
         "power_profile": "Profilo energetico",
-        "config.gives": "Ti avvisa quando la batteria sta per finire.",
+        "config.serviceText": "Ti avvisa quando la batteria sta per finire.",
         "pill_name": "Batteria",
         "description": "Mostra quanta batteria resta al tuo portatile. È nascosta sui computer senza batteria.",
         "setting.warnAt": "Avvisa al (%)",

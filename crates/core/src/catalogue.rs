@@ -78,7 +78,9 @@ fn installed_pill(folders: &Folders, name: String, language: &str) -> AvailableP
     AvailablePill {
         title: texts.text("pill_name").unwrap_or_else(|| name.clone()),
         description: texts.text("description").unwrap_or_default(),
-        service_text: pill_config.get("service").and_then(|service| text_or("config.gives", service)),
+        service_text: pill_config
+            .get("serviceText")
+            .and_then(|service_text| text_or("config.serviceText", service_text)),
         extras: extras
             .map(|(id, description)| {
                 (id.clone(), text_or(&format!("config.extra.{id}"), description).unwrap_or_default())
@@ -86,7 +88,7 @@ fn installed_pill(folders: &Folders, name: String, language: &str) -> AvailableP
             .collect(),
         package: None,
         needed_packages: text_list(pill_config.get("dependencies")),
-        id_setting: pill_config.get("several").and_then(Json::as_str).map(Into::into),
+        id_setting: pill_config.get("idSetting").and_then(Json::as_str).map(Into::into),
         has_setup: pill_config.get("setup") == Some(&Json::Bool(true)),
         system_script: pill_config.get("system").and_then(|system| {
             let system_text = |key: &str| texts.text(&format!("system.{key}")).unwrap_or_default();
@@ -115,15 +117,15 @@ fn uninstalled_pill(name: &str, entry: &Json, language: &str) -> AvailablePill {
     AvailablePill {
         name: name.into(),
         title: translated(entry.get("title")).unwrap_or_else(|| name.into()),
-        description: translated(entry.get("about")).unwrap_or_default(),
-        service_text: translated(entry.get("gives")),
+        description: translated(entry.get("description")).unwrap_or_default(),
+        service_text: translated(entry.get("serviceText")),
         extras: extras
             .iter()
             .map(|(id, descriptions)| (id.clone(), translated(Some(descriptions)).unwrap_or_default()))
             .collect(),
         package: entry.get("package").and_then(Json::as_str).map(Into::into),
         needed_packages: text_list(entry.get("needs")),
-        id_setting: entry.get("several").and_then(Json::as_str).map(Into::into),
+        id_setting: entry.get("idSetting").and_then(Json::as_str).map(Into::into),
         system_script: None,
         has_setup: false,
     }

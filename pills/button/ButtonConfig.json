@@ -6,7 +6,7 @@
     "api": 1,
     "dependencies": ["libnotify"],
     // You can have many buttons. This is the setting that tells them apart, and ⚙ shows them all on one page.
-    "several": "id",
+    "idSetting": "id",
     "settings": {
         // A short name that no other button has.
         "id": "",
@@ -21,6 +21,6 @@
         // A command that succeeds when the thing is on. With this, the switch always shows how it really is.
         "check": "",
         // The number of seconds between those checks (1–3600).
-        "checkEvery": 10
+        "updateEverySeconds": 10
     }
 }

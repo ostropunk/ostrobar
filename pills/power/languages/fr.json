@@ -10,6 +10,6 @@
         "action.shutdown": "éteindre",
         "pill_name": "Alimentation",
         "description": "Verrouille, met en veille, met en veille prolongée, redémarre ou éteint l’ordinateur. Pour les trois dernières actions, il faut cliquer deux fois.",
-        "setting.lock": "Commande de verrouillage"
+        "setting.lockCommand": "Commande de verrouillage"
     }
 }

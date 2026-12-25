@@ -1,21 +1,21 @@
 // The volume, the sound devices, and the apps that play sound. While an app records from a microphone, a microphone is shown next
 // to the icon.
 //
-// These are the settings and their defaults. To change one, write it in config.json and not here: { "sound": { "osd": false } }.
+// These are the settings and their defaults. To change one, write it in config.json and not here: { "sound": { "showChanges": false } }.
 {
     "api": 1,
     "dependencies": ["pipewire", "wireplumber"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Shows the volume on the screen when you change it.",
+    "serviceText": "Shows the volume on the screen when you change it.",
     "settings": {
         // Shows the volume on the screen for a moment when it changes or is muted and the bar can't be seen, for example behind a
         // fullscreen window. It works for both the output and the microphone.
-        "osd": true,
+        "showChanges": true,
         // Shows the volume in percent next to the icon. With false, there is only the icon, as on the bar for the game mode.
         "level": true,
         // How much the wheel and the arrow keys change the volume, in percent (1–25).
         "step": 5,
         // The highest volume that they can set, in percent (100–150). If you drag the slider, it stops at 100.
-        "most": 150
+        "maxVolume": 150
     }
 }

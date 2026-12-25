@@ -5,10 +5,10 @@
     "api": 1,
     "dependencies": ["aerc", "curl", "libsecret", "xdg-utils", "xdg-desktop-portal"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Shows a notification when you get new mail. Opening a mail, or sending something by mail, opens your mail client.",
-    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "mail.notices": true } }
+    "serviceText": "Shows a notification when you get new mail. Opening a mail, or sending something by mail, opens your mail client.",
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "mail.ownNotifications": true } }
     "extras": {
-        "mail.notices": "New mail isn't added to the notification list, since you already see it in the mail pill. You still get a popup.",
+        "mail.ownNotifications": "New mail isn't added to the notification list, since you already see it in the mail pill. You still get a popup.",
         "mail.compose": "You can send a place, a link, a text or an event from another pill to put it in a new mail."
     },
     // The shortcuts in the card. To change them, write your own under "mail" in ~/.config/ostrobar/keys.json.
@@ -20,7 +20,7 @@
         "mail.send": ["Ctrl+Return", "Ctrl+Enter"]
     },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "the_addresses_learned_from_your_mail",
+    "storedData": "the_addresses_learned_from_your_mail",
     "settings": {
         // The mail client to open when the envelope isn't on a bar and the pill only runs in the background. It is "aerc" (which opens in
         // a terminal), "thunderbird", or a command that takes a mailto: link as its last argument.
@@ -28,7 +28,7 @@
         // What Esc does with a mail that you are writing:
         // "ask"      Ask each time
         // "save"     Save it in Drafts
-        // "discard"  Don't save it
-        "unsaved": "ask"
+        // "dontSave"  Don't save it
+        "whenLeftUnfinished": "ask"
     }
 }

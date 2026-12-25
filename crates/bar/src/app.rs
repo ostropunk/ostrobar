@@ -178,11 +178,15 @@ pub struct App {
     theming: Theming,
 }
 
-/// Returns how long there must be no input before the user counts as away. The setting `"awayAfter"` is in
+/// Returns how long there must be no input before the user counts as away. The setting `"awayAfterMinutes"` is in
 /// minutes, and 0 means never.
 fn away_after(loaded_settings: &LoadedSettings) -> Option<Duration> {
-    let minutes =
-        loaded_settings.config.all_settings().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
+    let minutes = loaded_settings
+        .config
+        .all_settings()
+        .get("awayAfterMinutes")
+        .and_then(Json::as_f64)
+        .unwrap_or_default();
     (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(24.0 * 60.0) * 60.0))
 }
 
@@ -1811,9 +1815,9 @@ impl App {
                         tab.id = id;
                         tab.formats = text_formats(&setup, pill.settings.get("dateTime"));
                         tab.default_shortcuts = hub.default_keys(&pill.name).cloned();
-                        tab.hides_for_pinned_card = pill.yields_to_pinned_card;
-                        tab.is_optional =
-                            hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
+                        tab.hides_for_pinned_card = pill.is_hidden_by_pinned_card;
+                        tab.hides_first =
+                            hub.setting(&pill.name, &tab.instance, "hideFirst") == Some(&Json::Bool(true));
                         tab
                     })
                     .collect::<Vec<_>>()
@@ -1822,7 +1826,7 @@ impl App {
                 name: pill_box.name.clone(),
                 stays_on_bar: false,
                 is_centered: pill_box.is_anchor,
-                grow_direction: pill_box.grow_direction.as_deref().and_then(GrowDirection::from_name),
+                cards_open_towards: pill_box.cards_open_towards.as_deref().and_then(GrowDirection::from_name),
                 tabs: tabs.collect(),
             }
         };
@@ -1921,7 +1925,7 @@ impl App {
             name: PROBLEMS_TAB.into(),
             stays_on_bar: true,
             is_centered: false,
-            grow_direction: None,
+            cards_open_towards: None,
             tabs: vec![tab],
         }
     }
@@ -2073,7 +2077,7 @@ fn more_box(bar: &Bar, theme: &Rc<Theme>, loaded_settings: &LoadedSettings) -> T
         name: MORE_PILL.into(),
         stays_on_bar: true,
         is_centered: false,
-        grow_direction: None,
+        cards_open_towards: None,
         tabs: vec![tab],
     }
 }
@@ -2083,7 +2087,7 @@ fn read_give_way_steps(settings: &Object) -> Vec<String> {
     let steps = settings.get("giveWay").and_then(Json::as_array).into_iter().flatten();
     let steps: Vec<String> = steps.filter_map(|step| step.as_str().map(Into::into)).collect();
     for wrong_step in give_way::read_steps(&[], &steps, true).1 {
-        log::warn!("config: \"giveWay\": \"{wrong_step}\" isn't \"shrink <pill>\" or \"hide <name>\"");
+        log::warn!("config: \"giveWay\": \"{wrong_step}\" isn't \"shrink <pill>\" or \"move <name>\"");
     }
     steps
 }

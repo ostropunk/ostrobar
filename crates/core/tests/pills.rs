@@ -17,7 +17,7 @@ use std::{fs, path::Path};
 fn the_same_entry_on_two_screens_is_one_instance() {
     let user_config = json!({
         "bar": { "left": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }, "clock"] },
-        "monitors": { "B": { "left": [{ "lockKey": { "key": "caps", "yields": true } }, { "clock": { "x": 1 } }] }, "C": false }
+        "monitors": { "B": { "left": [{ "lockKey": { "key": "caps", "hiddenByCards": true } }, { "clock": { "x": 1 } }] }, "C": false }
     });
     let mut config = Config::new(Path::new("d"), Path::new("y"));
     config.read(ConfigTexts { defaults: "{}", user: &user_config.to_string(), last_good: "" });

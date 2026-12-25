@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Microfone em uso: {recorder_names}",
         "apps": "Apps",
         "no_apps_are_playing_sound": "Nenhuma app está a tocar som",
-        "config.gives": "Mostra o volume no ecrã quando o altera.",
+        "config.serviceText": "Mostra o volume no ecrã quando o altera.",
         "pill_name": "Som",
         "description": "Mostra o volume, e um microfone vermelho enquanto uma app está a ouvir. Abra-a para escolher os altifalantes e o microfone, e para definir o volume de cada app.",
-        "setting.osd": "Mostrar alterações",
-        "setting.osd.note": "Mostra por um momento o volume no ecrã quando não vê a barra, por exemplo atrás de uma janela em ecrã inteiro.",
+        "setting.showChanges": "Mostrar alterações",
+        "setting.showChanges.note": "Mostra por um momento o volume no ecrã quando não vê a barra, por exemplo atrás de uma janela em ecrã inteiro.",
         "setting.level": "Mostrar percentagem",
         "setting.level.note": "Mostra o volume em percentagem ao lado do ícone.",
         "percent": "{n}%",
         "spoken.on": "{name}, ligado",
         "setting.step": "Variação por passo (%)",
-        "setting.most": "Volume máximo (%)",
-        "setting.most.note": "O volume mais alto que pode definir com a roda e as setas, de 100 a 150. O controlo deslizante para em 100."
+        "setting.maxVolume": "Volume máximo (%)",
+        "setting.maxVolume.note": "O volume mais alto que pode definir com a roda e as setas, de 100 a 150. O controlo deslizante para em 100."
     }
 }

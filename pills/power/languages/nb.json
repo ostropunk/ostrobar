@@ -10,6 +10,6 @@
         "action.shutdown": "slå av",
         "pill_name": "Strøm",
         "description": "Låser datamaskinen, setter den i hvilemodus eller dvalemodus, starter den på nytt eller slår den av. De tre siste krever at du klikker to ganger.",
-        "setting.lock": "Låsekommando"
+        "setting.lockCommand": "Låsekommando"
     }
 }

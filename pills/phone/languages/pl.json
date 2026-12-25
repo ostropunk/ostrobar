@@ -72,7 +72,7 @@
         "and_run_this_again": "{kdeconnectd}  Potem uruchom to ponownie.",
         "config_json_names_the_device_which": "Wybrany telefon ({setting}) nie jest już sparowany.",
         "the_phone": "Telefon: {label}",
-        "config.gives": "Możesz wysyłać rzeczy na telefon, a budziki mogą na nim dzwonić.",
+        "config.serviceText": "Możesz wysyłać rzeczy na telefon, a budziki mogą na nim dzwonić.",
         "config.extra.phone.send": "Możesz wysyłać na telefon miejsca, trasy, linki, tekst i wydarzenia z innych pigułek. Budziki też mogą na nim dzwonić.",
         "pill_name": "Telefon",
         "description": "Pokazuje stan baterii telefonu. Możesz też wysyłać rzeczy na telefon, uruchamiać jego dzwonek oraz czytać i pisać SMS-y. Używa aplikacji KDE Connect.",

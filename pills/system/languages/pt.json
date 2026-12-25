@@ -15,7 +15,7 @@
         "description": "Mostra a carga do processador e da memória. Fica amarela ou vermelha quando o processador está ocupado ou quente.",
         "setting.show": "Mostra",
         "setting.show.note": "O que a barra mostra: cpu (processador), ram (memória) e temp (temperatura), pela ordem em que os escreve.",
-        "setting.interval": "Atualizar a cada (s)",
-        "setting.interval.note": "Com que frequência os números são atualizados."
+        "setting.updateEverySeconds": "Atualizar a cada (s)",
+        "setting.updateEverySeconds.note": "Com que frequência os números são atualizados."
     }
 }

@@ -15,7 +15,7 @@
         "setting.mounts.note": "表示するディスク。それぞれのディスク上のフォルダーで指定。",
         "setting.warnAt": "警告する使用率",
         "setting.warnAt.note": "この使用率（0〜1）でアイコンを警告色に。",
-        "setting.every": "確認間隔（秒）",
-        "setting.every.note": "確認の間隔（秒）。"
+        "setting.updateEverySeconds": "確認間隔（秒）",
+        "setting.updateEverySeconds.note": "確認の間隔（秒）。"
     }
 }

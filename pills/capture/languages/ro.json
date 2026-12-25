@@ -77,7 +77,7 @@
         "that_isn_t_an_rtmp_address": "Aceasta nu este o adresă RTMP cu cheie, cum ar fi rtmp://server/app/cheie. Nu s-a salvat nimic.",
         "the_secret_service_didn_t_take": "Cheia de transmisiune nu a fost salvată în brelocul de chei. Verifică dacă brelocul de chei este deblocat.",
         "cant_save_in": "Nu se poate salva în {folder}. Schimbă {setting} în ⚙ → Pastile",
-        "config.gives": "Poți face capturi de ecran, înregistra ecranul și salva reluări cu scurtături de tastatură.",
+        "config.serviceText": "Poți face capturi de ecran, înregistra ecranul și salva reluări cu scurtături de tastatură.",
         "pill_name": "Captură de ecran",
         "description": "Face capturi de ecran, înregistrează ecranul, salvează ultimele secunde și transmite live. Bara arată când ecranul tău este înregistrat, și de alte aplicații.",
         "setting.shotFolder": "Dosarul capturilor",

@@ -71,7 +71,7 @@
         "and_run_this_again": "{kdeconnectd}  Relancez ensuite ceci.",
         "config_json_names_the_device_which": "Le téléphone que vous avez choisi ({setting}) n’est plus appairé.",
         "the_phone": "Le téléphone : {label}",
-        "config.gives": "Vous pouvez envoyer des choses à votre téléphone, et vos alarmes peuvent y sonner.",
+        "config.serviceText": "Vous pouvez envoyer des choses à votre téléphone, et vos alarmes peuvent y sonner.",
         "config.extra.phone.send": "Vous pouvez envoyer à votre téléphone des lieux, des itinéraires, des liens, du texte et des événements depuis d’autres pilules. Vos alarmes peuvent aussi y sonner.",
         "pill_name": "Téléphone",
         "description": "Montre la batterie de votre téléphone. Vous pouvez aussi envoyer des choses au téléphone, le faire sonner, et lire et écrire des SMS. La pilule utilise l’appli KDE Connect.",

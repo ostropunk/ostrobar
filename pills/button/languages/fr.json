@@ -21,7 +21,7 @@
         "setting.off.note": "la commande qui le désactive",
         "setting.check": "Vérification",
         "setting.check.note": "une commande qui réussit quand il est activé",
-        "setting.checkEvery": "Secondes entre les vérifications",
-        "setting.checkEvery.note": "De 1 à 3600."
+        "setting.updateEverySeconds": "Secondes entre les vérifications",
+        "setting.updateEverySeconds.note": "De 1 à 3600."
     }
 }

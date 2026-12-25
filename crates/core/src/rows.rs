@@ -250,7 +250,7 @@ fn entry_with_only(entry: &Json, wanted_names: &PillNames, known_names: &PillNam
                     has_pills = true;
                     result.insert(key.clone(), value.clone());
                 } else {
-                    // A setting of the box itself, such as "grow".
+                    // A setting of the box itself, such as "cardsOpenTowards".
                     result.insert(key.clone(), value.clone());
                 }
             }

@@ -8,12 +8,12 @@
         "brightness": "Luminozitate",
         "screen": "Ecran",
         "keyboard": "Tastatură",
-        "config.gives": "Arată noua luminozitate pe ecran când o schimbi cu o tastă.",
+        "config.serviceText": "Arată noua luminozitate pe ecran când o schimbi cu o tastă.",
         "config.extra.brightness.screen": "Automatizările tale pot face ecranul mai luminos sau mai întunecat.",
         "pill_name": "Luminozitate",
         "description": "Schimbă luminozitatea ecranului și a tastaturii unui laptop. Este ascunsă pe calculatoarele unde acest lucru nu este posibil.",
-        "setting.osd": "Arată schimbările",
-        "setting.osd.note": "Arată pentru o clipă noua luminozitate pe ecran când nu vezi bara, de exemplu în spatele unei ferestre pe tot ecranul.",
+        "setting.showChanges": "Arată schimbările",
+        "setting.showChanges.note": "Arată pentru o clipă noua luminozitate pe ecran când nu vezi bara, de exemplu în spatele unei ferestre pe tot ecranul.",
         "percent": "{n}%",
         "setting.step": "Schimbare pe pas (%)"
     }

@@ -8,12 +8,12 @@
         "brightness": "Brilho",
         "screen": "Ecrã",
         "keyboard": "Teclado",
-        "config.gives": "Mostra o novo brilho no ecrã quando o altera com uma tecla.",
+        "config.serviceText": "Mostra o novo brilho no ecrã quando o altera com uma tecla.",
         "config.extra.brightness.screen": "As suas automações podem aumentar ou diminuir o brilho do ecrã.",
         "pill_name": "Brilho",
         "description": "Altera o brilho do ecrã e do teclado de um portátil. Não aparece em computadores onde isso não é possível.",
-        "setting.osd": "Mostrar alterações",
-        "setting.osd.note": "Mostra por um momento o novo brilho no ecrã quando não vê a barra, por exemplo atrás de uma janela em ecrã inteiro.",
+        "setting.showChanges": "Mostrar alterações",
+        "setting.showChanges.note": "Mostra por um momento o novo brilho no ecrã quando não vê a barra, por exemplo atrás de uma janela em ecrã inteiro.",
         "percent": "{n}%",
         "setting.step": "Variação por passo (%)"
     }

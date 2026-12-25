@@ -41,7 +41,7 @@
         "description": "Apre app e siti, cerca sul web e fa calcoli. Puoi anche trovare emoji, simboli e le cose che hai copiato.",
         "setting.browser": "Browser",
         "setting.browser.note": "Il comando del browser che apre i siti, per esempio firefox. Lascia vuoto per usare il browser predefinito.",
-        "setting.search": "Ricerca web",
-        "setting.search.note": "L’indirizzo del tuo motore di ricerca, con %s al posto delle parole cercate. Lascia vuoto per usare quello del browser. In questo caso serve un browser basato su Firefox, che scegli in Browser."
+        "setting.searchAddress": "Ricerca web",
+        "setting.searchAddress.note": "L’indirizzo del tuo motore di ricerca, con %s al posto delle parole cercate. Lascia vuoto per usare quello del browser. In questo caso serve un browser basato su Firefox, che scegli in Browser."
     }
 }

@@ -76,7 +76,7 @@ impl Program for WindowTitle {
 }
 
 fn read_max_characters(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, usize> {
-    let read_instance = |settings: &Settings| number_setting(settings, "most", 10..=200) as usize;
+    let read_instance = |settings: &Settings| number_setting(settings, "maxCharacters", 10..=200) as usize;
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }
 

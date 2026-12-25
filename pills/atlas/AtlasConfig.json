@@ -8,7 +8,7 @@
     "setup": true,
     "dependencies": ["curl"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "Tells you when to leave to be on time for an event, on foot, by bike or by car.",
+    "serviceText": "Tells you when to leave to be on time for an event, on foot, by bike or by car.",
     // What the pill does together with other pills. Turn it on in config.json: { "extras": { "atlas.show": true } }
     "extras": {
         "atlas.show": "You can send a place from another pill to see it on the map. The calendar can also tell you when to leave for an event.",
@@ -18,24 +18,24 @@
     // The shortcuts in the card. To change them, write your own under "atlas" in ~/.config/ostrobar/keys.json.
     "keys": { "atlas.fullscreen": ["F11", "z"], "atlas.search": ["/"] },
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "the_map_as_you_left_it",
+    "storedData": "the_map_as_you_left_it",
     "settings": {
         // Where the standard layer is fetched from. The number of the tile (z/x/y.png) is added to the address. The default is
         // OpenStreetMap's own server, which is fine for one person's use.
-        "tiles": "https://tile.openstreetmap.org/",
-        // Draws the standard layer in the theme's colours, with data from OpenFreeMap. With false, the pictures from "tiles" are shown.
+        "tileServer": "https://tile.openstreetmap.org/",
+        // Draws the standard layer in the theme's colours, with data from OpenFreeMap. With false, the pictures from "tileServer" are shown.
         "themed": true,
         // Makes layers with colours of their own darker when the theme is dark. With false, they are shown as they are.
         "darken": true,
         // How close the map is when it starts, from 1 (the whole world) to 19 (a house).
         "zoom": 14,
-        // Where you are. "auto" asks the computer (geoclue), and uses the bar's place if there is no answer. "home" always uses the
+        // Where you are. "auto" asks the computer (geoclue), and uses the bar's place if there is no answer. "bar" always uses the
         // bar's place.
         "locate": "auto",
         // The layers that you can choose above the map. With one or none, there is nothing to choose. "osm" is the standard map,
         // "topo" is terrain (OpenTopoMap), "cycle" is cycling (CyclOSM), "transit" is public transport (ÖPNVKarte) and "hot" is
         // the humanitarian map (HOT).
-        "layers": ["osm", "topo", "cycle", "transit", "hot"],
+        "layerChoices": ["osm", "topo", "cycle", "transit", "hot"],
         // "light", "dark", or "auto" to follow the theme. You can also change it in the card, which lasts until the bar restarts.
         "scheme": "auto"
     }

@@ -41,7 +41,7 @@ use std::{
 use view::{AccountState, CardState, DISCARD, DraftEditor, SAVE, ViewData};
 
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
-const OWN_NOTIFICATION_RECEIVER: &str = "mail.notices";
+const OWN_NOTIFICATION_RECEIVER: &str = "mail.ownNotifications";
 const COMPOSE_RECEIVER: &str = "mail.compose";
 /// The question that other pills ask about a notification.
 const OWN_NOTIFICATION_QUESTION: &str = "notice";
@@ -66,7 +66,7 @@ enum WorkResult {
 }
 
 /// The setting for what to do with a mail that the user leaves before it is saved.
-const UNSAVED_SETTING: &str = "unsaved";
+const UNSAVED_SETTING: &str = "whenLeftUnfinished";
 
 /// Why the original of a mail was asked for.
 enum OriginalPurpose {

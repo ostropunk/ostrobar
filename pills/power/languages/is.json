@@ -10,6 +10,6 @@
         "action.shutdown": "slökkva",
         "pill_name": "Orka",
         "description": "Læsir tölvunni, svæfir hana, leggur hana í dvala, endurræsir hana eða slekkur á henni. Fyrir síðustu þrjár aðgerðirnar þarftu að smella tvisvar.",
-        "setting.lock": "Læsingarskipun"
+        "setting.lockCommand": "Læsingarskipun"
     }
 }

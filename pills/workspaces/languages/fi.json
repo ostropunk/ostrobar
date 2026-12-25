@@ -8,9 +8,9 @@
         "description": "Näyttää työtilasi. Siirry työtilaan napsauttamalla sitä, tai vaihda työtilaa vierittämällä.",
         "setting.hidden": "Piilotetut",
         "setting.hidden.note": "Niiden työtilojen nimet, joita et halua nähdä. Musiikin ja Signalin työtilat ovat alusta asti piilossa, koska niillä on omat pillerit.",
-        "setting.preview": "Esikatselu osoitettaessa",
-        "setting.preview.note": "Näyttää työtilan ikkunat, kun pidät osoitinta sen päällä. Siirry ikkunaan napsauttamalla sitä.",
-        "setting.thumbnails": "Kuvat",
-        "setting.thumbnails.note": "Näyttää kuvat kuudesta ensimmäisestä ikkunasta, kun napsautat työtilaa kakkospainikkeella."
+        "setting.windowList": "Esikatselu osoitettaessa",
+        "setting.windowList.note": "Näyttää työtilan ikkunat, kun pidät osoitinta sen päällä. Siirry ikkunaan napsauttamalla sitä.",
+        "setting.pictures": "Kuvat",
+        "setting.pictures.note": "Näyttää kuvat kuudesta ensimmäisestä ikkunasta, kun napsautat työtilaa kakkospainikkeella."
     }
 }

@@ -30,7 +30,7 @@ pub fn read_board(answer: &Json) -> Option<DepartureBoard> {
     Some(DepartureBoard {
         stop_name: read_text(&answer["stop"]),
         departures,
-        notes: read_notes(&answer["notes"]),
+        disruptions: read_disruptions(&answer["disruptions"]),
     })
 }
 
@@ -56,7 +56,7 @@ fn read_departure(value: &Json) -> Option<Departure> {
         delay: ms_to_minutes(expected - scheduled),
         cancelled: value["cancelled"] == true,
         platform: read_text(&value["platform"]),
-        notes: read_notes(&value["notes"]),
+        disruptions: read_disruptions(&value["disruptions"]),
         gone: false,
     })
 }
@@ -134,13 +134,13 @@ fn read_mode(value: &Json) -> TransportMode {
         Some("train") => TransportMode::Train,
         Some("tram") => TransportMode::Tram,
         Some("bus") => TransportMode::Bus,
-        Some("boat") => TransportMode::Ship,
+        Some("boat") => TransportMode::Boat,
         Some("taxi") => TransportMode::Taxi,
         _ => TransportMode::Other,
     }
 }
 
-fn read_notes(value: &Json) -> Vec<String> {
+fn read_disruptions(value: &Json) -> Vec<String> {
     read_items(value).map(read_text).filter(|note| !note.is_empty()).take(5).collect()
 }
 
@@ -152,15 +152,15 @@ mod tests {
 
     #[test]
     fn a_board_with_and_without_faults() {
-        let answer = json!({ "stop": "Made-up Square", "notes": ["Works", 7, ""], "departures": [
+        let answer = json!({ "stop": "Made-up Square", "disruptions": ["Works", 7, ""], "departures": [
             { "line": { "name": "7", "mode": "tram", "color": "#A0B0C0", "textColor": "red" }, "destination": "The Harbour",
-              "at": DEPARTS_AT, "expected": DEPARTS_AT + 120_000, "direction": 2, "platform": "B", "notes": ["Short"] },
+              "at": DEPARTS_AT, "expected": DEPARTS_AT + 120_000, "direction": 2, "platform": "B", "disruptions": ["Short"] },
             { "destination": "Nowhere" },
             { "at": DEPARTS_AT, "direction": 0, "cancelled": true },
             "bus",
         ] });
         let board = read_board(&answer).unwrap_or_default();
-        assert_eq!((board.stop_name.as_str(), board.notes.len()), ("Made-up Square", 1));
+        assert_eq!((board.stop_name.as_str(), board.disruptions.len()), ("Made-up Square", 1));
         let [plain_departure, full_departure] = board.departures.as_slice() else { panic!("{board:?}") };
         assert_eq!(
             (full_departure.line.mode, full_departure.delay, full_departure.direction),
@@ -185,7 +185,7 @@ mod tests {
         let [stop] = &read_stops(&answer).unwrap_or_default()[..] else { panic!("one stop") };
         assert_eq!(
             (stop.planner_id.as_str(), stop.modes.as_slice()),
-            ("a", &[TransportMode::Bus, TransportMode::Ship][..])
+            ("a", &[TransportMode::Bus, TransportMode::Boat][..])
         );
         assert_eq!(read_stops(&json!({ "stops": "none" })), None);
     }

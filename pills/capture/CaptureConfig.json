@@ -5,11 +5,11 @@
 {
     "api": 1,
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
-    "service": "You can take screenshots, record the screen and save replays with keyboard shortcuts.",
+    "serviceText": "You can take screenshots, record the screen and save replays with keyboard shortcuts.",
     // If satty is installed, you can also edit a screenshot.
     "dependencies": ["grim", "slurp", "hyprpicker", "wl-clipboard", "gpu-screen-recorder", "pipewire", "libnotify", "libsecret", "xdg-user-dirs", "xdg-utils"],
     // What the pill saves about you, and "Forget everything" deletes. This is the name of a text in languages/.
-    "keeps": "the_last_capture_shown_in_its",
+    "storedData": "the_last_capture_shown_in_its",
     // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
     // screen, and "repeating" ones run again while the key is held down. See docs/reference/keys.md.
     "hyprland": {
@@ -22,10 +22,10 @@
         "capture.stream": { "keys": [], "call": "capture stream" }
     },
     "settings": {
-        "shotFolder": "",       // with "", it is a folder for screenshots in your Pictures folder
-        "videoFolder": "",      // with "", it is your Videos folder
-        "countIn": 0,           // how many seconds to count down on the screen before a recording starts (0–60)
-        "replaySeconds": 30,    // how many of the last seconds you can save
-        "streamBitrate": 6000   // for live streaming, in kbit/s. Twitch accepts at most 6000, and YouTube more
+        "shotFolder": "",         // with "", it is a folder for screenshots in your Pictures folder
+        "videoFolder": "",        // with "", it is your Videos folder
+        "countdownSeconds": 0,    // how many seconds to count down on the screen before a recording starts (0–60)
+        "replaySeconds": 30,      // how many of the last seconds you can save
+        "streamBitrate": 6000     // for live streaming, in kbit/s. Twitch accepts at most 6000, and YouTube more
     }
 }

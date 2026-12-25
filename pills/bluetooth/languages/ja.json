@@ -21,6 +21,6 @@
         "percent": "{n}%",
         "setting.manager": "Bluetooth プログラム",
         "setting.manager.note": "カードの ⚙ を押すと開くプログラムです。空欄にすると、ボタンは表示されません。",
-        "setting.low": "バッテリー残量低下 (%)"
+        "setting.lowBattery": "バッテリー残量低下 (%)"
     }
 }

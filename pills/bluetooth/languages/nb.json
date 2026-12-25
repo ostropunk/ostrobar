@@ -21,6 +21,6 @@
         "percent": "{n} %",
         "setting.manager": "Bluetooth-program",
         "setting.manager.note": "Programmet som åpnes når du trykker på ⚙ i kortet. La feltet stå tomt for å skjule knappen.",
-        "setting.low": "Lavt batterinivå (%)"
+        "setting.lowBattery": "Lavt batterinivå (%)"
     }
 }

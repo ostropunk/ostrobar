@@ -72,7 +72,7 @@
         "and_run_this_again": "{kdeconnectd}  Apoi rulează din nou.",
         "config_json_names_the_device_which": "Telefonul pe care l-ai ales ({setting}) nu mai este asociat.",
         "the_phone": "Telefonul: {label}",
-        "config.gives": "Poți trimite lucruri pe telefon, iar alarmele tale pot suna acolo.",
+        "config.serviceText": "Poți trimite lucruri pe telefon, iar alarmele tale pot suna acolo.",
         "config.extra.phone.send": "Poți trimite pe telefon locuri, trasee, linkuri, text și evenimente din alte pastile. Alarmele tale pot suna și acolo.",
         "pill_name": "Telefon",
         "description": "Arată bateria telefonului tău. Poți și să trimiți lucruri pe telefon, să-l faci să sune și să citești și să scrii SMS-uri. Folosește aplicația KDE Connect.",

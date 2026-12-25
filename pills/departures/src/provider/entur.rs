@@ -57,14 +57,14 @@ impl BuiltInProvider for Entur {
 
     fn read_board(&self, answer: &Json) -> Option<DepartureBoard> {
         let stop = &answer["data"]["stopPlace"];
-        let notes = read_notes(&stop["situations"]);
+        let disruptions = read_disruptions(&stop["situations"]);
         let read_departure = |call: &Json| {
             let (journey, is_live) = (&call["serviceJourney"], call["realtime"] == true);
             let (line, destination) = (&journey["line"], read_text(&call["destinationDisplay"]["frontText"]));
             let scheduled = read_time(&call["aimedDepartureTime"]);
             let expected = first_time([&call["expectedDepartureTime"], &call["aimedDepartureTime"]]);
-            let mut departure_notes = read_notes(&call["situations"]);
-            departure_notes.retain(|note| !notes.contains(note));
+            let mut departure_disruptions = read_disruptions(&call["situations"]);
+            departure_disruptions.retain(|disruption| !disruptions.contains(disruption));
             Departure {
                 line: Line {
                     name: read_text(&line["publicCode"]),
@@ -85,14 +85,14 @@ impl BuiltInProvider for Entur {
                 delay: if is_live { ms_to_minutes(expected - scheduled) } else { 0 },
                 cancelled: call["cancellation"] == true,
                 platform: read_text(&call["quay"]["publicCode"]),
-                notes: departure_notes,
+                disruptions: departure_disruptions,
                 gone: false,
             }
         };
         // If the stop doesn't exist, it is null, but there is still a "data" object.
         answer["data"].as_object()?;
         let departures = read_items(&stop["estimatedCalls"]).map(read_departure).collect();
-        Some(DepartureBoard { stop_name: read_text(&stop["name"]), departures, notes })
+        Some(DepartureBoard { stop_name: read_text(&stop["name"]), departures, disruptions })
     }
 
     fn stops_request(&self, name: &str) -> Request {
@@ -112,7 +112,7 @@ impl BuiltInProvider for Entur {
                     () if contains("rail") => TransportMode::Train,
                     () if contains("metro") => TransportMode::Metro,
                     () if contains("tram") => TransportMode::Tram,
-                    () if contains("ferry") || contains("harbour") => TransportMode::Ship,
+                    () if contains("ferry") || contains("harbour") => TransportMode::Boat,
                     () if contains("bus") => TransportMode::Bus,
                     () => TransportMode::Other,
                 }
@@ -182,12 +182,12 @@ fn read_mode(value: &Json) -> TransportMode {
         Some("rail") => TransportMode::Train,
         Some("tram" | "funicular" | "cableway") => TransportMode::Tram,
         Some("bus" | "coach") => TransportMode::Bus,
-        Some("water") => TransportMode::Ship,
+        Some("water") => TransportMode::Boat,
         _ => TransportMode::Other,
     }
 }
 
-fn read_notes(situations: &Json) -> Vec<String> {
+fn read_disruptions(situations: &Json) -> Vec<String> {
     read_items(situations)
         .map(|situation| read_text(&situation["summary"][0]["value"]))
         .filter(|note| !note.is_empty())

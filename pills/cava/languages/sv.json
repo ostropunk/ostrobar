@@ -10,7 +10,7 @@
         "setting.framerate.note": "Hur många gånger i sekunden staplarna rör sig, från 10 till 60.",
         "setting.direction": "Riktning",
         "setting.direction.note": "Åt vilket håll staplarna växer: up (uppåt), down (nedåt) eller center (åt båda hållen från mitten).",
-        "setting.optional": "Dölj när det är ont om plats",
-        "setting.optional.note": "Döljer det här pillret först när allt inte får plats på baren."
+        "setting.hideFirst": "Dölj när det är ont om plats",
+        "setting.hideFirst.note": "Döljer det här pillret först när allt inte får plats på baren."
     }
 }

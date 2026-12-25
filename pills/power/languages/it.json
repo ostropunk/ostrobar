@@ -10,6 +10,6 @@
         "action.shutdown": "spegni",
         "pill_name": "Alimentazione",
         "description": "Blocca, sospende, iberna, riavvia o spegne il computer. Per le ultime tre azioni devi fare clic due volte.",
-        "setting.lock": "Comando di blocco"
+        "setting.lockCommand": "Comando di blocco"
     }
 }

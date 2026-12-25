@@ -20,7 +20,7 @@
         "setting.helper.note": "Forritið sem uppfærir pakka úr AUR: yay, paru, pikaur eða none (ekkert). Með auto er það fyrsta sem er uppsett notað.",
         "setting.terminal": "Útstöð",
         "setting.terminal.note": "Útstöðin sem uppfærslan keyrir í. Hafðu reitinn auðan til að nota þá venjulegu.",
-        "setting.checkEvery": "Athuga á (klst) fresti",
-        "setting.checkEvery.note": "Hve oft er leitað að uppfærslum. Með 0 er aðeins leitað þegar stikan ræsist og þegar þú ýtir á ↻."
+        "setting.updateEveryHours": "Athuga á (klst) fresti",
+        "setting.updateEveryHours.note": "Hve oft er leitað að uppfærslum. Með 0 er aðeins leitað þegar stikan ræsist og þegar þú ýtir á ↻."
     }
 }

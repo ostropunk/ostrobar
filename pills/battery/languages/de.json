@@ -27,7 +27,7 @@
             "other": "{count} Watt"
         },
         "power_profile": "Energieprofil",
-        "config.gives": "Sagt dir, wenn der Akku fast leer ist.",
+        "config.serviceText": "Sagt dir, wenn der Akku fast leer ist.",
         "pill_name": "Akku",
         "description": "Zeigt, wie viel Akku dein Laptop noch hat. Auf Computern ohne Akku ist die Pille ausgeblendet.",
         "setting.warnAt": "Warnen bei (%)",

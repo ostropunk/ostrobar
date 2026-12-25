@@ -25,10 +25,10 @@ pub struct FetchLimits {
 impl FetchLimits {
     pub fn new(settings: &Settings) -> Self {
         Self {
-            refill_margin_ms: number_setting(settings, "boardLow", 5..=120) * MINUTE_MS,
-            max_age_ms: number_setting(settings, "boardOld", 5..=240) * MINUTE_MS,
-            max_age_when_opened_ms: number_setting(settings, "openAfter", 30..=3600) * SECOND_MS,
-            max_age_for_lines_ms: number_setting(settings, "lineAfter", 30..=3600) * SECOND_MS,
+            refill_margin_ms: number_setting(settings, "updateWhenMinutesLeft", 5..=120) * MINUTE_MS,
+            max_age_ms: number_setting(settings, "updateWhenMinutesOld", 5..=240) * MINUTE_MS,
+            max_age_when_opened_ms: number_setting(settings, "maxAgeSecondsOnOpen", 30..=3600) * SECOND_MS,
+            max_age_for_lines_ms: number_setting(settings, "maxAgeSecondsOnLine", 30..=3600) * SECOND_MS,
         }
     }
 }

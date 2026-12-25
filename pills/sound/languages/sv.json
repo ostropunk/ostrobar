@@ -13,17 +13,17 @@
         "microphone_in_use_2": "Mikrofonen används: {recorder_names}",
         "apps": "Appar",
         "no_apps_are_playing_sound": "Inga appar spelar ljud",
-        "config.gives": "Visar volymen på skärmen när du ändrar den.",
+        "config.serviceText": "Visar volymen på skärmen när du ändrar den.",
         "pill_name": "Ljud",
         "description": "Visar volymen, och en röd mikrofon medan en app lyssnar. Öppna det för att välja högtalare och mikrofon, och för att ställa in volymen för varje app.",
-        "setting.osd": "Visa ändringar",
-        "setting.osd.note": "Visar volymen på skärmen en stund när du inte ser baren, till exempel bakom ett helskärmsfönster.",
+        "setting.showChanges": "Visa ändringar",
+        "setting.showChanges.note": "Visar volymen på skärmen en stund när du inte ser baren, till exempel bakom ett helskärmsfönster.",
         "setting.level": "Visa procent",
         "setting.level.note": "Visar volymen i procent bredvid ikonen.",
         "percent": "{n} %",
         "spoken.on": "{name}, på",
         "setting.step": "Ändring per steg (%)",
-        "setting.most": "Högsta volym (%)",
-        "setting.most.note": "Den högsta volymen du kan ställa in med hjulet och piltangenterna, från 100 till 150. Reglaget stannar vid 100."
+        "setting.maxVolume": "Högsta volym (%)",
+        "setting.maxVolume.note": "Den högsta volymen du kan ställa in med hjulet och piltangenterna, från 100 till 150. Reglaget stannar vid 100."
     }
 }
