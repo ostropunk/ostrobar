@@ -172,7 +172,7 @@
         "is_set_up": "configuré",
         "not_set_up": "non configuré",
         "no_bar_in_captures": "Masquer la barre",
-        "a_hidden_pill_hides_the_bar": "La barre est masquée, car vous avez masqué : {names}. Affichez-le de nouveau si vous voulez montrer la barre.",
+        "a_hidden_pill_hides_the_bar": "La barre est masquée, car vous avez masqué : {names}. Affichez de nouveau ce que vous avez masqué si vous voulez montrer la barre.",
         "the_bar_is_hidden_again": "Vous avez masqué un nouvel élément. La barre et toutes les notifications qui s’affichent à l’écran sont donc de nouveau masquées.",
         "no_notifications_in_captures": "Masquer les notifications qui s’affichent à l’écran",
         "screen_recordings_then_go_through_the": "Quand ceci est activé, vous choisissez à chaque fois l’écran à enregistrer. Cochez « Remember » si vous ne voulez plus que la question soit posée.",

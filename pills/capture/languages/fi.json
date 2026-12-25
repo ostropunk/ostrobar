@@ -14,7 +14,7 @@
         "what_is_running_shows_everything": "Se, mitä nyt tallennetaan tai lähetetään, näyttää myös sen, minkä olet piilottanut. Piilota se pysäyttämällä ja aloittamalla uudelleen.",
         "choose_pills_and_apps_in_settings": "Valitse yksittäiset pillerit ja sovellukset kohdassa ⚙ → Kaappaukset.",
         "no_bar_in_captures": "Piilota palkki kaappauksista",
-        "a_hidden_pill_hides_the_bar": "Palkki on piilotettu, koska olet piilottanut: {names}. Näytä se taas, jos haluat näyttää palkin.",
+        "a_hidden_pill_hides_the_bar": "Palkki on piilotettu, koska olet piilottanut: {names}. Jos haluat näyttää palkin, näytä ensin kaikki pillerit.",
         "no_notifications_in_captures": "Piilota ponnahdusilmoitukset kaappauksista",
         "send_to": "Lähetä",
         "key_stream": "Livelähetys päälle tai pois",
