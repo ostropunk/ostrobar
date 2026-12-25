@@ -220,7 +220,7 @@ impl InstalledPill {
         self.program.extension().is_some_and(|extension| extension == "py")
     }
 
-    /// Returns the command that runs the pill. `start` makes the command for the program that it is given.
+    /// Returns the command that runs the pill. `command_for` makes the command for the program that it is given.
     pub fn command_to_run(&self, shipped: &Path, command_for: impl FnOnce(&Path) -> Command) -> Command {
         if !self.is_python() {
             return command_for(&self.program);

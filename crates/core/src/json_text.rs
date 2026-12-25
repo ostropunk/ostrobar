@@ -89,7 +89,7 @@ fn line_number(source: &str, position: usize) -> usize {
     source.as_bytes()[..position.min(source.len())].iter().filter(|c| **c == b'\n').count() + 1
 }
 
-/// Returns the position just after the closing quote of the string that starts at `position`.
+/// Returns the position just after the closing quote of the string that starts at `start`.
 pub(crate) fn string_end(bytes: &[u8], start: usize) -> usize {
     let mut position = start + 1;
     while position < bytes.len() && bytes[position] != b'"' {

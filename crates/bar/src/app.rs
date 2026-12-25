@@ -2,7 +2,7 @@
 //! what the pills show.
 
 use crate::{
-    ask::{ReceiverQuestion, escape_text},
+    ask::ReceiverQuestion,
     captures::CaptureRules,
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
     elements::FormatSettings,
@@ -683,7 +683,7 @@ impl App {
     }
 
     /// Changes something that holds until the config changes, such as the theme, and saves it for the next
-    /// start. Returns what `now` says after the change.
+    /// start. Returns what `describe` says after the change.
     fn change_loaded_settings(
         self: &Rc<Self>,
         change: impl FnOnce(&mut LoadedSettings) -> Result<(), String>,
@@ -1137,7 +1137,7 @@ impl App {
     }
 
     /// Changes the settings of a pill's entry. The right entry is the one whose settings are exactly
-    /// `old_settings`.
+    /// `entry_settings`.
     fn change_entry_settings(
         self: &Rc<Self>,
         pill: &str,
@@ -1156,7 +1156,7 @@ impl App {
         self.change_file(&path, edit::NEW_CONFIG_TEXT, change)
     }
 
-    /// Changes one of the user's files in the same way. `new` is the text to start from if the file is
+    /// Changes one of the user's files in the same way. `initial_text` is the text to start from if the file is
     /// missing or empty.
     fn change_file(
         self: &Rc<Self>,
@@ -1307,7 +1307,7 @@ impl App {
                 Ok(String::new())
             }
             OutsideResult::NoReceiver => {
-                Err(escape_text(&loaded_settings.language.t("nothing_on_the_bar_takes_this", &[])))
+                Err(loaded_settings.language.t("nothing_on_the_bar_takes_this", &[]))
             }
             OutsideResult::Refused(reason) => Err(reason.into()),
         }

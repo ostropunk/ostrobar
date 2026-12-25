@@ -451,7 +451,7 @@ impl Element {
             (Kind::Playhead { step, .. }, Kind::Playhead { step: new_step, at, length, runs, .. })
                 if step == new_step =>
             {
-                // `target` is the scale inside this widget, so `on` can't be used.
+                // The element's control is the scale inside this widget, so `with_control` can't be used.
                 let Some(seek_bar) = self.widget.downcast_ref::<SeekBar>() else { return false };
                 self.actions
                     .without_sending(|| seek_bar.set_position(PlayPosition::new(*at, *length, *runs)));

@@ -80,7 +80,7 @@ impl Picture {
 }
 
 /// Takes a picture of each of these windows, given as [`Window::id`]. The pictures are made smaller to fit in
-/// `size`, and `on_picture` gets them one by one as they are taken. A window whose picture can't be taken is left
+/// `max_size`, and `on_picture` gets them one by one as they are taken. A window whose picture can't be taken is left
 /// out.
 ///
 /// This uses a Wayland connection of its own, so an error here can't harm anything else.

@@ -4,7 +4,7 @@
 use crate::theme_request::ThemeRequest;
 use std::{f64::consts::PI, path::Path};
 
-/// The text on the pill. It is an 8-bit PGM picture with the same proportions as the pill. `split` is how far
+/// The text on the pill. It is an 8-bit PGM picture with the same proportions as the pill. `color_split` is how far
 /// along the pill its two colours meet, from 0 to 1.
 struct TextPicture<'a> {
     width: usize,

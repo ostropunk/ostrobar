@@ -64,7 +64,7 @@ pub struct Bar {
 #[derive(Debug)]
 pub struct PillAddition {
     pub pill: String,
-    /// The `path` of the bar that the pill will be on, once the user has chosen it.
+    /// The [`Bar::path`] of the bar that the pill will be on, once the user has chosen it.
     pub bar: Option<String>,
 }
 
@@ -386,7 +386,7 @@ fn add_buttons(pill: &UnusedPill, texts: &Texts) -> Vec<Node> {
     buttons
 }
 
-/// Asks where to add a pill: first on which bar, if there are several, and then in which row. `then` is the
+/// Asks where to add a pill: first on which bar, if there are several, and then in which row. `action_prefix` is the
 /// beginning of the action that the row's button sends, before the pill and the row.
 fn place_question(
     pill: &str,

@@ -155,7 +155,7 @@ pub enum Job {
     ReadFolders,
     /// Counts the unread mails in the inbox and reads the newest of them.
     ReadUnread,
-    /// Reads a part of a list. `request` is a number that comes back with the answer, and `from` is how many
+    /// Reads a part of a list. `request` is a number that comes back with the answer, and `skip` is how many
     /// mails to skip.
     ReadList {
         request: u64,
@@ -284,7 +284,7 @@ impl AccountWorker {
     ) -> Self {
         let ((job_sender, job_receiver), (sender, event_receiver)) = (channel(), channel());
         let event_sender = EventSender(sender, waker);
-        // The clerk is created in the new thread, because a connection can't be moved between threads.
+        // The worker is created in the new thread, because a connection can't be moved between threads.
         thread::spawn(move || {
             let worker = MailWorker {
                 account,

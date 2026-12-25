@@ -155,7 +155,7 @@ pub struct EndedPill {
 }
 
 impl PillRunner {
-    /// Returns the hub, with a channel for what the pills say and one for the runs that have ended. The first
+    /// Returns the runner, with a channel for what the pills say and one for the runs that have ended. The first
     /// channel holds only a little, so a pill that says more has to wait.
     pub fn new(folders: Folders) -> (Self, Receiver<PillOutput>, Receiver<(u64, ExitStatus)>) {
         let (output_sender, output_receiver) = async_channel::bounded(64);

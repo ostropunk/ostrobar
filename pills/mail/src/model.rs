@@ -151,7 +151,8 @@ pub struct OpenedMail {
 }
 
 impl OpenedMail {
-    /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
+    /// Reads a mail and saves its pictures in the folder. The names of their files start with
+    /// `file_prefix`.
     pub fn read_and_save_pictures(
         raw_mail: &[u8],
         picture_folder: &TemporaryFolder,

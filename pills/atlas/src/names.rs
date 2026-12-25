@@ -398,7 +398,7 @@ impl NamePlacer {
     }
 
     /// Adds a name at its place, which is in pixels of the whole world's map. If the name was drawn before,
-    /// that picture is used, and otherwise `path` makes the outline of a new one.
+    /// that picture is used, and otherwise `make_path` makes the outline of a new one.
     ///
     /// The outline is relative to the name's place, not to the corner of the world. Cairo's coordinates end
     /// at about 8 million, and the world is wider than that from zoom 15 on.

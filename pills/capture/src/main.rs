@@ -578,7 +578,7 @@ impl Pill {
         });
     }
 
-    /// The buttons in the notification about a capture. `first` is "open" or "edit", and the second button
+    /// The buttons in the notification about a capture. `first_button` is "open" or "edit", and the second button
     /// opens the folder.
     fn notification_buttons(&self, first_button: &'static str) -> Vec<(&'static str, String)> {
         vec![(first_button, self.t(first_button)), ("folder", self.t("open_folder"))]

@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(
             due_minutes(&fetched_timetable(2), FetchNeed::Visible),
             Some(3),
-            "a short one, at the far rate"
+            "it is long until the next one, so it is asked for seldom"
         );
         assert_eq!(due_minutes(&fetched_timetable(80), FetchNeed::Reminder), Some(1));
         assert_eq!(due_minutes(&fetched_timetable(80), FetchNeed::Nobody), None);

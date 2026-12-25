@@ -161,7 +161,7 @@ pub enum NextEvent {
 /// and it can be written to swap.
 ///
 /// The desktop's portals refuse to work with such a program. What needs them must be started as a program of
-/// its own, as `ostrobar_bus::files::choose_apart` does.
+/// its own, as `ostrobar_bus::files::choose_in_own_process` does.
 pub fn protect_memory() {
     use rustix::process::{DumpableBehavior, set_dumpable_behavior};
     if let Err(e) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
@@ -237,7 +237,8 @@ impl Bar {
         poll_sources.extend(self.waker.as_deref().map(|waker| PollFd::new(waker, PollFlags::IN)));
         let Some(time) = time else {
             retry_if_interrupted(|| poll(&mut poll_sources, None))?;
-            return Ok(poll_sources[0].revents().is_empty() && self.reset_waker()?);
+            let has_message = !poll_sources[0].revents().is_empty();
+            return self.finish_wait(has_message);
         };
         let timer = match &mut self.timer {
             Some(timer) => timer,
@@ -259,18 +260,28 @@ impl Bar {
         poll_sources.push(PollFd::new(&*timer, PollFlags::IN));
         retry_if_interrupted(|| poll(&mut poll_sources, None))?;
         // Messages come before the time. The time isn't lost, because it is found again on the next call.
-        Ok(poll_sources[0].revents().is_empty() && self.reset_waker()?)
+        let has_message = !poll_sources[0].revents().is_empty();
+        self.finish_wait(has_message)
     }
 
-    /// Returns whether another thread has woken the pill, and resets it for the next time.
-    fn reset_waker(&self) -> io::Result<bool> {
+    /// Returns whether it was the time or another thread that ended the wait, and not a message. A message comes first,
+    /// and the waker is then left as it is, so that the next wait ends at once.
+    fn finish_wait(&self, has_message: bool) -> io::Result<bool> {
+        if !has_message {
+            self.reset_waker()?;
+        }
+        Ok(!has_message)
+    }
+
+    /// Resets the waker after another thread has used it.
+    fn reset_waker(&self) -> io::Result<()> {
         if let Some(waker) = &self.waker {
             match retry_if_interrupted(|| rustix::io::read(&**waker, &mut [0; 8])) {
                 Ok(_) | Err(rustix::io::Errno::AGAIN) => {}
                 Err(e) => return Err(e.into()),
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     /// Creates a waker for a thread that will have something for the pill. When the thread uses it,

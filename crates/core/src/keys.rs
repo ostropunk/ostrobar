@@ -308,7 +308,7 @@ pub struct Keys {
 type ActionWithKeys = (String, Vec<String>);
 
 impl Keys {
-    /// Reads the user's file, whose text is `user_keys`. It is empty if there is no file. If the file can't be
+    /// Reads the user's file, whose text is `user_text`. It is empty if there is no file. If the file can't be
     /// read, the user's keys stay as they were.
     pub fn read(&mut self, user_text: &str, default_keys: DefaultKeys, path: &Path) {
         (self.default_keys, self.path, self.problems) = (default_keys, path.into(), Vec::new());

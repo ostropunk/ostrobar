@@ -197,7 +197,7 @@ impl Run {
         self.add_to_file(&self.t(title_key, &[]), file, block).map(|()| true)
     }
 
-    /// Shows lines with their replacements and offers to replace them. `question` is the key of the
+    /// Shows lines with their replacements and offers to replace them. `question_and_default` is the key of the
     /// question's text, and the answer that Enter gives.
     pub fn offer_replacements(
         &mut self,
@@ -490,7 +490,7 @@ impl Run {
         }
     }
 
-    /// Returns the config `edited_text` with these settings, leaving out those that already have that value.
+    /// Returns the config `text` with these settings, leaving out those that already have that value.
     fn with_settings<'a>(
         &self,
         text: &str,
