@@ -439,14 +439,8 @@ impl Pill {
             screenshot::capture_folder(text_setting(self.settings(), setting), folder_name, subfolder);
         folder
             .map_err(|folder| {
-                let values =
-                    [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting.into())];
-                notification::show(
-                    "dialog-error",
-                    true,
-                    &self.t(failure_key),
-                    &self.texts.t("cant_save_in", &values),
-                );
+                let text = unusable_folder_text(&self.texts, &folder, setting);
+                notification::show("dialog-error", true, &self.t(failure_key), &text);
             })
             .ok()
     }
@@ -516,7 +510,7 @@ impl Pill {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
         self.set_recorder(RecorderKind::Replay, is_on, |pill| {
             let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Replay)?, pill.choices.sound);
-            let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
+            let folder = pill.video_folder("replays_couldn_t_start")?;
             Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
     }
@@ -817,9 +811,17 @@ fn ended_key(kind: RecorderKind) -> &'static str {
 fn failure_key(kind: RecorderKind) -> &'static str {
     match kind {
         RecorderKind::Recording => "the_recording_failed",
-        RecorderKind::Replay => "the_replay_couldn_t_be_saved",
+        RecorderKind::Replay => "replays_couldn_t_start",
         RecorderKind::Stream => "the_stream_couldn_t_start",
     }
+}
+
+/// Says which folder can't be used, and names the setting as the settings window does.
+fn unusable_folder_text(texts: &Texts, folder: &Path, setting: &str) -> String {
+    let setting_name = texts.t(&format!("setting.{setting}"), &[]);
+    let values =
+        [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting_name.as_str().into())];
+    texts.t("cant_save_in", &values)
 }
 
 fn file_name(file: &Path) -> String {
@@ -863,6 +865,17 @@ fn next_shown_second<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn a_folder_that_cant_be_used_is_explained() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        assert_eq!(
+            unusable_folder_text(&texts, Path::new("/nowhere"), "shotFolder"),
+            "Can't save in /nowhere. Change Screenshot folder under ⚙ → Pills"
+        );
+        assert_eq!(texts.t(failure_key(RecorderKind::Replay), &[]), "Replays couldn't be turned on");
+    }
 
     #[test]
     fn the_seconds_are_only_counted_when_they_can_be_seen() {
