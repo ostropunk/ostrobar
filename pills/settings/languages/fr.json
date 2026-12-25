@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Vous pouvez envoyer une image depuis une autre pilule pour en faire le fond d’écran de votre thème actuel.",
         "add_to_file": "À ajouter dans {file} :",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland ne charge pas encore le fichier de la barre. Ce qui est masqué peut donc apparaître un instant chaque fois que Hyprland lit sa configuration.",
         "run_once_in_a_terminal": "À exécuter une fois dans un terminal :",
         "wallpaper_for": "Fond d’écran pour {theme}",
         "wallpaper_one_picture": "Vous ne pouvez utiliser qu’une seule image comme fond d’écran",

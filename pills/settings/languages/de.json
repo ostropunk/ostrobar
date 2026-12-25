@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Du kannst ein Bild aus einer anderen Pille senden, um es als Hintergrundbild für dein aktuelles Thema zu verwenden.",
         "add_to_file": "In {file} einfügen:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland lädt die Datei der Leiste noch nicht. Was ausgeblendet ist, kann deshalb kurz zu sehen sein, wenn Hyprland seine Konfiguration liest.",
         "run_once_in_a_terminal": "Einmal in einem Terminal ausführen:",
         "wallpaper_for": "Hintergrundbild für {theme}",
         "wallpaper_one_picture": "Du kannst nur ein Bild als Hintergrundbild verwenden",

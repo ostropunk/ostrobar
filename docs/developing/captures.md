@@ -23,6 +23,9 @@ hl.window_rule({ match = { class = "^example$" }, no_screen_share = true, no_ani
 
 Hyprland shows a hidden layer or window while it fades out. Whatever is hidden therefore gets the rule `no_anim` too, and disappears at once.
 
+The rules are sent to Hyprland at once when something changes. Hyprland forgets them each time it reads its config, so the bar also writes them to a file, `~/.local/state/ostrobar/captures/hyprland.lua`. The file
+with the bar's shortcuts loads it, so the user's `hyprland.lua` needs only one line for both.
+
 The released plugin doesn't know the tag yet, so such an app is a black box too.
 
 Showing the rest of the bar when one pill is left out was tried on paper, and stopped: the bar would have to tell the plugin about each part of its layer, for each movement.

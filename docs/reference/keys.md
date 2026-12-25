@@ -53,7 +53,7 @@ These have no key until you choose one:
 
 ### If they don't work
 
-Hyprland handles these shortcuts, and reads them from a file that the bar writes. Your `hyprland.lua` needs this line. `ostrobar setup` adds
+Hyprland handles these shortcuts, and reads them from a file that the bar writes. The file also loads the rules for [what others may see](setup.md#what-others-may-see). Your `hyprland.lua` needs this line. `ostrobar setup` adds
 it for you:
 
 ```lua

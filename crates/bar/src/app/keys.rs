@@ -67,11 +67,12 @@ impl App {
     }
 
     async fn update_shortcuts(self: &Rc<Self>) {
-        let (file, program, shortcuts) = {
+        let (file, rules_file, program, shortcuts) = {
             let loaded_settings = self.loaded_settings.borrow();
             let program = loaded_settings.folders.programs.join("ostrobar");
             (
                 loaded_settings.folders.shortcuts_file(),
+                loaded_settings.folders.capture_rules_file(),
                 program,
                 loaded_settings.keys.shortcuts(&self.wanted_pill_names()),
             )
@@ -79,7 +80,7 @@ impl App {
         // A guest bar doesn't give the compositor any keys, because they belong to the desktop's own bar.
         let writes_file = !window::is_secondary_bar();
         let compositor_keys = match gio::spawn_blocking(move || {
-            sync_shortcuts(&file, &program, shortcuts, writes_file)
+            sync_shortcuts((&file, &rules_file), &program, shortcuts, writes_file)
         })
         .await
         {
@@ -185,9 +186,9 @@ fn to_compositor_keys(binds: &[Bind]) -> Vec<CompositorKey> {
 }
 
 /// Reads the compositor's keys, and writes the file from which it reads the bar's shortcuts. It can take a
-/// while, so don't call it on the bar's main thread.
+/// while, so don't call it on the bar's main thread. The file loads `rules_file`, with what captures hide.
 fn sync_shortcuts(
-    file: &Path,
+    (file, rules_file): (&Path, &Path),
     program: &Path,
     mut shortcuts: Vec<Shortcut>,
     writes_file: bool,
@@ -203,7 +204,7 @@ fn sync_shortcuts(
     for shortcut in &mut shortcuts {
         shortcut.keys.retain(|key| Key::from_text(key).is_some_and(|key| !others.contains(&key)));
     }
-    let text = compositor.shortcuts_file_text(program, &shortcuts);
+    let text = compositor.shortcuts_file_text(program, &shortcuts, rules_file);
     if writes_file && folders::read_file(file)?.as_deref() != Some(&text) {
         files::save(file, &text)?;
         // The compositor then tells the bar that it has read its config, and all of this is done once more.

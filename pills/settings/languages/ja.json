@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "ほかのピルから画像を送って、今のテーマの壁紙にできます。",
         "add_to_file": "{file} に追加:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland はまだバーのファイルを読み込んでいません。そのため、Hyprland が設定を読み込むたびに、隠したものが一瞬映ることがあります。",
         "run_once_in_a_terminal": "端末で一度だけ実行:",
         "wallpaper_for": "{theme} の壁紙",
         "wallpaper_one_picture": "壁紙にできる画像は1枚だけです",

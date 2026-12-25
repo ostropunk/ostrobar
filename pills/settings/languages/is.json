@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Þú getur sent mynd úr annarri pillu til að nota hana sem bakgrunnsmynd fyrir núverandi þema.",
         "add_to_file": "Bættu við í {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland hleður ekki enn inn skrá stikunnar. Það sem er falið getur því sést í augnablik í hvert sinn sem Hyprland les stillingar sínar.",
         "run_once_in_a_terminal": "Keyrðu einu sinni í útstöð:",
         "wallpaper_for": "Bakgrunnsmynd fyrir {theme}",
         "wallpaper_one_picture": "Þú getur aðeins notað eina mynd sem bakgrunnsmynd",

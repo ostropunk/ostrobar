@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Puoi inviare un’immagine da un’altra pillola per usarla come sfondo del tema attuale.",
         "add_to_file": "Aggiungi a {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland non carica ancora il file della barra. Ciò che è nascosto può quindi vedersi per un attimo ogni volta che Hyprland legge la sua configurazione.",
         "run_once_in_a_terminal": "Esegui una volta in un terminale:",
         "wallpaper_for": "Sfondo per {theme}",
         "wallpaper_one_picture": "Puoi usare una sola immagine come sfondo",

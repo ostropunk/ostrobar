@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Możesz wysłać obraz z innej pigułki, aby używać go jako tapety obecnego motywu.",
         "add_to_file": "Dodaj do {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland nie wczytuje jeszcze pliku paska. To, co ukryte, może więc być przez chwilę widoczne za każdym razem, gdy Hyprland czyta swoją konfigurację.",
         "run_once_in_a_terminal": "Uruchom raz w terminalu:",
         "wallpaper_for": "Tapeta dla {theme}",
         "wallpaper_one_picture": "Tapetą może być tylko jeden obraz",

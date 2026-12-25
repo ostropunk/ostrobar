@@ -108,6 +108,12 @@ impl Folders {
         self.state.join("keys/hyprland.lua")
     }
 
+    /// Returns the path of the rules for what captures hide. The file with the shortcuts loads it, so that the compositor has
+    /// the rules as soon as it has read its config.
+    pub fn capture_rules_file(&self) -> PathBuf {
+        self.state.join("captures/hyprland.lua")
+    }
+
     /// Returns the path of the choices that apply for now, instead of what the config says.
     pub fn temporary_choices_file(&self) -> PathBuf {
         self.state.join("temporary-choices.json")

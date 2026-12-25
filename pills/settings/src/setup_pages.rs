@@ -79,11 +79,12 @@ impl SetupState {
 
     /// Builds the page with what captures show. Without a summary, the bar hasn't told yet.
     /// `has_hidden_again` is whether the last change hid the bar or the popups again, although the user had chosen to show
-    /// them.
+    /// them. `missing_line` is how to add the line without which the compositor doesn't load the bar's files.
     pub fn captures_page(
         &self,
         summary: Option<&CaptureSummary>,
         has_hidden_again: bool,
+        missing_line: Vec<Node>,
         texts: &Texts,
     ) -> Node {
         let t = |key: &str| texts.t(key, &[]);
@@ -141,6 +142,12 @@ impl SetupState {
             drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
         }));
         if summary.leaves_something_out {
+            if !missing_line.is_empty() {
+                parts.push(
+                    small_wrapped_text(t("hyprland_doesnt_load_what_is_hidden"), "warning").id("notLoaded"),
+                );
+                parts.extend(missing_line);
+            }
             parts.push(help_text(t("screen_recordings_then_go_through_the")));
             parts.push(help_text(t("some_programs_show_everything")));
         }
@@ -171,6 +178,19 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn a_missing_line_only_matters_when_something_is_hidden() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let page = |leaves_something_out, missing_line: &[&str]| {
+            let summary = CaptureSummary { leaves_something_out, ..CaptureSummary::default() };
+            let missing_line = missing_line.iter().map(|text| help_text((*text).into())).collect();
+            SetupState::default().captures_page(Some(&summary), false, missing_line, &texts)
+        };
+        assert!(page(true, &["a line"]).find("notLoaded").is_some());
+        assert!(page(false, &["a line"]).find("notLoaded").is_none());
+        assert!(page(true, &[]).find("notLoaded").is_none());
+    }
+
+    #[test]
     fn the_page_says_in_words_what_is_hidden_and_suggested() {
         let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
         let page = |mail: &str, app: &str| {
@@ -182,7 +202,8 @@ mod tests {
                     { "name": "org.example.App", "title": "App", "visibility": "shown", "isSuggested": false, "isOpen": true }],
             });
             let summary = serde_json::from_value(summary).unwrap();
-            let root = SetupState::default().captures_page(Some(&summary), mail == "leftOut", &texts);
+            let root =
+                SetupState::default().captures_page(Some(&summary), mail == "leftOut", Vec::new(), &texts);
             let view =
                 View { root, title: "Captures".into(), width: CardWidth::M, style: Style::Card, focus: None };
             assert_eq!(check::check_view(&view), check::Report::default());

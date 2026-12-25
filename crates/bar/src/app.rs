@@ -1409,8 +1409,11 @@ impl App {
         let groups = popups.iter().map(|((unit, _, group), popup_group)| {
             (group.as_str(), hub.pill_of_unit(unit).unwrap_or(unit), popup_group.is_captured)
         });
-        let settings = CaptureSettings::new(self.loaded_settings.borrow().config.all_settings());
-        self.captures.update(compositor.as_ref(), &settings, groups, is_forgotten);
+        let loaded_settings = self.loaded_settings.borrow();
+        let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+        // The compositor loads the files of the desktop's own bar, and not those of a guest.
+        let file = (!window::is_secondary_bar()).then(|| loaded_settings.folders.capture_rules_file());
+        self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
     /// Returns what captures show of the pills and of the apps.

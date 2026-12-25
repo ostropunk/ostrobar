@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Poți trimite o imagine din altă pastilă ca s-o folosești ca imagine de fundal pentru tema ta actuală.",
         "add_to_file": "Adaugă în {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland nu încarcă încă fișierul barei. Ce este ascuns se poate vedea deci o clipă de fiecare dată când Hyprland își citește configurația.",
         "run_once_in_a_terminal": "Rulează o dată într-un terminal:",
         "wallpaper_for": "Imagine de fundal pentru {theme}",
         "wallpaper_one_picture": "Poți folosi o singură imagine ca imagine de fundal",

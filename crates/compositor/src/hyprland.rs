@@ -101,8 +101,14 @@ impl Compositor for Hyprland {
         Ok(binds::read_binds(&self.request_json("binds")?, &config_text()))
     }
 
-    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String {
-        binds::shortcuts_file_text(program, shortcuts)
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut], rules_file: &Path) -> String {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        let load_line = binds::load_line(rules_file, &home);
+        binds::shortcuts_file_text(program, shortcuts, &load_line)
+    }
+
+    fn rules_file_text(&self, commands: &[Command]) -> String {
+        rules_file_text(commands)
     }
 
     fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)> {
@@ -295,6 +301,13 @@ fn parse_event(line: &str) -> Option<Change> {
     })
 }
 
+fn rules_file_text(commands: &[Command]) -> String {
+    let rules: String = commands.iter().map(|command| command_in_lua(*command) + "\n").collect();
+    format!(
+        "-- What captures hide, written by the bar from \"captures\" in config.json: change it there or in ⚙, not here.\n{rules}"
+    )
+}
+
 /// Returns a command in Hyprland's Lua. Texts are quoted as in JSON, because Lua reads them in the same way.
 fn command_in_lua(command: Command) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
@@ -372,6 +385,18 @@ mod tests {
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
         assert!(hide(HidingWay::BlackBox, &[]).contains("enabled = false"), "nothing is hidden any more");
+    }
+
+    #[test]
+    fn the_rules_file_has_what_is_sent() {
+        let classes = ["my_app"].into();
+        let commands = [
+            Command::SetLayerCaptured("ostrobar", false),
+            Command::HideApps { way: HidingWay::BlackBox, window_classes: &classes },
+        ];
+        let file_text = rules_file_text(&commands);
+        let lines: Vec<_> = file_text.lines().skip(1).map(ToOwned::to_owned).collect();
+        assert_eq!(lines, commands.map(command_in_lua));
     }
 
     #[test]

@@ -76,6 +76,9 @@ something more in ⚙. A
 - your phone, if you show its screen on the computer
 - a program that shows your pictures or files, such as Snaps. Hide it as an app if they are private
 
+The bar writes what is hidden to a file that Hyprland loads together with [the shortcuts](keys.md#if-they-dont-work). `ostrobar setup` adds the line for it to your
+`hyprland.lua`. Without that line, what is hidden can show for a moment each time Hyprland reads its config. ⚙ says so if the line is missing.
+
 Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
 
 With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. A hidden app is still a black box. The

@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "You can send a picture from another pill to use it as the wallpaper for your current theme.",
         "add_to_file": "Add to {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland doesn't load the bar's file yet. What is hidden can therefore show for a moment each time Hyprland reads its config.",
         "run_once_in_a_terminal": "Run once in a terminal:",
         "wallpaper_for": "Wallpaper for {theme}",
         "wallpaper_one_picture": "You can only use one picture as the wallpaper",

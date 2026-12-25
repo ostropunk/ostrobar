@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Voit lähettää kuvan toisesta pilleristä ja käyttää sitä nykyisen teemasi taustakuvana.",
         "add_to_file": "Lisää tiedostoon {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland ei vielä lataa palkin tiedostoa. Piilotettu voi siksi näkyä hetken aina, kun Hyprland lukee asetuksensa.",
         "run_once_in_a_terminal": "Suorita kerran päätteessä:",
         "wallpaper_for": "Taustakuva teemalle {theme}",
         "wallpaper_one_picture": "Voit käyttää taustakuvana vain yhtä kuvaa",

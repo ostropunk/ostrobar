@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Puedes enviar una imagen desde otra píldora para usarla como fondo de pantalla de tu tema actual.",
         "add_to_file": "Añade a {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland aún no carga el archivo de la barra. Por eso, lo oculto puede verse un instante cada vez que Hyprland lee su configuración.",
         "run_once_in_a_terminal": "Ejecuta una vez en una terminal:",
         "wallpaper_for": "Fondo de pantalla para {theme}",
         "wallpaper_one_picture": "Solo puedes usar una imagen como fondo de pantalla",

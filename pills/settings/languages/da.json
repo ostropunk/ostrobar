@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Du kan sende et billede fra en anden pille for at bruge det som baggrundsbillede til dit nuværende tema.",
         "add_to_file": "Tilføj i {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland indlæser ikke barens fil endnu. Det, der er skjult, kan derfor ses et øjeblik, hver gang Hyprland læser sin konfiguration.",
         "run_once_in_a_terminal": "Kør én gang i en terminal:",
         "wallpaper_for": "Baggrundsbillede til {theme}",
         "wallpaper_one_picture": "Du kan kun bruge ét billede som baggrundsbillede",
