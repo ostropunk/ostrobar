@@ -319,7 +319,7 @@ impl PipeWireWatch {
             }
             let _ = sender.send(Report::Restarted);
             waker.wake();
-            Err(io::Error::other("pw-dump has ended"))
+            program_clone.end_result("pw-dump")
         });
         Self { reports, program }
     }

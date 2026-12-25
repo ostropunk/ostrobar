@@ -5,7 +5,7 @@ use ostrobar_pill::{ChildProgram, Waker, keep_running};
 use serde_json::Value as Json;
 use std::{
     collections::HashSet,
-    io::{self, BufReader},
+    io::BufReader,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -46,7 +46,7 @@ impl ScreenShareWatch {
             }
             // PipeWire has ended, and all its streams with it.
             set_shared(false);
-            Err(io::Error::other("pw-dump has ended"))
+            watch_clone.pw_dump.end_result("pw-dump")
         });
         watch
     }
