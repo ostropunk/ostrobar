@@ -317,9 +317,8 @@ pub(crate) mod imp {
         pub second_row_close_timer: Timer,
         /// How far the bar is scrolled, and the most it can be, in pixels.
         pub scroll_offset_and_max: Cell<(f32, f32)>,
-        /// On a side bar: the tab that is folded out over the screen, the widget with its content, and its
-        /// length in pixels.
-        pub unfolded_tab: RefCell<Option<(TabPosition, gtk::Widget, f32)>>,
+        /// On a side bar: the tab that is folded out over the screen, and the widget with its content.
+        pub unfolded_tab: RefCell<Option<(TabPosition, gtk::Widget)>>,
         /// The timer that opens a peek when the cursor has rested on a tab.
         pub peek_open_timer: Timer,
         /// The timer that closes the peek when the cursor has left it.
@@ -1631,20 +1630,25 @@ impl ScreenBar {
         // It is lit up as if the cursor was on it, for as long as it is shown.
         content.add_css_class("lit");
         content.set_parent(self);
-        let inset = imp.settings.borrow().as_ref().map_or(0, |settings| settings.theme.tab_padding());
-        let content_length = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
         let thickness =
             imp.tab_areas.borrow().iter().find(|(t, _)| *t == position).map_or(0.0, |(_, area)| area.h);
         // There is nothing more to show than what the tab already shows.
-        if content_length <= thickness + 1.0 {
+        if self.unfolded_length(&content) <= thickness + 1.0 {
             return content.unparent();
         }
-        imp.unfolded_tab.replace(Some((position, content, content_length)));
+        imp.unfolded_tab.replace(Some((position, content)));
         self.queue_allocate();
     }
 
+    /// Returns the length of a folded-out tab in pixels. It must be asked for each time: the content only gets
+    /// the bar's font a moment after it was put on the bar, and that changes its length.
+    fn unfolded_length(&self, content: &gtk::Widget) -> f32 {
+        let inset = self.imp().settings.borrow().as_ref().map_or(0, |settings| settings.theme.tab_padding());
+        (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32
+    }
+
     pub fn remove_unfolded_tab(&self) {
-        if let Some((_, widget, _)) = self.imp().unfolded_tab.take() {
+        if let Some((_, widget)) = self.imp().unfolded_tab.take() {
             widget.unparent();
             self.queue_allocate();
         }
@@ -1654,7 +1658,7 @@ impl ScreenBar {
     /// screen.
     fn unfolded_tab_and_area(&self) -> Option<(TabPosition, Rect)> {
         let unfolded_tab = self.imp().unfolded_tab.borrow();
-        let (position, _, length) = unfolded_tab.as_ref()?;
+        let (position, content) = unfolded_tab.as_ref()?;
         let tab_area = self
             .imp()
             .tab_areas
@@ -1668,11 +1672,11 @@ impl ScreenBar {
             .borrow()
             .as_ref()
             .map_or(f32::MAX, |settings| settings.screen_size.0 as f32 / 2.0);
-        Some((*position, Rect { h: length.min(max_length), ..tab_area }))
+        Some((*position, Rect { h: self.unfolded_length(content).min(max_length), ..tab_area }))
     }
 
     fn place_unfolded_tab(&self, theme: &Theme) {
-        if let (Some((_, area)), Some((_, widget, _))) =
+        if let (Some((_, area)), Some((_, widget))) =
             (self.unfolded_tab_and_area(), self.imp().unfolded_tab.borrow().as_ref())
         {
             let area = self.to_window_coordinates(area);
@@ -2011,8 +2015,11 @@ impl ScreenBar {
                 &[border_width; 4],
                 &[rgba(theme.color_named(border_role), 1.0); 4],
             );
-            if let Some((_, widget, _)) = imp.unfolded_tab.borrow().as_ref() {
+            if let Some((_, widget)) = imp.unfolded_tab.borrow().as_ref() {
+                // A text can be longer than the room that a folded-out tab may take.
+                snapshot.push_clip(&graphene::Rect::new(rect.x, rect.y, rect.w, rect.h));
                 self.snapshot_child(widget, snapshot);
+                snapshot.pop();
             }
         }
         for sheet in sheets() {
@@ -2207,4 +2214,89 @@ fn fill_rounded(snapshot: &gtk::Snapshot, area: Rect, radius: f32, color: &gdk::
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(rect, radius));
     snapshot.append_color(color, &rect);
     snapshot.pop();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nodes::TabLook;
+    use ostrobar_protocol::{
+        look::{Align, CardWidth, TextSize},
+        node::Kind,
+    };
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_folded_out_tab_is_as_long_as_its_text_in_the_bars_font() {
+        gtk::init().expect("a display");
+        gtk::Settings::default().expect("a display").set_gtk_font_name(Some("Sans 10"));
+        let css = gtk::CssProvider::new();
+        css.load_from_string("window { font-family: monospace; }");
+        let window = gtk::Window::new();
+        let display = gtk::prelude::WidgetExt::display(&window);
+        gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_USER);
+
+        let theme = Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default()));
+        let look = TabLook {
+            theme: theme.clone(),
+            side: Some(nodes::SideRoom { characters: 3, shows_text: false }),
+            is_unfolded: false,
+            text_color: None,
+        };
+        let tab = Tab::new("example", "example", false, look, |_| {});
+        let text = Kind::Text {
+            text: "ill, till, fill".into(),
+            size: TextSize::Body,
+            color: None,
+            bold: false,
+            wrap: false,
+        };
+        let line = Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children: vec![text.into()] };
+        let view = View {
+            root: line.into(),
+            title: "Example".into(),
+            width: CardWidth::default(),
+            style: Style::default(),
+            focus: None,
+        };
+        tab.show_view(Some(&view), None);
+        let tab_box = TabBox {
+            name: "example".into(),
+            stays_on_bar: true,
+            is_centered: false,
+            cards_open_towards: None,
+            tabs: vec![tab],
+        };
+        let settings = BarSettings {
+            theme,
+            peeks_on_hover: true,
+            keys: Rc::default(),
+            timings: CardTimings::default(),
+            peeks_on_focus: false,
+            start_tab: String::new(),
+            screen_name: String::new(),
+            space_saving_order: Vec::new(),
+            allows_second_row: false,
+            screen_size: (1280, 800),
+        };
+        let bar = ScreenBar::new(Edge::Left, Rc::default());
+        bar.set_boxes([vec![tab_box], Vec::new(), Vec::new()], settings, 40);
+        window.set_child(Some(&bar));
+        let show_window = || {
+            // Nobody looks at this display, so GTK only draws when the window opens.
+            window.set_visible(false);
+            window.present();
+            while glib::MainContext::default().iteration(false) {}
+        };
+        show_window();
+        bar.unfold_tab((0, 0, 0));
+        let length = || bar.unfolded_tab_and_area().expect("it is folded out").1.h;
+        let length_before = length();
+        show_window();
+        let content = bar.imp().unfolded_tab.borrow().as_ref().expect("it is folded out").1.clone();
+        let text_length = content.measure(gtk::Orientation::Horizontal, -1).1 as f32;
+        assert!(text_length > length_before, "the font hasn't changed: {length_before}, {text_length}");
+        assert!(length() > text_length, "{} and {text_length}", length());
+    }
 }

@@ -42,12 +42,14 @@ echo "== yielding"
 write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"hiddenByCards\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with hiddenByCards is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
 
 echo "== folded out beside the bar"
+# Prints how wide that is that differs between the pictures EDGE-closed and EDGE-nav, in HEIGHT rows from TOP.
+changed_width() { magick "$SCREENSHOT_DIR/$1-closed.png" "$SCREENSHOT_DIR/$1-nav.png" -compose difference -composite -threshold 4% -crop "1280x$3+0+$2" +repage -trim -format '%w' info:; }
 for edge in left right; do
     write_config <<<"{ \"keyboardPeek\": true, \"keyboardStart\": \"left\", \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"side\": { \"$edge\": { \"top\": [$(example_entry 'Folded out'), { \"recorded\": { \"play\": \"list\" } }], \"bottom\": [\"simple\"] } } } }"; sleep 2; : >"$MESSAGE_LOG"
     read -r tab_x tab_y < <(query_tabs "tab = [tab for tab in tabs if tab['pill'] == 'recorded'][0]; print(round(tab['x'] + tab['width'] / 2), round(tab['y'] + tab['height'] / 2))"); card_offset=$([ $edge = left ] && echo 45 || echo -45)
     move_cursor 4600 600; screenshot W "$edge-closed"; move_cursor $((4000 + tab_x)) $tab_y; sleep 0.7; screenshot W "$edge-fold"; expect "$edge: on the tab it folds out, no card yet" "$(grep -c opened "$MESSAGE_LOG")" 0
     move_cursor $((4000 + tab_x + card_offset)) $tab_y; sleep 0.7; screenshot W "$edge-peek"; expect "past it the card opens" "$(grep -c 'opened.*"peek"\|"peek".*opened' "$MESSAGE_LOG")" 1; move_cursor 4600 600; sleep 0.9
     move_cursor $((4000 + tab_x)) $tab_y; sleep 0.3; click $((4000 + tab_x + card_offset / 2)) $tab_y; sleep 0.6; expect "a click on it pins" "$(grep -c '"full"' "$MESSAGE_LOG")" 1; ydotool key 1:1 1:0; move_cursor 4600 600; sleep 0.6
-    "$BIN" bar toggleKeyboard; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SCREENSHOT_DIR/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
+    "$BIN" bar toggleKeyboard; sleep 0.5; screenshot W "$edge-nav"; read -r unfolded_y unfolded_height < <(query_tabs "tab = [tab for tab in tabs if tab['pill'] == 'example'][0]; print(round(tab['y']), round(tab['height']))"); expect "$edge: the text stays inside the frame" "$(changed_width "$edge" "$unfolded_y" "$unfolded_height")" "$(changed_width "$edge" $((unfolded_y + 8)) 2)"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SCREENSHOT_DIR/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 done
 finish
