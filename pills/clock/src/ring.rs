@@ -203,19 +203,11 @@ fn wait_for_answer(
 fn close_notification(id: u32) {
     let service = "org.freedesktop.Notifications";
     let object_path = "/org/freedesktop/Notifications";
-    let mut command = Command::new("busctl");
-    command.args([
-        "--user",
-        "--timeout=2",
-        "--quiet",
-        "call",
-        service,
-        object_path,
-        service,
-        "CloseNotification",
-        "u",
-    ]);
-    let _ = command.arg(id.to_string()).stdin(Stdio::null()).stdout(Stdio::null()).status();
+    let id = id.to_string();
+    let args = ["call", service, object_path, service, "CloseNotification", "u", &id];
+    if let Err(e) = change_on_bus(&args) {
+        eprintln!("the notification can't be removed: {e}");
+    }
 }
 
 /// Pauses everything that is playing, and returns the players that were paused.
@@ -239,18 +231,21 @@ const PLAYER_OBJECT_PATH: &str = "/org/mpris/MediaPlayer2";
 const PLAYER_INTERFACE: &str = "org.mpris.MediaPlayer2.Player";
 
 fn call_player(player: &str, method: &str) -> bool {
+    let result = change_on_bus(&["call", player, PLAYER_OBJECT_PATH, PLAYER_INTERFACE, method]);
+    result.inspect_err(|e| eprintln!("{player}: {method}: {e}")).is_ok()
+}
+
+/// Calls the session bus when there is no answer to read. The error is what `busctl` says, which doesn't tell
+/// what was called, so the caller has to add that.
+fn change_on_bus(args: &[&str]) -> Result<(), String> {
     let mut command = Command::new("busctl");
-    command.args([
-        "--user",
-        "--timeout=2",
-        "--quiet",
-        "call",
-        player,
-        PLAYER_OBJECT_PATH,
-        PLAYER_INTERFACE,
-        method,
-    ]);
-    command.stdin(Stdio::null()).stdout(Stdio::null()).status().is_ok_and(|status| status.success())
+    command.args(["--user", "--timeout=2", "--quiet"]).args(args).stdin(Stdio::null());
+    let output = command.output().map_err(|e| format!("busctl: {e}"))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let message = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    Err(if message.is_empty() { format!("busctl: {}", output.status) } else { message })
 }
 
 /// Calls the session bus, and returns the data of its answer. Returns `None` if it doesn't answer.

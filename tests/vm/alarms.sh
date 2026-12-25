@@ -1,7 +1,7 @@
 # bash tests/vm/alarms.sh: the clock's alarms: made, changed, ringing, snoozed, missed, sent by other pills, and ringing without
 # the bar.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png; . "$(dirname "$0")/ringing.sh"
+. "$(dirname "$0")/probe.sh"; . "$(dirname "$0")/ringing.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 CLOCK_STATE_DIR=$TEST_DIR/state/ostrobar/pills/clock
@@ -70,4 +70,5 @@ restart_with_alarms 4 once ""; expect "not elsewhere, when that's off" "$(sound_
 echo "== without the bar"
 export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_alarms 8 once Dentist; start_bar; sleep 1; expect "the alarm has a waiting systemd timer before the bar stops" "$(active_units)" "ostrobar-alarm-1.timer waiting"; stop_bar; attempts=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((attempts += 1)) -gt 55 ]; do sleep 0.2; done; expect "the alarm rings without the bar" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-alarm-1.service running on"
 use_stand_ins; : >"$TEST_DIR/notifications"; start_bar; expect "the bar's back: not missed, and off" "$(take_lines "$TEST_DIR/notifications") $(saved_alarms | cut -c6-) $(sound_state)" " -=Dentist 0"; stop_units; sleep 0.5; expect "no alarm unit or sound is left at the end" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l)" " 0"
-finish
+# notify-send is a stand-in here, so there is no server to remove its notifications.
+finish 'clock: the notification can.t be removed: '

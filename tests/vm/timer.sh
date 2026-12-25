@@ -1,7 +1,7 @@
 # bash tests/vm/timer.sh: the clock and its timer: shown, used, ringing, and ringing without the bar. It sets the machine's
 # clock an hour ahead for a moment, and back.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 . "$(dirname "$0")/ringing.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
 saved_timer() { cat "$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
@@ -62,4 +62,5 @@ echo "== without the bar"
 export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_running_timer 8; start_bar; sleep 1; stop_bar; expect "the bar's gone, its unit is there" "$(active_units)" "ostrobar-timer.timer waiting"
 attempts=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((attempts += 1)) -gt 55 ]; do sleep 0.2; done; expect "the timer rings without the bar" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-timer.service running on"
 start_bar; sleep 1; expect "the bar's back: it's at rest" "$(ostrobar clock timer state)" stopped; stop_units; sleep 0.5; expect "no sound is left when the units are stopped" "$(pgrep -f 'pw-play /usr' | wc -l)" 0
-finish
+# notify-send is a stand-in here, so there is no server to remove its notifications.
+finish 'clock: the notification can.t be removed: '
