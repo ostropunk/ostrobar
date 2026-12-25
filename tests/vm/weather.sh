@@ -100,7 +100,7 @@ expect "nothing's asked for while it's locked" "$(($(request_count) - requests_b
 rm "$TEST_DIR/locked"; wait_for_requests $((requests_before + 1)); expect "then it's home" "$(requested_place)" "lon/-28.0632/lat/59.3346"
 expect "the place is read from the keyring only once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
 requests_before=$(request_count); configure_weather '"location": "home", "home": "keyring", "roundHome": true'; wait_for_requests $((requests_before + 1))
-expect "rounded, when that's wanted" "$(requested_place | grep -c '28\.0632\|59\.3346')" 0; expect "by a little" "$(requested_place | grep -cE '-28\.06[0-9]*/lat/59\.33')" 1; expect "and still read once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
+expect "rounded, when that's wanted" "$(requested_place | grep -c '28\.0632\|59\.3346')" 0; expect "by a little" "$(requested_place | grep -cE -- '-28\.06[0-9]*/lat/59\.33')" 1; expect "and still read once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
 expect_none "nothing says where in the log" '59\.33|28\.06|Hemma' "$TEST_DIR/keyring/home" "$BAR_LOG"
 stop_bar; rm "$TEST_DIR/keyring/home"; rm -rf "$TEST_DIR/state/ostrobar/pills/weather"; requests_before=$(request_count); start_bar_and_record_focus
 expect "one that can't be read" "$(tab_text weather | grep -c 'Din plats går inte att läsa')" 1; expect "isn't asked about" "$(($(request_count) - requests_before))" 0
