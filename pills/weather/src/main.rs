@@ -126,7 +126,7 @@ impl Program for Pill {
                 }
             }
             ToPill::Seen { seen } => self.is_visible = seen,
-            ToPill::Forget => {
+            ToPill::ForgetUser => {
                 self.forecast_cache.forget_all();
                 self.setup = None;
                 self.update_wanted_forecasts();
@@ -159,7 +159,7 @@ impl Program for Pill {
                 let next_step = setup.handle_action(&action, value, &self.surroundings.language, now());
                 self.run_next_step(bar, next_step)?;
             }
-            ToPill::Kept { request, outcome } => {
+            ToPill::Saved { request, outcome } => {
                 let Some(setup) = &mut self.setup else { return Ok(()) };
                 let next_step = setup.handle_save_outcome(request, outcome);
                 self.run_next_step(bar, next_step)?;
@@ -280,7 +280,7 @@ impl Pill {
             NextStep::Move(location) => {
                 self.last_request += 1;
                 setup.wait_for_save(self.last_request);
-                bar.send(&FromPill::Move { request: self.last_request, location })?;
+                bar.send(&FromPill::SetBarLocation { request: self.last_request, location })?;
             }
             NextStep::SaveContact(secret) => {
                 self.last_request += 1;

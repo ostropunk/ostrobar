@@ -74,7 +74,7 @@ impl WidgetMaker<'_> {
                     line
                 })
             }
-            Kind::Rolling { text, size, color, bold } => {
+            Kind::Marquee { text, size, color, bold } => {
                 ElementParts::new(context.rolling_text(text, *size, color.as_ref(), *bold))
             }
             Kind::Heading { text } => {
@@ -100,10 +100,10 @@ impl WidgetMaker<'_> {
                 self.text_field(label, placeholder, text, icon)
             }
             Kind::TextArea { label, text, rows, .. } => self.text_area(label, text, *rows),
-            Kind::Choices { items, current, at, tiles, rows, empty, alone, .. } => {
+            Kind::Choices { items, marked, mark_moved, tiles, rows, empty, takes_focus, .. } => {
                 let choices = self.choices(*tiles, *rows);
-                choices.set_own_focus(*alone, at.is_some());
-                choices.set_items(items, current, context.empty_choices_text(empty));
+                choices.set_own_focus(*takes_focus, mark_moved.is_some());
+                choices.set_items(items, marked, context.empty_choices_text(empty));
                 ElementParts::new(choices)
             }
             Kind::SecretField { label, placeholder, .. } => self.secret_field(label, placeholder),
@@ -149,9 +149,9 @@ impl WidgetMaker<'_> {
                 });
                 ElementParts::new(canvas)
             }
-            Kind::Surface { path, width, height, frame, rows, still, .. } => {
+            Kind::Surface { path, width, height, frame, rows, view_only, .. } => {
                 let frame = Frame { path: path.clone(), size: (*width, *height), number: *frame };
-                self.surface(frame, *rows, *still)
+                self.surface(frame, *rows, *view_only)
             }
             Kind::Unknown => {
                 let hidden_box = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -215,7 +215,7 @@ impl WidgetMaker<'_> {
         {
             button.set_tooltip_text(Some(&keys.join("  ·  ")));
         }
-        if matches!(&node.kind, Kind::Button { listens, .. } if !listens.is_empty()) {
+        if matches!(&node.kind, Kind::Button { key_prompt, .. } if !key_prompt.is_empty()) {
             button.connect_has_focus_notify(|button| {
                 if !button.has_focus() {
                     listening::stop(button);

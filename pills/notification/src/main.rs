@@ -186,7 +186,7 @@ impl Program for Pill {
                         .for_each(|id| self.notification_list.mark_as_shown_by_other_pill(id));
                 }
             }
-            ToPill::Forget => {
+            ToPill::ForgetUser => {
                 self.notification_list.stop_saving_current_notifications();
                 let notification_ids: Vec<_> = self
                     .notification_list
@@ -598,13 +598,13 @@ impl Pill {
                 let is_answering = reply_id_in(NotificationPlace::Popup) == Some(id);
                 let is_staying = notification.is_critical() || is_answering;
                 let view = view_builder.popup(notification, is_answering);
-                let is_announced = self.announced_texts.get(&id) == Some(&view.name);
+                let is_announced = self.announced_texts.get(&id) == Some(&view.title);
                 Some(Popup {
                     id: id.to_string(),
                     view,
                     seconds: (!is_staying).then_some(self.popup_seconds),
                     urgent: notification.is_critical(),
-                    silent: !self.wants_announcements || is_announced,
+                    unspoken: !self.wants_announcements || is_announced,
                 })
             };
             let popups: Vec<_> =

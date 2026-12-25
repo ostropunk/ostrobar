@@ -35,12 +35,12 @@ What is sent is called a **parcel**:
 | `label`? | A short name for it, to show to the user |
 | `key`? | Your own name for the thing. If you send something with the same `key` again, it replaces the earlier one |
 
-1. Ask who can receive it, with `targets`. The one that was used last comes first.
+1. Ask who can receive it, with `receivers`. The one that was used last comes first.
 2. Send it with `send`. `to` is the receiver's `id`.
 3. The answer is `sent`. If `id` is null, it wasn't taken, and `info` says why. Otherwise keep the `id`, and show `info` to the user, such as "Alarm 07:40".
 
 ```json pill
-{"msg": "targets", "request": 1, "type": "geo"}
+{"msg": "receivers", "request": 1, "type": "geo"}
 {"msg": "send", "request": 2, "to": "atlas.show", "parcel": {"type": "geo", "data": "geo:59.33,18.06?q=The%20museum", "label": "The museum"}}
 ```
 

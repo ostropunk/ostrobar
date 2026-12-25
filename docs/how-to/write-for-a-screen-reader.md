@@ -16,7 +16,7 @@ unusual that can be clicked.
 
 Don't say what kind of thing it is, or its state. The bar adds words such as "button", "on" and "3 of 8" by itself.
 
-**When there is much to say,** put what matters most in `spoken` and the rest in `details`: "Line 2, 6 minutes", and then "14:32, platform 3". Those who move
+**When there is much to say,** put what matters most in `spoken` and the rest in `spokenDetails`: "Line 2, 6 minutes", and then "14:32, platform 3". Those who move
 quickly through a list then only hear the first part.
 
 **When something changes** where the keyboard isn't, such as "Nothing found" or "Saved", add `"announce": true` to it. Otherwise nobody hears it. Don't add it to

@@ -7,10 +7,10 @@ use ostrobar_protocol::{
     view::{Style, View},
 };
 
-/// Creates a view for a tab, or for a card that grows out of the box. `name` is what a screen reader calls
+/// Creates a view for a tab, or for a card that grows out of the box. `title` is what a screen reader calls
 /// it. A tab ignores the width.
-pub fn view(root: Node, name: String, width: CardWidth) -> View {
-    View { root, name, width, style: Style::Card, focus: None }
+pub fn view(root: Node, title: String, width: CardWidth) -> View {
+    View { root, title, width, style: Style::Card, focus: None }
 }
 
 /// Creates a tab that works as a button, with the action "press". It has a background when `is_open` is
@@ -147,7 +147,7 @@ pub fn button(label: impl Into<String>, icon: &str, action: &str) -> Node {
         icon: icon.into(),
         action: action.into(),
         accent: false,
-        listens: String::new(),
+        key_prompt: String::new(),
     }
     .into()
 }
@@ -160,7 +160,7 @@ pub fn main_button(label: impl Into<String>, icon: &str, action: &str) -> Node {
         icon: icon.into(),
         action: action.into(),
         accent: true,
-        listens: String::new(),
+        key_prompt: String::new(),
     }
     .into()
 }
@@ -179,16 +179,24 @@ pub struct TextField {
     pub edited: Option<String>,
     pub icon: String,
     pub picks: Option<String>,
-    pub ready: bool,
+    pub focus_in_peek: bool,
 }
 
 /// A field without a label is called what its placeholder says by a screen reader.
 impl From<TextField> for Node {
     fn from(field: TextField) -> Self {
-        let TextField { label, placeholder, text, action, edited, icon, picks, ready } = field;
+        let TextField { label, placeholder, text, action, edited, icon, picks, focus_in_peek } = field;
         let spoken = label.is_empty().then(|| placeholder.clone());
-        let node =
-            Self::from(Kind::TextField { label, placeholder, text, action, edited, icon, picks, ready });
+        let node = Self::from(Kind::TextField {
+            label,
+            placeholder,
+            text,
+            action,
+            edited,
+            icon,
+            picks,
+            focus_in_peek,
+        });
         match spoken {
             Some(spoken) => node.spoken(spoken),
             None => node,

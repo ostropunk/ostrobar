@@ -498,7 +498,7 @@ impl App {
     /// Tells the pills that manage the bar that something they know about it has changed.
     fn tell_managers_of_change(&self) {
         for pill in self.managers.borrow().iter() {
-            self.hub.borrow().send(pill, ToPill::Changed);
+            self.hub.borrow().send(pill, ToPill::BarChanged);
         }
     }
 
@@ -854,7 +854,9 @@ impl App {
                 let task = KeyringTask::SaveSecret { pill: pill.into(), instance, setting, value };
                 self.run_task_for_pill(pill, request, task);
             }
-            FromPill::Move { request, location } => self.set_bar_location_for_pill(pill, request, &location),
+            FromPill::SetBarLocation { request, location } => {
+                self.set_bar_location_for_pill(pill, request, &location)
+            }
             message => {
                 let messages = self.broker.borrow_mut().handle_message(pill, message, Instant::now());
                 self.send_broker_messages(messages);
@@ -1624,7 +1626,8 @@ impl App {
     fn current_surroundings(&self, loaded_settings: &LoadedSettings) -> Surroundings {
         let modes = self.modes.borrow();
         let current_mode = modes.current_name().zip(modes.current_settings());
-        let mode = current_mode.map(|(name, settings)| BarMode { name: name.into(), says: settings.clone() });
+        let mode =
+            current_mode.map(|(name, settings)| BarMode { name: name.into(), settings: settings.clone() });
         let screen_reader = self.has_screen_reader.get() || loaded_settings.config.is_on("screenReader");
         Surroundings { mode, screen_reader, ..surroundings_from_settings(loaded_settings) }
     }
@@ -1953,7 +1956,7 @@ impl App {
                 _ => None,
             },
         };
-        let name = view.map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(&tab.pill);
+        let name = view.map(|v| v.title.as_str()).filter(|n| !n.is_empty()).unwrap_or(&tab.pill);
         let translate = |key: &str, placeholder: &'static str| {
             loaded_settings.language.t(key, &[(placeholder, TextValue::from(name))])
         };
@@ -2166,7 +2169,7 @@ fn surroundings_from_settings(loaded_settings: &LoadedSettings) -> Surroundings 
         colors: loaded_settings.theme.colors_as_hex(),
         // Each pill gets its own keys later.
         keys: BTreeMap::new(),
-        service: false,
+        runs_in_background: false,
         screen_reader: false,
         mode: None,
     }

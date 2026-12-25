@@ -12,7 +12,7 @@ fn what_a_newer_pill_says_is_passed_by() {
     let message: FromPill = serde_json::from_value(json!({"msg": "dance", "steps": [1, 2]})).expect("read");
     assert_eq!(message, FromPill::Unknown);
     let view: View =
-        serde_json::from_value(json!({"name": "a", "new": 1, "root": {"type": "column", "children": [
+        serde_json::from_value(json!({"title": "a", "new": 1, "root": {"type": "column", "children": [
             {"type": "hologram", "id": "h", "depth": 3}, {"type": "text", "text": "still here", "new": true},
         ]}}))
         .expect("read");
@@ -23,7 +23,7 @@ fn what_a_newer_pill_says_is_passed_by() {
 
 #[test]
 fn a_message_comes_back_as_it_was() {
-    let line = json!({"msg": "show", "place": {"instance": "clock"}, "part": "tab", "view": {"name": "Clock",
+    let line = json!({"msg": "show", "place": {"instance": "clock"}, "part": "tab", "view": {"title": "Clock",
         "root": {"type": "line", "children": [{"type": "text", "id": "t", "text": "07:40"}, {"type": "separator"}]}}});
     let message: FromPill = serde_json::from_value(line).expect("read");
     let json_text = serde_json::to_string(&message).expect("written");

@@ -58,9 +58,9 @@ pub fn stopped_card(name: &str, errors: &[String], loaded_settings: &LoadedSetti
     card(name.into(), elements)
 }
 
-fn card(name: String, children: Vec<Node>) -> View {
+fn card(title: String, children: Vec<Node>) -> View {
     let root = Kind::Column { gap: 2.0, align: Align::Fill, children }.into();
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
+    View { root, title, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
 fn text_node(text: String, size: TextSize, color: &str) -> Node {
@@ -68,6 +68,12 @@ fn text_node(text: String, size: TextSize, color: &str) -> Node {
 }
 
 fn button_node(label: String, action: &str) -> Node {
-    Kind::Button { label, icon: String::new(), action: action.into(), accent: false, listens: String::new() }
-        .into()
+    Kind::Button {
+        label,
+        icon: String::new(),
+        action: action.into(),
+        accent: false,
+        key_prompt: String::new(),
+    }
+    .into()
 }

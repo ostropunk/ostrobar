@@ -260,7 +260,7 @@ impl ViewBuilder<'_> {
         if is_removed {
             return content
                 .spoken(join_filled([&app_text, &spoken_title, &time_text], ", "))
-                .details(spoken_body);
+                .spoken_details(spoken_body);
         }
         let pressable_notification = Kind::Press {
             action: format!("open:{id}"),
@@ -272,7 +272,7 @@ impl ViewBuilder<'_> {
         let pressable_notification = Node::from(pressable_notification)
             .id(format!("open:{id}"))
             .spoken(join_filled([&app_text, &spoken_title], ", "))
-            .details(spoken_details);
+            .spoken_details(spoken_details);
         let close_button = button("", "dismiss", &format!("dismiss:{id}")).id(format!("dismiss:{id}"));
         let close_button = close_button.spoken(format!(
             "{}: {}",
@@ -300,7 +300,7 @@ impl ViewBuilder<'_> {
         });
         let field =
             TextField { placeholder, action: format!("send:{}", notification.id), ..TextField::default() };
-        Node::from(field).id(REPLY_FIELD_ID).back("cancel")
+        Node::from(field).id(REPLY_FIELD_ID).on_escape("cancel")
     }
 
     fn button_line(
@@ -338,8 +338,8 @@ fn count_nodes(node: &Node) -> usize {
     1 + node.children().iter().map(count_nodes).sum::<usize>()
 }
 
-fn new_view(root: Node, name: String, focus: Option<String>) -> View {
-    View { root, name, width: CardWidth::S, style: Style::Card, focus }
+fn new_view(root: Node, title: String, focus: Option<String>) -> View {
+    View { root, title, width: CardWidth::S, style: Style::Card, focus }
 }
 
 #[cfg(test)]
@@ -362,7 +362,7 @@ mod tests {
             let notification_node =
                 view_builder.notification_node(notification, NotificationPlace::List, false);
             let node = notification_node.find(id).unwrap().clone();
-            (node.spoken.unwrap(), node.details)
+            (node.spoken.unwrap(), node.spoken_details)
         };
         let time = date_time_format.time(notification.time);
         assert_eq!(

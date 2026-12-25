@@ -70,13 +70,13 @@ impl Launcher {
         });
         let choices = Kind::Choices {
             items,
-            current: current_id,
+            marked: current_id,
             action: "take".into(),
-            at: Some("at".into()),
+            mark_moved: Some("markMoved".into()),
             tiles: matches!(self.tab, Tab::Emoji | Tab::Symbols),
             rows: LIST_ROWS,
             empty: empty_text,
-            alone: false,
+            takes_focus: false,
         };
         let root = column(
             2.0,
@@ -93,7 +93,7 @@ impl Launcher {
     }
 
     fn view(&self, root: Node, width: CardWidth) -> View {
-        View { root, name: self.t("launcher"), width, style: Style::Panel, focus: None }
+        View { root, title: self.t("launcher"), width, style: Style::Panel, focus: None }
     }
 
     fn search_field(&self, tab: Tab, list_id: Option<&str>) -> Node {
@@ -109,7 +109,7 @@ impl Launcher {
             edited: Some("typed".into()),
             icon: tab.icon().into(),
             picks: list_id.map(Into::into),
-            ready: true,
+            focus_in_peek: true,
             ..TextField::default()
         };
         Node::from(field).id(format!("search {}", self.field_number))

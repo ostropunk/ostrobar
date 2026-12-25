@@ -296,7 +296,7 @@ impl ViewData<'_> {
         let children: Vec<_> = hours.iter().enumerate().map(hour_column).collect();
         let columns = u16::try_from(children.len()).unwrap_or(1);
         let grid = Kind::Grid { columns, gap: 0.0, children }.into();
-        Kind::Group { current: "hour:0".into(), arrows: None, children: vec![grid] }.into()
+        Kind::Group { current: "hour:0".into(), arrow_action: None, children: vec![grid] }.into()
     }
 
     /// Returns the days. Each has a bar for its temperatures, on a scale that is the same for the whole week.
@@ -356,7 +356,7 @@ impl ViewData<'_> {
     }
 
     fn view(&self, root: Node) -> View {
-        View { root, name: self.t("pill_name"), width: CardWidth::S, style: Style::Card, focus: None }
+        View { root, title: self.t("pill_name"), width: CardWidth::S, style: Style::Card, focus: None }
     }
 }
 

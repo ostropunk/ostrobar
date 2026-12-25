@@ -159,13 +159,13 @@ impl Actions {
             | Kind::Press { action, .. }
             | Kind::Surface { action, .. }
             | Kind::Pad { action, .. }
-            | Kind::Group { arrows: Some(action), .. }
+            | Kind::Group { arrow_action: Some(action), .. }
             | Kind::Row { action: Some(action), .. } => action,
             _ => return,
         };
         self.used_action.replace(action.clone());
-        if let Kind::Button { listens, .. } = &node.kind {
-            self.key_prompt.replace(listens.clone());
+        if let Kind::Button { key_prompt, .. } = &node.kind {
+            self.key_prompt.replace(key_prompt.clone());
         }
         if let Kind::TimeField { minutes, .. } = &node.kind {
             self.known_minutes.set(*minutes);
@@ -183,7 +183,7 @@ impl Actions {
         }
         if let Kind::TextField { edited, .. }
         | Kind::TextArea { edited, .. }
-        | Kind::Choices { at: edited, .. } = &node.kind
+        | Kind::Choices { mark_moved: edited, .. } = &node.kind
         {
             self.edited_action.replace(edited.clone());
         }
@@ -272,7 +272,7 @@ impl Element {
         {
             self.widget.update_state(&[State::Hidden(true)]);
         }
-        match &self.node.details {
+        match &self.node.spoken_details {
             Some(details) => self.control.update_property(&[Property::Description(details)]),
             None => self.control.reset_property(gtk::AccessibleProperty::Description),
         }
@@ -398,9 +398,9 @@ impl Element {
         match (&self.node.kind, new_kind) {
             (
                 Kind::Choices { tiles, rows, .. },
-                Kind::Choices { tiles: new_tiles, rows: new_rows, items, current, empty, .. },
+                Kind::Choices { tiles: new_tiles, rows: new_rows, items, marked, empty, .. },
             ) if (tiles, rows) == (new_tiles, new_rows) => {
-                self.with_control(|choices: &Choices| self.update_choices(choices, items, current, empty))
+                self.with_control(|choices: &Choices| self.update_choices(choices, items, marked, empty))
             }
             (
                 Kind::Meter { label, text: None, .. },
@@ -410,8 +410,8 @@ impl Element {
                 set_meter_value(meter, *value, &self.context.formats.percent_text(*value));
             }),
             (
-                Kind::Rolling { size, color, bold, .. },
-                Kind::Rolling { text, size: new_size, color: new_color, bold: new_bold },
+                Kind::Marquee { size, color, bold, .. },
+                Kind::Marquee { text, size: new_size, color: new_color, bold: new_bold },
             ) if (size, color, bold) == (new_size, new_color, new_bold) => {
                 self.with_control(|text_line: &CenteredText| {
                     text_line.set_text(text);
@@ -430,17 +430,17 @@ impl Element {
                 self.with_control(|bars: &Bars| bars.set_values(new_values))
             }
             (
-                Kind::Surface { rows, still, action, .. },
+                Kind::Surface { rows, view_only, action, .. },
                 Kind::Surface {
                     rows: new_rows,
-                    still: new_still,
+                    view_only: new_view_only,
                     action: new_action,
                     path,
                     width,
                     height,
                     frame,
                 },
-            ) if (rows, still, action) == (new_rows, new_still, new_action) => {
+            ) if (rows, view_only, action) == (new_rows, new_view_only, new_action) => {
                 self.with_control(|surface: &Surface| {
                     surface.load_frame(Frame { path: path.clone(), size: (*width, *height), number: *frame });
                 })
@@ -500,10 +500,10 @@ impl Element {
     /// Updates a container with the elements that are in it now.
     fn update_container(&mut self, new_kind: &Kind) {
         self.update_children(new_kind);
-        if let Kind::Group { current, arrows, .. } = new_kind {
-            // Without `arrows`, the bar moves the keyboard focus in the group by itself, and the pill isn't
+        if let Kind::Group { current, arrow_action, .. } = new_kind {
+            // Without `arrow_action`, the bar moves the keyboard focus in the group by itself, and the pill isn't
             // told where it is. So the focus stays on the element that the user pressed.
-            let focused_widget = self.focused_widget().filter(|_| arrows.is_none());
+            let focused_widget = self.focused_widget().filter(|_| arrow_action.is_none());
             match focused_widget {
                 Some(focused_widget) => {
                     self.children.iter().for_each(|c| c.set_only_tab_stop(Some(&focused_widget)))
@@ -511,7 +511,7 @@ impl Element {
                 None => set_current_tab_stop(&self.children, current),
             }
             // The pill has moved the current element, so the keyboard focus follows.
-            if arrows.is_some()
+            if arrow_action.is_some()
                 && self.has_keyboard_focus()
                 && let Some(current_widget) = self.children.iter().find_map(|c| c.find_focus_target(current))
             {
@@ -773,7 +773,7 @@ impl Element {
     /// Tells the pill about an arrow key, if there is a group along the path whose pill wants the arrow keys.
     /// Returns whether there was one.
     pub fn send_arrow_key(&self, path: &[usize], direction: Direction) -> bool {
-        if let Kind::Group { arrows: Some(_), .. } = self.node.kind {
+        if let Kind::Group { arrow_action: Some(_), .. } = self.node.kind {
             self.actions.send(&self.context, Some(ElementValue::Text(direction.name().into())));
             return true;
         }
@@ -801,9 +801,9 @@ impl Element {
         if is_usable { Some(&self.control) } else { self.children.iter().find_map(Self::first_usable) }
     }
 
-    /// Returns the action that Esc sends when the keyboard focus is on `focus`: the nearest `back` around it.
+    /// Returns the action that Esc sends when the keyboard focus is on `focus`: the nearest `on_escape` around it.
     pub fn back_action(&self, focus: &gtk::Widget) -> Option<&str> {
-        self.find_outward(focus, &|node| node.back.as_deref())
+        self.find_outward(focus, &|node| node.on_escape.as_deref())
     }
 
     /// Returns the action that ← and → send on the slider with the keyboard focus, when the pill moves the
@@ -901,7 +901,7 @@ fn is_read_only(kind: &Kind) -> bool {
     matches!(
         kind,
         Kind::Text { .. }
-            | Kind::Rolling { .. }
+            | Kind::Marquee { .. }
             | Kind::Rich { .. }
             | Kind::Heading { .. }
             | Kind::Row { action: None, .. }

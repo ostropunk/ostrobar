@@ -158,7 +158,7 @@ impl Program for Pill {
                 self.instances = instances;
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::Changed => self.request_left_out(bar)?,
+            ToPill::BarChanged => self.request_left_out(bar)?,
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
                 (self.leaves_out_bar, self.leaves_out_notices) =
@@ -178,7 +178,7 @@ impl Program for Pill {
                     (self.asked_service, self.stream_message_key) = (None, None);
                 }
             }
-            ToPill::Targets { targets, .. } => self.receivers = targets,
+            ToPill::Receivers { receivers, .. } => self.receivers = receivers,
             ToPill::Sent { id: Some(_), .. } => {
                 self.close_card(bar)?;
             }
@@ -193,7 +193,7 @@ impl Program for Pill {
                 let (ok, answer) = self.run_command(bar, &command, args.first().map(String::as_str))?;
                 bar.reply(request, ok, answer)?;
             }
-            ToPill::Forget => {
+            ToPill::ForgetUser => {
                 self.last_screenshot = None;
                 file::save(&self.folder.join("last.json"), &self.last_screenshot);
             }
@@ -388,7 +388,7 @@ impl Pill {
 
     fn request_receivers(&mut self, bar: &Bar) -> io::Result<()> {
         self.last_request += 1;
-        bar.send(&FromPill::Targets { request: self.last_request, kind: "picture".into() })
+        bar.send(&FromPill::Receivers { request: self.last_request, kind: "picture".into() })
     }
 
     /// Returns what to capture when the whole screen is wanted. If the bar, the notifications or the lens must

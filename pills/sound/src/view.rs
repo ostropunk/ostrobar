@@ -69,13 +69,13 @@ pub fn tab(graph: &Graph, texts: &Texts, shows_percent: bool) -> View {
     if is_muted {
         root = Kind::Frame { color: Some(Color::theme("muted")), padding: 0.0, child: Box::new(root) }.into();
     }
-    let mut name = texts.t("sound", &[]);
+    let mut title = texts.t("sound", &[]);
     for (applies, key) in [(is_muted, "muted"), (is_recorded, "microphone_in_use")] {
         if applies {
-            name = format!("{name}, {}", texts.t(key, &[]));
+            title = format!("{title}, {}", texts.t(key, &[]));
         }
     }
-    View { root: root.wheel("step"), name, width: CardWidth::S, style: Style::Card, focus: None }
+    View { root: root.wheel("step"), title, width: CardWidth::S, style: Style::Card, focus: None }
 }
 
 /// Builds the card. `microphone_level` is how loud the microphone is.
@@ -119,7 +119,7 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
     }
     View {
         root: column(1.5, nodes),
-        name: texts.t("output", &[]),
+        title: texts.t("output", &[]),
         width: CardWidth::S,
         style: Style::Card,
         focus: None,

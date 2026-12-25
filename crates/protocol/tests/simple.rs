@@ -18,9 +18,9 @@ fn a_whole_card() {
     let views = read_views(
         json!({"text": "42%", "icon": "\u{f0a0}", "color": "warning", "hidden": false, "card": {
         "title": "Disks", "width": "S", "items": [
-            {"type": "bar", "label": "/", "value": 0.42, "color": "", "text": "20 GB"},
+            {"type": "meter", "label": "/", "value": 0.42, "color": "", "text": "20 GB"},
             {"type": "separator"},
-            {"type": "list", "show": 4, "items": [
+            {"type": "list", "rows": 4, "items": [
                 {"type": "row", "label": "/", "value": "open", "icon": "folder", "color": "", "action": "open:/"}]},
             {"type": "toggle", "label": "Free", "on": true, "action": "free", "icon": ""},
             {"type": "slider", "label": "Full at", "value": 85, "action": "warnAt", "min": 50, "max": 100,
@@ -33,7 +33,7 @@ fn a_whole_card() {
     let (tab, peek) = (views.tab.expect("a tab"), views.peek.expect("a card"));
     assert_eq!(check::check_view(&tab), check::Report::default());
     assert_eq!(check::check_view(&peek), check::Report::default());
-    assert_eq!((peek.name.as_str(), peek.width), ("Disks", CardWidth::S));
+    assert_eq!((peek.title.as_str(), peek.width), ("Disks", CardWidth::S));
     assert_eq!(tab.root.children().len(), 2);
 
     let items = peek.root.children();
@@ -58,7 +58,7 @@ fn nothing_to_show_hides_the_tab() {
 
 #[test]
 fn the_name_is_its_own_the_cards_or_the_folders() {
-    let tab_name = |line| read_views(line).tab.expect("a tab").name;
+    let tab_name = |line| read_views(line).tab.expect("a tab").title;
     assert_eq!(tab_name(json!({"text": "x", "name": "Own", "card": {"title": "Card"}})), "Own");
     assert_eq!(tab_name(json!({"text": "x", "card": {"title": "Card"}})), "Card");
     assert_eq!(tab_name(json!({"text": "x"})), "disks");
@@ -69,7 +69,7 @@ fn a_careless_card_still_shows() {
     let card = read_views(json!({"text": 42, "card": {"width": 320, "items": [
         {"text": 7, "color": "nosuch"},
         {"type": "new", "text": "a newer kind"},
-        {"type": "bar", "label": "over", "value": 1.2},
+        {"type": "meter", "label": "over", "value": 1.2},
         {"type": "slider", "label": "s", "value": "5", "step": 0, "action": "s"},
         {"type": "buttons", "buttons": [{"label": "Go"}]},
         {"type": "list", "items": [{"label": "no type"}, {"type": "list", "items": []}]},

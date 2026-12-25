@@ -236,7 +236,7 @@ impl Program for Pill {
             }
             ToPill::Location { location } => self.location = location,
             // The places that were searched for are the only thing about the user that is forgotten here.
-            ToPill::Forget => self.places = CachedPlaces::default(),
+            ToPill::ForgetUser => self.places = CachedPlaces::default(),
             ToPill::Opened { place, part, .. } => {
                 if self.open_parts.is_empty() {
                     self.reset_card(bar)?;
@@ -245,10 +245,10 @@ impl Program for Pill {
             }
             ToPill::Closed { place, .. } => _ = self.open_parts.remove(&place),
             ToPill::Answer { request, by, answer, last } => self.handle_answer(request, by, &answer, last),
-            ToPill::Targets { request, targets } => {
+            ToPill::Receivers { request, receivers } => {
                 if let Some(PendingRequest::Receivers(kind)) = self.pending_requests.remove(&request) {
                     let receivers =
-                        targets.into_iter().filter(|receiver| receiver.id != share::RECEIVER_ID).collect();
+                        receivers.into_iter().filter(|receiver| receiver.id != share::RECEIVER_ID).collect();
                     self.event_extras.receivers.insert(kind, receivers);
                 }
             }
@@ -481,7 +481,7 @@ impl Pill {
         if self.event_extras.event_key != event_key {
             self.event_extras = EventExtras { event_key, ..EventExtras::default() };
             for kind in [EVENT_TYPE, PLACE_TYPE] {
-                self.send_request(bar, PendingRequest::Receivers(kind), |request| FromPill::Targets {
+                self.send_request(bar, PendingRequest::Receivers(kind), |request| FromPill::Receivers {
                     request,
                     kind: kind.into(),
                 })?;

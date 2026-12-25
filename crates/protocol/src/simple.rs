@@ -102,8 +102,8 @@ fn number_json(number: f64) -> Json {
     if number.fract() == 0.0 && number.abs() < 1e15 { json!(number as i64) } else { json!(number) }
 }
 
-fn make_view(root: Node, name: String, width: CardWidth) -> View {
-    View { root, name, width, style: Style::Card, focus: None }
+fn make_view(root: Node, title: String, width: CardWidth) -> View {
+    View { root, title, width, style: Style::Card, focus: None }
 }
 
 /// Reads an item of the card. Its position becomes its id. Each line has the whole card, so an item in the
@@ -114,7 +114,7 @@ fn read_item(fields: &Map<String, Json>, default_type: &str, id: &str) -> Node {
     let kind = match type_name {
         "heading" => Kind::Heading { text: text_or_empty(fields, "text") },
         "row" => read_row(fields),
-        "bar" => Kind::Meter {
+        "meter" => Kind::Meter {
             label: text_or_empty(fields, "label"),
             value: number_or(fields, "value", 0.0).clamp(0.0, 1.0),
             text: optional_text(fields, "text"),
@@ -151,7 +151,7 @@ fn read_item(fields: &Map<String, Json>, default_type: &str, id: &str) -> Node {
             });
             let column = Kind::Column { gap: 0.0, align: Align::Fill, children: children.collect() };
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let visible_rows = number_or(fields, "show", 8.0).clamp(1.0, 1000.0) as u16;
+            let visible_rows = number_or(fields, "rows", 8.0).clamp(1.0, 1000.0) as u16;
             Kind::Scroll { rows: visible_rows, end: false, child: Box::new(column.into()) }
         }
         _ => read_paragraph(fields),
@@ -195,7 +195,7 @@ fn read_button(fields: &Map<String, Json>) -> Node {
     let (label, icon) = (text_or_empty(fields, "label"), text_or_empty(fields, "icon"));
     let action = optional_text(fields, "action").unwrap_or_else(|| label.clone());
     let kind =
-        Kind::Button { label, icon, action, accent: is_truthy(fields, "accent"), listens: String::new() };
+        Kind::Button { label, icon, action, accent: is_truthy(fields, "accent"), key_prompt: String::new() };
     Node { spoken: optional_text(fields, "spoken"), ..kind.into() }
 }
 

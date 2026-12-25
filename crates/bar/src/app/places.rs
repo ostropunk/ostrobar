@@ -346,7 +346,7 @@ impl App {
             ),
             None => {
                 log::warn!("{pill}: may not move the bar: only to a place, right after its card was used");
-                self.hub.borrow().send(pill, ToPill::Kept { request, outcome: SaveOutcome::Refused });
+                self.hub.borrow().send(pill, ToPill::Saved { request, outcome: SaveOutcome::Refused });
             }
         }
     }
@@ -358,7 +358,7 @@ impl App {
             let Some(this) = this.upgrade() else { return };
             // The pill gets the new place before the result.
             this.send_location();
-            this.hub.borrow().send(&pill_name, ToPill::Kept { request, outcome: save_outcome(&result) });
+            this.hub.borrow().send(&pill_name, ToPill::Saved { request, outcome: save_outcome(&result) });
         };
         self.add_task(task, Box::new(send_result));
     }
@@ -641,7 +641,7 @@ impl App {
         // The pills learn first that the place has changed, so that they don't ask about the old one again.
         self.after_settings_read(|this| {
             for pill in this.wanted_pills.borrow().keys() {
-                this.hub.borrow().send(pill, ToPill::Forget);
+                this.hub.borrow().send(pill, ToPill::ForgetUser);
             }
         });
         result
@@ -664,7 +664,7 @@ fn save_outcome(result: &CommandResult) -> SaveOutcome {
         Ok(SAVED_IN_CONFIG) => SaveOutcome::Config,
         Ok(_) => SaveOutcome::Keyring,
         Err(KEYRING_LOCKED) => SaveOutcome::Locked,
-        Err(KEYRING_NOT_RUNNING) => SaveOutcome::Away,
+        Err(KEYRING_NOT_RUNNING) => SaveOutcome::KeyringNotRunning,
         Err(reason) => {
             log::warn!("it can't be kept: {reason}");
             SaveOutcome::Failed
@@ -692,7 +692,7 @@ mod tests {
                 SaveOutcome::Keyring,
                 SaveOutcome::Config,
                 SaveOutcome::Locked,
-                SaveOutcome::Away,
+                SaveOutcome::KeyringNotRunning,
                 SaveOutcome::Failed
             ]
         );

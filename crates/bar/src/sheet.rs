@@ -87,8 +87,8 @@ impl Sheet {
             .propagate_natural_height(true)
             .build();
         set_body_content(&body, &content);
-        body.update_property(&[Property::Label(&view.name)]);
-        let heading = context.heading(&view.name);
+        body.update_property(&[Property::Label(&view.title)]);
+        let heading = context.heading(&view.title);
         body.set_parent(parent);
         heading.set_parent(parent);
         body.set_child_visible(false);
@@ -191,7 +191,7 @@ impl Sheet {
 
     /// Whether the card has a field that wants the keyboard focus as soon as the card opens.
     pub fn has_autofocus_field(&self) -> bool {
-        self.view.root.has_ready_field()
+        self.view.root.has_field_focused_in_peek()
     }
 
     /// Returns the choices that the text field with the keyboard focus controls.
@@ -214,13 +214,13 @@ impl Sheet {
     }
 
     fn update_content(&mut self, view: &View) {
-        if view.name != self.view.name {
+        if view.title != self.view.title {
             if let (Some(parent), old_heading) = (self.heading.parent(), self.heading.clone()) {
-                self.heading = self.context.heading(&view.name);
+                self.heading = self.context.heading(&view.title);
                 self.heading.set_parent(&parent);
                 old_heading.unparent();
             }
-            self.body.update_property(&[Property::Label(&view.name)]);
+            self.body.update_property(&[Property::Label(&view.title)]);
         }
         let focus = self.body.root().and_then(|root| root.focus());
         let old_path = focus

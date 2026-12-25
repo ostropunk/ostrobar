@@ -204,7 +204,8 @@ impl ViewData<'_> {
         } else {
             // The card opens on this button, so a screen reader also says what it starts.
             let spoken_timer = spoken_timer(self.texts, date_time_format, self.timer, self.now);
-            let start_button = main_button(self.t("start"), "play", "start").id("main").details(spoken_timer);
+            let start_button =
+                main_button(self.t("start"), "play", "start").id("main").spoken_details(spoken_timer);
             vec![button(self.t("reset"), "restart", "reset"), start_button]
         };
         vec![
@@ -334,7 +335,7 @@ impl ViewData<'_> {
             };
             let daily_name = format!("{time}, {}", self.t("every_day"));
             let parts = vec![
-                Node::from(toggle).id(format!("turn:{id}")).grow().spoken(name).details(spoken_state),
+                Node::from(toggle).id(format!("turn:{id}")).grow().spoken(name).spoken_details(spoken_state),
                 icon_chip("repeat", daily_name, *daily, format!("daily:{id}")),
                 button(String::new(), "close", &format!("delete:{id}"))
                     .id(format!("delete:{id}"))
@@ -394,7 +395,7 @@ impl ViewData<'_> {
     fn view(&self, root: Node, focus: Option<&str>) -> View {
         View {
             root,
-            name: self.t("pill_name"),
+            title: self.t("pill_name"),
             width: CardWidth::S,
             style: Style::Panel,
             focus: focus.map(Into::into),

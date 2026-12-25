@@ -227,7 +227,7 @@ impl Choices {
         on_move.into_iter().for_each(|callback| callback(id));
     }
 
-    /// Shows these items. If they are other items than before, the keys start at `current`, and otherwise
+    /// Shows these items. If they are other items than before, the keys start at `marked`, and otherwise
     /// they stay where they are. A list with its own keyboard focus keeps the keys on the same item if it is
     /// still there, unless the pill has moved them. Returns true if the keys came to another item.
     pub fn set_items(&self, items: &[ChoiceItem], current: &str, empty_message: Option<gtk::Widget>) -> bool {

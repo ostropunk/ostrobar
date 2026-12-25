@@ -168,7 +168,7 @@ impl Program for Pill {
             ToPill::Opened { place, .. } => {
                 self.open_places.insert(place);
                 self.opened_at.get_or_insert(now());
-                self.send_request(bar, PendingRequest::MapReceivers, |request| FromPill::Targets {
+                self.send_request(bar, PendingRequest::MapReceivers, |request| FromPill::Receivers {
                     request,
                     kind: gpx::MIME_TYPE.into(),
                 })?;
@@ -196,10 +196,10 @@ impl Program for Pill {
             ToPill::Question { request, question, data, .. } => {
                 self.answer_question(bar, request, &question, &data)?
             }
-            ToPill::Targets { request, targets } => match self.pending_requests.remove(&request) {
-                Some(PendingRequest::ReminderReceivers) => self.reminder_receivers = targets,
+            ToPill::Receivers { request, receivers } => match self.pending_requests.remove(&request) {
+                Some(PendingRequest::ReminderReceivers) => self.reminder_receivers = receivers,
                 Some(PendingRequest::MapReceivers) => {
-                    self.map_receiver = targets.into_iter().find(|receiver| receiver.shows);
+                    self.map_receiver = receivers.into_iter().find(|receiver| receiver.shows);
                 }
                 _ => {}
             },
@@ -225,7 +225,7 @@ impl Program for Pill {
                     });
                 }
             }
-            ToPill::Forget => self.change_choices(|choices| choices.recent.clear()),
+            ToPill::ForgetUser => self.change_choices(|choices| choices.recent.clear()),
             ToPill::Action { place, action, value } => self.run_action(bar, place, &action, value)?,
             ToPill::Call { request, command, .. } => {
                 let is_known = match command.as_str() {
@@ -558,7 +558,7 @@ impl Pill {
         let journeys = self.trip.journeys_since(now).map(|journey| view_data.journey_subject(journey));
         let subject = departures.chain(journeys).find(|subject| subject.key == key);
         self.reminder_subject = subject;
-        self.send_request(bar, PendingRequest::ReminderReceivers, |request| FromPill::Targets {
+        self.send_request(bar, PendingRequest::ReminderReceivers, |request| FromPill::Receivers {
             request,
             kind: EVENT_TYPE.into(),
         })?;

@@ -246,8 +246,8 @@ impl ViewData<'_> {
             Part::Full => self.focus_id.unwrap_or("month"),
             _ => "month",
         };
-        let name = self.t("pill_name");
-        View { root, name, width, style: Style::Card, focus: (part != Part::Tab).then(|| focus.into()) }
+        let title = self.t("pill_name");
+        View { root, title, width, style: Style::Card, focus: (part != Part::Tab).then(|| focus.into()) }
     }
 
     fn tab(&self) -> Node {
@@ -363,8 +363,8 @@ impl ViewData<'_> {
         } else {
             day_id(focusable_day)
         };
-        let arrows = is_full.then(|| "arrow".into());
-        Node::from(Kind::Group { current, arrows, children: vec![grid] }).id("month")
+        let arrow_action = is_full.then(|| "arrow".into());
+        Node::from(Kind::Group { current, arrow_action, children: vec![grid] }).id("month")
     }
 
     fn week_button(&self, first_day: Date, is_chosen: bool) -> Node {
@@ -413,7 +413,7 @@ impl ViewData<'_> {
             1.0,
             column_aligned(0.0, Align::Center, vec![number, marks]),
         )
-        .details(self.spoken_plans(day))
+        .spoken_details(self.spoken_plans(day))
     }
 
     fn day_marks(
@@ -486,9 +486,9 @@ impl ViewData<'_> {
         // Esc goes one step back: from the form to where it was opened, from the question about deleting to
         // the event, and from an event or the shortcuts to the list.
         match () {
-            () if self.form.is_some() && !self.shows_shortcuts => card.back("cancel"),
-            () if self.is_confirming_delete => card.back("unconfirm"),
-            () if self.open_event.is_some() || self.shows_shortcuts => card.back("back"),
+            () if self.form.is_some() && !self.shows_shortcuts => card.on_escape("cancel"),
+            () if self.is_confirming_delete => card.on_escape("unconfirm"),
+            () if self.open_event.is_some() || self.shows_shortcuts => card.on_escape("back"),
             () => card,
         }
     }
@@ -512,7 +512,7 @@ impl ViewData<'_> {
                 icon: "plus".into(),
                 action: "new".into(),
                 accent: false,
-                listens: String::new(),
+                key_prompt: String::new(),
             };
             heading.push(Node::from(new_button).id("new").spoken(self.t("key_new")));
         }
@@ -1026,7 +1026,7 @@ mod tests {
     fn spoken_texts(test_view: &TestView, part: Part) -> Vec<String> {
         fn collect_texts(node: &Node, texts: &mut Vec<String>) {
             match (&node.spoken, &node.kind) {
-                (Some(spoken), _) if let Some(details) = &node.details => {
+                (Some(spoken), _) if let Some(details) = &node.spoken_details => {
                     texts.push(format!("{spoken} | {details}"));
                 }
                 (Some(spoken), _) => texts.push(spoken.clone()),

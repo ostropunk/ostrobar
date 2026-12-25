@@ -69,8 +69,8 @@ pub fn check_view(view: &View) -> Report {
             report.add_warning(format!("picks: no \"{id}\" in the view"));
         }
     }
-    if view.name.trim().is_empty() {
-        report.add_warning("the view has no name for a screen reader".into());
+    if view.title.trim().is_empty() {
+        report.add_warning("the view has no title for a screen reader".into());
     }
     // A view that was too big wasn't read to its end, so some of its ids may be unknown here.
     if let Some(id) = view.focus.as_deref().filter(|id| report.is_accepted() && !ids.contains(id)) {
@@ -159,7 +159,7 @@ impl<'a> ViewChecker<'a> {
     fn check_kind(&mut self, node: &'a Node) {
         match &node.kind {
             Kind::Text { color, .. }
-            | Kind::Rolling { color, .. }
+            | Kind::Marquee { color, .. }
             | Kind::Rich { color, .. }
             | Kind::Glyph { color, .. }
             | Kind::Row { color, .. } => self.check_color(color.as_ref()),
@@ -174,9 +174,9 @@ impl<'a> ViewChecker<'a> {
                 self.check_color(color.as_ref());
                 self.check_meter(node, label, *value);
             }
-            Kind::Choices { items, current, action, rows, .. } => {
+            Kind::Choices { items, marked, action, rows, .. } => {
                 self.require_id(node, &format!("choices \"{action}\""));
-                self.check_choices(items, current, action, *rows);
+                self.check_choices(items, marked, action, *rows);
             }
             Kind::TextField { label, picks, .. } => {
                 self.picked_ids.extend(picks.as_deref());

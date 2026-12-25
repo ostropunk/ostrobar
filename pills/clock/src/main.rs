@@ -173,9 +173,9 @@ impl Program for Pill {
                     self.remove_alarm(bar, &alarm_id)?;
                 }
             }
-            ToPill::Targets { request, targets } => {
+            ToPill::Receivers { request, receivers } => {
                 let Some(parcel) = self.pending_parcels.remove(&request) else { return Ok(()) };
-                for receiver in targets {
+                for receiver in receivers {
                     self.last_request += 1;
                     let parcel = parcel.clone();
                     bar.send(&FromPill::Send { request: self.last_request, to: receiver.id, parcel })?;
@@ -533,7 +533,7 @@ impl Pill {
         };
         self.last_request += 1;
         self.pending_parcels.insert(self.last_request, parcel);
-        bar.send(&FromPill::Targets { request: self.last_request, kind: "notification".into() })
+        bar.send(&FromPill::Receivers { request: self.last_request, kind: "notification".into() })
     }
 
     fn timer_notification_texts(&self) -> NotificationTexts {

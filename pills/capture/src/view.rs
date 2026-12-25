@@ -126,7 +126,7 @@ impl ViewData<'_> {
         if !spoken_parts.is_empty() {
             root = root.spoken(spoken_parts.join(", "));
         }
-        View { root, name: self.t("screen_capture"), width: CardWidth::S, style: Style::Card, focus: None }
+        View { root, title: self.t("screen_capture"), width: CardWidth::S, style: Style::Card, focus: None }
     }
 
     pub fn card(&self) -> View {
@@ -162,8 +162,8 @@ impl ViewData<'_> {
         }
         let focus = self.asked_service.map(|_| "address".into());
         let root = column(3.0, nodes);
-        let root = if self.asked_service.is_some() { root.back("cancel") } else { root };
-        View { root, name: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
+        let root = if self.asked_service.is_some() { root.on_escape("cancel") } else { root };
+        View { root, title: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
     }
 
     fn titled_part(&self, heading: &str, mut children: Vec<Node>) -> Node {

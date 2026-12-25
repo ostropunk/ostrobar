@@ -1850,7 +1850,7 @@ impl ScreenBar {
         let heading_width = heading_area.w - padding - px(10.0);
         sheet
             .heading
-            .set_visible(!sheet.grows_from_pill && !sheet.view.name.is_empty() && heading_width > px(40.0));
+            .set_visible(!sheet.grows_from_pill && !sheet.view.title.is_empty() && heading_width > px(40.0));
         if sheet.heading.is_visible() {
             place_widget(
                 &sheet.heading,

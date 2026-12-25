@@ -196,10 +196,10 @@ impl Popups {
         announced.retain(|(id, _)| popups.iter().any(|popup| popup.id == *id));
         self.window.present();
         for shown_popup in &self.shown_popups {
-            let Popup { id, view, urgent, silent, .. } = &shown_popup.popup;
-            let announcement = (id.clone(), view.name.clone());
-            if !silent && !announced.contains(&announcement) {
-                self.announce(&view.name, if *urgent { Priority::High } else { Priority::Medium });
+            let Popup { id, view, urgent, unspoken, .. } = &shown_popup.popup;
+            let announcement = (id.clone(), view.title.clone());
+            if !unspoken && !announced.contains(&announcement) {
+                self.announce(&view.title, if *urgent { Priority::High } else { Priority::Medium });
                 announced.retain(|(announced_id, _)| announced_id != id);
                 announced.push(announcement);
             }
@@ -407,7 +407,7 @@ impl ShownPopup {
         } else {
             self.frame.remove_css_class("urgent");
         }
-        self.frame.update_property(&[gtk::accessible::Property::Label(&self.popup.view.name)]);
+        self.frame.update_property(&[gtk::accessible::Property::Label(&self.popup.view.title)]);
     }
 }
 

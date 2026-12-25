@@ -1,11 +1,11 @@
 """For pills written in Python, in the simple form: pills/<name>/pill.py, drawn by the bar.
 
-    from ostrobar import Pill, row, bar, buttons, button, toggle, slider, listing
+    from ostrobar import Pill, row, meter, buttons, button, toggle, slider, listing
 
     pill = Pill()
 
     def update():
-        pill.show(text="42%", icon="", card={"title": "Disk", "items": [bar("/", 0.42)]})
+        pill.show(text="42%", icon="", card={"title": "Disk", "items": [meter("/", 0.42)]})
 
     @pill.on("refresh")          # the action of a button, or "open" or "click"
     def refresh(event):
@@ -43,7 +43,7 @@ import threading
 import time
 import traceback
 
-__all__ = ["Pill", "text", "heading", "row", "bar", "buttons", "button", "separator", "toggle", "slider", "listing", "plural_of"]
+__all__ = ["Pill", "text", "heading", "row", "meter", "buttons", "button", "separator", "toggle", "slider", "listing", "plural_of"]
 
 
 def strip_comments(src):
@@ -304,9 +304,9 @@ def row(label, value="", icon="", color="", action=None, spoken=None):
     return _spoken(d, spoken)
 
 
-def bar(label, value, text=None, color="", spoken=None):
+def meter(label, value, text=None, color="", spoken=None):
     """A bar that is filled from 0 to 1. The text is on the right. Without one, it is the percentage."""
-    d = {"type": "bar", "label": str(label), "value": value, "color": color}
+    d = {"type": "meter", "label": str(label), "value": value, "color": color}
     if text is not None:
         d["text"] = str(text)
     return _spoken(d, spoken)
@@ -349,6 +349,6 @@ def slider(label, value, action, min=0, max=100, step=1, text=None, color="", sp
     return _spoken(d, spoken)
 
 
-def listing(*rows, show=8):
-    """A list of row(…), which scrolls if there are more than `show` of them."""
-    return {"type": "list", "items": list(rows), "show": show}
+def listing(*items, rows=8):
+    """A list of row(…), which scrolls if there are more than `rows` of them."""
+    return {"type": "list", "items": list(items), "rows": rows}

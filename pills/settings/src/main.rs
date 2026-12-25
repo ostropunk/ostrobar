@@ -302,7 +302,7 @@ impl Program for SettingsPill {
             }
             // The bar doesn't say when a pill gets or loses its card, so everything is asked for again when
             // the card opens.
-            ToPill::Changed | ToPill::Opened { part: Part::Full, .. } => {
+            ToPill::BarChanged | ToPill::Opened { part: Part::Full, .. } => {
                 self.request_state(bar)?;
                 self.request_page_data(bar)?;
             }
@@ -1093,7 +1093,7 @@ impl SettingsPill {
         // Each page has an id of its own, so that it is built anew and isn't treated as a change of the page
         // before.
         let page = scrollable(22, page);
-        let page = page.id(format!("page {:?}", self.page)).grow().back("sections");
+        let page = page.id(format!("page {:?}", self.page)).grow().on_escape("sections");
         let content = line_aligned(4.0, Align::Start, vec![page_menu, page]);
         let focus_id = self.next_focus_id.take().unwrap_or_else(|| self.current_chip_id());
         self.send_view(bar, Part::Full, content, CardWidth::L, Some(focus_id))
@@ -1113,12 +1113,12 @@ impl SettingsPill {
         width: CardWidth,
         focus_id: Option<String>,
     ) -> io::Result<()> {
-        let name = self.texts.t("settings", &[]);
+        let title = self.texts.t("settings", &[]);
         let style = if part == Part::Full { Style::Panel } else { Style::Card };
         bar.send(&FromPill::Show {
             place: card_place(),
             part,
-            view: View { root, name, width, style, focus: focus_id },
+            view: View { root, title, width, style, focus: focus_id },
         })
     }
 }

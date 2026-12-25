@@ -33,8 +33,8 @@ The bar says hello. The pill answers, and shows its tab and its peek:
 
 ```json pill
 {"msg": "hello", "api": 1, "commands": ["refresh"]}
-{"msg": "show", "place": {"instance": "disks"}, "part": "tab", "view": {"name": "Disks", "root": {"type": "text", "id": "used", "text": "42%"}}}
-{"msg": "show", "place": {"instance": "disks"}, "part": "peek", "view": {"name": "Disks", "root": {"type": "column", "children": [{"type": "meter", "label": "/", "value": 0.42}, {"type": "button", "label": "Check again", "action": "refresh"}]}}}
+{"msg": "show", "place": {"instance": "disks"}, "part": "tab", "view": {"title": "Disks", "root": {"type": "text", "id": "used", "text": "42%"}}}
+{"msg": "show", "place": {"instance": "disks"}, "part": "peek", "view": {"title": "Disks", "root": {"type": "column", "children": [{"type": "meter", "label": "/", "value": 0.42}, {"type": "button", "label": "Check again", "action": "refresh"}]}}}
 ```
 
 Someone presses the button:
@@ -77,7 +77,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 
 - An entry can have its own `dateTime` and `units` among its settings. Use those first. An empty value there means that the user hasn't chosen.
 - Calculate and send with milliseconds since 1970 and °C. Only change them when you show them.
-- In Rust, the kit does all of this: `Clock` and `Units`. In Python, use `pill.time()`, `pill.date()`, `pill.percent()` and `pill.temperature()`.
+- In Rust, the kit does all of this: `DateTimeFormat` and `Units`. In Python, use `pill.time()`, `pill.date()`, `pill.percent()` and `pill.temperature()`.
 - The bar writes the times in a `timeField` and the percentages of a `meter` by itself.
 
 ## From the bar to the pill
@@ -91,7 +91,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 | `surroundings` | `surroundings` | [Something around the pill](#surroundings) has changed |
 | `ping` | `request` | Answer with `pong`, to show that the pill hasn't stopped responding |
 | `showSettings` | `pill`, `instance` | Only to a pill that manages the bar: the user wants to change this pill's settings |
-| `forget` | | The user wants to delete what is saved about them. Delete what is listed under `"keeps"` in `<Name>Config.json` |
+| `forgetUser` | | The user wants to delete what is saved about them. Delete what is listed under `"keeps"` in `<Name>Config.json` |
 | `bye` | | Time to stop. The pill has a moment to do so |
 
 **What the user does:**
@@ -110,22 +110,22 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 
 A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.reply": ["r"]}`. The user can change them.
 
-**The user's place, and saving settings:**
+**Where the user is, and saving settings:**
 
 | `msg` | Fields | What it means |
 |---|---|---|
 | `location` | `location` | Where the bar is: `name`, `lat` and `lon`. Only sent to pills that ask for it with `needs`. It is null if it can't be read |
-| `kept` | `request`, `outcome` | How a `move` or `keep` went |
+| `saved` | `request`, `outcome` | How a `setBarLocation` or `keep` went |
 
-- If the place is the user's home, it has `"home": true` and its name is only the word for home. Don't show more than that. If the user has chosen to hide exactly where home is, the position is rounded.
-- `outcome` is `keyring` or `config` when it was saved, depending on where. Otherwise it is `locked` (the keyring wasn't unlocked), `away` (the keyring isn't running), `refused` or `failed`. The new `location`
+- If the location is the user's home, it has `"home": true` and its name is only the word for home. Don't show more than that. If the user has chosen to hide exactly where home is, the position is rounded.
+- `outcome` is `keyring` or `config` when it was saved, depending on where. Otherwise it is `locked` (the keyring wasn't unlocked), `keyringNotRunning`, `refused` or `failed`. The new `location`
   or `settings` come first.
 
 **For pills that use [Share](sharing.md) or [manage the bar](#managing-the-bar):**
 
 | `msg` | Fields | What it means |
 |---|---|---|
-| `targets` | `request`, `targets` | Who can receive something |
+| `receivers` | `request`, `receivers` | Who can receive something |
 | `sent` | `request`, `id`, `info` | How sending went. `id` is null if it wasn't taken |
 | `state` | `request`, `state` | How it is going with something you sent |
 | `answer` | `request`, `by`, `answer`, `last` | An answer to your question |
@@ -134,7 +134,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `parcelState` | `request`, `receiver`, `id` | How is it going with this? Answer with `parcelState` |
 | `question` | `request`, `receiver`, `question`, `data` | A question for you. Answer with `answer` |
 | `managed` | `request`, `result` | The answer to `manage`: `{"Ok": …}` or `{"Err": "why"}` |
-| `changed` | | Something that `manage` gives may have changed. Ask again |
+| `barChanged` | | Something that `manage` gives may have changed. Ask again |
 
 ### Surroundings
 
@@ -147,8 +147,8 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `reduceMotion` | `true` if nothing should move by itself |
 | `screenReader`? | `true` if a screen reader is running. Things that move by themselves can wait until the user asks for them |
 | `keys` | The pill's shortcuts, as they are now |
-| `mode`? | The bar's [mode](../how-to/bar-modes.md): its `name`, and its settings in `says` |
-| `service`? | `true` if the pill runs [without being on the bar](#without-being-on-the-bar) |
+| `mode`? | The bar's [mode](../how-to/bar-modes.md): its `name`, and its `settings` |
+| `runsInBackground`? | `true` if the pill runs [without being on the bar](#without-being-on-the-bar) |
 
 ## From the pill to the bar
 
@@ -156,7 +156,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 
 | `msg` | Fields | What it does |
 |---|---|---|
-| `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | Answers the bar's `hello`. `commands` are the pill's [commands](commands.md), `receivers` what it [takes from other pills](sharing.md#receive-something). `"needs": ["location"]` asks for the user's place. Send it again if something in it changes |
+| `hello` | `api`, `commands`?, `receivers`?, `manages`?, `needs`? | Answers the bar's `hello`. `commands` are the pill's [commands](commands.md), `receivers` what it [takes from other pills](sharing.md#receive-something). `"needs": ["location"]` asks for the user's location. Send it again if something in it changes |
 | `pong` | `request` | Answers `ping` |
 | `reply` | `request`, `ok`, `text` | Answers `call` |
 
@@ -167,7 +167,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 | `show` | `place`, `part`, `view` | Shows a [view](#a-view) |
 | `update` | `place`, `part`, `nodes` | Replaces the elements that have the same `id`. If one of them is wrong, none are replaced |
 | `hide` | `place` | Removes the pill from the bar until the next `show` |
-| `wrong` | `instance`, `says` | Something is wrong with an entry's settings, such as two that don't fit together. `says` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
+| `wrong` | `instance`, `problems` | Something is wrong with an entry's settings, such as two that don't fit together. `problems` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
 | `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64 |
 | `open` | `place`, `part` | Opens its card. Without a `screen`, on the one the user is on |
 | `close` | `place`, `away`? | Closes its card. Use `away` when a window is about to take over, so that the bar lets go of the keyboard |
@@ -182,15 +182,15 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 |---|---|---|
 | `set` | `instance`, `setting`, `value` | Changes one of the pill's own settings, in the user's `config.json`. Null goes back to the usual value |
 | `keep` | `request`, `instance`, `setting`, `value` | The same for a secret setting, which is saved in the keyring. `value` is `{"secret": "…"}`, and an empty one removes it. The setting must be listed under `"secrets"` in `<Name>Config.json` |
-| `move` | `request`, `location` | Changes the bar's place, to one that the user has chosen in the pill's card. It must come within 5 seconds of an `action`, and only once for each |
+| `setBarLocation` | `request`, `location` | Changes the bar's location, to one that the user has chosen in the pill's card. It must come within 5 seconds of an `action`, and only once for each |
 
-`keep` and `move` are answered with `kept`. The user may have to unlock the keyring first.
+`keep` and `setBarLocation` are answered with `saved`. The user may have to unlock the keyring first.
 
 **For [Share](sharing.md) and [managing the bar](#managing-the-bar):**
 
 | `msg` | Fields | What it does |
 |---|---|---|
-| `targets` | `request`, `type` | Asks who can receive this type |
+| `receivers` | `request`, `type` | Asks who can receive this type |
 | `send` | `request`, `to`, `parcel` | Sends something |
 | `withdraw` | `to`, `id` | Takes it back |
 | `state` | `request`, `to`, `id` | Asks how it is going |
@@ -207,12 +207,12 @@ A view describes what to show.
 | Field | What it is |
 |---|---|
 | `root` | The element that contains all the others |
-| `name` | The card's heading, and what a screen reader calls it |
+| `title` | The card's heading, and what a screen reader calls it |
 | `width`? | `XS`, `S` (the usual), `M`, `L`, `XL` or `Full` |
 | `style`? | How it opens. The user can choose something else |
 | `focus`? | The `id` of what gets the keyboard when it opens |
 
-A tab only uses `root` and `name`.
+A tab only uses `root` and `title`.
 
 | `style` | How it opens |
 |---|---|
@@ -226,10 +226,10 @@ A tab only uses `root` and `name`.
 |---|---|
 | `id`? | Its name. It is needed for `update`, and lets the bar remember where the keyboard is, what is typed and how far it is scrolled |
 | `spoken`? | [What a screen reader says](../how-to/write-for-a-screen-reader.md) instead of the text. `""` skips a decoration. On a container where nothing can be used, the whole container is read as one thing |
-| `details`? | What a screen reader says after the name, for what its user doesn't always want to hear |
+| `spokenDetails`? | What a screen reader says after the name, for what its user doesn't always want to hear |
 | `announce`? | In a card: `true` for a result or an error. A screen reader says it when it appears or changes while the card is open |
 | `grow`? | Takes the space that is left |
-| `back`? | In a card: an action that Esc sends instead of closing the card, for going back a step |
+| `onEscape`? | In a card: an action that Esc sends instead of closing the card, for going back a step |
 | `wheel`? | An action for the mouse wheel. `value` is the number of steps, where up is positive. There must be another way to do the same thing. On a `slider`, ← and → send it too |
 | `extra`? | On a tab: left out when there is too little room. Keep the most important |
 | `only`? | On a tab, in a `line` or `column`: only shown in one place. `across` is a bar at the top or bottom, `side` is a side bar, and `folded` is a pill that is folded out from a side bar |
@@ -248,7 +248,7 @@ A tab only uses `root` and `name`.
 | `text` | `text`, `size`?, `color`?, `bold`?, `wrap`? | Text. `wrap` allows several lines |
 | `heading` | `text` | A heading |
 | `rich` | `runs`, `size`?, `color`?, `lines`? | Text with several styles, on at most `lines` lines. Each run has `text`, and can have `bold`, `italic`, `underlined`, `action` (makes it a link) and `hint` (shown under the cursor). A link must have another way to do the same thing |
-| `rolling` | `text`, `size`?, `color`?, `bold`? | A line that scrolls when it is too long |
+| `marquee` | `text`, `size`?, `color`?, `bold`? | A line that scrolls when it is too long |
 
 ### Icons and pictures
 
@@ -265,7 +265,7 @@ A tab only uses `root` and `name`.
 
 | `type` | Fields | `value` in the action |
 |---|---|---|
-| `button` | `label`?, `icon`?, `action`, `accent`?, `listens`? | None. With `listens`, it waits for the next key and sends it, such as `Super+Shift+r`. `listens` is the text to show meanwhile |
+| `button` | `label`?, `icon`?, `action`, `accent`?, `keyPrompt`? | None. With `keyPrompt`, it waits for the next key and sends it, such as `Super+Shift+r`. `keyPrompt` is the text to show meanwhile |
 | `row` | `label`, `value`?, `icon`?, `app`?, `color`?, `action`? | None. It can only be pressed if it has an `action`. `app` shows an app's icon |
 | `chip` | `label`, `icon`?, `on`, `plain`?, `action` | `true` or `false`. One of several choices. `plain` makes it small, without a box |
 | `toggle` | `label`, `icon`?, `on`, `action` | `true` or `false` |
@@ -277,13 +277,13 @@ A tab only uses `root` and `name`.
 
 | `type` | Fields | `value` in the action |
 |---|---|---|
-| `textField` | `label`, `placeholder`?, `text`?, `action`, `edited`?, `icon`?, `picks`?, `ready`? | The text, on Enter. `edited` is another action, sent while the user types |
+| `textField` | `label`, `placeholder`?, `text`?, `action`, `edited`?, `icon`?, `picks`?, `focusInPeek`? | The text, on Enter. `edited` is another action, sent while the user types |
 | `textArea` | `label`, `text`?, `rows`, `action`, `edited`? | The text, on Ctrl+Enter. It has many lines. `edited` is sent when the user pauses or leaves the field |
 | `secretField` | `label`, `placeholder`?, `action` | `{"secret": "…"}`. It is never shown, spoken or logged |
 | `timeField` | `label`, `minutes`, `action` | Minutes after midnight, on Enter or when the user leaves the field |
 
 - `picks` is the `id` of some `choices`. The arrow keys and Enter then choose there while the user types.
-- With `ready`, a field in the peek gets the keyboard at once. When the user types, the full card opens, and the field with the same `id` there continues.
+- With `focusInPeek`, a field in the peek gets the keyboard at once. When the user types, the full card opens, and the field with the same `id` there continues.
 
 ### Things that show a value
 
@@ -297,7 +297,7 @@ A tab only uses `root` and `name`.
 `bars` are shown once and then updated:
 
 ```json pill
-{"msg": "show", "place": {"instance": "cava"}, "part": "tab", "view": {"name": "Audio bars", "root": {"id": "bars", "type": "bars", "spoken": "", "values": [0, 0.5, 1], "direction": "up", "colors": ["accent", "highlight", "warning"]}}}
+{"msg": "show", "place": {"instance": "cava"}, "part": "tab", "view": {"title": "Audio bars", "root": {"id": "bars", "type": "bars", "spoken": "", "values": [0, 0.5, 1], "direction": "up", "colors": ["accent", "highlight", "warning"]}}}
 {"msg": "update", "place": {"instance": "cava"}, "part": "tab", "nodes": [{"id": "bars", "type": "bars", "spoken": "", "values": [0.1, 0.4, 0.9], "direction": "up", "colors": ["accent", "highlight", "warning"]}]}
 ```
 
@@ -311,10 +311,10 @@ A tab only uses `root` and `name`.
 | `rows` | How high it is, in rows of text. It is always that high |
 | `action` | Sent with the chosen one's `id` |
 | `tiles`? | Shows them as tiles, with only a large `label` |
-| `current`? | The `id` to start at |
+| `marked`? | The `id` to start at |
 | `empty`? | The text when there are none |
-| `at`? | An action that is sent when the user moves to another one |
-| `alone`? | It has the keyboard itself. Otherwise a `textField` with `picks` controls it |
+| `markMoved`? | An action that is sent when the user moves to another one |
+| `takesFocus`? | It has the keyboard itself. Otherwise a `textField` with `picks` controls it |
 
 Each item has an `id` and a `label`, and can have:
 
@@ -342,7 +342,7 @@ Each item has an `id` and a `label`, and can have:
 | `frame` | `color`?, `padding`?, `child` | Adds a background. As a tab's root, or directly inside a `press` that is, it covers the whole tab, and `padding` is not used |
 | `tinted` | `color`, `at`?, `length`?, `runs`?, `child` | Colours the whole tab. With `length`, a line shows how far something has come, as in `playhead`. It has to be the tab's root, or directly inside a `press` that is |
 | `press` | `action`, `aside`?, `child` | Makes anything clickable. `aside` is an action for the middle and right buttons. As a tab's root, a click sends the action instead of opening the card |
-| `group` | `current`, `arrows`?, `children` | One stop for the Tab key. The arrow keys move inside it. `current` is the `id` to start at. With `arrows`, an action, the pill decides where they go: `value` is `left`, `right`, `up` or `down` |
+| `group` | `current`, `arrowAction`?, `children` | One stop for the Tab key. The arrow keys move inside it. `current` is the `id` to start at. With `arrowAction`, the pill decides where they go: `value` is `left`, `right`, `up` or `down` |
 
 `gap` and `padding` are 2 if you leave them out. `align` is `start` (the usual), `center`, `end` or `fill`.
 
@@ -362,7 +362,7 @@ A drawing is made of shapes. You choose its `width` and `height`, and the bar sc
 All but `text` can have `fill`, `stroke`, `strokeWidth` and `opacity` (0 to 1). A fill is a colour, or several that blend into each other:
 
 ```json pill
-{"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"name": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
+{"msg": "show", "place": {"instance": "weather"}, "part": "peek", "view": {"title": "Weather", "root": {"type": "drawing", "spoken": "Warmer until three", "width": 100, "height": 40, "shapes": [{"shape": "path", "d": "M0 30 L60 5 L100 20 L100 40 L0 40 Z", "fill": {"colors": ["accent", "clear"], "from": [0, 0], "to": [0, 40]}}]}}}
 ```
 
 To make parts of it clickable, add `areas`. Each has `x`, `y`, `width`, `height`, `action` and `spoken`.
@@ -390,7 +390,7 @@ Pixels that the pill draws itself, such as a map.
 | `path`? | A file with the pixels |
 | `width`?, `height`? | The size of the picture, in pixels |
 | `frame`? | A number. Change it when there is a new picture |
-| `still`? | The user can't do anything with it. Only `size` is sent |
+| `viewOnly`? | The user can't do anything with it. Only `size` is sent |
 | `action` | Sent with a text, as below |
 
 The file has only pixels, row by row, with four bytes for each: blue, green, red and alpha. The colours are multiplied by alpha. Keep it in `$XDG_RUNTIME_DIR`. For each new picture, write a file with another name, rename it, and send an `update` with a
@@ -438,15 +438,15 @@ If there is a serious fault in a view, it is **refused**: the last good one stay
 |---|---|
 | No `spoken` | On a button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars`, `pad`, `drawing` or area. Use `""` for decoration |
 | No label | On a field |
-| No `name` | On the view |
-| A name that doesn't exist | A colour that the theme doesn't have, or an unknown `id` in `focus`, `current` or `picks` |
+| No `title` | On the view |
+| A name that doesn't exist | A colour that the theme doesn't have, or an unknown `id` in `focus`, `marked` or `picks` |
 
 ## Popups
 
 Popups are small views that open by themselves, such as a notification. They are shown below the pill, or in the top right corner if the pill isn't there. They wait while a card is open.
 
 ```json pill
-{"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "name": "Mail from Anna: Lunch?"}}]}
+{"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "title": "Mail from Anna: Lunch?"}}]}
 ```
 
 The message always has all the popups that should be there, at most 8. Those that aren't in it disappear.
@@ -465,10 +465,10 @@ The message always has all the popups that should be there, at most 8. Those tha
 | Field | What it is |
 |---|---|
 | `id` | Its name. Use the same one to change it |
-| `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `back` action is sent |
+| `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `onEscape` action is sent |
 | `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it. Without it, the popup stays |
 | `urgent`? | Gives it a red border, and a screen reader says it at once |
-| `silent`? | A screen reader doesn't say it |
+| `unspoken`? | A screen reader doesn't say it |
 
 When something in a popup is used, you only get its `action`. Let the name say which popup it was.
 
@@ -602,7 +602,7 @@ A shorter way to make a small pill. In Python, [`ostrobar.py`](../../python/ostr
 A pill uses the simple form unless its `<Name>Config.json` has `"api": 1`. Each line that it writes is everything it shows:
 
 ```json simple
-{"text": "42%", "icon": "folder", "color": "warning", "card": {"title": "Disks", "width": "S", "items": [{"type": "bar", "label": "/", "value": 0.42}]}}
+{"text": "42%", "icon": "folder", "color": "warning", "card": {"title": "Disks", "width": "S", "items": [{"type": "meter", "label": "/", "value": 0.42}]}}
 ```
 
 - With `"hidden": true`, or neither `text` nor `icon`, the pill isn't on the bar.
@@ -632,9 +632,9 @@ A pill uses the simple form unless its `<Name>Config.json` has `"api": 1`. Each 
 | `text` | `text`, `style` (`bold`, `dim` or `soft`), `color` |
 | `heading` | `text` |
 | `row` | `label`, `value`, `icon`, `color`, `action` (makes it clickable) |
-| `bar` | `label`, `value` (0 to 1), `text`, `color` |
+| `meter` | `label`, `value` (0 to 1), `text`, `color` |
 | `buttons` | `buttons`: a list, each with `label`, `icon`, `action` and `accent` |
 | `toggle` | `label`, `icon`, `on`, `action` |
 | `slider` | `label`, `value`, `min` (0), `max` (100), `step` (1), `text`, `color`, `action` |
-| `list` | `items`: a list of rows. `show` (8) is how many are visible before it scrolls |
+| `list` | `items`: a list of rows. `rows` (8) is how many are visible before it scrolls |
 | `separator` | |

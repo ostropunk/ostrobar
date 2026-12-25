@@ -22,7 +22,7 @@ pub struct Node {
     /// What a screen reader says after the name and what kind of element it is, for what the user doesn't
     /// always want to hear. Users can turn it off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub details: Option<String>,
+    pub spoken_details: Option<String>,
     /// In a card, a screen reader says the element when it appears or changes while the card is open, such as
     /// a result or an error. Don't use it on something that has the keyboard focus, because that is said
     /// anyway, or on something that changes all the time.
@@ -46,7 +46,7 @@ pub struct Node {
     /// In a card, the action that Esc sends instead of closing the card, for going back a step, such as from
     /// an event to its day. If several elements around the keyboard have one, the nearest is used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub back: Option<String>,
+    pub on_escape: Option<String>,
     #[serde(flatten)]
     pub kind: Kind,
 }
@@ -68,13 +68,13 @@ impl From<Kind> for Node {
         Self {
             id: None,
             spoken: None,
-            details: None,
+            spoken_details: None,
             announce: false,
             grow: false,
             extra: false,
             only: None,
             wheel: None,
-            back: None,
+            on_escape: None,
             kind,
         }
     }
@@ -89,8 +89,8 @@ impl Node {
         self.spoken = Some(text.into());
         self
     }
-    pub fn details(mut self, text: impl Into<String>) -> Self {
-        self.details = Some(text.into()).filter(|text| !text.is_empty());
+    pub fn spoken_details(mut self, text: impl Into<String>) -> Self {
+        self.spoken_details = Some(text.into()).filter(|text| !text.is_empty());
         self
     }
     pub fn announce(mut self) -> Self {
@@ -116,8 +116,8 @@ impl Node {
         self.wheel = Some(action.into());
         self
     }
-    pub fn back(mut self, action: impl Into<String>) -> Self {
-        self.back = Some(action.into());
+    pub fn on_escape(mut self, action: impl Into<String>) -> Self {
+        self.on_escape = Some(action.into());
         self
     }
 
@@ -134,8 +134,8 @@ impl Node {
             | Kind::TimeField { .. }
             | Kind::DropDown { .. }
             | Kind::Playhead { .. }
-            | Kind::Choices { alone: true, .. }
-            | Kind::Surface { still: false, .. }
+            | Kind::Choices { takes_focus: true, .. }
+            | Kind::Surface { view_only: false, .. }
             | Kind::Pad { .. }
             | Kind::Press { .. } => true,
             Kind::Row { action, .. } => action.is_some(),
@@ -144,11 +144,11 @@ impl Node {
         }
     }
 
-    /// Whether there is a text field in it that wants the keyboard at once, with `ready` in
+    /// Whether there is a text field in it that wants the keyboard at once, with `focus_in_peek` in
     /// [`Kind::TextField`].
-    pub fn has_ready_field(&self) -> bool {
-        matches!(self.kind, Kind::TextField { ready: true, .. })
-            || self.children().iter().any(Self::has_ready_field)
+    pub fn has_field_focused_in_peek(&self) -> bool {
+        matches!(self.kind, Kind::TextField { focus_in_peek: true, .. })
+            || self.children().iter().any(Self::has_field_focused_in_peek)
     }
 
     /// Whether a screen reader reads the container as one thing. That is so when it has a `spoken` text and
@@ -271,7 +271,7 @@ pub enum Kind {
         text: String,
     },
     /// A line of text that takes the space it gets, and scrolls if it is longer.
-    Rolling {
+    Marquee {
         text: String,
         #[serde(default)]
         size: TextSize,
@@ -324,7 +324,7 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         faint: bool,
     },
-    /// A button with a label, an icon or both. One with only an icon must have `spoken`. If `listens` has a
+    /// A button with a label, an icon or both. One with only an icon must have `spoken`. If `key_prompt` has a
     /// text, the button waits for the next key and sends it, and shows that text meanwhile.
     Button {
         #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -335,7 +335,7 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         accent: bool,
         #[serde(default, skip_serializing_if = "String::is_empty")]
-        listens: String,
+        key_prompt: String,
     },
     /// One of several choices that are shown side by side.
     Chip {
@@ -412,7 +412,7 @@ pub enum Kind {
         /// In a peek, the field gets the keyboard as soon as the peek opens. When the user starts to type,
         /// the full card opens.
         #[serde(default, skip_serializing_if = "is_false")]
-        ready: bool,
+        focus_in_peek: bool,
     },
     /// A field for several lines of text. As in [`Self::TextField`], the bar keeps what is typed. `edited` is
     /// sent when the user pauses or leaves the field. Enter starts a new line, and Ctrl+Enter sends `action`.
@@ -455,13 +455,13 @@ pub enum Kind {
         /// The id of the item that is marked when the choices are first shown, and when the items change.
         /// After that, the bar moves the mark.
         #[serde(default, skip_serializing_if = "String::is_empty")]
-        current: String,
+        marked: String,
         /// Sent with the id of the item that the user chose.
         action: String,
         /// Sent with the id of the item that the user moved to with the keys. Among tiles, the pointer counts
         /// too.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        at: Option<String>,
+        mark_moved: Option<String>,
         /// Shows the items as tiles next to each other, each with only its `label` in large text.
         #[serde(default, skip_serializing_if = "is_false")]
         tiles: bool,
@@ -471,7 +471,7 @@ pub enum Kind {
         empty: String,
         /// No text field controls the choices, so they get the keyboard themselves.
         #[serde(default, skip_serializing_if = "is_false")]
-        alone: bool,
+        takes_focus: bool,
     },
     /// A bar that is filled from 0 to 1. Without a `label` and `text`, only the bar is shown. It then needs
     /// `spoken`, which can be `""` for a decoration.
@@ -618,7 +618,7 @@ pub enum Kind {
         /// With this action, the arrow keys are sent to the pill as "left", "right", "up" and "down". The
         /// pill answers with a new `current`, and the keyboard follows.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        arrows: Option<String>,
+        arrow_action: Option<String>,
         children: Vec<Node>,
     },
 
@@ -653,7 +653,7 @@ pub enum Kind {
     /// bottom, with four bytes for each pixel: blue, green, red and alpha. The colours are already multiplied
     /// by the alpha. `spoken` is required.
     ///
-    /// `action` is sent with one of these texts. All but the first are left out if it is `still`:
+    /// `action` is sent with one of these texts. All but the first are left out if it is `view_only`:
     /// - "size 800 600 1": the space in pixels, and how many of them there are to one of the layout's
     /// - "drag -4 10"
     /// - "zoom 1 300 200": the steps of the wheel, and where the pointer is
@@ -674,7 +674,7 @@ pub enum Kind {
         rows: u16,
         /// The surface is only for looking at.
         #[serde(default, skip_serializing_if = "is_false")]
-        still: bool,
+        view_only: bool,
         action: String,
     },
 

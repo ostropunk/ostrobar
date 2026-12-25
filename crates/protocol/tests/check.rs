@@ -7,7 +7,7 @@ use ostrobar_protocol::{
 use serde_json::{Value as Json, json};
 
 fn view_with_root(root: Json) -> View {
-    serde_json::from_value(json!({"name": "Test", "root": root})).expect("a view")
+    serde_json::from_value(json!({"title": "Test", "root": root})).expect("a view")
 }
 fn errors_in(root: Json) -> String {
     check::check_view(&view_with_root(root)).errors.join("; ")
@@ -116,7 +116,7 @@ fn a_view_can_only_hold_so_much() {
 fn the_deepest_view_allowed_can_be_read_as_a_message() {
     let deepest_root = (1..MAX_DEPTH).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
     let line = json!({"msg": "show", "place": {"instance": "a"}, "part": "peek",
-                      "view": {"name": "Deep", "root": deepest_root}});
+                      "view": {"title": "Deep", "root": deepest_root}});
     assert!(serde_json::from_str::<FromPill>(&line.to_string()).is_ok());
 }
 
@@ -164,7 +164,7 @@ fn a_container_that_says_what_it_is_is_one_thing_unless_somethings_used_in_it() 
 
 #[test]
 fn choices_are_counted_and_each_is_there_once() {
-    let choices_with = |items: Vec<Json>, current: &str| json!({"type": "choices", "id": "found", "action": "take", "rows": 4, "current": current, "items": items});
+    let choices_with = |items: Vec<Json>, marked: &str| json!({"type": "choices", "id": "found", "action": "take", "rows": 4, "marked": marked, "items": items});
     let item = |id: &str| json!({"id": id, "label": id});
     assert_eq!(warnings_in(choices_with(vec![item("a"), item("b")], "a")), "");
     assert_eq!(warnings_in(choices_with(vec![], "")), "");

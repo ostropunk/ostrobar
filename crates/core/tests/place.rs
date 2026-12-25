@@ -66,8 +66,8 @@ fn a_text_stands_in_rows_on_a_side_bar() {
 
 #[test]
 fn a_tab_is_said_with_what_it_shows() {
-    let description = |name: &str, children: serde_json::Value| {
-        let view = json!({ "name": name, "root": { "type": "line", "children": children } });
+    let description = |title: &str, children: serde_json::Value| {
+        let view = json!({ "title": title, "root": { "type": "line", "children": children } });
         serde_json::from_value::<View>(view).map(|view| spoken::tab_description(&view)).unwrap_or_default()
     };
     assert_eq!(

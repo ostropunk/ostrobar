@@ -167,7 +167,7 @@ impl ViewData<'_> {
             let press = Kind::Press { action: "unlock".into(), aside: None, child: Box::new(root) };
             root = Node::from(press).id("unlock").spoken(spoken.clone());
         }
-        View { root, name: spoken, width: CardWidth::M, style: Style::Card, focus: None }
+        View { root, title: spoken, width: CardWidth::M, style: Style::Card, focus: None }
     }
 
     /// Explains why no mail can be shown.
@@ -217,7 +217,7 @@ impl ViewData<'_> {
         }
         View {
             root: column(1.0, nodes),
-            name: self.t("mail"),
+            title: self.t("mail"),
             width: CardWidth::M,
             style: Style::Card,
             focus: None,
@@ -261,7 +261,7 @@ impl ViewData<'_> {
             }
             (column(2.0, nodes), None)
         };
-        View { root, name: self.t("mail"), width, style: Style::Panel, focus }
+        View { root, title: self.t("mail"), width, style: Style::Panel, focus }
     }
 
     fn top_row(&self) -> Node {
@@ -329,13 +329,13 @@ impl ViewData<'_> {
         };
         let mail_choices = Kind::Choices {
             items: page.mails.iter().map(|mail| self.mail_item(mail)).collect(),
-            current: card.selected_uid.to_string(),
+            marked: card.selected_uid.to_string(),
             action: "open".into(),
-            at: Some("at".into()),
+            mark_moved: Some("markMoved".into()),
             tiles: false,
             rows: rows.saturating_sub(4).max(4),
             empty: self.t(empty_key),
-            alone: true,
+            takes_focus: true,
         };
         let name = match list_query.search_text.as_str() {
             "" => self.t("mail"),
@@ -436,7 +436,7 @@ impl ViewData<'_> {
             icon: "folderStarred".into(),
             action: "star".into(),
             accent: mail.is_starred,
-            listens: String::new(),
+            key_prompt: String::new(),
         };
         let buttons = vec![
             button(self.t("reply"), "reply", "reply").id("reply"),
@@ -448,7 +448,7 @@ impl ViewData<'_> {
             Node::from(star_button).id("star").spoken(self.t(star_key)),
         ];
         let mut nodes = vec![
-            column(0.0, head_nodes).id("head").spoken(spoken).details(spoken_details),
+            column(0.0, head_nodes).id("head").spoken(spoken).spoken_details(spoken_details),
             Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children: buttons }.into(),
         ];
         if !mail.attachments.is_empty() {
@@ -567,7 +567,7 @@ impl ViewData<'_> {
         let question = self.t("you_were_writing");
         let answers = vec![
             // The keyboard focus starts here, so a screen reader says the question with it.
-            continue_button.id("goOn").details([question.clone(), about_lines.join(", ")].join(" ")),
+            continue_button.id("goOn").spoken_details([question.clone(), about_lines.join(", ")].join(" ")),
             button(self.t("save_draft"), "folderDrafts", "keep").id("keep"),
             button(self.t("discard"), "trash", "discard").id("discard"),
         ];
@@ -630,13 +630,13 @@ impl ViewData<'_> {
             };
             let choices = Kind::Choices {
                 items: suggestions.iter().enumerate().map(choice_item).collect(),
-                current: "0".into(),
+                marked: "0".into(),
                 action: "person".into(),
-                at: None,
+                mark_moved: None,
                 tiles: false,
                 rows: (suggestions.len() as u16 * 2).min(MIN_ROWS),
                 empty: String::new(),
-                alone: false,
+                takes_focus: false,
             };
             Node::from(choices).id("people").spoken(self.t("add_a_recipient"))
         };
@@ -655,7 +655,9 @@ impl ViewData<'_> {
         } else {
             String::new()
         };
-        nodes.push(make_field("subject", "subject", &shown_draft.subject, false).details(subject_question));
+        nodes.push(
+            make_field("subject", "subject", &shown_draft.subject, false).spoken_details(subject_question),
+        );
         let body_field = Kind::TextArea {
             label: String::new(),
             text: shown_draft.body.clone(),
@@ -678,7 +680,7 @@ impl ViewData<'_> {
         }
         if let Some(is_always) = editor.save_question {
             nodes.extend(self.save_question(is_always));
-            return column(1.5, nodes).back("stay");
+            return column(1.5, nodes).on_escape("stay");
         }
         let send_button =
             main_button(self.t(if send_request.is_some() { "sending" } else { "send" }), "send", "send");
@@ -690,7 +692,7 @@ impl ViewData<'_> {
         }
         buttons.push(text(self.t("ctrl_enter_sends_esc_cancels"), TextSize::Small, "textFaint"));
         nodes.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: buttons }.into());
-        column(1.5, nodes).back("cancel")
+        column(1.5, nodes).on_escape("cancel")
     }
 }
 

@@ -38,7 +38,7 @@ impl Place {
 pub struct Popup {
     pub id: String,
     /// What the popup shows. If the view has a `focus`, the popup gets the keyboard, so that the user can
-    /// type in it. When the user goes somewhere else, the view's `back` action is sent.
+    /// type in it. When the user goes somewhere else, the view's `on_escape` action is sent.
     pub view: View,
     /// How long the popup stays, in seconds. The time stands still while the pointer is on the popup or the
     /// popup is waiting. When the time is up, the pill gets [`ToPill::PopupGone`]. With `None`, the popup
@@ -48,9 +48,9 @@ pub struct Popup {
     /// The popup is important. It looks different from the others, and a screen reader interrupts to read it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub urgent: bool,
-    /// A screen reader doesn't read the popup's `name` when it appears.
+    /// A screen reader doesn't read the popup's `title` when it appears.
     #[serde(default, skip_serializing_if = "is_false")]
-    pub silent: bool,
+    pub unspoken: bool,
 }
 
 /// A position on a screen, counted from one of its corners.
@@ -120,7 +120,7 @@ impl fmt::Debug for Location {
     }
 }
 
-/// How a `move` or `keep` went.
+/// How a `setBarLocation` or `keep` went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SaveOutcome {
@@ -131,7 +131,7 @@ pub enum SaveOutcome {
     /// Not saved: the keyring wasn't unlocked.
     Locked,
     /// Not saved: the user's keyring isn't running.
-    Away,
+    KeyringNotRunning,
     /// Not saved: the pill isn't allowed to, or the value isn't valid.
     Refused,
     /// Not saved: it couldn't be written.
@@ -164,7 +164,7 @@ pub struct Surroundings {
     /// The pill isn't on a bar. It only runs for what it does in the background, because "services" in
     /// config.json lists it.
     #[serde(default, skip_serializing_if = "is_false")]
-    pub service: bool,
+    pub runs_in_background: bool,
     /// A screen reader is running. Show the same things as usual, but let things that move by themselves wait
     /// until the user asks for them.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -178,7 +178,7 @@ pub struct Surroundings {
 pub struct BarMode {
     pub name: String,
     /// All the settings of the mode, including those that are meant for pills.
-    pub says: Map<String, Json>,
+    pub settings: Map<String, Json>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -262,8 +262,8 @@ pub enum ToPill {
     Location {
         location: Option<Location>,
     },
-    /// The answer to `move` and `keep`. The new location or settings are sent before it.
-    Kept {
+    /// The answer to `setBarLocation` and `keep`. The new location or settings are sent before it.
+    Saved {
         request: u64,
         outcome: SaveOutcome,
     },
@@ -351,9 +351,9 @@ pub enum ToPill {
         data: Json,
     },
     // ── Share: for a pill that sends ──
-    Targets {
+    Receivers {
         request: u64,
-        targets: Vec<Receiver>,
+        receivers: Vec<Receiver>,
     },
     /// How sending went. `id` is `None` if the receiver said no or didn't answer.
     Sent {
@@ -375,9 +375,9 @@ pub enum ToPill {
 
     /// The user wants the bar to forget everything about them. The pill must delete what its
     /// `<Name>Config.json` lists under `"keeps"`.
-    Forget,
+    ForgetUser,
     /// Something that `manage` returns may have changed. It is only sent to a pill that manages the bar.
-    Changed,
+    BarChanged,
     /// The answer to `manage`: either a result, or why it failed.
     Managed {
         request: u64,
@@ -516,7 +516,7 @@ pub enum FromPill {
     },
     /// Moves the bar to a place that the user chose in the pill's card. The bar only accepts it from a pill
     /// that is told where the bar is, and only right after the user did something in its card.
-    Move {
+    SetBarLocation {
         request: u64,
         location: Location,
     },
@@ -548,7 +548,7 @@ pub enum FromPill {
         answer: Json,
     },
     // ── Share: for a pill that sends ──
-    Targets {
+    Receivers {
         request: u64,
         #[serde(rename = "type", alias = "kind")]
         kind: String,

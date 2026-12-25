@@ -192,7 +192,7 @@ impl Pill {
 
     /// Whether the pill is on a bar, and doesn't only run as a service.
     fn is_on_bar(&self) -> bool {
-        !self.surroundings.service && !self.instances.is_empty()
+        !self.surroundings.runs_in_background && !self.instances.is_empty()
     }
 
     fn next_wake(&self) -> Option<i64> {
@@ -308,7 +308,7 @@ impl Pill {
             ToPill::ParcelState { request, .. } => {
                 bar.send(&FromPill::ParcelState { request, state: ParcelState::Unknown })?;
             }
-            ToPill::Forget => {
+            ToPill::ForgetUser => {
                 lock_contacts(&self.contacts).forget_all();
                 self.trusted_senders.clear();
                 file::save(&self.state_folder.join("pictures.json"), &self.trusted_senders);
@@ -519,7 +519,7 @@ impl Pill {
                 self.show_list(ListQuery { search_text: typed_text.trim().into(), ..list_query });
                 self.show_and_focus(bar)?;
             }
-            "at" => {
+            "markMoved" => {
                 self.card.selected_uid = typed_text.parse().unwrap_or(self.card.selected_uid);
             }
             "open" => {

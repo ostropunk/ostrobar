@@ -28,7 +28,7 @@ pub enum HeldPart {
 
 impl ModeRules {
     pub fn from_mode(mode: Option<&BarMode>) -> Self {
-        let Some(rules) = mode.and_then(|mode| mode.says.get("notifications")) else {
+        let Some(rules) = mode.and_then(|mode| mode.settings.get("notifications")) else {
             return Self::default();
         };
         let read_names = |key: &str| {
@@ -75,7 +75,7 @@ mod tests {
     fn the_modes_rules_hold_back_notifications() {
         let new_rules = |rules: Json| {
             let mode_settings = json!({ "notifications": rules }).as_object().cloned().unwrap();
-            ModeRules::from_mode(Some(&BarMode { name: "game".into(), says: mode_settings }))
+            ModeRules::from_mode(Some(&BarMode { name: "game".into(), settings: mode_settings }))
         };
         let new_notification =
             |app: &str, urgency| Notification { app: app.into(), urgency, ..Notification::default() };

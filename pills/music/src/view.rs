@@ -94,7 +94,7 @@ impl ViewData<'_> {
         let action_name = self.t(if is_playing { "pause" } else { "play" });
         let artist = self.player_text(|player| &player.artist);
         let title = if artist.is_empty() { self.title() } else { format!("{artist} - {}", self.title()) };
-        let title = Kind::Rolling { text: title.clone(), size: TextSize::Body, color: None, bold: false };
+        let title = Kind::Marquee { text: title.clone(), size: TextSize::Body, color: None, bold: false };
         let parts =
             vec![self.cover_node(1), Node::from(press).spoken(action_name), Node::from(title).extra()];
         let (position, length) = self.position_and_length();
@@ -264,13 +264,13 @@ impl ViewData<'_> {
         };
         let list = Kind::Choices {
             items,
-            current: current_id,
+            marked: current_id,
             action: id.into(),
-            at: None,
+            mark_moved: None,
             tiles: false,
             rows: QUEUE_ROWS,
             empty: String::new(),
-            alone: true,
+            takes_focus: true,
         };
         column(2.0, vec![top_line, Node::from(list).id(id).spoken(self.t(name_key))])
     }
@@ -311,7 +311,7 @@ impl ViewData<'_> {
             icon: name.into(),
             action: action.into(),
             accent: is_accented,
-            listens: String::new(),
+            key_prompt: String::new(),
         };
         Node::from(button).id(action).spoken(self.t(name))
     }
@@ -321,7 +321,7 @@ impl ViewData<'_> {
     }
 
     fn view(&self, root: Node, width: CardWidth) -> View {
-        View { root, name: self.t("music"), width, style: Style::Grown, focus: None }
+        View { root, title: self.t("music"), width, style: Style::Grown, focus: None }
     }
 }
 
@@ -361,7 +361,7 @@ fn queue_items(
 }
 
 fn rolling_text(text: String, size: TextSize, color: &str, is_bold: bool) -> Node {
-    Kind::Rolling { text, size, color: Some(Color::theme(color)), bold: is_bold }.into()
+    Kind::Marquee { text, size, color: Some(Color::theme(color)), bold: is_bold }.into()
 }
 
 /// What is put between texts on the same line.

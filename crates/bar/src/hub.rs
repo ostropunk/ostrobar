@@ -214,7 +214,7 @@ impl PillRunner {
         for (unit_name, (pill, pill_info, instances)) in units {
             let keys = keys.pill_keys(pill, pill_info.config.get("keys"));
             let surroundings =
-                Surroundings { keys, service: services.contains(pill), ..surroundings.clone() };
+                Surroundings { keys, runs_in_background: services.contains(pill), ..surroundings.clone() };
             if let Some(unit) = self.units.get_mut(&unit_name) {
                 let needs_restart = match pill_info.protocol_form() {
                     ProtocolForm::Full => false,

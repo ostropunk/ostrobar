@@ -270,7 +270,7 @@ impl ViewData<'_> {
             ];
             let cpu = self.percent_text(process.cpu, 1);
             let spoken_details = format!("CPU {cpu}, {}", self.spoken_size(process.memory));
-            line(3.0, parts).id(format!("process:{i}")).spoken(&*process.name).details(spoken_details)
+            line(3.0, parts).id(format!("process:{i}")).spoken(&*process.name).spoken_details(spoken_details)
         };
         let table =
             Kind::Table { gap: 0.5, children: top_processes.iter().enumerate().map(process_row).collect() };
@@ -288,7 +288,7 @@ impl ViewData<'_> {
     }
 
     fn view(&self, root: Node) -> View {
-        View { root, name: self.t("system"), width: CardWidth::S, style: Style::Card, focus: None }
+        View { root, title: self.t("system"), width: CardWidth::S, style: Style::Card, focus: None }
     }
 }
 

@@ -12,13 +12,13 @@ pub enum Part {
     Full,
 }
 
-/// One part of a pill, as it is to be shown. A tab only uses `root` and `name`.
+/// One part of a pill, as it is to be shown. A tab only uses `root` and `title`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
     pub root: Node,
     /// The heading of the card, and what a screen reader calls it.
-    pub name: String,
+    pub title: String,
     #[serde(default)]
     pub width: CardWidth,
     /// The style that the pill suggests. If the user has chosen a card or a panel, that is used instead.

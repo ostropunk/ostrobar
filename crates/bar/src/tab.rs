@@ -254,7 +254,7 @@ impl Tab {
         let orientation = bar_orientation(self.look.side.is_some());
         // If nothing of the content fits on a side bar, the first letter of the pill's name is shown instead.
         let is_bare = self.look.side.is_some() && content.measure(orientation, -1).1 == 0;
-        let content = if is_bare { self.look.glyph(&side::first_letter(&view.name), None) } else { content };
+        let content = if is_bare { self.look.glyph(&side::first_letter(&view.title), None) } else { content };
         let accessible_text = spoken::tab_description(view);
         match problem {
             None => {

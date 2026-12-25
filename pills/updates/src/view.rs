@@ -112,6 +112,6 @@ impl ViewData<'_> {
     }
 }
 
-fn view(root: Node, name: String) -> View {
-    View { root, name, width: CardWidth::S, style: Style::Card, focus: None }
+fn view(root: Node, title: String) -> View {
+    View { root, title, width: CardWidth::S, style: Style::Card, focus: None }
 }

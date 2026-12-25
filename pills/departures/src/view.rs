@@ -480,7 +480,7 @@ impl ViewData<'_> {
         // made again.
         let section = column(2.0, rows).id("chosen");
         // Esc folds the choices, also when the keyboard focus is on a heading.
-        if is_unfolded { section.back("fold") } else { section }
+        if is_unfolded { section.on_escape("fold") } else { section }
     }
 
     /// Returns a heading such as "Line 4 ⌄".
@@ -600,7 +600,7 @@ impl ViewData<'_> {
         let description = column_aligned(0.0, Align::Start, description_parts)
             .id(format!("departure:{key}"))
             .spoken(self.spoken_departure(departure))
-            .details(self.spoken_details(departure));
+            .spoken_details(self.spoken_details(departure));
         let mut middle_parts = vec![description];
         middle_parts.extend(self.reminder_choices(&subject));
         let mut parts = vec![
@@ -679,7 +679,7 @@ impl ViewData<'_> {
             };
             Node::from(chip).id(action)
         }));
-        Some(wrapped_line(1.0, buttons).back("unchoose"))
+        Some(wrapped_line(1.0, buttons).on_escape("unchoose"))
     }
 
     // ── finding a stop ──
@@ -878,8 +878,9 @@ impl ViewData<'_> {
             line(2.0, vec![line(1.0, leg_nodes).grow(), text(leave_text, TextSize::Small, leave_color)]),
         ];
         let description = column(1.0, description_lines).id(format!("journey:{i}"));
-        let description =
-            description.spoken(self.spoken_journey(journey)).details(self.spoken_journey_details(journey));
+        let description = description
+            .spoken(self.spoken_journey(journey))
+            .spoken_details(self.spoken_journey_details(journey));
         let subject = self.journey_subject(journey);
         let mut middle_parts = vec![description];
         middle_parts.extend(self.reminder_choices(&subject));
@@ -969,7 +970,7 @@ impl ViewData<'_> {
     fn view(&self, root: Node, focus: Option<&str>) -> View {
         View {
             root,
-            name: self.t("pill_name"),
+            title: self.t("pill_name"),
             width: CardWidth::M,
             style: Style::Card,
             focus: focus.map(Into::into),
@@ -992,7 +993,7 @@ fn announce_first(mut results: Vec<Node>) -> Vec<Node> {
 
 /// Groups the words so that the keyboard stops at them once. The arrow keys move between them.
 fn keyboard_group(current: String, child: Node) -> Node {
-    Kind::Group { current, arrows: None, children: vec![child] }.into()
+    Kind::Group { current, arrow_action: None, children: vec![child] }.into()
 }
 
 fn choice_text(content: String) -> Node {
@@ -1102,7 +1103,7 @@ mod tests {
     /// Returns everything that a screen reader says for a node.
     fn spoken_texts(node: &Node) -> Vec<String> {
         match (&node.spoken, &node.kind) {
-            (Some(spoken), _) => [spoken.clone()].into_iter().chain(node.details.clone()).collect(),
+            (Some(spoken), _) => [spoken.clone()].into_iter().chain(node.spoken_details.clone()).collect(),
             (None, Kind::Text { text, .. } | Kind::Chip { label: text, .. }) => vec![text.clone()],
             _ => node.children().iter().flat_map(spoken_texts).collect(),
         }

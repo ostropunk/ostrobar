@@ -322,7 +322,7 @@ impl Setup {
                 return next_step;
             }
             SaveOutcome::Locked => self.message_key = Some("keyring_not_unlocked"),
-            SaveOutcome::Away => self.message_key = Some("keyring_not_running"),
+            SaveOutcome::KeyringNotRunning => self.message_key = Some("keyring_not_running"),
             SaveOutcome::Refused | SaveOutcome::Failed => self.message_key = Some("not_saved"),
         }
         NextStep::Nothing
@@ -365,7 +365,7 @@ impl Setup {
         let focus = if self.saving_state == SavingState::NotSaving { "search" } else { "back" };
         View {
             root: column(2.0, rows),
-            name: t("change_place"),
+            title: t("change_place"),
             width: CardWidth::M,
             style: Style::Card,
             focus: Some(focus.into()),
@@ -679,7 +679,9 @@ mod tests {
                 && has_node(&setup, "said")
                 && !has_node(&setup, "save")
         );
-        for outcome in [SaveOutcome::Locked, SaveOutcome::Away, SaveOutcome::Refused, SaveOutcome::Failed] {
+        for outcome in
+            [SaveOutcome::Locked, SaveOutcome::KeyringNotRunning, SaveOutcome::Refused, SaveOutcome::Failed]
+        {
             let (next_step, setup) = save_with_outcome(outcome);
             assert_eq!(next_step, NextStep::Nothing);
             assert!(has_node(&setup, "said") && has_node(&setup, "save"), "it can be tried again");

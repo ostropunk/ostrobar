@@ -11,7 +11,7 @@ use ostrobar_protocol::{
 pub fn tab_description(view: &View) -> String {
     let mut words = Vec::new();
     collect_words(&view.root, &mut words);
-    let (name, shown_text) = (without_icons(&view.name), words.join(" "));
+    let (name, shown_text) = (without_icons(&view.title), words.join(" "));
     if shown_text.is_empty() || name.to_lowercase().contains(&shown_text.to_lowercase()) {
         name
     } else if name.is_empty() {

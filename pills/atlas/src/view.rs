@@ -131,7 +131,7 @@ impl ViewData<'_> {
     }
 
     fn view(&self, root: Node, width: CardWidth, focus: Option<String>) -> View {
-        View { root, name: self.t("map"), width, style: Style::Panel, focus }
+        View { root, title: self.t("map"), width, style: Style::Panel, focus }
     }
 
     pub fn tab(&self) -> View {
@@ -234,12 +234,12 @@ impl ViewData<'_> {
             height: picture.size.1,
             frame: picture.version,
             rows,
-            still: is_small,
+            view_only: is_small,
             action: action.into(),
         };
         let zoom = self.text_with("map_zoom", "zoom", &format!("{:.0}", self.zoom));
         let surface = Node::from(surface).id(action).spoken(zoom);
-        if is_small { surface } else { surface.details(self.t("arrows_move_it_page_up_and")) }
+        if is_small { surface } else { surface.spoken_details(self.t("arrows_move_it_page_up_and")) }
     }
 
     fn map_rows(&self) -> u16 {
@@ -301,7 +301,7 @@ impl ViewData<'_> {
             action: "first".into(),
             edited: Some("search".into()),
             icon: "search".into(),
-            ready: is_ready,
+            focus_in_peek: is_ready,
             ..TextField::default()
         };
         Node::from(field).id(self.search_id())
@@ -422,13 +422,13 @@ impl ViewData<'_> {
         let values = [("count", (places.len() as f64).into()), ("first", first_name.into())];
         Node::from(Kind::Choices {
             items,
-            current: "0".into(),
+            marked: "0".into(),
             action: "found".into(),
-            at: None,
+            mark_moved: None,
             tiles: false,
             rows: MAX_RESULT_ROWS.min(self.map_rows()),
             empty: String::new(),
-            alone: true,
+            takes_focus: true,
         })
         .id("found")
         .spoken(self.texts.t("places_found", &values))

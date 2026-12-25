@@ -262,17 +262,17 @@ impl Program for Pill {
                     bar.send(&FromPill::Answer { request, answer: Json::Null })?;
                 }
             }
-            ToPill::Targets { request, targets } if request == self.route_receivers_request => {
-                self.route_receivers = targets;
+            ToPill::Receivers { request, receivers } if request == self.route_receivers_request => {
+                self.route_receivers = receivers;
             }
-            ToPill::Targets { targets, .. } => {
+            ToPill::Receivers { receivers, .. } => {
                 self.place_receivers =
-                    targets.into_iter().filter(|receiver| receiver.id != PLACE_RECEIVER).collect();
+                    receivers.into_iter().filter(|receiver| receiver.id != PLACE_RECEIVER).collect();
             }
             ToPill::Sent { request, id: None, .. } if request == self.last_sent.0 => {
                 self.notify_not_sent(&self.last_sent.1);
             }
-            ToPill::Forget => self.forget_everything(),
+            ToPill::ForgetUser => self.forget_everything(),
             _ => {}
         }
         Ok(())
@@ -548,7 +548,7 @@ impl Pill {
                 {
                     let (lat, lon) = place.point;
                     let request = self.next_request();
-                    bar.send(&FromPill::Move {
+                    bar.send(&FromPill::SetBarLocation {
                         request,
                         location: Location { name: place.name, lat, lon, home: false },
                     })?;
@@ -1029,9 +1029,9 @@ impl Pill {
 
     fn ask_for_receivers(&mut self, bar: &Bar) -> io::Result<()> {
         let request = self.next_request();
-        bar.send(&FromPill::Targets { request, kind: GEO_TYPE.into() })?;
+        bar.send(&FromPill::Receivers { request, kind: GEO_TYPE.into() })?;
         self.route_receivers_request = self.next_request();
-        bar.send(&FromPill::Targets { request: self.route_receivers_request, kind: gpx::MIME_TYPE.into() })
+        bar.send(&FromPill::Receivers { request: self.route_receivers_request, kind: gpx::MIME_TYPE.into() })
     }
 
     /// Opens the full card. The view says where the keyboard focus goes.
@@ -1044,7 +1044,7 @@ impl Pill {
             .next()
             .cloned()
             .or_else(first_instance)
-            .filter(|_| !self.surroundings.service);
+            .filter(|_| !self.surroundings.runs_in_background);
         match place {
             Some(place) => bar.open_card(place, Part::Full),
             None => Ok(()),
@@ -1052,7 +1052,7 @@ impl Pill {
     }
 
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
-        if self.surroundings.service {
+        if self.surroundings.runs_in_background {
             return Ok(());
         }
         let (layers, user_place) = (self.layers(), self.user_place());

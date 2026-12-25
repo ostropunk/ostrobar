@@ -148,7 +148,7 @@ fn action_node(group_name: &str, action: &KeyAction, texts: &Texts, new_key_acti
         icon: String::new(),
         action: add_action.clone(),
         accent: false,
-        listens: texts.t("press_a_key", &[]),
+        key_prompt: texts.t("press_a_key", &[]),
     };
     let spoken = texts.t("add_a_key_to", &[("action", action.label.as_str().into())]);
     children.push(Node::from(add_button).spoken(spoken).id(add_action));

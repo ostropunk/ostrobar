@@ -253,7 +253,7 @@ impl System {
 
 /// Gives each element the words that a screen reader was first told about it. What is seen still changes.
 fn keep_spoken_texts(node: &mut Node, spoken_texts: &mut SpokenTexts) {
-    match (&node.id, &mut node.spoken, &mut node.details) {
+    match (&node.id, &mut node.spoken, &mut node.spoken_details) {
         // The name is what it is about, such as a process, and only the details are numbers.
         (Some(id), Some(spoken), Some(details)) => {
             let first_text = spoken_texts.entry(format!("{id} {spoken}")).or_insert_with(|| details.clone());
@@ -288,9 +288,10 @@ mod tests {
         assert_eq!(cpu_node, text("80%", TextSize::Body, "text").id("cpu").spoken("CPU 5%"));
 
         let mut spoken_row = |name: &str, load: &str| {
-            let mut row = text(name, TextSize::Body, "text").id("process:0").spoken(name).details(load);
+            let mut row =
+                text(name, TextSize::Body, "text").id("process:0").spoken(name).spoken_details(load);
             keep_spoken_texts(&mut row, &mut spoken_texts);
-            [row.spoken, row.details].map(Option::unwrap_or_default)
+            [row.spoken, row.spoken_details].map(Option::unwrap_or_default)
         };
         spoken_row("editor", "5%");
         assert_eq!(spoken_row("editor", "9%"), ["editor", "5%"]);

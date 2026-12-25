@@ -217,7 +217,7 @@ impl Program for Launcher {
                 match action.as_str() {
                     "typed" => return self.handle_typing(bar, text),
                     "take" => return self.choose_item(bar, place, &text),
-                    "at" => return self.select_item(bar, text),
+                    "markMoved" => return self.select_item(bar, text),
                     // While the user only points at the pill, there is no list. Take the item that would be
                     // first in it.
                     "enter" => {
@@ -241,7 +241,7 @@ impl Program for Launcher {
                 "launcher.removeClip" => self.remove_selected_clip(),
                 _ => {}
             },
-            ToPill::Forget => {
+            ToPill::ForgetUser => {
                 self.history = History::default();
                 self.save_history();
             }

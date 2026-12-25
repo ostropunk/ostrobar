@@ -96,7 +96,7 @@ impl ViewData<'_> {
         }
         View {
             root: line(1.0, parts),
-            name: self.t("phone"),
+            title: self.t("phone"),
             width: CardWidth::S,
             style: Style::Card,
             focus: None,
@@ -132,7 +132,7 @@ impl ViewData<'_> {
             buttons.push(app_button);
             rows.push(line(1.5, buttons));
         }
-        let name = if phone.name.is_empty() { self.t("phone") } else { phone.name.clone() };
+        let title = if phone.name.is_empty() { self.t("phone") } else { phone.name.clone() };
         let focus = match &self.page {
             CardPage::Conversation { draft, .. } if phone.is_reachable => {
                 Some(format!("text:{}", draft.draft_number))
@@ -149,8 +149,8 @@ impl ViewData<'_> {
         };
         let root = column(2.0, rows);
         let root =
-            if !matches!(self.page, CardPage::Conversations { .. }) { root.back("back") } else { root };
-        View { root, name, width: CardWidth::S, style: Style::Card, focus }
+            if !matches!(self.page, CardPage::Conversations { .. }) { root.on_escape("back") } else { root };
+        View { root, title, width: CardWidth::S, style: Style::Card, focus }
     }
 
     fn page_rows(&self) -> Vec<Node> {

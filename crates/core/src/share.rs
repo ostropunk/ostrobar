@@ -148,8 +148,8 @@ impl Broker {
     /// Handles a message about Share from a pill.
     pub fn handle_message(&mut self, pill: &str, message: FromPill, now: Instant) -> OutgoingMessages {
         match message {
-            FromPill::Targets { request, kind } => {
-                vec![(pill.into(), ToPill::Targets { request, targets: self.receivers_for(pill, &kind) })]
+            FromPill::Receivers { request, kind } => {
+                vec![(pill.into(), ToPill::Receivers { request, receivers: self.receivers_for(pill, &kind) })]
             }
             FromPill::Send { request, to, parcel } => self.send_parcel(pill, request, &to, parcel, now),
             FromPill::Withdraw { to, id } => {

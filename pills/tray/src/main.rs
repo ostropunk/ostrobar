@@ -227,7 +227,7 @@ fn card(item: &Item, open_menus: &[&MenuEntry], back_text: &str) -> View {
     let mut root = root.id(format!("menu {depth}"));
     let mut name = item.name.clone();
     if let [_, .., last] = open_menus {
-        root = root.back("back");
+        root = root.on_escape("back");
         name.clone_from(&last.label);
     }
     view(root, name, CardWidth::XS)

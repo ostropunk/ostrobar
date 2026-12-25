@@ -192,7 +192,7 @@ pub fn tab_content(node: &Node, look: &TabLook, is_short: bool) -> gtk::Widget {
             tab_content(child, look, is_short).set_parent(&frame);
             frame.upcast()
         }
-        Kind::Rolling { text, color, .. } => {
+        Kind::Marquee { text, color, .. } => {
             if look.side.is_some() {
                 return look.text_widget(text, color.as_ref());
             }
