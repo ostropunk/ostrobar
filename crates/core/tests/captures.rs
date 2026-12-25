@@ -136,7 +136,8 @@ fn a_chosen_app_is_listed_once_and_marked() {
         json!({ "onlyChosenApps": true, "chosenApps": ["keepassxc", "org.example.Closed"] }),
     );
     let open_apps = ["org.keepassxc.KeePassXC".to_owned(), "org.example.Open".to_owned()];
-    let summary = CaptureSummary::new(&settings, &loaded_settings.folders, "en", &[], open_apps, |_| None);
+    let summary =
+        CaptureSummary::new(&settings, false, &loaded_settings.folders, "en", &[], open_apps, |_| None);
     remove_home(&loaded_settings);
     assert!(summary.has_only_chosen_apps);
     let apps: Vec<_> = summary.apps.iter().map(|app| (app.name.as_str(), app.is_chosen)).collect();
@@ -223,7 +224,8 @@ fn the_summary_lists_what_can_be_left_out() {
     };
     let open_apps = ["org.example.Open".to_owned(), String::new(), "org.example.Open".to_owned()];
     let active_pills = [active_pill("mail"), active_pill("clock"), active_pill("clock")];
-    let summary = json!(CaptureSummary::new(&settings, &folders, "en", &active_pills, open_apps, app_title));
+    let summary =
+        json!(CaptureSummary::new(&settings, false, &folders, "en", &active_pills, open_apps, app_title));
     let names_of = |key: &str| -> Vec<(String, String, bool)> {
         let text = |part: &Json, key: &str| part[key].as_str().unwrap().to_owned();
         let parts = summary[key].as_array().unwrap().iter();
@@ -255,6 +257,7 @@ fn listed_apps(captures: &Json, open_apps: &[&str]) -> Vec<(String, String, bool
     let loaded_settings = settings_with_config("listed", "{}");
     let summary = CaptureSummary::new(
         &capture_settings(captures.clone()),
+        false,
         &loaded_settings.folders,
         "en",
         &[],
@@ -287,7 +290,8 @@ fn a_hidden_app_that_nobody_knows_is_marked() {
     let loaded_settings = settings_with_config("not-found", "{}");
     let title_of = |app: &str| (app == "org.example.Installed").then(|| "Installed".to_owned());
     let open_apps = ["org.example.Open".to_owned()];
-    let summary = CaptureSummary::new(&settings, &loaded_settings.folders, "en", &[], open_apps, title_of);
+    let summary =
+        CaptureSummary::new(&settings, false, &loaded_settings.folders, "en", &[], open_apps, title_of);
     remove_home(&loaded_settings);
     let not_found = summary.apps.into_iter().filter(|app| app.is_not_found).map(|app| app.name);
     assert_eq!(not_found.collect::<Vec<_>>(), ["org.exmple.Typo"]);
@@ -312,4 +316,38 @@ fn an_app_with_several_names_is_listed_once_and_recognised() {
         listed_apps(&json!({}), &["org.example.App"])[2],
         app("org.example.App", "org.example.App", false, false, true)
     );
+}
+
+/// With the plugin, captures show a copy of the bar without the hidden pills. That must never happen when something else hides the bar, or
+/// when nobody knows which pill the user tried to hide.
+#[test]
+fn a_copy_of_the_bar_is_only_shown_when_pills_alone_are_hidden() {
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| "/nowhere".into())).unwrap();
+    let hidden_mail = json!({ "mail": "leftOut" });
+    let hidden_app = json!({ "org.example.App": "leftOut" });
+    for (captures, expected) in [
+        (json!({ "pills": hidden_mail }), Some(["mail"])),
+        (json!({ "pills": { "mail": "leftOut", "clock": "shown" } }), Some(["mail"])),
+        (json!({ "pills": hidden_mail, "apps": hidden_app, "bar": "shown" }), Some(["mail"])),
+        (json!({}), None),
+        (json!({ "apps": hidden_app, "bar": "shown" }), None),
+        (json!({ "pills": hidden_mail, "apps": hidden_app }), None),
+        (json!({ "pills": hidden_mail, "bar": "leftOut" }), None),
+        (json!({ "pills": hidden_mail, "bar": "misspelled" }), None),
+        (json!({ "pills": hidden_mail, "misspelled": true }), None),
+        (json!({ "pills": hidden_mail, "onlyChosenApps": true }), None),
+        (json!({ "pills": { "mail": "leftOut", "misspelled": "leftOut" } }), None),
+    ] {
+        let settings = capture_settings(captures.clone());
+        assert_eq!(settings.pills_left_out_of_copy(&folders), expected.map(Into::into), "{captures}");
+        let is_hidden_by_pill = !settings.is_bar_shown() && expected.is_some();
+        for has_plugin in [false, true] {
+            let summary = CaptureSummary::new(&settings, has_plugin, &folders, "en", &[], [], |_| None);
+            let is_shown = settings.is_bar_shown() || has_plugin && is_hidden_by_pill;
+            assert_eq!(summary.bar == Visibility::Shown, is_shown, "{captures}, {has_plugin}");
+            assert_eq!(summary.leaves_something_out, captures != json!({}), "{captures}, {has_plugin}");
+        }
+    }
 }

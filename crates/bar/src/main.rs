@@ -3,6 +3,7 @@
 mod app;
 mod apps;
 mod ask;
+mod bar_copy;
 mod bars;
 mod canvas;
 mod captures;

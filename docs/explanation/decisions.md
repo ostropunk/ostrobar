@@ -97,7 +97,9 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 
 - **What captures leave out is one setting** (2026-12-25), `captures`, for the bar, the popups, single pills and apps. Pills and apps can only suggest that they are private. Without the plugin, one hidden pill can turn the whole
   screen black in every screenshot, and nobody should get that without having chosen it.
-- **As long as one pill is hidden, the whole bar is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe. A plan where the bar told a plugin which of its parts may be shown was stopped the same day, because it was too complicated for what it gave.
+- **Captures show a copy of the bar without the hidden pills** (2026-12-26), if the plugin is loaded. [The copy](../developing/captures.md#a-copy-of-the-bar) lies under the bar all the time, because a bar that
+  changes when a capture starts would be late, and would miss screenshots.
+- **Without the plugin, the whole bar is hidden as long as one pill is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe. A plan where the bar told a plugin which of its parts may be shown was stopped the same day, because it was too complicated for what it gave.
 
 - **When something is hidden, all notification popups are, and with an app also the bar** (2026-12-25), unless the user has said that they should be shown. Hiding only Mail otherwise still showed the sender and the subject
   of each new mail. To tell by the sender's name which popup to hide isn't safe enough, since the name can be missing or late.

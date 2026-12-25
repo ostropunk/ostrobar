@@ -182,6 +182,7 @@
         "suggested_name": "{name} (meglio nascondere)",
         "hiding_an_app_hides_the_bar": "Se nascondi un’app, vengono nascoste anche la barra e tutte le notifiche a comparsa, perché possono mostrare le finestre e i messaggi dell’app. Puoi disattivarlo qui sopra.",
         "hiding_a_pill_hides_the_bar": "Se nascondi una pillola, viene nascosta tutta la barra, e anche tutte le notifiche a comparsa. Puoi comunque mostrare le notifiche con l’interruttore qui sopra.",
+        "hiding_a_pill_leaves_a_gap": "Gli altri vedono uno spazio vuoto dove c’è una pillola nascosta. Vengono nascoste anche tutte le notifiche a comparsa. Puoi comunque mostrare le notifiche con l’interruttore qui sopra.",
         "what_is_suggested_can_be_private": "Ciò che la barra consiglia di nascondere può mostrare cose private, come messaggi e password.",
         "the_bar_recognises": "Tra le finestre aperte ora la barra riconosce: {names}.",
         "nothing_suggested_is_open": "La barra non riconosce nessuna delle finestre aperte ora. Se è aperto un gestore di password, nascondilo tu nell’elenco qui sotto. Altrimenti aprine uno e torna qui per vedere se la barra lo riconosce.",

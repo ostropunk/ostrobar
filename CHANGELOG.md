@@ -46,7 +46,7 @@ What changed from one version to the next. The newest is first.
 - **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops, and the checks of your own buttons. The weather says when it was fetched if it has become old.
 - **While the screens are off**: the pills rest, so the audio bars no longer run on a dark screen. When a screen comes on, everything is right at once.
 - **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown, on a screen that is on.
-- **What others may see**: hide single pills and apps in screenshots, recordings and screen sharing, under ⚙ → Captures. An app can also be shown as a black box. ⚙ suggests what can show private things. If you hide a pill or an app, the bar and all notification popups are hidden too.
+- **What others may see**: hide single pills and apps in screenshots, recordings and screen sharing, under ⚙ → Captures. An app can also be shown as a black box. ⚙ suggests what can show private things. If you hide a pill, others see the rest of the bar, if you have the capture plugin. If you hide an app, the whole bar is hidden. All notification popups are hidden in both cases.
 - **Recording an area** no longer shows what you have hidden. While something is hidden, you can only record a whole screen, and the card says why.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill

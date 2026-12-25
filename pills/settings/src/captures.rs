@@ -202,6 +202,12 @@ mod tests {
         };
         assert_eq!(change(&mut summary, "captures", "bar", &json!(false)), []);
         assert!(summary.bar == Visibility::LeftOut && !summary.is_bar_shown_by_choice);
+        // Unless captures can show the rest of it.
+        let mut summary_with_rest = CaptureSummary { can_show_rest_of_bar: true, ..summary.clone() };
+        assert_eq!(
+            change(&mut summary_with_rest, "captures", "bar", &json!(false)),
+            [("bar", json!("shown"))]
+        );
         change(&mut summary, "capturedPill", "mail", &json!(false));
         change(&mut summary, "capturedApp", "a", &json!("leftOut"));
         assert_eq!(change(&mut summary, "captures", "bar", &json!(false)), [("bar", json!("shown"))]);

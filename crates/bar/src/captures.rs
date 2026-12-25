@@ -14,7 +14,9 @@ use std::{
 
 /// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, `LARGE_TEXT_LAYER`
 /// for a large text from a pill, and `INDICATOR_LAYER` for a level, such as the volume, that is shown for a moment. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
+/// `BAR_COPY_LAYER` is the copy of the bar that captures show when the bar itself is hidden.
 pub const BAR_LAYER: &str = "ostrobar";
+pub const BAR_COPY_LAYER: &str = "ostrobar-copy";
 pub const POPUPS_LAYER: &str = "ostrobar-popups";
 pub const LARGE_TEXT_LAYER: &str = "ostrobar-large";
 pub const INDICATOR_LAYER: &str = "ostrobar-indicator";
@@ -104,6 +106,7 @@ impl CaptureRules {
             Command::ShowOnlyApps(chosen_classes.as_ref()),
         ];
         let mut commands: Vec<_> = layer_commands.chain(app_commands).collect();
+        commands.push(Command::PutLayerUnderOthers(BAR_COPY_LAYER));
         if let Some(file) = file {
             self.save_file(file, compositor.rules_file_text(&commands));
         }

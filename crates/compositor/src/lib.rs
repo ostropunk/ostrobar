@@ -140,6 +140,8 @@ pub enum Command<'a> {
     /// Sets whether layers are visible in screenshots, recordings and screen sharing. The layers are given by a regular
     /// expression for their namespace.
     SetLayerCaptured(&'a str, bool),
+    /// Draws the layer with this namespace under all others at the same level, and shows and hides it without an animation.
+    PutLayerUnderOthers(&'a str),
     /// Hides the windows of these classes in screenshots, recordings and screen sharing, and no others of those that it
     /// has hidden in the same way before.
     HideApps {
@@ -159,6 +161,7 @@ impl Command<'_> {
         matches!(
             self,
             Self::SetLayerCaptured(..)
+                | Self::PutLayerUnderOthers(_)
                 | Self::HideApps { .. }
                 | Self::ShowOnlyApps(_)
                 | Self::HideWhatHasNoRule(_)
@@ -228,6 +231,8 @@ pub trait Compositor: Send + Sync {
     /// Whether the compositor has the plugin that leaves windows out of captures, in a version that can also
     /// [hide what has no rule](Command::HideWhatHasNoRule).
     fn has_capture_plugin(&self) -> io::Result<bool>;
+    /// Returns the areas of this program's own layers with this namespace, on all screens.
+    fn own_layer_areas(&self, layer: &str) -> io::Result<Vec<Area>>;
     /// Returns the areas of the windows that can be seen now, without what is outside all screens.
     fn visible_window_areas(&self) -> io::Result<Vec<Area>>;
     /// Returns the lens as it is now, or None if the compositor has no lens.

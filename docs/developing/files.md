@@ -96,6 +96,7 @@ The bar itself. The only part that uses GTK.
 | `popups` | Small views that open by themselves, such as notifications |
 | `indicator`, `large` | The volume, or a countdown, shown over the screen |
 | `captures` | Tells the compositor what is left out of screenshots |
+| `bar_copy` | The copy of the bar that captures show while a pill is hidden |
 | `lens` | The magnifying glass, and loading the plugins for Hyprland |
 | `commands`, `ask` | Commands from outside, and the question of which pill gets something |
 | `idle` | Whether the user is away |

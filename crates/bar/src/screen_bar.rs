@@ -6,6 +6,7 @@
 //! its tab again, or presses Esc.
 
 use crate::{
+    bar_copy::BarPicture,
     bars,
     cover::Cover,
     elements::{CardContext, SLIDER_REST_TIME},
@@ -53,6 +54,10 @@ pub struct TabBox {
 /// The name of the pill in the ⋯ boxes. The start and the end of the bar each have such a box, on the side
 /// towards the centre. One of them is shown when there is a second row.
 pub const MORE_PILL: &str = "more";
+
+/// The name of the ⚠ box and its pill, which lists the problems. It stays the same for compatibility: commands such as
+/// `ostrobar bar focusPill configCheck` use it.
+pub const PROBLEMS_PILL: &str = "configCheck";
 
 /// Where the boxes and tabs have been placed.
 #[derive(Default)]
@@ -335,6 +340,9 @@ pub(crate) mod imp {
         /// Called when `hidden_tabs` changes.
         pub on_hidden_tabs_change: RefCell<Option<Rc<dyn Fn()>>>,
         pub on_use: RefCell<Option<Rc<dyn Fn()>>>,
+        /// The copy of the bar that captures show, and the pills that it is drawn without. None if captures show the bar itself, or
+        /// nothing of it.
+        pub copy: RefCell<Option<(BarPicture, BTreeSet<String>)>>,
     }
 
     #[glib::object_subclass]
@@ -388,7 +396,14 @@ pub(crate) mod imp {
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             if let Some(settings) = self.settings.borrow().as_ref() {
-                self.obj().draw(snapshot, &settings.theme);
+                self.obj().draw(snapshot, &settings.theme, &|_| true);
+                if let Some((picture, left_out_pills)) = self.copy.borrow().as_ref() {
+                    let copy_snapshot = gtk::Snapshot::new();
+                    // The ⚠ box can have a message from a hidden pill.
+                    let is_drawn = |pill: &str| pill != PROBLEMS_PILL && !left_out_pills.contains(pill);
+                    self.obj().draw(&copy_snapshot, &settings.theme, &is_drawn);
+                    picture.set_drawing(copy_snapshot.to_node());
+                }
             }
         }
     }
@@ -411,6 +426,12 @@ impl ScreenBar {
 
     pub fn connect_keyboard_change(&self, callback: impl Fn(bool) + 'static) {
         self.imp().on_keyboard_change.replace(Some(Box::new(callback)));
+    }
+
+    /// Has the bar draw a copy of itself without some of the pills, each time it draws itself.
+    pub fn set_copy(&self, copy: Option<(BarPicture, BTreeSet<String>)>) {
+        self.imp().copy.replace(copy);
+        self.queue_draw();
     }
 
     /// Calls `callback` when the set of tabs that are hidden for lack of room changes.
@@ -1989,12 +2010,42 @@ impl ScreenBar {
 
     // ── drawing ──
 
-    fn draw(&self, snapshot: &gtk::Snapshot, theme: &Theme) {
+    /// Returns the areas of the boxes. If only some of the pills in a box are drawn, those that are beside each other get a box of
+    /// their own.
+    fn areas_of_drawn_boxes(&self, is_drawn: &dyn Fn(&str) -> bool) -> Vec<((usize, usize), Rect)> {
+        let (box_areas, tab_areas) = (self.imp().box_areas.borrow(), self.imp().tab_areas.borrow());
+        let mut drawn_areas: Vec<((usize, usize), Rect)> = Vec::new();
+        for (position, box_area) in box_areas.iter() {
+            let tabs = tab_areas.iter().filter(|((row, index, _), _)| (*row, *index) == *position);
+            let tabs: Vec<_> = tabs
+                .map(|(tab, area)| (self.tab(*tab).is_some_and(|tab| is_drawn(&tab.pill)), *area))
+                .collect();
+            if tabs.iter().all(|(is_drawn, _)| *is_drawn) {
+                drawn_areas.push((*position, *box_area));
+                continue;
+            }
+            for run in tabs.chunk_by(|(is_drawn, _), (is_next_drawn, _)| is_drawn == is_next_drawn) {
+                if let [(true, first_area), ..] = run
+                    && let Some((_, last_area)) = run.last()
+                {
+                    let width = last_area.right() - first_area.x;
+                    drawn_areas.push((*position, Rect { w: width, ..*first_area }));
+                }
+            }
+        }
+        drawn_areas
+    }
+
+    /// Draws the bar with its cards, but only the pills for which `is_drawn` is true. It gets the pill's name.
+    fn draw(&self, snapshot: &gtk::Snapshot, theme: &Theme, is_drawn: &dyn Fn(&str) -> bool) {
         let imp = self.imp();
+        let is_drawn_at = |position| self.tab(position).is_some_and(|tab| is_drawn(&tab.pill));
         let background = rgba(theme.color_named("bg"), theme.opacity);
         let radius = theme.sizes.radius as f32;
         let (open_sheet, closing_sheets) = (imp.open_sheet.borrow(), imp.closing_sheets.borrow());
-        let sheets = || closing_sheets.iter().chain(open_sheet.as_ref());
+        let sheets = || {
+            closing_sheets.iter().chain(open_sheet.as_ref()).filter(|sheet| is_drawn_at(sheet.tab_position))
+        };
         let is_in_card = |position: (usize, usize)| {
             sheets().any(|s| s.kind == CardKind::Card && (s.tab_position.0, s.tab_position.1) == position)
         };
@@ -2003,7 +2054,8 @@ impl ScreenBar {
             |position: TabPosition| sheets().any(|s| s.grows_from_pill && s.tab_position == position);
         let rows = imp.rows.borrow();
         let draw_tabs = |(row_index, box_index): (usize, usize)| {
-            let is_shown = |t: &Tab| t.button.is_visible() && t.button.is_child_visible();
+            let is_shown =
+                |t: &Tab| t.button.is_visible() && t.button.is_child_visible() && is_drawn(&t.pill);
             for (tab_index, tab) in
                 rows[row_index][box_index].tabs.iter().enumerate().filter(|(_, tab)| is_shown(tab))
             {
@@ -2012,13 +2064,16 @@ impl ScreenBar {
                 }
             }
         };
-        let box_areas = imp.box_areas.borrow();
-        for (position, area) in box_areas.iter().filter(|(position, _)| !is_in_card(*position)) {
-            fill_rounded(snapshot, self.to_window_coordinates(*area), radius, &background);
-            draw_tabs(*position);
+        let mut box_areas = self.areas_of_drawn_boxes(is_drawn);
+        box_areas.retain(|(position, _)| !is_in_card(*position));
+        for boxes in box_areas.chunk_by(|(position, _), (next_position, _)| position == next_position) {
+            for (_, area) in boxes {
+                fill_rounded(snapshot, self.to_window_coordinates(*area), radius, &background);
+            }
+            draw_tabs(boxes[0].0);
         }
         self.draw_scroll_arrows(snapshot, theme, &background);
-        if let Some((_, area)) = self.unfolded_tab_and_area() {
+        if let Some((_, area)) = self.unfolded_tab_and_area().filter(|(position, _)| is_drawn_at(*position)) {
             let (rect, border_role) = (
                 self.to_window_coordinates(area),
                 if imp.keyboard_tab.get().is_some() { "accent" } else { "bgHigh" },

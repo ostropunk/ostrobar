@@ -4,7 +4,7 @@
 use crate::{
     apps,
     ask::ReceiverQuestion,
-    captures::CaptureRules,
+    captures::{BAR_LAYER, CaptureRules},
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
     elements::FormatSettings,
     hub::{PillEvent, PillOutput, PillRunner, PillState, STOP_TIME_LIMIT},
@@ -16,7 +16,7 @@ use crate::{
     nodes::{SideRoom, TabLook},
     own_cards,
     popups::{PopupPlace, Popups},
-    screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
+    screen_bar::{BarSettings, CardTimings, MORE_PILL, PROBLEMS_PILL, ScreenBar, SharedBars, TabBox},
     screen_power::{self, DarkScreens},
     screen_reader, style,
     tab::{Cards, Tab, TabEvent},
@@ -89,9 +89,8 @@ const KILL_DELAY: Duration = Duration::from_secs(10);
 const REDRAW_INTERVAL: Duration = Duration::from_millis(16);
 /// How long a pill has to answer a command. After that, the command fails.
 const ANSWER_TIME_LIMIT: Duration = Duration::from_secs(10);
-/// The name of the ⚠ box and its tab. It stays the same for compatibility: commands such as `ostrobar bar
-/// focusPill configCheck` use it.
-const PROBLEMS_TAB: &str = "configCheck";
+/// How long the bars get to find their places on the screen before their copies are put in the same places.
+const COPY_PLACE_DELAY: Duration = Duration::from_millis(300);
 
 pub struct App {
     app: gtk::Application,
@@ -167,6 +166,8 @@ pub struct App {
     /// The few large characters that a pill shows on the screen, and the name of that pill.
     large_text: RefCell<Option<(String, LargeText)>>,
     captures: CaptureRules,
+    /// Waits until the bars are in their places before the copies are put there.
+    copy_place_timer: Timer,
     lens: Lens,
     /// The lens as it was when the pills that manage the bar were last told about it.
     last_told_lens: RefCell<Option<compositor::Lens>>,
@@ -273,6 +274,7 @@ impl App {
             indicator: RefCell::default(),
             large_text: RefCell::default(),
             captures: CaptureRules::default(),
+            copy_place_timer: Timer::default(),
             lens: Lens::default(),
             last_told_lens: RefCell::default(),
             popups: RefCell::default(),
@@ -1426,12 +1428,45 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
+    /// Gives each bar a copy for captures if only some of the pills are hidden, or takes it away. The compositor has got the rule for
+    /// the copy's layer by then, because it is sent before the bar knows that there is a plugin.
+    fn update_bar_copies(self: &Rc<Self>) {
+        let left_out_pills = self.captures.has_plugin().then(|| {
+            let loaded_settings = self.loaded_settings.borrow();
+            let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+            let pills = settings.pills_left_out_of_copy(&loaded_settings.folders)?;
+            Some(pills.into_iter().map(ToOwned::to_owned).collect())
+        });
+        let left_out_pills = left_out_pills.flatten();
+        for window in self.bar_windows.borrow().values() {
+            window.set_pills_left_out_of_copy(&self.app, left_out_pills.as_ref());
+        }
+        if left_out_pills.is_none() {
+            return self.copy_place_timer.stop();
+        }
+        let this = Rc::downgrade(self);
+        self.copy_place_timer.start(COPY_PLACE_DELAY, move || {
+            if let Some(this) = this.upgrade() {
+                this.place_bar_copies();
+            }
+        });
+    }
+
+    fn place_bar_copies(&self) {
+        let Some(compositor) = &self.compositor else { return };
+        match compositor.own_layer_areas(BAR_LAYER) {
+            Ok(areas) => self.bar_windows.borrow().values().for_each(|window| window.place_copy(&areas)),
+            Err(e) => log::warn!("captures don't show the bar, because its place isn't known: {e}"),
+        }
+    }
+
     /// Finds out whether the capture plugin is there, now that the bar has tried to load it or it has come or gone.
     fn react_to_capture_plugin(self: &Rc<Self>) {
         let Some(compositor) = &self.compositor else { return };
         let had_plugin = self.captures.has_plugin();
         self.captures.check_plugin(compositor.as_ref());
         self.update_captures(false);
+        self.update_bar_copies();
         if self.update_problems(&self.loaded_settings.borrow()) {
             self.refill_bars();
         }
@@ -1445,15 +1480,15 @@ impl App {
         let windows = self.compositor.as_ref().and_then(|c| c.state().ok()).map(|state| state.windows);
         let app_titles = apps::installed_titles();
         let loaded_settings = self.loaded_settings.borrow();
-        let summary = CaptureSummary::new(
+        CaptureSummary::new(
             &CaptureSettings::new(loaded_settings.config.all_settings()),
+            self.captures.has_plugin(),
             &loaded_settings.folders,
             &loaded_settings.language.code,
             &self.active_pills(),
             windows.into_iter().flatten().map(|window| window.app_id),
             |app| app_titles.get(&app.to_lowercase()).cloned(),
-        );
-        CaptureSummary { can_have_only_chosen_apps: self.captures.has_plugin(), ..summary }
+        )
     }
 
     /// Returns the lens as it is now, or None if there is none.
@@ -1855,6 +1890,7 @@ impl App {
             }
         }
         self.tell_pills_if_visible();
+        self.update_bar_copies();
         // The popups' windows are made again, because the theme may have changed.
         self.popups
             .borrow_mut()
@@ -2007,7 +2043,7 @@ impl App {
         let file = loaded_settings.config.user_path().to_path_buf();
         let fixes: Vec<_> = problems.iter().flat_map(|problem| problem.fixes.clone()).collect();
         let this = Rc::downgrade(self);
-        let tab = Tab::new(PROBLEMS_TAB, PROBLEMS_TAB, false, tab_look(bar, theme, true), move |event| {
+        let tab = Tab::new(PROBLEMS_PILL, PROBLEMS_PILL, false, tab_look(bar, theme, true), move |event| {
             let TabEvent::Action(action, _) = event else { return };
             let fix = action
                 .strip_prefix(own_cards::FIX_ACTION)
@@ -2027,7 +2063,7 @@ impl App {
             format!("{}: {}", loaded_settings.language.t("config_problems", &[]), problem_texts.join(". "));
         tab.show_problems(problems.len(), &spoken_text);
         TabBox {
-            name: PROBLEMS_TAB.into(),
+            name: PROBLEMS_PILL.into(),
             stays_on_bar: true,
             is_centered: false,
             cards_open_towards: None,

@@ -594,7 +594,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `others` | The other pills: `pill`, `title`, `description`, `serviceText`, `needs` (packages) and `installed` |
 | `bars` | Where pills can be: `path` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
 | `keys` | [The shortcuts](#shortcuts-in-get) |
-| `captures` | What captures show: `bar`, `popups`, `pills` and `apps`, with `name`, `title`, `visibility` (`shown`, `leftOut` or `blackBox`) `isSuggested` and `isOpen` for each pill and app. `bar` and `popups` say what is shown in the end, with all that is hidden. `isBarShownByChoice` and `arePopupsShownByChoice` if the user has chosen to show them anyway, and `leavesSomethingOut` if anything isn't shown. `hasOnlyChosenApps` if captures show only chosen apps, with `isChosen` for each of them, and `canHaveOnlyChosenApps` if that can be turned on now |
+| `captures` | What captures show: `bar`, `popups`, `pills` and `apps`, with `name`, `title`, `visibility` (`shown`, `leftOut` or `blackBox`) `isSuggested` and `isOpen` for each pill and app. `bar` and `popups` say what is shown in the end, with all that is hidden. `isBarShownByChoice` and `arePopupsShownByChoice` if the user has chosen to show them anyway, and `leavesSomethingOut` if anything isn't shown. `hasOnlyChosenApps` if captures show only chosen apps, with `isChosen` for each of them, and `canHaveOnlyChosenApps` if that can be turned on now. `canShowRestOfBar` if captures can show the rest of the bar when a pill is hidden |
 | `lens` | The magnifying glass: `on`, `zoom`, `size`, `color` and `inCaptures`. Null if it isn't installed |
 
 ### A pill in `get`

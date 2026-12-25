@@ -13,7 +13,8 @@ Nothing changes on the user's own screen, or for a screen reader.
 ## How it is hidden
 
 The bar with all its pills and cards is a single layer, as large as the screen. Hyprland can hide a whole layer from captures, but not a part of
-one. **If one pill is left out, the whole bar therefore is.** Its rule `no_screen_share` paints the whole layer black, and that is the whole screen. The plugin leaves the layer out instead.
+one. Its rule `no_screen_share` paints the whole layer black, and that is the whole screen. The plugin leaves the layer out instead. **If one pill is left out, the
+bar's layer therefore is.** With the plugin, captures show [a copy of the rest](#a-copy-of-the-bar).
 
 An app is hidden with Hyprland's window rule `no_screen_share`, which gives a black box. For an app that should be left out, the bar also sets the tag `left-out-of-captures`:
 
@@ -30,45 +31,27 @@ The released plugin doesn't know the tag yet, so such an app is a black box too.
 
 Showing only what the user has chosen is described in [the scene](scene.md).
 
-Showing the rest of the bar when one pill is left out needs a second layer. That is only a [plan](#plan-a-shown-and-a-private-bar).
+## A copy of the bar
 
-## Plan: a shown and a private bar
+While a pill is left out, each bar has a copy of itself without that pill, in a layer called `ostrobar-copy`. Captures show the copy, and never the bar's own layer. The
+code is in `crates/bar/src/bar_copy.rs`.
 
-This isn't built. Today the whole bar is hidden when one pill is. It needs the plugin, because without it Hyprland paints the private layer black, and that covers the whole screen.
+- **The copy lies right under the bar.** The bar covers it, so the user sees what they always see. Only the edges of rounded corners are a little more solid, and so is a see-through bar.
+- **It is only a picture.** The bar draws itself twice from the same measurements: once with everything, and once without what is left out. The cursor, the keyboard and a screen
+  reader never meet the copy.
+- **There is a gap where the pill is.** Pills that are beside each other get a box of their own. The gap tells that something is hidden, and how wide it is, but not what.
+- **Cards follow their pill.** The card of a hidden pill isn't in the copy, and the card of a shown one is. A drop-down list is a window that belongs to the bar's own layer, so captures don't show it.
+- **The ⚠ box is never in the copy**, because it can have a message from a hidden pill.
+- **The copy is there all the time**, and not only while a capture runs. Then nothing depends on when a capture starts, and screenshots are right too. It costs one more transparent
+  picture as large as the screen (about 8 MB for 1920×1080, times the two or three that the graphics card keeps).
 
-While a capture runs, the bar becomes two layers of the same size, on top of each other. One is **shown** and one is **private**. Each pill has its place in both, but is
-drawn in only one. In the other its place is empty and see-through. A box with both kinds of pills becomes separate boxes. When the capture ends, there is one layer again. If nothing is
-private, there is never more than one.
+There is no copy, and nothing of the bar is shown, when:
 
-**One bar, drawn on two layers.** The private layer is the bar of today, with all its buttons and cards. The shown layer has none: it only gets a picture of the
-shown pills. The bar makes both pictures when it draws itself, from the same measurements. This answers most questions at once:
+- the plugin isn't loaded. Hyprland would paint the bar's own layer black, over the copy
+- the bar is hidden for another reason: the user has chosen it, an app is hidden, only chosen apps are shown, or something in the setting can't be understood
+- the setting hides a pill that doesn't exist. The name is probably misspelled, and nobody knows which pill the user meant
 
-- *The same places.* There is one layout. When the clock gets wider, both pictures are drawn with the new widths. They are two surfaces for Hyprland, though, so
-  it may show the new picture of one a frame before the other.
-- *The pointer, the keyboard, the Tab key and the screen reader* only meet the private layer, which works as today. The shown one lets the pointer through.
-- *A pinned card* takes clicks on the whole screen, as today.
-- *The lists that a card opens* belong to the private layer, so captures don't show them. A shown card's list is therefore missing in the capture.
-
-**The names never change.** `ostrobar` is always private while something is hidden, and `ostrobar-shown` never is. No rule is changed when a capture starts or ends, so a rule that comes too late can't show anything.
-
-**The start.** A capture may begin before the bar knows. The bar is then one layer, and all of it is private. Hyprland tells the bar that a capture runs, and the bar draws the shown
-pills on their own layer. If that is late, the bar is missing from the first frames, but nothing private is seen. Only when the shown layer is on the screen does the private one
-stop drawing the same pills. For a frame or two, both draw them. The end goes the other way.
-
-**Screenshots** by other programs are over before the bar can split. The whole bar is then left out. The capture pill can split the bar first and then take the picture.
-
-**A pill that changes while a capture runs**, from shown to private, is taken away from the shown layer first. The private layer draws it when that frame is on the screen. The user may see a short gap.
-
-**What is behind.** The shown layer lies under the private one. It draws the bar's background, if there is one, and the private layer doesn't. So it is
-never drawn twice. A private card covers shown pills, as today. In the capture the shown pills are whole. A shown card that opens over private pills lies under them, so the private layer has to
-leave that area empty.
-
-**What others can still see.** The gap tells that something is hidden, and how wide it is. It doesn't tell what. The gap moves the other pills when the hidden one
-gets wider, such as when mail comes. Only a fixed place for hidden pills would change that.
-
-**Side bars and bars at the bottom** are drawn by the same code and need nothing of their own.
-
-**The cost** is one more transparent picture as large as the screen while a capture runs (about 8 MB for 1920×1080, times the two or three that the graphics card keeps), and one more layer for Hyprland to draw.
+Hyprland draws the copy first because of its rule `order`. Another bar on the same screen can push a bar aside, so the bar asks Hyprland where its layers are, and draws nothing in the copy until it knows.
 
 **Popups** already have a window for each group. One more group for each hidden app would let the others be shown. What isn't known to belong to a shown app is private.
 
@@ -98,8 +81,8 @@ One place in `config.json`, for all captures:
 - `bar` holds for each pill that isn't under `pills`, and `popups` for all popups. They are `automatic`, `shown` or `leftOut`.
 - **Automatic popups are left out as soon as any pill or app is.** Mail and most other pills send ordinary notifications, and the notification pill shows them all. Which popup
   belongs to a hidden pill isn't always known: the sender's name can be missing, wrong or late.
-- **A choice to show them holds only for what was hidden then.** When something new is hidden in ⚙, `shown` becomes `automatic` again, and the page says so. While a pill is hidden,
-  the bar's switch can't be used, because the choice would have no effect until later. What is written by hand in the file stays.
+- **A choice to show them holds only for what was hidden then.** When something new is hidden in ⚙, `shown` becomes `automatic` again, and the page says so. While a pill is hidden
+  and there is no copy, the bar's switch can't be used, because the choice would have no effect until later. What is written by hand in the file stays.
 - **An automatic bar is left out as soon as any app is.** Its pills show the titles and pictures of windows.
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
 - A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something. If the setting itself is written in the wrong way, such as `"pills": "leftOut"` or an old or
