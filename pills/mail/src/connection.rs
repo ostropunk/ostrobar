@@ -16,7 +16,7 @@ use std::{
 /// The longest line or literal that is read, in bytes.
 const MAX_READ_BYTES: usize = 100 * 1024 * 1024;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConnectionProblem {
     /// The connection was lost, or couldn't be made. A new one may work.
     Lost(String),

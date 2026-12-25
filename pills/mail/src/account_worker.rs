@@ -517,6 +517,7 @@ impl MailWorker {
             ConnectionProblem::Lost(text) | ConnectionProblem::Refused(text) => {
                 UnlockProblem::NoConnection(text)
             }
+            ConnectionProblem::KEYRING_IS_LOCKED => UnlockProblem::PasswordNotAvailable,
             problem => UnlockProblem::Failed(problem.to_string()),
         }
     }
@@ -1307,6 +1308,10 @@ mod tests {
     #[test]
     fn the_password_is_read_again_when_the_user_asks_for_a_new_try() {
         let (mut worker, _server, _events) = worker_and_server();
+        assert!(matches!(
+            worker.unlock_problem(ConnectionProblem::KEYRING_IS_LOCKED),
+            UnlockProblem::PasswordNotAvailable
+        ));
         assert!(worker.password_to_try(false, || Err(UnlockProblem::PasswordNotAvailable)).is_err());
         log_in(&worker, "old");
         for (prompt, expected_password) in [(false, "old"), (true, "corrected")] {
