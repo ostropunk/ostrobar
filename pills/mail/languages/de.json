@@ -68,6 +68,7 @@
         "archive": "Archivieren",
         "move_to_trash": "In den Papierkorb",
         "delete_for_good": "Endgültig löschen",
+        "delete_this_for_good": "Diese E-Mail endgültig löschen?",
         "read": "Gelesen",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} Bild aus dem Netz ist ausgeblendet",

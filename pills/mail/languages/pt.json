@@ -68,6 +68,7 @@
         "archive": "Arquivar",
         "move_to_trash": "Mover para o lixo",
         "delete_for_good": "Eliminar para sempre",
+        "delete_this_for_good": "Eliminar este e-mail para sempre?",
         "read": "Lido",
         "pictures_from_the_web_are_hidden": { "one": "{count} imagem da web está oculta", "other": "{count} imagens da web estão ocultas" },
         "show": "Mostrar",

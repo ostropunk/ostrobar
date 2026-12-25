@@ -68,6 +68,7 @@
         "archive": "Archivar",
         "move_to_trash": "Mover a la papelera",
         "delete_for_good": "Eliminar para siempre",
+        "delete_this_for_good": "¿Eliminar este correo para siempre?",
         "read": "Leído",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} imagen de la web está oculta",

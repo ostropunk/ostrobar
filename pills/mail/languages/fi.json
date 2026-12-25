@@ -68,6 +68,7 @@
         "archive": "Arkistoi",
         "move_to_trash": "Siirrä roskakoriin",
         "delete_for_good": "Poista lopullisesti",
+        "delete_this_for_good": "Poistetaanko viesti lopullisesti?",
         "read": "Luettu",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} kuva verkosta on piilotettu",

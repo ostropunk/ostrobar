@@ -41,7 +41,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
-use view::{AccountState, CardState, DISCARD, DraftEditor, SAVE, ViewData, is_trash};
+use view::{AccountState, CardState, DISCARD, DeleteQuestion, DraftEditor, SAVE, ViewData, is_trash};
 
 const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const OWN_NOTIFICATION_RECEIVER: &str = "mail.ownNotifications";
@@ -299,6 +299,7 @@ impl Pill {
                 if !self.is_open() {
                     self.card.message.clear();
                     self.card.focus_id = None;
+                    self.card.delete_question = None;
                     self.save_and_pause_editor();
                     if self.card.editor.as_ref().is_some_and(|editor| editor.draft.is_empty()) {
                         self.card.editor = None;
@@ -486,6 +487,7 @@ impl Pill {
     fn show_list(&mut self, list_query: ListQuery) {
         self.card.list_query = list_query;
         self.card.page = account_worker::Page::default();
+        self.card.delete_question = None;
         self.card.selected_uid = 0;
         self.card.focus_id = Some("list".into());
         self.request_list(0, PAGE_SIZE);
@@ -493,6 +495,7 @@ impl Pill {
 
     fn open_mail(&mut self, folder: &str, uid: u32) {
         self.last_mail_request = self.next_request();
+        self.card.delete_question = None;
         (self.card.is_opening, self.card.selected_uid) = (true, uid);
         self.card.editor = self.card.editor.take().filter(|editor| !editor.draft.is_empty());
         self.send_job(Job::OpenMail { request: self.last_mail_request, folder: folder.into(), uid });
@@ -608,6 +611,18 @@ impl Pill {
                 self.send_mail(bar)?;
             }
             "cancel" => self.cancel_writing(bar, place)?,
+            "confirmDelete" => {
+                if let Some(DeleteQuestion { folder, uid, .. }) = self.card.delete_question.take() {
+                    self.remove_from_list(&folder, uid);
+                    self.send_job(Job::DeleteForGood { folder, uid });
+                    self.show_and_focus(bar)?;
+                }
+            }
+            "keepMail" => {
+                self.card.delete_question = None;
+                self.focus_on_mail_or_list();
+                self.show_and_focus(bar)?;
+            }
             "leave" | "stay" | "dontAsk" | "goOn" | "keep" | "discard" => {
                 self.handle_draft_answer(bar, place, action_name, argument)?
             }
@@ -757,18 +772,25 @@ impl Pill {
                 self.start_or_continue_editor(Draft::default());
                 self.show_and_focus(bar)?;
             }
-            "archive" | "delete" | "deleteForGood" => {
+            // The shortcut is the same in the trash as elsewhere.
+            "delete" | "deleteForGood"
+                if target_mail.as_ref().is_some_and(|(folder, _)| is_trash(&self.card.folders, folder)) =>
+            {
+                if let Some((folder, uid)) = target_mail {
+                    let subject = self.subject_of(&folder, uid);
+                    self.card.delete_question = Some(DeleteQuestion { folder, uid, subject });
+                    self.card.message.clear();
+                    self.card.focus_id = Some("keepMail".into());
+                    self.show_and_focus(bar)?;
+                }
+            }
+            "archive" | "delete" => {
                 if let Some((folder, uid)) = target_mail {
                     self.remove_from_list(&folder, uid);
                     // A screen reader says a message only when it changes, so the one before goes away first.
                     self.card.message.clear();
-                    let is_in_trash = is_trash(&self.card.folders, &folder);
-                    self.send_job(match action {
-                        "archive" => Job::Move { folder, uid, target: MoveTarget::Archive },
-                        // The shortcut is the same in the trash as elsewhere.
-                        _ if is_in_trash => Job::DeleteForGood { folder, uid },
-                        _ => Job::Move { folder, uid, target: MoveTarget::Trash },
-                    });
+                    let target = if action == "archive" { MoveTarget::Archive } else { MoveTarget::Trash };
+                    self.send_job(Job::Move { folder, uid, target });
                     self.show_and_focus(bar)?;
                 }
             }
@@ -968,6 +990,17 @@ impl Pill {
         self.card.message.clear();
         self.send_job(Job::Send { request, draft, saved_ids });
         Ok(())
+    }
+
+    fn subject_of(&self, folder: &str, uid: u32) -> String {
+        let opened_mail = self.card.opened_mail.as_ref();
+        let opened_mail = opened_mail.filter(|mail| mail.folder == folder && mail.uid == uid);
+        let listed_mail = || self.card.page.mails.iter().find(|mail| mail.uid == uid);
+        opened_mail
+            .map(|mail| &mail.subject)
+            .or_else(|| Some(&listed_mail()?.subject))
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Removes a mail from the list at once, before the server has done it. The next mail in the list is
@@ -1434,6 +1467,7 @@ impl Pill {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use account_worker::{Folder, Page};
 
     fn test_pill() -> (Bar, Pill) {
         let mut bar = Bar::stand_in();
@@ -1468,5 +1502,28 @@ mod tests {
             pill.handle_mail_event(&bar, MailEvent::Moved(MoveTarget::Archive, result)).expect("handled");
             assert!(pill.card.message.contains("inte") || pill.card.message.contains("låst"), "{key}");
         }
+    }
+
+    #[test]
+    fn a_mail_in_the_trash_is_only_deleted_after_a_question() {
+        let (bar, mut pill) = test_pill();
+        let (worker, jobs) = AccountWorker::stand_in();
+        pill.account_worker = Some(worker);
+        let folder = |name: &str, role| Folder { name: name.into(), label: name.into(), role, unread: 0 };
+        pill.card.folders = vec![folder(INBOX, FolderRole::Inbox), folder("Trash", FolderRole::Trash)];
+        let mail = |uid| MailSummary { uid, subject: "Hello".into(), ..MailSummary::default() };
+        pill.card.page =
+            Page { folder: "Trash".into(), total: 2, first_index: 0, mails: vec![mail(1), mail(2)] };
+        pill.card.selected_uid = 1;
+        let place = Place::for_instance("mail");
+        let mut use_action = |action: &str| {
+            pill.handle_action(&bar, &place, action, None).expect("handled");
+            (pill.card.delete_question.is_some(), pill.card.page.mails.len(), jobs.try_iter().count())
+        };
+        assert_eq!(use_action("delete"), (true, 2, 0), "the shortcut asks");
+        assert_eq!(use_action("keepMail"), (false, 2, 0));
+        assert_eq!(use_action("confirmDelete"), (false, 2, 0), "there is no question to answer");
+        assert_eq!(use_action("deleteForGood"), (true, 2, 0), "the button asks");
+        assert_eq!(use_action("confirmDelete"), (false, 1, 1));
     }
 }

@@ -68,6 +68,7 @@
         "archive": "Arkivera",
         "move_to_trash": "Flytta till papperskorgen",
         "delete_for_good": "Radera för gott",
+        "delete_this_for_good": "Radera mejlet för gott?",
         "read": "Läst",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} bild från webben är dold",

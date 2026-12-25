@@ -68,6 +68,7 @@
         "archive": "Archivia",
         "move_to_trash": "Sposta nel cestino",
         "delete_for_good": "Elimina definitivamente",
+        "delete_this_for_good": "Eliminare definitivamente questa email?",
         "read": "Letta",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} immagine dal web è nascosta",

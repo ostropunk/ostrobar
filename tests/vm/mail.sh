@@ -179,6 +179,12 @@ move_focus_to "notes.txt" $TAB >/dev/null; press_key $ENTER; expect_output_soon 
 [ -n "$(card_state)" ] || ostrobar mail toggle; sleep 0.6; press_key 30; expect_output_soon "a: in the archive" 'ls "$MAIL_DIR/.Archive/cur"' "^.*S"; expect_announced "that's told" Archived 1; screenshot Virtual-1 mail-moved
 press_key 30; expect_announced "and told again for the next" Archived 2; press_key $UP; sleep 0.4
 press_key 111; expect_output_soon "Delete: in the trash" 'ls "$MAIL_DIR/.Trash/cur" "$MAIL_DIR/.Trash/new" | grep -v :$' "vm\|[0-9]"
+trash_size() { ls "$MAIL_DIR/.Trash/cur" "$MAIL_DIR/.Trash/new" | grep -vc ':$\|^$'; }
+move_focus_to "Trash" $SHIFT+$TAB >/dev/null; press_key $ENTER; sleep 1; move_focus_to "grouping: Mail" $TAB >/dev/null; size_before=$(trash_size)
+press_key 111; expect_output_soon "Delete in the trash: it asks" focused "Cancel"; expect_output_soon "what it asks is said" focused_description "Delete this mail for good"; screenshot Virtual-1 mail-delete-question
+press_key $ESC; sleep 1; expect "Esc keeps the mail" "$(trash_size)" "$size_before"; expect_output_soon "and the card is still there" focused "grouping: Mail"
+press_key 111; expect_output_soon "it asks again" focused "Cancel"; move_focus_to "Delete for good" $TAB >/dev/null; press_key $SPACE; expect "yes: it's gone" "$(wait_until trash_size $((size_before - 1)))" $((size_before - 1))
+move_focus_to "Inbox" $SHIFT+$TAB >/dev/null; press_key $ENTER; sleep 1; move_focus_to "grouping: Mail" $TAB >/dev/null
 
 echo "== filters, search"
 press_key 42+22; sleep 1; screenshot Virtual-1 mail-unread; press_key 42+22; sleep 1

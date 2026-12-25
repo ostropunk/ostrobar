@@ -68,6 +68,7 @@
         "archive": "Arhivează",
         "move_to_trash": "Mută la coș",
         "delete_for_good": "Șterge definitiv",
+        "delete_this_for_good": "Ștergi definitiv acest e-mail?",
         "read": "Citit",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} imagine de pe web este ascunsă",

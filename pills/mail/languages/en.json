@@ -68,6 +68,7 @@
         "archive": "Archive",
         "move_to_trash": "Move to trash",
         "delete_for_good": "Delete for good",
+        "delete_this_for_good": "Delete this mail for good?",
         "read": "Read",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} picture from the web is hidden",

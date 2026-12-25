@@ -68,6 +68,7 @@
         "archive": "Setja í safn",
         "move_to_trash": "Færa í ruslið",
         "delete_for_good": "Eyða endanlega",
+        "delete_this_for_good": "Eyða þessum pósti endanlega?",
         "read": "Lesið",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} mynd af vefnum er falin",

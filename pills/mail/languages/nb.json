@@ -68,6 +68,7 @@
         "archive": "Arkiver",
         "move_to_trash": "Flytt til papirkurven",
         "delete_for_good": "Slett for godt",
+        "delete_this_for_good": "Slette e-posten for godt?",
         "read": "Lest",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} bilde fra nettet er skjult",

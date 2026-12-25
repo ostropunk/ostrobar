@@ -68,6 +68,7 @@
         "archive": "アーカイブ",
         "move_to_trash": "ゴミ箱へ移動",
         "delete_for_good": "完全に削除",
+        "delete_this_for_good": "このメールを完全に削除しますか？",
         "read": "既読",
         "pictures_from_the_web_are_hidden": { "other": "ウェブの画像 {count} 枚を非表示にしています" },
         "show": "表示",

@@ -68,6 +68,7 @@
         "archive": "Archiwizuj",
         "move_to_trash": "Przenieś do kosza",
         "delete_for_good": "Usuń na zawsze",
+        "delete_this_for_good": "Usunąć tę wiadomość na zawsze?",
         "read": "Przeczytane",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} obraz z sieci jest ukryty",

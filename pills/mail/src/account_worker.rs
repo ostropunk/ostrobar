@@ -304,6 +304,13 @@ impl AccountWorker {
         Self { job_sender, event_receiver }
     }
 
+    /// Returns a worker that does nothing, for the tests, and the jobs that it gets.
+    #[cfg(test)]
+    pub fn stand_in() -> (Self, Receiver<Job>) {
+        let ((job_sender, jobs), (_, event_receiver)) = (channel(), channel());
+        (Self { job_sender, event_receiver }, jobs)
+    }
+
     pub fn send_job(&self, job: Job) {
         if self.job_sender.send(job).is_err() {
             eprintln!("the mail's thread is gone");
