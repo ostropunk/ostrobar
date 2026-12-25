@@ -105,6 +105,7 @@
         "reply_waits": "La tua risposta non è stata inviata, perché andrebbe a {people}. Controllala nella scheda della posta o nelle bozze e inviala da lì.",
         "login_refused": "Il server di posta non ti permette di accedere, quindi la nuova posta non viene mostrata. Premi «{button}» nella scheda della posta per riprovare. {error}",
         "login_refused_in_background": "Il server di posta non ti permette di accedere, quindi non riceverai avvisi sulla nuova posta. Esegui «{command}» per riprovare. {error}",
+        "password_command_failed_in_background": "Il comando che recupera la password non è riuscito, quindi non riceverai avvisi sulla nuova posta. Esegui «{command}» per riprovare. {error}",
         "config.serviceText": "Mostra una notifica quando ricevi una nuova email. Aprire un’email, o inviare qualcosa per email, apre il tuo client di posta.",
         "config.extra.mail.ownNotifications": "Le nuove email non vengono aggiunte all’elenco delle notifiche, perché le vedi già nella pillola Posta. Ricevi comunque un popup.",
         "config.extra.mail.compose": "Puoi inviare un luogo, un link, un testo o un evento da un’altra pillola per inserirlo in una nuova email.",

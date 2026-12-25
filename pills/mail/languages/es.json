@@ -105,6 +105,7 @@
         "reply_waits": "Tu respuesta no se ha enviado porque iría a {people}. Revísala en la tarjeta del correo o en borradores y envíala desde ahí.",
         "login_refused": "El servidor de correo no te deja iniciar sesión, así que no se muestra el correo nuevo. Pulsa «{button}» en la tarjeta del correo para volver a intentarlo. {error}",
         "login_refused_in_background": "El servidor de correo no te deja iniciar sesión, así que no se te avisará del correo nuevo. Ejecuta «{command}» para volver a intentarlo. {error}",
+        "password_command_failed_in_background": "Falló el comando que obtiene la contraseña, así que no se te avisará del correo nuevo. Ejecuta «{command}» para volver a intentarlo. {error}",
         "config.serviceText": "Muestra una notificación cuando recibes correo nuevo. Al abrir un correo o enviar algo por correo, se abre tu cliente de correo.",
         "config.extra.mail.ownNotifications": "El correo nuevo no se añade a la lista de notificaciones, porque ya lo ves en la píldora de correo. La ventana emergente sigue apareciendo.",
         "config.extra.mail.compose": "Puedes enviar un lugar, un enlace, un texto o un evento desde otra píldora para ponerlo en un correo nuevo.",

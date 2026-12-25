@@ -513,7 +513,10 @@ impl MailWorker {
             ConnectionProblem::LoginUndecided(text) | ConnectionProblem::LoginPaused(text) => {
                 UnlockProblem::LoginDelayed { problem: text, next_try_at: self.login.next_try_at() }
             }
-            ConnectionProblem::Lost(text) => UnlockProblem::NoConnection(text),
+            // A server that refuses something before the login, such as encryption, may accept it another time.
+            ConnectionProblem::Lost(text) | ConnectionProblem::Refused(text) => {
+                UnlockProblem::NoConnection(text)
+            }
             problem => UnlockProblem::Failed(problem.to_string()),
         }
     }
@@ -1288,6 +1291,17 @@ mod tests {
             thread::sleep(Duration::from_millis(30));
         }
         assert_eq!(server.sent_count(), 2, "a refused password isn't sent again");
+    }
+
+    #[test]
+    fn a_server_that_refuses_encryption_is_tried_again() {
+        let (mut worker, server, _events) = worker_and_server();
+        let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
+        worker.login.log_in_with("made up", LoginReason::ByItself, lost).expect_err("no route");
+        server.set_answer(Some(ConnectionProblem::Refused("no TLS now".into())));
+        let event = worker.unlock_and_connect(false);
+        let is_tried_again = matches!(&event, MailEvent::UnlockFailed(UnlockProblem::NoConnection(text)) if text == "no TLS now");
+        assert!(is_tried_again, "{event:?}");
     }
 
     #[test]

@@ -105,6 +105,7 @@
         "reply_waits": "Dit svar er ikke sendt, fordi det ville gå til {people}. Tjek det i mailkortet eller i kladder, og send det derfra.",
         "login_refused": "Mailserveren lader dig ikke logge ind, så nye mails vises ikke. Tryk på »{button}« i mailkortet for at prøve igen. {error}",
         "login_refused_in_background": "Mailserveren lader dig ikke logge ind, så du får ikke besked om nye mails. Kør »{command}« for at prøve igen. {error}",
+        "password_command_failed_in_background": "Kommandoen, der henter adgangskoden, mislykkedes, så du får ikke besked om nye mails. Kør »{command}« for at prøve igen. {error}",
         "config.serviceText": "Viser en notifikation, når du får en ny mail. Når du åbner en mail eller sender noget med mail, åbner dit mailprogram.",
         "config.extra.mail.ownNotifications": "Nye mails kommer ikke på notifikationslisten, da du allerede ser dem i mailpillen. Du får stadig et pop op-vindue.",
         "config.extra.mail.compose": "Du kan sende et sted, et link, en tekst eller en begivenhed fra en anden pille for at sætte det ind i en ny mail.",

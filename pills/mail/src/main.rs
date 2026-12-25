@@ -1117,8 +1117,8 @@ impl Pill {
         Ok(())
     }
 
-    /// Shows on the tab and in the card why there is no connection. When the pill gives up, it returns what a notification
-    /// should tell, once: the user may not look at the tab, and a background service has none.
+    /// Shows on the tab and in the card why there is no connection. When the pill waits for the user, it returns what a
+    /// notification should tell, once: the user may not look at the tab, and a background service has none.
     fn handle_unlock_problem(&mut self, problem: UnlockProblem) -> Option<String> {
         self.is_unlocking = false;
         let sees_answer = self.is_on_bar() && self.account_state == AccountState::Connecting;
@@ -1126,6 +1126,10 @@ impl Pill {
         let notification_text = match &problem {
             UnlockProblem::LoginRefused(error) if !sees_answer && !has_been_told => {
                 Some(self.refused_login_text(error))
+            }
+            // The command is only run when the user has asked for it. On the bar, they see the answer there.
+            UnlockProblem::Failed(error) if !self.is_on_bar() => {
+                Some(self.text_with_command("password_command_failed_in_background", error))
             }
             _ => None,
         };
@@ -1155,9 +1159,14 @@ impl Pill {
             let values = [("button", button.as_str().into()), ("error", error.into())];
             self.texts.t("login_refused", &values)
         } else {
-            let values = [("command", UNLOCK_COMMAND.into()), ("error", error.into())];
-            self.texts.t("login_refused_in_background", &values)
+            self.text_with_command("login_refused_in_background", error)
         }
+    }
+
+    /// Returns a text that tells which command makes a background service try again.
+    fn text_with_command(&self, key: &str, error: &str) -> String {
+        let values = [("command", UNLOCK_COMMAND.into()), ("error", error.into())];
+        self.texts.t(key, &values).trim_end().to_owned()
     }
 
     fn handle_mail_event(&mut self, bar: &Bar, event: MailEvent) -> io::Result<()> {
@@ -1649,6 +1658,25 @@ mod tests {
         assert_eq!(pill.handle_unlock_problem(refused()), None, "it is told only once");
         pill.handle_mail_event(&bar, MailEvent::Unlocking).expect("handled");
         assert!(pill.handle_unlock_problem(refused()).is_some(), "there is no tab with the answer");
+    }
+
+    #[test]
+    fn a_background_service_tells_that_the_password_command_failed() {
+        for (runs_in_background, error, expected_end) in [
+            (true, "no such entry", Some("to try again. no such entry")),
+            (true, "", Some("to try again.")),
+            (false, "no such entry", None),
+        ] {
+            let (bar, mut pill) = test_pill();
+            in_english(&mut pill, &bar, runs_in_background);
+            pill.handle_mail_event(&bar, MailEvent::Unlocking).expect("handled");
+            let text = pill.handle_unlock_problem(UnlockProblem::Failed(error.into()));
+            let is_right = match (&text, expected_end) {
+                (Some(text), Some(end)) => text.contains(UNLOCK_COMMAND) && text.ends_with(end),
+                (text, end) => text.is_none() && end.is_none(),
+            };
+            assert!(is_right, "{text:?}");
+        }
     }
 
     #[test]

@@ -105,6 +105,7 @@
         "reply_waits": "Ditt svar har inte skickats, eftersom det skulle gå till {people}. Kontrollera det i e-postkortet eller bland utkasten och skicka det därifrån.",
         "login_refused": "E-postservern släpper inte in dig, så ny e-post visas inte. Tryck på ”{button}” i e-postkortet för att försöka igen. {error}",
         "login_refused_in_background": "E-postservern släpper inte in dig, så du får inte veta när ny e-post kommer. Kör ”{command}” för att försöka igen. {error}",
+        "password_command_failed_in_background": "Kommandot som hämtar lösenordet misslyckades, så du får inte veta när ny e-post kommer. Kör ”{command}” för att försöka igen. {error}",
         "config.serviceText": "Visar en avisering när du får ny e-post. När du öppnar ett mejl eller skickar något med e-post öppnas ditt e-postprogram.",
         "config.extra.mail.ownNotifications": "Ny e-post läggs inte till i aviseringslistan, eftersom du redan ser den i e-postpillret. Du får fortfarande en popup-ruta.",
         "config.extra.mail.compose": "Du kan skicka en plats, en länk, en text eller en händelse från ett annat piller till ett nytt mejl.",

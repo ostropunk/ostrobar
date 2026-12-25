@@ -106,6 +106,7 @@
         "reply_waits": "Odpowiedź nie została wysłana, bo trafiłaby do: {people}. Sprawdź ją na karcie poczty lub w wersjach roboczych i wyślij stamtąd.",
         "login_refused": "Serwer poczty nie pozwala się zalogować, więc nowe wiadomości nie są pokazywane. Aby spróbować ponownie, naciśnij „{button}” na karcie poczty. {error}",
         "login_refused_in_background": "Serwer poczty nie pozwala się zalogować, więc nie będzie powiadomień o nowych wiadomościach. Aby spróbować ponownie, uruchom „{command}”. {error}",
+        "password_command_failed_in_background": "Polecenie, które pobiera hasło, nie powiodło się, więc nie będzie powiadomień o nowych wiadomościach. Aby spróbować ponownie, uruchom „{command}”. {error}",
         "config.serviceText": "Pokazuje powiadomienie o nowej poczcie. Otwarcie wiadomości lub wysłanie czegoś pocztą otwiera twój klient poczty.",
         "config.extra.mail.ownNotifications": "Nowa poczta nie trafia na listę powiadomień, bo widać ją już w pigułce poczty. Wyskakujące okienko nadal się pojawia.",
         "config.extra.mail.compose": "Możesz wysłać miejsce, link, tekst lub wydarzenie z innej pigułki, aby umieścić je w nowej wiadomości.",

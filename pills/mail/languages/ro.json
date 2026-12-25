@@ -106,6 +106,7 @@
         "reply_waits": "Răspunsul tău nu a fost trimis, pentru că ar ajunge la {people}. Verifică-l în cardul de e-mail sau în ciorne și trimite-l de acolo.",
         "login_refused": "Serverul de e-mail nu te lasă să te conectezi, așa că e-mailurile noi nu sunt afișate. Apasă pe „{button}” în cardul de e-mail ca să încerci din nou. {error}",
         "login_refused_in_background": "Serverul de e-mail nu te lasă să te conectezi, așa că nu vei fi anunțat despre e-mailurile noi. Rulează „{command}” ca să încerci din nou. {error}",
+        "password_command_failed_in_background": "Comanda care obține parola a eșuat, așa că nu vei fi anunțat despre e-mailurile noi. Rulează „{command}” ca să încerci din nou. {error}",
         "config.serviceText": "Arată o notificare când primești un e-mail nou. Când deschizi un e-mail sau trimiți ceva prin e-mail, se deschide clientul tău de e-mail.",
         "config.extra.mail.ownNotifications": "E-mailurile noi nu se adaugă în lista de notificări, pentru că le vezi deja în pastila de e-mail. Fereastra pop-up apare în continuare.",
         "config.extra.mail.compose": "Poți trimite un loc, un link, un text sau un eveniment din altă pastilă ca să-l pui într-un e-mail nou.",

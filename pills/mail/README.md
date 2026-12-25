@@ -69,7 +69,7 @@ secret-tool store --label="ostrobar mail" service ostrobar-mail account ada@exam
 
 Gmail, Fastmail and iCloud need an app password, which you create on their web site. Mail from Microsoft can't be used, as it doesn't allow passwords.
 
-If there is no password in the keyring, the pill runs the command in `source-cred-cmd` in the same file.
+If there is no password in the keyring, the pill runs the command in `source-cred-cmd` in the same file when you click **Unlock**. If that fails in a background service, a notification tells you.
 
 ## When the password isn't accepted
 

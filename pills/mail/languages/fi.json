@@ -105,6 +105,7 @@
         "reply_waits": "Vastaustasi ei lähetetty, koska sen saisi {people}. Tarkista se sähköpostikortissa tai luonnoksissa ja lähetä se sieltä.",
         "login_refused": "Sähköpostipalvelin ei päästä sinua kirjautumaan, joten uusia viestejä ei näytetä. Yritä uudelleen painamalla sähköpostikortissa ”{button}”. {error}",
         "login_refused_in_background": "Sähköpostipalvelin ei päästä sinua kirjautumaan, joten et saa tietoa uusista viesteistä. Yritä uudelleen komennolla ”{command}”. {error}",
+        "password_command_failed_in_background": "Salasanan hakeva komento epäonnistui, joten et saa tietoa uusista viesteistä. Yritä uudelleen komennolla ”{command}”. {error}",
         "config.serviceText": "Näyttää ilmoituksen, kun saat uutta sähköpostia. Kun avaat viestin tai lähetät jotain sähköpostilla, sähköpostiohjelmasi avautuu.",
         "config.extra.mail.ownNotifications": "Uutta sähköpostia ei lisätä ilmoitusluetteloon, koska näet sen jo sähköpostipillerissä. Saat silti ponnahdusikkunan.",
         "config.extra.mail.compose": "Voit lähettää paikan, linkin, tekstin tai tapahtuman toisesta pilleristä uuteen sähköpostiviestiin.",

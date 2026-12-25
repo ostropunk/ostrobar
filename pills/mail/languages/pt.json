@@ -102,6 +102,7 @@
         "reply_waits": "A sua resposta não foi enviada, porque iria para {people}. Verifique-a no cartão do correio ou nos rascunhos e envie-a a partir daí.",
         "login_refused": "O servidor de correio não permite iniciar sessão, por isso o correio novo não é mostrado. Prima «{button}» no cartão do correio para tentar novamente. {error}",
         "login_refused_in_background": "O servidor de correio não permite iniciar sessão, por isso não será avisado de correio novo. Execute «{command}» para tentar novamente. {error}",
+        "password_command_failed_in_background": "Falhou o comando que obtém a palavra-passe, por isso não será avisado de correio novo. Execute «{command}» para tentar novamente. {error}",
         "config.serviceText": "Mostra uma notificação quando recebe correio novo. Ao abrir um e-mail ou enviar algo por correio, abre-se o seu cliente de correio.",
         "config.extra.mail.ownNotifications": "O correio novo não é adicionado à lista de notificações, porque já o vê na pílula do correio. O pop-up continua a aparecer.",
         "config.extra.mail.compose": "Pode enviar um local, uma ligação, um texto ou um evento de outra pílula para o pôr num novo e-mail.",
