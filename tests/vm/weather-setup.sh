@@ -88,7 +88,7 @@ rm "$TEST_DIR/mode"; ostrobar weather setup >/dev/null; sleep 0.5; press_key $ES
 
 echo "== a keyring that stays locked, and none"
 touch "$TEST_DIR/locked"; search_place Testby; move_focus_to France >/dev/null; press_key $SPACE; sleep 1.2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-locked
-expect "after a failed save, the keyboard is still on Save" "$(focused)" "button: Save"
+expect "after a failed save, the keyboard is still on Save" "$(focused)" "button: Save"; expect "and the message is announced" "$(grep -c "^said: The keyring wasn't unlocked. Nothing was changed." "$TEST_DIR/focus")" 1
 expect "with a locked keyring, the card says that nothing was changed" "$(move_focus_to "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."; expect "nor is it" "$(cmp "$CONFIG" "$TEST_DIR/config-before" && echo same)" same
 move_focus_to "text: Place" $UP >/dev/null; expect "and the typed place is still in its field" "$(focused_details --text)" Testby
 rm "$TEST_DIR/locked"; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "unlocked, the second time" "$(grep -c '45.5' "$TEST_DIR/keyring/location") $(config_value bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; press_key $ESC $ESC

@@ -224,6 +224,7 @@ impl Sheet {
         }
         let focus = self.body.root().and_then(|root| root.focus());
         let old_path = focus
+            .clone()
             .filter(|_| self.has_keyboard())
             .map(|focus| self.content.path_to(&focus).unwrap_or_default());
         let old_path_ids = old_path.as_ref().map(|path| self.content.ids_along(path));
@@ -249,6 +250,16 @@ impl Sheet {
                 moved_element.grab_focus();
             }
             return;
+        }
+        // The element that had the keyboard focus was removed, and the container has already given the focus to
+        // what took its place. What the pill has chosen for this view comes before that.
+        if let (Some(path), Some(old_path_ids)) = (&old_path, &old_path_ids)
+            && is_focus_chosen
+            && self.has_keyboard()
+            && focused_widget != focus
+            && self.content.ids_along(path) != *old_path_ids
+        {
+            return self.take_focus(false);
         }
         // The element that had the keyboard focus is gone. The focus goes to the nearest one, or else to
         // where it starts in the card. Without this, GTK would choose a place by itself.
@@ -456,5 +467,93 @@ impl MovingCover {
             target_area: self.current_area,
             corner_radii,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_protocol::{
+        look::{Align, CardWidth, TextSize},
+        node::{Kind, Node},
+        view::Style,
+    };
+    use std::collections::BTreeMap;
+
+    fn context() -> Rc<CardContext> {
+        Rc::new(CardContext {
+            theme: Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default())),
+            formats: FormatSettings::default(),
+            label_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            value_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            on_used: Box::new(|_, _| {}),
+            on_resized: Box::new(|_, _| {}),
+            key_tips: BTreeMap::new(),
+        })
+    }
+
+    fn text(text: &str) -> Node {
+        let (size, color) = (TextSize::Body, None);
+        Kind::Text { text: text.into(), size, color, bold: false, wrap: false }.into()
+    }
+
+    fn button(id: &str) -> Node {
+        let button = Kind::Button {
+            label: id.into(),
+            icon: String::new(),
+            action: id.into(),
+            accent: false,
+            key_prompt: String::new(),
+        };
+        Node::from(button).id(id)
+    }
+
+    fn card(rows: Vec<Node>, focus: &str) -> View {
+        View {
+            root: Kind::Column { gap: 1.0, align: Align::Fill, children: rows }.into(),
+            title: "Example".into(),
+            width: CardWidth::M,
+            style: Style::default(),
+            focus: Some(focus.into()),
+        }
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn the_keyboard_stays_on_a_button_when_a_message_comes_before_it() {
+        gtk::init().expect("a display");
+        let buttons = || -> Node {
+            let children = vec![button("save"), button("back")];
+            Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children }.into()
+        };
+        let form = card(vec![button("search"), text("Found"), buttons()], "search");
+        let saving = card(vec![text("Saving").id("saving"), buttons()], "save");
+        let failed_rows =
+            vec![button("search"), text("Found"), text("Not saved").id("said").announce(), buttons()];
+        let failed = card(failed_rows, "save");
+        let focused_id = |steps: &[&View]| {
+            let window = gtk::Window::new();
+            let parent = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            window.set_child(Some(&parent));
+            let mut sheet =
+                Sheet::new(&parent, (0, 0, 0), Part::Full, (CardKind::Card, false), form.clone(), context());
+            sheet.body.set_child_visible(true);
+            window.present();
+            sheet.content.find_focus_target("save").expect("a button").grab_focus();
+            for view in steps {
+                sheet.set_view(view);
+            }
+            let focus = sheet.body.root().and_then(|root| root.focus()).expect("the keyboard is somewhere");
+            let id = sheet.element_id(&focus);
+            sheet.remove_from_parent();
+            window.destroy();
+            id
+        };
+        assert_eq!(focused_id(&[&saving, &failed]).as_deref(), Some("save"), "after a while");
+        assert_eq!(focused_id(&[&failed]).as_deref(), Some("save"), "at once");
+        // The pill's choice counts when the button is gone.
+        let done = card(vec![button("search"), text("Saved").id("said"), button("back")], "back");
+        assert_eq!(focused_id(&[&done]).as_deref(), Some("back"), "without the button");
     }
 }
