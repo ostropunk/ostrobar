@@ -102,6 +102,7 @@ impl SetupState {
             toggle(label, is_hidden(pill.visibility), &format!("capturedPill:{}", pill.name))
         }));
         parts.push(heading(t("apps_in_captures")));
+        parts.push(help_text(t("hiding_an_app_hides_the_bar")));
         let choices = [
             (Visibility::Shown, "captures_show_it"),
             (Visibility::LeftOut, "captures_leave_it_out"),
@@ -147,7 +148,7 @@ mod tests {
         let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
         let page = |mail: &str, app: &str| {
             let summary = json!({
-                "bar": "shown", "popups": "shown", "isWholeBarLeftOut": false, "leavesSomethingOut": false,
+                "bar": "shown", "popups": "shown", "leavesSomethingOut": false,
                 "pills": [{ "name": "mail", "title": "Mail", "visibility": mail, "isSuggested": true },
                     { "name": "clock", "title": "Clock", "visibility": "shown", "isSuggested": false }],
                 "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true }],
@@ -164,7 +165,7 @@ mod tests {
             ostrobar_protocol::node::Kind::Toggle { label, on, .. } => (label.clone(), *on),
             other => panic!("{other:?}"),
         };
-        assert_eq!(toggle_of(&root, "capturedPill:mail"), ("Hide: Mail (suggested)".into(), false));
+        assert_eq!(toggle_of(&root, "capturedPill:mail"), ("Hide: Mail (best hidden)".into(), false));
         assert_eq!(toggle_of(&root, "capturedPill:clock"), ("Hide: Clock".into(), false));
         let ostrobar_protocol::node::Kind::DropDown { label, value, options, .. } =
             &root.find("capturedApp:passwordPrompts").unwrap().kind
@@ -173,7 +174,7 @@ mod tests {
         };
         assert_eq!(
             (label.as_str(), value.as_str(), options.len()),
-            ("Windows that ask for a password (suggested)", "leftOut", 3)
+            ("Windows that ask for a password (best hidden)", "leftOut", 3)
         );
         assert!(root.find("hideSuggested").is_some());
         let root = page("leftOut", "blackBox");

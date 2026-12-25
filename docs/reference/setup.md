@@ -54,12 +54,25 @@ screen: Hyprland then starts when you log in on the first text console.
 
 ## What others may see
 
-You can hide the bar, its notifications, single pills and apps in screenshots, recordings and screen sharing. You still see them yourself. Choose under
+You can hide the bar, the notification popups, single pills and apps in screenshots, recordings and screen sharing. You still see them yourself. Choose under
 ⚙ → **Captures**, or with [`captures`](config.md#how-the-bar-behaves) in `config.json`. ⚙ suggests what can show private things, such as mail and
 password managers.
 
-- **A pill:** if you hide one, the whole bar is hidden, and so are the pill's notifications.
-- **An app:** it can be hidden, or shown as a black box. An app that you have hidden can't be captured or shared on its own either.
+- **A pill:** if you hide one, the whole bar is hidden, and so are all notification popups. A popup about a new mail shows who wrote it, and the bar can't always know
+  which program a popup comes from.
+- **An app:** it can be hidden, or shown as a black box. The bar and all notification popups are hidden too, since they can show the app's windows and messages. An app
+  that you have hidden can't be captured or shared on its own either.
+
+You can still show the popups, or the bar while an app is hidden: turn off **Hide notification popups** or **Hide the bar**. A
+[group of popups](../../pills/notification/README.md#show-some-notifications-in-another-place) with `"captured": true` is always shown.
+
+**These can still give something away:**
+
+- a video in a small window of its own, from a hidden browser
+- the window where an app chooses files, which belongs to the desktop and not to the app
+- your screen reader's voice, if you record the computer's sound
+- notifications from another program than ostrobar, such as mako or dunst
+- your phone, if you show its screen on the computer
 
 Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
 

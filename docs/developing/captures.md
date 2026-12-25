@@ -113,14 +113,17 @@ One place in `config.json`, for all captures:
 
 ```json
 "captures": {
-    "bar": "shown",
+    "bar": "automatic",
     "popups": "leftOut",
     "pills": { "mail": "leftOut" },
     "apps": { "org.keepassxc.KeePassXC": "blackBox" }
 }
 ```
 
-- `bar` holds for each pill that isn't under `pills`, and `popups` for all popups. A pill that is left out has its popups left out too.
+- `bar` holds for each pill that isn't under `pills`, and `popups` for all popups. They are `automatic`, `shown` or `leftOut`.
+- **Automatic popups are left out as soon as any pill or app is.** Mail and most other pills send ordinary notifications, and the notification pill shows them all. Which popup
+  belongs to a hidden pill isn't always known: the sender's name can be missing, wrong or late.
+- **An automatic bar is left out as soon as any app is.** Its pills show the titles and pictures of windows.
 - `noBar` and `noPopups` become `"bar": "leftOut"` and `"popups": "leftOut"`.
 - A word that isn't one of the choices leaves the thing out, and ⚠ tells about it. The user has tried to hide something.
 - Under `apps`, the name is the class of the app's windows. `passwordPrompts` stands for all windows that ask for a password.

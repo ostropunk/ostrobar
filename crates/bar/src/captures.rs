@@ -31,7 +31,7 @@ fn layer_rules<'a>(
     let mut rules = vec![
         (BAR_LAYER.to_owned(), settings.is_bar_shown()),
         (LARGE_TEXT_LAYER.to_owned(), settings.is_bar_shown()),
-        (format!("{POPUPS_LAYER}.*"), settings.popups == Visibility::Shown),
+        (format!("{POPUPS_LAYER}.*"), settings.are_all_popups_shown()),
     ];
     let group_rule = |(group, is_shown): (&str, bool)| (escape_regex(&popups_layer(group)), is_shown);
     rules.extend(shown_groups.into_iter().map(group_rule));
@@ -100,14 +100,20 @@ mod tests {
 
     #[test]
     fn a_private_pill_hides_the_bar_and_the_layer_of_its_popups() {
-        let groups = [("", "clock", None), ("", "mail", Some(true)), ("chat", "clock", None)];
+        let groups = [
+            ("", "clock", None),
+            ("", "mail", Some(true)),
+            ("chat", "clock", None),
+            ("own", "clock", Some(true)),
+        ];
         let rules = rules_for(json!({ "pills": { "mail": "leftOut" } }), &groups);
         let expected = [
             ("ostrobar", false),
             ("ostrobar-large", false),
-            ("ostrobar-popups.*", true),
+            ("ostrobar-popups.*", false),
             ("ostrobar\\-popups", false),
-            ("ostrobar\\-popups\\-chat", true),
+            ("ostrobar\\-popups\\-chat", false),
+            ("ostrobar\\-popups\\-own", true),
         ];
         assert_eq!(rules, expected.map(|(layer, is_shown)| (layer.to_owned(), is_shown)));
     }

@@ -6,10 +6,9 @@ mod screenshot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work,
-    captures::{CaptureSummary, Visibility},
-    compositor, file, first_settings, keyring, launch, load_texts, notification, now, number_setting, run,
-    text_setting, time_for_file_name,
+    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, captures::CaptureSummary, compositor, file,
+    first_settings, keyring, launch, load_texts, notification, now, number_setting, run, text_setting,
+    time_for_file_name,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
@@ -380,7 +379,8 @@ impl Pill {
     }
 
     fn set_left_out(&mut self, bar: &Bar, member: &str, is_on: bool) -> io::Result<()> {
-        let value = if is_on { json!(Visibility::LeftOut) } else { Json::Null };
+        let Some(captures) = &self.captures else { return Ok(()) };
+        let value = captures.choice_for_switch(is_on);
         self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 

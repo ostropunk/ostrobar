@@ -29,11 +29,11 @@ pub fn change(
     match (kind, target) {
         ("captures", "bar") => {
             summary.bar = hidden_if_on;
-            vec![("bar", setting_of(hidden_if_on))]
+            vec![("bar", summary.choice_for_switch(*value == true))]
         }
         ("captures", "popups") => {
             summary.popups = hidden_if_on;
-            vec![("popups", setting_of(hidden_if_on))]
+            vec![("popups", summary.choice_for_switch(*value == true))]
         }
         ("capturedPill", _) => {
             set_one(&mut summary.pills, hidden_if_on);
@@ -57,10 +57,6 @@ pub fn change(
         }
         _ => Vec::new(),
     }
-}
-
-fn setting_of(visibility: Visibility) -> Json {
-    if visibility == Visibility::Shown { Json::Null } else { json!(visibility) }
 }
 
 /// Returns the value of "pills" or "apps" in the setting: everything that isn't shown.
@@ -90,7 +86,8 @@ mod tests {
         };
         let mut change = |kind, target, value| change(&mut summary, kind, target, &value);
         assert_eq!(change("captures", "bar", json!(true)), [("bar", json!("leftOut"))]);
-        assert_eq!(change("captures", "popups", json!(false)), [("popups", Json::Null)]);
+        // Something is hidden, so the popups are only shown if the user says so.
+        assert_eq!(change("captures", "popups", json!(false)), [("popups", json!("shown"))]);
         assert_eq!(change("captures", "sound", json!(true)), []);
         // Two changes before the bar has answered.
         let both_pills = json!({ "mail": "leftOut", "phone": "leftOut" });
@@ -101,6 +98,8 @@ mod tests {
         assert_eq!(change("capturedApp", "a", json!("hidden")), []);
         assert_eq!(change("capturedApp", "b:c", json!("shown")), [("apps", json!({ "a": "blackBox" }))]);
         assert_eq!(change("capturedApp", "a", json!("shown")), [("apps", Json::Null)]);
+        change("capturedPill", "phone", json!(false));
+        assert_eq!(change("captures", "popups", json!(false)), [("popups", Json::Null)]);
     }
 
     #[test]

@@ -102,7 +102,7 @@ P
 kitty --class private.app -o background=#ffffff sleep 60 >/dev/null 2>&1 & WINDOW_PID=$!; sleep 2
 window_middle=$(hyprctl clients -j | python3 -c 'import json, sys; window = next(window for window in json.load(sys.stdin) if window["class"] == "private.app"); (x, y), (width, height) = window["at"], window["size"]; print(f"{x + width // 2 - 50},{y + height // 2 - 50} 100x100")')
 expect "an app is seen in captures" "$(is_area_black "$window_middle")" 0
-set_captures '{"apps": {"private.app": "blackBox"}}'; expect "a black box is there instead" "$(wait_until 'is_area_black "$window_middle"' 1)" 1; expect "and the bar is still seen" "$(is_area_black)" 0
-set_captures '{"apps": {"privateXapp": "blackBox"}}'; expect "the name isn't a pattern, and the app is seen again" "$(wait_until 'is_area_black "$window_middle"' 0)" 0
+set_captures '{"apps": {"private.app": "blackBox"}}'; expect "a black box is there instead" "$(wait_until 'is_area_black "$window_middle"' 1)" 1; expect "and the bar is hidden too" "$(is_area_black)" 1; set_captures '{"bar": "shown", "apps": {"private.app": "blackBox"}}'; expect "unless the user wants it shown" "$(wait_until is_area_black 0) $(is_area_black "$window_middle")" "0 1"
+set_captures '{"bar": "shown", "apps": {"privateXapp": "blackBox"}}'; expect "the name isn't a pattern, and the app is seen again" "$(wait_until 'is_area_black "$window_middle"' 0)" 0
 kill $WINDOW_PID
 finish

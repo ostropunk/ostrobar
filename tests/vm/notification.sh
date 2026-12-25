@@ -87,6 +87,21 @@ send_notifications '{"title": "There", "app": "Chatter"}' '{"title": "Here"}'; p
 write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["clock"] }, "services": [{ "notification": { "popupSeconds": 3 } }] }'; sleep 2
 send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes | wc -l)" 1; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-corner
 
+echo "== what others see when something is hidden"
+is_area_black() { grim -g "$1" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
+# popup_visibility CAPTURES: what a capture shows of the bar and of a new mail's popup, while captures are set like this
+popup_visibility() {
+    local x y width height
+    write_config <<<"{ \"bar\": { \"left\": [\"workspaces\"], \"right\": [{ \"notification\": { \"popupSeconds\": 4 } }, \"clock\"] }, \"captures\": $1 }"; sleep 1.5
+    send_notifications '{"title": "Ada Made-up", "body": "A made-up subject"}'; read -r x y width height < <(popup_boxes)
+    echo "bar $(is_area_black "2,2 200x26" | sed 's/0/shown/; s/1/hidden/'), popup $(is_area_black "$x,$y ${width}x$height" | sed 's/0/shown/; s/1/hidden/')"; wait_until 'popup_boxes | wc -l' 0 30 >/dev/null
+}
+expect "nothing is hidden by itself" "$(popup_visibility '{}')" "bar shown, popup shown"
+expect "Mail is hidden, a mail comes: its popup isn't seen" "$(popup_visibility '{"pills": {"mail": "leftOut"}}')" "bar hidden, popup hidden"
+expect "the popup is hidden by its own rule, and not only under the bar's" "$(popup_visibility '{"bar": "shown", "apps": {"org.example.Mail": "leftOut"}}')" "bar shown, popup hidden"
+expect "the user can have the popups shown" "$(popup_visibility '{"bar": "shown", "popups": "shown", "apps": {"org.example.Mail": "leftOut"}}')" "bar shown, popup shown"
+configure_notifications; sleep 1
+
 echo "== another program has them"
 stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/notification_app.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
 expect "the bell says so" "$(tab_text notification 0.4 | grep -o 'Another program shows your notifications')" "Another program shows your notifications"

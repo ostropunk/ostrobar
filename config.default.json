@@ -49,9 +49,10 @@
     "awayAfterMinutes": 5,
     // "restart": the bar restarts after an update. Anything else: the new version starts at the next login.
     "afterUpdate": "restart",
-    // What screenshots, recordings and screen sharing show: "shown" or "leftOut". An app can also be a "blackBox". In "pills" and "apps" you
-    // name single ones: "pills": { "mail": "leftOut" }, "apps": { "org.keepassxc.KeePassXC": "blackBox" }
-    "captures": { "bar": "shown", "popups": "shown", "pills": {}, "apps": {} },
+    // What screenshots, recordings and screen sharing show. In "pills" and "apps" you name what to hide:
+    // "pills": { "mail": "leftOut" }, "apps": { "org.keepassxc.KeePassXC": "leftOut" }. An app can also be a "blackBox".
+    // The bar and the popups are "shown", "leftOut" or "automatic", which hides them when a pill or an app is hidden.
+    "captures": { "bar": "automatic", "popups": "automatic", "pills": {}, "apps": {} },
     // The magnifying glass that follows the cursor: how much it enlarges, its width and border in pixels, the colour of the border
     // (a theme colour such as "accent", or "#ffb000"), and whether it is seen in screenshots and recordings. If you don't set one of
     // them here, the one in Hyprland's own config is used. Needs the lens: ostrobar setup --lens

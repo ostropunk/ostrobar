@@ -64,8 +64,8 @@ impl Visibility {
         }
     }
 
-    /// The choices for something in the bar.
-    const IN_BAR: &[Self] = &[Self::Shown, Self::LeftOut];
+    /// The choices for a pill.
+    const FOR_PILLS: &[Self] = &[Self::Shown, Self::LeftOut];
     const FOR_APPS: &[Self] = &[Self::Shown, Self::LeftOut, Self::BlackBox];
 
     /// Reads one of `choices`. Anything else, such as a misspelled word, leaves the thing out, because the user has
@@ -75,11 +75,17 @@ impl Visibility {
     }
 }
 
+/// The choice for the bar or the popups that hides them as soon as the user hides something else that they can show, such
+/// as an app's windows or a mail. It is the default.
+const AUTOMATIC: &str = "automatic";
+const CHOICES_FOR_BAR: [&str; 3] = [AUTOMATIC, "shown", "leftOut"];
+
 /// `"captures"` in config.json.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CaptureSettings {
-    pub bar: Visibility,
-    pub popups: Visibility,
+    /// The user's own choice for the bar and for the popups. None is [`AUTOMATIC`].
+    bar: Option<Visibility>,
+    popups: Option<Visibility>,
     pub pills: BTreeMap<String, Visibility>,
     pub apps: BTreeMap<String, Visibility>,
 }
@@ -89,8 +95,9 @@ impl CaptureSettings {
     pub fn new(all_settings: &Object) -> Self {
         let captures = all_settings.get("captures");
         let read_one = |key: &str| {
-            let setting = captures.and_then(|captures| captures.get(key));
-            setting.map_or(Visibility::Shown, |setting| Visibility::read(setting, Visibility::IN_BAR))
+            let setting =
+                captures.and_then(|captures| captures.get(key)).filter(|value| *value != AUTOMATIC)?;
+            Some(Visibility::read(setting, Visibility::FOR_PILLS))
         };
         let read_several = |key: &str, choices| {
             let settings = captures.and_then(|captures| captures.get(key)).and_then(Json::as_object);
@@ -101,28 +108,45 @@ impl CaptureSettings {
         Self {
             bar: read_one("bar"),
             popups: read_one("popups"),
-            pills: read_several("pills", Visibility::IN_BAR),
+            pills: read_several("pills", Visibility::FOR_PILLS),
             apps: read_several("apps", Visibility::FOR_APPS),
         }
     }
 
+    fn is_app_hidden(&self) -> bool {
+        self.apps.values().any(|app| *app != Visibility::Shown)
+    }
+
+    fn is_pill_hidden(&self) -> bool {
+        self.pills.values().any(|pill| *pill != Visibility::Shown)
+    }
+
     /// Whether captures show the bar. All pills and cards are in one layer, which can only be left out as a whole. So
-    /// if one pill is left out, the whole bar is.
+    /// if one pill is left out, the whole bar is. The bar also shows the titles and pictures of windows, so it is left out
+    /// when an app is, unless the user has chosen otherwise.
     pub fn is_bar_shown(&self) -> bool {
-        self.bar == Visibility::Shown && self.pills.values().all(|pill| *pill == Visibility::Shown)
+        let is_shown = self.bar.map_or(!self.is_app_hidden(), |bar| bar == Visibility::Shown);
+        is_shown && !self.is_pill_hidden()
+    }
+
+    /// Whether captures show the popups that say nothing for themselves. Most pills and apps send ordinary notifications,
+    /// and one program shows them all. Who sent one isn't always known, so all are left out as soon as a pill or an app is,
+    /// unless the user has chosen otherwise.
+    pub fn are_all_popups_shown(&self) -> bool {
+        let is_something_hidden = self.is_app_hidden() || self.is_pill_hidden();
+        self.popups.map_or(!is_something_hidden, |popups| popups == Visibility::Shown)
     }
 
     /// Whether captures leave anything out, or show a black box somewhere.
     pub fn leaves_something_out(&self) -> bool {
-        let is_shown = |visibility: &Visibility| *visibility == Visibility::Shown;
-        !(self.is_bar_shown() && is_shown(&self.popups) && self.apps.values().all(is_shown))
+        !self.is_bar_shown() || !self.are_all_popups_shown() || self.is_app_hidden()
     }
 
     /// Whether captures show a pill's popups. `own_choice` is what the group of popups says for itself. A pill that is
     /// left out has its popups left out, whatever the group says.
     pub fn are_popups_shown(&self, pill: &str, own_choice: Option<bool>) -> bool {
         self.pills.get(pill).is_none_or(|pill| *pill == Visibility::Shown)
-            && own_choice.unwrap_or(self.popups == Visibility::Shown)
+            && own_choice.unwrap_or_else(|| self.are_all_popups_shown())
     }
 
     /// Returns the window classes of the apps with this visibility.
@@ -140,9 +164,8 @@ impl CaptureSettings {
 pub(crate) fn unknown_choices(user_settings: &Object) -> Vec<(Vec<String>, String, String)> {
     let mut unknown_choices = Vec::new();
     let Some(captures) = user_settings.get("captures") else { return unknown_choices };
-    let mut check = |path: &[&str], setting: &Json, choices: &[Visibility]| {
-        if !choices.iter().any(|choice| setting == choice.name()) {
-            let choice_names: Vec<_> = choices.iter().map(|choice| choice.name()).collect();
+    let mut check = |path: &[&str], setting: &Json, choice_names: &[&str]| {
+        if !choice_names.iter().any(|name| setting == name) {
             let text = setting.as_str().map_or_else(|| setting.to_string(), ToOwned::to_owned);
             let path = path.iter().map(|&key| key.to_owned()).collect();
             unknown_choices.push((path, text, choice_names.join(", ")));
@@ -150,12 +173,13 @@ pub(crate) fn unknown_choices(user_settings: &Object) -> Vec<(Vec<String>, Strin
     };
     for key in ["bar", "popups"] {
         if let Some(setting) = captures.get(key) {
-            check(&["captures", key], setting, Visibility::IN_BAR);
+            check(&["captures", key], setting, &CHOICES_FOR_BAR);
         }
     }
-    for (key, choices) in [("pills", Visibility::IN_BAR), ("apps", Visibility::FOR_APPS)] {
+    for (key, choices) in [("pills", Visibility::FOR_PILLS), ("apps", Visibility::FOR_APPS)] {
+        let choice_names: Vec<_> = choices.iter().map(|choice| choice.name()).collect();
         for (name, setting) in captures.get(key).and_then(Json::as_object).into_iter().flatten() {
-            check(&["captures", key, name], setting, choices);
+            check(&["captures", key, name], setting, &choice_names);
         }
     }
     unknown_choices
@@ -178,9 +202,9 @@ pub struct ListedPart {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureSummary {
+    /// What captures show of the bar and the popups, with all that the user has hidden.
     pub bar: Visibility,
     pub popups: Visibility,
-    pub is_whole_bar_left_out: bool,
     pub leaves_something_out: bool,
     /// The pills in use, and those that the setting names.
     pub pills: Vec<ListedPart>,
@@ -189,6 +213,19 @@ pub struct CaptureSummary {
 }
 
 impl CaptureSummary {
+    /// Returns what to write in the setting for the bar or the popups when the user turns its switch on or off. Null
+    /// removes it, so that they are hidden again by themselves when something else is.
+    pub fn choice_for_switch(&self, is_hidden: bool) -> Json {
+        let mut parts = self.pills.iter().chain(&self.apps);
+        if is_hidden {
+            Visibility::LeftOut.name().into()
+        } else if parts.any(|part| part.visibility != Visibility::Shown) {
+            Visibility::Shown.name().into()
+        } else {
+            Json::Null
+        }
+    }
+
     /// `open_apps` are the window classes of the open windows. `app_title` returns the title of an app that is installed.
     pub fn new(
         settings: &CaptureSettings,
@@ -233,14 +270,14 @@ impl CaptureSummary {
                 name,
             }
         };
+        let shown_if = |is_shown| if is_shown { Visibility::Shown } else { Visibility::LeftOut };
         let by_title = |mut parts: Vec<ListedPart>| {
             parts.sort_by_key(|part| part.title.to_lowercase());
             parts
         };
         Self {
-            bar: settings.bar,
-            popups: settings.popups,
-            is_whole_bar_left_out: !settings.is_bar_shown(),
+            bar: shown_if(settings.is_bar_shown()),
+            popups: shown_if(settings.are_all_popups_shown()),
             leaves_something_out: settings.leaves_something_out(),
             pills: by_title(pill_names.into_iter().map(describe_pill).collect()),
             apps: by_title(app_names.into_iter().map(describe_app).collect()),

@@ -28,13 +28,36 @@ fn nothing_is_left_out_unless_the_user_says_so() {
     );
 }
 
+/// The mail pill's notifications are shown by the notification pill, which knows nothing about mail.
+#[test]
+fn hiding_mail_hides_the_popup_of_a_new_mail() {
+    let settings = capture_settings(json!({ "pills": { "mail": "leftOut" } }));
+    assert!(!settings.are_popups_shown("notification", None));
+    let app_settings = capture_settings(json!({ "apps": { "org.example.Mail": "blackBox" } }));
+    assert!(!app_settings.are_popups_shown("notification", None));
+    // Unless the user has said so in plain words.
+    for own_choice in [json!("shown"), json!("automatic"), json!("leftOut")] {
+        let settings = capture_settings(json!({ "popups": own_choice, "pills": { "mail": "leftOut" } }));
+        assert_eq!(settings.are_popups_shown("notification", None), own_choice == "shown", "{own_choice}");
+    }
+}
+
+/// The bar shows the titles and pictures of windows.
+#[test]
+fn hiding_an_app_hides_the_bar() {
+    let apps = json!({ "org.example.App": "leftOut" });
+    assert!(!capture_settings(json!({ "apps": apps })).is_bar_shown());
+    assert!(capture_settings(json!({ "bar": "shown", "apps": apps })).is_bar_shown());
+    let settings = capture_settings(json!({ "bar": "shown", "apps": apps, "pills": { "mail": "leftOut" } }));
+    assert!(!settings.is_bar_shown(), "a pill that is hidden is never shown");
+}
+
 #[test]
 fn one_private_pill_hides_the_whole_bar_and_its_own_popups() {
     let settings = capture_settings(json!({ "pills": { "mail": "leftOut" } }));
     assert!(!settings.is_bar_shown() && settings.leaves_something_out());
     assert!(!settings.are_popups_shown("mail", None));
     assert!(!settings.are_popups_shown("mail", Some(true)), "a group can't show what the user hides");
-    assert!(settings.are_popups_shown("clock", None));
 }
 
 #[test]
@@ -96,7 +119,7 @@ fn a_choice_that_doesnt_exist_is_pointed_out() {
         .collect();
     let key = "problem.unknown_capture_choice";
     let expected = [
-        (key, "captures.bar", "shown, leftOut", Some(2)),
+        (key, "captures.bar", "automatic, shown, leftOut", Some(2)),
         (key, "captures.pills.clock", "shown, leftOut", Some(4)),
     ];
     assert_eq!(found, expected);
@@ -149,5 +172,6 @@ fn the_summary_lists_what_can_be_left_out() {
             part("org.example.Old", "blackBox", false),
         ]
     );
-    assert_eq!((&summary["isWholeBarLeftOut"], &summary["leavesSomethingOut"]), (&json!(true), &json!(true)));
+    assert_eq!([&summary["bar"], &summary["popups"]], [&json!("leftOut"), &json!("leftOut")]);
+    assert_eq!(summary["leavesSomethingOut"], json!(true));
 }

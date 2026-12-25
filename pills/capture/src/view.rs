@@ -189,7 +189,7 @@ impl ViewData<'_> {
     fn hidden_names(&self) -> Vec<String> {
         let Some(captures) = self.captures else { return Vec::new() };
         let mut names = Vec::new();
-        if captures.is_whole_bar_left_out {
+        if captures.bar != Visibility::Shown {
             names.push(self.t("the_bar"));
         }
         if captures.popups != Visibility::Shown {
@@ -441,19 +441,19 @@ mod tests {
             Some(Kind::Text { text, .. }) => text,
             _ => String::new(),
         };
-        let nothing_hidden = json!({ "bar": "shown", "popups": "shown", "isWholeBarLeftOut": false, "leavesSomethingOut": false, "pills": [], "apps": [] });
+        let nothing_hidden = json!({ "bar": "shown", "popups": "shown", "leavesSomethingOut": false, "pills": [], "apps": [] });
         let root = card(nothing_hidden, true);
         assert!(root.find("target:area").is_some());
         assert!(["hidden", "noArea", "showsEverything"].iter().all(|id| root.find(id).is_none()));
 
         let part = |name: &str, title: &str, visibility: &str| json!({ "name": name, "title": title, "visibility": visibility, "isSuggested": false });
-        let some_hidden = json!({ "bar": "shown", "popups": "shown", "isWholeBarLeftOut": true, "leavesSomethingOut": true,
+        let some_hidden = json!({ "bar": "leftOut", "popups": "leftOut", "leavesSomethingOut": true,
             "pills": [part("clock", "Clock", "shown"), part("mail", "Mail", "leftOut")],
             "apps": [part("passwordPrompts", "", "leftOut"), part("a", "App", "blackBox")] });
         let root = card(some_hidden.clone(), false);
         assert_eq!(
             text_of(&root, "hidden"),
-            "Hidden from others: the bar, Mail, windows that ask for a password, App (black box)"
+            "Hidden from others: the bar, notification popups, Mail, windows that ask for a password, App (black box)"
         );
         // The recorder reads an area straight from the screen.
         assert!(root.find("target:area").is_none() && root.find("noArea").is_some());
