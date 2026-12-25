@@ -43,6 +43,7 @@ pub mod places;
 pub mod polyline;
 mod program;
 pub mod provider;
+mod retry_pause;
 mod sent_tabs;
 mod sent_views;
 mod settings;
@@ -51,6 +52,7 @@ mod temporary_folder;
 mod temporary_values;
 mod time;
 mod units;
+mod wake_limit;
 pub mod web;
 mod work;
 
@@ -67,6 +69,7 @@ pub use ostrobar_core::{files, home_folder, keep_running, keyring, texts};
 pub use ostrobar_protocol::geo::GeoUri;
 pub use program::{Program, Start, run};
 pub use provider::Provider;
+pub use retry_pause::retry_pause_ms;
 pub use sent_tabs::SentTabs;
 pub use sent_views::SentViews;
 pub use settings::{Settings, first_settings, is_not_turned_off, list_setting, number_setting, text_setting};
@@ -93,11 +96,13 @@ use rustix::{
     },
 };
 use std::{
+    cell::RefCell,
     io::{self, Write},
     os::fd::OwnedFd,
     path::Path,
     sync::Arc,
 };
+use wake_limit::WakeLimit;
 
 /// The texts in one language, which [`load_texts`] reads, and the values that are put into them.
 pub use ostrobar_core::{language::Language as Texts, problem::TextValue};
@@ -110,6 +115,9 @@ pub struct Bar {
     unread: Vec<u8>,
     timer: Option<OwnedFd>,
     waker: Option<Arc<OwnedFd>>,
+    wake_limit: WakeLimit,
+    /// In a pill's own tests: what the pill has sent, instead of sending it.
+    sent_in_test: Option<RefCell<Vec<FromPill>>>,
 }
 
 /// What a pill tells the bar about itself, with [`Bar::send_hello_with`].
@@ -166,6 +174,17 @@ impl Bar {
         Self::default()
     }
 
+    /// Returns a stand-in for the bar, for a pill's own tests. It keeps what the pill sends, for
+    /// [`Bar::take_sent`].
+    pub fn stand_in() -> Self {
+        Self { sent_in_test: Some(RefCell::default()), ..Self::default() }
+    }
+
+    /// Returns what a pill has sent to a stand-in since the last call.
+    pub fn take_sent(&self) -> Vec<FromPill> {
+        self.sent_in_test.as_ref().map(RefCell::take).unwrap_or_default()
+    }
+
     /// Waits for the next message. Returns `None` when the bar has closed or has asked the pill to end. Pings
     /// are answered here. It isn't an iterator because it can fail.
     #[allow(clippy::should_implement_trait)]
@@ -181,8 +200,10 @@ impl Bar {
 
     /// Waits for the next message, but no longer than until `time`, in milliseconds as from [`now`]. Use it
     /// in a pill that also does things by itself. The time follows the computer's clock, so if it passes
-    /// while the computer is asleep, the pill is told when the computer wakes.
+    /// while the computer is asleep, the pill is told when the computer wakes. If the time has already passed each
+    /// time that this is called, the pill is only woken once a second.
     pub fn next_until(&mut self, time: Option<i64>) -> io::Result<NextEvent> {
+        let time = time.map(|time| self.wake_limit.limit(time, now()));
         loop {
             while let Some(line_end) = self.unread.iter().position(|byte| *byte == b'\n') {
                 let line: Vec<u8> = self.unread.drain(..=line_end).collect();
@@ -293,6 +314,10 @@ impl Bar {
     }
 
     pub fn send(&self, message: &FromPill) -> io::Result<()> {
+        if let Some(sent_messages) = &self.sent_in_test {
+            sent_messages.borrow_mut().push(message.clone());
+            return Ok(());
+        }
         let mut stdout = io::stdout().lock();
         serde_json::to_writer(&mut stdout, message)?;
         stdout.write_all(b"\n")?;
