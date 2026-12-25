@@ -1,7 +1,7 @@
 """A stand-in for an app with a tray icon, on the session's bus. trayapp.py ID JSON [FOLLOWS]
 JSON: properties of its StatusNotifierItem that aren't as here. What's done with it is said on stdout. FOLLOWS: a file;
 each line added to it, {property: value}, changes them; null ends it."""
-import json, sys
+import json, sys, zlib
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
@@ -14,8 +14,9 @@ is_muted = False
 
 
 def pixmap():
-    """An orange square, 22 and 64 wide."""
-    pictures = [(size, size, dbus.ByteArray(bytes([255, 240, 160, 40]) * size * size)) for size in (22, 64)]
+    """A square, 22 and 64 wide, in a colour that only this app has."""
+    color = [255, *zlib.crc32(sys.argv[1].encode()).to_bytes(4, "big")[:3]]
+    pictures = [(size, size, dbus.ByteArray(bytes(color) * size * size)) for size in (22, 64)]
     return dbus.Array(pictures, signature="(iiay)")
 
 

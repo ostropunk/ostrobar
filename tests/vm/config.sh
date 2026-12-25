@@ -16,7 +16,7 @@ expect "it stays, though its pill has moved" "$(card_state)" '"open":"full"'; wt
 write_config <<<"{ \"theme\": \"gruvbox/light\", \"keyboardPeek\": false, \"keyboardStart\": \"recorded\", \"bar\": { \"left\": [\"example\", \"giver\", $fields_pill], \"right\": [\"clock\"] } }"; sleep 1.5; screenshot Virtual-1 light
 expect "in another theme too" "$(card_state)" '"open":"full"'; ydotool key 107:1 107:0; wtype B; sleep 0.3; expect "with the keyboard where it was, and what's typed" "$(typed_value)" '"value": "AnnaB"'
 : >"$MESSAGE_LOG"; ostrobar theme set nord >/dev/null; sleep 0.5; expect "by a command as well" "$(card_state)" '"open":"full"'; expect "and the pill isn't told of any of it" "$(grep -cE 'opened|closed' "$MESSAGE_LOG")" 0
-write_config <<<'{ "keyboardPeek": false, "bar": { "left": ["example", "giver"] } }'; sleep 1.5; expect "its pill gone, so is the card" "$(card_state)" ""; wtype x; expect "and nothing else is wrong" "$(kill -0 $BAR_PID && echo fine)" fine
+write_config <<<'{ "keyboardPeek": false, "bar": { "left": ["example", "giver"] } }'; sleep 1.5; expect "its pill gone, so is the card" "$(card_state)" ""; wtype x; expect "and the other pills are still there" "$(pills_on_bar)" "example giver"
 write_config <<<"{ \"keyboardPeek\": false, \"keyboardStart\": \"recorded\", \"bar\": { \"left\": [\"example\", \"giver\", $fields_pill] } }"; sleep 1.5; ostrobar bar nav; sleep 0.4
 write_config <<<"{ \"keyboardPeek\": false, \"keyboardStart\": \"recorded\", \"bar\": { \"left\": [$fields_pill, \"example\", \"giver\"] } }"; sleep 1.5; expect "the keyboard stays on its pill" "$(tail -1 "$TEST_DIR/focus")" "button: Fields: Sign in"; ydotool key 106:1 106:0; sleep 0.4; expect "and goes on from there" "$(tail -1 "$TEST_DIR/focus")" "button: Example"; ydotool key 1:1 1:0
 
@@ -49,6 +49,6 @@ expect "the link is a link, and nobody else may read it" "$([ -L "$CONFIG" ] && 
 ostrobar giver set giver nope 1 >/dev/null; ostrobar giver set "giver 9" word 1 >/dev/null; sleep 0.6; expect "a setting it doesn't have, an instance there isn't" "$(take_config_changes)$(grep -c "can't be kept" "$BAR_LOG")" 2
 sed 's/nord/gruvbox/' "$TEST_DIR/was" >"$TEST_DIR/dotfiles/config.json"; ostrobar giver set "giver 2" word '"later"' >/dev/null; sleep 1; expect "what's just been written by hand isn't lost" "$(grep -c 'gruvbox/dark\|"later"' "$TEST_DIR/dotfiles/config.json")" 2
 echo '{ "bar": ' >"$TEST_DIR/dotfiles/config.json"; sleep 0.1; ostrobar giver set "giver 2" word '"x"' >/dev/null; sleep 0.8; expect "a broken file is left alone" "$(cat "$TEST_DIR/dotfiles/config.json")" '{ "bar": '
-rm "$CONFIG"; sleep 1.6; expect "no config at all, and the bar goes on" "$(kill -0 $BAR_PID && echo fine)" fine
+rm "$CONFIG"; usual_pills() { local pills; pills=$(pills_on_bar); [ -n "$pills" ] && ! grep -q giver <<<"$pills" && echo yes; }; expect "without a config, the bar has its usual pills" "$(wait_until usual_pills yes)" yes
 grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
 echo "$FAILED_COUNT failed"

@@ -21,8 +21,11 @@ take_announcements >/dev/null; send_notifications '{"title": "Anna", "body": "Lu
 expect "a screen reader is told the new notification, without its markup" "$(take_announcements)" "Notification from App: Anna. Lunch at twelve?"
 expect "it goes by itself" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0) $(take_app_events)" "0 "
 expect "and is in the bell" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 1"
-move_cursor 600 600; send_notifications '{"title": "Kept", "body": "Under the pointer"}'; read -r x y width height < <(popup_boxes); move_cursor $((x + 40)) $((y + 20)); sleep 2.5; expect "it stays under the pointer" "$(popup_boxes | wc -l)" 1; move_cursor 600 600; expect "and goes after" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0)" 0
-send_notifications '{"title": "One"}' '{"title": "Two"}' '{"title": "Three"}' '{"title": "Four"}' '{"title": "Five"}' '{"title": "Six", "hints": {"urgency": 2}, "body": "Critical"}'; screenshot Virtual-1 note-many
+move_cursor 600 600; send_notifications '{"title": "Kept", "body": "Under the pointer"}'; read -r x y width height < <(popup_boxes); TWO_LINES_HEIGHT=$height; move_cursor $((x + 40)) $((y + 20)); sleep 2.5; expect "it stays under the pointer" "$(popup_boxes | wc -l)" 1; move_cursor 600 600; expect "and goes after" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0)" 0
+popups_height() { local x y width height; read -r x y width height < <(popup_boxes); echo "${height:-0}"; }
+send_notifications '{"title": "One"}' '{"title": "Two"}' '{"title": "Three"}' '{"title": "Four"}'; height_of_four=$(popups_height); send_notifications '{"title": "Five"}'
+height_of_five=$(popups_height); expect "at most four popups are shown: a fifth takes the place of one" "$((height_of_four > 2 * TWO_LINES_HEIGHT)) $height_of_five" "1 $height_of_four"
+send_notifications '{"title": "Six", "hints": {"urgency": 2}, "body": "Critical"}'; screenshot Virtual-1 note-many
 sleep 5; read -r x y width height < <(popup_boxes); expect "after five seconds only the critical popup is left" "$((height < 100))" 1; screenshot Virtual-1 note-critical
 read -r x y width height < <(popup_boxes); click $((x + 60)) $((y + height / 2)) 0xC1; expect "a right click closes it" "$(wait_until 'popup_boxes | wc -l' 0) $(take_app_events)" "0 closed 8 2"
 send_notifications '{"title": "Back", "replaces": 1, "body": "Changed"}'; expect "a changed one pops again" "$(popup_boxes | wc -l)" 1; expect "the changed notification keeps its number" "$(grep -c "sent 1$" "$TEST_DIR/app")" 1; take_app_events >/dev/null
@@ -30,7 +33,7 @@ read -r x y width height < <(popup_boxes); click $((x + 60)) $((y + height / 2))
 
 echo "== how its text looks, and a link in it"
 send_notifications '{"title": "Bold", "picture": true, "icon": "kitty", "body": "<a href=\"https://example.org/page\">A link first</a>, <b>bold</b>, <i>italic</i> and <u>underlined</u>, then enough words that it goes on over several lines and has to end somewhere, since a popup has no room for more than three lines of text whatever an app may think of that, or so one hopes when it is this long"}'; screenshot Virtual-1 note-rich
-read -r x y width height < <(popup_boxes); expect "a long text is cut, so the popup is no higher than three lines" "$((height < 130))" 1; click $((x + 90)) $((y + 54)); expect "the link is what's opened" "$(cat "$TEST_DIR/opened")" "https://example.org/page"; expect "not the notification" "$(take_app_events)" ""
+read -r x y width height < <(popup_boxes); expect "a long text has three lines in the popup, and is cut there" "$((height >= TWO_LINES_HEIGHT + 20 && height < 130))" 1; click $((x + 90)) $((y + 54)); expect "the link is what's opened" "$(cat "$TEST_DIR/opened")" "https://example.org/page"; expect "not the notification" "$(take_app_events)" ""
 press_key $ESC; click $((x + width - 25)) $((y + 23)); expect "the × on the popup closes it, and its app is told" "$(take_app_events)" "closed 9 2"; move_cursor 600 600
 
 echo "== buttons and answers"
@@ -75,7 +78,8 @@ send_notifications '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; os
 kill $SIGNAL_PID $OTHER_APP_PID; take_app_events >/dev/null
 
 echo "== beside a side bar"
-write_config <<<'{ "barEdge": "left", "bar": { "left": ["notification"], "right": ["clock"] } }'; sleep 1.5; send_notifications '{"title": "Side"}'; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-side; ostrobar notification clear
+write_config <<<'{ "barEdge": "left", "bar": { "left": ["notification"], "right": ["clock"] } }'; sleep 1.5; send_notifications '{"title": "Side"}'; popup_boxes | sed 's/^/     /'; read -r x y width height < <(popup_boxes); BAR_WIDTH=$(side_bar_width)
+expect "the popup is beside the bar, not under it" "$((BAR_WIDTH > 0 && ${x:-0} >= BAR_WIDTH && ${x:-0} < BAR_WIDTH + 100))" 1; screenshot Virtual-1 note-side; ostrobar notification clear
 
 echo "== a place of its own, over all, and without a bell"
 configure_notifications ', "streams": [{ "name": "chat", "apps": ["^chat"], "where": { "corner": "bottom-left", "x": 40, "y": 30 }, "overlay": true }]'; sleep 1.5
@@ -86,6 +90,6 @@ send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes
 echo "== another program has them"
 stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/noteapp.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
 expect "the bell says so" "$(tab_text notification 0.4 | grep -o 'Another program shows your notifications')" "Another program shows your notifications"
-kill $OTHER_SERVER_PID; sleep 1; expect "it ends: the bell has them" "$(tab_text notification 0.4 | grep -c 'gets no')" 0
+kill $OTHER_SERVER_PID; expect "when the other program ends, the bell has them again" "$(wait_until 'tab_text notification 0.4 | grep -cE "^button: Notifications, [0-9]+$"' 1 20)" 1
 grep -iE 'warn|error|panick|notif' "$BAR_LOG" | sort | uniq -c | cut -c1-190 | head; grep -v Warning "$TEST_DIR/app.err" | tail -3
 echo "$FAILED_COUNT failed"

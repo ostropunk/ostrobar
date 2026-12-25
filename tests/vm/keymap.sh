@@ -31,7 +31,7 @@ press_key $SUPER+$SPACE; sleep 0.8; expect "and opens it" "$(card_state)" '"open
 expect "one that Hyprland has for another is said" "$(ostrobar config problems | grep -c 'Super+b, for bar.nav, already runs qs ')" 1; expect "with a free one" "$(ostrobar config problems | grep -c 'is not in use, so you can use it for bar.nav')" 1
 expect "nobody's file is written by looking" "$([ -e "$KEYS_FILE" ] && echo there)" ""
 echo '{ "bar": { "bar.nonsense": ["x"] } }' >"$KEYS_FILE"; sleep 1.5; expect "one more that's wrong" "$(ostrobar config problems | grep -c nonsense)" 1
-expect "each is in the log once" "$(grep -a 'keys.json' "$BAR_LOG" | sed 's/.*keys.json:/keys.json:/' | sort | uniq -d)" ""; rm "$KEYS_FILE"; sleep 1.5
+logged_mistakes=$(grep -a 'keys.json' "$BAR_LOG" | sort); expect "the mistakes in keys.json are in the log, each of them once" "$([ -n "$logged_mistakes" ] && echo some) $(uniq -d <<<"$logged_mistakes")" "some "; rm "$KEYS_FILE"; sleep 1.5
 
 echo "== one more by pressing it"
 ostrobar settings section keys; sleep 1; tab_to "button: Add a key to Next bar on the screen"; take_announcements >/dev/null

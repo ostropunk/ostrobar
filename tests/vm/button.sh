@@ -65,7 +65,7 @@ click $(button_center 3); sleep 1; click $(button_center 3); expect "what was cl
 expect "it couldn't be turned off: still on, and that's told" "$(button_tab_text 3) $(wait_until 'notification_count "plain: the command"' 1)" "button: plain, on 1"
 
 echo "== what isn't to happen"
-sudo -n true && expect "(sudo asks for nothing here)" y y
+expect "sudo asks for no password here, so nothing but the bar can stop the next one" "$(sudo -n true 2>/dev/null && echo yes)" yes
 click $(button_center 4); expect "a script with sudo: no root" "$(wait_until 'notification_count "root: the command"' 1) $(ls "$TEST_DIR" | grep -c rooted)" "1 0"
 click $(button_center 5); expect "one that takes the home away isn't run" "$(wait_until 'notification_count "wipe: this command is too dangerous.*mv ~ /nowhere"' 1) $(ls ~/still-here | wc -l)" "1 1"
 click $(button_center 6); expect "a click on a button without a command shows a notification that says so" "$(wait_until 'notification_count "empty It has no command yet"' 1)" 1

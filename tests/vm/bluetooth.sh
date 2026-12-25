@@ -25,7 +25,7 @@ change_service "[\"$ADAPTER_PATH/2\", \"$BATTERY\", {\"Percentage\": 80}]"; expe
 
 echo "== the card"
 click 25 17; sleep 0.8; screenshot Virtual-1 bluetooth-card
-expect "only those that are paired" "$(move_focus_to "Connect: Headset" $TAB)" "button: Connect: Headset"
+expect "only those that are paired are listed" "$(names_on_screen | grep -o 'Headset\|Mouse\|Stranger' | sort -u | paste -sd' ')" "Headset Mouse"; expect "the keyboard reaches the button for the headset" "$(move_focus_to "Connect: Headset" $TAB)" "button: Connect: Headset"
 press_key $LEFT; expect "each read as one" "$(focused)" "label: Headset, not connected"; press_key $UP; expect "with its battery" "$(focused)" "label: Mouse, connected, 80%"
 move_focus_to "button: Connect: Headset" $TAB >/dev/null
 press_key $SPACE; sleep 0.3; screenshot Virtual-1 bluetooth-busy; press_key $SPACE; expect "pressing Connect twice asks BlueZ only once" "$(take_requests)" "connect $ADAPTER_PATH/1"

@@ -21,7 +21,8 @@ C
 chmod +x "$TEST_DIR/bin/curl"; export PATH=$TEST_DIR/bin:$PATH FETCH_LOG=$TEST_DIR/fetched
 lock_keyring() { busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service Lock ao 1 /org/freedesktop/secrets/collection/login >/dev/null; sleep 0.5; }
 saved_location() { timeout 5 secret-tool lookup service ostrobar-place account location; }
-prompt_count() { hyprctl activewindow | grep -c 'class: gcr-prompter'; }
+prompt_count() { timeout 5 hyprctl clients | grep -c 'class: gcr-prompter'; }
+prompt_has_keyboard() { timeout 5 hyprctl activewindow | grep -c 'class: gcr-prompter'; }
 is_card_open() { ostrobar bar pills | grep -c '"open":"full"'; }
 save_testby() { ostrobar weather setup >/dev/null; sleep 0.8; wtype Testby; press_key $ENTER; sleep 1; move_focus_to Sverige >/dev/null; press_key $SPACE; sleep 1.5; move_focus_to Save >/dev/null; press_key $SPACE; sleep 3; }
 printf hemligt | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; sleep 1
@@ -33,7 +34,7 @@ echo "== open"
 save_testby; expect "kept, without asking" "$(saved_location) $(prompt_count) $(grep -c '"location": "keyring"' "$CONFIG")" "$TESTBY_JSON 0 1"; press_key $ESC $ESC
 
 echo "== locked"
-ostrobar location set Annan 1 1 >/dev/null; lock_keyring; save_testby; screenshot Virtual-1 keyring-asks; expect "it asks, with the keyboard, and the card's still open" "$(prompt_count) $(is_card_open)" "1 1"
+ostrobar location set Annan 1 1 >/dev/null; lock_keyring; save_testby; screenshot Virtual-1 keyring-asks; expect "it asks, with the keyboard, and the card's still open" "$(prompt_count) $(prompt_has_keyboard) $(is_card_open)" "1 1 1"
 press_key $ESC; sleep 2; screenshot Virtual-1 keyring-cancelled; expect "cancelled: the card has the keyboard, and says so" "$(is_card_open) $(move_focus_to "keyring wasn")" "1 label: The keyring wasn't unlocked. Nothing was changed."
 move_focus_to Save >/dev/null; press_key $SPACE; sleep 3; wtype hemligt; press_key $ENTER; sleep 3; screenshot Virtual-1 keyring-unlocked; expect "unlocked: it's kept" "$(saved_location) $(is_card_open)" "$TESTBY_JSON 1"; press_key $ESC $ESC
 lock_keyring; ostrobar settings section privacy >/dev/null; sleep 1; move_focus_to "^button: Forget" $TAB >/dev/null; press_key $SPACE; move_focus_to Yes $TAB >/dev/null; press_key $SPACE; sleep 3

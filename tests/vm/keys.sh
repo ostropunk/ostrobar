@@ -33,9 +33,9 @@ press_key $UP $UP; expect_focused "↑ out to the bar" "button: List: 3 min"; ex
 press_key $DOWN; for i in $(seq 30); do ydotool key $DOWN:1 $DOWN:0; sleep 0.03; done; sleep 0.4; expect_focused "a long list is scrolled" "button: Line 30, 90 min"; screenshot Virtual-1 scrolled
 press_key $ESC; expect_focused "Esc: back on its tab" "button: List: 3 min"
 press_key $RIGHT $ENTER; press_key $TAB; echo "     in the drawing: $(focused)"; press_key $TAB $TAB; echo "     and on: $(focused)"; press_key $ESC; take_messages >/dev/null
-press_key $RIGHT $ENTER; expect_focused "a text field" "text: Name"; wtype 'a b'; sleep 0.3; expect "Space and letters are typed" "$(take_messages | grep -o 'value: a b')" "value: a b"
-press_key $DOWN; expect_focused "↓ to the next" "password text: Password"; wtype 'hunter2'; press_key $DOWN $DOWN $DOWN $DOWN; expect_focused "and on to the slider" "slider: Size"; take_messages >/dev/null; press_key $RIGHT $RIGHT; expect "→ moves it" "$(take_messages | grep -o '[^ ]*$')" 42.0
-expect "no password was said" "$(grep -c hunter2 "$TEST_DIR/focus")" 0; press_key $ESC $ESC
+press_key $RIGHT $ENTER; expect_focused "a text field" "text: Name"; wtype 'a b'; sleep 0.3; expect "a screen reader can read what is written in the field" "$(focused_details --text)" "a b"; expect "Space and letters are typed" "$(take_messages | grep -o 'value: a b')" "value: a b"
+press_key $DOWN; expect_focused "↓ to the next" "password text: Password"; wtype 'hunter2'; sleep 0.3; password_text=$(focused_details --text); press_key $DOWN $DOWN $DOWN $DOWN; expect_focused "and on to the slider" "slider: Size"; take_messages >/dev/null; press_key $RIGHT $RIGHT; expect "→ moves it" "$(take_messages | grep -o '[^ ]*$')" 42.0
+expect "a screen reader gets signs instead of the password" "$([ -n "$password_text" ] && echo signs) $(cat "$TEST_DIR/focus" <(echo "$password_text") | grep -c hunter2)" "signs 0"; press_key $ESC $ESC
 
 echo "== a month: one stop, with the arrows in it"
 toggle_bar_focus; press_key $LEFT $LEFT $ENTER; take_messages >/dev/null; expect_focused "at the top" "button: Before"; press_key $DOWN; expect_focused "↓ into it, where it stands" "button: day 10"

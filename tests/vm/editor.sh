@@ -27,7 +27,8 @@ for key in sys.argv[2:]: value = (value or {}).get(key)
 print(value if isinstance(value, str) else json.dumps(value))
 P
 }
-expect_changed() { [ "$2" != "$3" ] && echo "ok   $1" || { echo "FAIL $1: still \"$2\""; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
+# expect_changed TITLE VALUE OLD: checks that there is a value, and that it isn't OLD
+expect_changed() { [ -n "$2" ] && [ "$2" != null ] && [ "$2" != "$3" ] && echo "ok   $1" || { echo "FAIL $1: \"$2\", and it was \"$3\""; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
 open_editor() { ostrobar settings section editor >/dev/null; sleep 1.2; }
 replace_text() { press_key $ENTER 29+30; ydotool type -d 30 "$1" >/dev/null; press_key $ENTER; sleep 0.5; }
 KITTY_FILE=$TEST_DIR/state/ostrobar/theme/kitty.conf

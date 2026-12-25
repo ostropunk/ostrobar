@@ -39,7 +39,7 @@ choose_providers exampleWeather nobus; expect "one that isn't there" "$(wait_unt
 add_provider nobus departures "exec python3 $PROVIDERS_DIR/exampleDepartures/provider.py"; sleep 4; ostrobar departures toggle; sleep 1; press_key $ESC $ESC; expect "is found when it comes" "$(ostrobar config problems | grep -c nobus)" 0
 
 echo "== what goes wrong"
-for provider_case in silent:"The silent one can't be reached" faraway:"The faraway one" nosuch:"nosuch can't be reached"; do
+for provider_case in silent:"The silent one can't be reached" faraway:"The faraway one has no forecast for Teststad" nosuch:"nosuch can't be reached"; do
     choose_providers "${provider_case%%:*}"; expect "the tab says that the weather service can't be reached (${provider_case%%:*})" "$(close_and_read_tab weather | grep -c "${provider_case#*:}")" 1
 done
 expect "a misspelled one is under ⚠" "$(ostrobar config problems | grep -c 'The weather service "nosuch" doesn.t exist')" 1
@@ -47,8 +47,9 @@ expect "why is in the log" "$(grep -c 'silent: it ended with' "$BAR_LOG" | sed '
 expect "the bar's position isn't in the log" "$(grep -cE '10\.5|20\.25' "$BAR_LOG")" 0
 add_provider nosuch weather "exec python3 $PROVIDERS_DIR/exampleWeather/provider.py"; sleep 3; choose_providers exampleWeather; choose_providers nosuch; sleep 1
 expect "it's found as soon as it's there" "$(close_and_read_tab weather | grep -cE ', [0-9]+°$')" 1; expect "and no longer a mistake" "$(ostrobar config problems | grep -c nosuch)" 0
-choose_providers stuck; expect "one that takes too long is waited for" "$(close_and_read_tab weather | grep -c 'Loading\|Getting\|…')" 1; sleep 20
-expect "and then stopped, with what it started" "$(kill -0 $(cat "$TEST_DIR/stuck") 2>&1 | grep -vc 'No such process\|Processen finns inte')" 0
+choose_providers stuck; expect "one that takes too long is waited for" "$(close_and_read_tab weather | grep -c 'Loading\|Getting\|…')" 1
+stuck_pids=$(cat "$TEST_DIR/stuck"); expect "it runs meanwhile, and so does what it started" "$(($(running_count $stuck_pids) >= 2))" 1; sleep 20
+expect "and then stopped, with what it started" "$(running_count $stuck_pids)" 0
 expect "the card says so" "$(close_and_read_tab weather | grep -c "The stuck one can't be reached")" 1
 
 echo "== choosing one"

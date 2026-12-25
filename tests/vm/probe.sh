@@ -16,6 +16,8 @@ stop_bar() { kill $BAR_PID 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR_PID 
 layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar'; }
 # The space that a side bar takes from the screen.
 side_bar_width() { timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; print(max(monitor["reserved"][0] for monitor in json.load(sys.stdin)))'; }
+# running_count PID…: how many of the processes are still running. One that has ended but that nobody has asked about yet doesn't count
+running_count() { ps -o stat= -p "$(IFS=,; echo "$*")" 2>/dev/null | grep -vc '^Z'; }
 example_count() { pgrep -xc ostrobar-exampl; }       # Linux cuts a process's name after 15 characters.
 # When Hyprland moves the pointer by itself, it sends no wl_pointer.frame, so GTK doesn't notice. The last pixel is therefore a real movement.
 move_cursor() { timeout 5 hyprctl dispatch "hl.dsp.cursor.move({x = $(($1 - 1)), y = $2})" >/dev/null; timeout 5 ydotool mousemove -x 1 -y 0 >/dev/null; sleep 0.2; }
@@ -42,6 +44,12 @@ take_announcements() { grep -a "^said: " "$TEST_DIR/focus" | tail -n +$(($(cat "
 tab_to() { local attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt ${TAB_LIMIT:-30} ]; do press_key $TAB; done; [[ "$(focused)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(focused)"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
 # move_focus_to TEXT [KEY]: presses KEY until the keyboard is on something with TEXT in it, and prints what that is called
 move_focus_to() { local attempts=0; until focused | grep -q "$1" || [ $((attempts += 1)) -gt 30 ]; do press_key ${2:-$DOWN}; done; focused; }
+# focused_details [--state | --text]: what a screen reader is told of what has the keyboard, besides its name: see about.py
+focused_details() { python3 "$REPO/tests/vm/about.py" "$@"; }
+# names_on_screen: the names of everything that the bar shows, as a screen reader finds them, one on each line
+names_on_screen() { python3 "$REPO/tests/vm/walk.py" --names; }
+# is_on_screen PATTERN: prints yes or no: whether something that the bar shows has a name with PATTERN in it, for grep
+is_on_screen() { names_on_screen | grep -q -- "$1" && echo yes || echo no; }
 card_state() { ostrobar bar pills | grep -o '"open":"[a-z]*"' | paste -sd,; }
 # tab_text PILL [SECONDS]: what a screen reader is told of the pill's tab, that many seconds after the keyboard has gone to it. Esc leaves it
 tab_text() { ostrobar bar navTo "$1" >/dev/null; sleep "${2:-0.6}"; focused; press_key $ESC; }

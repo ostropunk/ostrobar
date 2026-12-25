@@ -48,7 +48,6 @@ add_calendar home Home "#4986E7FF"; add_calendar work Work "#F83A22FF"; add_cale
 add_event home soon 2T1800 2T1900 SUMMARY:Choir; add_event home dentist 0T1400 0T1445 SUMMARY:Dentist "LOCATION:Main street 1\\, Town" "DESCRIPTION:Bring the card."
 add_event home concert 4T1900 4T2100 SUMMARY:Concert "LOCATION:Main street 1"; add_event home yearly 5T1200 5T1300 SUMMARY:Shared RRULE:FREQ=YEARLY; add_event work meeting 0T0900 0T1000 SUMMARY:Meeting; add_event home trip 0 3 SUMMARY:Trip; add_event x@virtual day 1 2 "SUMMARY:Test Day" "DESCRIPTION:Public holiday"
 # What a screen reader says after the name of what the keyboard is on
-focused_details() { python3 "$REPO/tests/vm/about.py"; }
 khal_run_count() { wc -l <"$TEST_DIR/khal"; }
 english_date() { LC_ALL=C date -d "$1" "+${2:-%A %-d %B %Y}"; }
 WEATHER="{\"days\": [{\"date\": \"$(date +%F)\", \"condition\": \"snow\", \"min\": -3.6, \"max\": 1.2}]}"; export WEATHER
@@ -118,7 +117,7 @@ python3 - "$CONFIG" <<'P'
 import json, sys
 config = json.load(open(sys.argv[1])); config["bar"]["left"][1]["calendar"]["rows"] = 12; json.dump(config, open(sys.argv[1], "w"))
 P
-sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "the bar's log has no crash" "$(grep -c panicked "$BAR_LOG")" 0
+sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "the card says that the calendars can't be read" "$(is_on_screen "^Your calendars can't be read")" yes; expect "the bar's log has no crash" "$(grep -c panicked "$BAR_LOG")" 0
 press_key $ESC $ESC; echo ok >"$TEST_DIR/mode"; ostrobar calendar open >/dev/null; sleep 1.2; expect "opened again it's read again" "$(focused_details | grep -c '20:00 New')" 1
 press_key $ESC $ESC
 echo "== from other pills"

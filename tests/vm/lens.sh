@@ -21,15 +21,15 @@ tab_to "button: Install the magnifying glass…"; press_key $SPACE; expect "the 
 echo "== the plugin"
 run_hyprctl plugin load "$PLUGIN_FILE" >/dev/null; expect "the bar finds it" "$(wait_until 'ostrobar lens state' off)" off
 sleep 1; expect "without settings of the bar's, Hyprland's hold" "$(lens_value zoom) $(lens_value size)" "2.0 320"
-ostrobar settings section access; sleep 1.5; tab_to "switch: Magnifying glass around the cursor*"; press_key $SPACE; expect "the switch turns it on" "$(wait_until 'ostrobar lens state' on)" on; screenshot Virtual-1 lens-on
-run_hyprctl cursorlens off >/dev/null; sleep 1; expect "⚙ follows what others do" "$(screenshot Virtual-1 lens-off; cmp -s "$SHOTS/lens-on.png" "$SHOTS/lens-off.png" && echo same || echo changed)" changed
+ostrobar settings section access; sleep 1.5; tab_to "switch: Magnifying glass around the cursor*"; press_key $SPACE; expect "the switch turns it on" "$(wait_until 'ostrobar lens state' on)" on; screenshot Virtual-1 lens-on; expect "and is shown as on" "$(wait_until "focused_details --state" on)" on
+run_hyprctl cursorlens off >/dev/null; expect "⚙ shows the switch as off when another program turns the lens off" "$(wait_until "focused_details --state" off)" off; screenshot Virtual-1 lens-off
 tab_to "*Enlargement*"; press_key $RIGHT $RIGHT; expect "→ on the slider makes the lens enlarge more" "$(wait_until 'lens_value zoom' 2.5)" 2.5; expect "and it's in the config" "$(config_value lens)" '{"zoom": 2.5}'
 tab_to "switch: Show it in screenshots*"; press_key $SPACE; expect "seen in captures" "$(wait_until 'lens_value inCaptures' True)" True; screenshot Virtual-1 lens-settings; press_key $ESC $ESC
 
 echo "== the config"
 write_config <<<"{ $bar_config, \"lens\": { \"size\": 400, \"color\": \"accent\" } }"
 expect "what is gone is as before, and the rest is set" "$(wait_until 'echo $(lens_value zoom) $(lens_value size) $(lens_value inCaptures)' '2.0 400 False')" "2.0 400 False"
-color_before=$(border_color); write_config <<<"{ $bar_config, \"lens\": { \"size\": 400, \"color\": \"#ff0000\" } }"; sleep 1.5; expect "the border's colour" "$([ "$color_before" = "$(border_color)" ] && echo same || echo changed)" changed
+color_before=$(border_color); write_config <<<"{ $bar_config, \"lens\": { \"size\": 400, \"color\": \"#ff0000\" } }"; sleep 1.5; expect "the border's colour" "$([ -n "$color_before" ] && [ -n "$(border_color)" ] && [ "$color_before" != "$(border_color)" ] && echo changed)" changed
 run_hyprctl reload >/dev/null; expect "it's there after Hyprland reads its config again" "$(wait_until 'lens_value size' 400)" 400
 ostrobar lens on; expect "'lens on' turns the lens on" "$(ostrobar lens state)" on; ostrobar lens toggle; expect "'lens toggle' turns the lens off again" "$(ostrobar lens state)" off
 run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; expect "the bar notices that it's gone" "$(ostrobar lens state)" none

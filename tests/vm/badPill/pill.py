@@ -52,7 +52,8 @@ for line in sys.stdin:
             while True:
                 pass
         if fault == "helper":
-            subprocess.Popen(["sleep", "1234"])
+            helper = subprocess.Popen(["sleep", "1234"])
+            print(helper.pid, file=open(os.path.join(state_dir, "helper-pids"), "a"), flush=True)
             sys.exit("and it leaves a helper behind, that has its output too")
         if fault == "stay":
             # It doesn't end when it is told to.

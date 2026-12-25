@@ -138,7 +138,8 @@ expect_match 'cat "$TEST_DIR/asked"' "ostrobar-atlas" "who asks is said"; move_c
 echo "== the map"
 ostrobar atlas toggle; expect_match focused "Map, zoom 14" "the keyboard is on the map"; expect "and how to use it is said after the name" "$(focused_description | cut -c1-18)" "Use the arrow keys"; sleep 1.2; screenshot Virtual-1 atlas-map; expect "dark, as the theme" "$(picture_brightness atlas-map $CARD_AREA)" dark
 : >"$TEST_DIR/asked"; press_key 104; expect_match 'cat "$TEST_DIR/asked"' "/15/" "Page Up: closer"; press_key $RIGHT $RIGHT $DOWN; expect "the arrows move it, not the keyboard" "$(focused | grep -c "Map, zoom")" 1
-move_cursor 800 400; timeout 5 ydotool mousemove -w -x 0 -y -2 >/dev/null; expect_match 'cat "$TEST_DIR/asked"' "/1[4-9]/" "the wheel"; sleep 0.8
+zoom_level() { focused | grep -oE 'zoom [0-9]+'; }; zoom_before=$(zoom_level)
+move_cursor 800 400; timeout 5 ydotool mousemove -w -x 0 -y -2 >/dev/null; expect "the wheel changes the zoom, one level for two steps" "$zoom_before, $(wait_until zoom_level "zoom 14" 30)" "zoom 15, zoom 14"; sleep 0.8
 timeout 5 ydotool click 0x40 >/dev/null; for _ in 1 2 3 4 5 6; do timeout 5 ydotool mousemove -x -25 -y 8 >/dev/null; sleep 0.03; done; timeout 5 ydotool click 0x80 >/dev/null; sleep 0.8; expect "dragged, it stays open" "$(card_state)" '"open":"full"'; screenshot Virtual-1 atlas-dragged
 move_cursor 800 400; timeout 5 ydotool click 0xC1 >/dev/null; expect_match atlas_place "A bench" "the right button: what's there"; sleep 0.5; screenshot Virtual-1 atlas-there
 requests_before=$(wc -l <"$TEST_DIR/asked"); press_key $ESC; sleep 0.6; ostrobar atlas toggle; sleep 1.2; expect "as it was left, from what's kept" "$(grep -c png <(tail -n +$((requests_before + 1)) "$TEST_DIR/asked"))" 0

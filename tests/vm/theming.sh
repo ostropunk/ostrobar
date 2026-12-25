@@ -19,6 +19,12 @@ mkdir -p "$TEST_DIR/walls"; WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); pyt
 bar_config='"bar": { "left": ["clock"] }, "wallpaper": { "pictures": { "default": "'$WALLPAPER_DIR'/usual.png", "nord": "'$WALLPAPER_DIR'/nord.png" } }'
 own_border=$(border_color)
 
+# The bar runs the programs that are beside its own. This folder has all of them, and writes down each time ostrobar-theming is run.
+REAL_PROGRAMS_DIR=$(dirname "$BIN") PROGRAMS_DIR=$TEST_DIR/programs; mkdir "$PROGRAMS_DIR"; ln -s "$REAL_PROGRAMS_DIR"/ostrobar-* "$PROGRAMS_DIR/"; rm "$PROGRAMS_DIR/ostrobar-theming"
+printf '#!/bin/sh\necho run >>"%s/theming-runs"\nexec "%s/ostrobar-theming" "$@"\n' "$TEST_DIR" "$REAL_PROGRAMS_DIR" >"$PROGRAMS_DIR/ostrobar-theming"; chmod +x "$PROGRAMS_DIR/ostrobar-theming"
+cp "$BIN" "$PROGRAMS_DIR/ostrobar"; BIN=$PROGRAMS_DIR/ostrobar; export OSTROBAR_SHIPPED=$REPO
+theming_run_count() { cat "$TEST_DIR/theming-runs" 2>/dev/null | wc -l; }
+
 echo "== not the user's desktop: files only"
 write_config <<<"{ $bar_config, \"theme\": \"nord/dark\" }"; start_bar
 expect_soon "kitty's theme file is written" yes file_has "$THEME_DIR/kitty.conf" nord/dark
@@ -45,8 +51,8 @@ expect_soon "left out: Hyprland's own border" "$own_border" border_color
 expect "kitty's file is gone" "$(file_has "$THEME_DIR/kitty.conf" .)" no
 expect "GTK keeps the theme when only other apps are left out" "$(file_has "$TEST_DIR/config/gtk-4.0/gtk.css" nord/dark)" yes
 expect_soon "and it's said" yes file_has "$BAR_LOG" "kitty: its own colours"
-theming_runs=$(grep -c 'ostrobar-theming: ' "$BAR_LOG"); write_config <<<"{ $bar_config, \"theme\": \"nord/dark\", \"reduceMotion\": true, \"themeApps\": { \"hyprland\": false, \"kitty\": false } }"; sleep 1.2
-expect "another setting: nothing's done" "$(grep -c 'ostrobar-theming: ' "$BAR_LOG")" "$theming_runs"
+runs_before=$(theming_run_count); write_config <<<"{ $bar_config, \"theme\": \"nord/dark\", \"reduceMotion\": true, \"themeApps\": { \"hyprland\": false, \"kitty\": false } }"; sleep 1.2
+expect "a setting that isn't about the theme doesn't run ostrobar-theming again" "$((runs_before > 0)) $(theming_run_count)" "1 $runs_before"
 stop_bar
 
 echo "== browsers: made-up profiles"

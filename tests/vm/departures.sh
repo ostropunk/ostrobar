@@ -100,7 +100,7 @@ expect "back on the bell" "$(focused | grep -c "Reminder: 43")" 1; press_key $SP
 press_key $SPACE; sleep 0.6; move_focus_to "The good" $TAB; press_key $SPACE; sleep 0.8; expect "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$MESSAGE_LOG")" 1; screenshot Virtual-1 departures-sent
 move_focus_to "Reminder: 43" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "taken back from there" "$(grep -c '^withdrawn' "$MESSAGE_LOG")" 1
 press_key $ESC $ESC
-expect "a place from another pill" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc none)" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/asked" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
+expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/asked" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
 leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave_answer"; expect "when to leave" "$(echo "$leave_answer" | grep -c '"mode": "transit"')" 1
 
 echo "== time to go"
@@ -113,7 +113,7 @@ P
 stop_bar; cp /tmp/kept "$(find "$TEST_DIR/state" -name departures.json)"; rm /tmp/kept; start_bar; sleep 5; expect "a notification says that it's time to go" "$(grep -c 'critical.*Time to go 19 towards There leaves .*(in 5 min)' "$TEST_DIR/said")" 1; expect "the reminder is shown only once, and then removed from the saved ones" "$(wc -l <"$TEST_DIR/said") $(saved_value reminders)" "1 []"; record_focus
 
 echo "== with no answer"
-echo away >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; screenshot Virtual-1 departures-offline
+echo away >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; screenshot Virtual-1 departures-offline; expect "the departures from before are still listed" "$(move_focus_to "Bålsta" | grep -c Bålsta)" 1
 move_focus_to "offline" "42+15" >/dev/null; expect "the card says that it's offline" "$(focused | grep -c offline)" 1
 expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -iE 'warn|error|panick|refused|reported' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"

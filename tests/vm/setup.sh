@@ -73,7 +73,7 @@ expect "it's sent as it is" "$(request_count 'name=Test%20%26%20by&count=8&langu
 expect "two by that name, told apart" "$(move_focus_to Nyland)" "button: Testby, Nyland, Finland"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 setup-picked
 expect "the keyboard's on it" "$(focused)" "label: Testby, Nyland, Finland"; expect "the country's service is suggested" "$(move_focus_to 'Weather service' | grep -c 'Weather service: FMI (made for this country)')" 1; expect "and tried, there" "$(request_count 'fmi.fi.*latlon=60.1700,24.9400')" 1
 expect "the card says that a forecast was found for the new place" "$(move_focus_to 'Forecast found')" "label: Forecast found: 7°, Clear sky"; expect "nothing's written yet" "$(cmp "$CONFIG" "$TEST_DIR/first" && echo same)$(ls "$TEST_DIR/keyring")" same
-move_focus_to Save >/dev/null; expect "the keyboard reaches Save when the forecast was found" "$(focused)" "button: Save"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-saved
+move_focus_to Save >/dev/null; expect "the keyboard reaches Save when the forecast was found" "$(focused) $(is_on_screen '^Save$')" "button: Save yes"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-saved
 expect "the place is in the keyring" "$(config_value location) $(cat "$TEST_DIR/keyring/location")" '"keyring" {"name":"Testby","lat":60.17,"lon":24.94}'
 expect "the service in the config, without the other's model" "$(config_value bar)" '{"left": ["clock", {"weather": {"provider": "fmi"}}]}'; expect "the comments are there" "$(grep -c '// mine\|// two' "$CONFIG")" 2
 expect "the card's open, with the weather there" "$(ostrobar bar pills | grep -c '"open":"full"') $(focus_place_line)" "1 label: Testby, FMI"
@@ -83,7 +83,7 @@ echo "== what doesn't work"
 search_place Nothing; screenshot Virtual-1 setup-nothing; expect "nothing by that name" "$(move_focus_to 'Nothing found')" "label: Nothing found. Try another spelling, or a bigger place nearby."; press_key $ESC $ESC
 echo away >"$TEST_DIR/mode"; search_place Testby; expect "the card says so when the place search can't be reached" "$(move_focus_to "The search can't")" "label: The search can't be reached. Try again later."; press_key $ESC $ESC
 echo outside >"$TEST_DIR/mode"; ostrobar location set Testby 1 1 >/dev/null; sleep 1; cp "$CONFIG" "$TEST_DIR/was"; search_place Testby; move_focus_to Nyland >/dev/null; press_key $SPACE; sleep 1.2; screenshot Virtual-1 setup-outside
-expect "no forecast there" "$(move_focus_to 'has no')" "label: FMI has no forecast for Testby. Choose another service"; expect "can't be saved" "$(for _ in 1 2 3 4 5; do press_key $DOWN; focused; done | grep -c Save)" 0
+expect "no forecast there" "$(move_focus_to 'has no')" "label: FMI has no forecast for Testby. Choose another service"; expect "can't be saved" "$(is_on_screen 'has no forecast') $(is_on_screen '^Save$')" "yes no"
 rm "$TEST_DIR/mode"; ostrobar weather setup >/dev/null; sleep 0.5; press_key $ESC $ESC; expect "closed: nothing's changed" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
 
 echo "== a keyring that stays locked, and none"
@@ -97,7 +97,7 @@ move_focus_to Back >/dev/null; press_key $SPACE; sleep 0.5; expect "back to the 
 echo "== MET Norway's contact"
 open_contact_field() { ostrobar weather setup >/dev/null; sleep 1.2; move_focus_to "text: $1" >/dev/null; }
 rm -f "$TEST_DIR"/keyring/*; write_config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "fmi" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 2
-ostrobar weather setup >/dev/null; sleep 0.8; expect "not for another service" "$(for _ in 1 2 3 4; do press_key $DOWN; focused; done | grep -c Contact)" 0
+ostrobar weather setup >/dev/null; sleep 0.8; expect "no contact is asked for with another service" "$(is_on_screen '^Weather service') $(is_on_screen Contact)" "yes no"
 move_focus_to "Weather service" $UP >/dev/null; press_key $SPACE; press_key $UP; press_key $UP; press_key $ENTER; sleep 2; screenshot Virtual-1 setup-metno; move_focus_to "text: Contact" >/dev/null; press_key $ENTER; wtype me@example.org; press_key $ENTER; move_focus_to Save >/dev/null; screenshot Virtual-1 setup-contact; press_key $SPACE; sleep 2
 expect "in the keyring, and not in the config" "$(cat "$TEST_DIR/keyring/contact") $(config_value bar)" 'me@example.org {"left": ["clock", {"weather": {"provider": "metno", "contact": "keyring"}}], "right": ["settings"]}'; press_key $ESC $ESC
 stop_bar; : >"$TEST_DIR/agents"; find "$TEST_DIR/state" -name "*weather*" -exec rm -rf {} +; start_bar; sleep 3; expect "sent to them" "$(grep -c 'me@example.org' "$TEST_DIR/agents")" 1

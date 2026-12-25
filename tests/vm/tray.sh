@@ -33,10 +33,11 @@ move_focus_to More >/dev/null; press_key $SPACE; move_focus_to Deep >/dev/null; 
 move_cursor 600 600; ostrobar bar navTo tray; press_key $RIGHT $RIGHT $RIGHT $ENTER; expect "one without a menu: Enter is its click" "$(take_app_events bare) $(card_state)" "activate "
 
 echo "== they change, and go"
+tray_picture_count() { ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l; }; pictures_before=$(tray_picture_count)
 echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$TEST_DIR/pixels.more"; sleep 0.6; ostrobar bar navTo tray; press_key $RIGHT; expect "an app that changes its name gets the new one on the bar" "$(focused)" "button: Other"; press_key $ESC; screenshot Virtual-1 tray-other
-expect "only one picture file is left in the tray's folder" "$(ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l)" 1
+expect "the picture that it had is deleted" "$((pictures_before - $(tray_picture_count)))" 1
 echo null >>"$TEST_DIR/pixels.more"; expect "one that ends" "$(wait_until tray_tab_count 3)" 3
-pkill -x ostrobar-tray; expect "the pill starts again: they're all back" "$(sleep 2; wait_until tray_tab_count 3)" 3
+old_pid=$(pgrep -x ostrobar-tray); kill "$old_pid"; sleep 2; expect "the pill starts again: they're all back" "$(wait_until tray_tab_count 3) $([ "$(pgrep -x ostrobar-tray)" != "$old_pid" ] && pgrep -xc ostrobar-tray)" "3 1"
 
 echo "== a light theme"
 ostrobar theme set gruvbox/light >/dev/null; sleep 1; screenshot Virtual-1 tray-light

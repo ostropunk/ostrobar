@@ -40,8 +40,10 @@ echo "== the submap"
 timeout 5 hyprctl eval 'hl.define_submap("resize", function() hl.bind("escape", hl.dsp.submap("reset")) end)' >/dev/null
 timeout 5 hyprctl dispatch 'hl.dsp.submap("resize")' >/dev/null; sleep 0.6
 expect "the pill is on the bar while a submap is active" "$(ostrobar bar pills | grep -c submap)" 1
+# Esc, which leaves the bar, is a key of the submap, so it is pressed afterwards.
+ostrobar bar navTo submap >/dev/null; sleep 0.6; expect "and says its name" "$(focused | grep -c 'resize$')" 1
 screenshot Virtual-1 compositor-submap
-timeout 5 hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null; sleep 0.6
+timeout 5 hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null; sleep 0.6; press_key $ESC
 expect "the pill leaves the bar when the submap ends" "$(ostrobar bar pills | grep -c submap)" 0
 
 echo "== the lock keys"

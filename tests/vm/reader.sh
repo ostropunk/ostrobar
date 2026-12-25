@@ -19,17 +19,17 @@ write_config <<<"{ $bar_config }"; expect_told "without the setting, the pill is
 ostrobar settings section bar; sleep 0.8; screenshot Virtual-1 reader-settings
 press_key $ESC $ESC
 
-focused_details() { sleep "${1:-0.6}"; python3 "$REPO/tests/vm/about.py"; }
+details_after() { sleep "${1:-0.6}"; focused_details; }
 write_config <<<'{ "keyboardStart": "left", "bar": { "left": [{ "recorded": { "play": "list" } }, "simple"], "right": ["settings"] } }'; sleep 1.5
-ostrobar bar nav; expect "a pill that opens a card: its peek doesn't count" "$(focused_details)" "opens a card, closed"
-press_key $DOWN; expect "the first in a list" "$(focused_details 1)" "$(python3 - <<P
+ostrobar bar nav; expect "a pill that opens a card: its peek doesn't count" "$(details_after)" "opens a card, closed"
+press_key $DOWN; expect "the first in a list" "$(details_after 1)" "$(python3 - <<P
 import json, re
 rows = len(set(re.findall(r'"id": "(row\d+)"', open("$RECORDINGS/list.jsonl").read())))
 print(f"1 of {rows}")
 P
 )"
-press_key $DOWN; expect "↓ goes to the second in the list, with its number" "$(focused_details | cut -d' ' -f1)" 2
-press_key $ESC; expect "after Esc the pill says that its card is closed" "$(focused_details)" "opens a card, closed"; press_key $ESC
+press_key $DOWN; expect "↓ goes to the second in the list, with its number" "$(details_after | cut -d' ' -f1)" 2
+press_key $ESC; expect "after Esc the pill says that its card is closed" "$(details_after)" "opens a card, closed"; press_key $ESC
 
 grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
 echo "$FAILED_COUNT failed"
