@@ -62,6 +62,8 @@ struct Pill {
     last_planned_rings: Option<Vec<PlannedRing>>,
     page: Page,
     new_alarm: NewAlarm,
+    /// Whether anyone can see the pill. If not, the seconds don't have to be shown.
+    is_visible: bool,
     /// The places where the panel is open.
     open_places: HashSet<Place>,
     /// The pill has asked the bar to open the panel, and it isn't open yet.
@@ -105,6 +107,7 @@ impl Program for Pill {
             last_planned_rings: None,
             page: Page::Timer,
             new_alarm: NewAlarm { minutes: 7 * 60, is_daily: false },
+            is_visible: true,
             open_places: HashSet::new(),
             is_opening: false,
             sent_views: SentViews::default(),
@@ -131,6 +134,7 @@ impl Program for Pill {
                 }
                 self.surroundings = surroundings;
             }
+            ToPill::Visible { visible } => self.is_visible = visible,
             // The view is sent again, because a closed panel isn't updated every second.
             ToPill::Prepare { .. } => self.sent_views.forget_part(Part::Full),
             ToPill::Opened { place, .. } => {
@@ -227,12 +231,16 @@ impl Program for Pill {
     /// Returns when there is something to do or to show next.
     fn next_wake(&self) -> Option<i64> {
         let now = now();
+        let alarm_at = self.alarms.next_alarm().and_then(Alarm::due_at);
+        if !self.is_visible {
+            let ring_end = self.ring.as_ref().map(|ring| ring.ends_at);
+            return [self.timer.ends_at(), ring_end, alarm_at].into_iter().flatten().min();
+        }
         let next_minute = (now.div_euclid(60_000) + 1) * 60_000;
         let ring_change = self.ring.as_ref().map(|ring| {
             let interval = if self.surroundings.reduce_motion { 1000 } else { BLINK_MS };
             ring.ends_at.min(now - (now - ring.ends_at).rem_euclid(interval) + interval)
         });
-        let alarm_at = self.alarms.next_alarm().and_then(Alarm::due_at);
         [Some(next_minute), self.timer.next_change(now), ring_change, alarm_at].into_iter().flatten().min()
     }
 }
@@ -680,4 +688,25 @@ fn whole_seconds(ms: i64) -> i64 {
 
 fn due_seconds(alarm: &Alarm) -> i64 {
     whole_seconds(alarm.due_at().unwrap_or(0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_clock_that_nobody_sees_only_wakes_to_ring() {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "clock", json!({ "ringSeconds": 60 })).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        assert!(pill.next_wake().is_some_and(|wake_at| wake_at <= now() + 60_000), "the minutes are shown");
+        pill.handle_message(&bar, ToPill::Visible { visible: false }).expect("handled");
+        assert_eq!(pill.next_wake(), None);
+        pill.timer.set_duration(600);
+        pill.timer.set_running(true, now());
+        assert_eq!(pill.next_wake(), pill.timer.ends_at());
+        pill.handle_message(&bar, ToPill::Visible { visible: true }).expect("handled");
+        assert!(pill.next_wake() < pill.timer.ends_at(), "the seconds are shown again");
+    }
 }

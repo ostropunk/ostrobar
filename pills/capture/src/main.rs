@@ -99,6 +99,7 @@ struct Pill {
     countdown: Option<Countdown>,
     /// The file of the last screenshot.
     last_screenshot: Option<PathBuf>,
+    is_visible: bool,
     open_places: HashSet<Place>,
     receivers: Vec<Receiver>,
     last_request: u64,
@@ -133,6 +134,7 @@ impl Program for Pill {
             next_check_at: 0,
             countdown: None,
             last_screenshot: file::read(&folder.join("last-screenshot.json")),
+            is_visible: true,
             folder,
             open_places: HashSet::new(),
             receivers: Vec::new(),
@@ -159,6 +161,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::BarChanged => self.request_left_out(bar)?,
+            ToPill::Visible { visible } => self.is_visible = visible,
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
                 (self.leaves_out_bar, self.leaves_out_popups) =
@@ -223,11 +226,7 @@ impl Program for Pill {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        let next_second = self
-            .recorders
-            .keys()
-            .any(|kind| *kind != RecorderKind::Replay)
-            .then(|| (now() / SECOND_MS + 1) * SECOND_MS);
+        let next_second = next_shown_second(self.recorders.keys(), self.is_visible, now());
         let next_check = (!self.recorders.is_empty() && !self.is_checking).then_some(self.next_check_at);
         let next_count = self.countdown.as_ref().map(|countdown| countdown.next_at);
         [next_second, next_check, next_count].into_iter().flatten().min()
@@ -851,9 +850,28 @@ fn offer_to_open(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)
     }
 }
 
+/// Returns when the time that something has been going on changes on the bar. The replay buffer shows no time.
+fn next_shown_second<'a>(
+    mut recorders: impl Iterator<Item = &'a RecorderKind>,
+    is_visible: bool,
+    now: i64,
+) -> Option<i64> {
+    let shows_time = is_visible && recorders.any(|kind| *kind != RecorderKind::Replay);
+    shows_time.then(|| (now / SECOND_MS + 1) * SECOND_MS)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_seconds_are_only_counted_when_they_can_be_seen() {
+        let next_second =
+            |kinds: &[RecorderKind], is_visible| next_shown_second(kinds.iter(), is_visible, 1_500);
+        assert_eq!(next_second(&[RecorderKind::Replay, RecorderKind::Recording], true), Some(2_000));
+        assert_eq!(next_second(&[RecorderKind::Recording], false), None);
+        assert_eq!(next_second(&[RecorderKind::Replay], true), None);
+    }
 
     #[test]
     fn stream_addresses_are_checked() {

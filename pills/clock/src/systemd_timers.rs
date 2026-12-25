@@ -50,8 +50,8 @@ impl SystemdTimers {
     /// `rang_file` is the file that lists what rang without the bar.
     pub fn start(rang_file: PathBuf) -> Self {
         // The pill is being shown as a guest on a desktop, beside the bar that the alarms belong to. That bar
-        // takes care of the units.
-        if std::env::var_os("OSTROBAR_GUEST").is_some() {
+        // takes care of the units. The pill's own tests must not touch them either.
+        if cfg!(test) || std::env::var_os("OSTROBAR_GUEST").is_some() {
             return Self { plan_sender: None, worker: None };
         }
         let (plan_sender, plan_receiver) = mpsc::channel::<Vec<PlannedRing>>();
