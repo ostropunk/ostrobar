@@ -1,7 +1,7 @@
 //! A copy of the bar without the pills that are hidden in captures. While a pill is hidden, captures show the copy instead of the bar.
 //! It lies right under the bar, where the user doesn't see it.
 
-use crate::{captures::BAR_COPY_LAYER, screen_bar::ScreenBar};
+use crate::captures::BAR_COPY_LAYER;
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
@@ -58,11 +58,17 @@ impl BarPicture {
 #[derive(Debug)]
 pub struct BarCopy {
     window: gtk::Window,
-    picture: BarPicture,
+    pub picture: BarPicture,
+    pub left_out_pills: BTreeSet<String>,
 }
 
 impl BarCopy {
-    pub fn new(app: &gtk::Application, monitor: &gdk::Monitor, layer: Layer) -> Self {
+    pub fn new(
+        app: &gtk::Application,
+        monitor: &gdk::Monitor,
+        layer: Layer,
+        left_out_pills: BTreeSet<String>,
+    ) -> Self {
         let window = gtk::Window::builder().application(app).build();
         window.add_css_class("ostrobar");
         window.init_layer_shell();
@@ -83,12 +89,7 @@ impl BarCopy {
         let picture: BarPicture = glib::Object::new();
         window.set_child(Some(&picture));
         window.present();
-        Self { window, picture }
-    }
-
-    /// Has the bar draw its copy here, without these pills.
-    pub fn follow(&self, bar: &ScreenBar, left_out_pills: BTreeSet<String>) {
-        bar.set_copy(Some((self.picture.clone(), left_out_pills)));
+        Self { window, picture, left_out_pills }
     }
 
     pub fn set_layer(&self, layer: Layer) {

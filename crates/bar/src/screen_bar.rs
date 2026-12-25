@@ -2010,30 +2010,17 @@ impl ScreenBar {
 
     // ── drawing ──
 
-    /// Returns the areas of the boxes. If only some of the pills in a box are drawn, those that are beside each other get a box of
-    /// their own.
+    /// Returns the areas of the boxes, in the parts that [`drawn_parts`] gives.
     fn areas_of_drawn_boxes(&self, is_drawn: &dyn Fn(&str) -> bool) -> Vec<((usize, usize), Rect)> {
         let (box_areas, tab_areas) = (self.imp().box_areas.borrow(), self.imp().tab_areas.borrow());
-        let mut drawn_areas: Vec<((usize, usize), Rect)> = Vec::new();
-        for (position, box_area) in box_areas.iter() {
+        let parts_of_box = |(position, box_area): &((usize, usize), Rect)| {
             let tabs = tab_areas.iter().filter(|((row, index, _), _)| (*row, *index) == *position);
             let tabs: Vec<_> = tabs
                 .map(|(tab, area)| (self.tab(*tab).is_some_and(|tab| is_drawn(&tab.pill)), *area))
                 .collect();
-            if tabs.iter().all(|(is_drawn, _)| *is_drawn) {
-                drawn_areas.push((*position, *box_area));
-                continue;
-            }
-            for run in tabs.chunk_by(|(is_drawn, _), (is_next_drawn, _)| is_drawn == is_next_drawn) {
-                if let [(true, first_area), ..] = run
-                    && let Some((_, last_area)) = run.last()
-                {
-                    let width = last_area.right() - first_area.x;
-                    drawn_areas.push((*position, Rect { w: width, ..*first_area }));
-                }
-            }
-        }
-        drawn_areas
+            drawn_parts(*box_area, &tabs).into_iter().map(|part| (*position, part)).collect::<Vec<_>>()
+        };
+        box_areas.iter().flat_map(parts_of_box).collect()
     }
 
     /// Draws the bar with its cards, but only the pills for which `is_drawn` is true. It gets the pill's name.
@@ -2053,7 +2040,13 @@ impl ScreenBar {
         let is_grown_tab =
             |position: TabPosition| sheets().any(|s| s.grows_from_pill && s.tab_position == position);
         let rows = imp.rows.borrow();
-        let draw_tabs = |(row_index, box_index): (usize, usize)| {
+        // The ends of a tab are only round at the ends of its whole box. If a box is drawn in parts, `part` rounds those of each part.
+        let draw_tabs = |(row_index, box_index): (usize, usize), part: Option<Rect>| {
+            if let Some(part) = part {
+                let part = self.to_window_coordinates(part);
+                let part = graphene::Rect::new(part.x, part.y, part.w, part.h);
+                snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(part, radius));
+            }
             let is_shown =
                 |t: &Tab| t.button.is_visible() && t.button.is_child_visible() && is_drawn(&t.pill);
             for (tab_index, tab) in
@@ -2063,14 +2056,16 @@ impl ScreenBar {
                     self.snapshot_child(&tab.button, snapshot);
                 }
             }
+            if part.is_some() {
+                snapshot.pop();
+            }
         };
         let mut box_areas = self.areas_of_drawn_boxes(is_drawn);
         box_areas.retain(|(position, _)| !is_in_card(*position));
-        for boxes in box_areas.chunk_by(|(position, _), (next_position, _)| position == next_position) {
-            for (_, area) in boxes {
-                fill_rounded(snapshot, self.to_window_coordinates(*area), radius, &background);
-            }
-            draw_tabs(boxes[0].0);
+        for (position, area) in box_areas {
+            fill_rounded(snapshot, self.to_window_coordinates(area), radius, &background);
+            let is_whole_box = imp.box_areas.borrow().contains(&(position, area));
+            draw_tabs(position, (!is_whole_box).then_some(area));
         }
         self.draw_scroll_arrows(snapshot, theme, &background);
         if let Some((_, area)) = self.unfolded_tab_and_area().filter(|(position, _)| is_drawn_at(*position)) {
@@ -2095,7 +2090,7 @@ impl ScreenBar {
             }
         }
         for sheet in sheets() {
-            self.draw_sheet(snapshot, theme, sheet, &background);
+            self.draw_sheet(snapshot, theme, sheet, &background, is_drawn);
             if sheet.grows_from_pill {
                 // The tab fades out while the card grows. The pictures that both of them have move along with
                 // the card.
@@ -2108,12 +2103,19 @@ impl ScreenBar {
                 sheet.draw_covers(snapshot);
             }
             if sheet.kind == CardKind::Card {
-                draw_tabs((sheet.tab_position.0, sheet.tab_position.1));
+                draw_tabs((sheet.tab_position.0, sheet.tab_position.1), None);
             }
         }
     }
 
-    fn draw_sheet(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet, background: &gdk::RGBA) {
+    fn draw_sheet(
+        &self,
+        snapshot: &gtk::Snapshot,
+        theme: &Theme,
+        sheet: &Sheet,
+        background: &gdk::RGBA,
+        is_drawn: &dyn Fn(&str) -> bool,
+    ) {
         if sheet.current_frame.h < 0.5 || sheet.current_frame.w < 0.5 {
             return;
         }
@@ -2131,11 +2133,12 @@ impl ScreenBar {
             _ => card_radius.min(card_area.h / 2.0).min(card_area.w / 2.0),
         };
         let is_panel = sheet.kind == CardKind::Panel;
+        let bridge = self.bridge(theme, sheet, is_drawn);
         if is_panel {
             snapshot.push_opacity(f64::from(sheet.opacity));
         }
         // The corners are square where the bridge to the pill joins the panel.
-        let square_corners = match self.bridge(theme, sheet) {
+        let square_corners = match &bridge {
             Some(bridge) if is_panel => bridge.square_corners(sheet.current_frame, radius),
             _ => (false, false),
         };
@@ -2183,8 +2186,8 @@ impl ScreenBar {
         if !is_box_height {
             snapshot.append_border(&outline, &[1.0; 4], &[border; 4]);
         }
-        if is_panel {
-            self.draw_bridge(snapshot, theme, sheet, background, &border);
+        if let Some(bridge) = bridge.filter(|_| is_panel) {
+            self.draw_bridge(snapshot, bridge, background, &border);
         }
         snapshot.push_rounded_clip(&outline);
         if !is_panel {
@@ -2243,10 +2246,19 @@ impl ScreenBar {
         }
     }
 
-    fn bridge(&self, theme: &Theme, sheet: &Sheet) -> Option<Bridge> {
+    /// Returns the bridge between a panel and its pill. Its border goes around the box, or around the part of it that is drawn.
+    fn bridge(&self, theme: &Theme, sheet: &Sheet, is_drawn: &dyn Fn(&str) -> bool) -> Option<Bridge> {
         let sizes = &theme.sizes;
+        let origin = self.tab_origin(sheet.tab_position)?;
+        let is_around_pill = |area: &Rect| {
+            area.x <= origin.pill_rect.x
+                && area.right() >= origin.pill_rect.right()
+                && area.y == origin.pill_rect.y
+        };
+        let drawn_boxes = self.areas_of_drawn_boxes(is_drawn).into_iter().map(|(_, area)| area);
+        let box_rect = { drawn_boxes }.find(is_around_pill).unwrap_or(origin.box_rect);
         Some(Bridge::new(
-            self.tab_origin(sheet.tab_position)?,
+            Origin { box_rect, ..origin },
             sheet.current_frame,
             sizes.radius as f32,
             sizes.flare as f32,
@@ -2256,12 +2268,10 @@ impl ScreenBar {
     fn draw_bridge(
         &self,
         snapshot: &gtk::Snapshot,
-        theme: &Theme,
-        sheet: &Sheet,
+        bridge: Bridge,
         background: &gdk::RGBA,
         border: &gdk::RGBA,
     ) {
-        let Some(bridge) = self.bridge(theme, sheet) else { return };
         let (shape, outline) = bridge.svg_paths();
         snapshot.save();
         if self.edge() == Edge::Bottom {
@@ -2288,6 +2298,23 @@ fn fill_rounded(snapshot: &gtk::Snapshot, area: Rect, radius: f32, color: &gdk::
     snapshot.pop();
 }
 
+/// Returns the parts of a box to draw. `tabs` are whether each tab in it is drawn, and its area. Tabs that are beside each other
+/// get a part together, and if all are drawn it is the whole box.
+fn drawn_parts(box_area: Rect, tabs: &[(bool, Rect)]) -> Vec<Rect> {
+    if tabs.iter().all(|(is_drawn, _)| *is_drawn) {
+        return vec![box_area];
+    }
+    let runs = tabs.chunk_by(|(is_drawn, _), (is_next_drawn, _)| is_drawn == is_next_drawn);
+    let part_of_run = |run: &[(bool, Rect)]| match run {
+        [(true, first_area), ..] => {
+            let end = run.last()?.1.right();
+            Some(Rect { w: end - first_area.x, ..*first_area })
+        }
+        _ => None,
+    };
+    runs.filter_map(part_of_run).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2296,6 +2323,20 @@ mod tests {
         look::{Align, CardWidth, TextSize},
         node::Kind,
     };
+
+    #[test]
+    fn a_box_has_a_gap_where_a_tab_is_not_drawn() {
+        let box_area = Rect::new(0.0, 0.0, 100.0, 30.0);
+        let parts = |are_drawn: [bool; 4]| {
+            let tab = |i: usize| (are_drawn[i], Rect::new(5.0 + 20.0 * i as f32, 0.0, 20.0, 30.0));
+            let parts = drawn_parts(box_area, &[tab(0), tab(1), tab(2), tab(3)]);
+            parts.into_iter().map(|part| (part.x, part.w)).collect::<Vec<_>>()
+        };
+        assert_eq!(parts([true; 4]), [(0.0, 100.0)]);
+        assert_eq!(parts([true, false, true, true]), [(5.0, 20.0), (45.0, 40.0)]);
+        assert_eq!(parts([false, true, false, false]), [(25.0, 20.0)]);
+        assert_eq!(parts([false; 4]), []);
+    }
 
     fn example_theme() -> Rc<Theme> {
         Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default()))

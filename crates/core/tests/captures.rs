@@ -325,12 +325,16 @@ fn a_copy_of_the_bar_is_only_shown_when_pills_alone_are_hidden() {
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let folders =
         Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| "/nowhere".into())).unwrap();
+    // The list of notifications has those about new mail too.
+    const BOTH: Option<&[&str]> = Some(&["mail", "notification"]);
     let hidden_mail = json!({ "mail": "leftOut" });
     let hidden_app = json!({ "org.example.App": "leftOut" });
     for (captures, expected) in [
-        (json!({ "pills": hidden_mail }), Some(["mail"])),
-        (json!({ "pills": { "mail": "leftOut", "clock": "shown" } }), Some(["mail"])),
-        (json!({ "pills": hidden_mail, "apps": hidden_app, "bar": "shown" }), Some(["mail"])),
+        (json!({ "pills": hidden_mail }), BOTH),
+        (json!({ "pills": { "mail": "leftOut", "clock": "shown" } }), BOTH),
+        (json!({ "pills": hidden_mail, "popups": "shown" }), Some(&["mail"][..])),
+        (json!({ "pills": { "mail": "leftOut", "notification": "shown" } }), Some(&["mail"])),
+        (json!({ "pills": hidden_mail, "apps": hidden_app, "bar": "shown" }), BOTH),
         (json!({}), None),
         (json!({ "apps": hidden_app, "bar": "shown" }), None),
         (json!({ "pills": hidden_mail, "apps": hidden_app }), None),
@@ -341,7 +345,9 @@ fn a_copy_of_the_bar_is_only_shown_when_pills_alone_are_hidden() {
         (json!({ "pills": { "mail": "leftOut", "misspelled": "leftOut" } }), None),
     ] {
         let settings = capture_settings(captures.clone());
-        assert_eq!(settings.pills_left_out_of_copy(&folders), expected.map(Into::into), "{captures}");
+        let left_out_pills = settings.pills_left_out_of_copy(&folders);
+        let expected_pills = expected.map(|names| names.iter().map(ToString::to_string).collect());
+        assert_eq!(left_out_pills, expected_pills, "{captures}");
         let is_hidden_by_pill = !settings.is_bar_shown() && expected.is_some();
         for has_plugin in [false, true] {
             let summary = CaptureSummary::new(&settings, has_plugin, &folders, "en", &[], [], |_| None);
@@ -350,4 +356,16 @@ fn a_copy_of_the_bar_is_only_shown_when_pills_alone_are_hidden() {
             assert_eq!(summary.leaves_something_out, captures != json!({}), "{captures}, {has_plugin}");
         }
     }
+}
+
+/// With the plugin, a hidden pill doesn't hide the bar, but a misspelled name does.
+#[test]
+fn only_a_misspelled_name_hides_the_bar_with_the_plugin() {
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let folders =
+        Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| "/nowhere".into())).unwrap();
+    let settings = capture_settings(json!({ "pills": { "clock": "leftOut", "clcok": "leftOut" } }));
+    let summary = |has_plugin| CaptureSummary::new(&settings, has_plugin, &folders, "en", &[], [], |_| None);
+    assert_eq!(summary(true).titles_that_hide_bar(), ["clcok"]);
+    assert_eq!(summary(false).titles_that_hide_bar(), ["clcok", "clock"]);
 }

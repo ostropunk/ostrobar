@@ -206,7 +206,8 @@ mod tests {
         let mut summary_with_rest = CaptureSummary { can_show_rest_of_bar: true, ..summary.clone() };
         assert_eq!(
             change(&mut summary_with_rest, "captures", "bar", &json!(false)),
-            [("bar", json!("shown"))]
+            [("bar", Json::Null)],
+            "a choice would show the bar if an app is hidden later"
         );
         change(&mut summary, "capturedPill", "mail", &json!(false));
         change(&mut summary, "capturedApp", "a", &json!("leftOut"));

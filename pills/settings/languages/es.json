@@ -182,7 +182,7 @@
         "suggested_name": "{name} (mejor ocultar)",
         "hiding_an_app_hides_the_bar": "Si ocultas una aplicación, también se ocultan la barra y todas las notificaciones emergentes, porque pueden mostrar las ventanas y los mensajes de la aplicación. Puedes desactivarlo arriba.",
         "hiding_a_pill_hides_the_bar": "Si ocultas una píldora, se oculta toda la barra, y también todas las notificaciones emergentes. Aun así, puedes mostrar las notificaciones con el interruptor de arriba.",
-        "hiding_a_pill_leaves_a_gap": "Los demás ven un hueco donde hay una píldora oculta. También se ocultan todas las notificaciones emergentes. Aun así, puedes mostrar las notificaciones con el interruptor de arriba.",
+        "hiding_a_pill_leaves_a_gap": "Los demás ven un hueco donde hay una píldora oculta. También se ocultan todas las notificaciones emergentes y la lista de notificaciones. Aun así, puedes mostrarlas con el interruptor de arriba.",
         "what_is_suggested_can_be_private": "Lo que la barra recomienda ocultar puede mostrar cosas privadas, como mensajes y contraseñas.",
         "the_bar_recognises": "La barra reconoce estas entre las ventanas abiertas ahora: {names}.",
         "nothing_suggested_is_open": "La barra no reconoce ninguna de las ventanas abiertas ahora. Si hay un gestor de contraseñas abierto, ocúltalo tú en la lista de abajo. Si no, abre uno y vuelve aquí para ver si la barra lo reconoce.",

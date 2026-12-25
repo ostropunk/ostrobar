@@ -163,6 +163,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `checks-test.sh`, `check_zeros.py` | Try the checks that the tests share. They need no virtual machine |
 | `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`) checking the result (`expect`), and looking for warnings at the end (`finish`) |
 | `magenta_window.sh` | A window that `hidden.sh`, `chosen.sh` and `bar_copy.sh` look for in captures |
+| `panel.py` | A panel of another program, which pushes the bar down in `bar_copy.sh` |
 | `screen-reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `im.sh` | Types Japanese through an input method |
 | `compositor.sh` | Tries the connection to Hyprland |

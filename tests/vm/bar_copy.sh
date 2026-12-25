@@ -45,6 +45,22 @@ write_config <<<"{ $bars }"; sleep 1.5; screenshot Virtual-1 copy-bars-before; b
 write_config <<<"{ $bars, \"captures\": $hidden }"; sleep 1.5; expect "each has a copy" "$(copy_count)" 3; screenshot Virtual-1 copy-bars
 expect "in the same place" "$(magick "$SCREENSHOT_DIR/copy-bars.png" -crop 200x766+0+34 +repage rgb:- | md5sum)" "$before"
 
+echo "== another pill is hidden too"
+configure "$mixed_box" '{ "pills": { "power": "leftOut" } }'; watch_pill; expect_seen "the pill is shown at first" "$(watch_while 'sleep 0.5')"
+configure "$mixed_box" '{ "pills": { "power": "leftOut", "example": "leftOut" } }'; expect_unseen "and then never again" "$(watch_while 'sleep 1')"; expect "there is still one copy" "$(copy_count)" 1
+
+echo "== the list of notifications"
+bell_box="[{ \"both\": [$purple, \"notification\"] }]"; configure "$bell_box" '{}'; bell_picture=$(picture_of notification)
+configure "$bell_box" "$hidden"; expect "it is hidden with the pill" "$([ "$(picture_of notification)" = "$bell_picture" ] && echo shown || echo hidden)" hidden; screenshot Virtual-1 copy-bell
+configure "$bell_box" '{ "pills": { "example": "leftOut" }, "popups": "shown" }'; expect "unless the popups are shown" "$(picture_of notification)" "$bell_picture"
+
+echo "== another program has a panel"
+configure "$mixed_box" "$hidden"; python3 "$(dirname "$0")/panel.py" 40 & panel=$!
+copy_place() { run_hyprctl layers -j | python3 -c 'import json, sys; print(*{l["y"] for s in json.load(sys.stdin).values() for ls in s["levels"].values() for l in ls if l["namespace"] == "ostrobar"})'; }
+expect_soon "the bar is pushed down" copy_place 40; sleep 1; screenshot Virtual-1 copy-panel
+power_with_offset() { grim -g "$(tab_value power "f'{round(tab[\"x\"]) + 10},{round(tab[\"y\"]) + 2 + $1} {round(tab[\"width\"]) - 20}x{round(tab[\"height\"]) - 4}'")" -t ppm - | md5sum; }
+pushed_picture=$(power_with_offset 40); kill "$panel"; expect_soon "and comes back" copy_place 0; sleep 1; expect "the copy follows it both ways" "$(power_with_offset 0)" "$pushed_picture"
+
 echo "== the whole bar is hidden"
 configure "$mixed_box" '{ "pills": { "example": "leftOut" }, "bar": "leftOut" }'; expect "then there is no copy" "$(copy_count)" 0
 configure "$mixed_box" '{ "pills": { "example": "leftOut", "exampel": "leftOut" } }'; expect "nor when a pill's name is misspelled" "$(copy_count)" 0

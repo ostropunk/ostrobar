@@ -91,6 +91,8 @@ const REDRAW_INTERVAL: Duration = Duration::from_millis(16);
 const ANSWER_TIME_LIMIT: Duration = Duration::from_secs(10);
 /// How long the bars get to find their places on the screen before their copies are put in the same places.
 const COPY_PLACE_DELAY: Duration = Duration::from_millis(300);
+/// How many times to look for the bars' places before giving up. A screen that wakes up can take a while.
+const COPY_PLACE_TRIES: usize = 20;
 
 pub struct App {
     app: gtk::Application,
@@ -420,7 +422,7 @@ impl App {
             let change_sender = change_sender.clone();
             move || _ = change_sender.send_blocking(CompositorChange::Lens)
         });
-        compositor::on_reload_or_plugin_change(move |change| _ = change_sender.send_blocking(change));
+        compositor::on_reload_plugin_or_layer_change(move |change| _ = change_sender.send_blocking(change));
         glib::spawn_future_local({
             let this = self.clone();
             async move {
@@ -431,6 +433,13 @@ impl App {
                     }
                     if change == CompositorChange::CapturePlugin {
                         this.react_to_capture_plugin();
+                        continue;
+                    }
+                    if change == CompositorChange::Layers {
+                        // Another program's panel may have pushed the bars aside.
+                        if this.bar_windows.borrow().values().any(BarWindow::has_copy) {
+                            this.place_bar_copies_soon(COPY_PLACE_TRIES);
+                        }
                         continue;
                     }
                     this.lens.send_from_config(
@@ -1428,36 +1437,51 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
-    /// Gives each bar a copy for captures if only some of the pills are hidden, or takes it away. The compositor has got the rule for
-    /// the copy's layer by then, because it is sent before the bar knows that there is a plugin.
+    /// Gives each bar a copy for captures if only some of the pills are hidden, or takes it away. The rule for the copy's layer is sent
+    /// to the compositor before this.
     fn update_bar_copies(self: &Rc<Self>) {
         let left_out_pills = self.captures.has_plugin().then(|| {
             let loaded_settings = self.loaded_settings.borrow();
             let settings = CaptureSettings::new(loaded_settings.config.all_settings());
-            let pills = settings.pills_left_out_of_copy(&loaded_settings.folders)?;
-            Some(pills.into_iter().map(ToOwned::to_owned).collect())
+            settings.pills_left_out_of_copy(&loaded_settings.folders)
         });
         let left_out_pills = left_out_pills.flatten();
-        for window in self.bar_windows.borrow().values() {
+        let bar_windows = self.bar_windows.borrow();
+        // Where bars overlap, the newest is on top. That has to be so for the copies too.
+        let mut windows: Vec<_> = bar_windows.values().collect();
+        windows.sort_by_key(|window| window.created_at);
+        for window in windows {
             window.set_pills_left_out_of_copy(&self.app, left_out_pills.as_ref());
         }
         if left_out_pills.is_none() {
             return self.copy_place_timer.stop();
         }
+        self.place_bar_copies_soon(COPY_PLACE_TRIES);
+    }
+
+    /// Puts the copies where the bars are, when the compositor has had time to place the bars.
+    fn place_bar_copies_soon(self: &Rc<Self>, tries_left: usize) {
         let this = Rc::downgrade(self);
         self.copy_place_timer.start(COPY_PLACE_DELAY, move || {
-            if let Some(this) = this.upgrade() {
-                this.place_bar_copies();
+            let Some(this) = this.upgrade() else { return };
+            match this.place_bar_copies() {
+                Ok(true) => {}
+                _ if tries_left > 1 => this.place_bar_copies_soon(tries_left - 1),
+                Ok(false) => log::warn!("captures don't show a bar, because the compositor hasn't placed it"),
+                Err(e) => log::warn!("captures don't show the bar, because its place isn't known: {e}"),
             }
         });
     }
 
-    fn place_bar_copies(&self) {
-        let Some(compositor) = &self.compositor else { return };
-        match compositor.own_layer_areas(BAR_LAYER) {
-            Ok(areas) => self.bar_windows.borrow().values().for_each(|window| window.place_copy(&areas)),
-            Err(e) => log::warn!("captures don't show the bar, because its place isn't known: {e}"),
+    /// Returns whether every bar has a place.
+    fn place_bar_copies(&self) -> io::Result<bool> {
+        let Some(compositor) = &self.compositor else { return Ok(true) };
+        let areas = compositor.own_layer_areas(BAR_LAYER)?;
+        let mut are_all_placed = true;
+        for window in self.bar_windows.borrow().values() {
+            are_all_placed &= window.place_copy(&areas);
         }
+        Ok(are_all_placed)
     }
 
     /// Finds out whether the capture plugin is there, now that the bar has tried to load it or it has come or gone.

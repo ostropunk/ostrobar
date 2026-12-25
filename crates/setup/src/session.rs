@@ -6,7 +6,7 @@ use crate::{
     packages::{has_program, run_succeeds},
     run::Run,
 };
-use ostrobar_core::folders;
+use ostrobar_core::{folders, pills};
 use std::{
     env, fs, io,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
@@ -21,8 +21,6 @@ const RECORDERS: [&str; 2] =
     ["wl-paste --type text --watch cliphist store", "wl-paste --type image --watch cliphist store"];
 /// The setting in cliphist's config that says where the history is stored.
 const PLACE_SETTING: &str = "db-path";
-/// The name on the session bus that belongs to the program that shows the notifications.
-pub const NOTIFICATIONS_NAME: &str = "org.freedesktop.Notifications";
 
 pub struct InputMethod {
     program: &'static str,
@@ -160,7 +158,7 @@ pub fn set_up_input_method(run: &mut Run) -> Result<(), String> {
 
 /// Offers to stop another program that shows the notifications, because only one program can do that.
 pub fn offer_to_stop_other_notifier(run: &Run) {
-    let Some(process) = bus_name_owner(NOTIFICATIONS_NAME) else { return };
+    let Some(process) = bus_name_owner(pills::NOTIFICATIONS_BUS_NAME) else { return };
     let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
     let name = name.trim();
     // A Quickshell shell is left out, because the user is told about it together with the other bars.

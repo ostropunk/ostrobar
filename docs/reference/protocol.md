@@ -529,7 +529,7 @@ hidden until the user chooses it.
 | Field | What it is |
 |---|---|
 | `dependencies` | The packages that the pill needs |
-| `takes` | Names on the session's D-Bus that only one program can have. The set-up warns if another program has one of them |
+| `takes` | Names on the session's D-Bus that only one program can have. The set-up warns if another program has one of them. A pill that takes `org.freedesktop.Notifications` shows what others send, so screenshots leave it out when another pill is hidden |
 | `hyprland` | The pill's [shortcuts](keys.md#shortcuts-anywhere-on-the-desktop). `"opensAppMenu": true` marks the one that replaces the menu in Hyprland's example |
 | `system` | Changes to the system. The pill's folder has an `install.sh`, which runs with sudo if the user agrees, and takes it back with `--remove`. `makes` is a file that shows that it is done. The texts are `system.name`, `system.about`, `system.ask`, `system.done` and `system.there` in the pill's languages |
 | `setup` | `true` if the pill has its own set-up in the terminal |

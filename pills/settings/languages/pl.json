@@ -182,7 +182,7 @@
         "suggested_name": "{name} (lepiej ukryć)",
         "hiding_an_app_hides_the_bar": "Jeśli ukryjesz aplikację, ukryte zostaną też pasek i wszystkie wyskakujące powiadomienia, bo mogą pokazywać okna i wiadomości tej aplikacji. Możesz to wyłączyć powyżej.",
         "hiding_a_pill_hides_the_bar": "Jeśli ukryjesz pigułkę, ukryty zostanie cały pasek, a także wszystkie wyskakujące powiadomienia. Powiadomienia możesz mimo to pokazać przełącznikiem powyżej.",
-        "hiding_a_pill_leaves_a_gap": "Inni widzą puste miejsce tam, gdzie jest ukryta pigułka. Ukryte zostają też wszystkie wyskakujące powiadomienia. Powiadomienia możesz mimo to pokazać przełącznikiem powyżej.",
+        "hiding_a_pill_leaves_a_gap": "Inni widzą puste miejsce tam, gdzie jest ukryta pigułka. Ukryte zostają też wszystkie wyskakujące powiadomienia i lista powiadomień. Możesz mimo to pokazać je przełącznikiem powyżej.",
         "what_is_suggested_can_be_private": "To, co pasek zaleca ukryć, może pokazywać prywatne rzeczy, na przykład wiadomości i hasła.",
         "the_bar_recognises": "Wśród otwartych teraz okien pasek rozpoznaje: {names}.",
         "nothing_suggested_is_open": "Pasek nie rozpoznaje żadnego z otwartych teraz okien. Jeśli menedżer haseł jest otwarty, ukryj go samodzielnie na liście poniżej. Jeśli nie, otwórz go i wróć tutaj, aby zobaczyć, czy pasek go rozpoznaje.",

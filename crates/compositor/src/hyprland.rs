@@ -348,6 +348,7 @@ fn parse_event(line: &str) -> Option<Change> {
         "configreloaded" => Change::Reloaded,
         LENS_PLUGIN => Change::Lens,
         CAPTURE_PLUGIN => Change::CapturePlugin,
+        "openlayer" | "closelayer" => Change::Layers,
         _ => return None,
     })
 }
@@ -573,6 +574,7 @@ mod tests {
         assert_eq!(parse_event("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(parse_event("workspacev2>>2,2"), Some(Change::Unknown));
         assert_eq!(parse_event("openwindow>>abc,3,kitty,a, b"), Some(Change::WindowOpened("abc".into())));
+        assert_eq!(parse_event("openlayer>>waybar"), Some(Change::Layers));
         assert_eq!(parse_event("bell>>x"), None);
     }
 

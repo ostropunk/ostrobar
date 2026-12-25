@@ -154,6 +154,16 @@ pub fn read_pill_config(folders: &Folders, name: &str) -> Object {
     text.and_then(|text| config::read_object(&text).ok()).unwrap_or_default()
 }
 
+/// The name on the session bus of the program that gets all notifications.
+pub const NOTIFICATIONS_BUS_NAME: &str = "org.freedesktop.Notifications";
+
+/// Whether a pill takes this name on the session bus, which only one program can have at a time.
+pub fn takes_bus_name(folders: &Folders, pill: &str, bus_name: &str) -> bool {
+    let pill_config = read_pill_config(folders, pill);
+    let taken_names = pill_config.get("takes").and_then(Json::as_array);
+    taken_names.is_some_and(|names| names.iter().any(|name| name == bus_name))
+}
+
 impl InstalledPill {
     /// Finds a pill. The user's own folder for the pill comes before the bar's. The program is the file
     /// `pill` in that folder, otherwise `pill.py`, and otherwise `ostrobar-<name>` in the folder of the bar's

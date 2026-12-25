@@ -59,7 +59,7 @@ You can hide the bar, the notification popups, single pills and apps in screensh
 password managers.
 
 - **A pill:** others see the rest of the bar, with a gap where the pill is. Without the [plugin](https://github.com/ostropunk/ostrobar-capture), the whole bar is hidden instead. All notification popups are hidden
-  too. A popup about a new mail shows who wrote it, and the bar can't always know
+  too, and so is the pill with the list of notifications. A popup about a new mail shows who wrote it, and the bar can't always know
   which program a popup comes from.
 - **An app:** it can be hidden, or shown as a black box. The bar and all notification popups are hidden too, since they can show the app's windows and messages. An app
   that you have hidden can't be captured or shared on its own either.

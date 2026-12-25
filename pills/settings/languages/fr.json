@@ -182,7 +182,7 @@
         "suggested_name": "{name} (à masquer de préférence)",
         "hiding_an_app_hides_the_bar": "Si vous masquez une application, la barre et toutes les notifications qui s’affichent à l’écran sont masquées aussi, car elles peuvent montrer les fenêtres et les messages de l’application. Vous pouvez désactiver cela ci-dessus.",
         "hiding_a_pill_hides_the_bar": "Si vous masquez une pilule, toute la barre est masquée, ainsi que toutes les notifications qui s’affichent à l’écran. Vous pouvez quand même afficher les notifications avec l’interrupteur ci-dessus.",
-        "hiding_a_pill_leaves_a_gap": "Les autres voient un vide là où se trouve une pilule masquée. Toutes les notifications qui s’affichent à l’écran sont masquées aussi. Vous pouvez quand même les afficher avec l’interrupteur ci-dessus.",
+        "hiding_a_pill_leaves_a_gap": "Les autres voient un vide là où se trouve une pilule masquée. Toutes les notifications qui s’affichent à l’écran et la liste des notifications sont masquées aussi. Vous pouvez quand même les afficher avec l’interrupteur ci-dessus.",
         "what_is_suggested_can_be_private": "Ce que la barre conseille de masquer peut montrer des choses privées, comme des messages et des mots de passe.",
         "the_bar_recognises": "Parmi les fenêtres ouvertes en ce moment, la barre reconnaît : {names}.",
         "nothing_suggested_is_open": "La barre ne reconnaît aucune des fenêtres ouvertes en ce moment. Si un gestionnaire de mots de passe est ouvert, masquez-le vous-même dans la liste ci-dessous. Sinon, ouvrez-en un et revenez ici pour voir si la barre le reconnaît.",

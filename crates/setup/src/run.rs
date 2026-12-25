@@ -350,7 +350,10 @@ impl Run {
             themed_apps.retain(|app| self.is_app_themed(app));
         }
         apps::connect_apps(self, &themed_apps, is_package_needed(apps::LOCK_SCREEN))?;
-        if running_pills.iter().any(|pill| takes_bus_name(&self.folders, pill, session::NOTIFICATIONS_NAME)) {
+        if running_pills
+            .iter()
+            .any(|pill| pills::takes_bus_name(&self.folders, pill, pills::NOTIFICATIONS_BUS_NAME))
+        {
             session::offer_to_stop_other_notifier(self);
         }
         let has_other_bar = other_bars::offer_to_stop_other_bars(self);
@@ -891,17 +894,6 @@ impl Run {
         self.reload_hyprland_config(&change.file);
         true
     }
-}
-
-/// Whether a pill takes this name on the session bus, which only one program can have at a time.
-fn takes_bus_name(folders: &Folders, pill: &str, name: &str) -> bool {
-    let description = pills::read_pill_config(folders, pill);
-    description
-        .get("takes")
-        .and_then(Json::as_array)
-        .into_iter()
-        .flatten()
-        .any(|taken_name| taken_name == name)
 }
 
 pub fn edited_or_error(text: Option<String>) -> Result<String, String> {

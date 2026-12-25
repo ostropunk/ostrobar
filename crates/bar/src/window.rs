@@ -29,6 +29,7 @@ pub struct BarWindow {
     edge: Edge,
     /// What captures show when only some of the pills are hidden.
     copy: RefCell<Option<BarCopy>>,
+    pub created_at: Instant,
 }
 
 impl BarWindow {
@@ -54,7 +55,14 @@ impl BarWindow {
         let bar = ScreenBar::new(edge, shared);
         window.set_child(Some(&bar));
         connect_keyboard_handlers(&window, &bar);
-        Self { window, bar, monitor: monitor.clone(), edge, copy: RefCell::default() }
+        Self {
+            window,
+            bar,
+            monitor: monitor.clone(),
+            edge,
+            copy: RefCell::default(),
+            created_at: Instant::now(),
+        }
     }
 
     /// If `is_yielded` is true, what is open gives up the keyboard and the cursor to a window that needs an
@@ -78,19 +86,23 @@ impl BarWindow {
     /// Gives the bar a copy for captures without these pills. None takes the copy away.
     pub fn set_pills_left_out_of_copy(&self, app: &gtk::Application, pills: Option<&BTreeSet<String>>) {
         let mut copy = self.copy.borrow_mut();
-        match pills {
-            Some(pills) => {
-                copy.get_or_insert_with(|| BarCopy::new(app, &self.monitor, self.window.layer()))
-                    .follow(&self.bar, pills.clone());
-            }
-            None if copy.take().is_some() => self.bar.set_copy(None),
-            None => {}
+        if copy.as_ref().map(|copy| &copy.left_out_pills) == pills {
+            return;
         }
+        // Another copy is made, because the old picture may show a pill that has just been hidden.
+        copy.take();
+        *copy = pills.map(|pills| BarCopy::new(app, &self.monitor, self.window.layer(), pills.clone()));
+        self.bar.set_copy(copy.as_ref().map(|copy| (copy.picture.clone(), copy.left_out_pills.clone())));
     }
 
-    /// Moves the copy to where the bar is. `areas` are those of all bars, as the compositor gives them.
-    pub fn place_copy(&self, areas: &[Area]) {
-        let Some(copy) = &*self.copy.borrow() else { return };
+    pub fn has_copy(&self) -> bool {
+        self.copy.borrow().is_some()
+    }
+
+    /// Moves the copy to where the bar is. `areas` are those of all bars, as the compositor gives them. Returns false if the bar
+    /// isn't among them.
+    pub fn place_copy(&self, areas: &[Area]) -> bool {
+        let Some(copy) = &*self.copy.borrow() else { return true };
         let (size, screen) = ((self.window.width(), self.window.height()), self.monitor.geometry());
         let screen_area = Area {
             x: screen.x().into(),
@@ -98,9 +110,8 @@ impl BarWindow {
             width: screen.width().into(),
             height: screen.height().into(),
         };
-        if let Some(offset) = bar_copy::bar_offset(areas, self.edge, size, screen_area) {
-            copy.set_offset(offset);
-        }
+        let offset = bar_copy::bar_offset(areas, self.edge, size, screen_area);
+        offset.inspect(|offset| copy.set_offset(*offset)).is_some()
     }
 
     /// Sets how much of the screen the bar keeps for itself. The window is always as deep as the whole

@@ -36,11 +36,16 @@ Showing only what the user has chosen is described in [the scene](scene.md).
 While a pill is left out, each bar has a copy of itself without that pill, in a layer called `ostrobar-copy`. Captures show the copy, and never the bar's own layer. The
 code is in `crates/bar/src/bar_copy.rs`.
 
-- **The copy lies right under the bar.** The bar covers it, so the user sees what they always see. Only the edges of rounded corners are a little more solid, and so is a see-through bar.
+- **The copy lies right under the bar.** The bar covers it, so the user sees what they always see. A see-through bar becomes a little more solid where the copy is, but not where the hidden pill is. When a card closes, the
+  copy can be one picture behind.
 - **It is only a picture.** The bar draws itself twice from the same measurements: once with everything, and once without what is left out. The cursor, the keyboard and a screen
   reader never meet the copy.
-- **There is a gap where the pill is.** Pills that are beside each other get a box of their own. The gap tells that something is hidden, and how wide it is, but not what.
+- **There is a gap where the pill is.** Pills that are beside each other get a box of their own. The gap tells that something is hidden, and how wide it is, but not what. If the pill is in a box with a pill that draws moving bars, such as `cava`, those still make room for the hidden card. Others can then see how
+  tall the card is.
 - **Cards follow their pill.** The card of a hidden pill isn't in the copy, and the card of a shown one is. A drop-down list is a window that belongs to the bar's own layer, so captures don't show it.
+- **A pill that lists everybody's notifications is left out too**, because the list has those of the hidden pill. The bar recognises it by `"takes": ["org.freedesktop.Notifications"]` in its
+  `<Name>Config.json`. It is shown if the user has chosen to show the popups.
+- **When another pill is hidden, a new copy is made.** The old picture would show the pill until it was drawn again.
 - **The ⚠ box is never in the copy**, because it can have a message from a hidden pill.
 - **The copy is there all the time**, and not only while a capture runs. Then nothing depends on when a capture starts, and screenshots are right too. It costs one more transparent
   picture as large as the screen (about 8 MB for 1920×1080, times the two or three that the graphics card keeps).
@@ -51,7 +56,7 @@ There is no copy, and nothing of the bar is shown, when:
 - the bar is hidden for another reason: the user has chosen it, an app is hidden, only chosen apps are shown, or something in the setting can't be understood
 - the setting hides a pill that doesn't exist. The name is probably misspelled, and nobody knows which pill the user meant
 
-Hyprland draws the copy first because of its rule `order`. Another bar on the same screen can push a bar aside, so the bar asks Hyprland where its layers are, and draws nothing in the copy until it knows.
+Hyprland draws the copy first because of its rule `order`. Another bar on the same screen can push a bar aside, so the bar asks Hyprland where its layers are, and draws nothing in the copy until it knows. It asks again each time a layer opens or closes.
 
 **Popups** already have a window for each group. One more group for each hidden app would let the others be shown. What isn't known to belong to a shown app is private.
 
