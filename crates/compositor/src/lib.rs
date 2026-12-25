@@ -295,6 +295,8 @@ pub enum Change {
     /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`],
     /// [`Command::HideApps`] and [`Compositor::configure_lens`] is lost.
     Reloaded,
+    /// A screen was added or removed. The whole state has to be read again.
+    Screens,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,
 }
@@ -309,7 +311,7 @@ impl State {
     /// read again.
     pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
-            Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
+            Change::Unknown | Change::Reloaded | Change::Screens | Change::WindowOpened(_) => return false,
             Change::Lens => {}
             Change::Title { window, title } => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)

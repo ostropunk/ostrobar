@@ -420,7 +420,7 @@
         "prompter_black_box": "Questo testo non si vede nelle registrazioni né nella condivisione dello schermo, ma al suo posto potrebbe vedersi un riquadro nero.",
         "prompter_is_recorded": "Il testo non viene mostrato, perché gli altri lo vedrebbero in una registrazione in corso.",
         "prompter_is_mirrored": "Il testo non viene mostrato, perché un altro schermo mostra la stessa immagine di questo.",
-        "prompter_mirror_warning": "Un proiettore o un altro schermo che mostra la stessa immagine di questo mostra anche il testo.",
+        "prompter_mirror_warning": "Se un proiettore o un altro schermo mostra la stessa immagine di questo, mostra anche il testo.",
         "prompter_others_would_see": "Il testo non viene mostrato, perché gli altri lo vedrebbero.",
         "prompter_unknown": "Il testo non viene mostrato, perché non è stato possibile controllare se gli altri lo vedrebbero.",
         "prompter_others_may_see": "Dai per scontato che gli altri vedano questo testo.",

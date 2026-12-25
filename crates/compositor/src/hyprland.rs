@@ -250,8 +250,6 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
     windows.as_array().into_iter().flatten().filter(is_visible).filter_map(visible_area).collect()
 }
 
-/// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
-/// turned and scaled.
 /// Whether another screen is a copy of this one, or this one of another. A copy has the other screen's id in "mirrorOf". None
 /// if the screen isn't in the list, or the list doesn't tell.
 fn is_mirrored(screens: &Json, name: &str) -> Option<bool> {
@@ -271,6 +269,8 @@ fn contains_private_layer(layers: &Json) -> bool {
     names.any(|name| name.starts_with(PRIVATE_LAYER_PREFIX))
 }
 
+/// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
+/// turned and scaled.
 fn screen_area(screen: &Json) -> Area {
     let number = |key: &str| screen[key].as_f64().unwrap_or_default();
     let scale = if number("scale") > 0.0 { number("scale") } else { 1.0 };
@@ -316,8 +316,8 @@ fn parse_event(line: &str) -> Option<Change> {
         "urgent" => Change::UrgentWindow(address_without_prefix(data)),
         "fullscreen" => Change::Unknown,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
-        | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
-        | "monitorremovedv2" => Change::Unknown,
+        | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" => Change::Unknown,
+        "monitoraddedv2" | "monitorremovedv2" => Change::Screens,
         "configreloaded" => Change::Reloaded,
         LENS_PLUGIN => Change::Lens,
         _ => return None,
@@ -483,6 +483,9 @@ mod tests {
         assert_eq!(lens_config, expected);
         assert_eq!(parse_event("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(parse_event("workspacev2>>2,2"), Some(Change::Unknown));
+        let screen_events =
+            ["monitoraddedv2>>2,HDMI-A-1,Example screen", "monitorremovedv2>>2,HDMI-A-1,Example screen"];
+        assert_eq!(screen_events.map(parse_event), [Some(Change::Screens), Some(Change::Screens)]);
         assert_eq!(parse_event("openwindow>>abc,3,kitty,a, b"), Some(Change::WindowOpened("abc".into())));
         assert_eq!(parse_event("bell>>x"), None);
     }

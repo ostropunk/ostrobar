@@ -6,13 +6,13 @@ use crate::{
     settings::{Action, Settings},
     style::{self, MARK_WIDTH},
     text::Text,
+    warning::MirrorWarning,
 };
 use gtk::{gdk, gio, glib, pango, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use ostrobar_compositor::{self as compositor, Area, Change, Command, PRIVATE_LAYER_PREFIX};
 use ostrobar_core::{
-    files,
     keys::{Key, Modifiers},
     language::Language,
     loaded_settings::LoadedSettings,
@@ -32,8 +32,9 @@ const STRIP_LAYER: &str = "ostrobar-capture-check";
 const STRIP_HEIGHT: i32 = 8;
 /// How many frames the stripes are drawn before the first picture is taken.
 const FRAMES_BEFORE_CHECK: u32 = 5;
-/// How often the prompter looks for recordings past the compositor, and for screens with the same picture.
-const SURROUNDINGS_CHECK_INTERVAL: Duration = Duration::from_secs(2);
+/// How often the prompter looks for recordings past the compositor, because nothing tells when one starts. It also looks for
+/// screens with the same picture, in case nothing told about one.
+const SURROUNDINGS_CHECK_INTERVAL: Duration = Duration::from_millis(500);
 /// Where the line to read is, as a share of the height of the text's part of the box.
 const READING_LINE_FRACTION: f64 = 0.25;
 
@@ -63,8 +64,7 @@ pub struct Prompter {
     /// What the last check of the captures said. None while a check is going on, and then the text isn't shown.
     checked_audience: Cell<Option<Audience>>,
     surroundings: Cell<Surroundings>,
-    /// The file that is made when the user has seen the warning about other screens. None if it is there already.
-    warning_file: RefCell<Option<PathBuf>>,
+    mirror_warning: MirrorWarning,
     /// The prompter no longer hears from the compositor, so it wouldn't notice if the text weren't hidden any more.
     has_lost_compositor: Cell<bool>,
     /// The user has been told that others may see the text, and has started it anyway.
@@ -100,6 +100,7 @@ impl Prompter {
             Self::new(app, &monitor, screen, &theme, settings, language, folders.prompter_warning_file());
         prompter.connect_window();
         prompter.watch_compositor();
+        prompter.watch_screens(&display);
         prompter.watch_surroundings();
         prompter.set_text(text);
         // The rule has to be there before the window is, or the window would be shown for a moment.
@@ -197,7 +198,7 @@ impl Prompter {
             check_number: Cell::new(0),
             checked_audience: Cell::new(None),
             surroundings: Cell::new(surroundings),
-            warning_file: RefCell::new(Some(warning_file).filter(|file| !file.exists())),
+            mirror_warning: MirrorWarning::new(warning_file),
             has_lost_compositor: Cell::new(false),
             is_risk_accepted: Cell::new(false),
             is_asking: Cell::new(false),
@@ -242,14 +243,17 @@ impl Prompter {
         });
     }
 
-    /// Hides the box in captures again when the compositor has read its config, and checks that it worked.
+    /// Hides the box in captures again when the compositor has read its config, and checks that it worked. A screen that is
+    /// added can show the same picture, so then it is checked too.
     fn watch_compositor(self: &Rc<Self>) {
         let Some(compositor) = compositor::current() else { return };
         let (sender, receiver) = async_channel::unbounded();
         thread::spawn(move || match compositor.changes() {
             Ok(changes) => {
                 for change in changes {
-                    if change == Change::Reloaded && sender.send_blocking(()).is_err() {
+                    if matches!(change, Change::Reloaded | Change::Screens)
+                        && sender.send_blocking(()).is_err()
+                    {
                         return;
                     }
                 }
@@ -266,6 +270,17 @@ impl Prompter {
             if let Some(prompter) = prompter.upgrade() {
                 prompter.has_lost_compositor.set(true);
                 prompter.follow_audience();
+            }
+        });
+    }
+
+    /// Checks again when a screen comes or goes. Hyprland's events don't tell when a screen that is there already becomes a
+    /// copy of another, but to programs it is then gone.
+    fn watch_screens(self: &Rc<Self>, display: &gdk::Display) {
+        let prompter = Rc::downgrade(self);
+        display.monitors().connect_items_changed(move |_, _, _, _| {
+            if let Some(prompter) = prompter.upgrade() {
+                prompter.check_audience();
             }
         });
     }
@@ -363,10 +378,15 @@ impl Prompter {
             return;
         }
         self.checked_audience.set(Some(audience));
+        // A screen may have become a copy of this one since the check began.
+        self.surroundings.set(Surroundings::of_screen(&self.screen));
         let starts_again = self.starts_after_check.take();
         self.follow_audience();
+        // The user hasn't pressed anything, so this doesn't mean that the warning has been read.
         if starts_again && self.may_show_text() {
-            self.run_action(Action::Toggle);
+            self.advance();
+            self.reader.borrow_mut().toggle();
+            self.update();
         }
     }
 
@@ -440,7 +460,9 @@ impl Prompter {
                 }
                 if self.may_show_text() {
                     reader.toggle();
-                    self.remember_warning();
+                    if let Err(e) = self.mirror_warning.remember(self.audience()) {
+                        eprintln!("ostrobar prompter: the warning about other screens will come again: {e}");
+                    }
                 }
             }
             Action::Forward => reader.move_by_part(true),
@@ -480,14 +502,6 @@ impl Prompter {
                 Err(problem) => eprintln!("ostrobar prompter: the clipboard: {problem}"),
             }
         });
-    }
-
-    /// The user has started the text, and so has had time to read the warning about other screens.
-    fn remember_warning(&self) {
-        let Some(file) = self.warning_file.take() else { return };
-        if let Err(e) = files::save(&file, "") {
-            eprintln!("ostrobar prompter: {}: {e}", file.display());
-        }
     }
 
     fn announce_state(&self) {
@@ -555,23 +569,10 @@ impl Prompter {
             return vec![self.language.t("prompter_empty", &[("key", paste_key.into())])];
         }
         let audience = self.audience();
-        let mut sentences = vec![match audience {
-            None => t("prompter_checking"),
-            Some(Audience::Nobody) => t("prompter_nobody_sees"),
-            Some(Audience::NobodyButBlackBox) => t("prompter_black_box"),
-            Some(_) if self.is_risk_accepted.get() => t("prompter_others_may_see"),
-            Some(Audience::RunningRecording) => t("prompter_is_recorded"),
-            Some(Audience::OtherScreen) => t("prompter_is_mirrored"),
-            Some(Audience::Everybody) => t("prompter_others_would_see"),
-            Some(Audience::Unknown) => t("prompter_unknown"),
-        }];
-        if self.is_asking.get() {
-            sentences.push(t("prompter_press_again"));
-        }
-        if self.warning_file.borrow().is_some() && audience.is_some() {
-            sentences.push(t("prompter_mirror_warning"));
-        }
-        sentences
+        state_keys(audience, self.is_risk_accepted.get(), self.is_asking.get(), &self.mirror_warning)
+            .into_iter()
+            .map(t)
+            .collect()
     }
 
     /// Shows who sees the text, whether it runs, how long is left and how fast it goes.
@@ -604,6 +605,29 @@ impl Prompter {
         ];
         set_text(&self.details_label, &details.join("  ·  "));
     }
+}
+
+/// Returns the keys of the sentences that say who sees the text.
+fn state_keys(
+    audience: Option<Audience>,
+    is_risk_accepted: bool,
+    is_asking: bool,
+    mirror_warning: &MirrorWarning,
+) -> Vec<&'static str> {
+    let audience_key = match audience {
+        None => "prompter_checking",
+        Some(Audience::Nobody) => "prompter_nobody_sees",
+        Some(Audience::NobodyButBlackBox) => "prompter_black_box",
+        Some(_) if is_risk_accepted => "prompter_others_may_see",
+        Some(Audience::RunningRecording) => "prompter_is_recorded",
+        Some(Audience::OtherScreen) => "prompter_is_mirrored",
+        Some(Audience::Everybody) => "prompter_others_would_see",
+        Some(Audience::Unknown) => "prompter_unknown",
+    };
+    let more_keys =
+        [(is_asking, "prompter_press_again"), (mirror_warning.is_shown(audience), "prompter_mirror_warning")];
+    let more_keys = more_keys.into_iter().filter(|(is_said, _)| *is_said).map(|(_, key)| key);
+    [audience_key].into_iter().chain(more_keys).collect()
 }
 
 /// Sets a label's text if it is another one, because GTK lays out the label again even if it's the same.
@@ -665,4 +689,34 @@ fn to_key(key: gdk::Key, modifiers: gdk::ModifierType) -> Key {
         shift: modifiers.contains(gdk::ModifierType::SHIFT_MASK),
     };
     Key::from_press(&key.name().unwrap_or_default(), key.to_unicode(), held_modifiers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_warning_only_follows_the_promise_that_captures_dont_show_the_text() {
+        let warning = MirrorWarning::new("/made-up/folder/seen".into());
+        let keys = |audience, is_risk_accepted, is_asking| {
+            state_keys(audience, is_risk_accepted, is_asking, &warning)
+        };
+        assert_eq!(
+            keys(Some(Audience::Nobody), false, false),
+            ["prompter_nobody_sees", "prompter_mirror_warning"]
+        );
+        assert_eq!(
+            keys(Some(Audience::NobodyButBlackBox), false, false),
+            ["prompter_black_box", "prompter_mirror_warning"]
+        );
+        assert_eq!(keys(None, false, false), ["prompter_checking"]);
+        assert_eq!(keys(Some(Audience::Everybody), false, false), ["prompter_others_would_see"]);
+        assert_eq!(keys(Some(Audience::Unknown), false, false), ["prompter_unknown"]);
+        assert_eq!(keys(Some(Audience::RunningRecording), false, false), ["prompter_is_recorded"]);
+        assert_eq!(
+            keys(Some(Audience::OtherScreen), false, true),
+            ["prompter_is_mirrored", "prompter_press_again"]
+        );
+        assert_eq!(keys(Some(Audience::OtherScreen), true, false), ["prompter_others_may_see"]);
+    }
 }

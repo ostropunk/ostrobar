@@ -6,6 +6,7 @@ mod reading;
 mod settings;
 mod style;
 mod text;
+mod warning;
 mod window;
 
 use gtk::{gio, glib, prelude::*};

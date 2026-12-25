@@ -47,7 +47,7 @@ found.
 - **There may be a black box in its place:** the text isn't visible either, but the plugin is missing.
 - **The text isn't shown:** others would see it, or it couldn't be checked. Press Space twice if you want to start anyway.
 
-If you start a recording that would show the text, the prompter stops and takes the text away. It knows the bar's own recordings and those of `ffmpeg`. It can't know about every program
+If you start a recording that would show the text, the prompter stops and takes the text away. The first half second of the recording can show it, so start the recording before the text. It knows the bar's own recordings and those of `ffmpeg`. It can't know about every program
 that reads the screen directly, such as some for remote desktops.
 
 If Hyprland copies your screen to another one (`mirror`), the prompter notices and takes the text away. It can't notice if the cable or the projector makes the copy.

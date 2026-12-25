@@ -43,8 +43,10 @@ press_key $ESC; expect_soon "Esc closes it" prompter_layer 0
 
 echo "== another screen shows the same picture"
 write_speech; open_prompter; sleep 6; expect "the warning about other screens came only the first time" "$(said_count "$(take_announcements)" "$(language_text prompter_mirror_warning)")" 0
-timeout 5 hyprctl output create headless COPY-1 >/dev/null; sleep 0.5; timeout 5 hyprctl eval 'hl.monitor({output="COPY-1", mode="1920x1080", position="auto", scale=1, mirror="Virtual-1"})' >/dev/null
-sleep 8; expect "the text is taken away, and the user is told why" "$(($(said_count "$(take_announcements)" "$(language_text prompter_is_mirrored)") > 0))" 1; screenshot Virtual-1 mirrored
+press_key $SPACE; timeout 5 hyprctl output create headless COPY-1 >/dev/null
+expect_soon "a new screen makes it look again, without the text" strip_layer 1; sleep 6; take_announcements >/dev/null
+timeout 5 hyprctl eval 'hl.monitor({output="COPY-1", mode="1920x1080", position="auto", scale=1, mirror="Virtual-1"})' >/dev/null
+expect_soon "it looks again when the screen becomes a copy" strip_layer 1; sleep 6; expect "the text is taken away, and the user is told why" "$(($(said_count "$(take_announcements)" "$(language_text prompter_is_mirrored)") > 0))" 1; screenshot Virtual-1 mirrored
 remove_screen COPY-1; press_key $ESC; expect_soon "Esc closes it here too" prompter_layer 0
 
 echo "== without a text"

@@ -420,7 +420,7 @@
         "prompter_black_box": "Þessi texti sést hvorki í upptökum né við skjádeilingu, en svartur flötur gæti sést í staðinn.",
         "prompter_is_recorded": "Textinn er ekki sýndur því aðrir myndu sjá hann í upptöku sem er í gangi.",
         "prompter_is_mirrored": "Textinn er ekki sýndur því annar skjár sýnir sömu mynd og þessi.",
-        "prompter_mirror_warning": "Skjávarpi eða annar skjár sem sýnir sömu mynd og þessi sýnir líka textann.",
+        "prompter_mirror_warning": "Ef skjávarpi eða annar skjár sýnir sömu mynd og þessi, sýnir hann líka textann.",
         "prompter_others_would_see": "Textinn er ekki sýndur því aðrir myndu sjá hann.",
         "prompter_unknown": "Textinn er ekki sýndur því ekki tókst að athuga hvort aðrir myndu sjá hann.",
         "prompter_others_may_see": "Gerðu ráð fyrir að aðrir sjái þennan texta.",

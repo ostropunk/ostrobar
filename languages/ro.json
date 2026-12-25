@@ -422,7 +422,7 @@
         "prompter_black_box": "Acest text nu se vede în înregistrări și nici la partajarea ecranului, dar în locul lui poate apărea o zonă neagră.",
         "prompter_is_recorded": "Textul nu este afișat, pentru că ceilalți l-ar vedea într-o înregistrare în curs.",
         "prompter_is_mirrored": "Textul nu este afișat, pentru că alt ecran arată aceeași imagine ca acesta.",
-        "prompter_mirror_warning": "Un proiector sau alt ecran care arată aceeași imagine ca acesta arată și textul.",
+        "prompter_mirror_warning": "Dacă un proiector sau alt ecran arată aceeași imagine ca acesta, arată și textul.",
         "prompter_others_would_see": "Textul nu este afișat, pentru că ceilalți l-ar vedea.",
         "prompter_unknown": "Textul nu este afișat, pentru că nu s-a putut verifica dacă ceilalți l-ar vedea.",
         "prompter_others_may_see": "Consideră că ceilalți văd acest text.",
