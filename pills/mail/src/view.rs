@@ -841,7 +841,7 @@ mod tests {
         assert_eq!(mail_counts("ro"), ["1 e-mail", "2 e-mailuri", "25 de e-mailuri"]);
         let texts = ostrobar_pill::load_texts(&Surroundings { language: "en".into(), ..Default::default() });
         let hidden_mails = |count| count_text(&texts, "more_click_the_envelope", count);
-        assert_eq!(hidden_mails(1), "1 more. Click the envelope to see it");
+        assert_eq!(hidden_mails(1), "1 more. Click the envelope to see the mail");
         assert_eq!(hidden_mails(3), "3 more. Click the envelope to see them");
     }
 

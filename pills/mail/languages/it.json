@@ -38,7 +38,7 @@
         "new_mail_delayed": "Al momento la nuova posta non arriva. Si riproverà automaticamente. {error}",
         "no_unread_mail": "Nessuna email da leggere",
         "no_subject": "(nessun oggetto)",
-        "more_click_the_envelope": { "one": "Un’altra. Fai clic sulla busta per vederla", "other": "Altre {count}. Fai clic sulla busta per vederle" },
+        "more_click_the_envelope": { "one": "Un’altra. Fai clic sulla busta per vedere l’email", "other": "Altre {count}. Fai clic sulla busta per vederle" },
         "search": "Ricerca: {query}",
         "search_gmail_syntax": "Cerca (sintassi di Gmail)",
         "search_placeholder": "Cerca",

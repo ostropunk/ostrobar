@@ -38,7 +38,7 @@
         "new_mail_delayed": "Nowe wiadomości teraz nie docierają. Kolejna próba nastąpi automatycznie. {error}",
         "no_unread_mail": "Brak nieprzeczytanej poczty",
         "no_subject": "(bez tematu)",
-        "more_click_the_envelope": { "one": "Jeszcze {count}. Kliknij kopertę, aby ją zobaczyć", "few": "Jeszcze {count}. Kliknij kopertę, aby je zobaczyć", "many": "Jeszcze {count}. Kliknij kopertę, aby je zobaczyć" },
+        "more_click_the_envelope": { "one": "Jeszcze {count}. Kliknij kopertę, aby zobaczyć wiadomość", "few": "Jeszcze {count}. Kliknij kopertę, aby je zobaczyć", "many": "Jeszcze {count}. Kliknij kopertę, aby je zobaczyć" },
         "search": "Szukaj: {query}",
         "search_gmail_syntax": "Szukaj (składnia Gmaila)",
         "search_placeholder": "Szukaj",

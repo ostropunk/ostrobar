@@ -38,7 +38,7 @@
         "new_mail_delayed": "E-mailurile noi nu sosesc momentan. Se încearcă din nou automat. {error}",
         "no_unread_mail": "Niciun e-mail necitit",
         "no_subject": "(fără subiect)",
-        "more_click_the_envelope": { "one": "Încă {count}. Dă clic pe plic ca să îl vezi", "few": "Încă {count}. Dă clic pe plic ca să le vezi", "other": "Încă {count}. Dă clic pe plic ca să le vezi" },
+        "more_click_the_envelope": { "one": "Încă {count}. Dă clic pe plic ca să vezi e-mailul", "few": "Încă {count}. Dă clic pe plic ca să le vezi", "other": "Încă {count}. Dă clic pe plic ca să le vezi" },
         "search": "Căutare: {query}",
         "search_gmail_syntax": "Caută (sintaxa Gmail)",
         "search_placeholder": "Caută",

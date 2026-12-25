@@ -38,7 +38,7 @@
         "new_mail_delayed": "De momento, o correio novo não está a chegar. Será tentado novamente de forma automática. {error}",
         "no_unread_mail": "Nenhum e-mail por ler",
         "no_subject": "(sem assunto)",
-        "more_click_the_envelope": { "one": "Mais {count}. Clique no envelope para o ver", "other": "Mais {count}. Clique no envelope para os ver" },
+        "more_click_the_envelope": { "one": "Mais {count}. Clique no envelope para ver o e-mail", "other": "Mais {count}. Clique no envelope para os ver" },
         "search": "Pesquisa: {query}",
         "search_gmail_syntax": "Pesquisar (sintaxe do Gmail)",
         "search_placeholder": "Pesquisar",

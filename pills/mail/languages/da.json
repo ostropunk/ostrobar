@@ -38,7 +38,7 @@
         "new_mail_delayed": "Der kommer ikke nye mails ind lige nu. Der prøves igen automatisk. {error}",
         "no_unread_mail": "Ingen ulæste mails",
         "no_subject": "(intet emne)",
-        "more_click_the_envelope": { "one": "{count} mere. Klik på kuverten for at se den", "other": "{count} mere. Klik på kuverten for at se dem" },
+        "more_click_the_envelope": { "one": "{count} mere. Klik på kuverten for at se mailen", "other": "{count} mere. Klik på kuverten for at se dem" },
         "search": "Søg: {query}",
         "search_gmail_syntax": "Søg (Gmail-syntaks)",
         "search_placeholder": "Søg",

@@ -38,7 +38,7 @@
         "new_mail_delayed": "Ahora mismo no llega correo nuevo. Se volverá a intentar automáticamente. {error}",
         "no_unread_mail": "No hay correo sin leer",
         "no_subject": "(sin asunto)",
-        "more_click_the_envelope": { "one": "{count} más. Haz clic en el sobre para verlo", "other": "{count} más. Haz clic en el sobre para verlos" },
+        "more_click_the_envelope": { "one": "{count} más. Haz clic en el sobre para ver el correo", "other": "{count} más. Haz clic en el sobre para verlos" },
         "search": "Búsqueda: {query}",
         "search_gmail_syntax": "Buscar (sintaxis de Gmail)",
         "search_placeholder": "Buscar",

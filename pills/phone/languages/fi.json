@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "Nämä ovat pois päältä laitteessa {name}. Kytke ne päälle avaamalla KDE Connect, valitsemalla tietokone ja sitten Plugin settings:",
         "the_rest_of_the_pill_works": "Kaikki muu pillerissä toimii ilman niitä.",
         "phone_is_paired": "{name} paritettu",
-        "and_more": "(ja {count} muuta)",
+        "and_more": { "one": "(ja {count} muu)", "other": "(ja {count} muuta)" },
         "phone_the_phone_kde_connect_pairs": "Puhelin: parita puhelimesi KDE Connectin kanssa.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect ei ole asennettu. Suorita pacman -S kdeconnect ja aja sitten tämä uudelleen.",
         "kde_connect_starts_with_your_desktop": "Puhelimen voi parittaa vain työpöydältä. Kirjaudu Hyprlandiin ja suorita sitten",

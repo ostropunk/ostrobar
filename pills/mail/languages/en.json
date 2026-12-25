@@ -38,7 +38,7 @@
         "new_mail_delayed": "New mail isn't coming in right now. Trying again automatically. {error}",
         "no_unread_mail": "No unread mail",
         "no_subject": "(no subject)",
-        "more_click_the_envelope": { "one": "{count} more. Click the envelope to see it", "other": "{count} more. Click the envelope to see them" },
+        "more_click_the_envelope": { "one": "{count} more. Click the envelope to see the mail", "other": "{count} more. Click the envelope to see them" },
         "search": "Search: {query}",
         "search_gmail_syntax": "Search (Gmail syntax)",
         "search_placeholder": "Search",

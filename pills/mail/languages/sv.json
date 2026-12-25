@@ -38,7 +38,7 @@
         "new_mail_delayed": "Ny e-post kommer inte in just nu. Ett nytt försök görs automatiskt. {error}",
         "no_unread_mail": "Inga olästa mejl",
         "no_subject": "(inget ämne)",
-        "more_click_the_envelope": { "one": "{count} till. Klicka på kuvertet för att se det", "other": "{count} till. Klicka på kuvertet för att se dem" },
+        "more_click_the_envelope": { "one": "{count} till. Klicka på kuvertet för att se mejlet", "other": "{count} till. Klicka på kuvertet för att se dem" },
         "search": "Sök: {query}",
         "search_gmail_syntax": "Sök (Gmail-syntax)",
         "search_placeholder": "Sök",
