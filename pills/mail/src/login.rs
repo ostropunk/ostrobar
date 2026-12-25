@@ -2,7 +2,7 @@
 //! the account share one count of the logins that failed, and the pauses after them.
 
 use crate::connection::ConnectionProblem;
-use ostrobar_pill::now;
+use rustix::time::{ClockId, clock_gettime};
 use std::{
     collections::VecDeque,
     sync::{Condvar, Mutex, MutexGuard, PoisonError},
@@ -27,6 +27,13 @@ const TOO_MANY_LOGINS: &str = "too many logins in an hour";
 /// pause does.
 const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(60);
 
+/// Returns how long the computer has been on, with the time that it was asleep, in milliseconds. The pauses are counted
+/// with this and not with the time of day, which can be set back.
+pub fn uptime_ms() -> i64 {
+    let uptime = clock_gettime(ClockId::Boottime);
+    uptime.tv_sec * 1000 + uptime.tv_nsec / 1_000_000
+}
+
 /// The account's password, and how the logins with it have gone.
 #[derive(Debug)]
 pub struct Login {
@@ -48,6 +55,7 @@ struct LoginState {
     has_given_up: bool,
     /// What the server said last.
     problem: String,
+    /// When the last login failed, as [`uptime_ms`] counts.
     failed_at: i64,
     /// The password isn't sent before this.
     next_try_at: i64,
@@ -106,9 +114,10 @@ impl Login {
         state.password.is_none() || state.failed_logins > 0 || self.ms_until_hour_has_room(&state) > 0
     }
 
+    /// Returns when the password may be sent again, as [`uptime_ms`] counts.
     pub fn next_try_at(&self) -> i64 {
         let state = self.lock_state();
-        state.next_try_at.max(now() + self.ms_until_hour_has_room(&state))
+        state.next_try_at.max(uptime_ms() + self.ms_until_hour_has_room(&state))
     }
 
     /// Makes a new connection with the password that is known. If there is a pause, nothing is sent.
@@ -120,7 +129,7 @@ impl Login {
         let password = {
             let state = self.lock_state();
             let password = state.password.clone().ok_or(ConnectionProblem::KEYRING_IS_LOCKED)?;
-            if state.has_given_up || state.time_left(self.max_pause_ms()) > 0 {
+            if state.has_given_up || state.pause_left() > 0 {
                 return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
             }
             password
@@ -144,7 +153,7 @@ impl Login {
                 if state.has_given_up && is_known {
                     return Err(ConnectionProblem::LoginGivenUp(state.problem.clone()));
                 }
-                if state.time_left(self.max_pause_ms()) > 0 {
+                if state.pause_left() > 0 {
                     return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
                 }
             }
@@ -176,7 +185,7 @@ impl Login {
             if state.login_times.len() == MAX_LOGINS_PER_HOUR {
                 state.login_times.pop_front();
             }
-            state.login_times.push_back(now());
+            state.login_times.push_back(uptime_ms());
         }
         let is_refused = match &result {
             Ok(_) => {
@@ -192,7 +201,7 @@ impl Login {
         state.failed_logins += 1;
         state.refused_logins += u32::from(is_refused);
         state.has_given_up = is_refused && state.refused_logins >= max_refused_logins;
-        state.failed_at = now();
+        state.failed_at = uptime_ms();
         state.next_try_at = state.failed_at + ms(self.pause_after(state.failed_logins));
         self.has_changed.notify_all();
         result.map_err(|problem| {
@@ -208,8 +217,8 @@ impl Login {
             let state = self.lock_state();
             let gap = ms(self.reconnect_delay / LOGIN_GAP_DIVISOR);
             let last_login_at = state.login_times.back();
-            let gap_left = last_login_at.map_or(0, |last_login_at| last_login_at + gap - now());
-            (gap_left.clamp(0, gap), self.ms_until_hour_has_room(&state))
+            let gap_left = last_login_at.map_or(0, |last_login_at| last_login_at + gap - uptime_ms());
+            (gap_left, self.ms_until_hour_has_room(&state))
         };
         if hour_left > 0 {
             let minutes = (hour_left + 59_999) / 60_000;
@@ -229,7 +238,7 @@ impl Login {
         let hour = self.max_pause_ms();
         let oldest_login_at =
             state.login_times.front().filter(|_| state.login_times.len() == MAX_LOGINS_PER_HOUR);
-        oldest_login_at.map_or(0, |oldest_login_at| (oldest_login_at + hour - now()).clamp(0, hour))
+        oldest_login_at.map_or(0, |oldest_login_at| (oldest_login_at + hour - uptime_ms()).max(0))
     }
 
     fn pause_after(&self, failed_logins: u32) -> Duration {
@@ -259,7 +268,7 @@ impl Login {
     /// caller hears about that. `interruptions_before` is what [`Self::interruption_count`] was before the
     /// failed try.
     pub fn wait_for_next_try(&self, interruptions_before: u64) {
-        let reconnect_at = now() + ms(self.reconnect_delay);
+        let reconnect_at = uptime_ms() + ms(self.reconnect_delay);
         let mut state = self.lock_state();
         let failed_logins_before = state.failed_logins;
         loop {
@@ -268,11 +277,9 @@ impl Login {
                 state = self.has_changed.wait(state).unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            let mut ms_left = state.time_left(self.max_pause_ms());
+            let mut ms_left = state.pause_left();
             if !has_been_interrupted {
-                ms_left = ms_left
-                    .max((reconnect_at - now()).min(ms(self.reconnect_delay)))
-                    .max(self.ms_until_hour_has_room(&state));
+                ms_left = ms_left.max(reconnect_at - uptime_ms()).max(self.ms_until_hour_has_room(&state));
             }
             let time_left = Duration::from_millis(u64::try_from(ms_left).unwrap_or(0));
             if time_left.is_zero() || state.failed_logins > failed_logins_before {
@@ -294,10 +301,9 @@ impl LoginState {
         self.problem.clear();
     }
 
-    /// Returns how much of the pause is left, in milliseconds. The clock can be set back during a pause, but the pause
-    /// doesn't get longer than `max_ms` because of that.
-    fn time_left(&self, max_ms: i64) -> i64 {
-        (self.next_try_at - now()).clamp(0, max_ms)
+    /// Returns how much of the pause is left, in milliseconds.
+    fn pause_left(&self) -> i64 {
+        (self.next_try_at - uptime_ms()).max(0)
     }
 }
 
@@ -310,7 +316,7 @@ mod tests {
     use super::*;
 
     fn minutes(login: &Login) -> i64 {
-        (login.next_try_at() - now() + 30_000) / 60_000
+        (login.next_try_at() - uptime_ms() + 30_000) / 60_000
     }
 
     #[test]
@@ -352,12 +358,25 @@ mod tests {
         let (result, login_count) = log_in(LoginReason::ByItself);
         assert!(matches!(&result, Err(ConnectionProblem::LoginPaused(text)) if text == TOO_MANY_LOGINS));
         assert_eq!(login_count, 60);
-        assert!(login.has_problem() && login.next_try_at() > now());
+        assert!(login.has_problem() && login.next_try_at() > uptime_ms());
         assert!(log_in(LoginReason::UserAsked).0.is_ok(), "a user who clicks isn't stopped");
 
         login.wait_for_next_try(login.interruption_count());
         assert!(started_at.elapsed() >= Duration::from_millis(2_400), "{:?}", started_at.elapsed());
         assert!(log_in(LoginReason::ByItself).0.is_ok(), "it goes on when the hour has passed");
+    }
+
+    #[test]
+    fn a_clock_that_is_set_back_makes_no_pause_longer() {
+        let login = Login::default();
+        let undecided = |_: &str| Err::<(), _>(ConnectionProblem::LoginUndecided("too busy".into()));
+        login.log_in_with("made up", LoginReason::ByItself, undecided).expect_err("too busy");
+        // Nobody can set back how long the computer has been on.
+        let uptime = std::fs::read_to_string("/proc/uptime").expect("the uptime");
+        let uptime_seconds: f64 =
+            uptime.split(' ').next().and_then(|text| text.parse().ok()).expect("a number");
+        let pause = login.next_try_at() as f64 / 1000.0 - uptime_seconds;
+        assert!((50.0..=61.0).contains(&pause), "{pause} s");
     }
 
     #[test]
@@ -390,7 +409,7 @@ mod tests {
         }
         assert_eq!(minutes(&login), 16);
         login.end_pause();
-        let ms_left = login.next_try_at() - now();
+        let ms_left = login.next_try_at() - uptime_ms();
         assert!((25_000..=30_000).contains(&ms_left), "a network that comes and goes: {ms_left}");
         // Five minutes later, or after a sleep of five minutes.
         login.lock_state().failed_at -= 300_000;

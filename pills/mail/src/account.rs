@@ -108,7 +108,8 @@ pub enum UnlockProblem {
     Failed(String),
     /// The server refused the password, and it isn't sent again until the user asks for it. The text is the server's own.
     LoginRefused(String),
-    /// The server didn't let the pill in this time. The password is sent again at `next_try_at`.
+    /// The server didn't let the pill in this time. The password is sent again at `next_try_at`,
+    /// as [`crate::login::uptime_ms`] counts.
     LoginDelayed { problem: String, next_try_at: i64 },
     /// The server couldn't be reached. It may work later.
     NoConnection(String),

@@ -23,6 +23,7 @@ use account_worker::{
 use connection::ConnectionProblem;
 use contacts::Contacts;
 use draft::{Draft, DraftKind, DraftProblem};
+use login::uptime_ms;
 use model::{MailPicture, MailSummary, OpenedMail, OriginalMail};
 use ostrobar_bus::{
     files,
@@ -103,6 +104,7 @@ struct Pill {
     account_state: AccountState,
     /// Why new mail doesn't come although the pill is connected.
     new_mail_problem: Option<String>,
+    /// When the pill tries to unlock by itself, as [`uptime_ms`] counts.
     next_unlock_at: i64,
     /// The pill waits for the answer to a try to unlock.
     is_unlocking: bool,
@@ -217,7 +219,7 @@ impl Pill {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.unlocks_by_itself().then_some(self.next_unlock_at)
+        self.unlocks_by_itself().then(|| now().saturating_add(self.next_unlock_at - uptime_ms()))
     }
 
     /// Whether the pill tries to unlock by itself when the time comes. If not, it is connected or waits for something else.
@@ -265,7 +267,7 @@ impl Pill {
     }
 
     fn unlock(&mut self, prompt: bool) {
-        self.next_unlock_at = now() + UNLOCK_CHECK_INTERVAL_MS;
+        self.next_unlock_at = uptime_ms() + UNLOCK_CHECK_INTERVAL_MS;
         self.is_unlocking = true;
         self.send_job(Job::Unlock { prompt });
     }
@@ -1109,7 +1111,7 @@ impl Pill {
         while let Some(event) = self.account_worker.as_ref().and_then(AccountWorker::take_event) {
             self.handle_mail_event(bar, event)?;
         }
-        if self.unlocks_by_itself() && now() >= self.next_unlock_at {
+        if self.unlocks_by_itself() && uptime_ms() >= self.next_unlock_at {
             self.unlock(false);
         }
         Ok(())
@@ -1135,7 +1137,7 @@ impl Pill {
             UnlockProblem::NoConnection(problem) => {
                 self.failed_connections += 1;
                 self.next_unlock_at =
-                    now() + retry_pause_ms(self.failed_connections, MAX_CONNECTION_PAUSE_MS);
+                    uptime_ms() + retry_pause_ms(self.failed_connections, MAX_CONNECTION_PAUSE_MS);
                 AccountState::NoConnection(problem)
             }
             UnlockProblem::LoginDelayed { problem, next_try_at } => {
@@ -1589,11 +1591,20 @@ mod tests {
         };
         let waits = [1, 2, 3, 4, 5].map(|_| wait_after(UnlockProblem::NoConnection("no route".into())));
         assert_eq!(waits, [1.0, 2.0, 4.0, 5.0, 5.0].map(Some), "minutes");
-        let next_try_at = now() + 7 * 60_000;
+        let next_try_at = uptime_ms() + 7 * 60_000;
         let delayed = UnlockProblem::LoginDelayed { problem: "too busy".into(), next_try_at };
         assert_eq!(wait_after(delayed), Some(7.0), "the login has pauses of its own");
         let refused = UnlockProblem::LoginRefused("wrong password".into());
         assert_eq!(wait_after(refused), None, "the user has to do something about it");
+    }
+
+    #[test]
+    fn a_clock_that_is_set_back_delays_no_new_try() {
+        let (bar, mut pill) = test_pill();
+        let no_connection = MailEvent::UnlockFailed(UnlockProblem::NoConnection("no route".into()));
+        pill.handle_mail_event(&bar, no_connection).expect("handled");
+        let ms_left = pill.next_unlock_at - uptime_ms();
+        assert!((50_000..=60_000).contains(&ms_left), "it isn't counted with the time of day: {ms_left}");
     }
 
     fn in_english(pill: &mut Pill, bar: &Bar, runs_in_background: bool) {

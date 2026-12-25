@@ -1114,6 +1114,7 @@ dependencies = [
  "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
+ "rustix",
  "serde",
  "serde_json",
 ]

@@ -14,6 +14,7 @@ ostrobar-bus.workspace = true
 ostrobar-pill.workspace = true
 ostrobar-protocol.workspace = true
 ostrobar-core.workspace = true
+rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
