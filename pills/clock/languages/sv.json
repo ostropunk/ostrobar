@@ -56,7 +56,7 @@
         "setting.ringElsewhere.note": "Skickar även dina larm till telefonen. Det kräver telefonpillret.",
         "setting.ringSeconds": "Ring i (sekunder)",
         "setting.snoozeMinutes": "Snooze (minuter)",
-        "setting.maxLateMinutes": "Ring högst så här sent (minuter)",
+        "setting.maxLateMinutes": "Ring med högst så här lång försening (minuter)",
         "setting.maxLateMinutes.note": "Om datorn var i viloläge och ett larm är senare än så här ringer det inte. Du får en avisering om att du missade det."
     }
 }

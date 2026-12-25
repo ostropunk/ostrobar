@@ -100,7 +100,9 @@ impl Launcher {
         let placeholder = match tab {
             Tab::Apps => self.t("apps_maths_or_a_website"),
             Tab::Kaomoji => self.t("search_kaomoji"),
-            tab => self.texts.t("search", &[("tab", self.tab_label(tab).to_lowercase().into())]),
+            Tab::Emoji => self.t("search_emoji"),
+            Tab::Symbols => self.t("search_symbols"),
+            Tab::Clipboard => self.t("search_clipboard"),
         };
         let field = TextField {
             placeholder,

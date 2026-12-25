@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "cât de des pornești fiecare aplicație și ce caractere ai copiat",
         "launcher": "Meniu de aplicații",
         "apps_maths_or_a_website": "Caută aplicații, calculează sau deschide un site",
-        "search": "Caută {tab}…",
+        "search_emoji": "Caută emoji…",
+        "search_symbols": "Caută simboluri…",
+        "search_clipboard": "Caută în clipboard…",
         "search_kaomoji": "Caută kaomoji…",
         "loading": "Se încarcă…",
         "hits": {

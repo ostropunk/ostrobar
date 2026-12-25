@@ -85,7 +85,7 @@
         "welcome_buddy": "Tervetuloa, kaveri!",
         "problem.no_theme": "Teemaa ”{theme}” ei ole. Palkki pitää nykyiset värinsä.",
         "problem.no_language": "Kieltä ”{language}” ei ole. Palkin kieli pysyy samana kuin ennen.",
-        "problem.pill_not_made": "Palkki ei voi näyttää, mitä pilleri ”{pill}” lähetti: {error}",
+        "problem.pill_not_made": "Palkki ei voi näyttää sitä, mitä pilleri ”{pill}” lähetti: {error}",
         "problem.pill_not_installed": "Pilleriä ”{pill}” ei ole asennettu. Asenna paketti {package}.",
         "problem.no_pill": "Pilleriä ”{pill}” ei ole. Tarkista kirjoitusasu.",
         "problem.pill_no_services": "Pilleri ”{pill}” ei voi toimia taustalla. Poista se kohdasta ”services”.",

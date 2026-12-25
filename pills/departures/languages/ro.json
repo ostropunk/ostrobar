@@ -107,7 +107,7 @@
         "setting.stop": "Stația de acasă",
         "setting.stop.note": "Stația pe care o vezi prima. Ca s-o alegi, apasă butonul cu casa de lângă numele unei stații din card.",
         "setting.updateWhenMinutesLeft": "Actualizează când rămân sub (min)",
-        "setting.updateWhenMinutesLeft.note": "Se descarcă plecări noi când lista acoperă mai puțin timp decât atât sau când a trecut jumătate din timpul ei.",
+        "setting.updateWhenMinutesLeft.note": "Se descarcă plecări noi când lista acoperă mai puțin timp decât atât. O listă scurtă se actualizează când a trecut jumătate din timpul ei.",
         "setting.updateWhenMinutesOld": "Actualizează dacă sunt mai vechi de (min)",
         "setting.updateWhenMinutesOld.note": "Se descarcă plecări noi când lista are această vechime.",
         "setting.maxAgeSecondsOnOpen": "Actualizează la deschidere (s)",

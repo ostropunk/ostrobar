@@ -38,6 +38,6 @@
         "pill_name": "Muzyka",
         "description": "Pokazuje, co jest odtwarzane w dowolnym odtwarzaczu lub przeglądarce. Otwórz ją, aby zobaczyć okładkę, wstrzymać utwór i przewijać go.",
         "setting.seekSeconds": "Skok (sekundy)",
-        "setting.seekSeconds.note": "Jak daleko ← i → przewijają utwór, gdy klawiatura jest na osi czasu."
+        "setting.seekSeconds.note": "Jak daleko ← i → przewijają utwór, gdy oś czasu jest wybrana klawiaturą."
     }
 }

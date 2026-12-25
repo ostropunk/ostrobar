@@ -115,7 +115,7 @@
         "description": "Mostra quante email non lette hai. Aprila per leggere, scrivere e rispondere alle email di un account.",
         "setting.client": "Client di posta",
         "setting.client.note": "Il client di posta da aprire quando la pillola Posta non è sulla barra: aerc, thunderbird o un comando che può aprire un link mailto:.",
-        "setting.whenLeftUnfinished": "Quando lasci un’email incompiuta",
+        "setting.whenLeftUnfinished": "Quando lasci un’email a metà",
         "setting.whenLeftUnfinished.note": "Cosa fare con un’email non salvata. Se invece chiudi la scheda, ti viene chiesto alla prossima apertura.",
         "setting.whenLeftUnfinished.option.ask": "Chiedi",
         "setting.whenLeftUnfinished.option.save": "Salva nelle bozze",

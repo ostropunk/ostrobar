@@ -33,6 +33,6 @@
         "pill_name": "Musikk",
         "description": "Viser hva som spilles, i en hvilken som helst musikkspiller eller nettleser. Åpne pillen for å se omslaget, sette på pause og hoppe i sporet.",
         "setting.seekSeconds": "Hopp (sekunder)",
-        "setting.seekSeconds.note": "Hvor langt ← og → hopper i sporet når tastaturet er på tidslinjen."
+        "setting.seekSeconds.note": "Hvor langt ← og → hopper i sporet når du har valgt tidslinjen med tastaturet."
     }
 }

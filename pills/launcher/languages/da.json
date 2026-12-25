@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "hvor tit du starter hver app, og hvilke tegn du har kopieret",
         "launcher": "Programstarter",
         "apps_maths_or_a_website": "Søg efter apps, regn eller åbn et websted",
-        "search": "Søg i {tab}…",
+        "search_emoji": "Søg efter emoji…",
+        "search_symbols": "Søg efter symboler…",
+        "search_clipboard": "Søg i udklipsholderen…",
         "search_kaomoji": "Søg efter kaomoji…",
         "loading": "Indlæser…",
         "hits": {

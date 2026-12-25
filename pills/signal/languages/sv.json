@@ -5,7 +5,7 @@
         "config.extra.signal.ownNotifications": "Meddelanden från Signal läggs inte till i aviseringslistan, eftersom du redan ser dem i Signal-pillret. Du får fortfarande en popup-ruta.",
         "pill_name": "Signal",
         "setting.workspace": "Arbetsyta",
-        "setting.workspace.note": "Namnet på den särskilda arbetsytan som Signal finns på.",
+        "setting.workspace.note": "Namnet på specialarbetsytan som Signal finns på.",
         "setting.command": "Startkommando",
         "setting.command.note": "Kommandot som startar Signal när det inte är igång.",
         "description": "En knapp som visar och döljer Signal på en egen arbetsyta, med antalet olästa meddelanden. Om Signal inte är igång startar knappen det."

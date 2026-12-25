@@ -18,7 +18,7 @@
             "other": "{count} metri al secondo"
         },
         "offline": "offline",
-        "fetched": "scaricato: {time}",
+        "fetched": "scaricate: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} non ha previsioni per {place}. Scegli un altro servizio",
         "can_t_be_reached": "{provider_name} non è raggiungibile",
         "no_such_provider": "Il servizio meteo «{provider_name}» non esiste. Controlla l’ortografia.",
@@ -39,7 +39,7 @@
         "not_saved": "Non è stato possibile salvare. Il registro della barra spiega perché.",
         "kept_as_text": "Salvato senza crittografia in config.json, perché non c’è un portachiavi.",
         "keyring_not_unlocked": "Il portachiavi non è stato sbloccato. Non è cambiato nulla.",
-        "only_the_place_is_saved": "Il luogo è stato salvato, ma non i tuoi contatti, perché non è stato possibile usare il portachiavi.",
+        "only_the_place_is_saved": "Il luogo è stato salvato, ma non i tuoi dati di contatto, perché non è stato possibile usare il portachiavi.",
         "feels_like": "percepita {temp}",
         "sunrise_sunset": "alba {sunrise}, tramonto {sunset}",
         "gusts": "raffiche {gust}",

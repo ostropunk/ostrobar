@@ -20,7 +20,7 @@
             "other": "{count} de metri pe secundă"
         },
         "offline": "offline",
-        "fetched": "preluat: {time}",
+        "fetched": "descărcată: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} nu are nicio prognoză pentru {place}. Alege alt serviciu",
         "can_t_be_reached": "{provider_name} nu poate fi contactat",
         "no_such_provider": "Serviciul meteo „{provider_name}” nu există. Verifică ortografia.",

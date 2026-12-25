@@ -40,7 +40,7 @@
         "recording_starts_soon": "Nagrywanie zaraz się zacznie",
         "recording_started": "Nagrywanie się rozpoczęło",
         "count_in_cancelled": "Odliczanie zostało anulowane",
-        "last_screenshot": "ostatni zrzut ekranu, który pokazuje karta",
+        "last_screenshot": "który zrzut ekranu był ostatni",
         "screen_capture": "Przechwytywanie ekranu",
         "the_screen_is_being_recorded_or": "ekran jest nagrywany lub udostępniany",
         "recording": "Nagrywanie",
@@ -91,7 +91,7 @@
         "setting.countdownSeconds": "Odliczanie (s)",
         "setting.countdownSeconds.note": "Ile sekund trwa odliczanie na ekranie przed rozpoczęciem nagrania. Przy 0 nagranie zaczyna się od razu.",
         "setting.replaySeconds": "Długość powtórki (s)",
-        "setting.replaySeconds.note": "Ile ostatnich sekund możesz zapisać. Włącz powtórki w karcie.",
+        "setting.replaySeconds.note": "Ile ostatnich sekund możesz zapisać. Włącz powtórki na karcie.",
         "setting.streamBitrate": "Przepływność transmisji (kbit/s)",
         "setting.streamBitrate.note": "Jakość transmisji na żywo. Twitch przyjmuje najwyżej 6000, a YouTube więcej."
     }

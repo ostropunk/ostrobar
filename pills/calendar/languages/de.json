@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} Minute", "other": "{count} Minuten"},
         "leave_home_at": "Um {time} von zu Hause los ({minutes} {mode})",
         "leave_place_at": "Um {time} in {place} los ({minutes} {mode})",
-        "finding_the_way_from_home": "Weg von zu Hause wird gesucht…",
+        "finding_the_way_there": "Weg dorthin wird gesucht…",
         "no_way_there_found": "Es wurde kein Weg dorthin gefunden",
         "reminder_then": "Dann erinnern",
         "place_to": "Ort senden an",

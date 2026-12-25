@@ -38,7 +38,7 @@
         "recording_starts_soon": "まもなく録画を開始します",
         "recording_started": "録画を開始しました",
         "count_in_cancelled": "カウントダウンをキャンセルしました",
-        "last_screenshot": "カードに表示される、最新のスクリーンショット",
+        "last_screenshot": "どのスクリーンショットが最新か",
         "screen_capture": "画面キャプチャ",
         "the_screen_is_being_recorded_or": "画面が録画または共有されています",
         "recording": "録画",

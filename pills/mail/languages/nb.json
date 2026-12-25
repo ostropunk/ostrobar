@@ -102,7 +102,7 @@
         "reply_to": "Svar til {name}…",
         "open": "Åpne",
         "couldn_t_send_the_reply": "Svaret kunne ikke sendes: {error}",
-        "reply_waits": "Svaret ditt er ikke sendt, fordi det ville gått til {people}. Sjekk det i e-postkortet eller i Utkast, og send det derfra.",
+        "reply_waits": "Svaret ditt er ikke sendt, fordi det ville gått til {people}. Sjekk det i e-postkortet eller i utkast, og send det derfra.",
         "login_refused": "E-postserveren lar deg ikke logge inn, så ny e-post vises ikke. Trykk på «{button}» i e-postkortet for å prøve igjen. {error}",
         "login_refused_in_background": "E-postserveren lar deg ikke logge inn, så du får ikke beskjed om ny e-post. Kjør «{command}» for å prøve igjen. {error}",
         "config.serviceText": "Viser et varsel når du får ny e-post. Når du åpner en e-post eller sender noe med e-post, åpnes e-postprogrammet ditt.",

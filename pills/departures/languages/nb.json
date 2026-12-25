@@ -109,7 +109,7 @@
         "setting.stop": "Hjemmeholdeplass",
         "setting.stop.note": "Holdeplassen du ser først. Velg den ved å trykke på hjemknappen ved siden av holdeplassens navn i kortet.",
         "setting.updateWhenMinutesLeft": "Oppdater når det er mindre igjen enn (min)",
-        "setting.updateWhenMinutesLeft.note": "Nye avganger hentes når listen dekker kortere tid enn dette, eller når halve tiden er gått.",
+        "setting.updateWhenMinutesLeft.note": "Nye avganger hentes når listen dekker kortere tid enn dette. En kort liste oppdateres når halve tiden er gått.",
         "setting.updateWhenMinutesOld": "Oppdater når eldre enn (min)",
         "setting.updateWhenMinutesOld.note": "Nye avganger hentes når listen er så gammel.",
         "setting.maxAgeSecondsOnOpen": "Oppdater ved åpning (s)",

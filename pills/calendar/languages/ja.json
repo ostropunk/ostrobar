@@ -96,7 +96,7 @@
         "minutes": {"other": "{count}分"},
         "leave_home_at": "{time} に家を出る（{mode} {minutes}）",
         "leave_place_at": "{time} に{place}を出発（{mode} {minutes}）",
-        "finding_the_way_from_home": "家からの経路を検索中…",
+        "finding_the_way_there": "経路を検索中…",
         "no_way_there_found": "そこへの行き方が見つかりませんでした",
         "reminder_then": "そのときにリマインド",
         "place_to": "場所の送信先",

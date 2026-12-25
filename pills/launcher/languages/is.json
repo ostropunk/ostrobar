@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "hve oft þú ræsir hvert forrit og hvaða stafi þú hefur afritað",
         "launcher": "Ræsir",
         "apps_maths_or_a_website": "Leitaðu að forritum, reiknaðu eða opnaðu vefsíðu",
-        "search": "Leita í {tab}…",
+        "search_emoji": "Leita að emoji…",
+        "search_symbols": "Leita að tákni…",
+        "search_clipboard": "Leita á klippiborðinu…",
         "search_kaomoji": "Leita að kaomoji…",
         "loading": "Hleður…",
         "hits": {

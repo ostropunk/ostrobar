@@ -90,7 +90,7 @@
         "size_megabytes": "{number} Mt",
         "ctrl_enter_sends_esc_cancels": "Ctrl+Enter lähettää · Esc peruuttaa",
         "the_message_is_gone": "viestiä ei ole enää",
-        "no_archive_folder": "Viestiä ei arkistoitu, koska palvelimella ei ole sille kansiota.",
+        "no_archive_folder": "Viestiä ei arkistoitu, koska palvelimella ei ole arkistokansiota.",
         "no_trash_folder": "Viestiä ei poistettu, koska palvelimella ei ole roskakoria.",
         "forwarded_message": "Välitetty viesti",
         "from_label": "Lähettäjä",

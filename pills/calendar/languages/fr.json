@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minute", "other": "{count} minutes"},
         "leave_home_at": "Partir de chez vous à {time} ({minutes} {mode})",
         "leave_place_at": "Départ à {time}, depuis : {place} ({minutes} {mode})",
-        "finding_the_way_from_home": "recherche du trajet depuis chez vous…",
+        "finding_the_way_there": "recherche du trajet…",
         "no_way_there_found": "Aucun itinéraire trouvé",
         "reminder_then": "Me le rappeler à ce moment-là",
         "place_to": "Envoyer le lieu à",

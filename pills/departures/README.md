@@ -62,7 +62,7 @@ service doesn't answer, you see the last times, marked "offline".
 
 | Setting | Default | The board updates when |
 |---|---|---|
-| `updateWhenMinutesLeft` | `30` | Less than half of its time is left, or at the latest when this many minutes are left |
+| `updateWhenMinutesLeft` | `30` | It covers less time than this many minutes. A short list is updated when half of its time has passed |
 | `updateWhenMinutesOld` | `60` | It is this many minutes old |
 | `maxAgeSecondsOnOpen` | `120` | You open the card and it is older than this many seconds |
 | `maxAgeSecondsOnLine` | `90` | You pick a line and it is older than this many seconds |

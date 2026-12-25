@@ -102,7 +102,7 @@
         "reply_to": "Svar til {name}…",
         "open": "Åbn",
         "couldn_t_send_the_reply": "Svaret kunne ikke sendes: {error}",
-        "reply_waits": "Dit svar er ikke sendt, fordi det ville gå til {people}. Tjek det i mailkortet eller i Kladder, og send det derfra.",
+        "reply_waits": "Dit svar er ikke sendt, fordi det ville gå til {people}. Tjek det i mailkortet eller i kladder, og send det derfra.",
         "login_refused": "Mailserveren lader dig ikke logge ind, så nye mails vises ikke. Tryk på »{button}« i mailkortet for at prøve igen. {error}",
         "login_refused_in_background": "Mailserveren lader dig ikke logge ind, så du får ikke besked om nye mails. Kør »{command}« for at prøve igen. {error}",
         "config.serviceText": "Viser en notifikation, når du får en ny mail. Når du åbner en mail eller sender noget med mail, åbner dit mailprogram.",

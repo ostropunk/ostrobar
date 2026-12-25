@@ -18,7 +18,7 @@
             "other": "{count} mètres par seconde"
         },
         "offline": "hors ligne",
-        "fetched": "récupéré : {time}",
+        "fetched": "récupérées : {time}",
         "has_no_forecast_for_choose_another": "{provider_name} n’a pas de prévisions pour {place}. Choisissez un autre service",
         "can_t_be_reached": "{provider_name} est injoignable",
         "no_such_provider": "Le service météo « {provider_name} » n’existe pas. Vérifiez l’orthographe.",

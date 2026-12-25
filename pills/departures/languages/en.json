@@ -109,7 +109,7 @@
         "setting.stop": "Home stop",
         "setting.stop.note": "The stop you see first. To choose it, press the home button next to a stop's name in the card.",
         "setting.updateWhenMinutesLeft": "Update with less left than (min)",
-        "setting.updateWhenMinutesLeft.note": "New departures are fetched when the list covers less time than this, or when half of its time has passed.",
+        "setting.updateWhenMinutesLeft.note": "New departures are fetched when the list covers less time than this. A short list is updated when half of its time has passed.",
         "setting.updateWhenMinutesOld": "Update when older than (min)",
         "setting.updateWhenMinutesOld.note": "New departures are fetched when the list is this old.",
         "setting.maxAgeSecondsOnOpen": "Update on opening (s)",

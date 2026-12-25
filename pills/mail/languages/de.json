@@ -115,7 +115,7 @@
         "description": "Zeigt, wie viele ungelesene E-Mails du hast. Öffne die Pille, um E-Mails eines Kontos zu lesen, zu schreiben und zu beantworten.",
         "setting.client": "E-Mail-Programm",
         "setting.client.note": "Das E-Mail-Programm, das sich öffnet, wenn die E-Mail-Pille nicht auf der Leiste ist: aerc, thunderbird oder ein Befehl, der einen mailto:-Link öffnen kann.",
-        "setting.whenLeftUnfinished": "Wenn du eine Mail unfertig verlässt",
+        "setting.whenLeftUnfinished": "Wenn du eine E-Mail unfertig lässt",
         "setting.whenLeftUnfinished.note": "Was mit einer nicht gespeicherten E-Mail geschieht. Wenn du stattdessen die Karte schließt, wirst du beim nächsten Öffnen gefragt.",
         "setting.whenLeftUnfinished.option.ask": "Fragen",
         "setting.whenLeftUnfinished.option.save": "In den Entwürfen speichern",

@@ -112,7 +112,7 @@
         "description": "未読メールの数を表示します。開くと、1 つのアカウントのメールを読んだり、書いたり、返信したりできます。",
         "setting.client": "メールクライアント",
         "setting.client.note": "メールのピルがバーにないときに開くメールクライアントです：aerc、thunderbird、または mailto: リンクを開けるコマンド。",
-        "setting.whenLeftUnfinished": "作成途中のメールを閉じるとき",
+        "setting.whenLeftUnfinished": "メールを書きかけのままにするとき",
         "setting.whenLeftUnfinished.note": "保存していないメールをどうするか。代わりにカードを閉じると、次に開いたときに確認します。",
         "setting.whenLeftUnfinished.option.ask": "確認する",
         "setting.whenLeftUnfinished.option.save": "下書きに保存",
