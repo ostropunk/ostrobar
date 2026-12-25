@@ -25,7 +25,7 @@ use ostrobar_bus::{
 };
 use ostrobar_pill::{
     Bar, DateTimeFormat, NextEvent, Settings, TemporaryFolder, Texts, Waker, Work, file, load_texts,
-    notification, now, text_setting, web,
+    notification, now, retry_pause_ms, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -52,6 +52,8 @@ const MAX_PEEK_MAILS: usize = 8;
 /// How often the pill checks whether the keyring has been unlocked, in milliseconds. The user isn't asked
 /// anything.
 const UNLOCK_CHECK_INTERVAL_MS: i64 = 20_000;
+/// The longest wait before the pill tries again to reach a server that it couldn't reach at first, in milliseconds.
+const MAX_CONNECTION_PAUSE_MS: i64 = 5 * 60_000;
 /// Only this many of a mail's first pictures are checked for ones to fetch from the web.
 const MAX_WEB_PICTURES: usize = 40;
 
@@ -93,6 +95,10 @@ struct Pill {
     trusted_senders: BTreeSet<String>,
     account_state: AccountState,
     next_unlock_at: i64,
+    /// The pill waits for the answer to a try to unlock.
+    is_unlocking: bool,
+    /// How many times in a row the server couldn't be reached.
+    failed_connections: usize,
     unread_count: usize,
     newest_unread: Vec<MailSummary>,
     card: CardState,
@@ -126,40 +132,8 @@ fn main() -> io::Result<()> {
     // This must be done before the pill has a password in its memory.
     ostrobar_pill::protect_memory();
     let mut bar = Bar::connect();
-    let surroundings = Surroundings::default();
     let waker = bar.waker()?;
-    let mut pill = Pill {
-        texts: load_texts(&surroundings),
-        date_time_format: DateTimeFormat::new(&surroundings, &Settings::default()),
-        surroundings,
-        instances: BTreeMap::new(),
-        state_folder: PathBuf::new(),
-        work: Work::new(waker.clone()),
-        waker,
-        runtime_folder: TemporaryFolder::new("mail"),
-        draft_files: TemporaryFolder::new("mail-drafts"),
-        account: None,
-        account_worker: None,
-        contacts: Arc::new(Mutex::new(Contacts::default())),
-        trusted_senders: BTreeSet::new(),
-        account_state: AccountState::NoAccount,
-        next_unlock_at: 0,
-        unread_count: 0,
-        newest_unread: Vec::new(),
-        card: CardState { list_query: inbox_query(), ..CardState::default() },
-        open_places: HashMap::new(),
-        screen_rows: 0,
-        last_request: 0,
-        last_list_request: 0,
-        last_mail_request: 0,
-        request_of_opened_mail: 0,
-        is_list_stale: true,
-        original_requests: HashMap::new(),
-        left_editors: Vec::new(),
-        failed_editors: Vec::new(),
-        quick_replies: HashMap::new(),
-        sent_views: HashMap::new(),
-    };
+    let mut pill = Pill::new(waker);
     loop {
         match bar.next_until(pill.next_wake())? {
             NextEvent::End => return Ok(()),
@@ -175,6 +149,44 @@ fn inbox_query() -> ListQuery {
 }
 
 impl Pill {
+    fn new(waker: Waker) -> Self {
+        let surroundings = Surroundings::default();
+        Self {
+            texts: load_texts(&surroundings),
+            date_time_format: DateTimeFormat::new(&surroundings, &Settings::default()),
+            surroundings,
+            instances: BTreeMap::new(),
+            state_folder: PathBuf::new(),
+            work: Work::new(waker.clone()),
+            waker,
+            runtime_folder: TemporaryFolder::new("mail"),
+            draft_files: TemporaryFolder::new("mail-drafts"),
+            account: None,
+            account_worker: None,
+            contacts: Arc::new(Mutex::new(Contacts::default())),
+            trusted_senders: BTreeSet::new(),
+            account_state: AccountState::NoAccount,
+            next_unlock_at: 0,
+            is_unlocking: false,
+            failed_connections: 0,
+            unread_count: 0,
+            newest_unread: Vec::new(),
+            card: CardState { list_query: inbox_query(), ..CardState::default() },
+            open_places: HashMap::new(),
+            screen_rows: 0,
+            last_request: 0,
+            last_list_request: 0,
+            last_mail_request: 0,
+            request_of_opened_mail: 0,
+            is_list_stale: true,
+            original_requests: HashMap::new(),
+            left_editors: Vec::new(),
+            failed_editors: Vec::new(),
+            quick_replies: HashMap::new(),
+            sent_views: HashMap::new(),
+        }
+    }
+
     fn t(&self, key: &str) -> String {
         self.texts.t(key, &[])
     }
@@ -196,7 +208,13 @@ impl Pill {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        matches!(self.account_state, AccountState::Locked).then_some(self.next_unlock_at)
+        self.unlocks_by_itself().then_some(self.next_unlock_at)
+    }
+
+    /// Whether the pill tries to unlock by itself when the time comes. If not, it is connected or waits for something else.
+    fn unlocks_by_itself(&self) -> bool {
+        !self.is_unlocking
+            && matches!(self.account_state, AccountState::Locked | AccountState::NoConnection(_))
     }
 
     fn send_hello(&mut self, bar: &Bar, surroundings: Surroundings) -> io::Result<()> {
@@ -236,6 +254,7 @@ impl Pill {
 
     fn unlock(&mut self, prompt: bool) {
         self.next_unlock_at = now() + UNLOCK_CHECK_INTERVAL_MS;
+        self.is_unlocking = true;
         self.send_job(Job::Unlock { prompt });
     }
 
@@ -260,6 +279,9 @@ impl Pill {
                 self.start_account();
                 let previous_part = self.open_places.insert(place, part);
                 if part == Part::Full {
+                    if self.unlocks_by_itself() && self.failed_connections > 0 {
+                        self.unlock(false);
+                    }
                     self.refresh_if_stale();
                     // The mail came before the card had opened. The card is opened again to move the keyboard
                     // focus to the mail.
@@ -1029,10 +1051,24 @@ impl Pill {
         while let Some(event) = self.account_worker.as_ref().and_then(AccountWorker::take_event) {
             self.handle_mail_event(bar, event)?;
         }
-        if self.account_state == AccountState::Locked && now() >= self.next_unlock_at {
+        if self.unlocks_by_itself() && now() >= self.next_unlock_at {
             self.unlock(false);
         }
         Ok(())
+    }
+
+    fn handle_unlock_problem(&mut self, problem: UnlockProblem) {
+        self.is_unlocking = false;
+        self.account_state = match problem {
+            UnlockProblem::PasswordNotAvailable => AccountState::Locked,
+            UnlockProblem::Failed(problem) => AccountState::Failed(problem),
+            UnlockProblem::NoConnection(problem) => {
+                self.failed_connections += 1;
+                self.next_unlock_at =
+                    now() + retry_pause_ms(self.failed_connections, MAX_CONNECTION_PAUSE_MS);
+                AccountState::NoConnection(problem)
+            }
+        };
     }
 
     fn handle_mail_event(&mut self, bar: &Bar, event: MailEvent) -> io::Result<()> {
@@ -1040,17 +1076,13 @@ impl Pill {
             MailEvent::Unlocking => self.account_state = AccountState::Connecting,
             MailEvent::Connected => {
                 self.account_state = AccountState::Connected;
+                (self.is_unlocking, self.failed_connections) = (false, 0);
                 self.send_job(Job::ReadUnread);
                 if self.is_open() {
                     self.refresh_if_stale();
                 }
             }
-            MailEvent::UnlockFailed(UnlockProblem::PasswordNotAvailable) => {
-                self.account_state = AccountState::Locked
-            }
-            MailEvent::UnlockFailed(UnlockProblem::Failed(problem)) => {
-                self.account_state = AccountState::Failed(problem)
-            }
+            MailEvent::UnlockFailed(problem) => self.handle_unlock_problem(problem),
             MailEvent::Folders(folders) => self.card.folders = folders,
             MailEvent::Unread { count, newest } => (self.unread_count, self.newest_unread) = (count, newest),
             MailEvent::List(request, page) if request == self.last_list_request => {
@@ -1387,5 +1419,31 @@ impl Pill {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_pill() -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let pill = Pill::new(bar.waker().expect("a waker"));
+        (bar, pill)
+    }
+
+    #[test]
+    fn a_server_that_couldnt_be_reached_is_tried_again() {
+        let (bar, mut pill) = test_pill();
+        let mut wait_after = |problem| {
+            pill.is_unlocking = true;
+            assert_eq!(pill.next_wake(), None, "the answer hasn't come");
+            pill.handle_mail_event(&bar, MailEvent::UnlockFailed(problem)).expect("handled");
+            pill.next_wake().map(|wake_at| (wake_at - now()) as f64 / 60_000.0).map(f64::ceil)
+        };
+        let waits = [1, 2, 3, 4, 5].map(|_| wait_after(UnlockProblem::NoConnection("no route".into())));
+        assert_eq!(waits, [1.0, 2.0, 4.0, 5.0, 5.0].map(Some), "minutes");
+        let refused = UnlockProblem::Failed("wrong password".into());
+        assert_eq!(wait_after(refused), None, "the user has to do something about it");
     }
 }

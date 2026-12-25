@@ -35,6 +35,9 @@ const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const POLL_INTERVAL: Duration = Duration::from_secs(120);
 /// How long to wait before connecting again after the connection was lost.
 const RECONNECT_DELAY: Duration = Duration::from_secs(30);
+/// The longest wait before connecting again when the server refuses. Many servers lock an account after too many
+/// wrong passwords.
+const MAX_REFUSED_DELAY: Duration = Duration::from_secs(60 * 60);
 /// The most new mails that the user is told about when many come at once.
 const MAX_NOTIFIED_MAILS: usize = 5;
 /// The number of mails that are kept whole in memory, so that they don't have to be fetched again.
@@ -284,6 +287,7 @@ impl AccountWorker {
             let worker = MailWorker {
                 account,
                 password: None,
+                untried_password: None,
                 imap: None,
                 folders: Vec::new(),
                 cached_mails: VecDeque::new(),
@@ -312,6 +316,8 @@ impl AccountWorker {
 struct MailWorker {
     account: Account,
     password: Option<String>,
+    /// The password from a try to connect when the server couldn't be reached. The user shouldn't have to give it again.
+    untried_password: Option<String>,
     imap: Option<Imap>,
     folders: Vec<Folder>,
     /// The mails that were opened last, by folder and number, as the server sent them.
@@ -416,12 +422,17 @@ impl MailWorker {
         if prompt {
             self.event_sender.send(MailEvent::Unlocking);
         }
-        let password = match self.account.read_password(prompt) {
-            Ok(password) => password,
-            Err(problem) => return Some(MailEvent::UnlockFailed(problem)),
-        };
+        let password =
+            match self.untried_password.take().map_or_else(|| self.account.read_password(prompt), Ok) {
+                Ok(password) => password,
+                Err(problem) => return Some(MailEvent::UnlockFailed(problem)),
+            };
         let imap = match Imap::connect(&self.account.imap, &password, ANSWER_TIME_LIMIT_SECONDS) {
             Ok(imap) => imap,
+            Err(ConnectionProblem::Lost(e)) => {
+                self.untried_password = Some(password);
+                return Some(MailEvent::UnlockFailed(UnlockProblem::NoConnection(e)));
+            }
             Err(e) => return Some(MailEvent::UnlockFailed(UnlockProblem::Failed(problem_text(&e)))),
         };
         (self.imap, self.password) = (Some(imap), Some(password.clone()));
@@ -865,13 +876,23 @@ fn read_summaries(
 
 /// Waits for new mail as long as the pill runs.
 fn watch_inbox(account: &Account, password: &str, contacts: &SharedContacts, event_sender: &EventSender) {
-    let mut last_seen_uid = None;
+    let (mut last_seen_uid, mut refused_tries) = (None, 0);
     loop {
-        if let Err(e) = watch_until_lost(account, password, contacts, event_sender, &mut last_seen_uid) {
+        let result = watch_until_lost(account, password, contacts, event_sender, &mut last_seen_uid);
+        if let Err(e) = &result {
             eprintln!("the connection that waits for new mail: {e}");
         }
-        thread::sleep(RECONNECT_DELAY);
+        let is_refused = matches!(result, Err(ConnectionProblem::Refused(_)));
+        refused_tries = if is_refused { refused_tries + 1 } else { 0 };
+        thread::sleep(reconnect_delay(refused_tries));
     }
+}
+
+/// Returns how long to wait before connecting again. `refused_tries` is how many times in a row the server has
+/// refused, such as when the password is no longer right.
+fn reconnect_delay(refused_tries: u32) -> Duration {
+    // After this many doublings it is longer than an hour.
+    (RECONNECT_DELAY * (1 << refused_tries.min(7))).min(MAX_REFUSED_DELAY)
 }
 
 fn watch_until_lost(
@@ -914,6 +935,7 @@ fn watch_until_lost(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::account::Server;
 
     #[test]
     fn folders_and_what_they_are_for() {
@@ -935,6 +957,51 @@ mod tests {
         assert_eq!(parse(&[], "inbox").map(|folder| folder.role), Some(FolderRole::Inbox));
         assert_eq!(parse(&[], "Bills/2026").map(|folder| folder.role), Some(FolderRole::UserFolder));
         assert!(parse(&["\\Noselect"], "[Gmail]").is_none());
+    }
+
+    #[test]
+    fn a_server_that_refuses_is_asked_more_and_more_seldom() {
+        let delays_minutes = [1, 2, 6, 7, u32::MAX].map(|tries| reconnect_delay(tries).as_secs() / 60);
+        assert_eq!(delays_minutes, [1, 2, 32, 60, 60]);
+        assert_eq!(reconnect_delay(0), RECONNECT_DELAY, "the connection was only lost");
+    }
+
+    #[test]
+    fn a_password_isnt_asked_for_again_when_the_server_cant_be_reached() {
+        let server = || Server {
+            host: "127.0.0.1".into(),
+            port: closed_port(),
+            user: "me".into(),
+            starts_with_tls: false,
+        };
+        let (sender, _events) = channel();
+        let mut worker = MailWorker {
+            account: Account::made_up_account("me@example.org", server(), server()),
+            password: None,
+            untried_password: Some("made up".into()),
+            imap: None,
+            folders: Vec::new(),
+            cached_mails: VecDeque::new(),
+            contacts: SharedContacts::default(),
+            picture_folder: TemporaryFolder::new("mail-test"),
+            draft_files_folder: TemporaryFolder::new("mail-test-drafts"),
+            last_file_number: 0,
+            event_sender: EventSender(sender, ostrobar_pill::Bar::stand_in().waker().expect("a waker")),
+        };
+        for _ in 0..2 {
+            let event = worker.unlock_and_connect(false);
+            assert!(
+                matches!(event, Some(MailEvent::UnlockFailed(UnlockProblem::NoConnection(_)))),
+                "{event:?}"
+            );
+        }
+        assert_eq!(worker.untried_password.as_deref(), Some("made up"));
+    }
+
+    /// Returns a port that nothing listens on.
+    fn closed_port() -> u16 {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        listener.local_addr().expect("its number").port()
     }
 
     #[test]

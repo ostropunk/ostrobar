@@ -75,7 +75,8 @@ impl Imap {
         let mut connection = Connection::connect(server, time_limit_seconds)?;
         let greeting = String::from_utf8_lossy(&connection.read_line()?).into_owned();
         if !greeting.starts_with("* OK") && !greeting.starts_with("* PREAUTH") {
-            return Err(ConnectionProblem::Refused(greeting));
+            // No password has been sent yet. The server may be too busy, and take the next try.
+            return Err(ConnectionProblem::Lost(greeting));
         }
         let mut imap = Self {
             connection,

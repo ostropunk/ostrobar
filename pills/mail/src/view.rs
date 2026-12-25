@@ -42,6 +42,9 @@ pub enum AccountState {
     /// The keyring is locked, or the password isn't in it.
     Locked,
     Connecting,
+    /// The server couldn't be reached, so the pill tries again after a while. The text says why.
+    NoConnection(String),
+    /// The password command failed, or the server refused. Nothing is tried again until the user asks for it.
     Failed(String),
     Connected,
 }
@@ -151,7 +154,7 @@ impl ViewData<'_> {
             AccountState::Connecting => {
                 ("mail", "textFaint", format!("{mail_text}, {}", self.t("connecting")))
             }
-            AccountState::NoAccount | AccountState::Failed(_) => {
+            AccountState::NoAccount | AccountState::NoConnection(_) | AccountState::Failed(_) => {
                 ("mailError", "warning", format!("{mail_text}, {}", self.problem_text()))
             }
             AccountState::Locked => {
@@ -175,6 +178,7 @@ impl ViewData<'_> {
         match self.account_state {
             AccountState::NoAccount => self.t("no_account"),
             AccountState::Locked => self.t("waiting_for_the_keyring"),
+            AccountState::NoConnection(problem) => self.text_with("no_connection", "error", problem),
             AccountState::Failed(problem) if problem.is_empty() => self.t("password_command_failed"),
             AccountState::Failed(problem) => problem.clone(),
             AccountState::Connecting | AccountState::Connected => self.t("connecting"),
@@ -258,6 +262,10 @@ impl ViewData<'_> {
             if matches!(self.account_state, AccountState::Locked | AccountState::Failed(_)) {
                 let label = self.t("unlock");
                 nodes.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
+            }
+            if matches!(self.account_state, AccountState::NoConnection(_)) {
+                let label = self.t("try_again");
+                nodes.push(line(1.5, vec![button(label, "refresh", "unlock").id("unlock")]));
             }
             (column(2.0, nodes), None)
         };

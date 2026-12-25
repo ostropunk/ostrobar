@@ -103,8 +103,11 @@ fn decode_percent_codes(text: &str) -> String {
 pub enum UnlockProblem {
     /// The keyring is locked, or the password isn't in it.
     PasswordNotAvailable,
-    /// The account's own command failed. The text is the last line of its error message.
+    /// The account's own command failed, or the server refused the password. The text is the last line of the error
+    /// message. The user has to do something about it.
     Failed(String),
+    /// The server couldn't be reached. It may work later.
+    NoConnection(String),
 }
 
 impl Account {
