@@ -167,6 +167,12 @@ impl ViewData<'_> {
                 .id(action)
         });
         let mut capture_nodes = Vec::from(toggles);
+        let hidden_titles = self.captures.map(CaptureSummary::hidden_pill_titles).unwrap_or_default();
+        if !hidden_titles.is_empty() {
+            let names = hidden_titles.join(", ");
+            let reason = self.texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())]);
+            capture_nodes[0] = small_wrapped_text(reason, "textSoft").id("barIsLocked");
+        }
         capture_nodes.push(small_wrapped_text(self.t("choose_pills_and_apps_in_settings"), "textFaint"));
         nodes.push(self.titled_part("captures", capture_nodes));
         if let Some(screenshot) = self.last_screenshot {
@@ -443,7 +449,7 @@ mod tests {
         };
         let nothing_hidden = json!({ "bar": "shown", "popups": "shown", "leavesSomethingOut": false, "pills": [], "apps": [] });
         let root = card(nothing_hidden, true);
-        assert!(root.find("target:area").is_some());
+        assert!(root.find("target:area").is_some() && root.find("withoutBar").is_some());
         assert!(["hidden", "noArea", "showsEverything"].iter().all(|id| root.find(id).is_none()));
 
         let part = |name: &str, title: &str, visibility: &str| json!({ "name": name, "title": title, "visibility": visibility, "isSuggested": false });
@@ -455,6 +461,8 @@ mod tests {
             text_of(&root, "hidden"),
             "Hidden from others: the bar, notification popups, Mail, windows that ask for a password, App (black box)"
         );
+        assert!(root.find("withoutBar").is_none(), "a hidden pill decides it");
+        assert!(text_of(&root, "barIsLocked").contains("because you have hidden: Mail."));
         // The recorder reads an area straight from the screen.
         assert!(root.find("target:area").is_none() && root.find("noArea").is_some());
         assert!(root.find("showsEverything").is_none());

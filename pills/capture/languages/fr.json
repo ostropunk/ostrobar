@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "Ce qui est enregistré ou diffusé en ce moment montre aussi ce que vous avez masqué. Arrêtez puis relancez pour le masquer.",
         "choose_pills_and_apps_in_settings": "Choisissez des pilules et des applications précises sous ⚙ → Captures.",
         "no_bar_in_captures": "Masquer la barre dans les captures",
+        "a_hidden_pill_hides_the_bar": "La barre est masquée, car vous avez masqué : {names}. Affichez-le de nouveau si vous voulez montrer la barre.",
         "no_notifications_in_captures": "Masquer dans les captures les notifications qui s’affichent à l’écran",
         "send_to": "Envoyer à",
         "key_stream": "Activer ou désactiver le direct",

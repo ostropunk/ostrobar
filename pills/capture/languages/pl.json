@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "To, co jest teraz nagrywane lub transmitowane, pokazuje też to, co ukryto. Zatrzymaj to i uruchom ponownie, aby to ukryć.",
         "choose_pills_and_apps_in_settings": "Pojedyncze pigułki i aplikacje wybierzesz w ⚙ → Przechwytywanie.",
         "no_bar_in_captures": "Ukryj pasek przy przechwytywaniu",
+        "a_hidden_pill_hides_the_bar": "Pasek jest ukryty, ponieważ ukryto: {names}. Pokaż to ponownie, jeśli chcesz pokazać pasek.",
         "no_notifications_in_captures": "Ukryj wyskakujące powiadomienia przy przechwytywaniu",
         "send_to": "Wyślij do",
         "key_stream": "Włącz lub wyłącz transmisję na żywo",

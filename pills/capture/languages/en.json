@@ -14,6 +14,7 @@
         "what_is_running_shows_everything": "What you are recording or streaming now also shows what you have hidden. Stop it and start it again to hide it.",
         "choose_pills_and_apps_in_settings": "Choose single pills and apps under ⚙ → Captures.",
         "no_bar_in_captures": "Hide the bar in captures",
+        "a_hidden_pill_hides_the_bar": "The bar is hidden because you have hidden: {names}. Show that again if you want to show the bar.",
         "no_notifications_in_captures": "Hide notification popups in captures",
         "send_to": "Send to",
         "key_stream": "Live streaming on or off",

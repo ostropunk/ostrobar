@@ -16,7 +16,38 @@ pub fn has_unfollowed_suggestions(summary: &CaptureSummary) -> bool {
 /// Carries out an action on the page. It changes the summary, so that another change made before the bar answers starts
 /// from it. Returns the settings in `"captures"` to change, each with its new value. Null removes a setting, because
 /// "shown" is the default. Returns nothing if it isn't such an action.
+///
+/// If something new is hidden, and the user has chosen earlier to show the bar or the popups anyway, that choice is removed.
+/// It comes first, so that nothing is shown in between.
 pub fn change(
+    summary: &mut CaptureSummary,
+    kind: &str,
+    target: &str,
+    value: &Json,
+) -> Vec<(&'static str, Json)> {
+    let hidden_before = hidden_names(summary);
+    let mut changes = change_parts(summary, kind, target, value);
+    if hidden_names(summary).iter().any(|name| !hidden_before.contains(name)) {
+        changes.splice(0..0, summary.drop_shown_choices());
+    }
+    changes
+}
+
+/// Whether the changes hide the bar or the popups again, although the user had chosen to show them.
+pub fn hides_again(changes: &[(&str, Json)]) -> bool {
+    changes.iter().any(|(member, _)| ["pills", "apps"].contains(member))
+        && changes.iter().any(|(member, _)| ["bar", "popups"].contains(member))
+}
+
+/// Returns the names of the pills and the apps that are hidden, with "pills" or "apps" before each.
+fn hidden_names(summary: &CaptureSummary) -> Vec<(&'static str, String)> {
+    let lists = [("pills", &summary.pills), ("apps", &summary.apps)];
+    let parts = lists.into_iter().flat_map(|(member, parts)| parts.iter().map(move |part| (member, part)));
+    let hidden_parts = parts.filter(|(_, part)| part.visibility != Visibility::Shown);
+    hidden_parts.map(|(member, part)| (member, part.name.clone())).collect()
+}
+
+fn change_parts(
     summary: &mut CaptureSummary,
     kind: &str,
     target: &str,
@@ -27,14 +58,11 @@ pub fn change(
         parts.iter_mut().filter(|part| part.name == target).for_each(|part| part.visibility = visibility);
     };
     match (kind, target) {
-        ("captures", "bar") => {
-            summary.bar = hidden_if_on;
-            vec![("bar", summary.choice_for_switch(*value == true))]
-        }
-        ("captures", "popups") => {
-            summary.popups = hidden_if_on;
-            vec![("popups", summary.choice_for_switch(*value == true))]
-        }
+        ("captures", _) => ["bar", "popups"]
+            .into_iter()
+            .filter(|member| *member == target)
+            .filter_map(|member| Some((member, summary.turn_switch(member, *value == true)?)))
+            .collect(),
         ("capturedPill", _) => {
             set_one(&mut summary.pills, hidden_if_on);
             vec![("pills", hidden_parts(&summary.pills))]
@@ -91,7 +119,10 @@ mod tests {
         assert_eq!(change("captures", "sound", json!(true)), []);
         // Two changes before the bar has answered.
         let both_pills = json!({ "mail": "leftOut", "phone": "leftOut" });
-        assert_eq!(change("capturedPill", "phone", json!(true)), [("pills", both_pills)]);
+        assert_eq!(
+            change("capturedPill", "phone", json!(true)),
+            [("popups", Json::Null), ("pills", both_pills)]
+        );
         assert_eq!(change("capturedPill", "mail", json!(false)), [("pills", json!({ "phone": "leftOut" }))]);
         let both_apps = json!({ "a": "blackBox", "b:c": "leftOut" });
         assert_eq!(change("capturedApp", "b:c", json!("leftOut")), [("apps", both_apps)]);
@@ -100,6 +131,46 @@ mod tests {
         assert_eq!(change("capturedApp", "a", json!("shown")), [("apps", Json::Null)]);
         change("capturedPill", "phone", json!(false));
         assert_eq!(change("captures", "popups", json!(false)), [("popups", Json::Null)]);
+    }
+
+    /// The user showed the popups while only mail was hidden, and hides the phone months later.
+    #[test]
+    fn popups_that_were_shown_are_hidden_again_with_something_new() {
+        let mut summary = CaptureSummary {
+            pills: vec![part("mail", Visibility::LeftOut, true), part("phone", Visibility::Shown, true)],
+            apps: vec![part("a", Visibility::Shown, false)],
+            ..CaptureSummary::default()
+        };
+        let mut change = |kind, target, value| change(&mut summary, kind, target, &value);
+        assert_eq!(change("captures", "popups", json!(false)), [("popups", json!("shown"))]);
+        let changes = change("capturedPill", "phone", json!(true));
+        let both_pills = json!({ "mail": "leftOut", "phone": "leftOut" });
+        assert_eq!(changes, [("popups", Json::Null), ("pills", both_pills)]);
+        assert!(hides_again(&changes));
+        // To show something, or to hide it in another way, changes nothing else.
+        assert_eq!(change("captures", "popups", json!(false)), [("popups", json!("shown"))]);
+        let changes = change("capturedPill", "phone", json!(false));
+        assert!(changes.len() == 1 && !hides_again(&changes), "{changes:?}");
+        assert_eq!(change("capturedApp", "a", json!("leftOut")).len(), 2);
+        change("captures", "popups", json!(false));
+        assert_eq!(change("capturedApp", "a", json!("blackBox")).len(), 1);
+    }
+
+    /// The bar can't be shown while a pill is hidden. If the choice were saved, a hidden app would show in the bar later.
+    #[test]
+    fn the_bar_cant_be_shown_while_a_pill_is_hidden() {
+        let mut summary = CaptureSummary {
+            bar: Visibility::LeftOut,
+            pills: vec![part("mail", Visibility::LeftOut, true)],
+            apps: vec![part("a", Visibility::Shown, false), part("b", Visibility::Shown, false)],
+            ..CaptureSummary::default()
+        };
+        assert_eq!(change(&mut summary, "captures", "bar", &json!(false)), []);
+        assert!(summary.bar == Visibility::LeftOut && !summary.is_bar_shown_by_choice);
+        change(&mut summary, "capturedPill", "mail", &json!(false));
+        change(&mut summary, "capturedApp", "a", &json!("leftOut"));
+        assert_eq!(change(&mut summary, "captures", "bar", &json!(false)), [("bar", json!("shown"))]);
+        assert_eq!(change(&mut summary, "capturedApp", "b", &json!("leftOut"))[0], ("bar", Json::Null));
     }
 
     #[test]
@@ -114,10 +185,11 @@ mod tests {
             ..CaptureSummary::default()
         };
         assert!(has_unfollowed_suggestions(&summary));
+        summary.are_popups_shown_by_choice = true;
         // What the user has already chosen for a suggested app stays.
         assert_eq!(
             change(&mut summary, "hideSuggested", "", &Json::Null),
-            [("pills", json!({ "mail": "leftOut", "phone": "leftOut" }))]
+            [("popups", Json::Null), ("pills", json!({ "mail": "leftOut", "phone": "leftOut" }))]
         );
         assert!(!has_unfollowed_suggestions(&summary));
     }

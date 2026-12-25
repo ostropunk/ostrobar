@@ -78,17 +78,33 @@ impl SetupState {
     }
 
     /// Builds the page with what captures show. Without a summary, the bar hasn't told yet.
-    pub fn captures_page(&self, summary: Option<&CaptureSummary>, texts: &Texts) -> Node {
+    /// `has_hidden_again` is whether the last change hid the bar or the popups again, although the user had chosen to show
+    /// them.
+    pub fn captures_page(
+        &self,
+        summary: Option<&CaptureSummary>,
+        has_hidden_again: bool,
+        texts: &Texts,
+    ) -> Node {
         let t = |key: &str| texts.t(key, &[]);
         let mut parts = vec![help_text(t("what_screenshots_recordings_and_screen_sharing"))];
         let Some(summary) = summary else { return crate::elements::column(1.5, parts) };
         let is_hidden = |visibility| visibility != Visibility::Shown;
-        parts.push(toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar"));
+        let hidden_titles = summary.hidden_pill_titles();
+        parts.push(if hidden_titles.is_empty() {
+            toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar")
+        } else {
+            let names = hidden_titles.join(", ");
+            help_text(texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())])).id("barIsLocked")
+        });
         parts.push(toggle(t("no_notifications_in_captures"), is_hidden(summary.popups), "captures:popups"));
         let title_of = |part: &ListedPart| {
             let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
             if is_prompts { t("windows_that_ask_for_a_password") } else { part.title.clone() }
         };
+        if has_hidden_again {
+            parts.push(help_text(t("the_bar_is_hidden_again")).id("hiddenAgain").announce());
+        }
         // What the bar suggests is said with a word in the name, so that a screen reader says it too.
         let name_with_suggestion = |part: &ListedPart| {
             let title = title_of(part);
@@ -166,7 +182,7 @@ mod tests {
                     { "name": "org.example.App", "title": "App", "visibility": "shown", "isSuggested": false, "isOpen": true }],
             });
             let summary = serde_json::from_value(summary).unwrap();
-            let root = SetupState::default().captures_page(Some(&summary), &texts);
+            let root = SetupState::default().captures_page(Some(&summary), mail == "leftOut", &texts);
             let view =
                 View { root, title: "Captures".into(), width: CardWidth::M, style: Style::Card, focus: None };
             assert_eq!(check::check_view(&view), check::Report::default());
@@ -188,11 +204,15 @@ mod tests {
             (label.as_str(), value.as_str(), options.len()),
             ("Windows that ask for a password (best hidden)", "leftOut", 3)
         );
-        assert!(root.find("hideSuggested").is_some());
+        assert!(root.find("hideSuggested").is_some() && root.find("hiddenAgain").is_none());
+        assert!(root.find("captures:bar").is_some() && root.find("barIsLocked").is_none());
         let says = |root: &Node, text: &str| serde_json::to_string(root).unwrap().contains(text);
         assert!(says(&root, "among the windows open now: Windows that ask for a password."));
         let root = page("leftOut", "blackBox");
-        assert!(says(&root, "Nothing that the bar suggests hiding is open now."));
+        assert!(says(&root, "The bar recognises none of the windows open now."));
+        // The switch for the bar can't be used while a pill is hidden, and the reason stands in its place.
+        assert!(root.find("captures:bar").is_none() && says(&root, "because you have hidden: Mail."));
+        assert!(root.find("hiddenAgain").is_some());
         assert!(toggle_of(&root, "capturedPill:mail").1 && root.find("hideSuggested").is_none());
     }
 }
