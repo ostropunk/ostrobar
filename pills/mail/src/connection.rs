@@ -22,12 +22,16 @@ pub enum ConnectionProblem {
     Lost(String),
     /// The server refused. The text is the server's own.
     Refused(String),
+    /// Something that the pill has a text of its own for. This is its key in the language files.
+    Explained(&'static str),
 }
 
 impl fmt::Display for ConnectionProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (Self::Lost(problem) | Self::Refused(problem)) = self;
-        f.write_str(problem)
+        match self {
+            Self::Lost(problem) | Self::Refused(problem) => f.write_str(problem),
+            Self::Explained(key) => f.write_str(key),
+        }
     }
 }
 

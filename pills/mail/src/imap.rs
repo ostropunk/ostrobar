@@ -78,13 +78,7 @@ impl Imap {
             // No password has been sent yet. The server may be too busy, and take the next try.
             return Err(ConnectionProblem::Lost(greeting));
         }
-        let mut imap = Self {
-            connection,
-            command_count: 0,
-            capabilities: Vec::new(),
-            open_folder: None,
-            has_new_mail: false,
-        };
+        let mut imap = Self::on_connection(connection);
         if !server.starts_with_tls {
             // The password must never be sent before the connection is encrypted.
             imap.run("STARTTLS")?;
@@ -99,6 +93,17 @@ impl Imap {
         let capabilities = imap.run("CAPABILITY")?;
         imap.capabilities = capabilities.iter().flatten().map(|part| part.text().to_uppercase()).collect();
         Ok(imap)
+    }
+
+    /// Starts with a connection that has been made, before the login.
+    pub fn on_connection(connection: Connection) -> Self {
+        Self {
+            connection,
+            command_count: 0,
+            capabilities: Vec::new(),
+            open_folder: None,
+            has_new_mail: false,
+        }
     }
 
     pub fn supports(&self, capability: &str) -> bool {
@@ -265,7 +270,9 @@ impl Imap {
             Ok(uids) if !uids.is_empty() => Ok(()),
             Err(ConnectionProblem::Lost(problem)) => Err(ConnectionProblem::Lost(problem)),
             // A server that can't look for it must still get the mail. Twice is better than not at all.
-            Ok(_) | Err(ConnectionProblem::Refused(_)) => self.save_mail(folder, flags, mail),
+            Ok(_) | Err(ConnectionProblem::Refused(_) | ConnectionProblem::Explained(_)) => {
+                self.save_mail(folder, flags, mail)
+            }
         }
     }
 
@@ -431,11 +438,8 @@ fn decode_base64_utf16(code: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        io::{BufRead, BufReader, Write},
-        net::TcpListener,
-        thread,
-    };
+    use crate::test_server;
+    use std::thread;
 
     fn parse(line: &str) -> Vec<AnswerPart> {
         let mut parser = AnswerParser::default();
@@ -465,35 +469,9 @@ mod tests {
         assert!(parse_literal_length(b"{a}").is_none() && parse_literal_length(b"x}").is_none());
     }
 
-    /// Starts a server that is silent, except that it answers each line it gets with the next text in `answers`.
     fn start_test_server(answers: &'static [&'static str]) -> (Imap, thread::JoinHandle<Vec<String>>) {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
-        let port = listener.local_addr().expect("its number").port();
-        let server_thread = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().expect("a connection");
-            let reader = BufReader::new(stream.try_clone().expect("the same"));
-            let mut remaining_answers = answers.iter();
-            reader
-                .lines()
-                .map_while(Result::ok)
-                .inspect(|_| {
-                    stream.write_all(remaining_answers.next().unwrap_or(&"").as_bytes()).expect("said")
-                })
-                .collect()
-        });
-        let server_address =
-            Server { host: "127.0.0.1".into(), port, user: String::new(), starts_with_tls: false };
-        let connection = Connection::connect(&server_address, 1).expect("a connection");
-        (
-            Imap {
-                connection,
-                command_count: 0,
-                capabilities: Vec::new(),
-                open_folder: None,
-                has_new_mail: false,
-            },
-            server_thread,
-        )
+        let (connection, server_thread) = test_server::start(answers);
+        (Imap::on_connection(connection), server_thread)
     }
 
     #[test]

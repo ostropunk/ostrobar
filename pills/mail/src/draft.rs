@@ -45,7 +45,9 @@ pub enum DraftProblem {
     NoRecipient,
     TooBig,
     UnreadableFile(String, String),
-    Server(String),
+    /// The mail itself couldn't be made. The text is the program's own.
+    Unwritable(String),
+    Connection(ConnectionProblem),
 }
 
 /// Creates a Message-ID for a draft that is saved.
@@ -185,7 +187,7 @@ impl Draft {
             let (content_type, _) = gio::content_type_guess(Some(path), None::<&[u8]>);
             mail = mail.attachment(content_type.to_string(), name, contents);
         }
-        mail.write_to_vec().map_err(|e| DraftProblem::Server(e.to_string()))
+        mail.write_to_vec().map_err(|e| DraftProblem::Unwritable(e.to_string()))
     }
 
     /// Sends the mail, and returns it so that it can be saved among the sent mail. It can take a while.
@@ -195,8 +197,7 @@ impl Draft {
             return Err(DraftProblem::NoRecipient);
         }
         let mail = self.build_mail(account, new_message_id(account))?;
-        send_with_smtp(account, password, &recipients, &mail)
-            .map_err(|e| DraftProblem::Server(e.to_string()))?;
+        send_with_smtp(account, password, &recipients, &mail).map_err(DraftProblem::Connection)?;
         Ok(mail)
     }
 }

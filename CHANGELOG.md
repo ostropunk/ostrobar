@@ -24,6 +24,7 @@ What changed from one version to the next. The newest is first.
 - **Departures**: the pill no longer works without rest after a place is sent to it before you have chosen a stop.
 - **Calendar**: without a network, the place of an open event is searched for again after a minute, and not all the time.
 - **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server refuses the password, it asks more and more seldom, so that your account isn't locked.
+- **Archiving mail**: works on mail servers without a trash too. Problems with folders are explained in your language.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

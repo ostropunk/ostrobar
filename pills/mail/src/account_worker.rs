@@ -42,6 +42,8 @@ const MAX_REFUSED_DELAY: Duration = Duration::from_secs(60 * 60);
 const MAX_NOTIFIED_MAILS: usize = 5;
 /// The number of mails that are kept whole in memory, so that they don't have to be fetched again.
 const MAX_CACHED_MAILS: usize = 12;
+const MAIL_IS_GONE: ConnectionProblem = ConnectionProblem::Explained("the_message_is_gone");
+const KEYRING_IS_LOCKED: ConnectionProblem = ConnectionProblem::Explained("waiting_for_the_keyring");
 /// The number of mails in each part of a list that is read.
 pub const PAGE_SIZE: usize = 60;
 
@@ -229,23 +231,23 @@ pub enum MailEvent {
         count: usize,
         newest: Vec<MailSummary>,
     },
-    List(u64, Result<Page, String>),
-    MailOpened(u64, Result<Box<OpenedMail>, String>),
+    List(u64, Result<Page, ConnectionProblem>),
+    MailOpened(u64, Result<Box<OpenedMail>, ConnectionProblem>),
     /// The folder and the number of the mail, and what is needed from it.
-    Original(u64, Result<(String, u32, Box<OriginalMail>), String>),
+    Original(u64, Result<(String, u32, Box<OriginalMail>), ConnectionProblem>),
     Sent(u64, Result<(), DraftProblem>),
     /// A draft has been saved under this id.
     DraftSaved(String, Result<(), DraftProblem>),
     /// A saved draft, and its id.
-    DraftOpened(u64, Result<(Box<Draft>, String), String>),
-    Moved(MoveTarget, Result<(), String>),
-    DeletedForGood(Result<(), String>),
-    AttachmentSaved(Result<PathBuf, String>),
+    DraftOpened(u64, Result<(Box<Draft>, String), ConnectionProblem>),
+    Moved(MoveTarget, Result<(), ConnectionProblem>),
+    DeletedForGood(Result<(), ConnectionProblem>),
+    AttachmentSaved(Result<PathBuf, ConnectionProblem>),
     /// New mail has come.
     NewMail(Vec<MailSummary>),
     /// Something has changed in the inbox.
     InboxChanged,
-    Problem(String),
+    Problem(ConnectionProblem),
 }
 
 #[derive(Debug, Clone)]
@@ -331,10 +333,6 @@ struct MailWorker {
     event_sender: EventSender,
 }
 
-fn problem_text(e: &ConnectionProblem) -> String {
-    e.to_string()
-}
-
 impl MailWorker {
     fn run(mut self, jobs: &Receiver<Job>) {
         while let Ok(job) = jobs.recv() {
@@ -348,7 +346,7 @@ impl MailWorker {
             match self.run_job(job) {
                 Ok(Some(event)) => self.event_sender.send(event),
                 Ok(None) => {}
-                Err(e) => self.event_sender.send(MailEvent::Problem(problem_text(&e))),
+                Err(e) => self.event_sender.send(MailEvent::Problem(e)),
             }
             if affects_unread && let Ok(unread_event) = self.read_unread() {
                 self.event_sender.send(unread_event);
@@ -365,20 +363,16 @@ impl MailWorker {
                 MailEvent::Folders(self.folders.clone())
             }
             Job::ReadUnread => self.read_unread()?,
-            Job::ReadList { request, list_query, skip, count } => MailEvent::List(
-                request,
-                self.read_list(&list_query, skip, count).map_err(|e| problem_text(&e)),
-            ),
-            Job::OpenMail { request, folder, uid } => MailEvent::MailOpened(
-                request,
-                self.open_mail(&folder, uid).map(Box::new).map_err(|e| problem_text(&e)),
-            ),
+            Job::ReadList { request, list_query, skip, count } => {
+                MailEvent::List(request, self.read_list(&list_query, skip, count))
+            }
+            Job::OpenMail { request, folder, uid } => {
+                MailEvent::MailOpened(request, self.open_mail(&folder, uid).map(Box::new))
+            }
             Job::ReadOriginal { request, folder, uid } => {
                 let original =
                     self.fetch_mail(&folder, uid, false).map(|raw_mail| OriginalMail::read(&raw_mail));
-                let original = original
-                    .map_err(|e| problem_text(&e))
-                    .and_then(|original| original.ok_or_else(String::new));
+                let original = original.and_then(|original| original.ok_or(MAIL_IS_GONE));
                 MailEvent::Original(request, original.map(|original| (folder, uid, Box::new(original))))
             }
             Job::Send { request, draft, saved_ids } => {
@@ -393,7 +387,7 @@ impl MailWorker {
                 return Ok(None);
             }
             Job::OpenDraft { request, folder, uid } => {
-                MailEvent::DraftOpened(request, self.open_draft(&folder, uid).map_err(|e| problem_text(&e)))
+                MailEvent::DraftOpened(request, self.open_draft(&folder, uid))
             }
             Job::Mark { folder, uid, mark, is_on } => {
                 let flag = if mark == Mark::Seen { "\\Seen" } else { "\\Flagged" };
@@ -401,16 +395,19 @@ impl MailWorker {
                 return Ok(None);
             }
             Job::Move { folder, uid, target } => {
-                MailEvent::Moved(target, self.move_mail(&folder, uid, target).map_err(|e| problem_text(&e)))
+                MailEvent::Moved(target, self.move_mail(&folder, uid, target))
             }
             Job::DeleteForGood { folder, uid } => {
-                MailEvent::DeletedForGood(self.delete_from_trash(&folder, uid).map_err(|e| problem_text(&e)))
+                MailEvent::DeletedForGood(self.delete_from_trash(&folder, uid))
             }
             Job::SaveAttachment { folder, uid, part_number, name, should_open } => {
-                MailEvent::AttachmentSaved(
-                    self.save_attachment(&folder, uid, part_number, &name, should_open)
-                        .map_err(|e| problem_text(&e)),
-                )
+                MailEvent::AttachmentSaved(self.save_attachment(
+                    &folder,
+                    uid,
+                    part_number,
+                    &name,
+                    should_open,
+                ))
             }
         }))
     }
@@ -433,7 +430,7 @@ impl MailWorker {
                 self.untried_password = Some(password);
                 return Some(MailEvent::UnlockFailed(UnlockProblem::NoConnection(e)));
             }
-            Err(e) => return Some(MailEvent::UnlockFailed(UnlockProblem::Failed(problem_text(&e)))),
+            Err(e) => return Some(MailEvent::UnlockFailed(UnlockProblem::Failed(e.to_string()))),
         };
         (self.imap, self.password) = (Some(imap), Some(password.clone()));
         let (account, contacts, event_sender) =
@@ -452,7 +449,7 @@ impl MailWorker {
                 Some(imap) => imap,
                 empty_slot => {
                     let password = self.password.as_deref();
-                    let password = password.ok_or_else(|| ConnectionProblem::Refused("locked".into()))?;
+                    let password = password.ok_or(KEYRING_IS_LOCKED)?;
                     empty_slot.insert(Imap::connect(&self.account.imap, password, ANSWER_TIME_LIMIT_SECONDS)?)
                 }
             };
@@ -500,12 +497,12 @@ impl MailWorker {
         Ok(())
     }
 
-    fn folder_for(&mut self, role: FolderRole) -> Result<String, ConnectionProblem> {
+    /// Returns the server's folder for something. Not all servers have a folder for everything.
+    fn folder_for(&mut self, role: FolderRole) -> Result<Option<String>, ConnectionProblem> {
         if self.folders.is_empty() {
             self.read_folders()?;
         }
-        let name = self.folders.iter().find(|folder| folder.role == role).map(|folder| folder.name.clone());
-        name.ok_or_else(|| ConnectionProblem::Refused(format!("no folder for {role:?}")))
+        Ok(self.folders.iter().find(|folder| folder.role == role).map(|folder| folder.name.clone()))
     }
 
     fn read_unread(&mut self) -> Result<MailEvent, ConnectionProblem> {
@@ -525,9 +522,9 @@ impl MailWorker {
     ) -> Result<Page, ConnectionProblem> {
         let search_text = list_query.search_text.trim();
         let searches_gmail = !search_text.is_empty() && self.is_gmail()?;
-        // Gmail searches all mail, not only the open folder.
-        let folder =
-            if searches_gmail { self.folder_for(FolderRole::All)? } else { list_query.folder.clone() };
+        // Gmail searches all mail, not only the open folder, unless the user has hidden the folder for all mail.
+        let all_mail_folder = if searches_gmail { self.folder_for(FolderRole::All)? } else { None };
+        let folder = all_mail_folder.unwrap_or_else(|| list_query.folder.clone());
         let (imap_terms, gmail_terms) = list_query.filter.search_terms();
         let (page, people) = self.with_connection(|imap| {
             imap.refresh_folder(&folder)?;
@@ -580,7 +577,7 @@ impl MailWorker {
                 .find_map(|answer| part_after(answer.items(), "BODY[]"));
             match body {
                 Some(AnswerPart::Text(raw_mail)) => Ok(raw_mail.clone()),
-                _ => Err(ConnectionProblem::Refused(String::new())),
+                _ => Err(MAIL_IS_GONE),
             }
         })?;
         self.cached_mails.retain(|((cached_folder, cached_uid), _)| {
@@ -599,7 +596,7 @@ impl MailWorker {
         self.picture_folder.clear();
         let file_prefix = self.last_file_number.to_string();
         let mail = OpenedMail::read_and_save_pictures(&raw_mail, &self.picture_folder, &file_prefix)
-            .ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
+            .ok_or(MAIL_IS_GONE)?;
         let starred = self.with_connection(|imap| {
             let answers = imap.run(&format!("UID FETCH {uid} (FLAGS)"))?;
             let flags =
@@ -618,12 +615,15 @@ impl MailWorker {
     }
 
     fn move_mail(&mut self, folder: &str, uid: u32, target: MoveTarget) -> Result<(), ConnectionProblem> {
-        let trash_folder = self.folder_for(FolderRole::Trash)?;
         let destination = match target {
-            MoveTarget::Trash => trash_folder,
+            MoveTarget::Trash => self.trash_folder()?,
             // To archive a mail is to move it out of the inbox. In Gmail it is then in the folder for all
             // mail, and keeps its other labels.
-            MoveTarget::Archive => self.folder_for(FolderRole::All).or_else(|_| self.archive_folder())?,
+            MoveTarget::Archive => {
+                let all_mail_folder = self.folder_for(FolderRole::All)?;
+                let archive_folder = all_mail_folder.or_else(|| self.archive_folder());
+                archive_folder.ok_or(ConnectionProblem::Explained("no_archive_folder"))?
+            }
         };
         self.with_connection(|imap| {
             imap.select_folder(folder, true)?;
@@ -633,7 +633,7 @@ impl MailWorker {
 
     /// Deletes a mail that is in the trash. No other mail can be deleted for good.
     fn delete_from_trash(&mut self, folder: &str, uid: u32) -> Result<(), ConnectionProblem> {
-        if folder != self.folder_for(FolderRole::Trash)? {
+        if folder != self.trash_folder()? {
             return Err(ConnectionProblem::Refused("only mail in the trash can be deleted for good".into()));
         }
         // If the server can, only this mail is deleted. Otherwise, so is everything in the folder that is
@@ -642,11 +642,13 @@ impl MailWorker {
     }
 
     /// Returns the folder for archived mail, on a server that has no folder for all mail.
-    fn archive_folder(&self) -> Result<String, ConnectionProblem> {
+    fn archive_folder(&self) -> Option<String> {
         let archive = self.folders.iter().find(|folder| folder.name.to_lowercase().ends_with("archive"));
-        archive
-            .map(|folder| folder.name.clone())
-            .ok_or_else(|| ConnectionProblem::Refused("no folder for All, and no Archive".into()))
+        archive.map(|folder| folder.name.clone())
+    }
+
+    fn trash_folder(&mut self) -> Result<String, ConnectionProblem> {
+        self.folder_for(FolderRole::Trash)?.ok_or(ConnectionProblem::Explained("no_trash_folder"))
     }
 
     /// Whether the server is Gmail's. It connects first if there is no connection, because only the server
@@ -661,6 +663,7 @@ impl MailWorker {
             return Ok(());
         }
         let folder = self.folder_for(FolderRole::Sent)?;
+        let folder = folder.ok_or_else(|| ConnectionProblem::Refused("no folder for sent mail".into()))?;
         self.save_in_folder(&folder, "\\Seen", mail)
     }
 
@@ -677,22 +680,21 @@ impl MailWorker {
 
     /// Returns the folder for drafts, which is created if there is none.
     fn find_or_create_drafts_folder(&mut self) -> Result<String, ConnectionProblem> {
-        if let Ok(folder) = self.folder_for(FolderRole::Drafts) {
+        if let Some(folder) = self.folder_for(FolderRole::Drafts)? {
             return Ok(folder);
         }
         self.with_connection(|imap| {
             imap.run(&format!("CREATE {}", quote_folder_name(DRAFTS_FOLDER))).map(drop)
         })?;
         self.read_folders()?;
-        self.folder_for(FolderRole::Drafts)
+        let folder = self.folder_for(FolderRole::Drafts)?;
+        folder.ok_or_else(|| ConnectionProblem::Refused("no folder for drafts".into()))
     }
 
     fn save_draft(&mut self, draft: &Draft, id: &str, old_ids: &[String]) -> Result<(), DraftProblem> {
         let mail = draft.build_mail(&self.account, id.into())?;
-        let folder =
-            self.find_or_create_drafts_folder().map_err(|e| DraftProblem::Server(problem_text(&e)))?;
-        self.save_in_folder(&folder, "\\Seen \\Draft", &mail)
-            .map_err(|e| DraftProblem::Server(problem_text(&e)))?;
+        let folder = self.find_or_create_drafts_folder().map_err(DraftProblem::Connection)?;
+        self.save_in_folder(&folder, "\\Seen \\Draft", &mail).map_err(DraftProblem::Connection)?;
         // The new one is there now. If the old ones can't be removed, there is only one too many.
         self.remove_drafts(old_ids, false);
         Ok(())
@@ -709,13 +711,13 @@ impl MailWorker {
     fn remove_draft(&mut self, id: &str, to_trash: bool) -> Result<(), ConnectionProblem> {
         let folder = self.find_or_create_drafts_folder()?;
         let is_gmail = self.is_gmail()?;
-        let trash_folder = self.folder_for(FolderRole::Trash);
+        let trash_folder = self.folder_for(FolderRole::Trash)?;
         self.with_connection(|imap| {
             for uid in imap.find_by_id(&folder, id)? {
                 // Gmail would keep a deleted draft among all mail. A server without UIDPLUS would delete
                 // everything that is marked for it, also by another program. Then it goes to the trash.
                 match &trash_folder {
-                    Ok(trash_folder) if to_trash || is_gmail || !imap.supports("UIDPLUS") => {
+                    Some(trash_folder) if to_trash || is_gmail || !imap.supports("UIDPLUS") => {
                         imap.select_folder(&folder, true)?;
                         imap.run(&format!("UID MOVE {uid} {}", quote_folder_name(trash_folder)))?;
                     }
@@ -728,8 +730,7 @@ impl MailWorker {
 
     fn open_draft(&mut self, folder: &str, uid: u32) -> Result<(Box<Draft>, String), ConnectionProblem> {
         let raw_mail = self.fetch_mail(folder, uid, false)?;
-        let saved_draft =
-            OriginalMail::read(&raw_mail).ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
+        let saved_draft = OriginalMail::read(&raw_mail).ok_or(MAIL_IS_GONE)?;
         let mut files = Vec::new();
         if !saved_draft.attachments.is_empty() {
             self.last_file_number += 1;
@@ -746,7 +747,7 @@ impl MailWorker {
     }
 
     fn send_mail(&mut self, draft: &Draft, draft_ids: &[String]) -> Result<(), DraftProblem> {
-        let password = self.password.clone().unwrap_or_default();
+        let password = self.password.clone().ok_or(DraftProblem::Connection(KEYRING_IS_LOCKED))?;
         let mail = draft.send(&self.account, &password)?;
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
         let result = self.save_sent_mail(&mail);
@@ -771,8 +772,7 @@ impl MailWorker {
         should_open: bool,
     ) -> Result<PathBuf, ConnectionProblem> {
         let raw_mail = self.fetch_mail(folder, uid, false)?;
-        let contents = attachment_contents(&raw_mail, part_number)
-            .ok_or_else(|| ConnectionProblem::Refused("no such attachment".into()))?;
+        let contents = attachment_contents(&raw_mail, part_number).ok_or(MAIL_IS_GONE)?;
         let default_folder = || glib::home_dir().join("Downloads");
         let download_folder =
             glib::user_special_dir(glib::UserDirectory::Downloads).unwrap_or_else(default_folder);
@@ -935,7 +935,7 @@ fn watch_until_lost(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::account::Server;
+    use crate::{account::Server, test_server};
 
     #[test]
     fn folders_and_what_they_are_for() {
@@ -974,20 +974,8 @@ mod tests {
             user: "me".into(),
             starts_with_tls: false,
         };
-        let (sender, _events) = channel();
-        let mut worker = MailWorker {
-            account: Account::made_up_account("me@example.org", server(), server()),
-            password: None,
-            untried_password: Some("made up".into()),
-            imap: None,
-            folders: Vec::new(),
-            cached_mails: VecDeque::new(),
-            contacts: SharedContacts::default(),
-            picture_folder: TemporaryFolder::new("mail-test"),
-            draft_files_folder: TemporaryFolder::new("mail-test-drafts"),
-            last_file_number: 0,
-            event_sender: EventSender(sender, ostrobar_pill::Bar::stand_in().waker().expect("a waker")),
-        };
+        let mut worker = test_worker(Account::made_up_account("me@example.org", server(), server()));
+        worker.untried_password = Some("made up".into());
         for _ in 0..2 {
             let event = worker.unlock_and_connect(false);
             assert!(
@@ -996,6 +984,44 @@ mod tests {
             );
         }
         assert_eq!(worker.untried_password.as_deref(), Some("made up"));
+    }
+
+    fn test_worker(account: Account) -> MailWorker {
+        let (sender, _) = channel();
+        MailWorker {
+            account,
+            password: None,
+            untried_password: None,
+            imap: None,
+            folders: Vec::new(),
+            cached_mails: VecDeque::new(),
+            contacts: SharedContacts::default(),
+            picture_folder: TemporaryFolder::new("mail-test"),
+            draft_files_folder: TemporaryFolder::new("mail-test-drafts"),
+            last_file_number: 0,
+            event_sender: EventSender(sender, ostrobar_pill::Bar::stand_in().waker().expect("a waker")),
+        }
+    }
+
+    #[test]
+    fn a_server_without_a_trash_can_archive() {
+        let server = || Server { host: String::new(), port: 0, user: String::new(), starts_with_tls: true };
+        let mut worker = test_worker(Account::made_up_account("me@example.org", server(), server()));
+        let folder = |name: &str, role| Folder { name: name.into(), label: name.into(), role, unread: 0 };
+        worker.folders = vec![folder(INBOX, FolderRole::Inbox), folder("Archive", FolderRole::UserFolder)];
+        let (connection, server_thread) = test_server::start(&["a1 OK\r\n", "a2 OK\r\n"]);
+        worker.imap = Some(Imap::on_connection(connection));
+        worker.move_mail(INBOX, 7, MoveTarget::Archive).expect("archived");
+        let result = worker.move_mail(INBOX, 7, MoveTarget::Trash);
+        assert!(matches!(result, Err(ConnectionProblem::Explained("no_trash_folder"))), "{result:?}");
+        worker.folders.truncate(1);
+        let result = worker.move_mail(INBOX, 7, MoveTarget::Archive);
+        assert!(matches!(result, Err(ConnectionProblem::Explained("no_archive_folder"))), "{result:?}");
+        drop(worker);
+        assert_eq!(
+            server_thread.join().expect("heard"),
+            ["a1 SELECT \"INBOX\"", "a2 UID MOVE 7 \"Archive\""]
+        );
     }
 
     /// Returns a port that nothing listens on.

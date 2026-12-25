@@ -9,6 +9,8 @@ mod html;
 mod imap;
 mod model;
 mod other_programs;
+#[cfg(test)]
+mod test_server;
 mod view;
 
 use account::{Account, UnlockProblem};
@@ -16,6 +18,7 @@ use account_worker::{
     AccountWorker, Filter, FolderRole, INBOX, Job, ListQuery, MailEvent, Mark, MoveTarget, PAGE_SIZE,
     SharedContacts, lock_contacts,
 };
+use connection::ConnectionProblem;
 use contacts::Contacts;
 use draft::{Draft, DraftKind, DraftProblem};
 use model::{MailPicture, MailSummary, OpenedMail, OriginalMail};
@@ -1089,7 +1092,7 @@ impl Pill {
                 self.card.is_loading = false;
                 match page {
                     Ok(page) => self.add_page(page),
-                    Err(e) => self.card.message = e,
+                    Err(e) => self.card.message = self.connection_problem_text(e),
                 }
             }
             MailEvent::MailOpened(request, mail) if request == self.last_mail_request => {
@@ -1099,9 +1102,7 @@ impl Pill {
                         self.request_of_opened_mail = request;
                         self.show_opened_mail(bar, *mail)?;
                     }
-                    Err(e) => {
-                        self.card.message = if e.is_empty() { self.t("the_message_is_gone") } else { e }
-                    }
+                    Err(e) => self.card.message = self.connection_problem_text(e),
                 }
             }
             MailEvent::Original(request, original) => self.handle_original(bar, request, original)?,
@@ -1120,7 +1121,7 @@ impl Pill {
                         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                         self.texts.t("saved_to", &[("file", name.as_str().into())])
                     }
-                    Err(e) => e,
+                    Err(e) => self.connection_problem_text(e),
                 };
             }
             MailEvent::NewMail(mails) => {
@@ -1143,7 +1144,7 @@ impl Pill {
             }
             MailEvent::Problem(e) => {
                 eprintln!("{e}");
-                self.card.message = e;
+                self.card.message = self.connection_problem_text(e);
             }
             MailEvent::List(..) | MailEvent::MailOpened(..) | MailEvent::DraftOpened(..) => {}
         }
@@ -1155,14 +1156,14 @@ impl Pill {
         &mut self,
         bar: &Bar,
         request: u64,
-        original: Result<(String, u32, Box<OriginalMail>), String>,
+        original: Result<(String, u32, Box<OriginalMail>), ConnectionProblem>,
     ) -> io::Result<()> {
         let Some(purpose) = self.original_requests.remove(&request) else { return Ok(()) };
         let own_address = self.account.as_ref().map(Account::address).unwrap_or_default();
         let (folder, uid, original) = match original {
             Ok((folder, uid, original)) => (folder, uid, original),
             Err(e) => {
-                self.card.message = if e.is_empty() { self.t("the_message_is_gone") } else { e };
+                self.card.message = self.connection_problem_text(e);
                 return Ok(());
             }
         };
@@ -1189,7 +1190,7 @@ impl Pill {
     fn continue_draft(
         &mut self,
         bar: &Bar,
-        saved_draft: Result<(Box<Draft>, String), String>,
+        saved_draft: Result<(Box<Draft>, String), ConnectionProblem>,
     ) -> io::Result<()> {
         match saved_draft {
             Ok((draft, id)) => {
@@ -1205,7 +1206,7 @@ impl Pill {
                 }
                 self.show_and_focus(bar)?;
             }
-            Err(e) => self.card.message = if e.is_empty() { self.t("the_message_is_gone") } else { e },
+            Err(e) => self.card.message = self.connection_problem_text(e),
         }
         Ok(())
     }
@@ -1243,6 +1244,13 @@ impl Pill {
         Ok(())
     }
 
+    fn connection_problem_text(&self, problem: ConnectionProblem) -> String {
+        match problem {
+            ConnectionProblem::Lost(text) | ConnectionProblem::Refused(text) => text,
+            ConnectionProblem::Explained(key) => self.t(key),
+        }
+    }
+
     fn problem_text(&self, problem: DraftProblem) -> String {
         match problem {
             DraftProblem::NoRecipient => self.t("no_recipient"),
@@ -1251,7 +1259,8 @@ impl Pill {
                 let values = [("basename", name.as_str().into()), ("strerror", e.as_str().into())];
                 self.texts.t("can_t_read", &values)
             }
-            DraftProblem::Server(e) => e,
+            DraftProblem::Unwritable(e) => e,
+            DraftProblem::Connection(e) => self.connection_problem_text(e),
         }
     }
 
@@ -1293,13 +1302,13 @@ impl Pill {
     }
 
     /// Says what became of a mail that the user removed from a folder.
-    fn show_removal(&mut self, result: Result<(), String>, success_key: &str) {
+    fn show_removal(&mut self, result: Result<(), ConnectionProblem>, success_key: &str) {
         self.card.message = match result {
             Ok(()) => self.t(success_key),
             Err(e) => {
                 // The mail is still there, so the list is read again.
                 self.reload_list();
-                e
+                self.connection_problem_text(e)
             }
         };
     }
@@ -1445,5 +1454,19 @@ mod tests {
         assert_eq!(waits, [1.0, 2.0, 4.0, 5.0, 5.0].map(Some), "minutes");
         let refused = UnlockProblem::Failed("wrong password".into());
         assert_eq!(wait_after(refused), None, "the user has to do something about it");
+    }
+
+    #[test]
+    fn a_problem_is_explained_in_the_users_language() {
+        let (bar, mut pill) = test_pill();
+        let surroundings =
+            Surroundings { language: "sv".into(), locale: "sv_SE".into(), ..Default::default() };
+        pill.send_hello(&bar, surroundings).expect("sent");
+        for key in ["no_trash_folder", "no_archive_folder", "the_message_is_gone", "waiting_for_the_keyring"]
+        {
+            let result = Err(ConnectionProblem::Explained(key));
+            pill.handle_mail_event(&bar, MailEvent::Moved(MoveTarget::Archive, result)).expect("handled");
+            assert!(pill.card.message.contains("inte") || pill.card.message.contains("låst"), "{key}");
+        }
     }
 }
