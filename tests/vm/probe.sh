@@ -13,13 +13,13 @@ expect() { if [ $# != 3 ]; then fail "$1: expect got $# values instead of 3"; el
 # So that a search for something that is misspelled, or that the bar now calls something else, doesn't pass, each part of PATTERN between | has to be
 # in EXAMPLE: the source or the language file that has the text, or the file that the test put it in. There has to be something to search, too.
 expect_none() {
-    local title=$1 pattern=$2 example=$3 parts part hits; shift 3
+    local title=$1 pattern=$2 example=$3 parts part hits; [ $# -ge 4 ] || { fail "$1: expect_none got nothing to search"; return; }; shift 3
     grep -arh '' "$example" >"$TEST_DIR/example" 2>/dev/null; IFS='|' read -ra parts <<<"$pattern"
-    for part in "${parts[@]}"; do grep -qE -- "$part" "$TEST_DIR/example" || { fail "$title: the test has to be changed, since \"$part\" isn't in its example"; return; }; done
+    for part in "${parts[@]}"; do grep -aqE -- "$part" "$TEST_DIR/example" || { fail "$title: the test has to be changed, since \"$part\" isn't in its example"; return; }; done
     grep -arh '' "$@" >"$TEST_DIR/searched" 2>"$TEST_DIR/search-errors"
     [ ! -s "$TEST_DIR/search-errors" ] || { fail "$title: $(head -1 "$TEST_DIR/search-errors")"; return; }
     [ -s "$TEST_DIR/searched" ] || { fail "$title: there was nothing to search"; return; }
-    hits=$(grep -E -- "$pattern" "$TEST_DIR/searched" | head -3); [ -z "$hits" ] && echo "ok   $title" || fail "$title: ${hits:0:300}"
+    hits=$(grep -aE -- "$pattern" "$TEST_DIR/searched" | head -3); [ -z "$hits" ] && echo "ok   $title" || fail "$title: ${hits:0:300}"
 }
 # wait_until COMMAND WANTED [TENTHS]: runs COMMAND until it prints WANTED or the time is up, and prints what it said last
 wait_until() { for _ in $(seq "${3:-80}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }

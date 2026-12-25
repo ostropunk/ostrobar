@@ -70,6 +70,7 @@ must pass expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text"; must fail
 must fail expect_none title "Good day" "$TEST_DIR/language" "$TEST_DIR/text"; must fail expect_none title "Bye|Good day" "$TEST_DIR/language" "$TEST_DIR/text"; must fail expect_none title "Bye|Hello" "$TEST_DIR/language" "$TEST_DIR/text"
 must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text" "$TEST_DIR/folder"; must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text" "$TEST_DIR/gone"; must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/nothing"
 must fail expect_none title Bye "$TEST_DIR/gone" "$TEST_DIR/text"; must fail expect_none title Bye "$TEST_DIR/language"
+printf 'info\0\377 Bye\n' >"$TEST_DIR/binary"; must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/binary"
 must pass search_command Bye Hello; must fail search_command Bye Bye
 zeros_are_proven() { rm -rf "$TEST_DIR/scripts"; mkdir "$TEST_DIR/scripts"; cat >"$TEST_DIR/scripts/a.sh"; python3 check_zeros.py "$TEST_DIR/scripts" >/dev/null; expect title $? 0; }
 must fail zeros_are_proven <<<'expect "it'"'"'s gone" "$(grep -c Hello file)" 0'
