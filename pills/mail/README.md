@@ -85,7 +85,7 @@ Many servers lock an account after too many wrong passwords. So the pill sends y
 | The server can't be reached | Never |
 | Anything else goes wrong | At most once in 10 seconds and 60 times in an hour, unless you click **Unlock** or **Try again** |
 
-**Unlock** and **Try again** end a pause at once. So does a network that comes back, or a computer that wakes up, but never within 30 seconds of the last try.
+**Unlock** and **Try again** end a pause at once. So does a network that comes back, or a computer that wakes up, but at most once in an hour, and never within 30 seconds of the last try.
 
 If new mail hasn't come in after three tries, the pill shows a warning. When it stops trying, a notification tells you. If the pill runs as a background service, run `ostrobar mail unlock`
 to try again.

@@ -59,6 +59,8 @@ struct LoginState {
     failed_at: i64,
     /// The password isn't sent before this.
     next_try_at: i64,
+    /// When something that happened last ended a pause early.
+    pause_ended_at: Option<i64>,
     /// How many times something has happened that makes it worth trying at once.
     interruptions: u64,
     /// When the password was sent the last times, at most [`MAX_LOGINS_PER_HOUR`] of them.
@@ -254,11 +256,18 @@ impl Login {
         self.lock_state().interruptions
     }
 
-    /// Ends the pauses, because the network is back, the computer has woken up, or the user wants it. A password that has
-    /// just failed still isn't sent at once, as a network can come and go many times.
+    /// Ends the pauses, because the network is back, the computer has woken up, or the user wants it. A network can come
+    /// and go many times. So a password that has just failed still isn't sent at once, and a pause after a failed login
+    /// ends early at most once in an hour.
     pub fn end_pause(&self) {
         let mut state = self.lock_state();
-        state.next_try_at = state.next_try_at.min(state.failed_at + ms(self.reconnect_delay));
+        let early_try_at = state.failed_at + ms(self.reconnect_delay);
+        // The longest pause is an hour.
+        let may_end =
+            state.pause_ended_at.is_none_or(|ended_at| uptime_ms() - ended_at >= self.max_pause_ms());
+        if early_try_at < state.next_try_at && may_end {
+            (state.next_try_at, state.pause_ended_at) = (early_try_at, Some(uptime_ms()));
+        }
         state.interruptions += 1;
         self.has_changed.notify_all();
     }
@@ -380,6 +389,21 @@ mod tests {
     }
 
     #[test]
+    fn an_unsteady_network_ends_one_pause_in_an_hour() {
+        let login = Login::default();
+        let undecided = |_: &str| Err::<(), _>(ConnectionProblem::LoginUndecided("too busy".into()));
+        let pause_after_failure = || {
+            login.log_in_with("made up", LoginReason::UserAsked, undecided).expect_err("too busy");
+            login.end_pause();
+            login.end_pause();
+            (login.next_try_at() - uptime_ms() + 5_000) / 30_000
+        };
+        assert_eq!([(); 4].map(|()| pause_after_failure()), [1, 4, 8, 16], "in half minutes");
+        login.lock_state().pause_ended_at = Some(uptime_ms() - 3_600_000);
+        assert_eq!(pause_after_failure(), 1, "an hour later");
+    }
+
+    #[test]
     fn tries_that_never_reach_the_login_arent_counted() {
         let login = Login::with_reconnect_delay(Duration::from_millis(20));
         let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
@@ -411,7 +435,12 @@ mod tests {
         login.end_pause();
         let ms_left = login.next_try_at() - uptime_ms();
         assert!((25_000..=30_000).contains(&ms_left), "a network that comes and goes: {ms_left}");
-        // Five minutes later, or after a sleep of five minutes.
+
+        // The network comes back five minutes after the failed login, or the computer has slept that long.
+        let login = Login::default();
+        for _ in 0..5 {
+            login.log_in_with("made up", LoginReason::UserAsked, undecided).expect_err("too busy");
+        }
         login.lock_state().failed_at -= 300_000;
         login.end_pause();
         let interruptions = login.interruption_count() - 1;
