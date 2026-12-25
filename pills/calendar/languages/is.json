@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} mínúta", "other": "{count} mínútur"},
         "leave_home_at": "Farðu að heiman kl. {time} ({minutes} {mode})",
         "leave_place_at": "Farðu af stað kl. {time}, frá: {place} ({minutes} {mode})",
-        "finding_the_way_there": "leitar að leiðinni þangað…",
+        "finding_the_way_there": "leitar að leið þangað…",
         "no_way_there_found": "Engin leið þangað fannst",
         "reminder_then": "Minna mig á það þá",
         "place_to": "Senda staðinn til",
