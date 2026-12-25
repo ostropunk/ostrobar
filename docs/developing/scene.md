@@ -21,11 +21,11 @@ Done in the plugin. Hyprland's rules are enough: one rule hides every window and
 that Hyprland loads with its config, so they hold from the first moment.
 
 **The list may only be offered when the plugin is loaded.** With the rules alone, Hyprland paints black boxes itself. In version 0.57.2 the box for a menu is in the wrong place: the menu of a
-hidden layer is seen, and the edge of a hidden window's menu. So are the titles in a group. This was tried on 2026-12-25. If the plugin is unloaded while the list is
-on, the bar must say so clearly.
+hidden layer is seen, and the edge of a hidden window's menu. So are the titles in a group. This was tried on 2026-12-25. If the plugin goes
+away during a capture, the bar says so at once and goes back to hiding things as [⚙ → Captures](captures.md) does. It never goes back to showing.
 
-The plugin's setting `draw_always` leaves out what has no rules, such as the list of an
-input method and Hyprland's own messages. Hyprland reports an unknown setting as a mistake when the plugin isn't loaded, so the bar may only write it when it is.
+The plugin's setting `draw_always` leaves out what has no rules, such as the list of an input
+method and Hyprland's own messages. Hyprland reports an unknown setting as a mistake when the plugin isn't loaded, so the bar may only write it when it is.
 
 This already works for every program that gets its picture from Hyprland, and with the user's ordinary screen. It doesn't work for programs that [go past Hyprland](captures.md#ways-past-hyprland).
 
