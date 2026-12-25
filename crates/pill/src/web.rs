@@ -81,12 +81,13 @@ pub fn get(address: &str, user_agent: &str) -> Result<String, RequestError> {
 /// Saves what is at an address, such as a picture, to a file. It takes a while, as `send` does.
 pub fn download(address: &str, user_agent: &str, file: &Path) -> Result<(), RequestError> {
     let request = Request { address: address.into(), ..Request::default() };
-    run_curl(format!(
-        "{}output = {}\n",
-        curl_config(&request, user_agent),
-        quote_for_curl(&file.to_string_lossy())
-    ))
-    .map(|_| ())
+    let config = curl_config(&request, user_agent);
+    let result = run_curl(format!("{config}output = {}\n", quote_for_curl(&file.to_string_lossy())));
+    if result.is_err() {
+        // Otherwise the server's error page would be left in the file. There may be no file.
+        let _ = std::fs::remove_file(file);
+    }
+    result.map(drop)
 }
 
 /// Saves several things from one server, over a single connection. Some of them may fail, so the caller must
@@ -195,6 +196,15 @@ mod tests {
                 && lines.contains(&r#"data-raw = "{\"a\": \"@b\"}""#)
         );
         assert_eq!(lines.iter().filter(|line| line.starts_with("url")).count(), 1);
+    }
+
+    #[test]
+    fn a_failed_download_leaves_no_file() {
+        let file = std::env::temp_dir().join(format!("ostrobar-download-{}", std::process::id()));
+        std::fs::write(&file, "half a picture").expect("written");
+        // curl may only use https, so this never leaves the computer.
+        assert!(download("http://127.0.0.1/picture", "test", &file).is_err());
+        assert!(!file.exists());
     }
 
     #[test]
