@@ -18,7 +18,8 @@ fn every_theme_fills_every_template() {
     for theme in themes {
         loaded_settings.choose_theme_for_now(&theme).unwrap();
         let theme_request: ThemeRequest =
-            serde_json::from_value(loaded_settings.theme_for_apps(None)).unwrap();
+            serde_json::from_value(loaded_settings.theme_for_apps(Some("/snow.png"))).unwrap();
+        assert_eq!(theme_request.wallpaper.from_automation.as_deref(), Some("/snow.png"));
         assert_eq!(
             (theme_request.theme.as_str(), theme_request.light),
             (theme.as_str(), loaded_settings.theme.is_light)

@@ -54,7 +54,7 @@ pub struct Cursor {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Wallpaper {
     /// The user's pictures. Each is a file or a folder, and the key is a theme, a scheme, "light", "dark" or
     /// "default".
