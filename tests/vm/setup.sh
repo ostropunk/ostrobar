@@ -68,8 +68,8 @@ cp "$TEST_DIR/first" "$CONFIG"; start_bar; record_focus
 echo "== with the keyboard"
 ostrobar bar navTo weather >/dev/null; sleep 0.5; press_key $ENTER; screenshot Virtual-1 setup-card; move_focus_to "label: Teststad" $UP >/dev/null; press_key $RIGHT $LEFT; sleep 1; screenshot Virtual-1 setup-place; expect "the ring's around the text" "$(python3 "$(dirname "$0")/ring.py" "$SHOTS/setup-place.png" 440 455)" level; press_key $RIGHT; expect "the marker says what it is" "$(focused)" "button: Change place or service"
 press_key $SPACE; sleep 0.5; screenshot Virtual-1 setup-start; expect "the keyboard's in the field" "$(focused)" "text: Place"; : >"$TEST_DIR/asked"
-wtype "Test & by"; expect "nothing's sent as it's typed" "$(wc -l <"$TEST_DIR/asked")" 0; press_key $ENTER; sleep 1; screenshot Virtual-1 setup-found
-expect "it's sent as it is" "$(request_count 'name=Test%20%26%20by&count=8&language=en')" 1
+wtype "Test & by"; expect "nothing's sent as it's typed" "$(request_count url)" 0; press_key $ENTER; sleep 1; screenshot Virtual-1 setup-found
+expect "it's sent as it is" "$(request_count '^url.*name=Test%20%26%20by&count=8&language=en')" 1
 expect "two by that name, told apart" "$(move_focus_to Nyland)" "button: Testby, Nyland, Finland"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 setup-picked
 expect "the keyboard's on it" "$(focused)" "label: Testby, Nyland, Finland"; expect "the country's service is suggested" "$(move_focus_to 'Weather service' | grep -c 'Weather service: FMI (made for this country)')" 1; expect "and tried, there" "$(request_count 'fmi.fi.*latlon=60.1700,24.9400')" 1
 expect "the card says that a forecast was found for the new place" "$(move_focus_to 'Forecast found')" "label: Forecast found: 7°, Clear sky"; expect "nothing's written yet" "$(cmp "$CONFIG" "$TEST_DIR/first" && echo same)$(ls "$TEST_DIR/keyring")" same
@@ -102,7 +102,7 @@ move_focus_to "Weather service" $UP >/dev/null; press_key $SPACE; press_key $UP;
 expect "in the keyring, and not in the config" "$(cat "$TEST_DIR/keyring/contact") $(config_value bar)" 'me@example.org {"left": ["clock", {"weather": {"provider": "metno", "contact": "keyring"}}], "right": ["settings"]}'; press_key $ESC $ESC
 stop_bar; : >"$TEST_DIR/agents"; find "$TEST_DIR/state" -name "*weather*" -exec rm -rf {} +; start_bar; sleep 3; expect "sent to them" "$(grep -c 'me@example.org' "$TEST_DIR/agents")" 1
 ostrobar settings section pills >/dev/null; sleep 1; move_focus_to "button: Weather" $TAB >/dev/null; press_key $SPACE; sleep 0.5; : >"$TEST_DIR/focus"; for _ in $(seq 12); do press_key $TAB; done; screenshot Virtual-1 setup-settings
-expect "⚙ shows the service, not the contact" "$(grep -c 'Weather service: MET' "$TEST_DIR/focus") $(grep -ci contact "$TEST_DIR/focus")" "1 0"; press_key $ESC $ESC
+expect "⚙ shows the service" "$(grep -c 'Weather service: MET' "$TEST_DIR/focus")" 1; expect_none "but not the contact" '[Cc]ontact' "$REPO/pills/weather/languages/en.json" "$TEST_DIR/focus"; press_key $ESC $ESC
 touch "$TEST_DIR/locked"; cp "$CONFIG" "$TEST_DIR/was"; open_contact_field Contact; press_key $ENTER; wtype x; press_key $ENTER; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "locked: nothing's changed" "$(move_focus_to "keyring wasn" $UP) $(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" "label: The keyring wasn't unlocked. Nothing was changed. same"; rm "$TEST_DIR/locked"; press_key $ESC $ESC
 ostrobar weather setup >/dev/null; sleep 1; move_focus_to "Weather service" >/dev/null; press_key $SPACE; press_key $DOWN; press_key $DOWN; press_key $ENTER; sleep 2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 2
 expect "another service: it's forgotten" "$(ls "$TEST_DIR/keyring") $(config_value bar)" ' {"left": ["clock", {"weather": {"provider": "fmi"}}], "right": ["settings"]}'; press_key $ESC $ESC
@@ -130,5 +130,5 @@ for line in sys.stdin:
 P
 chmod +x "$TEST_DIR/config/ostrobar/pills/mover/pill"; write_config <<<'{ "bar": { "left": ["clock", "weather", "mover"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 3
 expect "it may not" "$(grep -c 'told: refused' "$BAR_LOG") $(ostrobar location get)" "1 Teststad 10.5 20.25"
-expect "nothing says where in the log" "$(grep -cE 'Testby|60\.17|24\.94|example\.org' "$BAR_LOG")" 0
+expect_none "nothing says where in the log" 'Testby|60\.17|24\.94|example\.org' <(cat "$TEST_DIR/bin/curl" "$TEST_DIR/agents") "$BAR_LOG"
 finish 'mover: may not move the bar' 'mover: told: refused'

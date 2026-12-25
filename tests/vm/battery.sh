@@ -20,7 +20,7 @@ expect "the tab says the level and that it's on battery" "$(tab_text battery)" "
 echo "== the card"
 move_cursor 600 600; click 25 17; sleep 0.8; screenshot Virtual-1 battery
 expect "what it draws, and its health" "$(move_focus_to health $UP)" "label: 8.2 watts · battery health 91%"
-expect "the profiles there are" "$(move_focus_to "Power saver" >/dev/null; move_focus_to Balanced $RIGHT)" "toggle button: Balanced"; expect "the profile Performance, which the computer lacks, isn't offered" "$(move_focus_to Performance $TAB | grep -c Performance)" 0
+expect "the profiles there are" "$(move_focus_to "Power saver" >/dev/null; move_focus_to Balanced $RIGHT)" "toggle button: Balanced"; expect_none "the profile Performance, which the computer lacks, isn't offered" Performance "$REPO/pills/battery/languages/en.json" <(names_on_screen)
 move_focus_to "Power saver" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "one is chosen" "$(cat "$TEST_DIR/asked")" "set $UPOWER_PATH/PowerProfiles ActiveProfile power-saver"; screenshot Virtual-1 battery-saver; press_key $ESC; move_cursor 600 600
 
 echo "== low, and charging"

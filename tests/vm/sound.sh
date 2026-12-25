@@ -23,6 +23,7 @@ write_config <<<'{ "bar": { "right": ["sound"] }, "hoverPeek": true }'
 record_focus; start_bar
 
 echo "== the tab"
+watcher_count() { pgrep -fc 'pw-dump --monitor'; }; expect "one program watches PipeWire" "$(watcher_count)" 1
 expect "the tab says the volume in words" "$(tab_text sound)" "button: Sound: 50%"
 screenshot Virtual-1 sound
 move_cursor $(tab_center sound); scroll_wheel 1; expect "the wheel: 5 % up" "$(output_volume ostrobar-test-one)" "55 55"
@@ -75,5 +76,5 @@ pkill -x kitty; sleep 0.8; screenshot Virtual-1 sound-icon
 echo "== PipeWire started anew"
 systemctl --user restart pipewire wireplumber; sleep 2; create_output one "First"; sleep 1; wpctl set-default $(pipewire_id ostrobar-test-one); sleep 0.5
 wpctl set-volume $(pipewire_id ostrobar-test-one) 0.5; sleep 0.5; move_cursor $(tab_center sound); scroll_wheel 1; expect "it's followed again" "$(output_volume ostrobar-test-one)" "55 55"
-stop_bar; sleep 0.5; expect "nothing left running" "$(pgrep -fc 'pw-dump --monitor')" 0
+stop_bar; sleep 0.5; expect "nothing left running" "$(watcher_count)" 0
 finish 'sound: PipeWire: pw-dump has ended'

@@ -5,6 +5,7 @@ gsettings() { :; }; busctl() { :; }   # probe.sh turns on the desktop's support 
 export SHOTS; SHOTS=$(mktemp -d); . ./probe.sh; trap 'rm -rf "${TEST_DIR:?}" "${SHOTS:?}"' EXIT
 ydotool() { :; }; hyprctl() { :; }; ostrobar() { :; }; press_key() { :; }
 WRONG_COUNT=0
+search_command() { expect_none title "$1" <(echo "$1") <(echo "$2"); }
 
 # must pass|fail COMMAND…: runs a check, and compares
 must() {
@@ -58,7 +59,23 @@ printf '%s\n' "info: clock: started" "(ostrobar:7): Gdk-WARNING **: 10:00:00.000
 # A warning from a bar that has been replaced by a new one
 printf '%s\n' "info: clock: started" "warn: weather: no answer" | write_log; mv "$BAR_LOG" "$EARLIER_LOGS"; echo "info: clock: started" >"$BAR_LOG"; must_end 1 "1 failed" finish
 
+echo "== nothing found"
+printf '%s\n' "hello=Hello" "bye=Bye" >"$TEST_DIR/language"; printf '%s\n' "info: Hello" >"$TEST_DIR/text"; mkdir "$TEST_DIR/folder"; echo Bye >"$TEST_DIR/folder/file"; : >"$TEST_DIR/nothing"
+must pass expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text"; must fail expect_none title Hello "$TEST_DIR/language" "$TEST_DIR/text"
+must fail expect_none title "Good day" "$TEST_DIR/language" "$TEST_DIR/text"; must fail expect_none title "Bye|Good day" "$TEST_DIR/language" "$TEST_DIR/text"; must fail expect_none title "Bye|Hello" "$TEST_DIR/language" "$TEST_DIR/text"
+must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text" "$TEST_DIR/folder"; must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/text" "$TEST_DIR/gone"; must fail expect_none title Bye "$TEST_DIR/language" "$TEST_DIR/nothing"
+must fail expect_none title Bye "$TEST_DIR/gone" "$TEST_DIR/text"; must fail expect_none title Bye "$TEST_DIR/language"
+must pass search_command Bye Hello; must fail search_command Bye Bye
+zeros_are_proven() { rm -rf "$TEST_DIR/scripts"; mkdir "$TEST_DIR/scripts"; cat >"$TEST_DIR/scripts/a.sh"; python3 check_zeros.py "$TEST_DIR/scripts" >/dev/null; expect title $? 0; }
+must fail zeros_are_proven <<<'expect "it'"'"'s gone" "$(grep -c Hello file)" 0'
+must fail zeros_are_proven <<<'expect "gone" "$(window_count)" 0; expect "still gone" "$(wait_until window_count 0)" 0'
+must fail zeros_are_proven <<<'expect "one of two" "$(grep -c Bye file) $(grep -c Hello file)" "1 0"'
+must fail zeros_are_proven <<<'expect "nothing at all" "$(grep Hello file | sort -u)" ""'
+must pass zeros_are_proven <<<'expect "there" "$(grep -c Hello file)" 1; expect "gone" "$(grep -c "Hello" file)" 0; expect_none "gone" Bye file file'
+must pass zeros_are_proven <<<'expect "one, and then none" "$(window_count)" 1; expect "gone" "$(wait_until window_count 0) $(card_state)" "0 "'
+
 echo "== every test"
+python3 check_zeros.py . || WRONG_COUNT=$((WRONG_COUNT + 1))
 for script in *.sh; do
     bash -n "$script" || WRONG_COUNT=$((WRONG_COUNT + 1))
     case $script in probe.sh | ringing.sh | checks-test.sh | orca.sh | orca-pills.sh | readme.sh) continue ;; esac   # not tests

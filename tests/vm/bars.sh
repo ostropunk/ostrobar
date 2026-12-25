@@ -28,7 +28,7 @@ write_config <<<'{ "theme": "gruvbox/light", "language": "en", "bar": { "left": 
 write_config <<<'{ "theme": "gruvbox/light" "bar": {} }'; sleep 1.5; screenshot BIG broken
 expect "a broken config changes none of the pills" "$(for picture in light broken; do magick "$SHOTS/$picture.png" -crop 1280x34+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 expect "but a warning comes" "$(for picture in light broken; do magick "$SHOTS/$picture.png" -crop 60x34+2500+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 2
-expect "and is said, with its line" "$(grep -c "can't be read (there may be a comma missing at the end of line 1)" "$BAR_LOG")" 1
+expect "and is said, with its line" "$(grep -c "^warn: .*can't be read (there may be a comma missing at the end of line 1)" "$BAR_LOG")" 1
 expect "still the same program" "$(example_pid)" "$EXAMPLE_PID"
 expect "the last that worked is kept" "$(grep -c Again "$TEST_DIR/state/ostrobar/config.last-good.json")" 1
 ln -sf "$TEST_DIR/elsewhere.json" "$CONFIG.link"; echo '{ "bar": { "left": ["clock"] } }' >"$TEST_DIR/elsewhere.json"; mv "$CONFIG.link" "$CONFIG"; sleep 1.5

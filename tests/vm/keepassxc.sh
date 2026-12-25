@@ -43,9 +43,9 @@ expect "only the two lookups before KeePassXC started have failed" "$(failed_loo
 
 echo "== locked when a place is kept"
 keepassxc --lock >/dev/null 2>&1; sleep 1
-ostrobar location set Annan 1 2 >"$TEST_DIR/set" 2>&1 & SET_PID=$!
+echo Annan >"$TEST_DIR/set-place"; ostrobar location set "$(cat "$TEST_DIR/set-place")" 1 2 >"$TEST_DIR/set" 2>&1 & SET_PID=$!
 expect "KeePassXC asks when a place is kept while it's locked" "$(wait_until prompt_count 1 100)" 1; sleep 0.5; screenshot Virtual-1 keepassxc-locked; unlock_database; expect "the window closes after the password, when a place is kept" "$(wait_until prompt_count 0)" 0; screenshot Virtual-1 keepassxc-kept; wait $SET_PID; cat "$TEST_DIR/set"
-expect "kept there, not in config.json" "$(grep -c '"location": "keyring"' "$CONFIG") $(grep -c Annan "$CONFIG")" "1 0"; expect "the new one" "$(ostrobar location get)" "Annan 1 2"
+expect "kept there, not in config.json" "$(grep -c '"location": "keyring"' "$CONFIG")" 1; expect_none "nor in any other file of the bar's" Annan "$TEST_DIR/set-place" "$TEST_DIR/config" "$TEST_DIR/state"; expect "the new one" "$(ostrobar location get)" "Annan 1 2"
 
 echo "== the bar's updated while it's locked"
 running_version() { [ "$(stat -Lc %i "/proc/$BAR_PID/exe")" = "$(stat -c %i "$BIN")" ] && echo new || echo old; }
@@ -53,7 +53,7 @@ replace_program() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 keepassxc --lock >/dev/null 2>&1; sleep 1; replace_program; expect "the new one runs" "$(wait_until running_version new)" new; sleep 3; screenshot Virtual-1 keepassxc-updated
 expect "an update of the bar while it's locked asks nothing" "$(prompt_count)" 0; expect "it knows the place still" "$(ostrobar location get)" "Annan 1 2"
 ostrobar capture toggle >/dev/null; sleep 2; expect "nor by the card that only wants to know if there's a stream address" "$(prompt_count) $(pgrep -xc busctl)" "0 0"; press_key $ESC
-expect "that isn't shown to other programs" "$(tr '\0' '\n' </proc/$BAR_PID/environ | grep -c Annan) $(readlink /proc/$BAR_PID/fd/0)" "0 /dev/null"
+expect_none "that isn't shown to other programs" Annan "$TEST_DIR/set-place" <(tr '\0' '\n' </proc/$BAR_PID/environ); expect "nor given to it as input" "$(readlink /proc/$BAR_PID/fd/0)" /dev/null
 
 echo "== updated while the user's asked"
 "$BIN" restart; expect "their own restart reads it anew" "$(wait_until prompt_count 1 100)" 1; replace_program; sleep 4
@@ -61,7 +61,7 @@ expect "the update waits" "$(running_version), $(prompt_count)" "old, 1"; unlock
 expect "one window, and it's gone" "$(prompt_count) $(pgrep -xc busctl)" "0 0"; expect "it knows the place" "$(ostrobar location get)" "Annan 1 2"
 
 echo "== nobody answers"
-keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "KeePassXC asks when the bar is restarted while it's locked (nobody answers)" "$(wait_until prompt_count 1 100)" 1; sleep 1; pkill -x busctl; sleep 1; replace_program
+keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "KeePassXC asks when the bar is restarted while it's locked (nobody answers)" "$(wait_until prompt_count 1 100)" 1; expect "a program waits for the answer meanwhile" "$(pgrep -xc busctl | sed 's/^[1-9].*/some/')" some; sleep 1; pkill -x busctl; sleep 1; replace_program
 expect "updated after that" "$(wait_until running_version new)" new; sleep 3; expect "it doesn't ask again" "$(pgrep -xc busctl)" 0; unlock_database; expect "the window still answers" "$(wait_until prompt_count 0)" 0
 
 echo "== nobody answers, and it's unlocked later"

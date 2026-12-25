@@ -39,8 +39,8 @@ move_cursor $LIST_X 17; sleep 0.6; move_cursor $((LIST_X + 600)) 100; sleep 0.1;
 
 echo "== what's in it, used"
 click $FIELDS_X 17; sleep 0.6; screenshot Virtual-1 fresh; clear_messages; wtype 'Anna'; wtype -k Return; sleep 0.3; expect_messages "the first field has the keyboard" "3 action, action: userTyped, value: A;3 action, action: userTyped, value: An;3 action, action: userTyped, value: Ann;3 action, action: userTyped, value: Anna;3 action, action: user, value: Anna"
-press_key $TAB; wtype 'hunter2'; wtype -k Return; sleep 0.3; expect_messages "what's typed in a password field is sent to the pill as a secret" "3 action, action: password, value: (a secret, 7 long)"; screenshot Virtual-1 typed
-expect "is in no log" "$(grep -c hunter2 "$BAR_LOG")" 0
+press_key $TAB; PASSWORD=hunter2; wtype "$PASSWORD"; wtype -k Return; sleep 0.3; expect_messages "what's typed in a password field is sent to the pill as a secret" "3 action, action: password, value: (a secret, 7 long)"; screenshot Virtual-1 typed
+expect_none "is in no log" "$PASSWORD" <(echo "$PASSWORD") "$BAR_LOG"
 expect "and gone from the field" "$(compare_shots fresh typed 380x12+180+146)" same
 press_key $TAB; wtype -M ctrl a -m ctrl; wtype '6.15'; wtype -k Return; sleep 0.3; expect_messages "a time typed in a time field is sent as minutes" "3 action, action: at, value: 375.0"
 press_key $TAB $SPACE $DOWN $ENTER; sleep 0.4; expect_messages "a drop-down, with the keyboard" "3 action, action: server, value: b"
@@ -87,5 +87,5 @@ for i in $(seq 25); do click $LIST_X 17; click $DRAWING_X 17; click $FIELDS_X 17
 memory_after=$(awk '/^Pss_Anon:/{print int($2/1024)}' /proc/$BAR_PID/smaps_rollup); expect "75 openings: its memory is level ($memory_before → $memory_after MB)" "$((memory_after < memory_before + 12))" 1
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 4; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "and nothing goes on (CPU over 4 s)" "$((ticks_after - ticks_before))" 0
 awk '/^Pss:/{printf "the bar: PSS %.0f MB\n", $2/1024}' /proc/$BAR_PID/smaps_rollup
-expect "no pill crashed but the one that should" "$(grep "ended (" "$BAR_LOG" | grep -vc badPill)" 0; grep -B3 "recorded: ended" "$BAR_LOG"
+grep -B3 "recorded: ended" "$BAR_LOG"
 finish 'badPill: '

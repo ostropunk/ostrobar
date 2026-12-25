@@ -62,7 +62,7 @@ open_window Orange '#ff8800' 3; sleep 0.5
 click $(workspace_tab_center 3) 0xC1; expect "one of each window, as it opens" "$(wait_for_pictures 4)" 4
 expect "for the user alone" "$(stat -c %a "$PICTURE_DIR")" 700
 expect "they show the window" "$(has_picture_of 255,136,0)" 1
-expect "none over 512 × 320" "$(magick identify -format '%w %h\n' "$PICTURE_DIR"/*.png | awk '$1 > 512 || $2 > 320' | wc -l)" 0
+expect "none over 512 × 320" "$(magick identify -format '%w %h\n' "$PICTURE_DIR"/*.png | awk '{ print ($1 > 512 || $2 > 320) ? "too big" : "small" }' | sort -u)" small
 sleep 0.5; screenshot Virtual-1 workspaces-pictures
 open_window Blue '#0044ff' 3; expect "one that comes meanwhile" "$(wait_for_pictures 5)" 5
 expect "it has drawn itself" "$(has_picture_of 0,68,255)" 1

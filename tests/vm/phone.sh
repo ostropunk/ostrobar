@@ -53,8 +53,8 @@ ostrobar giver send phone.send notification Ring >/dev/null; expect "an alarm fr
 
 ROUTE_GPX='<gpx><trk><type>bike</type><trkseg><trkpt lat="59.3" lon="18.1"/><trkpt lat="59.4" lon="18.2"/></trkseg></trk></gpx>'
 ostrobar giver send phone.send application/gpx+xml "$ROUTE_GPX" >/dev/null; expect "a route, for Google Maps" "$(wait_until "request_count 'link https://www.google.com/maps/dir/?api=1&origin=59.300000%2C18.100000&destination=59.400000%2C18.200000&travelmode=bicycling'" 1)" 1
-ostrobar giver send phone.send text/calendar "$(printf 'BEGIN:VEVENT\nUID:a\nDTSTART:20261204T073000Z\nSUMMARY:Dentist\nDESCRIPTION:secret\nEND:VEVENT')" >/dev/null
-expect "an event from another pill is sent as a file" "$(wait_until 'grep -c "^links file:.*Dentist.ics" "$TEST_DIR/asked"' 1)" 1; EVENT_FILE=$(sed -n 's/^links file:\/\/\(.*Dentist.ics\)$/\1/p' "$TEST_DIR/asked"); expect "without its notes" "$(grep -c SUMMARY:Dentist "$EVENT_FILE") $(grep -c secret "$EVENT_FILE")" "1 0"
+ostrobar giver send phone.send text/calendar "$(printf 'BEGIN:VEVENT\nUID:a\nDTSTART:20261204T073000Z\nSUMMARY:Dentist\nDESCRIPTION:secret\nEND:VEVENT' | tee "$TEST_DIR/sent-event")" >/dev/null
+expect "an event from another pill is sent as a file" "$(wait_until 'grep -c "^links file:.*Dentist.ics" "$TEST_DIR/asked"' 1)" 1; EVENT_FILE=$(sed -n 's/^links file:\/\/\(.*Dentist.ics\)$/\1/p' "$TEST_DIR/asked"); expect "with its title" "$(grep -c SUMMARY:Dentist "$EVENT_FILE")" 1; expect_none "without its notes" secret "$TEST_DIR/sent-event" "$EVENT_FILE"
 
 echo "== away"
 set_phone_state '{"reachable": false}'; ostrobar phone status >/dev/null; expect "it isn't there" "$(wait_until 'ostrobar phone status' "Ada's phone: away")" "Ada's phone: away"; expect "nothing can be sent" "$(wait_until 'ostrobar giver targets geo' '')" ""

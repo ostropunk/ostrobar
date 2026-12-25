@@ -132,7 +132,7 @@ configure_atlas; start_bar; record_focus
 
 echo "== the small one"
 expect "nothing is asked before it's seen" "$(cat "$TEST_DIR/asked")" ""
-move_cursor 640 16; expect_match 'cat "$TEST_DIR/asked"' 'tile.openstreetmap.org/14/90' "its tiles come"; sleep 1; screenshot Virtual-1 atlas-peek
+move_cursor 640 16; expect_match 'cat "$TEST_DIR/asked"' 'tile.openstreetmap.org/14/90.*\.png$' "its tiles come"; sleep 1; screenshot Virtual-1 atlas-peek
 expect_match 'cat "$TEST_DIR/asked"' "ostrobar-atlas" "who asks is said"; move_cursor 900 780; sleep 0.8
 
 echo "== the map"
@@ -142,7 +142,7 @@ zoom_level() { focused | grep -oE 'zoom [0-9]+'; }; zoom_before=$(zoom_level)
 move_cursor 800 400; timeout 5 ydotool mousemove -w -x 0 -y -2 >/dev/null; expect "the wheel changes the zoom, one level for two steps" "$zoom_before, $(wait_until zoom_level "zoom 14" 30)" "zoom 15, zoom 14"; sleep 0.8
 timeout 5 ydotool click 0x40 >/dev/null; for _ in 1 2 3 4 5 6; do timeout 5 ydotool mousemove -x -25 -y 8 >/dev/null; sleep 0.03; done; timeout 5 ydotool click 0x80 >/dev/null; sleep 0.8; expect "dragged, it stays open" "$(card_state)" '"open":"full"'; screenshot Virtual-1 atlas-dragged
 move_cursor 800 400; timeout 5 ydotool click 0xC1 >/dev/null; expect_match atlas_place "A bench" "the right button: what's there"; sleep 0.5; screenshot Virtual-1 atlas-there
-requests_before=$(wc -l <"$TEST_DIR/asked"); press_key $ESC; sleep 0.6; ostrobar atlas toggle; sleep 1.2; expect "as it was left, from what's kept" "$(grep -c png <(tail -n +$((requests_before + 1)) "$TEST_DIR/asked"))" 0
+requests_before=$(wc -l <"$TEST_DIR/asked"); press_key $ESC; sleep 0.6; ostrobar atlas toggle; sleep 1.2; expect "as it was left, from what's kept" "$(grep -c '\.png$' <(tail -n +$((requests_before + 1)) "$TEST_DIR/asked"))" 0
 
 echo "== search and routes"
 timeout 5 wtype /; expect_match focused "Search for a place" "/ comes to the search"; take_announcements >/dev/null; timeout 5 wtype "castle"; expect_match 'cat "$TEST_DIR/asked"' "photon.*q=castle&limit=8&lat=" "asked when the typing rests"; sleep 0.6; screenshot Virtual-1 atlas-found; expect "what was found is said" "$(take_announcements)" "2 places found. The first is Castle"
@@ -169,13 +169,13 @@ echo "== home"
 stop_bar
 write_config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; start_bar; record_focus
 for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrobar atlas open "$address" >/dev/null; expect_match atlas_place "^Home" "by that word: $address"; sleep 1.2; expect "found there, it still is" "$(atlas_place)" "$(printf 'Home\t59.4 18.2')"; done
-for _ in $(seq 30); do press_key $TAB; done; expect "no address, no coordinates" "$(grep -aE "Made-up|bench|59\.4" "$TEST_DIR/focus" | sort -u)" ""; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
+for _ in $(seq 30); do press_key $TAB; done; expect_none "no address, no coordinates" 'Made-up|bench|59\.4' <(cat "$CONFIG" "$TEST_DIR/bin/curl") "$TEST_DIR/focus"; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
 
 echo "== in the theme's colours"
 stop_bar; : >"$TEST_DIR/asked"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_match 'cat "$TEST_DIR/asked"' "openfreemap.org/planet$" "where the data is"; expect_match 'cat "$TEST_DIR/asked"' "/planet/made/13/" "the map in the theme's colours fetches its data"
 sleep 1.2; screenshot Virtual-1 atlas-themed; expect "dark, as the theme" "$(picture_brightness atlas-themed $CARD_AREA)" dark; expect "no tiles with it" "$(grep -c '\.png$' "$TEST_DIR/asked")" 0
-press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "each of the data once" "$(grep pbf "$TEST_DIR/asked" | sort | uniq -d)" ""; expect "and where it is" "$(grep -c 'planet$' "$TEST_DIR/asked")" 1
+press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "each of the data once" "$(grep -c '\.pbf$' "$TEST_DIR/asked" | sed 's/^[1-9].*/some/') $(grep '\.pbf$' "$TEST_DIR/asked" | sort | uniq -d)" "some "; expect "and where it is" "$(grep -c 'planet$' "$TEST_DIR/asked")" 1
 : >"$TEST_DIR/asked"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/asked")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "the map in the theme's colours is light after 'atlas scheme light'" "$(picture_brightness atlas-themed-light $CARD_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/asked")" ""
 expect "who made it" "$(move_focus_to OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; press_key $ESC
-expect "the keyboard goes to what's there" "$(grep -c "focus: no" "$BAR_LOG")" 0
+expect_none "the keyboard goes to what's there" "focus: no" "$REPO/crates/protocol/src" "$BAR_LOG"
 finish 'atlas: the search: curl: \(6\)' 'atlas: where the computer is: .*not allowed'

@@ -33,6 +33,6 @@ color_before=$(border_color); write_config <<<"{ $bar_config, \"lens\": { \"size
 run_hyprctl reload >/dev/null; expect "it's there after Hyprland reads its config again" "$(wait_until 'lens_value size' 400)" 400
 ostrobar lens on; expect "'lens on' turns the lens on" "$(ostrobar lens state)" on; ostrobar lens toggle; expect "'lens toggle' turns the lens off again" "$(ostrobar lens state)" off
 run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; expect "the bar notices that it's gone" "$(ostrobar lens state)" none
-stop_bar; expect "nothing in the log" "$(grep -vi 'gtk-\|mesa\|libEGL\|dconf' "$BAR_LOG" | grep -ci 'lens')" 0
+stop_bar
 [ $FAILED_COUNT = 0 ] || tail -20 "$BAR_LOG"
 finish

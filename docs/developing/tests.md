@@ -53,6 +53,10 @@ Each check prints a line that starts with `ok` or `FAIL`. The last line says how
 A warning or a crash in the bar's log is a failure too. If your test causes a warning on purpose, give `finish`, on its last line, a pattern
 for it.
 
+A search that finds nothing proves nothing until it has found something: the text may be misspelled, or the bar may word it in another way now.
+So use `expect_none` for what must not be there, and give it an example of what it looks for. For something that you count, also check that the
+count isn't 0 when the thing is there. `checks-test.sh` tells you if you have forgotten.
+
 Run the ones for what you have changed. If they still fail after a fix, also run those for what works together with it.
 
 ### The bar itself
@@ -139,6 +143,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 
 | File | What it does |
 |---|---|
+| `checks-test.sh`, `check_zeros.py` | Try the checks that the tests share. They need no virtual machine |
 | `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`) checking the result (`expect`), and looking for warnings at the end (`finish`) |
 | `reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `im.sh` | Types Japanese through an input method |

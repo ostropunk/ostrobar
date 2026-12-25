@@ -118,7 +118,7 @@ find_in_list Pictures
 press_key $ENTER; expect_match focused "Pictures, From: News" "Enter: the keyboard is on the mail"; expect_match focused_description "To: Me.*2026" "to whom and when is said after that"; sleep 0.5; screenshot Virtual-1 mail-html
 expect "nothing is asked of the web" "$(cat "$TEST_DIR/web/asked" 2>/dev/null)" ""
 move_focus_to "Show" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/web/asked"' 'a.png' "Show: its picture is fetched"; sleep 1; screenshot Virtual-1 mail-pictures
-expect "and not what only tracks" "$(grep -c pixel "$TEST_DIR/web/asked")" 0
+expect_none "and not what only tracks" 'pixel\.gif' "$MAIL_DIR" "$TEST_DIR/web/asked"
 move_focus_to "more here" >/dev/null; python3 "$REPO/tests/vm/walk.py" >/dev/null; press_key 24; expect_match 'cat "$TEST_DIR/opened"' "https://example.org/more" "o opens the paragraph's link"
 expect "and the card goes" "$(wait_until card_state '')" ""
 # GTK crashed here: a text with a link has the keyboard, and is taken away while a screen reader is running.
@@ -212,7 +212,7 @@ expect "another pill's can be read" "$(memory_access ostrobar-clock)" open; expe
 file_window_count() { timeout 5 hyprctl clients -j | python3 -c 'import json, sys; print(sum("portal" in window["class"] or "zenity" in window["class"].lower() or window["title"] == "Attach files" for window in json.load(sys.stdin)))'; }
 ostrobar mail compose; sleep 0.8; move_focus_to "Attach" $TAB >/dev/null; expect_match focused "Attach" "on the button"; press_key $SPACE
 expect "files are still chosen in the desktop's window" "$(wait_until file_window_count 1)" 1; screenshot Virtual-1 mail-attach
-expect "by the portal" "$(grep -c "portal's file chooser" "$BAR_LOG")" 0
+expect_none "by the portal" "portal's file chooser" "$REPO/crates/bus/src/files.rs" "$BAR_LOG"
 sleep 0.5; click 60 78; expect "the file chooser's window closes" "$(wait_until file_window_count 0)" 0; sleep 0.8; expect_match focused "Attach" "and the mail is there again"; press_key $ESC; move_cursor 900 600
 
 echo "== left while it's sent"

@@ -87,7 +87,7 @@ echo "== a trip"
 move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; echo "     $(focused)"; press_key $ENTER; ydotool type "slu"; sleep 1.5; screenshot Virtual-1 departures-to; press_key $DOWN; echo "     $(focused)"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 departures-trip
 expect "the planner's asked once" "$(request_count /trips)" 1; expect "from now on" "$(last_request | grep -c itd_date)" 0; echo "     $(focused)"
 move_focus_to " to [0-9:]*$"; expect "a trip in words" "$(focused_description | grep -cE '^leave in [23] minutes, 30 minutes, 1 change, 14, walk, 474')" 1
-move_focus_to "Arrive" "42+15" >/dev/null; press_key $SPACE; sleep 1.5; expect "arriving by a time" "$(last_request | grep -c 'itd_trip_date_time_dep_arr=arr')" 1; screenshot Virtual-1 departures-arrive
+move_focus_to "Arrive" "42+15" >/dev/null; press_key $SPACE; sleep 1.5; expect "arriving by a time" "$(last_request | grep -c 'itd_date=.*itd_trip_date_time_dep_arr=arr')" 1; screenshot Virtual-1 departures-arrive
 expect "kept for next time" "$(saved_value recent | grep -c Slussen)" 1
 move_focus_to "Trafiklab" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "where it's from" "$(grep -c 'xdg-open https://www.trafiklab.se/' "$TEST_DIR/opened")" 1
 

@@ -19,10 +19,10 @@ echo "== installed"
 timeout 600 $PACMAN -Sy --needed ostrobar ostrobar-clock ostrobar-lockkey >"$TEST_DIR/install" 2>&1 || { tail -15 "$TEST_DIR/install"; fail "pacman installs the packages"; }
 expect "three of them" "$(pacman -Qq | grep '^ostrobar' | paste -sd' ')" "ostrobar ostrobar-clock ostrobar-lockkey"
 expect "what a pill needs came along" "$(pacman -Qq pipewire sound-theme-freedesktop 2>/dev/null | paste -sd' ')" "pipewire sound-theme-freedesktop"
-expect "nothing in it names where it was built" "$(grep -rlF "$TEST_DIR" /usr/share/ostrobar | wc -l)" 0
+expect_none "nothing in it names where it was built" "$TEST_DIR" <(echo "$TEST_DIR") /usr/share/ostrobar
 expect "the list of all pills" "$(python3 -c 'import json; pills = json.load(open("/usr/share/ostrobar/pills.json")); print(pills["mail"]["package"], pills["clock"]["title"]["sv"])')" "ostrobar-mail Klocka"
 expect "the crates' licences" "$(grep -c 'tiny-skia' /usr/share/licenses/ostrobar/crates.txt | sed 's/[1-9][0-9]*/yes/')" yes
-expect "every file's everybody's to read" "$(find /usr/share/ostrobar /usr/lib/ostrobar ! -perm -o=r | wc -l)" 0
+expect "every file's everybody's to read" "$(find /usr/share/ostrobar /usr/lib/ostrobar -perm -o=r | wc -l | sed 's/^[1-9].*/all/') $(find /usr/share/ostrobar /usr/lib/ostrobar ! -perm -o=r | wc -l)" "all 0"
 
 echo "== run"
 write_config <<<'{ "theme": "nord/dark", "bar": { "left": ["clock", "lockKey"], "right": ["battery", "settings"] } }'
@@ -59,8 +59,9 @@ expect "the bar runs as it was set up" "$(ostrobar theme get) $(pgrep -f '^/usr/
 expect "its keys are where the line says" "$([ -s "$TEST_DIR/state/ostrobar/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$HYPRLAND_CONFIG")" 1
 printf 'Use it\tn\n' >"$TEST_DIR/answers"; run_setup
 expect "once more: nothing to do" "$(grep -ac 'don.t need to change\|packages are installed\|already starts when you log in\|shortcuts are already in\|bar is running' "$TEST_DIR/said")" 5
+set_up_file_count() { ls "$CONFIG" "$TEST_DIR/config/kitty/kitty.conf" 2>/dev/null | wc -l; }; expect "the config and the terminal's are there before 'setup --undo'" "$(set_up_file_count)" 2
 stop_bar; run_setup --undo
-expect "'setup --undo' puts Hyprland's config back and removes the files" "$(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(ls "$CONFIG" "$TEST_DIR/config/kitty/kitty.conf" 2>/dev/null | wc -l)" "same 0"
+expect "'setup --undo' puts Hyprland's config back and removes the files" "$(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(set_up_file_count)" "same 0"
 
 echo "== a system where Hyprland was never started"
 rm -f "$HYPRLAND_CONFIG"
@@ -75,11 +76,14 @@ expect "recorded from now on" "$(pgrep -fc '^wl-paste .*cliphist store')" 2; pki
 expect "the keyboard is the system's" "$(sed -n 's/^ *kb_layout *= *"\([^"]*\)".*/\1/p' "$HYPRLAND_CONFIG")" "$(localectl status | sed -n 's/^ *X11 Layout: *//p' | grep -v unset | grep . || awk -v keymap="$(localectl status | sed -n 's/^ *VC Keymap: *//p')" '$1 == keymap { print $2; is_found = 1 } END { if (!is_found) print "us" }' /usr/share/systemd/kbd-model-map)"
 expect "the login screen in the bar's look" "$(sed -n 's/^Current=//p' /etc/sddm.conf.d/ostrobar.conf), $(stat -c %U /usr/share/sddm/themes/ostrobar/Main.qml /var/lib/ostrobar-sddm | paste -sd' ')" "ostrobar, root $USER"
 expect "the config by hand" "$(grep -ac 'there is no ⚙ on your bar\|Later, by hand' "$TEST_DIR/said")" 2
-run_setup --undo; expect "'setup --undo' removes the Hyprland config that it made" "$(ls "$HYPRLAND_CONFIG" "$CONFIG" "$TEST_DIR/config/cliphist/config" 2>/dev/null | wc -l)" 0
+made_config_count() { ls "$HYPRLAND_CONFIG" "$CONFIG" "$TEST_DIR/config/cliphist/config" 2>/dev/null | wc -l; }; expect "the three configs that the set-up made are there" "$(made_config_count)" 3
+run_setup --undo; expect "'setup --undo' removes the Hyprland config that it made" "$(made_config_count)" 0
 
-sudo /usr/share/ostrobar/theming/apps/sddm/install.sh --remove >/dev/null; expect "the login screen as it was" "$(ls -d /etc/sddm.conf.d/ostrobar.conf /var/lib/ostrobar-sddm 2>/dev/null | wc -l)" 0
+login_screen_file_count() { ls -d /etc/sddm.conf.d/ostrobar.conf /var/lib/ostrobar-sddm 2>/dev/null | wc -l; }; expect "the login screen's files are there" "$(login_screen_file_count)" 2
+sudo /usr/share/ostrobar/theming/apps/sddm/install.sh --remove >/dev/null; expect "the login screen as it was" "$(login_screen_file_count)" 0
 
 echo "== removed"
+installed_path_count() { ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l; }; expect "the installed folders and the program are there" "$(installed_path_count)" 3
 sudo pacman --noconfirm -Rn ostrobar ostrobar-clock ostrobar-launcher ostrobar-lockkey >/dev/null 2>&1
-expect "no folder or program is left when the packages are removed" "$(ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l)" 0
+expect "no folder or program is left when the packages are removed" "$(installed_path_count)" 0
 finish 'The pill "battery" isn.t installed'

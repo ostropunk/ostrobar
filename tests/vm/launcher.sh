@@ -59,9 +59,9 @@ ostrobar launcher mode symbols; sleep 0.5; press_key $TAB; type_text whatever 0.
 
 echo "== the clipboard"
 ostrobar launcher mode clipboard; sleep 1.5; screenshot Virtual-1 launcher-clipboard
-expect "its pictures are made" "$(ls "$XDG_RUNTIME_DIR/ostrobar/launcher" | wc -l)" 1
+clip_picture_count() { ls "$XDG_RUNTIME_DIR/ostrobar/launcher" 2>/dev/null | wc -l; }; expect "its pictures are made" "$(clip_picture_count)" 1
 take_announcements >/dev/null; press_key $DOWN $DOWN; expect "a password isn't said, only that there's one" "$(take_announcements | grep -o 'aX9\|hidden: looks like a password')" "hidden: looks like a password"
-press_key $ESC; expect "and deleted when it closes" "$(wait_until 'ls "$XDG_RUNTIME_DIR/ostrobar/launcher" 2>/dev/null | wc -l' 0)" 0
+press_key $ESC; expect "and deleted when it closes" "$(wait_until clip_picture_count 0)" 0
 ostrobar launcher mode clipboard; sleep 0.8; type_text aX9 0.4; screenshot Virtual-1 launcher-nothing; press_key $ESC
 ostrobar launcher mode clipboard; sleep 0.8; type_text "more second"; press_key $ENTER; expect "one copied back" "$(wait_until 'wl-paste -n' $'second line\nand more')" $'second line\nand more'
 ostrobar launcher mode clipboard; sleep 0.8; press_key $DOWN $DOWN; press_key $SHIFT+$DELETE; sleep 0.6; expect "Shift+Delete takes one out" "$(cliphist list | grep -c aX9)" 0

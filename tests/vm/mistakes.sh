@@ -28,7 +28,7 @@ expect "each with something to do" "$(ostrobar bar navTo configCheck >/dev/null;
 expect "nothing's written by itself" "$(cmp "$CONFIG" "$TEST_DIR/was" && echo same)" same
 expect "the misspelled one" "$(press_fix 'Change it to "check"' rename) $(grep -c '"check": "true" } }, // the lamp' "$CONFIG") $(wait_until problem_count 3)" "1 1 3"
 expect "the id that's there twice" "$(press_fix 'Give it "id": "1"' id) $(grep -c '"id": "1", "on": "false"' "$CONFIG") $(wait_until problem_count 2)" "1 1 2"
-expect "the one beside the bar" "$(press_fix 'Put it on the bar' place) $(grep -c '^    "clock"' "$CONFIG") $(wait_until problem_count 1) $(is_on_bar clock)" "1 0 1 1"
+expect "the one beside the bar" "$(press_fix 'Put it on the bar' place) $(wait_until problem_count 1) $(is_on_bar clock)" "1 1 1"; expect_none "and is no longer beside it" '^    "clock"' "$TEST_DIR/was" "$CONFIG"
 expect "the comments stay" "$(grep -c '// mine\|// the lamp\|// asks it' "$CONFIG")" 3
 expect "what the pill says" "$(config_problems | grep -c 'odd has a command for turning off, but none for turning on')" 1
 expect "'Change it in the settings' opens the settings" "$(press_fix 'Change it in the settings' settings) $(card_state)" '1 "open":"full"'; screenshot Virtual-1 mistakes-page; ostrobar settings close >/dev/null

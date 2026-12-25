@@ -44,7 +44,7 @@ for provider_case in silent:"The silent one can't be reached" faraway:"The faraw
 done
 expect "a misspelled one is under ⚠" "$(ostrobar config problems | grep -c 'The weather service "nosuch" doesn.t exist')" 1
 expect "why is in the log" "$(grep -c 'silent: it ended with' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/') $(grep -c 'nosuch' "$BAR_LOG" | sed 's/[1-9][0-9]*/yes/')" "yes yes"
-expect "the bar's position isn't in the log" "$(grep -cE '10\.5|20\.25' "$BAR_LOG")" 0
+expect_none "the bar's position isn't in the log" '10\.5|20\.25' "$CONFIG" "$BAR_LOG"
 add_provider nosuch weather "exec python3 $PROVIDERS_DIR/exampleWeather/provider.py"; sleep 3; choose_providers exampleWeather; choose_providers nosuch; sleep 1
 expect "it's found as soon as it's there" "$(close_and_read_tab weather | grep -cE ', [0-9]+°$')" 1; expect "and no longer a mistake" "$(ostrobar config problems | grep -c nosuch)" 0
 choose_providers stuck; expect "one that takes too long is waited for" "$(close_and_read_tab weather | grep -c 'Loading\|Getting\|…')" 1
@@ -53,8 +53,8 @@ expect "and then stopped, with what it started" "$(running_count $stuck_pids)" 0
 expect "the card says so" "$(close_and_read_tab weather | grep -c "The stuck one can't be reached")" 1
 
 echo "== choosing one"
-choose_providers exampleWeather; expect "nothing is wrong" "$(ostrobar config problems | grep -c exampleWeather)" 0
+choose_providers exampleWeather; expect_none "nothing is wrong" exampleWeather "$CONFIG" <(ostrobar config problems)
 ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
 expect "it's in the list of services" "$(move_focus_to 'Example weather' $TAB | grep -c 'Example weather')" 1; press_key $ESC $ESC
-expect "no real service was asked" "$(wc -l <"$TEST_DIR/asked")" 0
+expect "no real service was asked" "$(wc -l <"$TEST_DIR/asked")" 0; curl </dev/null 2>/dev/null; expect "and the test would have noticed it" "$(wc -l <"$TEST_DIR/asked")" 1
 finish 'departures: .*nobus' 'weather: .*nosuch' 'weather: faraway: no$' 'weather: silent: it ended with' 'weather: stuck: there was no answer'
