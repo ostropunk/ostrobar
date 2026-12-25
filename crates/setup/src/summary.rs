@@ -24,7 +24,7 @@ const SWITCHES: [(&str, &str, &str); 4] = [
 /// The settings that say where the pills are.
 const PILL_SETTINGS: [&str; 4] = ["bar", "monitors", "modes", "services"];
 
-/// Describes the changes from the current config, `current_text`, to `new`. The result is empty if they can't be
+/// Describes the changes from the current config, `current_text`, to `new_text`. The result is empty if they can't be
 /// described, for example because the current config has a mistake in it.
 pub fn describe_changes(run: &Run, current_text: &str, new_text: &str) -> Vec<String> {
     if !current_text.trim().is_empty() && config::read_object(current_text).is_err() {
@@ -260,7 +260,7 @@ fn every_bar(data: &Object) -> Vec<(String, Bar)> {
     usual_bars.chain(screens).chain(modes).collect()
 }
 
-/// Where a pill is: the bar and the row in `path`, and the name of its box.
+/// Where a pill is: the bar and the row in `row_path`, and the name of its box.
 #[derive(PartialEq)]
 struct Place {
     row_path: String,

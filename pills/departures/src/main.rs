@@ -97,6 +97,7 @@ struct Pill {
     pending_requests: HashMap<u64, PendingRequest>,
     work: Work<WorkResult>,
     is_visible: bool,
+    is_user_away: bool,
     open_places: HashSet<Place>,
     /// When the first of the open cards was opened. Departures that have left since then stay on the card.
     opened_at: Option<i64>,
@@ -141,6 +142,7 @@ impl Program for Pill {
             pending_requests: HashMap::new(),
             work: Work::new(waker),
             is_visible: false,
+            is_user_away: false,
             open_places: HashSet::new(),
             opened_at: None,
             sent_views: SentViews::default(),
@@ -164,7 +166,9 @@ impl Program for Pill {
                 }
                 self.surroundings = surroundings;
             }
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, user_away } => {
+                (self.is_visible, self.is_user_away) = (visible, user_away);
+            }
             ToPill::Opened { place, .. } => {
                 self.open_places.insert(place);
                 self.opened_at.get_or_insert(now());
@@ -308,7 +312,8 @@ impl Program for Pill {
             self.next_board_fetch_at(now),
             next_change_at,
             self.search.due_at,
-            self.trip.due_at,
+            // Without a stop to start from, the trip waits until the user has chosen one.
+            self.trip.due_at.filter(|_| self.current_stop().is_some()),
             self.choices.reminders.next_due_at(self.walk_ms()),
         ]
         .into_iter()
@@ -408,7 +413,7 @@ impl Pill {
     fn fetch_need(&self) -> FetchNeed {
         if self.choices.reminders.has_waiting(self.walk_ms(), now()) {
             FetchNeed::Reminder
-        } else if self.is_visible {
+        } else if self.is_visible && !self.is_user_away {
             FetchNeed::Visible
         } else {
             FetchNeed::Nobody
@@ -853,5 +858,58 @@ impl Pill {
         };
         let views_by_place: Vec<_> = self.instances.iter().map(build_views).collect();
         views_by_place.into_iter().try_for_each(|(place, views)| self.sent_views.show(bar, &place, views))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::Departure;
+
+    /// Returns a pill with a board that was fetched `minutes_ago`, where the only departure leaves in `departs_in_ms`.
+    fn pill_with_board(minutes_ago: i64, departs_in_ms: i64) -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let stop = json!({ "provider": "sl", "id": "1", "plannerId": "1", "name": "Main Street" });
+        let start = Start::for_test(&mut bar, "departures", json!({ "provider": "sl", "stop": stop }));
+        let mut pill = Pill::start(&bar, start.expect("a start")).expect("a pill");
+        let expected = now() + departs_in_ms;
+        let departure = Departure { expected, scheduled: expected, ..Departure::default() };
+        let board = DepartureBoard { departures: vec![departure], ..DepartureBoard::default() };
+        let fetched_at = now() - minutes_ago * MINUTE_MS;
+        pill.live_board.start_fetch(fetched_at);
+        pill.live_board.handle_board(Some(board), false, fetched_at);
+        (bar, pill)
+    }
+
+    #[test]
+    fn the_minutes_go_on_while_the_user_is_away_but_nothing_is_fetched() {
+        let (bar, mut pill) = pill_with_board(90, 30 * MINUTE_MS);
+        let mut next_wake = |visible, user_away| {
+            pill.handle_message(&bar, ToPill::Visible { visible, user_away }).expect("handled");
+            (
+                pill.next_wake().is_some_and(|wake_at| wake_at <= now() + MINUTE_MS),
+                pill.next_board_fetch_at(now()),
+            )
+        };
+        assert_eq!(next_wake(true, true), (true, None), "the minutes that are left are shown");
+        assert_eq!(next_wake(false, false), (false, None), "nobody sees it");
+        assert!(next_wake(true, false).1.is_some_and(|fetch_at| fetch_at <= now()), "the user is back");
+    }
+
+    #[test]
+    fn a_trip_without_a_stop_to_start_from_wakes_nobody() {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "departures", json!({ "provider": "sl" })).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        let parcel = Parcel {
+            kind: "geo".into(),
+            data: "geo:59.3,18.1?q=The%20park".into(),
+            label: String::new(),
+            key: None,
+        };
+        pill.plan_trip_to_received_place(&bar, 1, &parcel).expect("sent");
+        pill.update(&bar).expect("updated");
+        assert!(pill.trip.due_at.is_some(), "the trip waits for a stop");
+        assert_eq!(pill.next_wake(), None);
     }
 }

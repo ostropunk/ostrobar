@@ -224,6 +224,76 @@ fn every_text_has_its_words() {
     assert!(key_count > 500, "only {key_count} were found: are they read right?");
 }
 
+/// Whether the code uses a text: as a key of its own, or as a key that is put together from a part in the code and a
+/// name, as in `format!("setting.{key}")`.
+fn uses_text(code: &str, key: &str) -> bool {
+    // The name of a shortcut's action, such as "mail.replyAll" for `key_reply_all`.
+    if let Some(action) = key.strip_prefix("key_") {
+        let mut words = action.split('_');
+        let first_word = words.next().unwrap_or_default().to_owned();
+        let capitalized_words = words.map(|word| word[..1].to_uppercase() + &word[1..]);
+        let action = first_word + &capitalized_words.collect::<String>();
+        return [format!(".{action}\""), format!("\"{action}\""), format!("\"{key}\"")]
+            .iter()
+            .any(|name| code.contains(name));
+    }
+    // A pill in Python writes its own name first, as in "pythonExample.check_again".
+    let is_named = code.contains(&format!("\"{key}\"")) || code.contains(&format!(".{key}\""));
+    let mut part_ends = key.match_indices(['.', '_']).map(|(position, separator)| position + separator.len());
+    is_named || part_ends.any(|end| code.contains(&format!("\"{}{{", &key[..end])))
+}
+
+#[test]
+fn every_text_is_used() {
+    // Files with settings and descriptions name texts too, such as in "storedData".
+    let read_code = |folder: &Path| {
+        let mut texts: Vec<_> = code_files(folder).into_iter().map(|(_, code)| code).collect();
+        let files = fs::read_dir(folder).unwrap().flatten().map(|entry| entry.path());
+        let is_named = |path: &PathBuf| {
+            path.extension().is_some_and(|extension| extension == "json" || extension == "py")
+        };
+        texts.extend(files.filter(is_named).map(|path| fs::read_to_string(path).unwrap()));
+        texts.concat()
+    };
+    let read_keys = |folder: &Path| -> Vec<String> {
+        let text = fs::read_to_string(folder.join("languages/en.json")).unwrap_or_default();
+        let texts = json_text::read_json(&text).unwrap_or_default();
+        texts["text"].as_object().into_iter().flat_map(|texts| texts.keys().cloned()).collect()
+    };
+    let shared_code = read_code(&repository().join("crates"));
+    let bar_folders = [repository()].into_iter();
+    for folder in subfolders("pills").into_iter().chain(bar_folders) {
+        let own_code = if folder == repository() {
+            read_code(&folder.join("pills")) + &read_code(&folder.join("keys"))
+        } else {
+            read_code(&folder)
+        };
+        let is_unused = |key: &String| !uses_text(&own_code, key) && !uses_text(&shared_code, key);
+        let unused_keys: Vec<_> = read_keys(&folder).into_iter().filter(is_unused).collect();
+        assert!(
+            unused_keys.is_empty(),
+            "{}: nothing uses {unused_keys:?}",
+            folder.join("languages").display()
+        );
+    }
+}
+
+#[test]
+fn every_setting_has_a_name_in_the_settings_window() {
+    for folder in subfolders("pills") {
+        let is_config = |path: &PathBuf| path.to_string_lossy().ends_with("Config.json");
+        let config = fs::read_dir(&folder).unwrap().flatten().map(|entry| entry.path()).find(is_config);
+        let english = fs::read_to_string(folder.join("languages/en.json"));
+        let (Some(config), Ok(english)) = (config, english) else { continue };
+        let pill_config = json_text::read_json(&fs::read_to_string(config).unwrap()).unwrap();
+        let english = json_text::read_json(&english).unwrap();
+        for setting in pill_config["settings"].as_object().into_iter().flat_map(|settings| settings.keys()) {
+            let key = format!("setting.{setting}");
+            assert!(english["text"].get(&key).is_some(), "{}: \"{key}\" is missing", folder.display());
+        }
+    }
+}
+
 #[test]
 fn every_language_has_every_text() {
     let read_texts = |path: PathBuf| {

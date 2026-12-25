@@ -128,8 +128,10 @@ struct Unit {
     unanswered_ping: Option<u64>,
     /// The last lines that it wrote on stderr. They are shown on its card if it has stopped.
     error_lines: ErrorLines,
-    /// Whether somebody can see the pill, as the pill was last told.
+    /// Whether the pill is shown on a screen, as the pill was last told.
     is_visible: bool,
+    /// Whether the user is away, as the pill was last told.
+    is_user_away: bool,
 }
 
 type ErrorLines = Arc<Mutex<VecDeque<String>>>;
@@ -155,7 +157,7 @@ pub struct EndedPill {
 }
 
 impl PillRunner {
-    /// Returns the hub, with a channel for what the pills say and one for the runs that have ended. The first
+    /// Returns the runner, with a channel for what the pills say and one for the runs that have ended. The first
     /// channel holds only a little, so a pill that says more has to wait.
     pub fn new(folders: Folders) -> (Self, Receiver<PillOutput>, Receiver<(u64, ExitStatus)>) {
         let (output_sender, output_receiver) = async_channel::bounded(64);
@@ -256,6 +258,7 @@ impl PillRunner {
                 unanswered_ping: None,
                 error_lines: ErrorLines::default(),
                 is_visible: true,
+                is_user_away: false,
             };
             self.units.insert(unit_name.clone(), unit);
             self.start(&unit_name);
@@ -315,13 +318,13 @@ impl PillRunner {
         }
     }
 
-    /// Tells each pill whether any of its instances can be seen, if that has changed.
-    pub fn update_visibility(&mut self, is_visible: impl Fn(&str, &str) -> bool) {
+    /// Tells each pill whether any of its instances is shown and whether the user is away, if that has changed.
+    pub fn update_visibility(&mut self, is_user_away: bool, is_visible: impl Fn(&str, &str) -> bool) {
         for unit in self.units.values_mut() {
             let is_visible_now = unit.instances.keys().any(|instance| is_visible(&unit.pill, instance));
-            if is_visible_now != unit.is_visible {
-                unit.is_visible = is_visible_now;
-                unit.send(ToPill::Visible { visible: is_visible_now });
+            if (is_visible_now, is_user_away) != (unit.is_visible, unit.is_user_away) {
+                (unit.is_visible, unit.is_user_away) = (is_visible_now, is_user_away);
+                unit.send(ToPill::Visible { visible: is_visible_now, user_away: is_user_away });
             }
         }
     }
@@ -616,7 +619,7 @@ impl ProgramStarter<'_> {
                 surroundings: unit.surroundings.clone(),
                 state_dir: state_folder.display().to_string(),
             },
-            ToPill::Visible { visible: unit.is_visible },
+            ToPill::Visible { visible: unit.is_visible, user_away: unit.is_user_away },
         ] {
             _ = program.message_sender.try_send(message);
         }

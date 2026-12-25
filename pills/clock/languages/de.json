@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Wecker",
-        "now": "jetzt",
         "snoozed_until": "schlummert bis {time}",
         "every_day_off": "jeden Tag · aus",
         "off": "aus",
@@ -57,7 +56,7 @@
         "setting.ringElsewhere.note": "Sendet deine Wecker auch an dein Handy. Dafür brauchst du die Handy-Pille.",
         "setting.ringSeconds": "Klingeln für (Sekunden)",
         "setting.snoozeMinutes": "Schlummern (Minuten)",
-        "setting.maxLateMinutes": "Höchstens so spät noch klingeln (Minuten)",
+        "setting.maxLateMinutes": "Mit höchstens so viel Verspätung klingeln (Minuten)",
         "setting.maxLateMinutes.note": "Wenn der Computer in Bereitschaft war und ein Wecker später dran ist als hier angegeben, klingelt er nicht. Du bekommst eine Benachrichtigung, dass du ihn verpasst hast."
     }
 }

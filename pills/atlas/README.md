@@ -44,7 +44,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom":
 
 | Setting | Default | What it does |
 |---|---|---|
-| `zoom` | `14` | How close the map starts, from 1 (the world) to 19 (a house) |
+| `zoom` | `14` | How close the map starts, from 2 (the world) to 19 (a house) |
 | `scheme` | `"auto"` | `"light"`, `"dark"`, or `"auto"` to follow the theme |
 | `locate` | `"auto"` | `"auto"` asks the computer where you are. `"bar"` always uses the bar's place |
 | `layerChoices` | all | The kinds of map to choose from: `"osm"` (standard), `"topo"` (terrain), `"cycle"`, `"transit"` and `"hot"` (humanitarian) |

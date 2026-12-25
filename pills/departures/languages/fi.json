@@ -109,7 +109,7 @@
         "setting.stop": "Kotipysäkki",
         "setting.stop.note": "Pysäkki, jonka näet ensin. Valitse se painamalla kortissa kotipainiketta pysäkin nimen vieressä.",
         "setting.updateWhenMinutesLeft": "Päivitä, kun jäljellä alle (min)",
-        "setting.updateWhenMinutesLeft.note": "Uudet lähdöt haetaan, kun luettelo riittää tätä lyhyemmäksi ajaksi tai kun puolet sen ajasta on kulunut.",
+        "setting.updateWhenMinutesLeft.note": "Uudet lähdöt haetaan, kun luettelo riittää tätä lyhyemmäksi ajaksi. Lyhyt luettelo päivitetään, kun puolet sen ajasta on kulunut.",
         "setting.updateWhenMinutesOld": "Päivitä, kun vanhempi kuin (min)",
         "setting.updateWhenMinutesOld.note": "Uudet lähdöt haetaan, kun luettelo on näin vanha.",
         "setting.maxAgeSecondsOnOpen": "Päivitä avattaessa (s)",

@@ -31,7 +31,7 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -qy --no-install-recommends build-essential ca-certificates curl git python3 pkg-config tzdata \
-            libgtk-4-dev libgtk4-layer-shell-dev
+            libgtk-4-dev libgtk-4-bin libgtk4-layer-shell-dev
       - uses: actions/checkout@v7
       - name: Make the user
         shell: bash
@@ -56,6 +56,9 @@ jobs:
       - name: Tests
         if: ${{ !cancelled() }}
         run: cargo test --locked --no-fail-fast
+      - name: Tests that need a display
+        if: ${{ !cancelled() }}
+        run: bash tests/fields.sh
       - name: The install script
         if: ${{ !cancelled() }}
         run: bash tests/install.sh

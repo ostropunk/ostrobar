@@ -20,6 +20,7 @@
             "other": "{count} de metri pe secundă"
         },
         "offline": "offline",
+        "fetched": "descărcată: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} nu are nicio prognoză pentru {place}. Alege alt serviciu",
         "can_t_be_reached": "{provider_name} nu poate fi contactat",
         "no_such_provider": "Serviciul meteo „{provider_name}” nu există. Verifică ortografia.",
@@ -40,6 +41,7 @@
         "not_saved": "Nu s-a putut salva. Jurnalul barei spune de ce.",
         "kept_as_text": "Salvat fără criptare în config.json, pentru că nu există un breloc de chei.",
         "keyring_not_unlocked": "Brelocul de chei nu a fost deblocat. Nu s-a schimbat nimic.",
+        "only_the_place_is_saved": "Locul a fost salvat, dar nu și datele tale de contact, deoarece brelocul de chei nu a putut fi folosit.",
         "feels_like": "se simte ca {temp}",
         "sunrise_sunset": "răsărit {sunrise}, apus {sunset}",
         "gusts": "rafale {gust}",

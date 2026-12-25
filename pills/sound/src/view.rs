@@ -48,7 +48,7 @@ fn percent_text(texts: &Texts, volume: f64) -> String {
     texts.t("percent", &[("n", (volume * 100.0).round().into())])
 }
 
-/// Builds the tab. `level` is whether the percentage is shown beside the icon.
+/// Builds the tab. `shows_percent` is whether the percentage is shown beside the icon.
 pub fn tab(graph: &Graph, texts: &Texts, shows_percent: bool) -> View {
     let output = graph.default_output();
     let is_muted = output.is_some_and(|output| output.is_muted);

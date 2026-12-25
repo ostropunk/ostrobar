@@ -60,7 +60,7 @@ pub struct Recipe {
     pub fixed_colors: Colors,
 }
 
-/// The result of checking a theme. The numbers are the contrast against the raised background. `ok` is whether
+/// The result of checking a theme. The numbers are the contrast against the raised background. `is_readable` is whether
 /// the texts and the accent are readable and error, success and warning differ enough in lightness.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ReadabilityChecks {
@@ -217,7 +217,7 @@ fn shift_lightness(
     current_color
 }
 
-/// Moves a colour's lightness away from the background `background` until the contrast is at least `min_contrast`.
+/// Moves a colour's lightness away from `background` until the contrast is at least `min_contrast`.
 fn readable_color(l: f64, c: f64, h: f64, background: &str, min_contrast: f64, is_darker: bool) -> String {
     shift_lightness(l, c, h, is_darker, |hex, _| contrast(hex, background) >= min_contrast)
 }

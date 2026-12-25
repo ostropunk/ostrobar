@@ -109,7 +109,7 @@
         "setting.stop": "Paragem de casa",
         "setting.stop.note": "A paragem que vê primeiro. Para a escolher, prima o botão da casa ao lado do nome de uma paragem no cartão.",
         "setting.updateWhenMinutesLeft": "Atualizar se restarem menos de (min)",
-        "setting.updateWhenMinutesLeft.note": "São obtidas novas partidas quando a lista cobre menos tempo do que isto ou quando passou metade do seu tempo.",
+        "setting.updateWhenMinutesLeft.note": "São obtidas novas partidas quando a lista cobre menos tempo do que isto. Uma lista curta é atualizada quando passou metade do seu tempo.",
         "setting.updateWhenMinutesOld": "Atualizar se tiver mais de (min)",
         "setting.updateWhenMinutesOld.note": "São obtidas novas partidas quando a lista tem esta idade.",
         "setting.maxAgeSecondsOnOpen": "Atualizar ao abrir (s)",

@@ -137,7 +137,7 @@ impl Program for Pill {
                 self.surroundings = surroundings;
                 self.send_hello(bar)?;
             }
-            ToPill::Visible { visible } => {
+            ToPill::Visible { visible, .. } => {
                 self.is_visible = visible;
                 if visible {
                     self.read_phone();

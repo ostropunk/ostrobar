@@ -714,7 +714,7 @@ impl SettingsPill {
         }
     }
 
-    /// Moves one of a pill's entries from one row to another. If `row` is None, the entry is removed from the
+    /// Moves one of a pill's entries from one row to another. If `new_row` is None, the entry is removed from the
     /// config.
     fn move_pill(
         &mut self,

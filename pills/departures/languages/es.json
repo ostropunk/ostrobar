@@ -109,7 +109,7 @@
         "setting.stop": "Parada de casa",
         "setting.stop.note": "La parada que ves primero. Para elegirla, pulsa el botón de la casa junto al nombre de una parada en la tarjeta.",
         "setting.updateWhenMinutesLeft": "Actualizar si quedan menos de (min)",
-        "setting.updateWhenMinutesLeft.note": "Se descargan nuevas salidas cuando la lista cubre menos tiempo que este, o cuando ha pasado la mitad de su tiempo.",
+        "setting.updateWhenMinutesLeft.note": "Se descargan nuevas salidas cuando la lista cubre menos tiempo que este. Una lista corta se actualiza cuando ha pasado la mitad de su tiempo.",
         "setting.updateWhenMinutesOld": "Actualizar si tiene más de (min)",
         "setting.updateWhenMinutesOld.note": "Se descargan nuevas salidas cuando la lista tiene esta antigüedad.",
         "setting.maxAgeSecondsOnOpen": "Actualizar al abrir (s)",

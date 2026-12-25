@@ -1,8 +1,6 @@
 // The example pill's text in Română. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Exemplu",
-        "a_template_for_a_new_pill": "Un șablon pentru o pastilă nouă",
         "pill_name": "Exemplu",
         "description": "Un șablon pentru o pastilă nouă. Pune \"example\" într-un rând din config.json ca s-o vezi în bară.",
         "setting.text": "Text",

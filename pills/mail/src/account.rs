@@ -103,8 +103,16 @@ fn decode_percent_codes(text: &str) -> String {
 pub enum UnlockProblem {
     /// The keyring is locked, or the password isn't in it.
     PasswordNotAvailable,
-    /// The account's own command failed. The text is the last line of its error message.
+    /// The account's own command failed. The text is the last line of its error message. The user has to do something
+    /// about it.
     Failed(String),
+    /// The server refused the password, and it isn't sent again until the user asks for it. The text is the server's own.
+    LoginRefused(String),
+    /// The server didn't let the pill in this time. The password is sent again at `next_try_at`,
+    /// as [`crate::login::uptime_ms`] counts.
+    LoginDelayed { problem: String, next_try_at: i64 },
+    /// The server couldn't be reached. It may work later.
+    NoConnection(String),
 }
 
 impl Account {

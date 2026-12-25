@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Mesajele Signal nu se adaugă în lista de notificări, pentru că le vezi deja în pastila Signal. Fereastra pop-up apare în continuare.",
         "pill_name": "Signal",
+        "setting.workspace": "Spațiu de lucru",
+        "setting.workspace.note": "Numele spațiului de lucru special în care se află Signal.",
+        "setting.command": "Comandă de pornire",
+        "setting.command.note": "Comanda care pornește Signal când nu rulează.",
         "description": "Un buton care arată și ascunde Signal în propriul spațiu de lucru, cu numărul de mesaje necitite. Dacă Signal nu rulează, butonul îl pornește."
     }
 }

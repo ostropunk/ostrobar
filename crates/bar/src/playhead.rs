@@ -173,7 +173,7 @@ glib::wrapper! {
 }
 
 impl TintedTab {
-    /// `line` is how far it has played, and the colour of the line. None gives no line.
+    /// `position_line` is how far it has played, and the colour of the line. None gives no line.
     pub fn new(
         child: &gtk::Widget,
         color: gdk::RGBA,

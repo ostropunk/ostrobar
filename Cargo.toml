@@ -37,6 +37,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+# These two make the code for the Wayland protocols in `crates/bar/protocols`. The two above use them too.
+wayland-backend = "0.3"
+wayland-scanner = "0.31"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

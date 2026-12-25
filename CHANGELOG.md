@@ -21,6 +21,27 @@ What changed from one version to the next. The newest is first.
 - **Unsent messages**: a mail or a text message that can't be sent comes back, even if you have started on another one.
 - **Buttons**: the check that stops dangerous commands, such as one that erases your home folder, now also sees them behind `timeout`, `env` and similar programs.
 - **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
+- **Departures**: the pill no longer works without rest after a place is sent to it before you have chosen a stop.
+- **Calendar**: without a network, the place of an open event is searched for again after a minute or when you open the event again, and not all the time.
+- **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server refuses the password, the pill tries more and more seldom, and then waits for you, so that your account isn't locked. A notification tells you once. If the server is only busy, the pill goes on trying. The tab shows when new mail doesn't come in.
+- **Replies from a notification**: if your answer would go to any other address than the sender's, it waits in the mail card instead of being sent.
+- **Archiving mail**: works on mail servers without a trash too. Problems with folders are explained in your language.
+- **Deleting for good**: you are asked before a mail in the trash is deleted for good.
+- **Replies in notifications**: a reply to a mail that couldn't be sent is no longer lost. You find it in the mail card, addressed and linked to the mail that you answered.
+- **Weather**: the card tells the truth if your place was saved but not your contact details.
+- **When to leave**: the calendar names the place that the trip starts from, and only says "home" if it is your home.
+- **Night light**: a pause only lasts for the night when you made it, so the next evening `ostrobar nightLight` no longer says that it is paused.
+- **Several tabs in a pill**: if there is no room for one of them, the others are still updated.
+- **What you have typed stays**: a text with several lines, such as a mail you are writing, no longer goes back to an earlier text in the card when the theme changes or the card gets another size.
+- **Rounded corners**: `look.radius` is at most half of your own `pillHeight`, and not of the theme's.
+- **Settings with names**: the countdown before a recording, and the workspace and start command of Signal, now have names and explanations under ⚙ → Pills.
+- **Capture**: errors name a setting as ⚙ does, and say so when replays could not be turned on.
+- **Alarms**: a changed name, text or length also reaches the systemd timer that rings when the bar is not running.
+- **Misspelled names** inside the settings of Departures and Notifications are shown under ⚠.
+- **The set-up** installs SDDM, a text editor and the build tools with the package manager of your system, not only with pacman.
+- **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops, and the checks of your own buttons. The weather says when it was fetched if it has become old.
+- **While the screens are off**: the pills rest, so the audio bars no longer run on a dark screen. When a screen comes on, everything is right at once.
+- **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown, on a screen that is on.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

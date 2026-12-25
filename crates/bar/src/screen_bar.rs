@@ -12,7 +12,7 @@ use crate::{
     nodes::{self, CLICKABLE_PART_CLASS},
     sheet::{FOCUS_RING_SPACE, Sheet},
     style::{ROW_HEIGHT, rgba},
-    tab::{Cards, Tab, TabEvent},
+    tab::{Cards, Tab, TabEvent, TabKey, has_shown_tab},
     timer::Timer,
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
@@ -329,10 +329,11 @@ pub(crate) mod imp {
         pub shared: RefCell<Rc<SharedBars>>,
         /// Called when the bar should take the keyboard or give it up.
         pub on_keyboard_change: KeyboardCallback,
-        /// The tabs that there is no room for now, by pill and instance.
-        pub hidden_tabs: RefCell<BTreeSet<(String, String)>>,
-        /// Called when `hidden` changes.
+        /// The tabs that there is no room for now.
+        pub hidden_tabs: RefCell<BTreeSet<TabKey>>,
+        /// Called when `hidden_tabs` changes.
         pub on_hidden_tabs_change: RefCell<Option<Rc<dyn Fn()>>>,
+        pub on_use: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
     #[glib::object_subclass]
@@ -416,12 +417,25 @@ impl ScreenBar {
         self.imp().on_hidden_tabs_change.replace(Some(Rc::new(callback)));
     }
 
-    /// Whether an instance has a tab on this bar that isn't hidden for lack of room.
+    /// Calls `callback` when the pointer enters the bar, a key is pressed there or a card opens.
+    pub fn connect_use(&self, callback: impl Fn() + 'static) {
+        self.imp().on_use.replace(Some(Rc::new(callback)));
+    }
+
+    pub fn report_use(&self) {
+        if let Some(callback) = self.imp().on_use.borrow().clone() {
+            callback();
+        }
+    }
+
+    /// Whether an instance has a tab on this bar that isn't hidden for lack of room, or an open card.
     pub fn shows_instance(&self, pill: &str, instance: &str) -> bool {
-        let is_hidden = self.imp().hidden_tabs.borrow().iter().any(|(p, i)| p == pill && i == instance);
-        let mut has_tab = false;
-        self.for_each_tab(|tab| has_tab |= tab.pill == pill && tab.instance == instance);
-        has_tab && !is_hidden
+        let mut tab_keys = Vec::new();
+        self.for_each_tab(|tab| tab_keys.push(tab.key()));
+        let open_position = self.imp().open_sheet.borrow().as_ref().map(|sheet| sheet.tab_position);
+        let tab_with_open_card = open_position.and_then(|position| self.tab(position)).map(|tab| tab.key());
+        let hidden_tabs = self.imp().hidden_tabs.borrow();
+        has_shown_tab(tab_keys.into_iter(), &hidden_tabs, tab_with_open_card.as_ref(), pill, instance)
     }
 
     /// Sets the boxes and settings of the bar. If the pill of the open card is still there, the card stays
@@ -854,6 +868,7 @@ impl ScreenBar {
         // If a card is pinned on another bar, this closes it first.
         self.update_keyboard_hold();
         tab.send_event(TabEvent::Opened(part, self.panel_row_count()));
+        self.report_use();
         self.report_card_change();
         self.report_typing_readiness_change();
         let is_typing = self.is_ready_for_typing();
@@ -1069,7 +1084,10 @@ impl ScreenBar {
         motion.connect_enter(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_, x, y| bar.update_pointer(Some((x, y)))
+            move |_, x, y| {
+                bar.report_use();
+                bar.update_pointer(Some((x, y)));
+            }
         ));
         motion.connect_motion(glib::clone!(
             #[weak(rename_to = bar)]
@@ -1478,7 +1496,7 @@ impl ScreenBar {
                     // A tab with nothing to show doesn't count as hidden, because it may be waiting for its
                     // content.
                     if tab.form_lengths().0 > 0 {
-                        hidden.insert((tab.pill.clone(), tab.instance.clone()));
+                        hidden.insert(tab.key());
                     }
                 }
             }

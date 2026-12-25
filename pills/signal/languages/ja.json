@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Signal のメッセージは Signal のピルに表示されるため、通知の一覧には追加されません。ポップアップは表示されます。",
         "pill_name": "Signal",
+        "setting.workspace": "ワークスペース",
+        "setting.workspace.note": "Signal を表示する特殊ワークスペースの名前です。",
+        "setting.command": "起動コマンド",
+        "setting.command.note": "Signal が動いていないときに起動するコマンドです。",
         "description": "専用のワークスペースで Signal の表示と非表示を切り替えるボタンです。未読メッセージの数も表示します。Signal が起動していなければ起動します。"
     }
 }

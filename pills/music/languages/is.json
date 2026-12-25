@@ -36,6 +36,6 @@
         "pill_name": "Tónlist",
         "description": "Sýnir hvað er í spilun, í hvaða tónlistarforriti eða vafra sem er. Opnaðu pilluna til að sjá umslagið, gera hlé og færa þig til í laginu.",
         "setting.seekSeconds": "Stökk (sekúndur)",
-        "setting.seekSeconds.note": "Hve langt ← og → fara í laginu."
+        "setting.seekSeconds.note": "Hve langt ← og → fara í laginu þegar þú hefur valið tímalínuna með lyklaborðinu."
     }
 }

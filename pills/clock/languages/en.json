@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Alarm",
-        "now": "now",
         "snoozed_until": "snoozed until {time}",
         "every_day_off": "every day · off",
         "off": "off",

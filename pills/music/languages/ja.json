@@ -30,6 +30,6 @@
         "pill_name": "音楽",
         "description": "音楽プレーヤーやブラウザーで再生中のものを表示します。開くと、ジャケットを見たり、一時停止したり、曲の中を移動したりできます。",
         "setting.seekSeconds": "スキップ（秒）",
-        "setting.seekSeconds.note": "← と → で曲の中を移動する長さです。"
+        "setting.seekSeconds.note": "キーボードで時間のバーを選んでいるときに、← と → で曲の中を移動する長さです。"
     }
 }

@@ -3,7 +3,7 @@
 use crate::{
     account::Account,
     connection::{Connection, ConnectionProblem},
-    model::{OriginalMail, Person, format_people, parse_people},
+    model::{MailSummary, OriginalMail, Person, format_people, parse_people},
 };
 use gio::glib;
 use mail_builder::{MessageBuilder, headers::address::Address};
@@ -45,7 +45,9 @@ pub enum DraftProblem {
     NoRecipient,
     TooBig,
     UnreadableFile(String, String),
-    Server(String),
+    /// The mail itself couldn't be made. The text is the program's own.
+    Unwritable(String),
+    Connection(ConnectionProblem),
 }
 
 /// Creates a Message-ID for a draft that is saved.
@@ -107,12 +109,8 @@ impl Draft {
             let subject = add_subject_prefix("Fwd: ", &["fwd:", "fw:", "vb:"], &original.subject);
             return Self { subject, body: head + &original.text, ..Self::default() };
         }
-        let reply_recipients = if original.reply_to.is_empty() { &original.from } else { &original.reply_to };
         let is_own = |person: &Person| person.address.eq_ignore_ascii_case(own_address);
-        let mut to: Vec<_> = reply_recipients.iter().filter(|person| !is_own(person)).cloned().collect();
-        if to.is_empty() {
-            to.clone_from(reply_recipients);
-        }
+        let to = people_to_answer(&original.from, &original.reply_to, own_address);
         let mut cc: Vec<Person> = Vec::new();
         if kind == DraftKind::ReplyAll {
             for person in original.to.iter().chain(&original.cc).filter(|person| !is_own(person)) {
@@ -127,15 +125,31 @@ impl Draft {
             texts.t("on_wrote", &[("when", sent_time.as_str().into()), ("who", sender_name.into())]);
         let quote_line = |line: &str| if line.is_empty() { ">".to_owned() } else { format!("> {line}") };
         let quoted_lines: Vec<_> = original.text.lines().map(quote_line).collect();
-        let mut references = original.references.clone();
-        references.extend(Some(original.message_id.clone()).filter(|id| !id.is_empty()));
         Self {
             to: format_people(&to),
             cc: format_people(&cc),
-            subject: add_subject_prefix("Re: ", &["re:", "sv:"], &original.subject),
+            subject: add_reply_prefix(&original.subject),
             body: format!("\n\n{intro_line}\n{}\n", quoted_lines.join("\n")),
             in_reply_to: original.message_id.clone(),
-            references,
+            references: references_of_answer(&original.references, &original.message_id),
+            ..Self::default()
+        }
+    }
+
+    /// Creates a reply to a mail that couldn't be read. Everything but the quoted text is known from the list. `folder` is
+    /// the folder that the mail is in.
+    pub fn reply_without_original(mail: &MailSummary, own_address: &str, folder: &str, body: String) -> Self {
+        Self {
+            to: format_people(&people_to_answer(
+                std::slice::from_ref(&mail.from),
+                &mail.reply_to,
+                own_address,
+            )),
+            subject: add_reply_prefix(&mail.subject),
+            body,
+            in_reply_to: mail.message_id.clone(),
+            references: references_of_answer(&mail.references, &mail.message_id),
+            answered_mail: Some((folder.into(), mail.uid)),
             ..Self::default()
         }
     }
@@ -144,6 +158,11 @@ impl Draft {
     pub fn is_empty(&self) -> bool {
         self.attached_files.is_empty()
             && [&self.to, &self.cc, &self.subject, &self.body].iter().all(|text| text.trim().is_empty())
+    }
+
+    /// Whether the mail goes to this person's address and no other.
+    pub fn goes_only_to(&self, person: &Person) -> bool {
+        matches!(self.recipients().as_slice(), [recipient] if recipient.address.eq_ignore_ascii_case(&person.address))
     }
 
     pub fn recipients(&self) -> Vec<Person> {
@@ -185,7 +204,7 @@ impl Draft {
             let (content_type, _) = gio::content_type_guess(Some(path), None::<&[u8]>);
             mail = mail.attachment(content_type.to_string(), name, contents);
         }
-        mail.write_to_vec().map_err(|e| DraftProblem::Server(e.to_string()))
+        mail.write_to_vec().map_err(|e| DraftProblem::Unwritable(e.to_string()))
     }
 
     /// Sends the mail, and returns it so that it can be saved among the sent mail. It can take a while.
@@ -195,10 +214,33 @@ impl Draft {
             return Err(DraftProblem::NoRecipient);
         }
         let mail = self.build_mail(account, new_message_id(account))?;
-        send_with_smtp(account, password, &recipients, &mail)
-            .map_err(|e| DraftProblem::Server(e.to_string()))?;
+        send_with_smtp(account, password, &recipients, &mail).map_err(DraftProblem::Connection)?;
         Ok(mail)
     }
+}
+
+/// Returns whom a reply goes to: those who want the answers, and otherwise the sender. The user's own address is left
+/// out, unless it is the only one.
+fn people_to_answer(from: &[Person], reply_to: &[Person], own_address: &str) -> Vec<Person> {
+    let people = if reply_to.is_empty() { from } else { reply_to };
+    let others = people.iter().filter(|person| !person.address.eq_ignore_ascii_case(own_address));
+    let others: Vec<_> = others.cloned().collect();
+    if others.is_empty() { people.to_vec() } else { others }
+}
+
+/// Returns the ids of the mails that an answer belongs with: those that the original belongs with, and the original.
+fn references_of_answer(references: &[String], message_id: &str) -> Vec<String> {
+    references
+        .iter()
+        .map(String::as_str)
+        .chain([message_id])
+        .filter(|id| !id.is_empty())
+        .map(Into::into)
+        .collect()
+}
+
+fn add_reply_prefix(subject: &str) -> String {
+    add_subject_prefix("Re: ", &["re:", "sv:"], subject)
 }
 
 /// Puts "Re: " or "Fwd: " before the subject, unless it already starts with something like it.
@@ -328,6 +370,18 @@ mod tests {
         let texts = Texts::new("en", &english, &english);
         let date_time_format = DateTimeFormat::new(&Default::default(), &Default::default());
         Draft::from_original(kind, &original(), "me@example.org", &texts, &date_time_format)
+    }
+
+    #[test]
+    fn a_reply_without_the_original_goes_to_others_on_one_line() {
+        let to = |reply_to: &str| {
+            let headers = format!("From: Di <di@example.org>\r\nReply-To: {reply_to}\r\n\r\n");
+            let (mail, _) = MailSummary::read_with_cc(1, &[], headers.as_bytes());
+            Draft::reply_without_original(&mail, "me@example.org", "INBOX", String::new()).to
+        };
+        assert_eq!(to("Me <ME@example.org>, bo@example.org"), "bo@example.org");
+        assert_eq!(to("me@example.org"), "me@example.org", "there is nobody else");
+        assert_eq!(to("=?utf-8?Q?Bo=0D=0ABcc:_x?= <bo@example.org>"), "\"Bo Bcc: x\" <bo@example.org>");
     }
 
     #[test]

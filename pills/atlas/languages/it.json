@@ -65,7 +65,7 @@
         "setting.darken": "Scurisci con i temi scuri",
         "setting.darken.note": "Rende più scure le mappe con colori propri quando il tuo tema è scuro.",
         "setting.zoom": "Zoom iniziale",
-        "setting.zoom.note": "Quanto è ravvicinata la mappa quando si apre, da 1 (tutto il mondo) a 19 (una casa).",
+        "setting.zoom.note": "Quanto è ravvicinata la mappa quando si apre, da 2 (tutto il mondo) a 19 (una casa).",
         "setting.locate": "La tua posizione",
         "setting.locate.note": "Da dove partono i tuoi percorsi. Con auto, il computer trova la tua posizione, e se non ci riesce viene usato il luogo della barra. Con bar, è sempre il luogo della barra.",
         "setting.layerChoices": "Livelli",

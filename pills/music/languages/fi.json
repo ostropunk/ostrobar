@@ -36,6 +36,6 @@
         "pill_name": "Musiikki",
         "description": "Näyttää, mitä missä tahansa musiikkisoittimessa tai selaimessa soi. Avaa se, kun haluat nähdä kansikuvan, pitää tauon tai siirtyä kappaleessa.",
         "setting.seekSeconds": "Hyppy (sekuntia)",
-        "setting.seekSeconds.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa."
+        "setting.seekSeconds.note": "Kuinka pitkälle ← ja → siirtyvät kappaleessa, kun olet valinnut aikajanan näppäimistöllä."
     }
 }

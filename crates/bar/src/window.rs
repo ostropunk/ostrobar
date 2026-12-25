@@ -225,6 +225,7 @@ fn connect_keyboard_handlers(window: &gtk::ApplicationWindow, bar: &ScreenBar) {
         #[upgrade_or]
         glib::Propagation::Proceed,
         move |controller, key, _, modifiers| {
+            bar.report_use();
             let is_modifier = controller
                 .current_event()
                 .and_then(|e| e.downcast::<gdk::KeyEvent>().ok())

@@ -321,6 +321,10 @@ impl Setup {
                 }
                 return next_step;
             }
+            // The place is saved first. If that went well, it isn't true that nothing was changed.
+            SaveOutcome::Locked | SaveOutcome::KeyringNotRunning if self.is_place_saved => {
+                self.message_key = Some("only_the_place_is_saved")
+            }
             SaveOutcome::Locked => self.message_key = Some("keyring_not_unlocked"),
             SaveOutcome::KeyringNotRunning => self.message_key = Some("keyring_not_running"),
             SaveOutcome::Refused | SaveOutcome::Failed => self.message_key = Some("not_saved"),
@@ -704,6 +708,7 @@ mod tests {
         );
         setup.wait_for_save(2);
         assert_eq!(setup.handle_save_outcome(2, SaveOutcome::Locked), NextStep::Nothing);
+        assert_eq!(setup.message_key, Some("only_the_place_is_saved"));
         assert_eq!(
             setup.handle_action("save", None, "en", NOW),
             NextStep::SaveContact("me@example.org".into()),

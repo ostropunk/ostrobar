@@ -9,6 +9,7 @@
 use crate::ring::{NotificationTexts, Ring};
 use std::{
     fs::{self, File},
+    hash::{DefaultHasher, Hash, Hasher},
     io::Write,
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
@@ -24,7 +25,7 @@ const CHANGE_SETTLE_TIME: Duration = Duration::from_millis(300);
 
 /// Something that will ring. `ring_id` is `timer` or `alarm-<id>`, `due_seconds` is when, in seconds since 1970, and
 /// `ring_seconds` is for how many seconds. The title and the text are for the notification.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PlannedRing {
     pub ring_id: String,
     pub due_seconds: i64,
@@ -34,9 +35,12 @@ pub struct PlannedRing {
 }
 
 impl PlannedRing {
-    /// The name of the unit. It includes the time, so a new time gives a new unit.
+    /// The name of the unit. It includes the time and a number made from everything else that the unit is started with,
+    /// so a new time, title, text or length gives a new unit.
     fn unit_name(&self) -> String {
-        format!("{UNIT_PREFIX}{}-{}", self.ring_id, self.due_seconds)
+        let mut hasher = DefaultHasher::new();
+        self.hash(&mut hasher);
+        format!("{UNIT_PREFIX}{}-{}-{:016x}", self.ring_id, self.due_seconds, hasher.finish())
     }
 }
 
@@ -50,8 +54,8 @@ impl SystemdTimers {
     /// `rang_file` is the file that lists what rang without the bar.
     pub fn start(rang_file: PathBuf) -> Self {
         // The pill is being shown as a guest on a desktop, beside the bar that the alarms belong to. That bar
-        // takes care of the units.
-        if std::env::var_os("OSTROBAR_GUEST").is_some() {
+        // takes care of the units. The pill's own tests must not touch them either.
+        if cfg!(test) || std::env::var_os("OSTROBAR_GUEST").is_some() {
             return Self { plan_sender: None, worker: None };
         }
         let (plan_sender, plan_receiver) = mpsc::channel::<Vec<PlannedRing>>();
@@ -181,4 +185,28 @@ pub fn ring_for_unit(args: &[String]) -> ExitCode {
     // else tells the user that it rang.
     ring.stop_sound();
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_change_of_anything_that_is_shown_gives_a_new_unit() {
+        let ring = PlannedRing {
+            ring_id: "alarm-1".into(),
+            due_seconds: 1_797_000_000,
+            ring_seconds: 60,
+            title: "Dentist".into(),
+            text: "08:00".into(),
+        };
+        assert!(ring.unit_name().starts_with("ostrobar-alarm-1-1797000000-"));
+        assert_eq!(ring.unit_name(), ring.clone().unit_name());
+        let other_title = PlannedRing { title: "Bakery".into(), ..ring.clone() };
+        let other_text = PlannedRing { text: "8:00".into(), ..ring.clone() };
+        let other_length = PlannedRing { ring_seconds: 120, ..ring.clone() };
+        for changed_ring in [other_title, other_text, other_length] {
+            assert_ne!(changed_ring.unit_name(), ring.unit_name(), "{changed_ring:?}");
+        }
+    }
 }

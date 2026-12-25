@@ -18,6 +18,7 @@
             "other": "{count} meter per sekund"
         },
         "offline": "frakoblet",
+        "fetched": "hentet {time}",
         "has_no_forecast_for_choose_another": "{provider_name} har ingen værmelding for {place}. Velg en annen tjeneste",
         "can_t_be_reached": "{provider_name} kan ikke nås",
         "no_such_provider": "Værtjenesten «{provider_name}» finnes ikke. Kontroller stavemåten.",
@@ -38,6 +39,7 @@
         "not_saved": "Det kunne ikke lagres. Barens logg sier hvorfor.",
         "kept_as_text": "Lagret uten kryptering i config.json, siden det ikke finnes noen nøkkelring.",
         "keyring_not_unlocked": "Nøkkelringen ble ikke låst opp. Ingenting ble endret.",
+        "only_the_place_is_saved": "Stedet ble lagret, men ikke kontaktopplysningene dine, fordi nøkkelringen ikke kunne brukes.",
         "feels_like": "føles som {temp}",
         "sunrise_sunset": "soloppgang {sunrise}, solnedgang {sunset}",
         "gusts": "vindkast {gust}",

@@ -89,7 +89,7 @@ impl Keys {
         Some(json!({ "part": group.part, "action": action.action, "keys": keys }))
     }
 
-    /// Builds the page. `is_copied` is whether the line has just been copied. `new` is the action that was last
+    /// Builds the page. `is_copied` is whether the line has just been copied. `new_key_action` is the action that was last
     /// given a key, and a screen reader says what is wrong with it.
     pub fn page(&self, texts: &Texts, is_copied: bool, new_key_action: Option<&str>) -> Node {
         let t = |key: &str| texts.t(key, &[]);

@@ -300,7 +300,9 @@ impl Element {
         // The container asked for a fixed size when the old drawing was placed in it, so the new one must be
         // told too.
         let is_fixed = node.grow == self.node.grow && self.canvas().is_some_and(Canvas::is_fixed);
-        *self = Self::new(node, &self.context);
+        let new_element = Self::new(node, &self.context);
+        new_element.keep_typed_text(self);
+        *self = new_element;
         if let Some(canvas) = self.canvas().filter(|_| is_fixed) {
             canvas.fix_size();
         }
@@ -449,7 +451,7 @@ impl Element {
             (Kind::Playhead { step, .. }, Kind::Playhead { step: new_step, at, length, runs, .. })
                 if step == new_step =>
             {
-                // `target` is the scale inside this widget, so `on` can't be used.
+                // The element's control is the scale inside this widget, so `with_control` can't be used.
                 let Some(seek_bar) = self.widget.downcast_ref::<SeekBar>() else { return false };
                 self.actions
                     .without_sending(|| seek_bar.set_position(PlayPosition::new(*at, *length, *runs)));
@@ -706,6 +708,16 @@ impl Element {
         {
             self.actions.without_sending(|| own_scale.set_value(other_scale.value()));
         }
+        self.copy_typed_text(other);
+        self.children
+            .iter()
+            .zip(&other.children)
+            .for_each(|(child, other_child)| child.copy_unsent_values(other_child));
+    }
+
+    /// Takes over the text and the position of the cursor from another field, with one or several lines. Does nothing if
+    /// one of them isn't a field.
+    fn copy_typed_text(&self, other: &Self) {
         if let (Some(own_field), Some(other_field)) = (
             self.control.dynamic_cast_ref::<gtk::Editable>(),
             other.control.dynamic_cast_ref::<gtk::Editable>(),
@@ -713,10 +725,30 @@ impl Element {
             self.actions.without_sending(|| own_field.set_text(&other_field.text()));
             own_field.set_position(other_field.position());
         }
-        self.children
-            .iter()
-            .zip(&other.children)
-            .for_each(|(child, other_child)| child.copy_unsent_values(other_child));
+        // A field with several lines isn't a `gtk::Editable`.
+        if let (Some(own_area), Some(other_area)) =
+            (self.control.downcast_ref::<gtk::TextView>(), other.control.downcast_ref::<gtk::TextView>())
+        {
+            self.actions.without_sending(|| text_area::set_text(own_area, &text_area::text_of(other_area)));
+            let buffer = own_area.buffer();
+            buffer.place_cursor(&buffer.iter_at_offset(other_area.buffer().cursor_position()));
+        }
+    }
+
+    /// Takes over what the user has typed from the old version of the element, when it is replaced by this one. This
+    /// happens when something else in it has changed, such as its size.
+    fn keep_typed_text(&self, old: &Self) {
+        let old_version = if self.node.id == old.node.id {
+            Some(old)
+        } else {
+            self.node.id.as_deref().and_then(|id| old.find_element(id))
+        };
+        if let Some(old_version) =
+            old_version.filter(|old_version| keeps_typed_text(&old_version.node.kind, &self.node.kind))
+        {
+            self.copy_typed_text(old_version);
+        }
+        self.children.iter().for_each(|child| child.keep_typed_text(old));
     }
 
     /// Returns the drawing, if this is a drawing or a `Press` around one.
@@ -753,12 +785,10 @@ impl Element {
     /// Takes over what has been typed in the text fields that the other card has too. They are matched by
     /// their ids.
     pub fn copy_text_fields(&self, other: &Self) {
-        if let (Kind::TextField { .. }, Some(id)) = (&self.node.kind, &self.node.id)
-            && let Some(own_entry) = self.control.downcast_ref::<gtk::Entry>()
-            && let Some(other_entry) =
-                other.find_focus_target(id).and_then(|field| field.downcast_ref::<gtk::Entry>())
+        if let (Kind::TextField { .. } | Kind::TextArea { .. }, Some(id)) = (&self.node.kind, &self.node.id)
+            && let Some(other_field) = other.find_element(id)
         {
-            self.actions.without_sending(|| own_entry.set_text(&other_entry.text()));
+            self.copy_typed_text(other_field);
         }
         self.children.iter().for_each(|child| child.copy_text_fields(other));
     }
@@ -834,6 +864,13 @@ impl Element {
         self.children.iter().find_map(|c| c.find_outward(focus, value_of)).or_else(|| value_of(&self.node))
     }
 
+    fn find_element(&self, id: &str) -> Option<&Self> {
+        if self.node.id.as_deref() == Some(id) {
+            return Some(self);
+        }
+        self.children.iter().find_map(|child| child.find_element(id))
+    }
+
     /// Returns the widget that gets the keyboard focus for an id. For a group, that is its current element.
     pub fn find_focus_target(&self, id: &str) -> Option<&gtk::Widget> {
         if self.node.id.as_deref() == Some(id) {
@@ -841,6 +878,17 @@ impl Element {
             return self.children.iter().find_map(|c| c.find_focus_target(current));
         }
         self.children.iter().find_map(|c| c.find_focus_target(id))
+    }
+}
+
+/// Whether what the user has typed in a field stays when the pill sends a new version of it. It doesn't if the pill
+/// has changed the text itself.
+fn keeps_typed_text(old: &Kind, new: &Kind) -> bool {
+    match (old, new) {
+        (Kind::TextField { text: old_text, .. }, Kind::TextField { text, .. })
+        | (Kind::TextArea { text: old_text, .. }, Kind::TextArea { text, .. }) => old_text == text,
+        (Kind::SecretField { .. }, Kind::SecretField { .. }) => true,
+        _ => false,
     }
 }
 
@@ -1732,5 +1780,74 @@ impl CardContext {
             }
             _ => new_box(gtk::Orientation::Vertical, 0),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_typed_stays_unless_the_pill_changes_the_text() {
+        let area = |text: &str, rows| Kind::TextArea {
+            label: String::new(),
+            text: text.into(),
+            rows,
+            action: "send".into(),
+            edited: None,
+        };
+        assert!(keeps_typed_text(&area("Dear", 8), &area("Dear", 20)), "only the size has changed");
+        assert!(!keeps_typed_text(&area("Dear", 8), &area("", 8)), "the pill has emptied it");
+        let secret =
+            Kind::SecretField { label: String::new(), placeholder: String::new(), action: "key".into() };
+        assert!(!keeps_typed_text(&area("", 8), &secret));
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn typed_text_and_its_cursor_go_to_the_new_field() {
+        gtk::init().expect("a display");
+        let context = Rc::new(CardContext {
+            theme: Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default())),
+            formats: FormatSettings::default(),
+            label_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            value_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            on_used: Box::new(|_, _| {}),
+            on_resized: Box::new(|_, _| {}),
+            key_tips: BTreeMap::new(),
+        });
+        let card = |rows, pill_text: &str| {
+            let area = Kind::TextArea {
+                label: String::new(),
+                text: pill_text.into(),
+                rows,
+                action: "send".into(),
+                edited: Some("body".into()),
+            };
+            let children = vec![Node::from(area).id("body")];
+            Node::from(Kind::Column { gap: 0.0, align: Align::Center, children })
+        };
+        let text_view = |card: &Element| {
+            card.children[0].control.downcast_ref::<gtk::TextView>().expect("a field").clone()
+        };
+        let text_and_cursor = |card: &Element| {
+            let text_view = text_view(card);
+            (text_area::text_of(&text_view), text_view.buffer().cursor_position())
+        };
+        let mut old_card = Element::new(&card(8, "Dear"), &context);
+        let old_view = text_view(&old_card);
+        text_area::set_text(&old_view, "Dear\nfriend");
+        old_view.buffer().place_cursor(&old_view.buffer().iter_at_offset(5));
+
+        // A change of the theme makes the whole card again.
+        let new_card = Element::new(&card(8, "Dear"), &context);
+        new_card.copy_unsent_values(&old_card);
+        assert_eq!(text_and_cursor(&new_card), ("Dear\nfriend".into(), 5), "in a new card");
+        // A change of the size makes only the field again.
+        old_card.update(&card(20, "Dear"));
+        assert_eq!(text_and_cursor(&old_card), ("Dear\nfriend".into(), 5), "at another size");
+        old_card.update(&card(20, "Hello"));
+        assert_eq!(text_and_cursor(&old_card).0, "Hello", "the pill has changed the text");
     }
 }

@@ -323,9 +323,7 @@ impl Program for Pill {
         while let Some(result) = self.event_work.take_result() {
             match result {
                 WorkResult::Changed(changed) => self.handle_change_result(bar, changed)?,
-                WorkResult::Place(text, Ok(state)) => self.places.insert(&text, state),
-                // The search couldn't be made, so it is tried again the next time.
-                WorkResult::Place(text, Err(())) => self.places.forget_failed_search(&text),
+                WorkResult::Place(text, state) => self.places.handle_result(&text, state.ok(), now),
                 WorkResult::Received { request, id, uid, outcome } => {
                     self.mark_outdated();
                     let (info, reason) = if outcome.is_ok() {
@@ -364,12 +362,15 @@ impl Program for Pill {
         self.send_views(bar)
     }
 
-    /// The pill wakes when the calendars should be read again, when the next event starts, and at midnight.
+    /// The pill wakes when the calendars should be read again, when the next event starts, at midnight, and when the
+    /// search for the open event's place should be tried again.
     fn next_wake(&self) -> Option<i64> {
         let midnight = time_on_date(self.today.saturating_add(1.day()), 0);
         let next_event = self.agenda.next_event_after(self.today, minutes_of_day(now()));
         let next_start = next_event.and_then(|event| Some(time_on_date(event.first_day, event.times?.0)));
-        [Some(midnight), self.next_read_at(), next_start].into_iter().flatten().min()
+        let open_event = self.open_event().filter(|_| self.shows_open_event());
+        let next_search = open_event.and_then(|event| self.places.next_retry_at(&event.location));
+        [Some(midnight), self.next_read_at(), next_start, next_search].into_iter().flatten().min()
     }
 }
 
@@ -474,10 +475,17 @@ impl Pill {
         bar.send(&create_message(self.last_request))
     }
 
+    /// Whether the user can see the open event now.
+    fn shows_open_event(&self) -> bool {
+        self.form.is_none() && !self.open_parts.is_empty()
+    }
+
     /// Finds out more about the open event. It searches for its place, and asks which pills the event can be
     /// sent to. When the place is known, it also asks when to leave.
     fn look_up_event_extras(&mut self, bar: &Bar) -> io::Result<()> {
-        let Some(event) = self.open_event().filter(|_| self.form.is_none()).cloned() else { return Ok(()) };
+        let Some(event) = self.open_event().filter(|_| self.shows_open_event()).cloned() else {
+            return Ok(());
+        };
         let event_key = view::event_key(&event);
         if self.event_extras.event_key != event_key {
             self.event_extras = EventExtras { event_key, ..EventExtras::default() };
@@ -488,7 +496,7 @@ impl Pill {
                 })?;
             }
         }
-        if self.places.start_search(&event.location) {
+        if self.places.start_search(&event.location, now()) {
             let (text, home_point) =
                 (event.location.clone(), self.location.as_ref().map(|home| (home.lat, home.lon)));
             let language = self.surroundings.language.clone();
@@ -621,6 +629,9 @@ impl Pill {
                 // The action also has the day of the row that was clicked, such as "2026-12-17:…". It is only
                 // there to make the id of each row unique.
                 self.open_event_key = argument.split_once(':').map(|(_, key)| key.into());
+                if let Some(location) = self.open_event().map(|event| event.location.clone()) {
+                    self.places.end_retry_pause(&location);
+                }
                 self.show_and_focus(bar, place)?;
             }
             ("back", _) => {

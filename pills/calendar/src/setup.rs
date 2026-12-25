@@ -108,7 +108,10 @@ fn set_up_khal(session: &SetupSession) -> Result<bool, String> {
     let path = khal_config_path(session);
     let Ok(text) = fs::read_to_string(&path) else {
         println!();
-        session.print_text("khal_has_no_config_yet_one");
+        println!(
+            "{}",
+            session.t("khal_has_no_config_yet_one", &[("folder", folder_setting(session).into())])
+        );
         return write_config(session, &path, &new_khal_config(folder_setting(session)), 0o644);
     };
     let path_text = path.display().to_string();

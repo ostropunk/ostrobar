@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Budzik",
-        "now": "teraz",
         "snoozed_until": "drzemka do {time}",
         "every_day_off": "codziennie · wyłączony",
         "off": "wyłączony",

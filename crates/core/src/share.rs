@@ -4,7 +4,8 @@
 //! that every request gets an answer.
 //!
 //! A receiver is off until the user turns it on in `"extras"` in config.json. While it is off, it is treated
-//! as if it didn't exist.
+//! as if it didn't exist, except for what it got while it was on: the sender can still take that back, and ask how it
+//! is going.
 
 use ostrobar_protocol::message::{FromPill, Parcel, ParcelState, Receiver, ToPill};
 use serde_json::Value as Json;

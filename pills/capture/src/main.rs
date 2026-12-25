@@ -99,6 +99,7 @@ struct Pill {
     countdown: Option<Countdown>,
     /// The file of the last screenshot.
     last_screenshot: Option<PathBuf>,
+    is_visible: bool,
     open_places: HashSet<Place>,
     receivers: Vec<Receiver>,
     last_request: u64,
@@ -133,6 +134,7 @@ impl Program for Pill {
             next_check_at: 0,
             countdown: None,
             last_screenshot: file::read(&folder.join("last-screenshot.json")),
+            is_visible: true,
             folder,
             open_places: HashSet::new(),
             receivers: Vec::new(),
@@ -159,6 +161,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::BarChanged => self.request_left_out(bar)?,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
                 (self.leaves_out_bar, self.leaves_out_popups) =
@@ -223,11 +226,7 @@ impl Program for Pill {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        let next_second = self
-            .recorders
-            .keys()
-            .any(|kind| *kind != RecorderKind::Replay)
-            .then(|| (now() / SECOND_MS + 1) * SECOND_MS);
+        let next_second = next_shown_second(self.recorders.keys(), self.is_visible, now());
         let next_check = (!self.recorders.is_empty() && !self.is_checking).then_some(self.next_check_at);
         let next_count = self.countdown.as_ref().map(|countdown| countdown.next_at);
         [next_second, next_check, next_count].into_iter().flatten().min()
@@ -440,14 +439,8 @@ impl Pill {
             screenshot::capture_folder(text_setting(self.settings(), setting), folder_name, subfolder);
         folder
             .map_err(|folder| {
-                let values =
-                    [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting.into())];
-                notification::show(
-                    "dialog-error",
-                    true,
-                    &self.t(failure_key),
-                    &self.texts.t("cant_save_in", &values),
-                );
+                let text = unusable_folder_text(&self.texts, &folder, setting);
+                notification::show("dialog-error", true, &self.t(failure_key), &text);
             })
             .ok()
     }
@@ -517,7 +510,7 @@ impl Pill {
         let seconds = number_setting(self.settings(), "replaySeconds", 5..=3_600);
         self.set_recorder(RecorderKind::Replay, is_on, |pill| {
             let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Replay)?, pill.choices.sound);
-            let folder = pill.video_folder("the_replay_couldn_t_be_saved")?;
+            let folder = pill.video_folder("replays_couldn_t_start")?;
             Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
         });
     }
@@ -579,7 +572,7 @@ impl Pill {
         });
     }
 
-    /// The buttons in the notification about a capture. `first` is "open" or "edit", and the second button
+    /// The buttons in the notification about a capture. `first_button` is "open" or "edit", and the second button
     /// opens the folder.
     fn notification_buttons(&self, first_button: &'static str) -> Vec<(&'static str, String)> {
         vec![(first_button, self.t(first_button)), ("folder", self.t("open_folder"))]
@@ -818,9 +811,17 @@ fn ended_key(kind: RecorderKind) -> &'static str {
 fn failure_key(kind: RecorderKind) -> &'static str {
     match kind {
         RecorderKind::Recording => "the_recording_failed",
-        RecorderKind::Replay => "the_replay_couldn_t_be_saved",
+        RecorderKind::Replay => "replays_couldn_t_start",
         RecorderKind::Stream => "the_stream_couldn_t_start",
     }
+}
+
+/// Says which folder can't be used, and names the setting as the settings window does.
+fn unusable_folder_text(texts: &Texts, folder: &Path, setting: &str) -> String {
+    let setting_name = texts.t(&format!("setting.{setting}"), &[]);
+    let values =
+        [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting_name.as_str().into())];
+    texts.t("cant_save_in", &values)
 }
 
 fn file_name(file: &Path) -> String {
@@ -851,9 +852,39 @@ fn offer_to_open(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)
     }
 }
 
+/// Returns when the time that something has been going on changes on the bar. The replay buffer shows no time.
+fn next_shown_second<'a>(
+    mut recorders: impl Iterator<Item = &'a RecorderKind>,
+    is_visible: bool,
+    now: i64,
+) -> Option<i64> {
+    let shows_time = is_visible && recorders.any(|kind| *kind != RecorderKind::Replay);
+    shows_time.then(|| (now / SECOND_MS + 1) * SECOND_MS)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn a_folder_that_cant_be_used_is_explained() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        assert_eq!(
+            unusable_folder_text(&texts, Path::new("/nowhere"), "shotFolder"),
+            "Can't save in /nowhere. Change Screenshot folder under ⚙ → Pills"
+        );
+        assert_eq!(texts.t(failure_key(RecorderKind::Replay), &[]), "Replays couldn't be turned on");
+    }
+
+    #[test]
+    fn the_seconds_are_only_counted_when_they_can_be_seen() {
+        let next_second =
+            |kinds: &[RecorderKind], is_visible| next_shown_second(kinds.iter(), is_visible, 1_500);
+        assert_eq!(next_second(&[RecorderKind::Replay, RecorderKind::Recording], true), Some(2_000));
+        assert_eq!(next_second(&[RecorderKind::Recording], false), None);
+        assert_eq!(next_second(&[RecorderKind::Replay], true), None);
+    }
 
     #[test]
     fn stream_addresses_are_checked() {

@@ -1,8 +1,6 @@
 // The example pill's text in Deutsch. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Beispiel",
-        "a_template_for_a_new_pill": "Eine Vorlage für eine neue Pille",
         "pill_name": "Beispiel",
         "description": "Eine Vorlage für eine neue Pille. Setze \"example\" in eine Reihe von config.json, um sie in der Leiste zu sehen.",
         "setting.text": "Text",

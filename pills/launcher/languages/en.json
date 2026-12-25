@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "how often you start each app, and which characters you have copied",
         "launcher": "Launcher",
         "apps_maths_or_a_website": "Search apps, do sums or open a website",
-        "search": "Search {tab}…",
+        "search_emoji": "Search emoji…",
+        "search_symbols": "Search symbols…",
+        "search_clipboard": "Search the clipboard…",
         "search_kaomoji": "Search kaomoji…",
         "loading": "Loading…",
         "hits": {

@@ -267,9 +267,13 @@ pub enum ToPill {
         request: u64,
         outcome: SaveOutcome,
     },
-    /// Whether anyone can see the pill. When nobody can, the pill shouldn't fetch anything.
+    /// Whether the pill is shown on a screen, and whether the user is away from the computer. What is shown must be
+    /// right even while the user is away, because the screen is usually still on. A pill that isn't shown can rest. A
+    /// pill shouldn't fetch anything from the network while it isn't shown or the user is away.
     Visible {
         visible: bool,
+        #[serde(default)]
+        user_away: bool,
     },
     /// The cursor or the keyboard has come to the tab, so a card may open soon.
     Prepare {

@@ -18,6 +18,7 @@
             "other": "{count} metrar á sekúndu"
         },
         "offline": "ótengt",
+        "fetched": "sótt {time}",
         "has_no_forecast_for_choose_another": "{provider_name} hefur enga spá fyrir {place}. Veldu aðra þjónustu",
         "can_t_be_reached": "Ekki næst í {provider_name}",
         "no_such_provider": "Veðurþjónustan „{provider_name}“ er ekki til. Athugaðu stafsetninguna.",
@@ -38,6 +39,7 @@
         "not_saved": "Ekki tókst að vista þetta. Annáll stikunnar segir hvers vegna.",
         "kept_as_text": "Vistað ódulkóðað í config.json, því engin lyklakippa er til.",
         "keyring_not_unlocked": "Lyklakippan var ekki opnuð. Engu var breytt.",
+        "only_the_place_is_saved": "Staðurinn var vistaður, en ekki tengiliðaupplýsingarnar þínar, því ekki var hægt að nota lyklakippuna.",
         "feels_like": "finnst eins og {temp}",
         "sunrise_sunset": "sólarupprás {sunrise}, sólsetur {sunset}",
         "gusts": "hviður {gust}",

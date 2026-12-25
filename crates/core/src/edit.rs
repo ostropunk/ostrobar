@@ -387,7 +387,7 @@ pub fn remove_entry(
         .map(|entry| (edited_text, entry))
 }
 
-/// Removes the first such entry from the list at `open`, or from a box in it.
+/// Removes the first such entry from the list at `list_start`, or from a box in it.
 fn cut_entry(src: &str, list_start: usize, name: &str, entry_settings: &Object) -> Option<(String, Json)> {
     if src.as_bytes().get(list_start) != Some(&b'[') {
         return None;
@@ -619,7 +619,7 @@ fn change_member(src: &str, key: &str, name: &str, value: Option<&Json>) -> Opti
     }
 }
 
-/// Changes, adds or removes an entry in the object at `open`.
+/// Changes, adds or removes an entry in the object at `object_start`.
 fn change_entry(src: &str, object_start: usize, name: &str, value: Option<&Json>) -> Option<String> {
     let members = read_entries(src, object_start);
     let member_index = members.iter().position(|e| e.key.as_deref() == Some(name));
@@ -654,7 +654,7 @@ fn line_end(src: &str, position: usize) -> usize {
     src[position..].find('\n').map_or(src.len(), |i| position + i)
 }
 
-/// Adds an item to the list at `open`. It gets a line of its own if the last item has one.
+/// Adds an item to the list at `list_start`. It gets a line of its own if the last item has one.
 fn with_last_item(src: &str, list_start: usize, json: &str) -> String {
     let items = read_entries(src, list_start);
     let Some(last) = items.last() else {
@@ -740,7 +740,7 @@ fn find_entry(src: &str, path: &[&str]) -> Option<JsonMember> {
     found_entry
 }
 
-/// Lists what is in the object or list at `open`.
+/// Lists what is in the object or list at `container_start`.
 fn read_entries(src: &str, container_start: usize) -> Vec<JsonMember> {
     let blanked_text = json_text::blank_out_comments(src, false);
     let bytes = blanked_text.as_bytes();

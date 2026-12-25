@@ -18,7 +18,7 @@ printf '#!/bin/sh\necho on >>"%s/played"; trap "echo off >>%s/played; exit" TERM
 use_stand_ins() { export PATH=$TEST_DIR/bin:$ORIGINAL_PATH; }
 answer_notification() { echo "$1" >"$TEST_DIR/chosen-button"; sleep 0.8; }
 start_players() { for player in "one Playing" "two Paused" "playerctld Playing"; do python3 "$REPO/tests/vm/player.py" $player "$TEST_DIR/music" & PLAYER_PIDS="$PLAYER_PIDS $!"; done; }
-active_units() { systemctl --user list-units --all --plain --no-legend 'ostrobar-*' | awk '$1 ~ /timer$/ && $4 == "waiting" || $1 ~ /service$/ && $3 != "inactive" { print $1, $4 }' | sed 's/-[0-9]*\././' | paste -sd';'; }
+active_units() { systemctl --user list-units --all --plain --no-legend 'ostrobar-*' | awk '$1 ~ /timer$/ && $4 == "waiting" || $1 ~ /service$/ && $3 != "inactive" { print $1, $4 }' | sed 's/-[0-9]*-[0-9a-f]*\././' | paste -sd';'; }
 stop_units() { systemctl --user stop 'ostrobar-timer-*' 'ostrobar-alarm-*' 2>/dev/null; }
 sound_state() { pgrep -fc "$TEST_DIR/bin/pw-play" | sed 's/[1-9]/on/'; }
 take_lines() { paste -sd';' "$1"; : >"$1"; }

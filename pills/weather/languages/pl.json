@@ -20,6 +20,7 @@
             "many": "{count} metrów na sekundę"
         },
         "offline": "offline",
+        "fetched": "pobrano {time}",
         "has_no_forecast_for_choose_another": "{provider_name} nie ma prognozy dla miejsca {place}. Wybierz inną usługę",
         "can_t_be_reached": "{provider_name} jest nieosiągalny",
         "no_such_provider": "Usługa pogodowa „{provider_name}” nie istnieje. Sprawdź pisownię.",
@@ -40,6 +41,7 @@
         "not_saved": "Nie udało się zapisać. Powód jest w dzienniku paska.",
         "kept_as_text": "Zapisano bez szyfrowania w config.json, bo nie ma pęku kluczy.",
         "keyring_not_unlocked": "Pęk kluczy nie został odblokowany. Nic nie zmieniono.",
+        "only_the_place_is_saved": "Miejsce zostało zapisane, ale twoje dane kontaktowe nie, ponieważ nie można było użyć pęku kluczy.",
         "feels_like": "odczuwalna {temp}",
         "sunrise_sunset": "wschód słońca {sunrise}, zachód {sunset}",
         "gusts": "porywy {gust}",

@@ -5,7 +5,7 @@
         "on": "päällä",
         "off": "pois",
         "bluetooth_settings": "Bluetooth-asetukset",
-        "no_paired_devices": "Ei paritettuja laitteita. Voit parittaa laitteen Bluemanissa",
+        "no_paired_devices": "Ei paritettuja laitteita. Voit parittaa laitteen Bluetooth-ohjelmassasi",
         "bluetooth_is_off": "Bluetooth on pois päältä",
         "connecting": "yhdistetään…",
         "disconnecting": "katkaistaan…",

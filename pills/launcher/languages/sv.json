@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "hur ofta du startar varje app, och vilka tecken du har kopierat",
         "launcher": "Startmeny",
         "apps_maths_or_a_website": "Sök appar, räkna eller öppna en webbplats",
-        "search": "Sök {tab}…",
+        "search_emoji": "Sök emoji…",
+        "search_symbols": "Sök symboler…",
+        "search_clipboard": "Sök i urklipp…",
         "search_kaomoji": "Sök kaomoji…",
         "loading": "Hämtar…",
         "hits": {

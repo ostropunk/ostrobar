@@ -3,7 +3,7 @@
 
 use crate::{
     keyboard,
-    packages::has_program,
+    packages::{self, has_program},
     run::{Run, is_in_hyprland},
 };
 use ostrobar_core::folders;
@@ -132,7 +132,7 @@ fn offer_login_screen(run: &Run, has_screen_reader: bool) -> bool {
     if !run.is_dry_run && !run.ask_yes_no(&run.t("use_it", &[]), true) {
         return false;
     }
-    let is_installed = (has_program(SDDM) || run.run_command(&["sudo", "pacman", "-S", "--needed", SDDM]))
+    let is_installed = (has_program(SDDM) || packages::install_agreed(run, &[SDDM]))
         && run.run_command(&["sudo", "sh", &script])
         && (is_sddm || run.run_command(&["sudo", "systemctl", "enable", "sddm.service"]));
     if is_installed {

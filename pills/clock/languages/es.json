@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Alarma",
-        "now": "ahora",
         "snoozed_until": "pospuesta hasta las {time}",
         "every_day_off": "todos los días · desactivada",
         "off": "desactivada",

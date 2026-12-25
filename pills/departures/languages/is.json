@@ -106,7 +106,7 @@
         "setting.stop": "Heimastoppistöð",
         "setting.stop.note": "Stoppistöðin sem þú sérð fyrst. Til að velja hana skaltu ýta á heimahnappinn við heiti stoppistöðvar í spjaldinu.",
         "setting.updateWhenMinutesLeft": "Uppfæra þegar minna er eftir en (mín)",
-        "setting.updateWhenMinutesLeft.note": "Nýjar brottfarir eru sóttar þegar listinn nær yfir styttri tíma en þetta eða þegar helmingur tíma hans er liðinn.",
+        "setting.updateWhenMinutesLeft.note": "Nýjar brottfarir eru sóttar þegar listinn nær yfir styttri tíma en þetta. Stuttur listi er uppfærður þegar helmingur tíma hans er liðinn.",
         "setting.updateWhenMinutesOld": "Uppfæra þegar eldri en (mín)",
         "setting.updateWhenMinutesOld.note": "Nýjar brottfarir eru sóttar þegar listinn er orðinn svona gamall.",
         "setting.maxAgeSecondsOnOpen": "Uppfæra við opnun (s)",

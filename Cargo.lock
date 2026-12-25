@@ -938,8 +938,10 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "wayland-backend",
  "wayland-client",
  "wayland-protocols",
+ "wayland-scanner",
 ]
 
 [[package]]
@@ -1112,6 +1114,7 @@ dependencies = [
  "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
+ "rustix",
  "serde",
  "serde_json",
 ]

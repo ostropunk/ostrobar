@@ -16,6 +16,19 @@ pub struct Start {
     pub waker: Waker,
 }
 
+impl Start {
+    /// Returns what a pill's own tests can start it with: one entry, called like in config.json, with these
+    /// settings. Nothing can be saved, because there is no folder for it.
+    pub fn for_test(bar: &mut Bar, instance: &str, settings: serde_json::Value) -> io::Result<Self> {
+        Ok(Self {
+            instances: BTreeMap::from([(instance.into(), serde_json::from_value(settings)?)]),
+            surroundings: Surroundings::default(),
+            state_folder: "/nonexistent".into(),
+            waker: bar.waker()?,
+        })
+    }
+}
+
 /// What each pill has to do itself. [`run`] does the rest.
 pub trait Program: Sized {
     /// The bar has said hello. The pill must answer with [`Bar::send_hello`].

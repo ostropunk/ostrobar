@@ -82,7 +82,7 @@ impl Program for LockKey {
                 self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             ToPill::Click { place, .. } => {
                 if let Some(&key) =
                     self.keys.get(&place.instance).filter(|key| self.can_switch[**key as usize])

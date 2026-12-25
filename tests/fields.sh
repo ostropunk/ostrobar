@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs the bar's tests that need a display, in a display of their own that nobody sees. Nothing is shown on your desktop.
+# It needs gtk4-broadwayd, which comes with GTK 4.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+command -v gtk4-broadwayd >/dev/null || { echo "gtk4-broadwayd is missing. It comes with GTK 4 (on Debian: libgtk-4-bin)"; exit 1; }
+XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_RUNTIME_DIR GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 GSK_RENDERER=cairo
+gtk4-broadwayd --unixsocket "$XDG_RUNTIME_DIR/http" "$BROADWAY_DISPLAY" >"$XDG_RUNTIME_DIR/log" 2>&1 &
+display_pid=$!
+trap 'kill "$display_pid" 2>/dev/null || true; rm -rf "${XDG_RUNTIME_DIR:?}"' EXIT
+for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/http" ] && break; sleep 0.1; done
+kill -0 "$display_pid" 2>/dev/null || { cat "$XDG_RUNTIME_DIR/log"; exit 1; }
+# Only one thread can use GTK.
+result=$(cargo test --locked -p ostrobar-bar -- --ignored --test-threads=1 2>&1) || { echo "$result"; exit 1; }
+echo "$result" | grep "^test "
+# Without this, it would also succeed if there were no such tests any more.
+echo "$result" | grep -q "typed_text_and_its_cursor_go_to_the_new_field ... ok"

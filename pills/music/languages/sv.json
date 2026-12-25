@@ -33,6 +33,6 @@
         "pill_name": "Musik",
         "description": "Visar vad som spelas, i valfri musikspelare eller webbläsare. Öppna det för att se omslaget, pausa och hoppa i låten.",
         "setting.seekSeconds": "Hoppa (sekunder)",
-        "setting.seekSeconds.note": "Hur långt ← och → hoppar i låten."
+        "setting.seekSeconds.note": "Hur långt ← och → hoppar i låten när du har valt tidslinjen med tangentbordet."
     }
 }

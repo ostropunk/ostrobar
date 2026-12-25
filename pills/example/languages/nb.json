@@ -1,8 +1,6 @@
 // The example pill's text in Norsk bokmål. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Eksempel",
-        "a_template_for_a_new_pill": "En mal for en ny pille",
         "pill_name": "Eksempel",
         "description": "En mal for en ny pille. Legg \"example\" i en rad i config.json for å se den på linjen.",
         "setting.text": "Tekst",

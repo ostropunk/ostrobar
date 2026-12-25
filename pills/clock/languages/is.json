@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Vekjari",
-        "now": "núna",
         "snoozed_until": "blundar til kl. {time}",
         "every_day_off": "alla daga · slökkt",
         "off": "slökkt",
@@ -60,7 +59,7 @@
         "setting.ringElsewhere.note": "Sendir vekjarana þína líka í símann þinn. Til þess þarf símapilluna.",
         "setting.ringSeconds": "Hringja í (sekúndur)",
         "setting.snoozeMinutes": "Blunda (mínútur)",
-        "setting.maxLateMinutes": "Hringja í mesta lagi svona seint (mínútur)",
+        "setting.maxLateMinutes": "Hringja í mesta lagi svona mikið of seint (mínútur)",
         "setting.maxLateMinutes.note": "Ef tölvan var í svefni og vekjari er seinni en þetta hringir hann ekki. Þú færð tilkynningu um að þú hafir misst af honum."
     }
 }

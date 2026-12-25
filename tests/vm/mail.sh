@@ -165,6 +165,8 @@ press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; time
 move_focus_to "Don't ask again" $TAB >/dev/null; press_key $SPACE; screenshot Virtual-1 mail-dont-ask; move_focus_to "Save draft" $SHIFT+$TAB >/dev/null; press_key $SPACE; expect "Save draft saves the mail in Drafts" "$(wait_until draft_count 1)" 1; expect "to the last letter" "$(draft_text | grep -ac 'To the last letter')" 1
 expect_announced "that's told" "Saved in Drafts" 1; expect_output_soon "the answer is remembered" 'cat "$CONFIG"' '"whenLeftUnfinished": "save"'
 press_key 46; sleep 0.8; timeout 5 wtype "eve@example.org"; press_key $TAB; timeout 5 wtype "Another"; press_key $TAB; timeout 5 wtype "Not asked"; ydotool key 1:1 1:0; expect "the next is saved without asking" "$(wait_until draft_count 2)" 2; expect "with its text" "$(draft_text | grep -ac 'Not asked')" 1
+press_key 46; sleep 0.8; timeout 5 wtype "hal@example.org"; press_key $TAB; timeout 5 wtype "Long one"; press_key $TAB; timeout 5 wtype "Alpha "; press_key 87; sleep 1.2; timeout 5 wtype "Beta "; ostrobar theme light >/dev/null; sleep 2; timeout 5 wtype "Gamma"; screenshot Virtual-1 mail-draft-new-theme; press_key 87; sleep 1; ostrobar mail toggle; expect "written while the size and the theme change: a draft" "$(wait_until draft_count 3)" 3; expect "nothing typed is lost" "$(draft_text | grep -ac 'Alpha Beta Gamma')" 1
+ostrobar mail toggle; expect_output_soon "it asks" focused "Keep writing"; move_focus_to "Discard" $TAB >/dev/null; press_key $SPACE; expect "taken away again" "$(wait_until draft_count 2)" 2; ostrobar theme dark >/dev/null; sleep 1
 trash_count() { cat "$MAIL_DIR"/.Trash/cur/* "$MAIL_DIR"/.Trash/new/* 2>/dev/null | grep -ac "$1"; }
 press_key 46; sleep 0.8; timeout 5 wtype "fay@example.org"; press_key $TAB; timeout 5 wtype "Not this"; ostrobar mail toggle; expect "a third, closed" "$(wait_until draft_count 3)" 3
 ostrobar mail toggle; expect_output_soon "it asks" focused "Keep writing"; move_focus_to "Discard" $TAB >/dev/null; press_key $SPACE; expect "Discard removes the unfinished mail from Drafts" "$(wait_until draft_count 2)" 2; expect "it's in the trash" "$(wait_until 'trash_count "Subject: Not this"' 1)" 1
@@ -179,6 +181,12 @@ move_focus_to "notes.txt" $TAB >/dev/null; press_key $ENTER; expect_output_soon 
 [ -n "$(card_state)" ] || ostrobar mail toggle; sleep 0.6; press_key 30; expect_output_soon "a: in the archive" 'ls "$MAIL_DIR/.Archive/cur"' "^.*S"; expect_announced "that's told" Archived 1; screenshot Virtual-1 mail-moved
 press_key 30; expect_announced "and told again for the next" Archived 2; press_key $UP; sleep 0.4
 press_key 111; expect_output_soon "Delete: in the trash" 'ls "$MAIL_DIR/.Trash/cur" "$MAIL_DIR/.Trash/new" | grep -v :$' "vm\|[0-9]"
+trash_size() { ls "$MAIL_DIR/.Trash/cur" "$MAIL_DIR/.Trash/new" | grep -vc ':$\|^$'; }
+move_focus_to "Trash" $SHIFT+$TAB >/dev/null; press_key $ENTER; sleep 1; move_focus_to "grouping: Mail" $TAB >/dev/null; size_before=$(trash_size)
+press_key 111; expect_output_soon "Delete in the trash: it asks" focused "Cancel"; expect_output_soon "what it asks is said" focused_description "Delete this mail for good"; screenshot Virtual-1 mail-delete-question
+press_key $ESC; sleep 1; expect "Esc keeps the mail" "$(trash_size)" "$size_before"; expect_output_soon "and the card is still there" focused "grouping: Mail"
+press_key 111; expect_output_soon "it asks again" focused "Cancel"; move_focus_to "Delete for good" $TAB >/dev/null; press_key $SPACE; expect "yes: it's gone" "$(wait_until trash_size $((size_before - 1)))" $((size_before - 1))
+move_focus_to "Inbox" $SHIFT+$TAB >/dev/null; press_key $ENTER; sleep 1; move_focus_to "grouping: Mail" $TAB >/dev/null
 
 echo "== filters, search"
 press_key 42+22; sleep 1; screenshot Virtual-1 mail-unread; press_key 42+22; sleep 1

@@ -77,8 +77,8 @@ pub struct ActiveAutomation {
 }
 
 impl ActiveAutomation {
-    /// Identifies the automation and this start of it. What the user sets by hand stays until the stamp
-    /// changes.
+    /// Identifies the automation and this start of it. What the user sets by hand stays until the
+    /// id changes.
     pub fn start_id(&self) -> String {
         format!("{}@{}:{}", self.index, self.start / MINUTE_MS, self.conditions_text)
     }

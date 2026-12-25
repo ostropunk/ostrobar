@@ -60,6 +60,17 @@ pub struct Imap {
     pub has_new_mail: bool,
 }
 
+/// The codes (RFC 5530) with which a server says that it can't let anybody in now. They say nothing about the password.
+const TEMPORARY_LOGIN_CODES: [&str; 5] = ["UNAVAILABLE", "LIMIT", "INUSE", "SERVERBUG", "CONTACTADMIN"];
+
+/// Whether a server refused a login for a reason that can pass, from its answer, such as `[UNAVAILABLE] Try later`.
+fn is_only_for_now(answer: &str) -> bool {
+    let code = answer.strip_prefix('[').and_then(|rest| rest.split([']', ' ']).next());
+    code.is_some_and(|code| {
+        TEMPORARY_LOGIN_CODES.iter().any(|temporary_code| temporary_code.eq_ignore_ascii_case(code))
+    })
+}
+
 /// Puts a folder's name in quotes, for a command.
 pub fn quote_folder_name(name: &str) -> String {
     format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
@@ -75,29 +86,57 @@ impl Imap {
         let mut connection = Connection::connect(server, time_limit_seconds)?;
         let greeting = String::from_utf8_lossy(&connection.read_line()?).into_owned();
         if !greeting.starts_with("* OK") && !greeting.starts_with("* PREAUTH") {
-            return Err(ConnectionProblem::Refused(greeting));
+            // No password has been sent yet. The server may be too busy, and take the next try.
+            return Err(ConnectionProblem::Lost(greeting));
         }
-        let mut imap = Self {
-            connection,
-            command_count: 0,
-            capabilities: Vec::new(),
-            open_folder: None,
-            has_new_mail: false,
-        };
+        let mut imap = Self::on_connection(connection);
         if !server.starts_with_tls {
             // The password must never be sent before the connection is encrypted.
             imap.run("STARTTLS")?;
             imap.connection = imap.connection.upgrade_to_tls(server)?;
         }
-        imap.run_parts(&[
-            CommandPart::Plain("LOGIN "),
-            CommandPart::Literal(server.user.as_bytes()),
-            CommandPart::Plain(" "),
-            CommandPart::Literal(password.as_bytes()),
-        ])?;
-        let capabilities = imap.run("CAPABILITY")?;
+        imap.log_in(&server.user, password)?;
+        // A server that hangs up here gets the password as seldom as one that hangs up during the login.
+        let capabilities = imap.run("CAPABILITY").map_err(|problem| match problem {
+            ConnectionProblem::Lost(text) => ConnectionProblem::LoginUndecided(text),
+            other_problem => other_problem,
+        })?;
         imap.capabilities = capabilities.iter().flatten().map(|part| part.text().to_uppercase()).collect();
         Ok(imap)
+    }
+
+    fn log_in(&mut self, user: &str, password: &str) -> Result<(), ConnectionProblem> {
+        let result = self.run_parts(&[
+            CommandPart::Plain("LOGIN "),
+            CommandPart::Literal(user.as_bytes()),
+            CommandPart::Plain(" "),
+            CommandPart::Literal(password.as_bytes()),
+        ]);
+        result.map(drop).map_err(|problem| match problem {
+            ConnectionProblem::Lost(text) => ConnectionProblem::LoginUndecided(text),
+            ConnectionProblem::Refused(text) if is_only_for_now(&text) => {
+                ConnectionProblem::LoginUndecided(text)
+            }
+            ConnectionProblem::Refused(text) => ConnectionProblem::LoginRefused(text),
+            other_problem => other_problem,
+        })
+    }
+
+    /// Starts with a connection that has been made, before the login.
+    pub fn on_connection(connection: Connection) -> Self {
+        Self {
+            connection,
+            command_count: 0,
+            capabilities: Vec::new(),
+            open_folder: None,
+            has_new_mail: false,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn with_idle(mut self) -> Self {
+        self.capabilities.push("IDLE".into());
+        self
     }
 
     pub fn supports(&self, capability: &str) -> bool {
@@ -264,7 +303,7 @@ impl Imap {
             Ok(uids) if !uids.is_empty() => Ok(()),
             Err(ConnectionProblem::Lost(problem)) => Err(ConnectionProblem::Lost(problem)),
             // A server that can't look for it must still get the mail. Twice is better than not at all.
-            Ok(_) | Err(ConnectionProblem::Refused(_)) => self.save_mail(folder, flags, mail),
+            Ok(_) | Err(_) => self.save_mail(folder, flags, mail),
         }
     }
 
@@ -430,11 +469,8 @@ fn decode_base64_utf16(code: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        io::{BufRead, BufReader, Write},
-        net::TcpListener,
-        thread,
-    };
+    use crate::test_server;
+    use std::thread;
 
     fn parse(line: &str) -> Vec<AnswerPart> {
         let mut parser = AnswerParser::default();
@@ -464,35 +500,43 @@ mod tests {
         assert!(parse_literal_length(b"{a}").is_none() && parse_literal_length(b"x}").is_none());
     }
 
-    /// Starts a server that is silent, except that it answers each line it gets with the next text in `answers`.
     fn start_test_server(answers: &'static [&'static str]) -> (Imap, thread::JoinHandle<Vec<String>>) {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
-        let port = listener.local_addr().expect("its number").port();
-        let server_thread = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().expect("a connection");
-            let reader = BufReader::new(stream.try_clone().expect("the same"));
-            let mut remaining_answers = answers.iter();
-            reader
-                .lines()
-                .map_while(Result::ok)
-                .inspect(|_| {
-                    stream.write_all(remaining_answers.next().unwrap_or(&"").as_bytes()).expect("said")
-                })
-                .collect()
-        });
-        let server_address =
-            Server { host: "127.0.0.1".into(), port, user: String::new(), starts_with_tls: false };
-        let connection = Connection::connect(&server_address, 1).expect("a connection");
-        (
-            Imap {
-                connection,
-                command_count: 0,
-                capabilities: Vec::new(),
-                open_folder: None,
-                has_new_mail: false,
-            },
-            server_thread,
-        )
+        let (connection, server_thread) = test_server::start(answers);
+        (Imap::on_connection(connection), server_thread)
+    }
+
+    #[test]
+    fn a_refused_password_is_known_from_a_server_that_only_cant_now() {
+        const USER: &str = "+ user\r\n";
+        const PASSWORD: &str = "+ password\r\n";
+        let log_in = |answers| start_test_server(answers).0.log_in("me", "made up");
+        assert!(log_in(&[USER, PASSWORD, "a1 OK\r\n"]).is_ok());
+        let refused = log_in(&[USER, PASSWORD, "a1 NO wrong password\r\n"]);
+        assert!(matches!(&refused, Err(ConnectionProblem::LoginRefused(text)) if text == "wrong password"));
+        let log_in_with_answer =
+            |last_answer| log_in(Vec::leak::<'static>(vec![USER, PASSWORD, last_answer]));
+        for last_answer in [
+            "a1 NO [AUTHENTICATIONFAILED] no\r\n",
+            "a1 NO [AUTHORIZATIONFAILED] no\r\n",
+            "a1 NO [EXPIRED] no\r\n",
+            "a1 NO [ALERT] no\r\n",
+        ] {
+            let result = log_in_with_answer(last_answer);
+            assert!(matches!(result, Err(ConnectionProblem::LoginRefused(_))), "{result:?}");
+        }
+        // Some servers say goodbye instead of refusing a password, and others say nothing. Some are only busy.
+        for last_answer in [
+            "* BYE too many tries\r\n",
+            "",
+            "a1 NO [UNAVAILABLE] later\r\n",
+            "a1 NO [limit] too many connections\r\n",
+            "a1 NO [INUSE] busy\r\n",
+            "a1 NO [SERVERBUG] oh\r\n",
+            "a1 NO [CONTACTADMIN] ask\r\n",
+        ] {
+            let result = log_in_with_answer(last_answer);
+            assert!(matches!(result, Err(ConnectionProblem::LoginUndecided(_))), "{result:?}");
+        }
     }
 
     #[test]

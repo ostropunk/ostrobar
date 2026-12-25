@@ -104,7 +104,7 @@ pub fn read_events(first_day: Date, last_day: Date) -> Result<Agenda, ReadError>
 }
 
 impl Agenda {
-    /// Reads khal's answer in `listed`, which has a JSON list on each line.
+    /// Reads khal's answer in `khal_output`, which has a JSON list on each line.
     pub fn from_khal(khal_output: &str, first_day: Date, last_day: Date) -> Self {
         // khal lists an event that lasts several days once for each day, so the copies are skipped.
         let mut seen_events = HashSet::new();

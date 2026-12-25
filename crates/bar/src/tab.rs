@@ -23,6 +23,7 @@ use ostrobar_protocol::{
 use serde_json::Value as Json;
 use std::{
     cell::{Cell, Ref, RefCell},
+    collections::BTreeSet,
     rc::Rc,
 };
 
@@ -68,6 +69,23 @@ impl Cards {
     }
 }
 
+/// The pill, the instance and the id of a tab.
+pub type TabKey = (String, String, Option<String>);
+
+/// Whether at least one of an instance's tabs isn't among the hidden ones.
+pub fn has_shown_tab(
+    mut tab_keys: impl Iterator<Item = TabKey>,
+    hidden_tabs: &BTreeSet<TabKey>,
+    tab_with_open_card: Option<&TabKey>,
+    pill: &str,
+    instance: &str,
+) -> bool {
+    tab_keys.any(|key| {
+        let is_shown = !hidden_tabs.contains(&key) || tab_with_open_card == Some(&key);
+        key.0 == pill && key.1 == instance && is_shown
+    })
+}
+
 #[derive(Clone)]
 pub struct Tab {
     pub button: gtk::Button,
@@ -107,6 +125,10 @@ enum TabContent {
 }
 
 impl Tab {
+    pub fn key(&self) -> TabKey {
+        (self.pill.clone(), self.instance.clone(), self.id.clone())
+    }
+
     pub fn new(
         pill: &str,
         instance: &str,
@@ -455,4 +477,22 @@ fn take_bar_values(view: &View, bar_values: &mut Vec<Vec<f32>>) -> View {
     let mut view = view.clone();
     zero_bars(&mut view.root, bar_values);
     view
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_instance_is_shown_as_long_as_one_of_its_tabs_is() {
+        let key = |id: &str| ("music".to_owned(), "music".to_owned(), Some(id.to_owned()));
+        let tab_keys = [key("title"), key("buttons")];
+        let is_shown_with_card = |hidden: &[TabKey], open: Option<&TabKey>, pill: &str| {
+            has_shown_tab(tab_keys.iter().cloned(), &hidden.iter().cloned().collect(), open, pill, pill)
+        };
+        let is_shown = |hidden: &[TabKey], pill: &str| is_shown_with_card(hidden, None, pill);
+        assert!(is_shown(&[], "music") && is_shown(&[key("buttons")], "music"));
+        assert!(!is_shown(&tab_keys, "music") && !is_shown(&[], "clock"));
+        assert!(is_shown_with_card(&tab_keys, Some(&tab_keys[0]), "music"), "its card is open");
+    }
 }

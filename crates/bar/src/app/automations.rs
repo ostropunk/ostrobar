@@ -119,6 +119,13 @@ struct NightLight {
     pause_reason: String,
 }
 
+impl NightLight {
+    /// Whether the user has paused the night light that holds now. A pause from an earlier night doesn't count.
+    fn is_paused_by_hand(&self) -> bool {
+        self.current_start_id.is_some() && self.paused_start_id == self.current_start_id
+    }
+}
+
 fn are_automations_on(data: &Object) -> bool {
     data.get("automationsOn") != Some(&Json::Bool(false))
 }
@@ -688,7 +695,7 @@ impl App {
         wants_pause: Option<bool>,
     ) -> CommandResult {
         let start_id = self.automations.borrow().night_light.current_start_id.clone();
-        let is_paused = self.automations.borrow().night_light.paused_start_id.is_some() && start_id.is_some();
+        let is_paused = self.automations.borrow().night_light.is_paused_by_hand();
         let should_pause = match (command, wants_pause) {
             _ if start_id.is_none() => return Ok("no night light now".into()),
             ("toggle", _) => !is_paused,
@@ -767,6 +774,21 @@ async fn set_screen_kelvin(kelvin: Option<u32>) -> Result<(), String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn a_pause_is_only_for_the_night_when_it_was_made() {
+        let night_light = |paused: Option<&str>, current: Option<&str>| NightLight {
+            paused_start_id: paused.map(Into::into),
+            current_start_id: current.map(Into::into),
+            ..NightLight::default()
+        };
+        assert!(night_light(Some("friday"), Some("friday")).is_paused_by_hand());
+        assert!(!night_light(Some("friday"), Some("saturday")).is_paused_by_hand());
+        assert!(
+            !night_light(None, None).is_paused_by_hand()
+                && !night_light(None, Some("friday")).is_paused_by_hand()
+        );
+    }
 
     #[test]
     fn an_automation_has_values_and_a_color_temperature() {

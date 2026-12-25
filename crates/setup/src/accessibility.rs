@@ -193,12 +193,13 @@ fn is_large(size: &str) -> bool {
     size.parse::<u32>().is_ok_and(|size| size >= LARGE_CURSOR_SIZE)
 }
 
-fn first_word(command: &str) -> &str {
-    command.split_whitespace().next().unwrap_or_default()
+/// Returns the name of the program that a command starts, without its folder.
+fn started_program(command: &str) -> &str {
+    lua::program_name(command.split_whitespace().next().unwrap_or_default())
 }
 
 fn is_readable_terminal(command: &str) -> bool {
-    READABLE_TERMINALS.iter().any(|(name, _)| *name == first_word(command))
+    READABLE_TERMINALS.iter().any(|(name, _)| *name == started_program(command))
 }
 
 /// Returns a terminal that a screen reader can read: the one that is set as the user's terminal, otherwise
@@ -208,7 +209,7 @@ fn choose_terminal(run: &Run) -> String {
         lua::environment_variable(&hyprland::config_text(run), "TERMINAL").map(|(_, value)| value.to_owned());
     let configured = configured.or_else(|| env::var("TERMINAL").ok()).unwrap_or_default();
     if is_readable_terminal(&configured) {
-        let program = first_word(&configured).to_owned();
+        let program = started_program(&configured).to_owned();
         println!("  ✓ {}", run.t("the_terminal_works_with_a_screen", &[("current", configured.into())]));
         return program;
     }
@@ -321,7 +322,7 @@ impl LuaEdits<'_> {
     /// Sets the terminal that programs open, and the terminal that the config's own key opens.
     fn set_terminal(&mut self, new_terminal: &str) {
         match lua::environment_variable(self.lua, "TERMINAL") {
-            Some((_, current)) if first_word(current) == new_terminal => {
+            Some((_, current)) if started_program(current) == new_terminal => {
                 let values = [("name", "hyprland.lua".into()), ("cur", current.into())];
                 println!("  ✓ {}", self.run.t("sets_the_terminal_already", &values));
             }
@@ -523,6 +524,7 @@ mod tests {
         assert!(!is_large("24") && is_large("64") && !is_large("big"));
         assert!(
             is_readable_terminal("gnome-terminal --wait")
+                && is_readable_terminal("/usr/bin/gnome-terminal")
                 && !is_readable_terminal("kitty")
                 && !is_readable_terminal("")
         );

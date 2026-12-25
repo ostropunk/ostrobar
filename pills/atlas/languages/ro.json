@@ -66,7 +66,7 @@
         "setting.darken": "Mai întunecată cu teme întunecate",
         "setting.darken.note": "Întunecă hărțile care au culori proprii când tema ta este întunecată.",
         "setting.zoom": "Zoom de pornire",
-        "setting.zoom.note": "Cât de aproape este harta când se deschide, de la 1 (toată lumea) la 19 (o casă).",
+        "setting.zoom.note": "Cât de aproape este harta când se deschide, de la 2 (toată lumea) la 19 (o casă).",
         "setting.locate": "Poziția ta",
         "setting.locate.note": "De unde pornesc traseele tale. Cu auto, calculatorul îți găsește poziția, iar dacă nu poate, se folosește locul barei. Cu bar, este mereu locul barei.",
         "setting.layerChoices": "Straturi",

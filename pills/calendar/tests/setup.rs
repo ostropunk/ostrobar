@@ -43,12 +43,17 @@ impl TestHome {
 
     /// Runs the set-up with the user's answers. Returns whether it succeeded, and what it printed.
     fn run(&self, arguments: &[&str], answers: &str) -> (bool, String) {
+        self.run_with_folder("~/.local/share/calendars", arguments, answers)
+    }
+
+    /// Like `run`, with this folder for the calendars in the settings.
+    fn run_with_folder(&self, folder: &str, arguments: &[&str], answers: &str) -> (bool, String) {
         let pill_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut command = Command::new(env!("CARGO_BIN_EXE_ostrobar-calendar"));
         command.arg("setup").args(arguments).current_dir(pill_folder).env_clear();
         command.env("HOME", &self.0).env("PATH", self.0.join("bin"));
         command.env("OSTROBAR_SHIPPED", pill_folder.join("../..")).env("OSTROBAR_LANG", "en");
-        command.env("OSTROBAR_SETTINGS", r#"{ "folder": "~/.local/share/calendars" }"#);
+        command.env("OSTROBAR_SETTINGS", format!(r#"{{ "folder": "{folder}" }}"#));
         let mut child =
             command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         // A set-up that stops early doesn't read all the answers, so an error is fine.
@@ -73,6 +78,8 @@ fn a_calendar_on_this_computer_alone() {
     assert!(!home.run(&["--status"], "").0);
     let (_, output) = home.run(&["--dry-run"], "3\n\n");
     assert!(output.contains("dry run: not written") && !home.0.join(".config").exists(), "{output}");
+    let (_, output) = home.run_with_folder("~/Days", &["--dry-run"], "3\n\n");
+    assert!(output.contains("every calendar in ~/Days."), "{output}");
 
     let (has_succeeded, output) = home.run(&[], "y\n3\nMy days\n");
     assert!(

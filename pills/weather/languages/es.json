@@ -18,6 +18,7 @@
             "other": "{count} metros por segundo"
         },
         "offline": "sin conexión",
+        "fetched": "descargada: {time}",
         "has_no_forecast_for_choose_another": "{provider_name} no tiene previsión para {place}. Elige otro servicio",
         "can_t_be_reached": "No se puede contactar con {provider_name}",
         "no_such_provider": "El servicio meteorológico «{provider_name}» no existe. Comprueba que esté bien escrito.",
@@ -38,6 +39,7 @@
         "not_saved": "No se pudo guardar. El registro de la barra dice por qué.",
         "kept_as_text": "Guardado sin cifrar en config.json, porque no hay ningún llavero.",
         "keyring_not_unlocked": "El llavero no se desbloqueó. No se ha cambiado nada.",
+        "only_the_place_is_saved": "El lugar se ha guardado, pero no tus datos de contacto, porque no se pudo usar el llavero.",
         "feels_like": "sensación de {temp}",
         "sunrise_sunset": "amanecer {sunrise}, atardecer {sunset}",
         "gusts": "rachas de {gust}",

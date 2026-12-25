@@ -27,6 +27,7 @@ mod playhead;
 mod popups;
 mod scope;
 mod screen_bar;
+mod screen_power;
 mod screen_reader;
 mod sheet;
 mod style;

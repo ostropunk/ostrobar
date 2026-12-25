@@ -139,7 +139,7 @@ pub fn read_steps(
     (steps, unreadable)
 }
 
-/// Takes as few steps as possible to make room. `gap` is the space between the tabs in a box, `more_length` is the
+/// Takes as few steps as possible to make room. `tab_gap` is the space between the tabs in a box, `more_length` is the
 /// length of ⋯, and `steps_before` is how many steps were taken until now.
 pub fn fit_boxes(
     boxes: &[BoxLengths],
@@ -165,7 +165,7 @@ pub fn fit_boxes(
     fit
 }
 
-/// Returns how the pills and boxes are shown after the first `n` steps.
+/// Returns how the pills and boxes are shown after the first `step_count` steps.
 fn fit_after(boxes: &[BoxLengths], steps: &[GiveWayStep], step_count: usize) -> Fit {
     let mut fit = Fit {
         steps_taken: step_count,

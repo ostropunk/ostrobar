@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 pub struct MozillaApp {
     pub name: &'static str,
-    /// Where the app keeps its profiles. `config` is a folder in the config folder, and `home` is the older
+    /// Where the app keeps its profiles. `config_folder` is in the config folder, and `home_folder` is the older
     /// place in the home folder.
     config_folder: &'static str,
     home_folder: &'static str,

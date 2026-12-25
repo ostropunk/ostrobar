@@ -47,6 +47,11 @@
         // Fetch again when you choose a line and the board is older than this many seconds.
         "maxAgeSecondsOnLine": 90
     },
+    // The names that these settings can have inside. ⚠ points out any others, which are probably misspelled.
+    "innerNames": {
+        "stop": ["provider", "id", "plannerId", "name"],
+        "colors": ["metro", "train", "tram", "bus", "boat"]
+    },
     // These settings only matter when another setting has one of these values. Otherwise ⚙ hides them, and removes them from
     // config.json when the other setting changes.
     "shownWhen": {

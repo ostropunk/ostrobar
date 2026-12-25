@@ -231,7 +231,7 @@ fn strip_opacity(reach: f32, bars_length: f32) -> f32 {
     ((reach - start_reach) / (full_reach - start_reach).max(1.0)).clamp(0.0, 1.0)
 }
 
-/// Returns the value for bar number `position` of `count`, worked out between the nearest values there are.
+/// Returns the value for bar number `index` of `count`, worked out between the nearest values there are.
 fn value_between(values: &[f32], index: usize, count: usize) -> f32 {
     let Some(last) = values.len().checked_sub(1) else { return 0.0 };
     let position = index as f32 * last as f32 / count.saturating_sub(1).max(1) as f32;

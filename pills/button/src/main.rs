@@ -172,7 +172,9 @@ struct Buttons {
     buttons: BTreeMap<String, Button>,
     /// The number that was given to the latest command or check.
     last_task_number: u64,
-    is_visible: bool,
+    /// Whether somebody may be looking at the switches, so that they have to be right. Nobody knows what the user's own
+    /// checks do, and they may use the network, so they rest while the user is away.
+    is_watched: bool,
     work: Work<WorkResult>,
     sent_views: SentViews,
     /// The problems that the bar was last told about, by instance.
@@ -190,7 +192,7 @@ impl Program for Buttons {
             texts: load_texts(&surroundings),
             buttons: BTreeMap::new(),
             last_task_number: 0,
-            is_visible: true,
+            is_watched: true,
             work: Work::new(waker),
             sent_views: SentViews::default(),
             reported_problems: BTreeMap::new(),
@@ -208,7 +210,7 @@ impl Program for Buttons {
                 self.reported_problems.retain(|instance, _| instances.contains_key(instance));
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, user_away } => self.is_watched = visible && !user_away,
             ToPill::Action { place, .. } => self.handle_click(&place.instance),
             _ => {}
         }
@@ -238,7 +240,7 @@ impl Program for Buttons {
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.buttons.values().filter_map(Button::next_check_at).min().filter(|_| self.is_visible)
+        self.buttons.values().filter_map(Button::next_check_at).min().filter(|_| self.is_watched)
     }
 }
 
@@ -368,13 +370,13 @@ impl Buttons {
         }
     }
 
-    /// Starts the checks that are due. While the bar can't be seen, only switches that were clicked are
+    /// Starts the checks that are due. While nobody can see them, only switches that were clicked are
     /// checked.
     fn start_due_checks(&mut self) {
-        let (now, is_visible) = (now(), self.is_visible);
+        let (now, is_watched) = (now(), self.is_watched);
         for button in self.buttons.values_mut() {
             if button.next_check_at().is_none_or(|due_at| due_at > now)
-                || !is_visible && !button.is_waiting_for_check
+                || !is_watched && !button.is_waiting_for_check
             {
                 continue;
             }
@@ -418,6 +420,7 @@ fn run_check(command_line: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::message::Surroundings;
 
     fn new_button(off_command: &str, check_command: &str) -> Button {
         let settings = ButtonSettings {
@@ -428,6 +431,27 @@ mod tests {
             ..ButtonSettings::default()
         };
         Button { settings, ..Button::default() }
+    }
+
+    #[test]
+    fn checks_rest_while_nobody_is_looking() {
+        let mut bar = Bar::stand_in();
+        let mut buttons = Buttons {
+            texts: load_texts(&Surroundings::default()),
+            buttons: BTreeMap::from([("lamp".into(), new_button("off", "check"))]),
+            last_task_number: 0,
+            is_watched: true,
+            work: Work::new(bar.waker().expect("a waker")),
+            sent_views: SentViews::default(),
+            reported_problems: BTreeMap::new(),
+        };
+        let mut is_check_due = |visible, user_away| {
+            buttons.handle_message(&bar, ToPill::Visible { visible, user_away }).expect("handled");
+            buttons.next_wake().is_some()
+        };
+        assert!(is_check_due(true, false));
+        assert!(!is_check_due(true, true) && !is_check_due(false, false));
+        assert!(is_check_due(true, false), "at once when the user is back");
     }
 
     #[test]

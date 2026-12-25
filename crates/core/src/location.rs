@@ -138,7 +138,7 @@ impl<'a> Locations<'a> {
     }
 
     /// Returns the bar's location in the form that the pills get. `keyring_location` returns a place that has been read
-    /// from the keyring. `word` is the word to use for the home, instead of its address.
+    /// from the keyring. `home_word` is the word to use for the home, instead of its address.
     pub fn location_for_pills(
         self,
         home_word: &str,
@@ -156,7 +156,7 @@ impl<'a> Locations<'a> {
         ))
     }
 
-    /// Changes a place to what the pills are allowed to know. The home is called `word`, so that its address
+    /// Changes a place to what the pills are allowed to know. The home is called `home_word`, so that its address
     /// isn't given away. `home` is `None` if there is none, or if it couldn't be read.
     fn hide_home(self, home_word: &str, mut location: Location, home: Option<Location>) -> Location {
         let is_home_unknown = home.is_none() && self.is_set_to(LocationKind::Home, "keyring");

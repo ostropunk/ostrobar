@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Sveglia",
-        "now": "adesso",
         "snoozed_until": "posticipata fino alle {time}",
         "every_day_off": "ogni giorno · spenta",
         "off": "spenta",

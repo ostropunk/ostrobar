@@ -2,11 +2,13 @@
 //! what the user asks for, and another waits for new mail.
 
 use crate::{
-    account::{Account, UnlockProblem},
+    account::{Account, Server, UnlockProblem},
     connection::ConnectionProblem,
+    connectivity,
     contacts::{Contacts, WRITTEN_TO_WEIGHT},
     draft::{Draft, DraftProblem, is_saved_by_pill},
     imap::{AnswerPart, CommandPart, Imap, decode_folder_name, part_after, quote_folder_name},
+    login::{Login, LoginReason},
     model::{LIST_HEADERS, MailSummary, OpenedMail, OriginalMail, Person, attachment_contents},
 };
 use gio::glib;
@@ -33,12 +35,13 @@ const MAX_IDLE_TIME: Duration = Duration::from_secs(20 * 60);
 const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
 /// How often to check for new mail on a server that can't tell about it by itself.
 const POLL_INTERVAL: Duration = Duration::from_secs(120);
-/// How long to wait before connecting again after the connection was lost.
-const RECONNECT_DELAY: Duration = Duration::from_secs(30);
+/// After this many failures in a row, the user is told that new mail doesn't come.
+const FAILURES_BEFORE_WARNING: u32 = 3;
 /// The most new mails that the user is told about when many come at once.
 const MAX_NOTIFIED_MAILS: usize = 5;
 /// The number of mails that are kept whole in memory, so that they don't have to be fetched again.
 const MAX_CACHED_MAILS: usize = 12;
+const MAIL_IS_GONE: ConnectionProblem = ConnectionProblem::Explained("the_message_is_gone");
 /// The number of mails in each part of a list that is read.
 pub const PAGE_SIZE: usize = 60;
 
@@ -150,7 +153,7 @@ pub enum Job {
     ReadFolders,
     /// Counts the unread mails in the inbox and reads the newest of them.
     ReadUnread,
-    /// Reads a part of a list. `request` is a number that comes back with the answer, and `from` is how many
+    /// Reads a part of a list. `request` is a number that comes back with the answer, and `skip` is how many
     /// mails to skip.
     ReadList {
         request: u64,
@@ -226,23 +229,27 @@ pub enum MailEvent {
         count: usize,
         newest: Vec<MailSummary>,
     },
-    List(u64, Result<Page, String>),
-    MailOpened(u64, Result<Box<OpenedMail>, String>),
+    List(u64, Result<Page, ConnectionProblem>),
+    MailOpened(u64, Result<Box<OpenedMail>, ConnectionProblem>),
     /// The folder and the number of the mail, and what is needed from it.
-    Original(u64, Result<(String, u32, Box<OriginalMail>), String>),
+    Original(u64, Result<(String, u32, Box<OriginalMail>), ConnectionProblem>),
     Sent(u64, Result<(), DraftProblem>),
     /// A draft has been saved under this id.
     DraftSaved(String, Result<(), DraftProblem>),
     /// A saved draft, and its id.
-    DraftOpened(u64, Result<(Box<Draft>, String), String>),
-    Moved(MoveTarget, Result<(), String>),
-    DeletedForGood(Result<(), String>),
-    AttachmentSaved(Result<PathBuf, String>),
+    DraftOpened(u64, Result<(Box<Draft>, String), ConnectionProblem>),
+    Moved(MoveTarget, Result<(), ConnectionProblem>),
+    DeletedForGood(Result<(), ConnectionProblem>),
+    AttachmentSaved(Result<PathBuf, ConnectionProblem>),
     /// New mail has come.
     NewMail(Vec<MailSummary>),
     /// Something has changed in the inbox.
     InboxChanged,
-    Problem(String),
+    /// New mail doesn't come, with the reason, or comes again.
+    NewMailDelayed(Option<String>),
+    /// The network is back, or the computer has woken up.
+    MayConnectAgain,
+    Problem(ConnectionProblem),
 }
 
 #[derive(Debug, Clone)]
@@ -254,6 +261,20 @@ impl EventSender {
         let _ = self.0.send(event);
         self.1.wake();
     }
+
+    /// Tells the pill when it was the last time that the password was sent without the user asking for it.
+    fn send_if_given_up(&self, problem: &ConnectionProblem) {
+        if let ConnectionProblem::LoginGivenUp(text) = problem {
+            self.send(MailEvent::UnlockFailed(UnlockProblem::LoginRefused(text.clone())));
+        }
+    }
+}
+
+/// Connects to the server that has the mail, and logs in with a password.
+type Connector = Arc<dyn Fn(&str) -> Result<Imap, ConnectionProblem> + Send + Sync>;
+
+fn connector_to(server: Server) -> Connector {
+    Arc::new(move |password| Imap::connect(&server, password, ANSWER_TIME_LIMIT_SECONDS))
 }
 
 pub type SharedContacts = Arc<Mutex<Contacts>>;
@@ -279,11 +300,21 @@ impl AccountWorker {
     ) -> Self {
         let ((job_sender, job_receiver), (sender, event_receiver)) = (channel(), channel());
         let event_sender = EventSender(sender, waker);
-        // The clerk is created in the new thread, because a connection can't be moved between threads.
+        let login = Arc::new(Login::default());
+        let connectivity_started = connectivity::watch({
+            let (login, event_sender) = (login.clone(), event_sender.clone());
+            move || {
+                login.end_pause();
+                event_sender.send(MailEvent::MayConnectAgain);
+            }
+        });
+        // The worker is created in the new thread, because a connection can't be moved between threads.
         thread::spawn(move || {
             let worker = MailWorker {
+                connector: connector_to(account.imap.clone()),
                 account,
-                password: None,
+                login,
+                is_watching_inbox: false,
                 imap: None,
                 folders: Vec::new(),
                 cached_mails: VecDeque::new(),
@@ -293,9 +324,18 @@ impl AccountWorker {
                 last_file_number: 0,
                 event_sender,
             };
+            // An error means that the network can't be followed, and then there is nothing to wait for.
+            let _ = connectivity_started.recv();
             worker.run(&job_receiver);
         });
         Self { job_sender, event_receiver }
+    }
+
+    /// Returns a worker that does nothing, for the tests, and the jobs that it gets.
+    #[cfg(test)]
+    pub fn stand_in() -> (Self, Receiver<Job>) {
+        let ((job_sender, jobs), (_, event_receiver)) = (channel(), channel());
+        (Self { job_sender, event_receiver }, jobs)
     }
 
     pub fn send_job(&self, job: Job) {
@@ -311,7 +351,10 @@ impl AccountWorker {
 
 struct MailWorker {
     account: Account,
-    password: Option<String>,
+    connector: Connector,
+    login: Arc<Login>,
+    /// Whether there is a thread that waits for new mail. It starts when a login has worked, and never ends.
+    is_watching_inbox: bool,
     imap: Option<Imap>,
     folders: Vec<Folder>,
     /// The mails that were opened last, by folder and number, as the server sent them.
@@ -323,10 +366,6 @@ struct MailWorker {
     draft_files_folder: TemporaryFolder,
     last_file_number: u64,
     event_sender: EventSender,
-}
-
-fn problem_text(e: &ConnectionProblem) -> String {
-    e.to_string()
 }
 
 impl MailWorker {
@@ -342,9 +381,13 @@ impl MailWorker {
             match self.run_job(job) {
                 Ok(Some(event)) => self.event_sender.send(event),
                 Ok(None) => {}
-                Err(e) => self.event_sender.send(MailEvent::Problem(problem_text(&e))),
+                Err(e) => self.event_sender.send(MailEvent::Problem(e)),
             }
-            if affects_unread && let Ok(unread_event) = self.read_unread() {
+            // Without a connection, this would send the password again by itself.
+            if affects_unread
+                && self.imap.is_some()
+                && let Ok(unread_event) = self.read_unread()
+            {
                 self.event_sender.send(unread_event);
             }
         }
@@ -353,26 +396,22 @@ impl MailWorker {
     /// Does a job. Returns `None` if there is nothing to report.
     fn run_job(&mut self, job: Job) -> Result<Option<MailEvent>, ConnectionProblem> {
         Ok(Some(match job {
-            Job::Unlock { prompt } => return Ok(self.unlock_and_connect(prompt)),
+            Job::Unlock { prompt } => self.unlock_and_connect(prompt),
             Job::ReadFolders => {
                 self.read_folders()?;
                 MailEvent::Folders(self.folders.clone())
             }
             Job::ReadUnread => self.read_unread()?,
-            Job::ReadList { request, list_query, skip, count } => MailEvent::List(
-                request,
-                self.read_list(&list_query, skip, count).map_err(|e| problem_text(&e)),
-            ),
-            Job::OpenMail { request, folder, uid } => MailEvent::MailOpened(
-                request,
-                self.open_mail(&folder, uid).map(Box::new).map_err(|e| problem_text(&e)),
-            ),
+            Job::ReadList { request, list_query, skip, count } => {
+                MailEvent::List(request, self.read_list(&list_query, skip, count))
+            }
+            Job::OpenMail { request, folder, uid } => {
+                MailEvent::MailOpened(request, self.open_mail(&folder, uid).map(Box::new))
+            }
             Job::ReadOriginal { request, folder, uid } => {
                 let original =
                     self.fetch_mail(&folder, uid, false).map(|raw_mail| OriginalMail::read(&raw_mail));
-                let original = original
-                    .map_err(|e| problem_text(&e))
-                    .and_then(|original| original.ok_or_else(String::new));
+                let original = original.and_then(|original| original.ok_or(MAIL_IS_GONE));
                 MailEvent::Original(request, original.map(|original| (folder, uid, Box::new(original))))
             }
             Job::Send { request, draft, saved_ids } => {
@@ -387,7 +426,7 @@ impl MailWorker {
                 return Ok(None);
             }
             Job::OpenDraft { request, folder, uid } => {
-                MailEvent::DraftOpened(request, self.open_draft(&folder, uid).map_err(|e| problem_text(&e)))
+                MailEvent::DraftOpened(request, self.open_draft(&folder, uid))
             }
             Job::Mark { folder, uid, mark, is_on } => {
                 let flag = if mark == Mark::Seen { "\\Seen" } else { "\\Flagged" };
@@ -395,40 +434,92 @@ impl MailWorker {
                 return Ok(None);
             }
             Job::Move { folder, uid, target } => {
-                MailEvent::Moved(target, self.move_mail(&folder, uid, target).map_err(|e| problem_text(&e)))
+                MailEvent::Moved(target, self.move_mail(&folder, uid, target))
             }
             Job::DeleteForGood { folder, uid } => {
-                MailEvent::DeletedForGood(self.delete_from_trash(&folder, uid).map_err(|e| problem_text(&e)))
+                MailEvent::DeletedForGood(self.delete_from_trash(&folder, uid))
             }
             Job::SaveAttachment { folder, uid, part_number, name, should_open } => {
-                MailEvent::AttachmentSaved(
-                    self.save_attachment(&folder, uid, part_number, &name, should_open)
-                        .map_err(|e| problem_text(&e)),
-                )
+                MailEvent::AttachmentSaved(self.save_attachment(
+                    &folder,
+                    uid,
+                    part_number,
+                    &name,
+                    should_open,
+                ))
             }
         }))
     }
 
-    fn unlock_and_connect(&mut self, prompt: bool) -> Option<MailEvent> {
-        if self.password.is_some() {
-            return None;
+    /// Connects, or connects again. `prompt` says that the user has asked for it.
+    fn unlock_and_connect(&mut self, prompt: bool) -> MailEvent {
+        if self.is_watching_inbox && !self.login.has_problem() {
+            // The user may have seen that new mail doesn't come.
+            self.login.end_pause();
+            return MailEvent::Connected;
         }
         if prompt {
             self.event_sender.send(MailEvent::Unlocking);
         }
-        let password = match self.account.read_password(prompt) {
+        let account = self.account.clone();
+        let password = match self.password_to_try(prompt, || account.read_password(prompt)) {
             Ok(password) => password,
-            Err(problem) => return Some(MailEvent::UnlockFailed(problem)),
+            Err(problem) => return MailEvent::UnlockFailed(problem),
         };
-        let imap = match Imap::connect(&self.account.imap, &password, ANSWER_TIME_LIMIT_SECONDS) {
-            Ok(imap) => imap,
-            Err(e) => return Some(MailEvent::UnlockFailed(UnlockProblem::Failed(problem_text(&e)))),
-        };
-        (self.imap, self.password) = (Some(imap), Some(password.clone()));
-        let (account, contacts, event_sender) =
-            (self.account.clone(), self.contacts.clone(), self.event_sender.clone());
-        thread::spawn(move || watch_inbox(&account, &password, &contacts, &event_sender));
-        Some(MailEvent::Connected)
+        self.imap = None;
+        let reason = if prompt { LoginReason::UserAsked } else { LoginReason::ByItself };
+        match self.login.log_in_with(&password, reason, |password| (self.connector)(password)) {
+            Ok(imap) => self.imap = Some(imap),
+            Err(problem) => return MailEvent::UnlockFailed(self.unlock_problem(problem)),
+        }
+        if self.is_watching_inbox {
+            // The other connection tries too, or says again why it can't.
+            self.login.end_pause();
+        } else {
+            self.is_watching_inbox = true;
+            let watcher = InboxWatcher {
+                connector: self.connector.clone(),
+                login: self.login.clone(),
+                contacts: self.contacts.clone(),
+                event_sender: self.event_sender.clone(),
+                last_seen_uid: None,
+                failed_tries: 0,
+            };
+            thread::spawn(move || watcher.run());
+        }
+        MailEvent::Connected
+    }
+
+    /// Returns the password to log in with. One that may be right is used again, so that the pill can go on by itself. If
+    /// the user has asked for a new try (`prompt`), it is read again if it can be, because they may have corrected it.
+    fn password_to_try(
+        &mut self,
+        prompt: bool,
+        read_password: impl FnOnce() -> Result<String, UnlockProblem>,
+    ) -> Result<String, UnlockProblem> {
+        match self.login.usable_password() {
+            Some(password) if prompt => Ok(read_password().unwrap_or(password)),
+            Some(password) => Ok(password),
+            None => read_password(),
+        }
+    }
+
+    /// Returns what a failed connection means for the user.
+    fn unlock_problem(&self, problem: ConnectionProblem) -> UnlockProblem {
+        match problem {
+            ConnectionProblem::LoginGivenUp(text) | ConnectionProblem::LoginRefused(text) => {
+                UnlockProblem::LoginRefused(text)
+            }
+            ConnectionProblem::LoginUndecided(text) | ConnectionProblem::LoginPaused(text) => {
+                UnlockProblem::LoginDelayed { problem: text, next_try_at: self.login.next_try_at() }
+            }
+            // A server that refuses something before the login, such as encryption, may accept it another time.
+            ConnectionProblem::Lost(text) | ConnectionProblem::Refused(text) => {
+                UnlockProblem::NoConnection(text)
+            }
+            ConnectionProblem::KEYRING_IS_LOCKED => UnlockProblem::PasswordNotAvailable,
+            problem => UnlockProblem::Failed(problem.to_string()),
+        }
     }
 
     /// Does something with the connection. If the connection has been lost, it connects and tries once more.
@@ -440,9 +531,8 @@ impl MailWorker {
             let imap = match &mut self.imap {
                 Some(imap) => imap,
                 empty_slot => {
-                    let password = self.password.as_deref();
-                    let password = password.ok_or_else(|| ConnectionProblem::Refused("locked".into()))?;
-                    empty_slot.insert(Imap::connect(&self.account.imap, password, ANSWER_TIME_LIMIT_SECONDS)?)
+                    let result = self.login.log_in(|password| (self.connector)(password));
+                    empty_slot.insert(result.inspect_err(|e| self.event_sender.send_if_given_up(e))?)
                 }
             };
             match action(imap) {
@@ -489,12 +579,12 @@ impl MailWorker {
         Ok(())
     }
 
-    fn folder_for(&mut self, role: FolderRole) -> Result<String, ConnectionProblem> {
+    /// Returns the server's folder for something. Not all servers have a folder for everything.
+    fn folder_for(&mut self, role: FolderRole) -> Result<Option<String>, ConnectionProblem> {
         if self.folders.is_empty() {
             self.read_folders()?;
         }
-        let name = self.folders.iter().find(|folder| folder.role == role).map(|folder| folder.name.clone());
-        name.ok_or_else(|| ConnectionProblem::Refused(format!("no folder for {role:?}")))
+        Ok(self.folders.iter().find(|folder| folder.role == role).map(|folder| folder.name.clone()))
     }
 
     fn read_unread(&mut self) -> Result<MailEvent, ConnectionProblem> {
@@ -514,9 +604,9 @@ impl MailWorker {
     ) -> Result<Page, ConnectionProblem> {
         let search_text = list_query.search_text.trim();
         let searches_gmail = !search_text.is_empty() && self.is_gmail()?;
-        // Gmail searches all mail, not only the open folder.
-        let folder =
-            if searches_gmail { self.folder_for(FolderRole::All)? } else { list_query.folder.clone() };
+        // Gmail searches all mail, not only the open folder, unless the user has hidden the folder for all mail.
+        let all_mail_folder = if searches_gmail { self.folder_for(FolderRole::All)? } else { None };
+        let folder = all_mail_folder.unwrap_or_else(|| list_query.folder.clone());
         let (imap_terms, gmail_terms) = list_query.filter.search_terms();
         let (page, people) = self.with_connection(|imap| {
             imap.refresh_folder(&folder)?;
@@ -569,7 +659,7 @@ impl MailWorker {
                 .find_map(|answer| part_after(answer.items(), "BODY[]"));
             match body {
                 Some(AnswerPart::Text(raw_mail)) => Ok(raw_mail.clone()),
-                _ => Err(ConnectionProblem::Refused(String::new())),
+                _ => Err(MAIL_IS_GONE),
             }
         })?;
         self.cached_mails.retain(|((cached_folder, cached_uid), _)| {
@@ -588,7 +678,7 @@ impl MailWorker {
         self.picture_folder.clear();
         let file_prefix = self.last_file_number.to_string();
         let mail = OpenedMail::read_and_save_pictures(&raw_mail, &self.picture_folder, &file_prefix)
-            .ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
+            .ok_or(MAIL_IS_GONE)?;
         let starred = self.with_connection(|imap| {
             let answers = imap.run(&format!("UID FETCH {uid} (FLAGS)"))?;
             let flags =
@@ -607,12 +697,15 @@ impl MailWorker {
     }
 
     fn move_mail(&mut self, folder: &str, uid: u32, target: MoveTarget) -> Result<(), ConnectionProblem> {
-        let trash_folder = self.folder_for(FolderRole::Trash)?;
         let destination = match target {
-            MoveTarget::Trash => trash_folder,
+            MoveTarget::Trash => self.trash_folder()?,
             // To archive a mail is to move it out of the inbox. In Gmail it is then in the folder for all
             // mail, and keeps its other labels.
-            MoveTarget::Archive => self.folder_for(FolderRole::All).or_else(|_| self.archive_folder())?,
+            MoveTarget::Archive => {
+                let all_mail_folder = self.folder_for(FolderRole::All)?;
+                let archive_folder = all_mail_folder.or_else(|| self.archive_folder());
+                archive_folder.ok_or(ConnectionProblem::Explained("no_archive_folder"))?
+            }
         };
         self.with_connection(|imap| {
             imap.select_folder(folder, true)?;
@@ -622,7 +715,7 @@ impl MailWorker {
 
     /// Deletes a mail that is in the trash. No other mail can be deleted for good.
     fn delete_from_trash(&mut self, folder: &str, uid: u32) -> Result<(), ConnectionProblem> {
-        if folder != self.folder_for(FolderRole::Trash)? {
+        if folder != self.trash_folder()? {
             return Err(ConnectionProblem::Refused("only mail in the trash can be deleted for good".into()));
         }
         // If the server can, only this mail is deleted. Otherwise, so is everything in the folder that is
@@ -631,11 +724,13 @@ impl MailWorker {
     }
 
     /// Returns the folder for archived mail, on a server that has no folder for all mail.
-    fn archive_folder(&self) -> Result<String, ConnectionProblem> {
+    fn archive_folder(&self) -> Option<String> {
         let archive = self.folders.iter().find(|folder| folder.name.to_lowercase().ends_with("archive"));
-        archive
-            .map(|folder| folder.name.clone())
-            .ok_or_else(|| ConnectionProblem::Refused("no folder for All, and no Archive".into()))
+        archive.map(|folder| folder.name.clone())
+    }
+
+    fn trash_folder(&mut self) -> Result<String, ConnectionProblem> {
+        self.folder_for(FolderRole::Trash)?.ok_or(ConnectionProblem::Explained("no_trash_folder"))
     }
 
     /// Whether the server is Gmail's. It connects first if there is no connection, because only the server
@@ -650,6 +745,7 @@ impl MailWorker {
             return Ok(());
         }
         let folder = self.folder_for(FolderRole::Sent)?;
+        let folder = folder.ok_or_else(|| ConnectionProblem::Refused("no folder for sent mail".into()))?;
         self.save_in_folder(&folder, "\\Seen", mail)
     }
 
@@ -666,22 +762,21 @@ impl MailWorker {
 
     /// Returns the folder for drafts, which is created if there is none.
     fn find_or_create_drafts_folder(&mut self) -> Result<String, ConnectionProblem> {
-        if let Ok(folder) = self.folder_for(FolderRole::Drafts) {
+        if let Some(folder) = self.folder_for(FolderRole::Drafts)? {
             return Ok(folder);
         }
         self.with_connection(|imap| {
             imap.run(&format!("CREATE {}", quote_folder_name(DRAFTS_FOLDER))).map(drop)
         })?;
         self.read_folders()?;
-        self.folder_for(FolderRole::Drafts)
+        let folder = self.folder_for(FolderRole::Drafts)?;
+        folder.ok_or_else(|| ConnectionProblem::Refused("no folder for drafts".into()))
     }
 
     fn save_draft(&mut self, draft: &Draft, id: &str, old_ids: &[String]) -> Result<(), DraftProblem> {
         let mail = draft.build_mail(&self.account, id.into())?;
-        let folder =
-            self.find_or_create_drafts_folder().map_err(|e| DraftProblem::Server(problem_text(&e)))?;
-        self.save_in_folder(&folder, "\\Seen \\Draft", &mail)
-            .map_err(|e| DraftProblem::Server(problem_text(&e)))?;
+        let folder = self.find_or_create_drafts_folder().map_err(DraftProblem::Connection)?;
+        self.save_in_folder(&folder, "\\Seen \\Draft", &mail).map_err(DraftProblem::Connection)?;
         // The new one is there now. If the old ones can't be removed, there is only one too many.
         self.remove_drafts(old_ids, false);
         Ok(())
@@ -698,13 +793,13 @@ impl MailWorker {
     fn remove_draft(&mut self, id: &str, to_trash: bool) -> Result<(), ConnectionProblem> {
         let folder = self.find_or_create_drafts_folder()?;
         let is_gmail = self.is_gmail()?;
-        let trash_folder = self.folder_for(FolderRole::Trash);
+        let trash_folder = self.folder_for(FolderRole::Trash)?;
         self.with_connection(|imap| {
             for uid in imap.find_by_id(&folder, id)? {
                 // Gmail would keep a deleted draft among all mail. A server without UIDPLUS would delete
                 // everything that is marked for it, also by another program. Then it goes to the trash.
                 match &trash_folder {
-                    Ok(trash_folder) if to_trash || is_gmail || !imap.supports("UIDPLUS") => {
+                    Some(trash_folder) if to_trash || is_gmail || !imap.supports("UIDPLUS") => {
                         imap.select_folder(&folder, true)?;
                         imap.run(&format!("UID MOVE {uid} {}", quote_folder_name(trash_folder)))?;
                     }
@@ -717,8 +812,7 @@ impl MailWorker {
 
     fn open_draft(&mut self, folder: &str, uid: u32) -> Result<(Box<Draft>, String), ConnectionProblem> {
         let raw_mail = self.fetch_mail(folder, uid, false)?;
-        let saved_draft =
-            OriginalMail::read(&raw_mail).ok_or_else(|| ConnectionProblem::Refused(String::new()))?;
+        let saved_draft = OriginalMail::read(&raw_mail).ok_or(MAIL_IS_GONE)?;
         let mut files = Vec::new();
         if !saved_draft.attachments.is_empty() {
             self.last_file_number += 1;
@@ -735,7 +829,7 @@ impl MailWorker {
     }
 
     fn send_mail(&mut self, draft: &Draft, draft_ids: &[String]) -> Result<(), DraftProblem> {
-        let password = self.password.clone().unwrap_or_default();
+        let password = self.login.password_for_sending().map_err(DraftProblem::Connection)?;
         let mail = draft.send(&self.account, &password)?;
         // The mail has been sent. If something goes wrong after this, it is only written to the log.
         let result = self.save_sent_mail(&mail);
@@ -760,8 +854,7 @@ impl MailWorker {
         should_open: bool,
     ) -> Result<PathBuf, ConnectionProblem> {
         let raw_mail = self.fetch_mail(folder, uid, false)?;
-        let contents = attachment_contents(&raw_mail, part_number)
-            .ok_or_else(|| ConnectionProblem::Refused("no such attachment".into()))?;
+        let contents = attachment_contents(&raw_mail, part_number).ok_or(MAIL_IS_GONE)?;
         let default_folder = || glib::home_dir().join("Downloads");
         let download_folder =
             glib::user_special_dir(glib::UserDirectory::Downloads).unwrap_or_else(default_folder);
@@ -863,50 +956,72 @@ fn read_summaries(
     Ok((mails, people))
 }
 
-/// Waits for new mail as long as the pill runs.
-fn watch_inbox(account: &Account, password: &str, contacts: &SharedContacts, event_sender: &EventSender) {
-    let mut last_seen_uid = None;
-    loop {
-        if let Err(e) = watch_until_lost(account, password, contacts, event_sender, &mut last_seen_uid) {
-            eprintln!("the connection that waits for new mail: {e}");
-        }
-        thread::sleep(RECONNECT_DELAY);
-    }
+/// The connection that waits for new mail.
+struct InboxWatcher {
+    connector: Connector,
+    login: Arc<Login>,
+    contacts: SharedContacts,
+    event_sender: EventSender,
+    last_seen_uid: Option<u32>,
+    /// How many times in a row it hasn't come so far that it could read the inbox.
+    failed_tries: u32,
 }
 
-fn watch_until_lost(
-    account: &Account,
-    password: &str,
-    contacts: &SharedContacts,
-    event_sender: &EventSender,
-    last_seen_uid: &mut Option<u32>,
-) -> Result<(), ConnectionProblem> {
-    let mut imap = Imap::connect(&account.imap, password, ANSWER_TIME_LIMIT_SECONDS)?;
-    imap.select_folder(INBOX, false)?;
-    loop {
-        imap.has_new_mail = false;
-        // The order matters. A mail that comes between the two searches is then among the unread, and `newest_uid`
-        // includes it.
-        let uids = imap.search(&[CommandPart::Plain("ALL")])?;
-        let unread_uids = imap.search(&[CommandPart::Plain("UNSEEN")])?;
-        let newest_uid = uids.first().max(unread_uids.first()).copied().unwrap_or(0);
-        if let Some(last_seen_uid) = last_seen_uid.filter(|last_seen_uid| newest_uid > *last_seen_uid) {
-            let new_uids: Vec<_> =
-                unread_uids.into_iter().filter(|uid| *uid > last_seen_uid).take(MAX_NOTIFIED_MAILS).collect();
-            let (mails, people) = read_summaries(&mut imap, &new_uids)?;
-            lock_contacts(contacts).add_people(&people, 1);
-            if !mails.is_empty() {
-                event_sender.send(MailEvent::NewMail(mails));
+impl InboxWatcher {
+    /// Waits for new mail as long as the pill runs.
+    fn run(mut self) {
+        loop {
+            let interruptions = self.login.interruption_count();
+            let result = self
+                .login
+                .log_in(|password| (self.connector)(password))
+                .and_then(|imap| self.watch_until_lost(imap));
+            let Err(problem) = result else { continue };
+            eprintln!("the connection that waits for new mail: {problem}");
+            self.failed_tries += 1;
+            self.event_sender.send_if_given_up(&problem);
+            if self.failed_tries >= FAILURES_BEFORE_WARNING {
+                self.event_sender.send(MailEvent::NewMailDelayed(Some(problem.to_string())));
             }
+            self.login.wait_for_next_try(interruptions);
         }
-        // The number never goes down. Otherwise an older mail would seem new when the last one is moved away.
-        *last_seen_uid = Some(last_seen_uid.unwrap_or(0).max(newest_uid));
-        event_sender.send(MailEvent::InboxChanged);
-        if imap.supports("IDLE") {
-            imap.wait_for_change(MAX_IDLE_TIME, KEEP_ALIVE_INTERVAL)?;
-        } else {
-            thread::sleep(POLL_INTERVAL);
-            imap.run("NOOP")?;
+    }
+
+    fn watch_until_lost(&mut self, mut imap: Imap) -> Result<(), ConnectionProblem> {
+        imap.select_folder(INBOX, false)?;
+        loop {
+            imap.has_new_mail = false;
+            // The order matters. A mail that comes between the two searches is then among the unread, and `newest_uid`
+            // includes it.
+            let uids = imap.search(&[CommandPart::Plain("ALL")])?;
+            let unread_uids = imap.search(&[CommandPart::Plain("UNSEEN")])?;
+            let newest_uid = uids.first().max(unread_uids.first()).copied().unwrap_or(0);
+            if let Some(last_seen_uid) =
+                self.last_seen_uid.filter(|last_seen_uid| newest_uid > *last_seen_uid)
+            {
+                let new_uids: Vec<_> = unread_uids
+                    .into_iter()
+                    .filter(|uid| *uid > last_seen_uid)
+                    .take(MAX_NOTIFIED_MAILS)
+                    .collect();
+                let (mails, people) = read_summaries(&mut imap, &new_uids)?;
+                lock_contacts(&self.contacts).add_people(&people, 1);
+                if !mails.is_empty() {
+                    self.event_sender.send(MailEvent::NewMail(mails));
+                }
+            }
+            // The number never goes down. Otherwise an older mail would seem new when the last one is moved away.
+            self.last_seen_uid = Some(self.last_seen_uid.unwrap_or(0).max(newest_uid));
+            if std::mem::take(&mut self.failed_tries) >= FAILURES_BEFORE_WARNING {
+                self.event_sender.send(MailEvent::NewMailDelayed(None));
+            }
+            self.event_sender.send(MailEvent::InboxChanged);
+            if imap.supports("IDLE") {
+                imap.wait_for_change(MAX_IDLE_TIME, KEEP_ALIVE_INTERVAL)?;
+            } else {
+                thread::sleep(POLL_INTERVAL);
+                imap.run("NOOP")?;
+            }
         }
     }
 }
@@ -914,6 +1029,11 @@ fn watch_until_lost(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_server;
+    use std::{
+        net::{Shutdown, TcpStream},
+        time::Instant,
+    };
 
     #[test]
     fn folders_and_what_they_are_for() {
@@ -935,6 +1055,339 @@ mod tests {
         assert_eq!(parse(&[], "inbox").map(|folder| folder.role), Some(FolderRole::Inbox));
         assert_eq!(parse(&[], "Bills/2026").map(|folder| folder.role), Some(FolderRole::UserFolder));
         assert!(parse(&["\\Noselect"], "[Gmail]").is_none());
+    }
+
+    const TEST_TIME_LIMIT: Duration = Duration::from_secs(30);
+
+    /// A stand-in for the mail server. It counts how often the password is sent, and answers as it is told.
+    #[derive(Default)]
+    struct FakeServer {
+        sent_passwords: Mutex<Vec<String>>,
+        answer: Mutex<Option<ConnectionProblem>>,
+        after_login: Mutex<AfterLogin>,
+    }
+
+    /// What the server does after a login that works.
+    #[derive(Default)]
+    enum AfterLogin {
+        #[default]
+        IsSilent,
+        HangsUp,
+        /// It has room for one connection, and a new login throws out the last one. Holds the server's end of it.
+        ThrowsOutTheLast(Option<TcpStream>),
+    }
+
+    impl FakeServer {
+        fn refused() -> ConnectionProblem {
+            ConnectionProblem::LoginRefused("wrong password".into())
+        }
+
+        fn hung_up() -> ConnectionProblem {
+            ConnectionProblem::LoginUndecided("the server closed the connection".into())
+        }
+
+        /// Sets how it answers from now on. None is a login that works.
+        fn set_answer(&self, answer: Option<ConnectionProblem>) {
+            *self.answer.lock().unwrap() = answer;
+        }
+
+        fn log_in(&self, password: &str) -> Result<Imap, ConnectionProblem> {
+            let answer = self.answer.lock().unwrap().clone();
+            if !matches!(answer, Some(ConnectionProblem::Lost(_))) {
+                self.sent_passwords.lock().unwrap().push(password.into());
+            }
+            if let Some(problem) = answer {
+                return Err(problem);
+            }
+            let hang_up = |stream: &TcpStream| stream.shutdown(Shutdown::Both).unwrap_or_default();
+            let connection = match &mut *self.after_login.lock().unwrap() {
+                AfterLogin::IsSilent => test_server::start(&[]).0,
+                AfterLogin::HangsUp => {
+                    let (connection, stream) = test_server::start_accepting();
+                    hang_up(&stream);
+                    connection
+                }
+                AfterLogin::ThrowsOutTheLast(last_stream) => {
+                    let (connection, stream) = test_server::start_accepting();
+                    last_stream.replace(stream).iter().for_each(hang_up);
+                    connection
+                }
+            };
+            Ok(Imap::on_connection(connection).with_idle())
+        }
+
+        fn sent_count(&self) -> usize {
+            self.sent_passwords.lock().unwrap().len()
+        }
+    }
+
+    /// Returns a worker for a [`FakeServer`], and its events. The pauses are 5 ms where they are 30 s, so the longest
+    /// is 0.6 s.
+    fn worker_and_server() -> (MailWorker, Arc<FakeServer>, Receiver<MailEvent>) {
+        let (mut worker, server) = (test_worker(made_up_account()), Arc::new(FakeServer::default()));
+        let (sender, events) = channel();
+        worker.event_sender.0 = sender;
+        worker.login = Arc::new(Login::with_reconnect_delay(Duration::from_millis(5)));
+        worker.connector = Arc::new({
+            let server = server.clone();
+            move |password| server.log_in(password)
+        });
+        (worker, server, events)
+    }
+
+    /// Logs in with a password as if the keyring had it, without starting to wait for new mail.
+    fn log_in(worker: &MailWorker, password: &str) {
+        let result = worker
+            .login
+            .log_in_with(password, LoginReason::ByItself, |password| (worker.connector)(password));
+        result.expect("logged in");
+    }
+
+    fn start_watcher(worker: &mut MailWorker) {
+        worker.is_watching_inbox = true;
+        let watcher = InboxWatcher {
+            connector: worker.connector.clone(),
+            login: worker.login.clone(),
+            contacts: worker.contacts.clone(),
+            event_sender: worker.event_sender.clone(),
+            last_seen_uid: None,
+            failed_tries: 0,
+        };
+        thread::spawn(move || watcher.run());
+    }
+
+    fn is_given_up(event: &MailEvent) -> bool {
+        matches!(event, MailEvent::UnlockFailed(UnlockProblem::LoginRefused(_)))
+    }
+
+    #[test]
+    fn a_refused_password_is_sent_eight_times_in_all() {
+        let (mut worker, server, events) = worker_and_server();
+        log_in(&worker, "made up");
+        server.set_answer(Some(FakeServer::refused()));
+        start_watcher(&mut worker);
+        // The user clicks all the time.
+        let mut given_up_count = 0;
+        let started_at = Instant::now();
+        while given_up_count == 0 {
+            assert!(started_at.elapsed() < TEST_TIME_LIMIT, "it goes on for ever");
+            worker.read_folders().expect_err("refused");
+            given_up_count += events.try_iter().filter(is_given_up).count();
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(
+            server.sent_count(),
+            1 + 8,
+            "after the login that worked, the watcher and the clicks send 8"
+        );
+
+        // Nothing makes it send the password again by itself.
+        worker.login.end_pause();
+        thread::sleep(Duration::from_millis(100));
+        worker.read_folders().expect_err("refused");
+        worker.login.password_for_sending().expect_err("no mail is sent either");
+        assert_eq!(server.sent_count(), 1 + 8);
+        assert_eq!(events.try_iter().filter(is_given_up).count(), 0, "it is told once");
+
+        // The user asks for a new try, once with the same password and once with the right one.
+        let unlock = |password: &str| {
+            let result = worker
+                .login
+                .log_in_with(password, LoginReason::UserAsked, |password| (worker.connector)(password));
+            result.is_ok()
+        };
+        assert!(!unlock("made up"));
+        thread::sleep(Duration::from_millis(100));
+        assert_eq!(server.sent_count(), 1 + 8 + 1);
+        server.set_answer(None);
+        assert!(unlock("corrected"));
+        while server.sent_count() < 1 + 8 + 3 {
+            assert!(started_at.elapsed() < TEST_TIME_LIMIT, "the watcher has stopped");
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(
+            server.sent_passwords.lock().unwrap()[10..12],
+            ["corrected", "corrected"],
+            "the watcher goes on"
+        );
+    }
+
+    #[test]
+    fn a_server_that_hangs_up_is_tried_for_ever_but_seldom() {
+        let (mut worker, server, events) = worker_and_server();
+        log_in(&worker, "made up");
+        server.set_answer(Some(FakeServer::hung_up()));
+        start_watcher(&mut worker);
+        // The pauses are 10, 20, 40, 80, 160, 320, 600 ms and then 600 ms again.
+        let started_at = Instant::now();
+        while server.sent_count() < 1 + 9 {
+            assert!(started_at.elapsed() < TEST_TIME_LIMIT, "it has stopped");
+            worker.read_folders().expect_err("no login");
+            thread::sleep(Duration::from_millis(1));
+        }
+        let events: Vec<_> = events.try_iter().collect();
+        assert!(!events.iter().any(is_given_up), "it never gives up");
+        assert!(matches!(events.first(), Some(MailEvent::NewMailDelayed(Some(_)))), "{events:?}");
+
+        // A pause ends when something has changed, and then new mail comes again.
+        server.set_answer(None);
+        let sent_count = server.sent_count();
+        thread::sleep(Duration::from_millis(20));
+        worker.login.end_pause();
+        thread::sleep(Duration::from_millis(100));
+        assert!(server.sent_count() > sent_count, "it doesn't wait for 600 ms");
+    }
+
+    /// Returns how many logins there are in a second, and at most how many there may be if each connection waits before
+    /// it logs in again. The wait is 50 ms where it is 30 s.
+    fn logins_in_a_second(after_login: AfterLogin, connection_count: usize) -> (usize, usize) {
+        let (mut worker, server, events) = worker_and_server();
+        let reconnect_delay = Duration::from_millis(50);
+        worker.login = Arc::new(Login::with_reconnect_delay(reconnect_delay));
+        *server.after_login.lock().unwrap() = after_login;
+        log_in(&worker, "made up");
+        start_watcher(&mut worker);
+        let started_at = Instant::now();
+        while started_at.elapsed() < Duration::from_secs(1) {
+            // The pill counts the unread mails each time the inbox has changed.
+            if let Ok(MailEvent::InboxChanged) = events.recv_timeout(Duration::from_millis(5)) {
+                _ = worker.read_unread();
+            }
+        }
+        let waits = started_at.elapsed().as_millis() / reconnect_delay.as_millis();
+        (server.sent_count(), 1 + connection_count * (1 + usize::try_from(waits).unwrap()))
+    }
+
+    #[test]
+    fn a_server_that_hangs_up_after_the_login_isnt_flooded() {
+        let (login_count, max_count) = logins_in_a_second(AfterLogin::HangsUp, 1);
+        assert!((3..=max_count).contains(&login_count), "{login_count} logins, and not {max_count}");
+    }
+
+    #[test]
+    fn two_connections_dont_throw_each_other_out_all_the_time() {
+        let (login_count, max_count) = logins_in_a_second(AfterLogin::ThrowsOutTheLast(None), 2);
+        assert!((3..=max_count).contains(&login_count), "{login_count} logins, and not {max_count}");
+    }
+
+    #[test]
+    fn the_first_login_goes_on_if_the_server_hangs_up_and_not_if_it_refuses() {
+        let (worker, server, _events) = worker_and_server();
+        let unlock_by_itself = |answer| {
+            server.set_answer(answer);
+            let result = worker
+                .login
+                .log_in_with("made up", LoginReason::ByItself, |password| (worker.connector)(password));
+            result.map(drop).map_err(|problem| worker.unlock_problem(problem))
+        };
+        let result = unlock_by_itself(Some(FakeServer::hung_up()));
+        assert!(matches!(result, Err(UnlockProblem::LoginDelayed { .. })), "{result:?}");
+        let result = unlock_by_itself(Some(FakeServer::hung_up()));
+        assert!(matches!(result, Err(UnlockProblem::LoginDelayed { .. })), "{result:?}");
+        assert_eq!(server.sent_count(), 1, "the second try comes too soon");
+        thread::sleep(Duration::from_millis(15));
+        for _ in 0..3 {
+            let result = unlock_by_itself(Some(FakeServer::refused()));
+            assert!(matches!(result, Err(UnlockProblem::LoginRefused(_))), "{result:?}");
+            thread::sleep(Duration::from_millis(30));
+        }
+        assert_eq!(server.sent_count(), 2, "a refused password isn't sent again");
+    }
+
+    #[test]
+    fn a_server_that_refuses_encryption_is_tried_again() {
+        let (mut worker, server, _events) = worker_and_server();
+        let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
+        worker.login.log_in_with("made up", LoginReason::ByItself, lost).expect_err("no route");
+        server.set_answer(Some(ConnectionProblem::Refused("no TLS now".into())));
+        let event = worker.unlock_and_connect(false);
+        let is_tried_again = matches!(&event, MailEvent::UnlockFailed(UnlockProblem::NoConnection(text)) if text == "no TLS now");
+        assert!(is_tried_again, "{event:?}");
+    }
+
+    #[test]
+    fn the_password_is_read_again_when_the_user_asks_for_a_new_try() {
+        let (mut worker, _server, _events) = worker_and_server();
+        assert!(matches!(
+            worker.unlock_problem(ConnectionProblem::KEYRING_IS_LOCKED),
+            UnlockProblem::PasswordNotAvailable
+        ));
+        assert!(worker.password_to_try(false, || Err(UnlockProblem::PasswordNotAvailable)).is_err());
+        log_in(&worker, "old");
+        for (prompt, expected_password) in [(false, "old"), (true, "corrected")] {
+            let password = worker.password_to_try(prompt, || Ok("corrected".into())).expect("a password");
+            assert_eq!(password, expected_password);
+        }
+        let password = worker.password_to_try(true, || Err(UnlockProblem::PasswordNotAvailable));
+        assert_eq!(password.expect("the one that is known"), "old");
+    }
+
+    #[test]
+    fn a_password_isnt_asked_for_again_when_the_server_cant_be_reached() {
+        let mut worker = test_worker(made_up_account());
+        let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
+        worker.login.log_in_with("made up", LoginReason::UserAsked, lost).expect_err("no route");
+        for _ in 0..2 {
+            let event = worker.unlock_and_connect(false);
+            assert!(matches!(event, MailEvent::UnlockFailed(UnlockProblem::NoConnection(_))), "{event:?}");
+        }
+        assert_eq!(worker.login.usable_password().as_deref(), Some("made up"));
+    }
+
+    /// Returns an account on a server that can't be reached.
+    fn made_up_account() -> Account {
+        let server = || Server {
+            host: "127.0.0.1".into(),
+            port: closed_port(),
+            user: "me".into(),
+            starts_with_tls: false,
+        };
+        Account::made_up_account("me@example.org", server(), server())
+    }
+
+    fn test_worker(account: Account) -> MailWorker {
+        let (sender, _) = channel();
+        MailWorker {
+            connector: connector_to(account.imap.clone()),
+            account,
+            login: Arc::default(),
+            is_watching_inbox: false,
+            imap: None,
+            folders: Vec::new(),
+            cached_mails: VecDeque::new(),
+            contacts: SharedContacts::default(),
+            picture_folder: TemporaryFolder::new("mail-test"),
+            draft_files_folder: TemporaryFolder::new("mail-test-drafts"),
+            last_file_number: 0,
+            event_sender: EventSender(sender, ostrobar_pill::Bar::stand_in().waker().expect("a waker")),
+        }
+    }
+
+    #[test]
+    fn a_server_without_a_trash_can_archive() {
+        let server = || Server { host: String::new(), port: 0, user: String::new(), starts_with_tls: true };
+        let mut worker = test_worker(Account::made_up_account("me@example.org", server(), server()));
+        let folder = |name: &str, role| Folder { name: name.into(), label: name.into(), role, unread: 0 };
+        worker.folders = vec![folder(INBOX, FolderRole::Inbox), folder("Archive", FolderRole::UserFolder)];
+        let (connection, server_thread) = test_server::start(&["a1 OK\r\n", "a2 OK\r\n"]);
+        worker.imap = Some(Imap::on_connection(connection));
+        worker.move_mail(INBOX, 7, MoveTarget::Archive).expect("archived");
+        let result = worker.move_mail(INBOX, 7, MoveTarget::Trash);
+        assert!(matches!(result, Err(ConnectionProblem::Explained("no_trash_folder"))), "{result:?}");
+        worker.folders.truncate(1);
+        let result = worker.move_mail(INBOX, 7, MoveTarget::Archive);
+        assert!(matches!(result, Err(ConnectionProblem::Explained("no_archive_folder"))), "{result:?}");
+        drop(worker);
+        assert_eq!(
+            server_thread.join().expect("heard"),
+            ["a1 SELECT \"INBOX\"", "a2 UID MOVE 7 \"Archive\""]
+        );
+    }
+
+    /// Returns a port that nothing listens on.
+    fn closed_port() -> u16 {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        listener.local_addr().expect("its number").port()
     }
 
     #[test]

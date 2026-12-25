@@ -715,8 +715,7 @@ impl ViewData<'_> {
         let mut rows: Vec<Node> =
             extras.travel_options.iter().map(|option| self.travel_option_row(option)).collect();
         if rows.is_empty() && extras.was_asked {
-            let text_key =
-                if extras.is_searching { "finding_the_way_from_home" } else { "no_way_there_found" };
+            let text_key = if extras.is_searching { "finding_the_way_there" } else { "no_way_there_found" };
             rows.push(line(
                 1.0,
                 vec![
@@ -761,12 +760,20 @@ impl ViewData<'_> {
     fn travel_option_row(&self, option: &TravelOption) -> Node {
         let minutes = ((option.arrives_at - option.leaves_at) as f64 / 60_000.0).round().max(1.0);
         let (mode_key, icon) = travel_look(&option.mode);
+        // The location is where the bar is. It is only the user's home if they have said so.
+        let start = self.location.filter(|location| !location.home);
+        let start_name = start.map(|start| match start.name.as_str() {
+            "" => format!("{:.2}, {:.2}", start.lat, start.lon),
+            name => name.to_owned(),
+        });
+        let text_key = if start_name.is_some() { "leave_place_at" } else { "leave_home_at" };
         let values = [
+            ("place", start_name.unwrap_or_default().into()),
             ("time", self.date_time_format.time(option.leaves_at).into()),
             ("minutes", self.texts.t("minutes", &[("count", minutes.into())]).into()),
             ("mode", self.t(mode_key).into()),
         ];
-        let mut description = self.texts.t("leave_home_at", &values);
+        let mut description = self.texts.t(text_key, &values);
         if !option.label.is_empty() {
             description = format!("{description}, {}", option.label);
         }
@@ -997,6 +1004,7 @@ mod tests {
     /// The pills that can receive something, by its format.
     type Receivers = HashMap<&'static str, Vec<Receiver>>;
 
+    #[derive(Clone)]
     struct TestView {
         language: &'static str,
         page: Page,
@@ -1008,6 +1016,7 @@ mod tests {
         is_confirming_delete: bool,
         place_state: Option<PlaceSearchState>,
         extras: Option<(Vec<TravelOption>, Receivers)>,
+        location: Option<Location>,
     }
 
     const THURSDAY: TestView = TestView {
@@ -1021,6 +1030,7 @@ mod tests {
         is_confirming_delete: false,
         place_state: None,
         extras: None,
+        location: None,
     };
 
     /// Returns everything that a screen reader reads in a part, in order. The details come after a "|".
@@ -1087,7 +1097,7 @@ mod tests {
             focus_id: None,
             shortcuts: &[("calendar.next".into(), vec!["n".into(), "l".into()])].into(),
             weather: &[json!({ "date": "2026-12-03", "condition": "snow", "min": -3.6, "max": 1.2 })],
-            location: None,
+            location: test_view.location.as_ref(),
             place_state: test_view.place_state.as_ref(),
             extras: test_view.extras.as_ref().map(|(travel_options, receivers)| EventExtrasData {
                 travel_options,
@@ -1213,6 +1223,11 @@ mod tests {
         let spoken = spoken_texts(&test_view, Part::Full);
         let index = spoken.iter().position(|text| text.starts_with("Leave home at")).expect("the way");
         assert!(spoken[index].ends_with(" (25 minutes by public transport), bus 4"), "{}", spoken[index]);
+        let town = |name: &str| Some(Location { name: name.into(), lat: 59.33, lon: 18.07, home: false });
+        for (name, start) in [("Stockholm", "Leave Stockholm at "), ("", "Leave 59.33, 18.07 at ")] {
+            let spoken = spoken_texts(&TestView { location: town(name), ..test_view.clone() }, Part::Full);
+            assert!(spoken.iter().any(|text| text.starts_with(start)), "{spoken:?}");
+        }
         assert_eq!(
             spoken[index + 1..index + 7],
             [

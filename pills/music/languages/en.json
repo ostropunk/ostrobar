@@ -23,7 +23,7 @@
             "one": "{count} track",
             "other": "{count} tracks"
         },
-        "from": "from “{last_playlist}”",
+        "from": "from \"{last_playlist}\"",
         "saved_playlists": {
             "one": "{count} saved playlist",
             "other": "{count} saved playlists"
@@ -36,6 +36,6 @@
         "pill_name": "Music",
         "description": "Shows what is playing, in any music player or browser. Open it to see the cover, pause, and move in the track.",
         "setting.seekSeconds": "Skip (seconds)",
-        "setting.seekSeconds.note": "How far ← and → move in the track."
+        "setting.seekSeconds.note": "How far ← and → move in the track when you have selected the time line with the keyboard."
     }
 }

@@ -28,7 +28,7 @@
         "themed": true,
         // Makes layers with colours of their own darker when the theme is dark. With false, they are shown as they are.
         "darken": true,
-        // How close the map is when it starts, from 1 (the whole world) to 19 (a house).
+        // How close the map is when it starts, from 2 (the whole world) to 19 (a house).
         "zoom": 14,
         // Where you are. "auto" asks the computer (geoclue), and uses the bar's place if there is no answer. "bar" always uses
         // the bar's place.

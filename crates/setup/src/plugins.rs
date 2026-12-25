@@ -4,7 +4,7 @@
 
 use crate::{
     hyprland, lua,
-    packages::{has_program, missing_packages},
+    packages::{self, has_program},
     run::Run,
 };
 use ostrobar_compositor::binds;
@@ -120,8 +120,7 @@ fn install_missing_tools(run: &Run) -> bool {
         return true;
     }
     println!("  {}", run.t("to_build_it", &[("packages", absent_packages.join(", ").into())]));
-    run.run_command(&[&["sudo", "pacman", "-S", "--needed"], &absent_packages[..]].concat());
-    missing_packages(absent_packages.into_iter()).is_empty()
+    packages::install_agreed(run, &absent_packages) && packages::are_installed(&absent_packages)
 }
 
 /// Builds a plugin. The error is the last line that the build printed.

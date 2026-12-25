@@ -444,6 +444,19 @@ fn clipboard_input_method_and_notifications_are_set_up() {
 }
 
 #[test]
+fn the_login_screen_is_installed_with_the_systems_own_package_manager() {
+    let home = TestHome::new("fedora");
+    fs::remove_file(home.0.join("bin/pacman")).unwrap();
+    home.add_program("dnf", "exit 0");
+    home.add_program("rpm", "exit 0");
+    home.add_program("start-hyprland", "exit 0");
+    home.add_program("systemctl", "[ \"$1\" = show ] && echo display-manager.service");
+    let output = home.run(&[], &[]);
+    let sudo_log = home.read_text("sudo");
+    assert!(sudo_log.contains("dnf install sddm") && !sudo_log.contains("pacman"), "{sudo_log}{output}");
+}
+
+#[test]
 fn hyprland_starts_from_the_login_screen_or_the_console() {
     let home = TestHome::new("login");
     home.add_program("start-hyprland", "exit 0");

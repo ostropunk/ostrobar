@@ -51,7 +51,8 @@ pub fn parse_people(typed_text: &str) -> Vec<Person> {
 }
 
 fn to_people(addresses: Option<AddressList>) -> Vec<Person> {
-    let to_text = |value: Option<&str>| value.unwrap_or_default().trim().to_owned();
+    // An encoded name can have line breaks in it.
+    let to_text = |value: Option<&str>| one_line(value.unwrap_or_default());
     let mailboxes = addresses.into_iter().flat_map(|address_list| address_list.mailboxes());
     let people = mailboxes
         .map(|mailbox| Person { name: to_text(mailbox.name()), address: to_text(mailbox.address()) });
@@ -73,10 +74,15 @@ pub struct MailSummary {
     pub is_starred: bool,
     pub is_answered: bool,
     pub has_attachment: bool,
+    /// The people who want the answer, if the mail names others than the sender.
+    pub reply_to: Vec<Person>,
+    pub message_id: String,
+    /// The ids of the mails before this one in the conversation.
+    pub references: Vec<String>,
 }
 
 /// The headers that are fetched for a list.
-pub const LIST_HEADERS: &str = "FROM TO CC SUBJECT DATE CONTENT-TYPE";
+pub const LIST_HEADERS: &str = "FROM TO CC SUBJECT DATE CONTENT-TYPE REPLY-TO MESSAGE-ID REFERENCES";
 
 impl MailSummary {
     /// Reads a mail for a list. Also returns the people in Cc, for the suggestions.
@@ -100,8 +106,15 @@ impl MailSummary {
             content_type.ctype() == "multipart" && content_type.subtype() == Some("mixed")
         });
         summary.has_attachment = has_mixed_parts;
+        summary.reply_to = to_people(message.reply_to());
+        summary.message_id = message.message_id().unwrap_or_default().to_owned();
+        summary.references = references(&message);
         (summary, to_people(message.cc()))
     }
+}
+
+fn references(message: &Message) -> Vec<String> {
+    message.references().into_iter().flat_map(|ids| ids.iter().map(ToString::to_string)).collect()
 }
 
 fn sent_at(message: &Message) -> i64 {
@@ -151,7 +164,8 @@ pub struct OpenedMail {
 }
 
 impl OpenedMail {
-    /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
+    /// Reads a mail and saves its pictures in the folder. The names of their files start with
+    /// `file_prefix`.
     pub fn read_and_save_pictures(
         raw_mail: &[u8],
         picture_folder: &TemporaryFolder,
@@ -295,7 +309,6 @@ impl OriginalMail {
         let text = plain_text
             .or_else(|| html_text.map(|html_text| html::html_to_plain_text(&html_text)))
             .unwrap_or_default();
-        let references = message.references().into_iter().flat_map(|ids| ids.iter().map(ToString::to_string));
         Some(Self {
             subject: one_line(message.subject().unwrap_or_default()),
             from: to_people(message.from()),
@@ -305,7 +318,7 @@ impl OriginalMail {
             sent_at: sent_at(&message),
             text: text.trim_end().to_owned(),
             message_id: message.message_id().unwrap_or_default().to_owned(),
-            references: references.collect(),
+            references: references(&message),
             in_reply_to: message
                 .in_reply_to()
                 .and_then(|ids| ids.iter().next().map(ToString::to_string))

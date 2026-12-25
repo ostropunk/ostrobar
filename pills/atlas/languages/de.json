@@ -65,7 +65,7 @@
         "setting.darken": "Bei dunklen Themen abdunkeln",
         "setting.darken.note": "Macht Karten mit eigenen Farben dunkler, wenn dein Thema dunkel ist.",
         "setting.zoom": "Start-Zoom",
-        "setting.zoom.note": "Wie nah die Karte beim Öffnen ist, von 1 (die ganze Welt) bis 19 (ein Haus).",
+        "setting.zoom.note": "Wie nah die Karte beim Öffnen ist, von 2 (die ganze Welt) bis 19 (ein Haus).",
         "setting.locate": "Dein Standort",
         "setting.locate.note": "Wo deine Routen beginnen. Mit auto findet der Computer deinen Standort, und wenn das nicht geht, wird der Ort der Leiste verwendet. Mit bar ist es immer der Ort der Leiste.",
         "setting.layerChoices": "Ebenen",

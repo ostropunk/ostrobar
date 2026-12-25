@@ -2,7 +2,7 @@
 //! what the pills show.
 
 use crate::{
-    ask::{ReceiverQuestion, escape_text},
+    ask::ReceiverQuestion,
     captures::CaptureRules,
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
     elements::FormatSettings,
@@ -16,6 +16,7 @@ use crate::{
     own_cards,
     popups::{PopupPlace, Popups},
     screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
+    screen_power::{self, DarkScreens},
     screen_reader, style,
     tab::{Cards, Tab, TabEvent},
     timer::Timer,
@@ -169,9 +170,11 @@ pub struct App {
     last_told_lens: RefCell<Option<compositor::Lens>>,
     /// The pills' popups, by unit, instance and group.
     popups: RefCell<BTreeMap<(String, String, String), PopupGroup>>,
-    /// Whether the user is away, which means that there has been no input for a while. Then nobody sees the
-    /// bar.
+    /// Whether the user is away, which means that there has been no input for a while. The screen is usually
+    /// still on, so what the bar shows must be right.
     is_away: Cell<bool>,
+    /// The names of the screens that are off to save power. Nobody can see the bars on them.
+    dark_screens: RefCell<DarkScreens>,
     /// Whether a screen reader is running.
     has_screen_reader: Cell<bool>,
     theming: Theming,
@@ -273,6 +276,7 @@ impl App {
             popups: RefCell::default(),
             idle: IdleWatcher::new(away_sender),
             is_away: Cell::new(false),
+            dark_screens: RefCell::default(),
             has_screen_reader: Cell::new(false),
             theming: Theming::default(),
         });
@@ -293,8 +297,9 @@ impl App {
         this.receive_pill_messages(messages);
         this.receive_pill_exits(exits);
         this.watch_presence_and_screen_reader(away_receiver);
+        this.watch_screen_power();
         this.connect_compositor();
-        this.update_popups_with_cards();
+        this.react_to_card_changes();
         this.start_regular_pings();
         this.watch_screens();
         this.broker.borrow_mut().last_receivers =
@@ -369,6 +374,31 @@ impl App {
         });
     }
 
+    /// Follows which screens are off, so that the pills rest while nobody can see them. When a screen comes on, the
+    /// pills are told at once, long before it gives any light.
+    fn watch_screen_power(self: &Rc<Self>) {
+        let (sender, receiver) = async_channel::unbounded();
+        screen_power::watch(sender);
+        glib::spawn_future_local({
+            let this = self.clone();
+            async move {
+                while let Ok(dark_screens) = receiver.recv().await {
+                    this.dark_screens.borrow_mut().set_reported_off(dark_screens);
+                    this.tell_pills_if_visible();
+                }
+            }
+        });
+    }
+
+    /// If a screen that counts as off is used, it counts as on, and the pills are told a moment later. The function that
+    /// calls this may be in the middle of something.
+    fn note_screen_use(self: &Rc<Self>, screen: &str) {
+        if self.dark_screens.borrow_mut().note_use(screen) {
+            let this = self.clone();
+            glib::idle_add_local_once(move || this.tell_pills_if_visible());
+        }
+    }
+
     /// Loads the bar's plugins for the compositor. Gives the compositor the bar's keys, what captures leave out
     /// and how the lens looks, again each time it has reloaded its config.
     fn connect_compositor(self: &Rc<Self>) {
@@ -402,13 +432,15 @@ impl App {
         });
     }
 
-    /// Updates the popups each time a card opens or closes, because the two can be in each other's way.
-    fn update_popups_with_cards(self: &Rc<Self>) {
+    /// Updates the popups each time a card opens or closes, because the two can be in each other's way. The pills are
+    /// told what is shown, because a card can be open while its tab has no room.
+    fn react_to_card_changes(self: &Rc<Self>) {
         self.shared.connect_card_change({
             let this = Rc::downgrade(self);
             move || {
                 if let Some(this) = this.upgrade() {
                     this.update_popups();
+                    this.tell_pills_if_visible();
                 }
             }
         });
@@ -683,7 +715,7 @@ impl App {
     }
 
     /// Changes something that holds until the config changes, such as the theme, and saves it for the next
-    /// start. Returns what `now` says after the change.
+    /// start. Returns what `describe` says after the change.
     fn change_loaded_settings(
         self: &Rc<Self>,
         change: impl FnOnce(&mut LoadedSettings) -> Result<(), String>,
@@ -1137,7 +1169,7 @@ impl App {
     }
 
     /// Changes the settings of a pill's entry. The right entry is the one whose settings are exactly
-    /// `old_settings`.
+    /// `entry_settings`.
     fn change_entry_settings(
         self: &Rc<Self>,
         pill: &str,
@@ -1156,7 +1188,7 @@ impl App {
         self.change_file(&path, edit::NEW_CONFIG_TEXT, change)
     }
 
-    /// Changes one of the user's files in the same way. `new` is the text to start from if the file is
+    /// Changes one of the user's files in the same way. `initial_text` is the text to start from if the file is
     /// missing or empty.
     fn change_file(
         self: &Rc<Self>,
@@ -1307,7 +1339,7 @@ impl App {
                 Ok(String::new())
             }
             OutsideResult::NoReceiver => {
-                Err(escape_text(&loaded_settings.language.t("nothing_on_the_bar_takes_this", &[])))
+                Err(loaded_settings.language.t("nothing_on_the_bar_takes_this", &[]))
             }
             OutsideResult::Refused(reason) => Err(reason.into()),
         }
@@ -1733,6 +1765,12 @@ impl App {
                             this.tell_pills_if_visible();
                         }
                     });
+                    let (this, screen) = (Rc::downgrade(self), name.clone());
+                    window.bar.connect_use(move || {
+                        if let Some(this) = this.upgrade() {
+                            this.note_screen_use(&screen);
+                        }
+                    });
                     window
                 });
                 let thickness = window.thickness(&theme, bar.is_wide);
@@ -1770,13 +1808,16 @@ impl App {
         });
     }
 
-    /// Tells each pill whether it can be seen. A pill that nobody sees doesn't have to fetch anything.
+    /// Tells each pill whether it is shown on a screen that is on, and whether the user is away.
     fn tell_pills_if_visible(&self) {
-        let (windows, is_present) = (self.bar_windows.borrow(), !self.is_away.get());
+        let (windows, dark_screens) = (self.bar_windows.borrow(), self.dark_screens.borrow());
         let is_shown = |pill: &str, instance: &str| {
-            windows.values().any(|window| window.bar.shows_instance(pill, instance))
+            windows
+                .iter()
+                .filter(|((screen, _), _)| !dark_screens.contains(screen))
+                .any(|(_, window)| window.bar.shows_instance(pill, instance))
         };
-        self.hub.borrow_mut().update_visibility(|pill, instance| is_present && is_shown(pill, instance));
+        self.hub.borrow_mut().update_visibility(self.is_away.get(), is_shown);
     }
 
     fn pill_rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {

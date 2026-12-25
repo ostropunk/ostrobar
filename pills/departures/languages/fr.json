@@ -106,7 +106,7 @@
         "setting.stop": "Arrêt habituel",
         "setting.stop.note": "L’arrêt affiché en premier. Pour le choisir, appuyez sur le bouton en forme de maison à côté du nom d’un arrêt dans la carte.",
         "setting.updateWhenMinutesLeft": "Actualiser s’il reste moins de (min)",
-        "setting.updateWhenMinutesLeft.note": "De nouveaux départs sont récupérés quand la liste couvre moins de temps que cela, ou quand la moitié de son temps est passée.",
+        "setting.updateWhenMinutesLeft.note": "De nouveaux départs sont récupérés quand la liste couvre moins de temps que cela. Une liste courte est actualisée quand la moitié de son temps est passée.",
         "setting.updateWhenMinutesOld": "Actualiser après (min)",
         "setting.updateWhenMinutesOld.note": "De nouveaux départs sont récupérés quand la liste a cet âge.",
         "setting.maxAgeSecondsOnOpen": "Actualiser à l’ouverture (s)",

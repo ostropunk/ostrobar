@@ -78,7 +78,7 @@ const TEXT_COLORS: [&str; 16] = [
 /// which is in ms, and "opacity" and "scale", which are in percent.
 const LOOK_SIZES: [(&str, f64, f64, f64); 12] = [
     ("animation", 0.0, 1000.0, 280.0),
-    ("radius", 0.0, 12.0, 5.0), // At most half the height of a pill, see tallest_radius.
+    ("radius", 0.0, 12.0, 5.0), // At most half the height of a pill, see `max_box_radius`.
     ("cardRadius", 0.0, 30.0, 5.0),
     ("tabRadius", 0.0, 30.0, 5.0),
     ("boxGap", 0.0, 24.0, 4.0),
@@ -134,11 +134,8 @@ impl Theme {
         let value_at = |object: &str, key: &str| file.get(object).and_then(|members| members.get(key));
         let number_or =
             |value: Option<&Json>, fallback: f64| value.and_then(Json::as_f64).unwrap_or(fallback);
-        let max_radius = max_box_radius(file);
-        let size_of = |key: &str| match config.get("look", key).and_then(Json::as_f64) {
-            Some(value) => clamp_size(key, value, max_radius),
-            None => theme_size(file, key),
-        };
+        let max_radius = max_box_radius(file, config);
+        let size_of = |key: &str| look_size(file, config, key, max_radius).0;
         warn_about_look(config, max_radius);
 
         let scale = size_of("scale") / 100.0;
@@ -300,20 +297,23 @@ pub struct LookSize {
 
 /// Returns all sizes in "look", for a pill that lets the user change them.
 pub fn look_sizes(file: &Object, config: &Config) -> Vec<LookSize> {
-    let max_radius = max_box_radius(file);
-    let look_size = |(key, min, max, _): &(&'static str, f64, f64, f64)| {
-        let own_value =
-            config.get("look", key).and_then(Json::as_f64).map(|value| clamp_size(key, value, max_radius));
+    let max_radius = max_box_radius(file, config);
+    let describe_size = |(key, min, max, _): &(&'static str, f64, f64, f64)| {
+        let (value, is_set_by_user) = look_size(file, config, key, max_radius);
         let max_value = if *key == "radius" { max.min(max_radius) } else { *max };
-        LookSize {
-            key,
-            min: *min,
-            max: max_value,
-            value: own_value.unwrap_or(theme_size(file, key)),
-            is_set_by_user: own_value.is_some(),
-        }
+        LookSize { key, min: *min, max: max_value, value, is_set_by_user }
     };
-    LOOK_SIZES.iter().map(look_size).collect()
+    LOOK_SIZES.iter().map(describe_size).collect()
+}
+
+/// Returns the size that is used, and whether it is the user's own and not the theme's.
+fn look_size(file: &Object, config: &Config, key: &str, max_radius: f64) -> (f64, bool) {
+    match config.get("look", key).and_then(Json::as_f64) {
+        Some(value) => (clamp_size(key, value, max_radius), true),
+        // The theme's radius fits the theme's own pills, but the user may have made them lower.
+        None if key == "radius" => (theme_size(file, key).min(max_radius), false),
+        None => (theme_size(file, key), false),
+    }
 }
 
 /// Returns a size from the theme, or the usual value if the theme doesn't have it.
@@ -328,8 +328,8 @@ fn theme_size(file: &Object, key: &str) -> f64 {
 }
 
 /// Returns the largest radius that a box can have, which is half the height of a pill.
-fn max_box_radius(file: &Object) -> f64 {
-    (theme_size(file, "pillHeight") / 2.0).floor()
+fn max_box_radius(file: &Object, config: &Config) -> f64 {
+    (look_size(file, config, "pillHeight", 0.0).0 / 2.0).floor()
 }
 
 /// Puts a theme's file on top of the one that it inherits from. Objects are merged key by key, and all other

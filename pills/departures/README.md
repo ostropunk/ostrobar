@@ -56,12 +56,13 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "departures": { "p
 
 **How often it updates**
 
-The board updates while the pill is visible and you are at the computer. It also updates when you press ↻, and more often while a reminder is waiting. If the
+The board updates while the pill is visible and you are at the computer. While you are away, the minutes still count down, and when the last known departure has left, you see
+when the board was updated. It also updates when you press ↻, and more often while a reminder is waiting. If the
 service doesn't answer, you see the last times, marked "offline".
 
 | Setting | Default | The board updates when |
 |---|---|---|
-| `updateWhenMinutesLeft` | `30` | Less than half of its time is left, or at the latest when this many minutes are left |
+| `updateWhenMinutesLeft` | `30` | It covers less time than this many minutes. A short list is updated when half of its time has passed |
 | `updateWhenMinutesOld` | `60` | It is this many minutes old |
 | `maxAgeSecondsOnOpen` | `120` | You open the card and it is older than this many seconds |
 | `maxAgeSecondsOnLine` | `90` | You pick a line and it is older than this many seconds |

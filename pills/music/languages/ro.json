@@ -38,6 +38,6 @@
         "pill_name": "Muzică",
         "description": "Arată ce se redă, în orice player muzical sau browser. Deschide-o ca să vezi coperta, să pui pauză și să te deplasezi în piesă.",
         "setting.seekSeconds": "Salt (secunde)",
-        "setting.seekSeconds.note": "Cât de departe te duc ← și → în piesă."
+        "setting.seekSeconds.note": "Cât de departe te duc ← și → în piesă când ai selectat linia timpului cu tastatura."
     }
 }

@@ -1,8 +1,6 @@
 // The example pill's text in Suomi. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Esimerkki",
-        "a_template_for_a_new_pill": "Malli uudelle pillerille",
         "pill_name": "Esimerkki",
         "description": "Malli uudelle pillerille. Lisää \"example\" config.jsonin riviin nähdäksesi sen palkissa.",
         "setting.text": "Teksti",

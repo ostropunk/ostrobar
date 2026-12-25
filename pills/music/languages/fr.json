@@ -36,6 +36,6 @@
         "pill_name": "Musique",
         "description": "Montre ce qui est en cours de lecture, dans n’importe quel lecteur de musique ou navigateur. Ouvrez la pilule pour voir la pochette, mettre en pause et vous déplacer dans la piste.",
         "setting.seekSeconds": "Saut (secondes)",
-        "setting.seekSeconds.note": "De combien ← et → avancent ou reculent dans la piste."
+        "setting.seekSeconds.note": "De combien ← et → avancent ou reculent dans la piste quand vous avez sélectionné la barre de temps avec le clavier."
     }
 }

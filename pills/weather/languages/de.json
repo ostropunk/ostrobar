@@ -18,6 +18,7 @@
             "other": "{count} Meter pro Sekunde"
         },
         "offline": "offline",
+        "fetched": "abgerufen {time}",
         "has_no_forecast_for_choose_another": "{provider_name} hat keine Vorhersage für {place}. Wähle einen anderen Dienst",
         "can_t_be_reached": "{provider_name} ist nicht erreichbar",
         "no_such_provider": "Den Wetterdienst „{provider_name}“ gibt es nicht. Prüfe die Schreibweise.",
@@ -38,6 +39,7 @@
         "not_saved": "Das konnte nicht gespeichert werden. Der Grund steht im Protokoll der Leiste.",
         "kept_as_text": "Unverschlüsselt in config.json gespeichert, weil es keinen Schlüsselbund gibt.",
         "keyring_not_unlocked": "Der Schlüsselbund wurde nicht entsperrt. Es wurde nichts geändert.",
+        "only_the_place_is_saved": "Der Ort wurde gespeichert, aber nicht deine Kontaktdaten, weil der Schlüsselbund nicht benutzt werden konnte.",
         "feels_like": "gefühlt {temp}",
         "sunrise_sunset": "Sonnenaufgang {sunrise}, Sonnenuntergang {sunset}",
         "gusts": "Böen {gust}",

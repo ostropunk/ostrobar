@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Les messages de Signal ne sont pas ajoutés à la liste des notifications, car vous les voyez déjà dans la pilule Signal. Une fenêtre vous prévient quand même.",
         "pill_name": "Signal",
+        "setting.workspace": "Espace de travail",
+        "setting.workspace.note": "Le nom de l’espace de travail spécial où se trouve Signal.",
+        "setting.command": "Commande de démarrage",
+        "setting.command.note": "La commande qui lance Signal quand il n’est pas ouvert.",
         "description": "Un bouton qui affiche et masque Signal sur son propre espace de travail, avec le nombre de messages non lus. Si Signal n’est pas lancé, le bouton le démarre."
     }
 }

@@ -67,7 +67,7 @@ const MAX_SHOWN_LINES: usize = 12;
 pub type ChosenApps = BTreeSet<String>;
 
 /// Something to write: `block` is added at the end of the file. If the file doesn't exist, it is made with
-/// the text in `new`, or with `block` if that is None.
+/// the text in `new_file_text`, or with `block` if that is None.
 struct PlannedText {
     title: String,
     file: PathBuf,
@@ -292,7 +292,7 @@ fn plan_config_line(
     Ok(PlannedText { title: title.into(), file: path.clone(), block, new_file_text })
 }
 
-/// Returns a complete config for hyprlock, for when there is none. If `line` is None, the config doesn't read
+/// Returns a complete config for hyprlock, for when there is none. If `theme_line` is None, the config doesn't read
 /// the theme and has the colours of the example.
 fn plan_lock_screen(
     run: &Run,

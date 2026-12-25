@@ -18,6 +18,7 @@
             "other": "{count} meter per sekund"
         },
         "offline": "frånkopplad",
+        "fetched": "hämtad {time}",
         "has_no_forecast_for_choose_another": "{provider_name} har ingen prognos för {place}. Välj en annan tjänst",
         "can_t_be_reached": "{provider_name} går inte att nå",
         "no_such_provider": "Vädertjänsten ”{provider_name}” finns inte. Kontrollera stavningen.",
@@ -38,6 +39,7 @@
         "not_saved": "Det gick inte att spara. Barens logg säger varför.",
         "kept_as_text": "Sparat utan kryptering i config.json, eftersom det inte finns någon nyckelring.",
         "keyring_not_unlocked": "Nyckelringen låstes inte upp. Inget ändrades.",
+        "only_the_place_is_saved": "Platsen sparades, men inte dina kontaktuppgifter, eftersom nyckelringen inte gick att använda.",
         "feels_like": "känns som {temp}",
         "sunrise_sunset": "soluppgång {sunrise}, solnedgång {sunset}",
         "gusts": "byar {gust}",

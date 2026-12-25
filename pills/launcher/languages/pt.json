@@ -8,7 +8,9 @@
         "which_apps_you_start_how_often": "com que frequência abre cada app, e que caracteres copiou",
         "launcher": "Lançador",
         "apps_maths_or_a_website": "Procure apps, faça contas ou abra um site",
-        "search": "Procurar {tab}…",
+        "search_emoji": "Procurar emojis…",
+        "search_symbols": "Procurar símbolos…",
+        "search_clipboard": "Procurar na área de transferência…",
         "search_kaomoji": "Procurar kaomojis…",
         "loading": "A carregar…",
         "hits": {

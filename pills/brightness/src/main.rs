@@ -92,7 +92,7 @@ impl Program for Pill {
                 self.texts = load_texts(&surroundings);
                 self.send_hello(bar)?;
             }
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             ToPill::Opened { .. } => self.start_reading(),
             ToPill::Action { action, value: Some(ElementValue::Number(number)), .. } => {
                 let (name, light_name) = action.split_once(':').unwrap_or((&action, ""));

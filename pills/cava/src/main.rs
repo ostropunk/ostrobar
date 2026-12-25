@@ -87,7 +87,7 @@ impl Program for Cava {
                     self.shown_bars.clear();
                 }
             }
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             _ => {}
         }
         Ok(())

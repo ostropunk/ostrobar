@@ -37,7 +37,7 @@ pub fn is_fahrenheit(choices: &[&Object], locale: &str) -> bool {
     }
 }
 
-/// Converts a temperature from Celsius to Fahrenheit if `fahrenheit` is true.
+/// Converts a temperature from Celsius to Fahrenheit if `to_fahrenheit` is true.
 pub fn convert_celsius(celsius: f64, to_fahrenheit: bool) -> f64 {
     if to_fahrenheit { celsius * 9.0 / 5.0 + 32.0 } else { celsius }
 }

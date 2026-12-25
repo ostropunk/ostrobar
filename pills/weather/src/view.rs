@@ -49,6 +49,8 @@ pub struct ViewData<'a> {
     pub forecast: Option<Forecast>,
     /// Why the latest fetch failed, if it did.
     pub problem: Option<FetchProblem>,
+    /// When the forecast was fetched, if it is old.
+    pub old_since: Option<i64>,
 }
 
 impl ViewData<'_> {
@@ -60,8 +62,10 @@ impl ViewData<'_> {
         let (icon, color, label, text_color, spoken) = match &self.forecast {
             Some(Forecast { now: Hour { step, is_night }, .. }) => {
                 let temperature = self.units.format_temperature(step.temperature);
-                let spoken = join_filled([self.weather_text(step.symbol), temperature.clone()], ", ");
-                (step.symbol.icon(*is_night), step.symbol.color(*is_night), temperature, "text", spoken)
+                let age = self.age_text().unwrap_or_default();
+                let color = if age.is_empty() { "text" } else { "textFaint" };
+                let spoken = join_filled([self.weather_text(step.symbol), temperature.clone(), age], ", ");
+                (step.symbol.icon(*is_night), step.symbol.color(*is_night), temperature, color, spoken)
             }
             None => {
                 let color = if self.problem.is_some() { "textFaint" } else { "text" };
@@ -125,17 +129,27 @@ impl ViewData<'_> {
         self.view(column(2.0, rows))
     }
 
-    /// Returns the heading, such as "Stockholm · SMHI". If a new forecast can't be fetched, it also says that
-    /// this is an old one.
+    /// Says when an old forecast was fetched. Returns None if it isn't old.
+    fn age_text(&self) -> Option<String> {
+        let time = self.date_time_format.received_time(self.old_since?);
+        Some(self.texts.t("fetched", &[("time", time.into())]))
+    }
+
+    /// Returns the heading, such as "Stockholm · SMHI". It also says if a new forecast can't be fetched, and if this is an
+    /// old one.
     fn heading(&self, place: &str) -> Node {
         let mut parts = vec![place.to_owned(), self.provider_text()];
         parts.retain(|part| !part.is_empty());
-        let is_old = self.forecast.is_some() && self.problem.is_some();
-        if is_old {
-            parts.push(self.t("offline"));
-        }
+        let is_offline = self.forecast.is_some() && self.problem.is_some();
+        let age = self.age_text().filter(|_| self.forecast.is_some());
+        let color = match (is_offline, &age) {
+            (true, _) => "error",
+            (false, Some(_)) => "warning",
+            (false, None) => "textDim",
+        };
+        parts.extend(is_offline.then(|| self.t("offline")).into_iter().chain(age));
         let label = parts.join("  ·  ");
-        let color = Some(Color::theme(if is_old { "error" } else { "textDim" }));
+        let color = Some(Color::theme(color));
         let heading = Kind::Text { text: label, size: TextSize::Body, color, bold: true, wrap: false };
         let place_node = Node::from(heading).id("place").spoken(join_filled(parts, ", ")).grow();
         if self.forecast.is_none() {
@@ -438,6 +452,7 @@ mod tests {
                 ForecastLength { hours: 12, days: 7 },
             ),
             problem: None,
+            old_since: None,
         };
         change_data(&mut view_data);
         let views = [view_data.tab(), view_data.card()];
@@ -460,6 +475,16 @@ mod tests {
         let mut texts = Vec::new();
         collect_spoken(&view.root, &mut texts);
         texts
+    }
+
+    #[test]
+    fn an_old_forecast_says_so() {
+        let says_age = |old_since| {
+            views("en", |data| data.old_since = old_since)
+                .map(|view| spoken_texts(&view).iter().any(|spoken| spoken.contains("fetched")))
+        };
+        assert_eq!(says_age(None), [false, false]);
+        assert_eq!(says_age(Some(NOW)), [true, true]);
     }
 
     #[test]

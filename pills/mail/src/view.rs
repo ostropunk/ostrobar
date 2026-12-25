@@ -26,6 +26,10 @@ const MAX_CARD_ROWS: u16 = 28;
 const MIN_ROWS: u16 = 8;
 /// The rows above the list and the mail.
 const TOP_ROWS: u16 = 2;
+/// The rows that explain why new mail doesn't come.
+const PROBLEM_ROWS: u16 = 2;
+/// The rows of the question before a mail is deleted for good.
+const DELETE_QUESTION_ROWS: u16 = 5;
 /// The rows above the mail's text.
 const MAIL_HEAD_ROWS: u16 = 9;
 /// The rows around a draft's text.
@@ -42,6 +46,11 @@ pub enum AccountState {
     /// The keyring is locked, or the password isn't in it.
     Locked,
     Connecting,
+    /// The server couldn't be reached, so the pill tries again after a while. The text says why.
+    NoConnection(String),
+    /// The server doesn't let the pill in just now, so the pill tries again after a while. The text says why.
+    LoginDelayed(String),
+    /// The password command failed, or the server refused. Nothing is tried again until the user asks for it.
     Failed(String),
     Connected,
 }
@@ -90,6 +99,14 @@ impl DraftEditor {
 pub const SAVE: &str = "save";
 pub const DISCARD: &str = "dontSave";
 
+/// A mail in the trash that the user is asked about before it is deleted for good.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteQuestion {
+    pub folder: String,
+    pub uid: u32,
+    pub subject: String,
+}
+
 /// The state of the full card.
 #[derive(Debug, Default)]
 pub struct CardState {
@@ -105,6 +122,7 @@ pub struct CardState {
     pub opened_mail: Option<OpenedMail>,
     pub is_opening: bool,
     pub editor: Option<DraftEditor>,
+    pub delete_question: Option<DeleteQuestion>,
     /// The card fills the whole screen.
     pub is_full_screen: bool,
     /// A message to the user about what went wrong or what was done.
@@ -119,6 +137,8 @@ pub struct ViewData<'a> {
     pub texts: &'a Texts,
     pub date_time_format: &'a DateTimeFormat,
     pub account_state: &'a AccountState,
+    /// Why new mail doesn't come although the pill is connected, or None if it comes.
+    pub new_mail_problem: Option<&'a str>,
     pub address: &'a str,
     pub unread_count: usize,
     pub newest_unread: &'a [MailSummary],
@@ -139,6 +159,9 @@ impl ViewData<'_> {
     pub fn tab(&self) -> View {
         let mail_text = self.t("mail");
         let (icon, color, spoken) = match self.account_state {
+            AccountState::Connected if self.new_mail_problem.is_some() => {
+                ("mailError", "warning", format!("{mail_text}, {}", self.problem_text()))
+            }
             AccountState::Connected if self.unread_count > 0 => {
                 let unread_text = self.unread_count.to_string();
                 (
@@ -151,7 +174,10 @@ impl ViewData<'_> {
             AccountState::Connecting => {
                 ("mail", "textFaint", format!("{mail_text}, {}", self.t("connecting")))
             }
-            AccountState::NoAccount | AccountState::Failed(_) => {
+            AccountState::NoAccount
+            | AccountState::NoConnection(_)
+            | AccountState::LoginDelayed(_)
+            | AccountState::Failed(_) => {
                 ("mailError", "warning", format!("{mail_text}, {}", self.problem_text()))
             }
             AccountState::Locked => {
@@ -170,20 +196,25 @@ impl ViewData<'_> {
         View { root, title: spoken, width: CardWidth::M, style: Style::Card, focus: None }
     }
 
-    /// Explains why no mail can be shown.
+    /// Explains why no mail can be shown, or why new mail doesn't come.
     fn problem_text(&self) -> String {
         match self.account_state {
             AccountState::NoAccount => self.t("no_account"),
             AccountState::Locked => self.t("waiting_for_the_keyring"),
+            AccountState::NoConnection(problem) => self.text_with("no_connection", "error", problem),
+            AccountState::LoginDelayed(problem) => self.text_with("new_mail_delayed", "error", problem),
             AccountState::Failed(problem) if problem.is_empty() => self.t("password_command_failed"),
             AccountState::Failed(problem) => problem.clone(),
-            AccountState::Connecting | AccountState::Connected => self.t("connecting"),
+            AccountState::Connecting | AccountState::Connected => match self.new_mail_problem {
+                Some(problem) => self.text_with("new_mail_delayed", "error", problem),
+                None => self.t("connecting"),
+            },
         }
     }
 
     pub fn peek(&self) -> View {
         let mut nodes = Vec::new();
-        if *self.account_state != AccountState::Connected {
+        if *self.account_state != AccountState::Connected || self.new_mail_problem.is_some() {
             nodes.push(small_wrapped_text(self.problem_text(), "textSoft"));
         } else if self.newest_unread.is_empty() {
             nodes.push(text(self.t("no_unread_mail"), TextSize::Small, "textFaint"));
@@ -238,7 +269,10 @@ impl ViewData<'_> {
         let (root, focus) = if *self.account_state == AccountState::Connected {
             let card_rows =
                 if card.is_full_screen { self.screen_rows } else { self.screen_rows.min(MAX_CARD_ROWS) };
-            let content_rows = card_rows.saturating_sub(TOP_ROWS).max(MIN_ROWS);
+            let question_rows = if card.delete_question.is_some() { DELETE_QUESTION_ROWS } else { 0 };
+            let problem_rows = if self.new_mail_problem.is_some() { PROBLEM_ROWS } else { 0 };
+            let content_rows =
+                card_rows.saturating_sub(TOP_ROWS + question_rows + problem_rows).max(MIN_ROWS);
             let right_side = match (&card.editor, &card.opened_mail) {
                 (Some(editor), _) if editor.asks_to_continue => self.continue_question(editor),
                 (Some(editor), _) => self.draft_form(editor, content_rows),
@@ -252,16 +286,33 @@ impl ViewData<'_> {
             let left_side = line_aligned(3.0, Align::Start, left_parts);
             let both_sides = Kind::Grid { columns: 2, gap: 3.0, children: vec![left_side, right_side] };
             let focus = card.focus_id.clone().unwrap_or_else(|| "list".into());
-            (column(2.0, vec![self.top_row(), both_sides.into()]), Some(focus))
+            let mut nodes = vec![self.top_row()];
+            nodes.extend(self.new_mail_problem.map(|_| self.new_mail_problem_line()));
+            nodes.extend(card.delete_question.as_ref().map(|question| self.delete_question(question)));
+            nodes.push(both_sides.into());
+            (column(2.0, nodes), Some(focus))
         } else {
             let mut nodes = vec![small_wrapped_text(self.problem_text(), "textSoft").id("why").announce()];
             if matches!(self.account_state, AccountState::Locked | AccountState::Failed(_)) {
                 let label = self.t("unlock");
                 nodes.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
             }
+            if matches!(self.account_state, AccountState::NoConnection(_) | AccountState::LoginDelayed(_)) {
+                nodes.push(line(1.5, vec![self.try_again_button()]));
+            }
             (column(2.0, nodes), None)
         };
         View { root, title: self.t("mail"), width, style: Style::Panel, focus }
+    }
+
+    fn try_again_button(&self) -> Node {
+        button(self.t("try_again"), "refresh", "unlock").id("unlock")
+    }
+
+    /// Tells that new mail doesn't come. The mails that are there can still be read.
+    fn new_mail_problem_line(&self) -> Node {
+        let explanation = small_wrapped_text(self.problem_text(), "textSoft").id("why").grow().announce();
+        line(1.5, vec![explanation, self.try_again_button()])
     }
 
     fn top_row(&self) -> Node {
@@ -556,6 +607,23 @@ impl ViewData<'_> {
             }
         }
         nodes
+    }
+
+    /// Asks whether to delete a mail for good. Everything else in the card stays, such as a mail that the user is writing.
+    fn delete_question(&self, question: &DeleteQuestion) -> Node {
+        let (question_text, subject) = (self.t("delete_this_for_good"), self.subject_text(&question.subject));
+        // The keyboard focus moves to this button, so a screen reader says the question with it.
+        let cancel_button = button(self.t("cancel"), "", "keepMail").id("keepMail");
+        let answers = vec![
+            cancel_button.spoken_details(format!("{question_text} {subject}")),
+            main_button(self.t("delete_for_good"), "trash", "confirmDelete").id("confirmDelete"),
+        ];
+        let nodes = vec![
+            bold_text(question_text, TextSize::Body, "text"),
+            text(subject, TextSize::Small, "textSoft"),
+            line(1.5, answers),
+        ];
+        column(1.0, nodes).id("deleteQuestion").on_escape("keepMail")
     }
 
     /// Asks what to do with the mail that the user was writing when the card closed.

@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Nachrichten von Signal kommen nicht in die Liste der Benachrichtigungen, weil du sie schon in der Signal-Pille siehst. Ein Popup bekommst du trotzdem.",
         "pill_name": "Signal",
+        "setting.workspace": "Arbeitsbereich",
+        "setting.workspace.note": "Der Name des Spezial-Arbeitsbereichs, auf dem Signal ist.",
+        "setting.command": "Startbefehl",
+        "setting.command.note": "Der Befehl, der Signal startet, wenn es nicht läuft.",
         "description": "Ein Knopf, der Signal auf einem eigenen Arbeitsbereich ein- und ausblendet, mit der Zahl der ungelesenen Nachrichten. Wenn Signal nicht läuft, startet der Knopf es."
     }
 }

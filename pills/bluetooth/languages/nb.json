@@ -5,7 +5,7 @@
         "on": "på",
         "off": "av",
         "bluetooth_settings": "Bluetooth-innstillinger",
-        "no_paired_devices": "Ingen sammenkoblede enheter. Du kan koble til en i Blueman",
+        "no_paired_devices": "Ingen sammenkoblede enheter. Du kan koble til en i Bluetooth-programmet ditt",
         "bluetooth_is_off": "Bluetooth er slått av",
         "connecting": "kobler til…",
         "disconnecting": "kobler fra…",

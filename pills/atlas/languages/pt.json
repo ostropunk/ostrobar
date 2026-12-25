@@ -65,7 +65,7 @@
         "setting.darken": "Escurecer com temas escuros",
         "setting.darken.note": "Escurece os mapas que têm cores próprias quando o seu tema é escuro.",
         "setting.zoom": "Zoom inicial",
-        "setting.zoom.note": "A que distância o mapa está quando abre, de 1 (o mundo inteiro) a 19 (uma casa).",
+        "setting.zoom.note": "A que distância o mapa está quando abre, de 2 (o mundo inteiro) a 19 (uma casa).",
         "setting.locate": "A sua posição",
         "setting.locate.note": "Onde começam os seus percursos. Com auto, o computador procura a sua posição e, se não a encontrar, é usado o local da barra. Com bar, é sempre o local da barra.",
         "setting.layerChoices": "Camadas",
