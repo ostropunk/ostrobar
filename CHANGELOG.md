@@ -33,8 +33,8 @@ What changed from one version to the next. The newest is first.
 | `config.json` | `loginScreen` | `loginScreenTexts` |
 | `config.json` | `captures.noNotifications` | `captures.noPopups` |
 | `config.json` | `lens.border` | `lens.borderWidth` |
-| A box | `optional` | `hideFirst` |
-| A box | `yields` | `hiddenByCards` |
+| Any pill | `optional` | `hideFirst` |
+| Any pill | `yields` | `hiddenByCards` |
 | A box | `grow` | `cardsOpenTowards` |
 | `giveWay` | `hide weather` | `move weather` |
 | A mode | `overlay` | `aboveFullscreen` |
