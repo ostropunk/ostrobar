@@ -93,7 +93,8 @@ is_area_black() { grim -g "$1" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]
 popup_visibility() {
     local x y width height
     write_config <<<"{ \"bar\": { \"left\": [\"workspaces\"], \"right\": [{ \"notification\": { \"popupSeconds\": 4 } }, \"clock\"] }, \"captures\": $1 }"; sleep 1.5
-    send_notifications '{"title": "Ada Made-up", "body": "A made-up subject"}'; read -r x y width height < <(popup_boxes)
+    # Each has a text of its own, because the same news is only shown once.
+    send_notifications "{\"title\": \"Ada Made-up\", \"body\": \"Subject $EPOCHREALTIME\"}"; read -r x y width height < <(popup_boxes)
     echo "bar $(is_area_black "2,2 200x26" | sed 's/0/shown/; s/1/hidden/'), popup $(is_area_black "$x,$y ${width}x$height" | sed 's/0/shown/; s/1/hidden/')"; wait_until 'popup_boxes | wc -l' 0 30 >/dev/null
 }
 expect "nothing is hidden by itself" "$(popup_visibility '{}')" "bar shown, popup shown"
