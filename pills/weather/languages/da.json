@@ -38,6 +38,7 @@
         "not_saved": "Det kunne ikke gemmes. Barens log fortæller hvorfor.",
         "kept_as_text": "Gemt uden kryptering i config.json, da der ikke er nogen nøglering.",
         "keyring_not_unlocked": "Nøgleringen blev ikke låst op. Intet blev ændret.",
+        "only_the_place_is_saved": "Stedet blev gemt, men ikke dine kontaktoplysninger, fordi nøgleringen ikke kunne bruges.",
         "feels_like": "føles som {temp}",
         "sunrise_sunset": "solopgang {sunrise}, solnedgang {sunset}",
         "gusts": "vindstød {gust}",

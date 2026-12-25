@@ -38,6 +38,7 @@
         "not_saved": "Das konnte nicht gespeichert werden. Der Grund steht im Protokoll der Leiste.",
         "kept_as_text": "Unverschlüsselt in config.json gespeichert, weil es keinen Schlüsselbund gibt.",
         "keyring_not_unlocked": "Der Schlüsselbund wurde nicht entsperrt. Es wurde nichts geändert.",
+        "only_the_place_is_saved": "Der Ort wurde gespeichert, aber nicht deine Kontaktdaten, weil der Schlüsselbund nicht benutzt werden konnte.",
         "feels_like": "gefühlt {temp}",
         "sunrise_sunset": "Sonnenaufgang {sunrise}, Sonnenuntergang {sunset}",
         "gusts": "Böen {gust}",

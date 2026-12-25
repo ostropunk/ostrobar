@@ -38,6 +38,7 @@
         "not_saved": "Não foi possível guardar. O registo da barra diz porquê.",
         "kept_as_text": "Guardado sem cifra em config.json, porque não há nenhum chaveiro.",
         "keyring_not_unlocked": "O chaveiro não foi desbloqueado. Nada foi alterado.",
+        "only_the_place_is_saved": "O local foi guardado, mas não os seus dados de contacto, porque não foi possível usar o chaveiro.",
         "feels_like": "sensação de {temp}",
         "sunrise_sunset": "nascer do sol {sunrise}, pôr do sol {sunset}",
         "gusts": "rajadas de {gust}",

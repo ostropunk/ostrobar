@@ -38,6 +38,7 @@
         "not_saved": "Tallentaminen ei onnistunut. Syy on palkin lokissa.",
         "kept_as_text": "Tallennettu salaamattomana tiedostoon config.json, koska avainnippua ei ole.",
         "keyring_not_unlocked": "Avainnipun lukitusta ei avattu. Mitään ei muutettu.",
+        "only_the_place_is_saved": "Paikka tallennettiin, mutta ei yhteystietojasi, koska avainnippua ei voitu käyttää.",
         "feels_like": "tuntuu kuin {temp}",
         "sunrise_sunset": "aurinko nousee {sunrise}, laskee {sunset}",
         "gusts": "puuskat {gust}",

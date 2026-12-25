@@ -38,6 +38,7 @@
         "not_saved": "L’enregistrement a échoué. Le journal de la barre en donne la raison.",
         "kept_as_text": "Enregistré sans chiffrement dans config.json, car il n’y a pas de trousseau.",
         "keyring_not_unlocked": "Le trousseau n’a pas été déverrouillé. Rien n’a été modifié.",
+        "only_the_place_is_saved": "Le lieu a été enregistré, mais pas vos coordonnées, car le trousseau n’a pas pu être utilisé.",
         "feels_like": "ressenti {temp}",
         "sunrise_sunset": "lever du soleil {sunrise}, coucher {sunset}",
         "gusts": "rafales {gust}",

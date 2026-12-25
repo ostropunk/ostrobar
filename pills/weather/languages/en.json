@@ -38,6 +38,7 @@
         "not_saved": "That couldn't be saved. The bar's log says why.",
         "kept_as_text": "Saved without encryption in config.json, since there is no keyring.",
         "keyring_not_unlocked": "The keyring wasn't unlocked. Nothing was changed.",
+        "only_the_place_is_saved": "The place was saved, but not your contact details, because the keyring couldn't be used.",
         "feels_like": "feels like {temp}",
         "sunrise_sunset": "sunrise {sunrise}, sunset {sunset}",
         "gusts": "gusts {gust}",

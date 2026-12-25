@@ -38,6 +38,7 @@
         "not_saved": "Det gick inte att spara. Barens logg säger varför.",
         "kept_as_text": "Sparat utan kryptering i config.json, eftersom det inte finns någon nyckelring.",
         "keyring_not_unlocked": "Nyckelringen låstes inte upp. Inget ändrades.",
+        "only_the_place_is_saved": "Platsen sparades, men inte dina kontaktuppgifter, eftersom nyckelringen inte gick att använda.",
         "feels_like": "känns som {temp}",
         "sunrise_sunset": "soluppgång {sunrise}, solnedgång {sunset}",
         "gusts": "byar {gust}",

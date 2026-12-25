@@ -36,6 +36,7 @@
         "not_saved": "保存できませんでした。理由はバーのログにあります。",
         "kept_as_text": "キーリングがないため、暗号化せずに config.json に保存しました。",
         "keyring_not_unlocked": "キーリングのロックが解除されませんでした。何も変更していません。",
+        "only_the_place_is_saved": "場所は保存されましたが、キーリングを使えなかったため、連絡先は保存されませんでした。",
         "feels_like": "体感 {temp}",
         "sunrise_sunset": "日の出 {sunrise}、日の入り {sunset}",
         "gusts": "突風 {gust}",
