@@ -26,7 +26,8 @@ ostrobar bar focusPill weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.
 move_focus_to "Made-up data" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "its credits open their page" "$(grep -c 'xdg-open https://github.com/ostropunk/ostrobar' "$TEST_DIR/opened")" 1; press_key $ESC $ESC
 ostrobar departures toggle; sleep 0.8; move_focus_to "Search for a stop" $TAB >/dev/null; press_key $SPACE; sleep 0.4; press_key $ENTER; ydotool type "square"; sleep 1.8; screenshot Virtual-1 providers-stops; press_key $ENTER; sleep 1.5
 screenshot Virtual-1 providers-board; expect "Enter chooses the stop that the example found" "$(focused)" "label: Stop: Market Square"
-expect "the example's departures are listed" "$(move_focus_to '7 towards Windmill Hill' | grep -c '7 towards Windmill Hill, in ')" 1
+# The first tram may be leaving now, and then no minutes are said.
+expect "the example's departures are listed" "$(move_focus_to '7 towards Windmill Hill, in ' | grep -c '7 towards Windmill Hill, in ')" 1
 move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.5; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; press_key $ENTER; ydotool type "hill"; sleep 1.8; press_key $DOWN $SPACE; sleep 1.8; screenshot Virtual-1 providers-trip
 expect "the example's trip is listed, with its length and lines" "$(move_focus_to ' to [0-9:]*$' >/dev/null; focused_description | grep -c '18 minutes, direct, 7, walk')" 1; press_key $ESC $ESC
 
