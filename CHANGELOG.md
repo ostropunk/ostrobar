@@ -21,6 +21,100 @@ What changed from one version to the next. The newest is first.
 - **Unsent messages**: a mail or a text message that can't be sent comes back, even if you have started on another one.
 - **Buttons**: the check that stops dangerous commands, such as one that erases your home folder, now also sees them behind `timeout`, `env` and similar programs.
 - **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
+- **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
+  tells you which names it doesn't know, so replace them in your settings. If you have made a pill
+  of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.
+
+| Where | Old name | New name |
+|---|---|---|
+| `config.json` | `reload` | `afterUpdate` |
+| `config.json` | `awayAfter` | `awayAfterMinutes` |
+| `config.json` | `roundHomeTo` | `roundHomeToMetres` |
+| `config.json` | `loginScreen` | `loginScreenTexts` |
+| `config.json` | `captures.noNotifications` | `captures.noPopups` |
+| `config.json` | `lens.border` | `lens.borderWidth` |
+| A box | `optional` | `hideFirst` |
+| A box | `yields` | `hiddenByCards` |
+| A box | `grow` | `cardsOpenTowards` |
+| `giveWay` | `hide weather` | `move weather` |
+| A mode | `overlay` | `aboveFullscreen` |
+| A mode | `open` | `startCommand` |
+| A mode | `streams` | `popupGroups` |
+| An automation | `dnd` | `doNotDisturb` |
+| `extras` | `notification.dnd` | `notification.doNotDisturb` |
+| `extras` | `mail.notices` | `mail.ownNotifications` |
+| `extras` | `signal.notices` | `signal.ownNotifications` |
+| Audio bars | `optional` | `hideFirst` |
+| Bluetooth | `low` | `lowBattery` |
+| Brightness | `osd` | `showChanges` |
+| Buttons | `checkEvery` | `updateEverySeconds` |
+| Calendar | `refreshAfter` | `updateEveryMinutes` |
+| Calendar | `alarmBefore` | `alarmMinutesBefore` |
+| Clock | `ringFor` | `ringSeconds` |
+| Clock | `snooze` | `snoozeMinutes` |
+| Clock | `ringLate` | `maxLateMinutes` |
+| Departures | `walk` | `walkMinutes` |
+| Departures | `boardLow` | `updateWhenMinutesLeft` |
+| Departures | `boardOld` | `updateWhenMinutesOld` |
+| Departures | `openAfter` | `maxAgeSecondsOnOpen` |
+| Departures | `lineAfter` | `maxAgeSecondsOnLine` |
+| Departures | `colors.ship` | `colors.boat` |
+| Departures | `stop.tripId` | `stop.plannerId` |
+| Launcher | `search` | `searchAddress` |
+| Mail | `unsaved` | `whenLeftUnfinished` |
+| Mail | `"discard"` | `"dontSave"` |
+| Map | `tiles` | `tileServer` |
+| Map | `layers` | `layerChoices` |
+| Map | `locate: "home"` | `locate: "bar"` |
+| Music | `step` | `seekSeconds` |
+| Notifications | `streams` | `popupGroups` |
+| Notifications | `overlay` | `aboveFullscreen` |
+| Power | `lock` | `lockCommand` |
+| Screen capture | `countIn` | `countdownSeconds` |
+| Sound | `osd` | `showChanges` |
+| Sound | `most` | `maxVolume` |
+| System | `interval` | `updateEverySeconds` |
+| Updates | `checkEvery` | `updateEveryHours` |
+| Weather | `refresh` | `updateEveryMinutes` |
+| Window title | `most` | `maxCharacters` |
+| Workspaces | `preview` | `windowList` |
+| Workspaces | `thumbnails` | `pictures` |
+| Shortcuts in `keys.json` | `bar.nav` | `bar.toggleKeyboard` |
+| Shortcuts in `keys.json` | `bar.lensIn` | `bar.lensZoomIn` |
+| Shortcuts in `keys.json` | `bar.lensOut` | `bar.lensZoomOut` |
+| Shortcuts in `keys.json` | `capture.save` | `capture.saveReplay` |
+| Commands | `bar nav` | `bar toggleKeyboard` |
+| Commands | `bar navTo` | `bar focusPill` |
+| Commands | `automations pause` | `nightLight toggle` |
+| Commands | `automations setPause` | `nightLight setPause` |
+| Commands | `automations pauseState` | `nightLight pauseState` |
+| Commands | `lens state` | `lens get` |
+| Commands | `lens in, lens out` | `lens zoomIn, lens zoomOut` |
+| Commands | `location home` | `location getHome` |
+| Commands | `location atHome` | `location setAtHome` |
+| Commands | `share catalog` | `share receivers` |
+| Commands | `setup --access` | `setup --accessibility` |
+| Commands | `settings … access` | `settings … accessibility` |
+| Commands | `atlas place` | `atlas chosenPlace` |
+| Commands | `launcher mode` | `launcher tab` |
+| Commands | `capture shot` | `capture screenshot` |
+| Commands | `capture stop` | `capture stopRecording` |
+| Commands | `capture save` | `capture saveReplay` |
+| Commands | `notification dnd` | `notification doNotDisturb` |
+| Commands | `notification setDnd` | `notification setDoNotDisturb` |
+| Commands | `notification dndState` | `notification doNotDisturbState` |
+| Commands | `notification open` | `notification openNewest` |
+| Commands | `notification reply` | `notification replyToNewest` |
+| Commands | `music peek` | `music togglePeek` |
+| A pill of your own: its config | `several` | `idSetting` |
+| A pill of your own: its config | `service` | `serviceText` |
+| A pill of your own: its config | `keeps` | `storedData` |
+| A pill of your own: its config | `menu (for Hyprland)` | `opensAppMenu` |
+| A pill of your own: Python | `bar()` | `meter()` |
+| A pill of your own: Python | `listing(show=)` | `listing(rows=)` |
+| A theme of your own | `made` | `recipe` |
+| A theme of your own | `made.set` | `recipe.matchingColors` |
+| A theme of your own | `made.pins` | `recipe.fixedColors` |
 
 ## 0.2.0
 
