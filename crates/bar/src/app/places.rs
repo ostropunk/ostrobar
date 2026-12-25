@@ -15,7 +15,7 @@ use serde_json::{Value as Json, json};
 use std::{rc::Rc, time::Duration};
 
 const KEYRING_LOCKED: &str = "the keyring wasn't unlocked: nothing's changed";
-const SAVED_IN_KEYRING: &str = "kept in the keyring";
+const SAVED_IN_KEYRING: &str = "saved in the keyring";
 const SAVED_IN_CONFIG: &str = "kept in config.json as text: there's no keyring";
 /// How soon after the user did something in a pill's card that pill may move the bar.
 const MOVE_TIME_LIMIT: Duration = Duration::from_secs(5);
@@ -345,7 +345,9 @@ impl App {
                 KeyringTask::SetLocation(LocationKind::Bar, valid_location),
             ),
             None => {
-                log::warn!("{pill}: may not move the bar: only to a place, right after its card was used");
+                log::warn!(
+                    "{pill}: may not change the bar's location: only to a place, right after its card was used"
+                );
                 self.hub.borrow().send(pill, ToPill::Saved { request, outcome: SaveOutcome::Refused });
             }
         }

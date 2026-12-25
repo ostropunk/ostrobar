@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Trasmetti dal vivo → Stream → la chiave di streaming",
         "not_set_up_yet": "non ancora configurato",
         "the_streaming_address_is_gone": "L’indirizzo di streaming è stato rimosso.",
-        "change_it": "Cambiarlo?",
+        "change_the_stream_key": "Cambia la chiave dello stream",
         "set_up_streaming_now": "Configurare la diretta ora?",
         "later": "Più tardi: {command}",
         "the_stream_key_not_shown": "La chiave di streaming (nascosta): ",

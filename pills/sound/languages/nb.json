@@ -21,7 +21,7 @@
         "setting.level": "Vis prosent",
         "setting.level.note": "Viser volumet i prosent ved siden av ikonet.",
         "percent": "{n} %",
-        "spoken.on": "{name}, på",
+        "spoken.chosen": "{name}, valgt",
         "setting.step": "Endring per trinn (%)",
         "setting.maxVolume": "Høyeste volum (%)",
         "setting.maxVolume.note": "Det høyeste volumet du kan stille inn med hjulet og piltastene, fra 100 til 150. Glidebryteren stopper på 100."

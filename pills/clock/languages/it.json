@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Invia le tue sveglie anche al telefono. Serve la pillola Telefono.",
         "setting.ringSeconds": "Suona per (secondi)",
         "setting.snoozeMinutes": "Posticipa (minuti)",
-        "setting.maxLateMinutes": "Ritardo massimo di una sveglia (minuti)",
+        "setting.maxLateMinutes": "Suona al massimo con questo ritardo (minuti)",
         "setting.maxLateMinutes.note": "Se il computer era in sospensione e una sveglia ha un ritardo maggiore di questo, non suona. Ricevi una notifica che ti dice che l’hai persa."
     }
 }

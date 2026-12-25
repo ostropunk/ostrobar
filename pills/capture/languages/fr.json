@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube : Studio → Passer au direct → Stream → la clé de stream",
         "not_set_up_yet": "pas encore configuré",
         "the_streaming_address_is_gone": "L’adresse de diffusion est supprimée.",
-        "change_it": "La changer ?",
+        "change_the_stream_key": "Changer la clé de stream",
         "set_up_streaming_now": "Configurer le direct maintenant ?",
         "later": "Plus tard : {command}",
         "the_stream_key_not_shown": "La clé de stream (masquée) : ",

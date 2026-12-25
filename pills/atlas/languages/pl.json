@@ -68,7 +68,7 @@
         "setting.zoom": "Początkowe przybliżenie",
         "setting.zoom.note": "Przybliżenie mapy po otwarciu, od 1 (cały świat) do 19 (dom).",
         "setting.locate": "Twoje położenie",
-        "setting.locate.note": "Skąd zaczynają się trasy. Przy auto komputer ustala twoje położenie, a jeśli się nie uda, używane jest miejsce paska. Przy home zawsze jest to miejsce paska.",
+        "setting.locate.note": "Skąd zaczynają się trasy. Przy auto komputer ustala twoje położenie, a jeśli się nie uda, używane jest miejsce paska. Przy bar zawsze jest to miejsce paska.",
         "setting.layerChoices": "Warstwy",
         "setting.layerChoices.note": "Mapy, między którymi możesz przełączać: osm (standardowa), topo (teren), cycle (rowerowa), transit (transport publiczny) i hot (humanitarna).",
         "setting.scheme": "Jasna czy ciemna",

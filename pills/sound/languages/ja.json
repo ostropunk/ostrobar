@@ -21,7 +21,7 @@
         "setting.level": "パーセントを表示",
         "setting.level.note": "アイコンの横に、音量をパーセントで表示します。",
         "percent": "{n}%",
-        "spoken.on": "{name}、オン",
+        "spoken.chosen": "{name}、選択中",
         "setting.step": "1段階の変化量 (%)",
         "setting.maxVolume": "最大音量 (%)",
         "setting.maxVolume.note": "ホイールと矢印キーで設定できる最大の音量です。100～150。スライダーは 100 までです。"

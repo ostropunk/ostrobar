@@ -67,7 +67,7 @@
         "setting.zoom": "Startzoom",
         "setting.zoom.note": "Hvor nært kartet er når det åpnes, fra 1 (hele verden) til 19 (et hus).",
         "setting.locate": "Din posisjon",
-        "setting.locate.note": "Hvor rutene dine starter. Med auto finner datamaskinen posisjonen din, og barens sted brukes hvis den ikke klarer det. Med home er det alltid barens sted.",
+        "setting.locate.note": "Hvor rutene dine starter. Med auto finner datamaskinen posisjonen din, og barens sted brukes hvis den ikke klarer det. Med bar er det alltid barens sted.",
         "setting.layerChoices": "Lag",
         "setting.layerChoices.note": "Kartene du kan bytte mellom: osm (standard), topo (terreng), cycle (sykkel), transit (kollektivtransport) og hot (humanitær).",
         "setting.scheme": "Lyst eller mørkt",

@@ -18,7 +18,7 @@ Add and remove pills under ⚙ → **Pills**. In `config.json`, use the names in
 | [Mail](mail/README.md) | `mail` | Unread mail, and a mail program |
 | [Map](atlas/README.md) | `atlas` | A map with search and directions |
 | [Music](music/README.md) | `music` | What is playing, and a player |
-| [Music client](musicClient/README.md) | `musicClient` | A button for your music player |
+| [Music player](musicClient/README.md) | `musicClient` | A button for your music player |
 | [Network](network/README.md) | `network` | Whether you are online |
 | [Notifications](notification/README.md) | `notification` | New and earlier notifications |
 | [Phone](phone/README.md) | `phone` | Your phone's battery, SMS and files |

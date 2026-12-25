@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minuta", "few": "{count} minuty", "many": "{count} minut"},
         "leave_home_at": "Wyjdź z domu o {time} ({minutes} {mode})",
         "finding_the_way_from_home": "szukanie drogi z domu…",
-        "no_way_there_in_time_from": "z domu nie zdążysz tam na czas",
+        "no_way_there_found": "Nie znaleziono drogi na miejsce",
         "reminder_then": "Przypomnij mi wtedy",
         "place_to": "Wyślij miejsce do",
         "event_to": "Wyślij wydarzenie do",

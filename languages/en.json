@@ -91,7 +91,7 @@
         "welcome_buddy": "Welcome, buddy!",
         "problem.no_theme": "The theme \"{theme}\" doesn't exist. The bar keeps its current colours.",
         "problem.no_language": "The language \"{language}\" doesn't exist. The bar is shown in English.",
-        "problem.pill_not_made": "The pill \"{pill}\" couldn't start: {error}",
+        "problem.pill_not_made": "The bar can't show what the pill \"{pill}\" sent: {error}",
         "problem.pill_not_installed": "The pill \"{pill}\" isn't installed. Install the package {package}.",
         "problem.no_pill": "The pill \"{pill}\" doesn't exist. Check the spelling.",
         "problem.pill_no_services": "The pill \"{pill}\" can't run in the background. Remove it from \"services\".",

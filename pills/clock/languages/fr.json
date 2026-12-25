@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Envoie aussi vos alarmes à votre téléphone. La pilule Téléphone est nécessaire.",
         "setting.ringSeconds": "Sonner pendant (secondes)",
         "setting.snoozeMinutes": "Rappel (minutes)",
-        "setting.maxLateMinutes": "Retard maximal d’une alarme (minutes)",
+        "setting.maxLateMinutes": "Sonner avec au plus ce retard (minutes)",
         "setting.maxLateMinutes.note": "Si l’ordinateur était en veille et qu’une alarme a plus de retard que cela, elle ne sonne pas. Une notification vous dit que vous l’avez manquée."
     }
 }

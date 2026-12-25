@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Go live → Stream → Stream key (streymislykillinn)",
         "not_set_up_yet": "ekki sett upp enn",
         "the_streaming_address_is_gone": "Slóð útsendingarinnar hefur verið fjarlægð.",
-        "change_it": "Breyta því?",
+        "change_the_stream_key": "Breyta streymislyklinum",
         "set_up_streaming_now": "Setja upp beina útsendingu núna?",
         "later": "Seinna: {command}",
         "the_stream_key_not_shown": "Streymislykillinn (ekki sýndur): ",

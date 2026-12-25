@@ -67,7 +67,7 @@
         "setting.zoom": "Zoom inicial",
         "setting.zoom.note": "A que distância o mapa está quando abre, de 1 (o mundo inteiro) a 19 (uma casa).",
         "setting.locate": "A sua posição",
-        "setting.locate.note": "Onde começam os seus percursos. Com auto, o computador procura a sua posição e, se não a encontrar, é usado o local da barra. Com home, é sempre o local da barra.",
+        "setting.locate.note": "Onde começam os seus percursos. Com auto, o computador procura a sua posição e, se não a encontrar, é usado o local da barra. Com bar, é sempre o local da barra.",
         "setting.layerChoices": "Camadas",
         "setting.layerChoices.note": "Os mapas entre os quais pode alternar: osm (padrão), topo (terreno), cycle (bicicleta), transit (transportes públicos) e hot (humanitário).",
         "setting.scheme": "Claro ou escuro",

@@ -21,7 +21,7 @@
         "setting.level": "Mostra la percentuale",
         "setting.level.note": "Mostra il volume in percentuale accanto all’icona.",
         "percent": "{n}%",
-        "spoken.on": "{name}, attivo",
+        "spoken.chosen": "{name}, selezionato",
         "setting.step": "Variazione per scatto (%)",
         "setting.maxVolume": "Volume massimo (%)",
         "setting.maxVolume.note": "Il volume massimo che puoi impostare con la rotellina e le frecce, da 100 a 150. Il cursore si ferma a 100."

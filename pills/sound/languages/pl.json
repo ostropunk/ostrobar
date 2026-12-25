@@ -21,7 +21,7 @@
         "setting.level": "Pokazuj procenty",
         "setting.level.note": "Pokazuje obok ikony głośność w procentach.",
         "percent": "{n}%",
-        "spoken.on": "{name}, włączone",
+        "spoken.chosen": "{name}, wybrane",
         "setting.step": "Zmiana na krok (%)",
         "setting.maxVolume": "Największa głośność (%)",
         "setting.maxVolume.note": "Największa głośność, jaką można ustawić kółkiem i strzałkami, od 100 do 150. Suwak kończy się na 100."

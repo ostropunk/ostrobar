@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Odtwarzacz muzyki",
-        "pill_name": "Klient muzyczny",
+        "pill_name": "Odtwarzacz muzyki",
         "description": "Przycisk, który pokazuje i ukrywa odtwarzacz muzyki na jego własnym obszarze roboczym. Jeśli odtwarzacz nie działa, przycisk go uruchamia.",
         "setting.workspace": "Obszar roboczy",
         "setting.workspace.note": "Nazwa specjalnego obszaru roboczego odtwarzacza muzyki. Jeśli ją zmienisz, ukryj też nowy obszar w pigułce obszarów roboczych.",

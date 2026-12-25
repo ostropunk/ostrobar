@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Also sends your alarms to your phone. This needs the phone pill.",
         "setting.ringSeconds": "Ring for (seconds)",
         "setting.snoozeMinutes": "Snooze (minutes)",
-        "setting.maxLateMinutes": "Longest delay for an alarm (minutes)",
+        "setting.maxLateMinutes": "Ring at most this late (minutes)",
         "setting.maxLateMinutes.note": "If the computer was asleep and an alarm is later than this, it doesn't ring. You get a notification that you missed it."
     }
 }

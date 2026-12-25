@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Musikspelare",
-        "pill_name": "Musikprogram",
+        "pill_name": "Musikspelare",
         "description": "En knapp som visar och döljer ditt musikprogram på en egen arbetsyta. Om programmet inte är igång startar knappen det.",
         "setting.workspace": "Arbetsyta",
         "setting.workspace.note": "Namnet på musikprogrammets specialarbetsyta. Om du ändrar det behöver du också dölja den nya i arbetsytepillret.",

@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Musiikkisoitin",
-        "pill_name": "Musiikkiohjelma",
+        "pill_name": "Musiikkisoitin",
         "description": "Painike, joka näyttää ja piilottaa musiikkiohjelmasi omassa työtilassaan. Jos ohjelma ei ole käynnissä, painike käynnistää sen.",
         "setting.workspace": "Työtila",
         "setting.workspace.note": "Musiikkiohjelman erikoistyötilan nimi. Jos muutat sen, piilota uusi työtila myös työtilapillerissä.",

@@ -92,7 +92,7 @@
         "welcome_buddy": "Bienvenue, l’ami !",
         "problem.no_theme": "Le thème « {theme} » n’existe pas. La barre garde ses couleurs actuelles.",
         "problem.no_language": "La langue « {language} » n’existe pas. La barre s’affiche en anglais.",
-        "problem.pill_not_made": "La pilule « {pill} » n’a pas pu démarrer : {error}",
+        "problem.pill_not_made": "La barre ne peut pas afficher ce que la pilule « {pill} » a envoyé : {error}",
         "problem.pill_not_installed": "La pilule « {pill} » n’est pas installée. Installez le paquet {package}.",
         "problem.no_pill": "La pilule « {pill} » n’existe pas. Vérifiez l’orthographe.",
         "problem.pill_no_services": "La pilule « {pill} » ne peut pas fonctionner en arrière-plan. Retirez-la de « services ».",

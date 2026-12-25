@@ -24,7 +24,7 @@ A map with search and directions. The map comes from OpenStreetMap.
 | `F11` or `z` | Full screen |
 | Arrow keys | Move the map |
 | Page Up, Page Down | Zoom in, zoom out |
-| Home | Go back to the place |
+| Home | Go back to the place you chose, or to where you are |
 
 You can [change `/`, `F11` and `z`](../../docs/reference/keys.md).
 

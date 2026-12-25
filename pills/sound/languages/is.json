@@ -21,7 +21,7 @@
         "setting.level": "Sýna prósentur",
         "setting.level.note": "Sýnir hljóðstyrkinn í prósentum við hliðina á tákninu.",
         "percent": "{n}%",
-        "spoken.on": "{name}, kveikt",
+        "spoken.chosen": "{name}, valið",
         "setting.step": "Breyting í hverju þrepi (%)",
         "setting.maxVolume": "Mesti hljóðstyrkur (%)",
         "setting.maxVolume.note": "Mesti hljóðstyrkur sem þú getur stillt með hjólinu og örvalyklunum, frá 100 til 150. Sleðinn stöðvast við 100."

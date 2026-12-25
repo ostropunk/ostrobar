@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Lecteur de musique",
-        "pill_name": "Client musical",
+        "pill_name": "Lecteur de musique",
         "description": "Un bouton qui affiche et masque votre lecteur de musique sur son propre espace de travail. Si le lecteur n’est pas lancé, le bouton le démarre.",
         "setting.workspace": "Espace de travail",
         "setting.workspace.note": "Le nom de l’espace de travail spécial du lecteur de musique. Si vous le changez, masquez aussi le nouveau dans la pilule Espaces de travail.",

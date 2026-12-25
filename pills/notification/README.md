@@ -59,7 +59,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "notification": { 
 
 | Setting | Default | What it does |
 |---|---|---|
-| `popupSeconds` | `6` | How many seconds a notification stays |
+| `popupSeconds` | `6` | How many seconds a popup stays on the screen |
 | `announce` | `true` | Lets a screen reader read each new notification |
 | `popupGroups` | one, for all | Groups with a place of their own. See above |
 

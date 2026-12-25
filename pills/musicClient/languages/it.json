@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Lettore musicale",
-        "pill_name": "Client musicale",
+        "pill_name": "Lettore musicale",
         "description": "Un pulsante che mostra e nasconde il tuo lettore musicale nel suo spazio di lavoro. Se il lettore non è in esecuzione, il pulsante lo avvia.",
         "setting.workspace": "Spazio di lavoro",
         "setting.workspace.note": "Il nome dello spazio di lavoro speciale del lettore musicale. Se lo cambi, nascondi anche quello nuovo nella pillola Spazi di lavoro.",

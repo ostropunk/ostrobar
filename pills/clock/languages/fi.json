@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Lähettää hälytyksesi myös puhelimeesi. Tähän tarvitaan puhelinpilleri.",
         "setting.ringSeconds": "Soi (sekuntia)",
         "setting.snoozeMinutes": "Torkku (minuuttia)",
-        "setting.maxLateMinutes": "Hälytyksen suurin viive (minuuttia)",
+        "setting.maxLateMinutes": "Soita enintään näin myöhässä (minuuttia)",
         "setting.maxLateMinutes.note": "Jos tietokone oli lepotilassa ja hälytys on tätä enemmän myöhässä, se ei soi. Saat ilmoituksen, että se jäi väliin."
     }
 }

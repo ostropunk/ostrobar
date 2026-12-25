@@ -21,7 +21,7 @@
         "setting.level": "Mostrar porcentaje",
         "setting.level.note": "Muestra el volumen en porcentaje junto al icono.",
         "percent": "{n} %",
-        "spoken.on": "{name}, activado",
+        "spoken.chosen": "{name}, seleccionado",
         "setting.step": "Cambio por paso (%)",
         "setting.maxVolume": "Volumen máximo (%)",
         "setting.maxVolume.note": "El volumen más alto que puedes poner con la rueda y las flechas, de 100 a 150. El control deslizante llega hasta 100."

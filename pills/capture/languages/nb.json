@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Go live → Stream → Stream key (strømmenøkkelen)",
         "not_set_up_yet": "ikke satt opp ennå",
         "the_streaming_address_is_gone": "Strømmeadressen er fjernet.",
-        "change_it": "Endre den?",
+        "change_the_stream_key": "Endre strømmenøkkelen",
         "set_up_streaming_now": "Sette opp direktesending nå?",
         "later": "Senere: {command}",
         "the_stream_key_not_shown": "Strømmenøkkelen (vises ikke): ",

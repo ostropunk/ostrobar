@@ -21,7 +21,7 @@
         "setting.level": "Mostrar percentagem",
         "setting.level.note": "Mostra o volume em percentagem ao lado do ícone.",
         "percent": "{n}%",
-        "spoken.on": "{name}, ligado",
+        "spoken.chosen": "{name}, selecionado",
         "setting.step": "Variação por passo (%)",
         "setting.maxVolume": "Volume máximo (%)",
         "setting.maxVolume.note": "O volume mais alto que pode definir com a roda e as setas, de 100 a 150. O controlo deslizante para em 100."

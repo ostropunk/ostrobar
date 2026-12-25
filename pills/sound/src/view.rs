@@ -210,7 +210,7 @@ fn device_list(graph: &Graph, texts: &Texts, kind: NodeKind, current: Option<&So
             color: Some(Color::theme(if is_current { "accent" } else { "textSoft" })),
             action: Some(format!("choose:{}", device.id)),
         };
-        let spoken = texts.t("spoken.on", &[("name", device.label.as_str().into())]);
+        let spoken = texts.t("spoken.chosen", &[("name", device.label.as_str().into())]);
         let row = Node::from(row).id(format!("choose:{}", device.id));
         if is_current { row.spoken(spoken) } else { row }
     };

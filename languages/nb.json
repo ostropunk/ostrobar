@@ -92,7 +92,7 @@
         "welcome_buddy": "Velkommen, kompis!",
         "problem.no_theme": "Temaet «{theme}» finnes ikke. Baren beholder fargene den har nå.",
         "problem.no_language": "Språket «{language}» finnes ikke. Baren vises på engelsk.",
-        "problem.pill_not_made": "Pillen «{pill}» kunne ikke starte: {error}",
+        "problem.pill_not_made": "Baren kan ikke vise det pillen «{pill}» sendte: {error}",
         "problem.pill_not_installed": "Pillen «{pill}» er ikke installert. Installer pakken {package}.",
         "problem.no_pill": "Pillen «{pill}» finnes ikke. Kontroller stavemåten.",
         "problem.pill_no_services": "Pillen «{pill}» kan ikke kjøre i bakgrunnen. Fjern den fra «services».",

@@ -21,7 +21,7 @@
         "setting.level": "Prozent anzeigen",
         "setting.level.note": "Zeigt die Lautstärke in Prozent neben dem Symbol.",
         "percent": "{n} %",
-        "spoken.on": "{name}, an",
+        "spoken.chosen": "{name}, ausgewählt",
         "setting.step": "Änderung pro Schritt (%)",
         "setting.maxVolume": "Höchste Lautstärke (%)",
         "setting.maxVolume.note": "Die höchste Lautstärke, die du mit dem Mausrad und den Pfeiltasten einstellen kannst, von 100 bis 150. Der Schieberegler endet bei 100."

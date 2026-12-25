@@ -92,7 +92,7 @@
         "welcome_buddy": "Gaman að sjá þig, félagi!",
         "problem.no_theme": "Þemað „{theme}“ er ekki til. Stikan heldur núverandi litum.",
         "problem.no_language": "Tungumálið „{language}“ er ekki til. Stikan er sýnd á ensku.",
-        "problem.pill_not_made": "Pillan „{pill}“ gat ekki ræst: {error}",
+        "problem.pill_not_made": "Stikan getur ekki sýnt það sem pillan „{pill}“ sendi: {error}",
         "problem.pill_not_installed": "Pillan „{pill}“ er ekki uppsett. Settu upp pakkann {package}.",
         "problem.no_pill": "Pillan „{pill}“ er ekki til. Athugaðu stafsetninguna.",
         "problem.pill_no_services": "Pillan „{pill}“ getur ekki keyrt í bakgrunni. Fjarlægðu hana úr „services“.",

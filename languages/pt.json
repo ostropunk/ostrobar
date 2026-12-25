@@ -92,7 +92,7 @@
         "welcome_buddy": "Bem-vindo, amigo!",
         "problem.no_theme": "O tema «{theme}» não existe. A barra mantém as cores atuais.",
         "problem.no_language": "O idioma «{language}» não existe. A barra é mostrada em inglês.",
-        "problem.pill_not_made": "Não foi possível iniciar a pílula «{pill}»: {error}",
+        "problem.pill_not_made": "A barra não consegue mostrar o que a pílula «{pill}» enviou: {error}",
         "problem.pill_not_installed": "A pílula «{pill}» não está instalada. Instale o pacote {package}.",
         "problem.no_pill": "A pílula «{pill}» não existe. Verifique se está bem escrita.",
         "problem.pill_no_services": "A pílula «{pill}» não pode funcionar em segundo plano. Remova-a de «services».",

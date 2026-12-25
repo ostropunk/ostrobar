@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minut", "other": "{count} minuter"},
         "leave_home_at": "Ge dig av hemifrån {time} ({minutes} {mode})",
         "finding_the_way_from_home": "letar efter vägen hemifrån…",
-        "no_way_there_in_time_from": "du hinner inte dit i tid hemifrån",
+        "no_way_there_found": "Ingen väg dit hittades",
         "reminder_then": "Påminn mig då",
         "place_to": "Skicka platsen till",
         "event_to": "Skicka händelsen till",

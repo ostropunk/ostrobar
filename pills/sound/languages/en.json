@@ -21,7 +21,7 @@
         "setting.level": "Show percent",
         "setting.level.note": "Shows the volume in percent next to the icon.",
         "percent": "{n}%",
-        "spoken.on": "{name}, on",
+        "spoken.chosen": "{name}, chosen",
         "setting.step": "Change per step (%)",
         "setting.maxVolume": "Loudest (%)",
         "setting.maxVolume.note": "The highest volume you can set with the wheel and the arrow keys, from 100 to 150. The slider stops at 100."

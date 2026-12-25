@@ -1,4 +1,4 @@
-// A button that shows your music client, on a special workspace of its own.
+// A button that shows your music player, on a special workspace of its own.
 //
 // These are the settings and their defaults. To change one, write it in config.json and not here:
 // { "musicClient": { "workspace": "music" } }.

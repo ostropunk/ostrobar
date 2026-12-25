@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Sender også dine alarmer til din telefon. Det kræver telefonpillen.",
         "setting.ringSeconds": "Ring i (sekunder)",
         "setting.snoozeMinutes": "Snooze (minutter)",
-        "setting.maxLateMinutes": "Længste forsinkelse for en alarm (minutter)",
+        "setting.maxLateMinutes": "Ring højst så meget for sent (minutter)",
         "setting.maxLateMinutes.note": "Hvis computeren var i dvale, og en alarm er mere forsinket end dette, ringer den ikke. Du får en notifikation om, at du gik glip af den."
     }
 }

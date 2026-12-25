@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minute", "other": "{count} minutes"},
         "leave_home_at": "Leave home at {time} ({minutes} {mode})",
         "finding_the_way_from_home": "finding the way from home…",
-        "no_way_there_in_time_from": "you can't get there in time from home",
+        "no_way_there_found": "No way there was found",
         "reminder_then": "Remind me then",
         "place_to": "Send the place to",
         "event_to": "Send the event to",

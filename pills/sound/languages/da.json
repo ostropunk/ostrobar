@@ -21,7 +21,7 @@
         "setting.level": "Vis procent",
         "setting.level.note": "Viser lydstyrken i procent ved siden af ikonet.",
         "percent": "{n} %",
-        "spoken.on": "{name}, til",
+        "spoken.chosen": "{name}, valgt",
         "setting.step": "Ændring pr. trin (%)",
         "setting.maxVolume": "Højeste lydstyrke (%)",
         "setting.maxVolume.note": "Den højeste lydstyrke, du kan indstille med hjulet og piletasterne, fra 100 til 150. Skyderen stopper ved 100."

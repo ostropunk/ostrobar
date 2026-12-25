@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Musikafspiller",
-        "pill_name": "Musikprogram",
+        "pill_name": "Musikafspiller",
         "description": "En knap, der viser og skjuler din musikafspiller på dens eget arbejdsområde. Hvis afspilleren ikke kører, starter knappen den.",
         "setting.workspace": "Arbejdsområde",
         "setting.workspace.note": "Navnet på musikafspillerens særlige arbejdsområde. Hvis du ændrer det, skal du også skjule det nye i pillen med arbejdsområder.",

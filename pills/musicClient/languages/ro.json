@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Player muzical",
-        "pill_name": "Client de muzică",
+        "pill_name": "Player muzical",
         "description": "Un buton care arată și ascunde playerul tău muzical în propriul spațiu de lucru. Dacă playerul nu rulează, butonul îl pornește.",
         "setting.workspace": "Spațiu de lucru",
         "setting.workspace.note": "Numele spațiului de lucru special al playerului muzical. Dacă îl schimbi, ascunde-l și pe cel nou în pastila spațiilor de lucru.",

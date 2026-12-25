@@ -21,7 +21,7 @@
         "setting.level": "Afficher le pourcentage",
         "setting.level.note": "Affiche le volume en pourcentage à côté de l’icône.",
         "percent": "{n} %",
-        "spoken.on": "{name}, activé",
+        "spoken.chosen": "{name}, choisi",
         "setting.step": "Variation par cran (%)",
         "setting.maxVolume": "Volume maximal (%)",
         "setting.maxVolume.note": "Le volume maximal que vous pouvez régler avec la molette et les flèches, de 100 à 150. Le curseur s’arrête à 100."

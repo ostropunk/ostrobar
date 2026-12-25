@@ -67,7 +67,7 @@
         "setting.zoom": "Upphafsaðdráttur",
         "setting.zoom.note": "Hve nálægt kortið er þegar það opnast, frá 1 (allur heimurinn) til 19 (eitt hús).",
         "setting.locate": "Staðsetning þín",
-        "setting.locate.note": "Hvar leiðirnar þínar byrja. Með auto finnur tölvan staðsetninguna þína og staður stikunnar er notaður ef það tekst ekki. Með home er það alltaf staður stikunnar.",
+        "setting.locate.note": "Hvar leiðirnar þínar byrja. Með auto finnur tölvan staðsetninguna þína og staður stikunnar er notaður ef það tekst ekki. Með bar er það alltaf staður stikunnar.",
         "setting.layerChoices": "Lög",
         "setting.layerChoices.note": "Kortin sem þú getur skipt á milli: osm (venjulegt), topo (landslag), cycle (hjólreiðar), transit (almenningssamgöngur) og hot (mannúðarstarf).",
         "setting.scheme": "Ljóst eða dökkt",

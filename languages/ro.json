@@ -93,7 +93,7 @@
         "welcome_buddy": "Bun venit, prietene!",
         "problem.no_theme": "Tema „{theme}” nu există. Bara își păstrează culorile actuale.",
         "problem.no_language": "Limba „{language}” nu există. Bara este afișată în engleză.",
-        "problem.pill_not_made": "Pastila „{pill}” nu a putut porni: {error}",
+        "problem.pill_not_made": "Bara nu poate afișa ce a trimis pastila „{pill}”: {error}",
         "problem.pill_not_installed": "Pastila „{pill}” nu este instalată. Instalează pachetul {package}.",
         "problem.no_pill": "Pastila „{pill}” nu există. Verifică ortografia.",
         "problem.pill_no_services": "Pastila „{pill}” nu poate rula în fundal. Elimin-o din „services”.",

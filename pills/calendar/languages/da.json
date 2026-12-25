@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minut", "other": "{count} minutter"},
         "leave_home_at": "Tag af sted hjemmefra {time} ({minutes} {mode})",
         "finding_the_way_from_home": "finder vej hjemmefra…",
-        "no_way_there_in_time_from": "du kan ikke nå derhen i tide hjemmefra",
+        "no_way_there_found": "Der blev ikke fundet nogen vej dertil",
         "reminder_then": "Påmind mig da",
         "place_to": "Send stedet til",
         "event_to": "Send begivenheden til",

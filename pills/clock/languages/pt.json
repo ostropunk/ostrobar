@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Envia também os seus alarmes para o telemóvel. Para isso é precisa a pílula do telemóvel.",
         "setting.ringSeconds": "Tocar durante (segundos)",
         "setting.snoozeMinutes": "Adiar (minutos)",
-        "setting.maxLateMinutes": "Atraso máximo de um alarme (minutos)",
+        "setting.maxLateMinutes": "Tocar no máximo com este atraso (minutos)",
         "setting.maxLateMinutes.note": "Se o computador estava suspenso e um alarme estiver mais atrasado do que isto, não toca. Recebe uma notificação de que o perdeu."
     }
 }

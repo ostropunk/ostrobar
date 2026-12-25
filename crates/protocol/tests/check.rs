@@ -100,7 +100,7 @@ fn numbers_that_cant_be_drawn() {
 fn a_view_can_only_hold_so_much() {
     let column_of = |count| column(vec![json!({"type": "separator"}); count]);
     assert_eq!(errors_in(column_of(MAX_NODES - 1)), "");
-    assert!(errors_in(column_of(MAX_NODES)).contains("parts"));
+    assert!(errors_in(column_of(MAX_NODES)).contains("elements"));
 
     let nested = |depth| (1..depth).fold(json!({"type": "separator"}), |child, _| column(vec![child]));
     assert_eq!(errors_in(nested(MAX_DEPTH)), "");
@@ -171,7 +171,7 @@ fn choices_are_counted_and_each_is_there_once() {
     assert!(errors_in(choices_with(vec![item("a"), item("a")], "a")).contains("twice"));
     assert!(warnings_in(choices_with(vec![item("a")], "b")).contains("no \"b\""));
     let many_items = (0..MAX_NODES).map(|i| item(&i.to_string())).collect();
-    assert!(errors_in(choices_with(many_items, "0")).contains("parts"));
+    assert!(errors_in(choices_with(many_items, "0")).contains("elements"));
     let field_that_picks = |picks: &str| json!({"type": "textField", "id": "q", "label": "Search", "action": "a", "picks": picks});
     let field_and_choices = |picks| column(vec![field_that_picks(picks), choices_with(vec![item("a")], "a")]);
     assert_eq!(warnings_in(field_and_choices("found")), "");

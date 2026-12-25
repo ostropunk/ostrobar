@@ -33,7 +33,7 @@ use std::process::ExitCode;
 const USAGE: &str = "ostrobar setup [--accessibility | --capture | --lens] [--dry-run]
 ostrobar setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
 ostrobar setup --pill PILL [--dry-run | --undo]
-ostrobar setup --undo | --status
+ostrobar setup --undo | --status | --report
   --accessibility
               only the accessibility aids
   --capture   only the plugin for captures without the bar
@@ -41,12 +41,12 @@ ostrobar setup --undo | --status
   --add       a pill last in a row: bar/right, bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
               (none given: the last row of the bar, or of its first edge)
   --add-services
-              only for what it gives without being on the bar
+              run a pill in the background only, not on the bar
   --remove    a pill off the bar, and its package
   --pill      a pill's own set-up: the calendar's, the map's, the phone's
-  --dry-run   ask everything, change nothing
+  --dry-run   show what would be changed, but change nothing
   --undo      take back what a run changed in your files
-  --status    which of those three are set up, as JSON
+  --status    which of the accessibility aids, captures and the lens are set up, as JSON
   --report    what a report of a fault needs (ostrobar report)";
 
 type RunStep<'a> = Box<dyn FnOnce(&mut Run) -> Result<(), String> + 'a>;

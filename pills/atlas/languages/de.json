@@ -67,7 +67,7 @@
         "setting.zoom": "Start-Zoom",
         "setting.zoom.note": "Wie nah die Karte beim Öffnen ist, von 1 (die ganze Welt) bis 19 (ein Haus).",
         "setting.locate": "Dein Standort",
-        "setting.locate.note": "Wo deine Routen beginnen. Mit auto findet der Computer deinen Standort, und wenn das nicht geht, wird der Ort der Leiste verwendet. Mit home ist es immer der Ort der Leiste.",
+        "setting.locate.note": "Wo deine Routen beginnen. Mit auto findet der Computer deinen Standort, und wenn das nicht geht, wird der Ort der Leiste verwendet. Mit bar ist es immer der Ort der Leiste.",
         "setting.layerChoices": "Ebenen",
         "setting.layerChoices.note": "Die Karten, zwischen denen du wechseln kannst: osm (Standard), topo (Gelände), cycle (Fahrrad), transit (öffentlicher Verkehr) und hot (humanitär).",
         "setting.scheme": "Hell oder dunkel",

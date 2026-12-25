@@ -21,7 +21,7 @@
         "setting.level": "Arată procentul",
         "setting.level.note": "Arată volumul în procente lângă pictogramă.",
         "percent": "{n}%",
-        "spoken.on": "{name}, pornit",
+        "spoken.chosen": "{name}, ales",
         "setting.step": "Schimbare pe pas (%)",
         "setting.maxVolume": "Volum maxim (%)",
         "setting.maxVolume.note": "Cel mai mare volum pe care îl poți seta cu rotița și cu săgețile, de la 100 la 150. Glisorul se oprește la 100."

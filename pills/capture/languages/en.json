@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Go live → Stream → Stream key",
         "not_set_up_yet": "not set up yet",
         "the_streaming_address_is_gone": "The streaming address is removed.",
-        "change_it": "Change it?",
+        "change_the_stream_key": "Change the stream key",
         "set_up_streaming_now": "Set up live streaming now?",
         "later": "Later: {command}",
         "the_stream_key_not_shown": "The stream key (not shown): ",

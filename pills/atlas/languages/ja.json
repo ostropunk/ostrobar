@@ -66,7 +66,7 @@
         "setting.zoom": "最初のズーム",
         "setting.zoom.note": "地図を開いたときの拡大の度合いです。1（全世界）から 19（家 1 軒）まで指定できます。",
         "setting.locate": "現在地",
-        "setting.locate.note": "経路の出発地です。auto ではコンピューターが現在地を探し、見つからなければバーの場所を使います。home では常にバーの場所を使います。",
+        "setting.locate.note": "経路の出発地です。auto ではコンピューターが現在地を探し、見つからなければバーの場所を使います。bar では常にバーの場所を使います。",
         "setting.layerChoices": "レイヤー",
         "setting.layerChoices.note": "切り替えられる地図です：osm（標準）、topo（地形）、cycle（自転車）、transit（公共交通）、hot（人道支援）。",
         "setting.scheme": "ライトかダークか",

@@ -68,7 +68,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Transmite live → Stream → cheia de transmisiune",
         "not_set_up_yet": "neconfigurat încă",
         "the_streaming_address_is_gone": "Adresa de transmisiune a fost eliminată.",
-        "change_it": "O schimbi?",
+        "change_the_stream_key": "Schimbă cheia de transmisie",
         "set_up_streaming_now": "Configurezi acum transmisiunea live?",
         "later": "Mai târziu: {command}",
         "the_stream_key_not_shown": "Cheia de transmisiune (nu se afișează): ",

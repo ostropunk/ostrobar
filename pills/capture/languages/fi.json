@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Go live → Stream → lähetysavain (Stream key)",
         "not_set_up_yet": "ei vielä otettu käyttöön",
         "the_streaming_address_is_gone": "Lähetysosoite on poistettu.",
-        "change_it": "Muutetaanko?",
+        "change_the_stream_key": "Vaihda lähetysavain",
         "set_up_streaming_now": "Otetaanko livelähetys käyttöön nyt?",
         "later": "Myöhemmin: {command}",
         "the_stream_key_not_shown": "Lähetysavain (ei näytetä): ",

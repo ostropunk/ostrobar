@@ -68,7 +68,7 @@
         "setting.zoom": "Zoom de pornire",
         "setting.zoom.note": "Cât de aproape este harta când se deschide, de la 1 (toată lumea) la 19 (o casă).",
         "setting.locate": "Poziția ta",
-        "setting.locate.note": "De unde pornesc traseele tale. Cu auto, calculatorul îți găsește poziția, iar dacă nu poate, se folosește locul barei. Cu home, este mereu locul barei.",
+        "setting.locate.note": "De unde pornesc traseele tale. Cu auto, calculatorul îți găsește poziția, iar dacă nu poate, se folosește locul barei. Cu bar, este mereu locul barei.",
         "setting.layerChoices": "Straturi",
         "setting.layerChoices.note": "Hărțile între care poți comuta: osm (standard), topo (relief), cycle (bicicletă), transit (transport public) și hot (umanitar).",
         "setting.scheme": "Luminoasă sau întunecată",

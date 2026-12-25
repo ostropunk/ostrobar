@@ -67,7 +67,7 @@
         "setting.zoom": "Aloituszoomaus",
         "setting.zoom.note": "Kuinka läheltä kartta näkyy, kun se avautuu: 1 on koko maailma ja 19 yksi talo.",
         "setting.locate": "Sijaintisi",
-        "setting.locate.note": "Mistä reittisi alkavat. Kun arvo on auto, tietokone etsii sijaintisi, ja jos se ei onnistu, käytetään palkin paikkaa. Kun arvo on home, käytetään aina palkin paikkaa.",
+        "setting.locate.note": "Mistä reittisi alkavat. Kun arvo on auto, tietokone etsii sijaintisi, ja jos se ei onnistu, käytetään palkin paikkaa. Kun arvo on bar, käytetään aina palkin paikkaa.",
         "setting.layerChoices": "Tasot",
         "setting.layerChoices.note": "Kartat, joiden välillä voit vaihtaa: osm (tavallinen), topo (maasto), cycle (pyöräily), transit (joukkoliikenne) ja hot (humanitaarinen).",
         "setting.scheme": "Vaalea vai tumma",

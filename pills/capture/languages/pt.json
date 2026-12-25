@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Transmitir em direto → Stream → a chave de transmissão",
         "not_set_up_yet": "ainda não configurado",
         "the_streaming_address_is_gone": "O endereço de transmissão foi removido.",
-        "change_it": "Alterá-la?",
+        "change_the_stream_key": "Alterar a chave de transmissão",
         "set_up_streaming_now": "Configurar a transmissão em direto agora?",
         "later": "Mais tarde: {command}",
         "the_stream_key_not_shown": "A chave de transmissão (oculta): ",

@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Emitir en directo → Stream → la clave de emisión",
         "not_set_up_yet": "aún sin configurar",
         "the_streaming_address_is_gone": "La dirección de emisión se ha eliminado.",
-        "change_it": "¿Cambiarla?",
+        "change_the_stream_key": "Cambiar la clave de transmisión",
         "set_up_streaming_now": "¿Configurar la emisión en directo ahora?",
         "later": "Más tarde: {command}",
         "the_stream_key_not_shown": "La clave de emisión (oculta): ",

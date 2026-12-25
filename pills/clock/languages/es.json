@@ -60,7 +60,7 @@
         "setting.ringElsewhere.note": "Envía también tus alarmas a tu móvil. Para eso hace falta la píldora del móvil.",
         "setting.ringSeconds": "Sonar durante (segundos)",
         "setting.snoozeMinutes": "Posponer (minutos)",
-        "setting.maxLateMinutes": "Retraso máximo de una alarma (minutos)",
+        "setting.maxLateMinutes": "Sonar como máximo con este retraso (minutos)",
         "setting.maxLateMinutes.note": "Si el ordenador estaba suspendido y una alarma llega con más retraso que este, no suena. Recibes una notificación de que te la has perdido."
     }
 }

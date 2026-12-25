@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Sänd live → Stream → strömnyckeln",
         "not_set_up_yet": "inte inställt än",
         "the_streaming_address_is_gone": "Sändningsadressen är borttagen.",
-        "change_it": "Ändra den?",
+        "change_the_stream_key": "Ändra strömnyckeln",
         "set_up_streaming_now": "Ställa in livesändning nu?",
         "later": "Senare: {command}",
         "the_stream_key_not_shown": "Strömnyckeln (visas inte): ",

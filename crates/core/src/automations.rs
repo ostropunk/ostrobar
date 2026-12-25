@@ -239,7 +239,8 @@ impl TimeOfDay {
             Self::Sunrise(offset) => (true, offset),
             Self::Sunset(offset) => (false, offset),
         };
-        let (latitude, longitude) = conditions.location.ok_or("sunrise and sunset need the bar's place")?;
+        let (latitude, longitude) =
+            conditions.location.ok_or("sunrise and sunset need the bar's location")?;
         // Where the sun doesn't set, the day lasts from midnight to midnight. Where it doesn't rise, the day
         // is one minute at noon.
         let (rise, set) = match SunTimes::on_date(day, latitude, longitude) {

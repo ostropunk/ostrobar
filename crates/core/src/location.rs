@@ -46,7 +46,7 @@ impl LocationKind {
     /// Saves the place in the keyring, over the one that is there.
     pub fn save_to_keyring(self, location: &Location) -> Result<(), KeyringError> {
         let label = match self {
-            Self::Bar => "ostrobar: the bar's place",
+            Self::Bar => "ostrobar: the bar's location",
             Self::Home => "ostrobar: your home",
         };
         let location_text = location_json(location).to_string();

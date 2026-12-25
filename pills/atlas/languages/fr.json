@@ -67,7 +67,7 @@
         "setting.zoom": "Zoom de départ",
         "setting.zoom.note": "Le niveau de zoom de la carte à l’ouverture, de 1 (le monde entier) à 19 (une maison).",
         "setting.locate": "Votre position",
-        "setting.locate.note": "Le point de départ de vos itinéraires. Avec auto, l’ordinateur cherche votre position, et le lieu de la barre est utilisé s’il ne la trouve pas. Avec home, c’est toujours le lieu de la barre.",
+        "setting.locate.note": "Le point de départ de vos itinéraires. Avec auto, l’ordinateur cherche votre position, et le lieu de la barre est utilisé s’il ne la trouve pas. Avec bar, c’est toujours le lieu de la barre.",
         "setting.layerChoices": "Calques",
         "setting.layerChoices.note": "Les cartes entre lesquelles vous pouvez basculer : osm (standard), topo (relief), cycle (vélo), transit (transports en commun) et hot (humanitaire).",
         "setting.scheme": "Clair ou sombre",

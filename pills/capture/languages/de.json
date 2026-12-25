@@ -71,7 +71,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Livestream starten → Stream → Streamschlüssel",
         "not_set_up_yet": "noch nicht eingerichtet",
         "the_streaming_address_is_gone": "Die Stream-Adresse wurde entfernt.",
-        "change_it": "Ändern?",
+        "change_the_stream_key": "Stream-Schlüssel ändern",
         "set_up_streaming_now": "Livestream jetzt einrichten?",
         "later": "Später: {command}",
         "the_stream_key_not_shown": "Der Stream-Schlüssel (wird nicht angezeigt): ",

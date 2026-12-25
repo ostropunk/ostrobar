@@ -61,7 +61,7 @@
         "setting.ringElsewhere.note": "Wysyła budziki także na telefon. Wymaga to pigułki telefonu.",
         "setting.ringSeconds": "Dzwoń przez (sekundy)",
         "setting.snoozeMinutes": "Drzemka (minuty)",
-        "setting.maxLateMinutes": "Największe opóźnienie budzika (minuty)",
+        "setting.maxLateMinutes": "Dzwoń najwyżej z takim opóźnieniem (minuty)",
         "setting.maxLateMinutes.note": "Jeśli komputer był uśpiony i budzik jest spóźniony bardziej niż o tyle, nie zadzwoni. Dostaniesz powiadomienie o przegapionym budziku."
     }
 }

@@ -652,7 +652,7 @@ impl ViewData<'_> {
         // The state says whether there is one.
         let spoken = format!(
             "{}: {}, {}",
-            self.t("notify"),
+            self.t("notification"),
             subject.label,
             self.date_time_format.time(subject.departs_at)
         );
@@ -668,7 +668,7 @@ impl ViewData<'_> {
         }
         let receipts =
             self.choices.reminders.get(&subject.key).map_or(&[][..], |reminder| &reminder.receipts);
-        let mut buttons = vec![button(self.t("notify"), "notify", "notify").id("notify")];
+        let mut buttons = vec![button(self.t("notification"), "notify", "notify").id("notify")];
         buttons.extend(self.reminder_receivers.iter().map(|receiver| {
             let action = format!("send:{}", receiver.id);
             let is_sent = receipts.iter().any(|receipt| receipt.to == receiver.id);

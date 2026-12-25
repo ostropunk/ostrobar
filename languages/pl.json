@@ -90,7 +90,7 @@
         "welcome_buddy": "Witaj, kolego!",
         "problem.no_theme": "Motyw „{theme}” nie istnieje. Pasek zachowuje obecne kolory.",
         "problem.no_language": "Język „{language}” nie istnieje. Pasek jest wyświetlany po angielsku.",
-        "problem.pill_not_made": "Nie udało się uruchomić pigułki „{pill}”: {error}",
+        "problem.pill_not_made": "Pasek nie może pokazać tego, co wysłała pigułka „{pill}”: {error}",
         "problem.pill_not_installed": "Pigułka „{pill}” nie jest zainstalowana. Zainstaluj pakiet {package}.",
         "problem.no_pill": "Pigułka „{pill}” nie istnieje. Sprawdź pisownię.",
         "problem.pill_no_services": "Pigułka „{pill}” nie może działać w tle. Usuń ją z „services”.",

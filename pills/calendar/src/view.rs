@@ -715,7 +715,7 @@ impl ViewData<'_> {
             extras.travel_options.iter().map(|option| self.travel_option_row(option)).collect();
         if rows.is_empty() && extras.was_asked {
             let text_key =
-                if extras.is_searching { "finding_the_way_from_home" } else { "no_way_there_in_time_from" };
+                if extras.is_searching { "finding_the_way_from_home" } else { "no_way_there_found" };
             rows.push(line(
                 1.0,
                 vec![

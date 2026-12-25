@@ -67,7 +67,7 @@
         "setting.zoom": "Starting zoom",
         "setting.zoom.note": "How close the map is when it opens, from 1 (the whole world) to 19 (a house).",
         "setting.locate": "Your position",
-        "setting.locate.note": "Where your routes start. With auto, the computer finds your position, and the bar's place is used if it can't. With home, it is always the bar's place.",
+        "setting.locate.note": "Where your routes start. With auto, the computer finds your position, and the bar's place is used if it can't. With bar, it is always the bar's place.",
         "setting.layerChoices": "Layers",
         "setting.layerChoices.note": "The maps you can switch between: osm (standard), topo (terrain), cycle (cycling), transit (public transport) and hot (humanitarian).",
         "setting.scheme": "Light or dark",

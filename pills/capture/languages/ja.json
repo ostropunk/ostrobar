@@ -70,7 +70,7 @@
         "youtube_studio_go_live_stream_the": "YouTube：Studio → Go live → Stream → ストリームキー（Stream key）",
         "not_set_up_yet": "まだ設定されていません",
         "the_streaming_address_is_gone": "配信アドレスを削除しました。",
-        "change_it": "変更しますか？",
+        "change_the_stream_key": "ストリームキーを変更",
         "set_up_streaming_now": "今すぐライブ配信を設定しますか？",
         "later": "あとで：{command}",
         "the_stream_key_not_shown": "ストリームキー（表示されません）：",

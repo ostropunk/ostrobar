@@ -57,7 +57,7 @@
         "setting.ringElsewhere.note": "アラームをスマホにも送ります。スマホのピルが必要です。",
         "setting.ringSeconds": "鳴らす時間（秒）",
         "setting.snoozeMinutes": "スヌーズ（分）",
-        "setting.maxLateMinutes": "アラームの最大の遅れ（分）",
+        "setting.maxLateMinutes": "鳴らす遅れの上限（分）",
         "setting.maxLateMinutes.note": "コンピューターがスリープしていて、アラームがこれより遅れた場合は鳴りません。鳴らなかったことを通知でお知らせします。"
     }
 }

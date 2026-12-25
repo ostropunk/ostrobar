@@ -1,4 +1,4 @@
-//! A button for the music client, which has a special workspace of its own. The button shows or hides that
+//! A button for the music player, which has a special workspace of its own. The button shows or hides that
 //! workspace, and starts the client there if the workspace is empty.
 
 use ostrobar_pill::{

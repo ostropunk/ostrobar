@@ -2,7 +2,7 @@
 {
     "text": {
         "music_player": "Music player",
-        "pill_name": "Music client",
+        "pill_name": "Music player",
         "description": "A button that shows and hides your music player on its own workspace. If the player isn't running, the button starts it.",
         "setting.workspace": "Workspace",
         "setting.workspace.note": "The name of the music player's special workspace. If you change it, also hide the new one in the workspaces pill.",

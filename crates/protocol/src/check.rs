@@ -132,10 +132,10 @@ impl<'a> ViewChecker<'a> {
         }
         self.node_count += 1;
         if self.node_count > MAX_NODES {
-            return self.stop_check(format!("more than {MAX_NODES} parts"));
+            return self.stop_check(format!("more than {MAX_NODES} elements"));
         }
         if depth > MAX_DEPTH {
-            return self.stop_check(format!("more than {MAX_DEPTH} parts inside each other"));
+            return self.stop_check(format!("more than {MAX_DEPTH} elements inside each other"));
         }
         if let Some(id) = node.id.as_deref()
             && !self.ids.insert(id)
@@ -291,7 +291,7 @@ impl<'a> ViewChecker<'a> {
         // Each item counts as an element, as a row would.
         self.node_count += items.len();
         if self.node_count > MAX_NODES {
-            return self.stop_check(format!("more than {MAX_NODES} parts"));
+            return self.stop_check(format!("more than {MAX_NODES} elements"));
         }
         let mut ids = HashSet::new();
         for item in items {

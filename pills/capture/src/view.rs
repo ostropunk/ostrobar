@@ -298,7 +298,7 @@ impl ViewData<'_> {
                 buttons.push(button(self.t("go_live"), "record", "stream").id("stream"));
             }
             if self.streamed_seconds.is_none() {
-                let label = if self.can_stream { "change_it" } else { "set_up_streaming_now" };
+                let label = if self.can_stream { "change_the_stream_key" } else { "set_up_streaming_now" };
                 let label = self.t(label).trim_end_matches('?').to_owned();
                 buttons.push(button(label, "settings", "setUp").id("setUp"));
             }

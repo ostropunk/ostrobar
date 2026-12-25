@@ -21,7 +21,7 @@
         "setting.level": "Näytä prosentit",
         "setting.level.note": "Näyttää äänenvoimakkuuden prosentteina kuvakkeen vieressä.",
         "percent": "{n} %",
-        "spoken.on": "{name}, päällä",
+        "spoken.chosen": "{name}, valittu",
         "setting.step": "Muutos askelta kohti (%)",
         "setting.maxVolume": "Suurin voimakkuus (%)",
         "setting.maxVolume.note": "Suurin äänenvoimakkuus, jonka voit asettaa rullalla ja nuolinäppäimillä, 100–150. Liukusäädin pysähtyy arvoon 100."

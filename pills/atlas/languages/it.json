@@ -67,7 +67,7 @@
         "setting.zoom": "Zoom iniziale",
         "setting.zoom.note": "Quanto è ravvicinata la mappa quando si apre, da 1 (tutto il mondo) a 19 (una casa).",
         "setting.locate": "La tua posizione",
-        "setting.locate.note": "Da dove partono i tuoi percorsi. Con auto, il computer trova la tua posizione, e se non ci riesce viene usato il luogo della barra. Con home, è sempre il luogo della barra.",
+        "setting.locate.note": "Da dove partono i tuoi percorsi. Con auto, il computer trova la tua posizione, e se non ci riesce viene usato il luogo della barra. Con bar, è sempre il luogo della barra.",
         "setting.layerChoices": "Livelli",
         "setting.layerChoices.note": "Le mappe tra cui puoi passare: osm (standard), topo (terreno), cycle (bicicletta), transit (trasporto pubblico) e hot (umanitaria).",
         "setting.scheme": "Chiaro o scuro",

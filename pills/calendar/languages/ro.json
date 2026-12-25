@@ -96,7 +96,7 @@
         "minutes": {"one": "{count} minut", "few": "{count} minute", "other": "{count} de minute"},
         "leave_home_at": "Pleacă de acasă la {time} ({minutes} {mode})",
         "finding_the_way_from_home": "se caută drumul de acasă…",
-        "no_way_there_in_time_from": "nu poți ajunge acolo la timp de acasă",
+        "no_way_there_found": "Nu s-a găsit niciun drum până acolo",
         "reminder_then": "Amintește-mi atunci",
         "place_to": "Trimite locul la",
         "event_to": "Trimite evenimentul la",

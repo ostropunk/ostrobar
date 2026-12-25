@@ -1,4 +1,4 @@
-# Music client (`musicClient`)
+# Music player (`musicClient`)
 
 A button that shows or hides your music player.
 

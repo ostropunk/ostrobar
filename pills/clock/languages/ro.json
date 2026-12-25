@@ -61,7 +61,7 @@
         "setting.ringElsewhere.note": "Trimite alarmele tale și pe telefon. Pentru asta e nevoie de pastila telefonului.",
         "setting.ringSeconds": "Sună timp de (secunde)",
         "setting.snoozeMinutes": "Amânare (minute)",
-        "setting.maxLateMinutes": "Întârzierea maximă a unei alarme (minute)",
+        "setting.maxLateMinutes": "Sună cel mult cu această întârziere (minute)",
         "setting.maxLateMinutes.note": "Dacă calculatorul era în repaus și o alarmă întârzie mai mult de atât, nu sună. Primești o notificare că ai ratat-o."
     }
 }

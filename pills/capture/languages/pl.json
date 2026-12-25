@@ -72,7 +72,7 @@
         "youtube_studio_go_live_stream_the": "YouTube: Studio → Transmituj na żywo → Stream → klucz transmisji",
         "not_set_up_yet": "jeszcze nie skonfigurowany",
         "the_streaming_address_is_gone": "Adres transmisji został usunięty.",
-        "change_it": "Zmienić?",
+        "change_the_stream_key": "Zmień klucz transmisji",
         "set_up_streaming_now": "Skonfigurować teraz transmisję na żywo?",
         "later": "Później: {command}",
         "the_stream_key_not_shown": "Klucz transmisji (niewidoczny): ",

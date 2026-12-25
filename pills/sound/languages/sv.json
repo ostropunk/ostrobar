@@ -21,7 +21,7 @@
         "setting.level": "Visa procent",
         "setting.level.note": "Visar volymen i procent bredvid ikonen.",
         "percent": "{n} %",
-        "spoken.on": "{name}, på",
+        "spoken.chosen": "{name}, vald",
         "setting.step": "Ändring per steg (%)",
         "setting.maxVolume": "Högsta volym (%)",
         "setting.maxVolume.note": "Den högsta volymen du kan ställa in med hjulet och piltangenterna, från 100 till 150. Reglaget stannar vid 100."
