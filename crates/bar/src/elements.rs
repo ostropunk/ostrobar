@@ -1381,9 +1381,14 @@ impl CardContext {
         let label = label.wrap_mode(pango::WrapMode::WordChar).build();
         label.set_markup(&runs.iter().map(run_markup).collect::<String>());
         // GTK 4.24 crashes if a screen reader is running and the parts for the links are created while the label is
-        // being registered, because the label is then registered twice. Asking for the first one creates them all now.
-        // See docs/explanation/decisions.md.
-        let _ = label.first_accessible_child();
+        // being registered, because the label is then registered twice. Asking for the first one creates them all.
+        // This is done as soon as the label is in a window, because GTK sets the label's role just before that, and
+        // can't once the label is registered. See docs/explanation/decisions.md.
+        label.connect_root_notify(|label| {
+            if label.root().is_some() {
+                let _ = label.first_accessible_child();
+            }
+        });
         if let Some(lines) = lines {
             label.set_lines(lines.into());
             label.set_ellipsize(pango::EllipsizeMode::End);
