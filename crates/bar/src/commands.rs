@@ -87,21 +87,8 @@ pub fn send_command(words: &[String]) -> glib::ExitCode {
     } else {
         ANSWER_TIME_LIMIT_MS
     };
-    let answer = gio::bus_get_sync(gio::BusType::Session, no_cancellable).and_then(|bus| {
-        let interface = "io.github.ostropunk.Ostrobar.Bar";
-        let flags = gio::DBusCallFlags::NO_AUTO_START;
-        bus.call_sync(
-            Some(BUS_NAME),
-            OBJECT_PATH,
-            interface,
-            "Call",
-            Some(&(words,).to_variant()),
-            None,
-            flags,
-            time_limit_ms,
-            no_cancellable,
-        )
-    });
+    let answer = gio::bus_get_sync(gio::BusType::Session, no_cancellable)
+        .and_then(|bus| call_bar(&bus, Some(BUS_NAME), words, time_limit_ms));
     match answer.map(|v| v.get::<(bool, String)>()) {
         Ok(Some((ok, text))) => {
             match ok {
@@ -112,18 +99,68 @@ pub fn send_command(words: &[String]) -> glib::ExitCode {
             if ok { glib::ExitCode::SUCCESS } else { glib::ExitCode::FAILURE }
         }
         Ok(None) => glib::ExitCode::FAILURE,
-        Err(e) if e.matches(gio::DBusError::ServiceUnknown) || e.matches(gio::DBusError::NameHasNoOwner) => {
-            eprintln!("ostrobar: the bar isn't running");
-            glib::ExitCode::FAILURE
-        }
-        Err(e) if e.matches(gio::IOErrorEnum::TimedOut) || e.matches(gio::DBusError::NoReply) => {
-            // The bar may still do what it was asked to.
-            eprintln!("ostrobar: the bar didn't answer in {} seconds", time_limit_ms / 1_000);
-            glib::ExitCode::FAILURE
-        }
         Err(e) => {
-            eprintln!("ostrobar: the bar can't be asked: {}", e.message());
+            eprintln!("ostrobar: {}", describe_call_error(&e, time_limit_ms));
             glib::ExitCode::FAILURE
         }
+    }
+}
+
+/// Sends a command to the bar and waits for its answer, but no longer than `time_limit_ms`.
+fn call_bar(
+    connection: &gio::DBusConnection,
+    bus_name: Option<&str>,
+    words: &[String],
+    time_limit_ms: i32,
+) -> Result<glib::Variant, glib::Error> {
+    connection.call_sync(
+        bus_name,
+        OBJECT_PATH,
+        "io.github.ostropunk.Ostrobar.Bar",
+        "Call",
+        Some(&(words,).to_variant()),
+        None,
+        gio::DBusCallFlags::NO_AUTO_START,
+        time_limit_ms,
+        gio::Cancellable::NONE,
+    )
+}
+
+fn describe_call_error(error: &glib::Error, time_limit_ms: i32) -> String {
+    if error.matches(gio::DBusError::ServiceUnknown) || error.matches(gio::DBusError::NameHasNoOwner) {
+        "the bar isn't running".into()
+    } else if error.matches(gio::IOErrorEnum::TimedOut) || error.matches(gio::DBusError::NoReply) {
+        // The bar may still do what it was asked to.
+        format!("the bar didn't answer in {} seconds", time_limit_ms / 1_000)
+    } else {
+        format!("the bar can't be asked: {}", error.message())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::net::UnixStream;
+
+    #[test]
+    fn a_bar_that_is_too_slow_isnt_called_impossible_to_ask() {
+        // The other end of the connection is there, but never answers.
+        let (own_end, _silent_end) = UnixStream::pair().expect("a connection");
+        let socket = gio::Socket::from_fd(own_end.into()).expect("a socket");
+        let flags = gio::DBusConnectionFlags::NONE;
+        let connection = gio::DBusConnection::new_sync(
+            &socket.connection_factory_create_connection(),
+            None,
+            flags,
+            None,
+            gio::Cancellable::NONE,
+        )
+        .expect("a bus of its own");
+        let error = call_bar(&connection, None, &["clock".into()], 100).expect_err("no answer");
+        assert_eq!(describe_call_error(&error, 30_000), "the bar didn't answer in 30 seconds");
+        let error = glib::Error::new(gio::DBusError::ServiceUnknown, "nobody");
+        assert_eq!(describe_call_error(&error, 30_000), "the bar isn't running");
+        let error = glib::Error::new(gio::DBusError::AccessDenied, "not you");
+        assert_eq!(describe_call_error(&error, 30_000), "the bar can't be asked: not you");
     }
 }
