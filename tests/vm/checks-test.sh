@@ -31,13 +31,6 @@ must pass expect_soon title 'echo 1' 1; must fail expect_soon title 'echo 0' 1; 
 must pass expect_output_soon title 'printf "one\ntwo\n"' '^two$'; must fail expect_output_soon title 'echo one' two; must fail expect_output_soon title false two
 unset -f seq
 
-echo "== what was said"
-black_box=$(language_text prompter_black_box) nobody_sees=$(language_text prompter_nobody_sees)
-must pass expect title "$(said_count "$nobody_sees;$black_box" "$nobody_sees")" 1; must pass expect title "$(said_count "a;$black_box" "$black_box")" 1
-must fail expect "a black box isn't taken for hidden" "$(said_count "$black_box" "$nobody_sees")" 1; must fail expect title "$(said_count "$nobody_sees" "$black_box")" 1
-must fail expect "a dot is a dot" "$(said_count "ab" "a.")" 1; must fail expect title "$(said_count "" "a")" 1
-must fail expect "a text that doesn't exist" "$(said_count "" "$(language_text no_such_text 2>/dev/null)")" 0
-
 echo "== what a test leaves behind"
 export -f gsettings busctl hyprctl
 # ends_with LAST_COMMAND [SECONDS]: a script like a test, that leaves processes behind in the ways that have happened, and ends. It prints the exit

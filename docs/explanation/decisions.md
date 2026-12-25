@@ -102,8 +102,8 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **When something is hidden, all notification popups are, and with an app also the bar** (2026-12-25), unless the user has said that they should be shown. Hiding only Mail otherwise still showed the sender and the subject
   of each new mail. To tell by the sender's name which popup to hide isn't safe enough, since the name can be missing or late.
 
-- **The prompter checks what others see by taking a picture** (2026-12-25), and not by asking whether a rule or a plugin is there. A rule that is set can still have no effect. What can't be checked counts as seen. When a screen comes or goes, the text is taken away first and checked afterwards.
-- **A layer whose name begins with `ostrobar-private` is never shown to others** (2026-12-25). The bar and the capture pill then don't have to know which programs have something private.
+- **Hiding the prompter is a setting** (2026-12-25), done with Hyprland's rule as for the bar. A first version took pictures of the screen to check that nobody saw it. That was much code for a roundabout check, and it was taken away.
+- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25). The capture pill then knows that something is hidden, without knowing which programs there are.
 
 ## The clock
 

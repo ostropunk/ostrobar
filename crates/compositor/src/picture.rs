@@ -1,4 +1,4 @@
-//! Takes still pictures of screens and windows, also of windows that aren't visible on a screen. This uses Wayland's own
+//! Takes still pictures of windows, also of windows that aren't visible on a screen. This uses Wayland's own
 //! protocols (ext-foreign-toplevel-list and ext-image-copy-capture), so it works the same for every
 //! compositor that supports them. The compositor's adapter tells which window is which
 //! ([`Window::toplevel_identifier`]).
@@ -17,11 +17,10 @@ use std::{
 };
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
-    globals::{BindError, Global, GlobalListContents, registry_queue_init},
+    globals::{GlobalListContents, registry_queue_init},
     protocol::{
         wl_buffer::WlBuffer,
         wl_callback::WlCallback,
-        wl_output::{self, WlOutput},
         wl_registry::WlRegistry,
         wl_shm::{Format, WlShm},
         wl_shm_pool::WlShmPool,
@@ -35,7 +34,6 @@ use wayland_protocols::ext::{
     image_capture_source::v1::client::{
         ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
         ext_image_capture_source_v1::ExtImageCaptureSourceV1,
-        ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
     },
     image_copy_capture::v1::client::{
         ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
@@ -51,8 +49,6 @@ const DRAW_TIME_LIMIT: Duration = Duration::from_secs(1);
 const MAX_TRIES: usize = 3;
 /// The largest width and height of a window, in pixels.
 const MAX_SIDE_PIXELS: u32 = 16_384;
-/// The first version of wl_output that tells the screen's name.
-const OUTPUT_VERSION_WITH_NAME: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
@@ -68,13 +64,6 @@ impl Picture {
     pub fn new(width: u32, height: u32, pixels: Vec<u8>) -> Option<Self> {
         let bytes = u64::from(width) * u64::from(height) * 4;
         (bytes == pixels.len() as u64).then_some(Self { width, height, pixels })
-    }
-
-    /// Returns red, green and blue of a pixel, or None outside the picture.
-    pub fn color_at(&self, x: u32, y: u32) -> Option<[u8; 3]> {
-        let index = (y as usize * self.width as usize + x as usize) * 4;
-        let pixel = self.pixels.get(index..index + 3).filter(|_| x < self.width)?;
-        pixel.try_into().ok()
     }
 
     /// Saves the picture as a PNG.
@@ -105,6 +94,8 @@ pub fn capture_windows(
     let connection = Connection::connect_to_env().map_err(io::Error::other)?;
     let (globals, mut events) = registry_queue_init::<CaptureState>(&connection).map_err(io::Error::other)?;
     let queue = events.handle();
+    let to_unsupported_error =
+        |e| io::Error::new(io::ErrorKind::Unsupported, format!("no pictures of windows: {e}"));
     let shm: WlShm = globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
     let source_manager: ExtForeignToplevelImageCaptureSourceManagerV1 =
         globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
@@ -130,8 +121,22 @@ pub fn capture_windows(
             continue;
         };
         let source = source_manager.create_source(&handle, &queue, ());
-        let result =
-            capture_source(&connection, &mut events, &mut capture_state, (&capture_manager, &shm), &source);
+        let mut try_count = 0;
+        let result = loop {
+            try_count += 1;
+            capture_state.frame = Frame::default();
+            // A new session tells the current size of the window.
+            let session = capture_manager.create_session(&source, Options::empty(), &queue, ());
+            let result = capture_window(&connection, &mut events, &mut capture_state, &session, &shm);
+            session.destroy();
+            if result.is_ok()
+                || try_count == MAX_TRIES
+                || capture_state.frame.outcome != Some(CaptureOutcome::Resized)
+            {
+                break result;
+            }
+        };
+        source.destroy();
         match result {
             Ok((width, height, format, raw_pixels)) => {
                 on_picture(window_id, scale_down(&raw_pixels, (width, height), max_size, format))
@@ -146,70 +151,8 @@ pub fn capture_windows(
     Ok(())
 }
 
-/// Takes a picture of a screen, such as "DP-1", in the screen's own pixels. It shows what every other capture through the
-/// compositor shows, so what is hidden in captures isn't in it.
-pub fn capture_screen(screen: &str) -> io::Result<Picture> {
-    let connection = Connection::connect_to_env().map_err(io::Error::other)?;
-    let (globals, mut events) = registry_queue_init::<CaptureState>(&connection).map_err(io::Error::other)?;
-    let queue = events.handle();
-    let shm: WlShm = globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
-    let source_manager: ExtOutputImageCaptureSourceManagerV1 =
-        globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
-    let capture_manager: ExtImageCopyCaptureManagerV1 =
-        globals.bind(&queue, 1..=1, ()).map_err(to_unsupported_error)?;
-    globals.contents().with_list(|list| {
-        let has_name = |global: &&Global| {
-            global.interface == WlOutput::interface().name && global.version >= OUTPUT_VERSION_WITH_NAME
-        };
-        for global in list.iter().filter(has_name) {
-            _ = globals.registry().bind::<WlOutput, _, _>(global.name, OUTPUT_VERSION_WITH_NAME, &queue, ());
-        }
-    });
-    let mut capture_state = CaptureState::default();
-    connection.display().sync(&queue, ());
-    wait_until(&connection, &mut events, &mut capture_state, |capture_state| capture_state.is_list_complete)?;
-    let found_output = capture_state.outputs.iter().find(|(_, name)| name == screen);
-    let output = found_output.map(|(output, _)| output.clone());
-    let output = output.ok_or_else(|| io::Error::other(format!("no screen is called {screen}")))?;
-    let source = source_manager.create_source(&output, &queue, ());
-    let (width, height, format, raw_pixels) =
-        capture_source(&connection, &mut events, &mut capture_state, (&capture_manager, &shm), &source)?;
-    Ok(scale_down(&raw_pixels, (width, height), (width, height), format))
-}
-
-fn to_unsupported_error(error: BindError) -> io::Error {
-    io::Error::new(io::ErrorKind::Unsupported, format!("the compositor can't take pictures: {error}"))
-}
-
-/// Takes one picture of a window or a screen, and tries again if its size changes meanwhile. Returns the same as
-/// [`capture_frame`].
-fn capture_source(
-    connection: &Connection,
-    events: &mut EventQueue<CaptureState>,
-    capture_state: &mut CaptureState,
-    (capture_manager, shm): (&ExtImageCopyCaptureManagerV1, &WlShm),
-    source: &ExtImageCaptureSourceV1,
-) -> io::Result<(u32, u32, Format, Vec<u8>)> {
-    let queue = events.handle();
-    let mut try_count = 0;
-    let result = loop {
-        try_count += 1;
-        capture_state.frame = Frame::default();
-        // A new session tells the current size.
-        let session = capture_manager.create_session(source, Options::empty(), &queue, ());
-        let result = capture_frame(connection, events, capture_state, &session, shm);
-        session.destroy();
-        let is_resized = capture_state.frame.outcome == Some(CaptureOutcome::Resized);
-        if result.is_ok() || try_count == MAX_TRIES || !is_resized {
-            break result;
-        }
-    };
-    source.destroy();
-    result
-}
-
 /// Takes one picture. Returns its width, height, format and pixels.
-fn capture_frame(
+fn capture_window(
     connection: &Connection,
     events: &mut EventQueue<CaptureState>,
     capture_state: &mut CaptureState,
@@ -332,8 +275,6 @@ fn scale_down(
 struct CaptureState {
     /// Every window, with the compositor's identifier for it.
     windows: Vec<(ExtForeignToplevelHandleV1, String)>,
-    /// Every screen, with its name.
-    outputs: Vec<(WlOutput, String)>,
     is_list_complete: bool,
     frame: Frame,
 }
@@ -397,21 +338,6 @@ impl Dispatch<ExtForeignToplevelHandleV1, ()> for CaptureState {
                 capture_state.windows.retain(|(known_handle, _)| known_handle.id() != handle.id());
             }
             _ => {}
-        }
-    }
-}
-
-impl Dispatch<WlOutput, ()> for CaptureState {
-    fn event(
-        capture_state: &mut Self,
-        output: &WlOutput,
-        event: wl_output::Event,
-        (): &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        if let wl_output::Event::Name { name } = event {
-            capture_state.outputs.push((output.clone(), name));
         }
     }
 }
@@ -492,7 +418,6 @@ impl Dispatch<WlRegistry, GlobalListContents> for CaptureState {
 }
 
 delegate_noop!(CaptureState: ExtForeignToplevelImageCaptureSourceManagerV1);
-delegate_noop!(CaptureState: ExtOutputImageCaptureSourceManagerV1);
 delegate_noop!(CaptureState: ExtImageCaptureSourceV1);
 delegate_noop!(CaptureState: ExtImageCopyCaptureManagerV1);
 delegate_noop!(CaptureState: WlShmPool);
@@ -512,13 +437,6 @@ mod tests {
         assert_eq!((picture.width, picture.height, &picture.pixels[..]), (1, 1, &[50, 0, 150, 255][..]));
         let swapped_picture = scale_down(&raw_pixels, (2, 1), (1, 1), Format::Xbgr8888);
         assert_eq!(swapped_picture.pixels, [150, 0, 50, 255], "the colours in the other order");
-    }
-
-    #[test]
-    fn a_pixel_outside_the_picture_has_no_color() {
-        let picture = Picture::new(2, 1, vec![1, 2, 3, 255, 4, 5, 6, 255]).unwrap();
-        assert_eq!((picture.color_at(0, 0), picture.color_at(1, 0)), (Some([1, 2, 3]), Some([4, 5, 6])));
-        assert_eq!((picture.color_at(2, 0), picture.color_at(0, 1)), (None, None));
     }
 
     #[test]

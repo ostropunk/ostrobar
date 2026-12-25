@@ -47,6 +47,7 @@ pub struct Settings {
     pub width: f64,
     pub height: f64,
     pub is_mirrored: bool,
+    pub is_hidden_in_captures: bool,
     /// The seconds before the text starts.
     pub countdown: f64,
     keys: Vec<(Key, Action)>,
@@ -60,19 +61,17 @@ impl Settings {
         let number = |name: &str, min: f64, max: f64| {
             value_of(name).into_iter().flatten().find_map(Json::as_f64).unwrap_or(min).clamp(min, max)
         };
+        let is_on = |name: &str| value_of(name).into_iter().flatten().find_map(Json::as_bool);
         let [user_keys, default_keys] = value_of("keys").map(|keys| keys.and_then(Json::as_object));
         Self {
             words_per_minute: number("wordsPerMinute", 20.0, 600.0),
             speed_step: number("speedStep", 1.0, 100.0),
             text_size: number("textSize", 10.0, 300.0),
             width: number("width", 10.0, 100.0),
-            // Some of the screen is needed below the box to check what others see.
+            // The lines below the text need some of the screen too.
             height: number("height", 10.0, 80.0),
-            is_mirrored: value_of("mirrored")
-                .into_iter()
-                .flatten()
-                .find_map(Json::as_bool)
-                .unwrap_or_default(),
+            is_mirrored: is_on("mirrored").unwrap_or_default(),
+            is_hidden_in_captures: is_on("hiddenInCaptures").unwrap_or(true),
             countdown: number("countdown", 0.0, 60.0),
             keys: read_keys(user_keys, default_keys),
         }
@@ -143,6 +142,13 @@ mod tests {
         assert_eq!(action_for(&settings, "PageDown"), Some(Action::Toggle));
         assert_eq!((action_for(&settings, "Space"), action_for(&settings, "Right")), (None, None));
         assert_eq!(action_for(&settings, "PageUp"), Some(Action::Back));
+    }
+
+    #[test]
+    fn only_a_clear_no_shows_the_text_in_captures() {
+        let is_hidden = |settings| settings_with(settings).is_hidden_in_captures;
+        assert!(is_hidden(json!({})) && is_hidden(json!({ "hiddenInCaptures": "false" })));
+        assert!(!is_hidden(json!({ "hiddenInCaptures": false })));
     }
 
     #[test]

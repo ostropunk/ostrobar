@@ -19,9 +19,6 @@ pub fn css(theme: &Theme, settings: &Settings) -> String {
          .prompter .speech {{ font-size: {text_size}px; }}
          .prompter .mark {{ color: {accent}; font-size: {mark_size}px; }}
          .prompter .state {{ padding: {padding}px; font-size: {small_size}px; }}
-         .prompter .warning {{ background: {text}; color: {background}; font-weight: bold; }}
-         .prompter .light {{ background: {text}; }}
-         .prompter .dark {{ background: {background}; }}
          .prompter .mirrored {{ transform: scale(-1, 1); }}",
         background = hex("bgSolid"),
         text = hex("text"),

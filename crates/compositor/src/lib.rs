@@ -148,14 +148,9 @@ pub enum Command<'a> {
     },
 }
 
-/// A layer whose name begins with this is never shown in captures. Any program can use it for something that only the user
-/// should see. The bar tells the compositor so, and the capture pill then never records past the compositor.
+/// How the name of a layer begins that its program hides in captures with [`Command::SetLayerCaptured`]. While there is one, the
+/// capture pill records through the compositor, since a recording straight from the screen would show it.
 pub const PRIVATE_LAYER_PREFIX: &str = "ostrobar-private";
-
-/// Returns the pattern for all layers with [`PRIVATE_LAYER_PREFIX`].
-pub fn private_layers_pattern() -> String {
-    format!("{PRIVATE_LAYER_PREFIX}.*")
-}
 
 /// How captures hide a window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,8 +214,6 @@ pub trait Compositor: Send + Sync {
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
     /// Whether a layer is open whose name begins with [`PRIVATE_LAYER_PREFIX`].
     fn has_private_layer(&self) -> io::Result<bool>;
-    /// Whether another screen shows the same picture as this one. A copy that the cable or the projector makes isn't known.
-    fn is_mirrored(&self, screen: &str) -> io::Result<bool>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.
@@ -295,8 +288,6 @@ pub enum Change {
     /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`],
     /// [`Command::HideApps`] and [`Compositor::configure_lens`] is lost.
     Reloaded,
-    /// A screen was added or removed. The whole state has to be read again.
-    Screens,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,
 }
@@ -311,7 +302,7 @@ impl State {
     /// read again.
     pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
-            Change::Unknown | Change::Reloaded | Change::Screens | Change::WindowOpened(_) => return false,
+            Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
             Change::Lens => {}
             Change::Title { window, title } => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)

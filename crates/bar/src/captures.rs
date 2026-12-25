@@ -1,7 +1,7 @@
 //! Leaves the bar, popups and apps out of screenshots, recordings and screen sharing, as `"captures"` in config.json
 //! says. The compositor is told which layers and windows should not be shown.
 
-use ostrobar_compositor::{Command, Compositor, HidingWay, escape_regex, private_layers_pattern};
+use ostrobar_compositor::{Command, Compositor, HidingWay, escape_regex};
 use ostrobar_core::captures::{CaptureSettings, Visibility};
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -33,7 +33,6 @@ fn layer_rules<'a>(
         (BAR_LAYER.to_owned(), settings.is_bar_shown()),
         (LARGE_TEXT_LAYER.to_owned(), settings.is_bar_shown()),
         (INDICATOR_LAYER.to_owned(), settings.is_bar_shown()),
-        (private_layers_pattern(), false),
         (format!("{POPUPS_LAYER}.*"), settings.are_all_popups_shown()),
     ];
     let group_rule = |(group, is_shown): (&str, bool)| (escape_regex(&popups_layer(group)), is_shown);
@@ -114,7 +113,6 @@ mod tests {
             ("ostrobar", false),
             ("ostrobar-large", false),
             ("ostrobar-indicator", false),
-            ("ostrobar-private.*", false),
             ("ostrobar-popups.*", false),
             ("ostrobar\\-popups", false),
             ("ostrobar\\-popups\\-chat", false),
@@ -129,7 +127,7 @@ mod tests {
         let groups = [("a.(b", "clock", None)];
         let rules = rules_for(json!({ "popups": "leftOut" }), &groups);
         assert_eq!(
-            rules[4..],
+            rules[3..],
             [("ostrobar-popups.*".to_owned(), false), ("ostrobar\\-popups\\-a\\.\\(b".to_owned(), false)]
         );
     }

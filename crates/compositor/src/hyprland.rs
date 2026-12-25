@@ -140,12 +140,6 @@ impl Compositor for Hyprland {
         Ok(contains_private_layer(&self.request_json("layers")?))
     }
 
-    fn is_mirrored(&self, screen: &str) -> io::Result<bool> {
-        // Only the list with "all" has the screens that are copies of another one.
-        is_mirrored(&self.request_json("monitors all")?, screen)
-            .ok_or_else(|| io::Error::other(format!("Hyprland doesn't list {screen}")))
-    }
-
     fn reload(&self) -> io::Result<()> {
         self.run_request("reload")
     }
@@ -250,16 +244,6 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
     windows.as_array().into_iter().flatten().filter(is_visible).filter_map(visible_area).collect()
 }
 
-/// Whether another screen is a copy of this one, or this one of another. A copy has the other screen's id in "mirrorOf". None
-/// if the screen isn't in the list, or the list doesn't tell.
-fn is_mirrored(screens: &Json, name: &str) -> Option<bool> {
-    let screens = screens.as_array()?;
-    let screen = screens.iter().find(|screen| screen["name"] == name)?;
-    let (id, own_original) = (screen["id"].as_i64()?.to_string(), screen["mirrorOf"].as_str()?);
-    let mut originals = screens.iter().filter_map(|screen| screen["mirrorOf"].as_str());
-    Some(own_original != "none" || originals.any(|original| original == id || original == name))
-}
-
 /// `layers` is what `hyprctl layers -j` answers: for each screen its levels, and for each level its layers.
 fn contains_private_layer(layers: &Json) -> bool {
     let screens = layers.as_object().into_iter().flat_map(|screens| screens.values());
@@ -316,8 +300,8 @@ fn parse_event(line: &str) -> Option<Change> {
         "urgent" => Change::UrgentWindow(address_without_prefix(data)),
         "fullscreen" => Change::Unknown,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
-        | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" => Change::Unknown,
-        "monitoraddedv2" | "monitorremovedv2" => Change::Screens,
+        | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
+        | "monitorremovedv2" => Change::Unknown,
         "configreloaded" => Change::Reloaded,
         LENS_PLUGIN => Change::Lens,
         _ => return None,
@@ -400,23 +384,6 @@ mod tests {
     }
 
     #[test]
-    fn a_mirrored_screen_is_found() {
-        let screens = |original: &str| {
-            json!([{ "id": 0, "name": "DP-1", "mirrorOf": "none" }, { "id": 1, "name": "DP-2", "mirrorOf": "none" },
-                { "id": 2, "name": "HDMI-A-1", "mirrorOf": original }])
-        };
-        let of_screens = |original: &str| ["DP-1", "DP-2"].map(|name| is_mirrored(&screens(original), name));
-        assert_eq!(of_screens("none"), [Some(false), Some(false)]);
-        assert_eq!(
-            (of_screens("1"), of_screens("DP-2")),
-            ([Some(false), Some(true)], [Some(false), Some(true)])
-        );
-        assert_eq!(is_mirrored(&screens("1"), "HDMI-A-1"), Some(true));
-        assert_eq!(is_mirrored(&screens("1"), "DP-9"), None);
-        assert_eq!(is_mirrored(&json!([{ "id": 0, "name": "DP-1" }]), "DP-1"), None);
-    }
-
-    #[test]
     fn a_private_layer_is_found_on_any_screen() {
         let layers = |name: &str| {
             json!({ "DP-1": { "levels": { "0": [], "2": [{ "namespace": "ostrobar" }] } },
@@ -483,9 +450,6 @@ mod tests {
         assert_eq!(lens_config, expected);
         assert_eq!(parse_event("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(parse_event("workspacev2>>2,2"), Some(Change::Unknown));
-        let screen_events =
-            ["monitoraddedv2>>2,HDMI-A-1,Example screen", "monitorremovedv2>>2,HDMI-A-1,Example screen"];
-        assert_eq!(screen_events.map(parse_event), [Some(Change::Screens), Some(Change::Screens)]);
         assert_eq!(parse_event("openwindow>>abc,3,kitty,a, b"), Some(Change::WindowOpened("abc".into())));
         assert_eq!(parse_event("bell>>x"), None);
     }

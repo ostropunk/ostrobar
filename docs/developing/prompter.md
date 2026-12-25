@@ -1,6 +1,6 @@
 # The prompter
 
-This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. It isn't visible in recordings or screen sharing. It is for those who
+This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. It is for those who
 change the program.
 
 What the user can do is [described here](../how-to/prompter.md).
@@ -35,7 +35,7 @@ stays when you change workspace. With several screens, `--screen DP-1` chooses a
 
 - The line to read is a little way down in the box, between two marks. What you have read goes up and away.
 - The text is large. Its size, and the width and height of the box, are settings.
-- Below the text it says who sees it, if it is running or paused, the time that is left, and the speed in words per minute.
+- Below the text it says if it is running or paused, the time that is left, and the speed in words per minute. The line after says whether it is hidden in captures.
 - `mirrored` turns the text around, for a glass in front of the camera. The rest of the box isn't turned.
 
 ## Keys and a presenter's remote
@@ -68,56 +68,28 @@ out how far to move in a second. The same speed therefore takes the same time, w
 
 It counts three seconds down before it starts from the beginning.
 
-## It isn't visible in captures
+## Hidden in captures
 
-The prompter's layer is called `ostrobar-private-prompter`. Hyprland is told to leave out that layer from captures *before* the window is opened, and again each time Hyprland has read
-its config.
+The setting `hiddenInCaptures` is on from the start. The prompter then tells Hyprland to leave its layer out of captures, with the same rule (`no_screen_share`) as
+[the bar](captures.md). It does so before the window opens, so that no frame is shown, and again each time Hyprland has read its config. If Hyprland refuses, the prompter
+doesn't open, and says why.
 
-**It looks, and doesn't trust the setting.** Whether the text is hidden depends on the compositor, on a plugin that may be missing or too old, and on rules that another program can change.
-So the prompter takes a picture of the screen, in the same way as other programs do:
+The box says in words what the setting is, and promises nothing more.
 
-1. The box shows stripes and no text. A thin strip below it shows the same stripes, in a layer that isn't hidden.
-2. The prompter takes pictures until the strip is in one. This proves that the picture is new enough, and that the prompter can recognise the stripes.
-3. If the stripes of the box are in that picture too, others see the box. A faint trace is enough. If they aren't, the text is hidden. Two pictures have to agree.
-
-It does this each time it opens, each time Hyprland has read its config again, and each time a screen comes or goes. The text is taken away first, and comes back when the check is done.
-
-Hyprland tells at once when a screen is added or removed, but not when one that is there already becomes a copy of another. To programs, a copy is a screen that is gone, so the prompter also follows
-the list of screens that every program gets. Nothing tells when a program starts to record past the compositor, so the prompter looks for one twice a second. Until then, up to half a second of the text can be in such a recording. It looks for copied screens at
-the same time, in case nothing told about one.
-
-| What it finds | What it says |
-|---|---|
-| The box isn't in the picture | This text isn't visible in recordings or screen sharing |
-| The box is black in the picture | The same, but there may be a black box in its place |
-| The box is in the picture | The text isn't shown, because others would see it |
-| A recorder that reads the screen directly is running | The text isn't shown, because of the recording |
-| Hyprland copies the screen to another one | The text isn't shown, because of the other screen |
-| The strip never shows up, no picture can be taken, or the connection to Hyprland is lost | It couldn't be checked |
-
-In the last four cases **the text isn't shown at all**, not even paused, until the user has pressed the key twice. What isn't known counts as seen. If it happens while the text runs, the text stops and is
-taken away.
-
-The words promise only what holds for captures, since a projector and the people in the room see what is on the screen. Until the user
-has started a text once, the box warns about that. The warning only follows the first two answers in the table, because the others already say that the text can be seen. It only counts as read if it was shown.
-
-It has to be right in the other order too, when the prompter is open and a recording is started. The names of layers make this simple: **a layer whose name begins with
-`ostrobar-private` is never shown to others.** The bar sends a rule for all of them. When there is one, the capture pill records through the screen picker, as it does when something else
-is hidden, and offers no recording of an area. The rule holds for every program that names its layer so, and neither the bar nor the pill knows the prompter's name.
-
-What can't be guaranteed: a program that reads the screen directly and that the prompter doesn't know (it knows gpu-screen-recorder and ffmpeg), a copy that the cable or the projector makes, or somebody behind you. [More about this](captures.md#ways-past-hyprland).
+A hidden prompter's layer is called `ostrobar-private-prompter`. While there is a layer whose name begins with `ostrobar-private`, the capture pill records through the screen picker, and offers no
+recording of an area. A recording straight from the screen would show it. The pill doesn't know the prompter's name, and other programs can use the same beginning.
 
 ## Screen readers and movement
 
 - The text is ordinary text for a screen reader, which reads it when the user asks. Nothing is said by itself while the text scrolls, because the voice would be heard in the recording.
-  When you pause, change the speed or are warned, that is said.
+  When you pause or change the speed, that is said.
 - Every state is written in words, never only in a colour.
 - With `reduceMotion`, the text doesn't scroll. It moves on one line at a time, when it is time for the next line.
 
 ## What it costs
 
 The text is laid out once, and only moved after that. It moves by whole pixels, so that the letters stay sharp. At the usual speed and size that is some 20 to 40 steps in a second, and
-nothing is drawn between them. It doesn't redraw at the screen's own rate. While it is paused, it only looks for new recordings and copied screens, twice a second. One look takes about 3 ms.
+nothing is drawn between them. It doesn't redraw at the screen's own rate, and does nothing while it is paused.
 
 The goal is less than 2 % of one processor core on the test machine. This is measured before the first version is called finished.
 

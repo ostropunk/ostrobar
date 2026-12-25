@@ -134,12 +134,6 @@ impl Folders {
         self.state.join("whats-new.md")
     }
 
-    /// Returns the path of an empty file that is there when the user has been warned that a screen with the same picture shows
-    /// the prompter's text too.
-    pub fn prompter_warning_file(&self) -> PathBuf {
-        self.state.join("prompter-warning-seen")
-    }
-
     /// Returns the path that remembers which pill each type of data was last sent to, for each pill that
     /// sends.
     pub fn last_receivers_file(&self) -> PathBuf {

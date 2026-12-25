@@ -70,12 +70,6 @@ impl Reader {
         };
     }
 
-    pub fn pause(&mut self) {
-        if self.is_moving() {
-            self.state = State::Paused;
-        }
-    }
-
     pub fn is_moving(&self) -> bool {
         matches!(self.state, State::Running | State::CountingDown(_))
     }

@@ -141,7 +141,7 @@ What the bar and the pills ask Hyprland for: screens, workspaces, windows and sh
 | File | What it does |
 |---|---|
 | `hyprland`, `binds` | The adapter for Hyprland. Another compositor would get one of its own |
-| `picture` | Pictures of windows and screens |
+| `picture` | Pictures of windows |
 
 ### `crates/theming`
 
@@ -163,7 +163,6 @@ The bar's theme in other apps, and `ostrobar fetch`.
 | File | What it does |
 |---|---|
 | `window` | The box on the screen |
-| `privacy` | Finds out whether others see it |
 | `reading` | How far the text has come, and when it moves |
 | `text`, `settings`, `style` | The text, `"prompter"` in config.json, and the theme |
 
