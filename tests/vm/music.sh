@@ -1,7 +1,7 @@
 # bash tests/vm/music.sh: the playing track, its cards and commands: the real MPD with made-up tracks nobody hears, and another player.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $MPD_PID $MPRIS_PID $PLAYER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+trap 'stop_bar; kill $MPD_PID $MPRIS_PID $PLAYER_PID $RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 export MPD_HOST=127.0.0.1 MPD_PORT=6611
 # send_to_mpd COMMAND…: sends a command to MPD and prints the answer
 send_to_mpd() { python3 -c 'import socket, sys
@@ -10,6 +10,16 @@ for command in sys.argv[1:]:
     stream.write(command + "\n"); stream.flush()
     while not (line := stream.readline().rstrip()).startswith(("OK", "ACK")) and line: print(line)
     if line.startswith("ACK"): print(line)' "$@"; }
+# record_states: writes MPD's state to $TEST_DIR/states each time that it starts or stops playing. states_since_click prints those since the file
+# was emptied: nothing if a click was lost, and "play pause" or "pause" if it counted twice
+record_states() { python3 -c 'import socket
+connection = socket.create_connection(("127.0.0.1", 6611)); stream = connection.makefile("rw"); stream.readline()
+def answer(command):
+    stream.write(command + "\n"); stream.flush()
+    return [line.rstrip() for line in iter(stream.readline, "OK\n") if line]
+while answer("idle player"):
+    print(next(line[7:] for line in answer("status") if line.startswith("state: ")), flush=True)' >>"$TEST_DIR/states" & RECORDER_PID=$!; }
+states_since_click() { uniq "$TEST_DIR/states" | paste -sd' '; }
 mpd_status() { send_to_mpd status | sed -n "s/^$1: //p"; }
 music_tab_point() { tab_value music "round(tab['x'] + $1), round(tab['y'] + tab['height'] / 2)"; }
 music_card_state() { tab_value music 'tab["open"]'; }
@@ -57,10 +67,12 @@ ostrobar music previous >/dev/null; expect "'music previous' goes back to the fi
 echo "== the pointer"
 PLAY_POINT=$(music_tab_point '9 + 14 + 6 + 5'); TITLE_POINT=$(music_tab_point "tab['width'] - 30")
 click $PLAY_POINT; expect "its own part of the tab: paused" "$(wait_until 'mpd_status state' pause)" pause; sleep 0.6; expect "and no card" "$(music_card_state)" None
-click $PLAY_POINT; wait_until 'mpd_status state' play >/dev/null
+click $PLAY_POINT; expect "and playing again" "$(wait_until 'mpd_status state' play)" play
 move_cursor 900 600; click $TITLE_POINT 0xC2; expect "the middle button" "$(wait_until 'mpd_status state' pause)" pause
 move_cursor $TITLE_POINT; expect "resting on it: its card" "$(wait_until music_card_state peek)" peek; sleep 0.6; screenshot Virtual-1 music-peek
-timeout 5 ydotool click 0xC2 >/dev/null; expect "the middle button on that too" "$(wait_until 'mpd_status state' play)" play
+expect "the pill knows that it's paused" "$(wait_until 'ostrobar music playState' paused)" paused
+record_states; sleep 0.5; : >"$TEST_DIR/states"; timeout 5 ydotool click 0xC2 >/dev/null; expect "the middle button on that too, and only once" "$(wait_until states_since_click play)" play
+sleep 0.5; expect "and it goes on playing" "$(states_since_click) $(mpd_status state)" "play play"; kill $RECORDER_PID
 move_cursor 900 600; expect "the small card closes when the mouse leaves it" "$(wait_until music_card_state None)" None; sleep 0.5
 click $TITLE_POINT; for i in 1 2 3 4; do screenshot Virtual-1 "music-grows-$i"; done
 expect "a click: the player" "$(wait_until music_card_state full)" full; sleep 0.8; screenshot Virtual-1 music-full
