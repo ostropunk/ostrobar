@@ -126,10 +126,10 @@ mod tests {
     #[test]
     fn what_others_send() {
         let date_time_format = DateTimeFormat::new(&Default::default(), &Default::default());
-        let place = draft_from_parcel(&parcel("geo", "geo:59.5,18.25?q=Caf%C3%A9"), &date_time_format)
+        let place = draft_from_parcel(&parcel("geo", "geo:10.5,20.25?q=Caf%C3%A9"), &date_time_format)
             .expect("a draft");
         assert_eq!(place.subject, "Café");
-        assert!(place.body.starts_with("Café\nhttps://www.openstreetmap.org/?mlat=59.50000&mlon=18.25000"));
+        assert!(place.body.starts_with("Café\nhttps://www.openstreetmap.org/?mlat=10.50000&mlon=20.25000"));
         let text = draft_from_parcel(&parcel("text/plain", "Hi"), &date_time_format).expect("a draft");
         assert_eq!((text.subject.as_str(), text.body.as_str()), ("A label", "Hi"));
         assert!(draft_from_parcel(&parcel("text/plain", " "), &date_time_format).is_none());

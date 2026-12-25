@@ -70,7 +70,7 @@ The bar has a location, used for the weather and sunset, and can also know your 
 | `ostrobar location get` | Shows the bar's location: name, latitude and longitude |
 | `ostrobar location set Stockholm 59.33 18.07` | Changes it |
 | `ostrobar location getHome` | Shows your home |
-| `ostrobar location setHome "Storgatan 1" 59.33 18.06` | Changes your home |
+| `ostrobar location setHome "Main street 1" 10.5 20.25` | Changes your home |
 | `ostrobar location clearHome` | Forgets your home |
 | `ostrobar location setAtHome true` | Uses your home as the bar's location. `false` keeps them apart |
 

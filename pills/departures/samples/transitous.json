@@ -1,22 +1,22 @@
 {
   "board": {
     "stopTimes": [
-      { "place": { "name": "Berlin Hbf", "departure": "2026-12-17T12:16:00Z", "scheduledDeparture": "2026-12-17T12:12:00Z", "track": "5", "scheduledTrack": "6", "alerts": [{ "headerText": "Lift out of order" }, { "descriptionText": "Crowded" }] }, "mode": "SUBURBAN", "realTime": true, "headsign": "Ahrensfelde", "directionId": "0", "routeShortName": "S7", "routeColor": "816DA6", "routeTextColor": "FFFFFF", "agencyName": "S-Bahn Berlin" },
-      { "place": { "name": "Berlin Hbf", "scheduledDeparture": "2026-12-17T12:10:00Z", "scheduledTrack": "12", "alerts": [{ "headerText": "Lift out of order" }] }, "mode": "BUS", "realTime": false, "headsign": "", "tripTo": { "name": "Zoo" }, "displayName": "M85", "routeColor": "", "tripCancelled": true },
-      { "place": { "name": "Berlin Hbf", "departure": "2026-12-17T12:20:00Z", "scheduledDeparture": "2026-12-17T12:21:00Z", "alerts": [{ "headerText": "Lift out of order" }, {}] }, "mode": "HIGHSPEED_RAIL", "realTime": false, "headsign": "München Hbf", "directionId": "1", "tripShortName": "ICE 1001" }
+      { "place": { "name": "Musterstadt Hbf", "departure": "2026-12-17T12:16:00Z", "scheduledDeparture": "2026-12-17T12:12:00Z", "track": "5", "scheduledTrack": "6", "alerts": [{ "headerText": "Lift out of order" }, { "descriptionText": "Crowded" }] }, "mode": "SUBURBAN", "realTime": true, "headsign": "Beispielfelde", "directionId": "0", "routeShortName": "S77", "routeColor": "816DA6", "routeTextColor": "FFFFFF", "agencyName": "S-Bahn Musterstadt" },
+      { "place": { "name": "Musterstadt Hbf", "scheduledDeparture": "2026-12-17T12:10:00Z", "scheduledTrack": "12", "alerts": [{ "headerText": "Lift out of order" }] }, "mode": "BUS", "realTime": false, "headsign": "", "tripTo": { "name": "Zoo" }, "displayName": "M99", "routeColor": "", "tripCancelled": true },
+      { "place": { "name": "Musterstadt Hbf", "departure": "2026-12-17T12:20:00Z", "scheduledDeparture": "2026-12-17T12:21:00Z", "alerts": [{ "headerText": "Lift out of order" }, {}] }, "mode": "HIGHSPEED_RAIL", "realTime": false, "headsign": "Probehausen Hbf", "directionId": "1", "tripShortName": "ICE 1001" }
     ]
   },
   "stops": [
-    { "type": "STOP", "id": "de_1", "name": "Zoologischer Garten", "modes": ["SUBWAY", "BUS", "COACH", "AIRPLANE"], "areas": [{ "name": "Deutschland", "adminLevel": 2 }, { "name": "Charlottenburg", "adminLevel": 9 }, { "name": "Berlin", "adminLevel": 4, "default": true }] },
+    { "type": "STOP", "id": "de_1", "name": "Musterpark", "modes": ["SUBWAY", "BUS", "COACH", "AIRPLANE"], "areas": [{ "name": "Deutschland", "adminLevel": 2 }, { "name": "Beispielburg", "adminLevel": 9 }, { "name": "Musterstadt", "adminLevel": 4, "default": true }] },
     { "type": "PLACE", "id": "x", "name": "Zoo" },
-    { "type": "STOP", "id": "se_2", "name": "Zoo", "areas": [{ "name": "Sverige", "adminLevel": 2 }, { "name": "Eskilstuna", "adminLevel": 7 }] }
+    { "type": "STOP", "id": "se_2", "name": "Zoo", "areas": [{ "name": "Sverige", "adminLevel": 2 }, { "name": "Provstuna", "adminLevel": 7 }] }
   ],
   "trip": {
     "itineraries": [
       { "legs": [
-        { "mode": "WALK", "from": { "name": "START" }, "to": { "name": "Berlin Hbf" }, "startTime": "2026-12-17T12:05:00Z", "endTime": "2026-12-17T12:10:00Z", "scheduledStartTime": "2026-12-17T12:05:00Z", "legGeometry": { "points": "_p~iF~ps|U_ulLnnqC_mqNvxq`@", "precision": 5 } },
-        { "mode": "REGIONAL_RAIL", "realTime": true, "routeShortName": "RE1", "routeColor": "DC281E", "routeTextColor": "FFFFFF", "from": { "name": "Berlin Hbf" }, "to": { "name": "Potsdam" }, "startTime": "2026-12-17T12:13:30Z", "scheduledStartTime": "2026-12-17T12:12:00Z", "endTime": "2026-12-17T12:40:00Z", "legGeometry": { "points": "_izlhA~rlgdF_{geC~ywl@", "precision": 6 } },
-        { "mode": "FERRY", "displayName": "F1", "from": { "name": "Potsdam" }, "to": { "name": "END" }, "startTime": "2026-12-17T12:50:00Z", "scheduledStartTime": "2026-12-17T12:50:00Z", "endTime": "2026-12-17T13:00:00Z" }
+        { "mode": "WALK", "from": { "name": "START" }, "to": { "name": "Musterstadt Hbf" }, "startTime": "2026-12-17T12:05:00Z", "endTime": "2026-12-17T12:10:00Z", "scheduledStartTime": "2026-12-17T12:05:00Z", "legGeometry": { "points": "_p~iF~ps|U_ulLnnqC_mqNvxq`@", "precision": 5 } },
+        { "mode": "REGIONAL_RAIL", "realTime": true, "routeShortName": "RE99", "routeColor": "DC281E", "routeTextColor": "FFFFFF", "from": { "name": "Musterstadt Hbf" }, "to": { "name": "Testdam" }, "startTime": "2026-12-17T12:13:30Z", "scheduledStartTime": "2026-12-17T12:12:00Z", "endTime": "2026-12-17T12:40:00Z", "legGeometry": { "points": "_izlhA~rlgdF_{geC~ywl@", "precision": 6 } },
+        { "mode": "FERRY", "displayName": "F1", "from": { "name": "Testdam" }, "to": { "name": "END" }, "startTime": "2026-12-17T12:50:00Z", "scheduledStartTime": "2026-12-17T12:50:00Z", "endTime": "2026-12-17T13:00:00Z" }
       ] }
     ]
   }

@@ -73,7 +73,7 @@ impl BuiltInProvider for Swiss {
     fn read_stops(&self, answer: &Json) -> Option<Vec<Stop>> {
         let read_stop = |location: &Json| {
             let id = read_text(&location["id"]);
-            // In "Zürich, Zoo" the town comes first and then the stop.
+            // In "Musterstadt, Zoo" the town comes first and then the stop.
             let name = read_text(&location["name"]);
             let (locality, name) = name.split_once(", ").unwrap_or(("", &name));
             let mode = match location["icon"].as_str() {

@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn a_place_thats_written_is_read_again() {
-        let place = GeoUri { lat: 59.33, lon: -18.1, name: "Söder & (malm)+1%".into() };
+        let place = GeoUri { lat: 59.33, lon: -18.1, name: "Öster & (by)+1%".into() };
         assert_eq!(GeoUri::parse(&place.to_uri()), Some(place.clone()));
         assert_eq!(GeoUri::parse(&place.to_uri_for_apps()), Some(place));
         let old_cafe = GeoUri { lat: 59.33, lon: 18.1, name: "Café (old)".into() };
@@ -100,7 +100,7 @@ mod tests {
     fn a_place_is_read() {
         let parse = |text| GeoUri::parse(text).map(|address| (address.lat, address.lon, address.name));
         assert_eq!(parse("geo:59.3,18.1"), Some((59.3, 18.1, String::new())));
-        assert_eq!(parse("GEO:-1,2.5,30;u=9?z=3&q=S%C3%B6der+malm"), Some((-1.0, 2.5, "Söder malm".into())));
+        assert_eq!(parse("GEO:-1,2.5,30;u=9?z=3&q=%C3%96ster+by"), Some((-1.0, 2.5, "Öster by".into())));
         assert_eq!(parse("geo:0,0?q=59.3,18.1(Home)"), Some((59.3, 18.1, "Home".into())));
         for text in [
             "",

@@ -607,7 +607,7 @@ mod tests {
     /// Returns a setup where a town has been chosen, as with a click, and this answer has arrived for it.
     fn setup_with_answer(answer: Option<ForecastAnswer>) -> Setup {
         let mut setup = setup();
-        setup.chosen_town = Some(town("Helsingfors", "FI"));
+        setup.chosen_town = Some(town("Testby", "FI"));
         setup.provider = WeatherProvider::for_country("FI");
         setup.trial = setup.forecast_request().map(|request| (request, answer));
         setup
@@ -641,15 +641,19 @@ mod tests {
     #[test]
     fn towns_are_told_apart() {
         let answer = r#"{"results": [
-            {"name": "Berg", "latitude": 1.5, "longitude": 2, "country_code": "SE", "country": "Sverige", "admin1": "Jämtland"},
-            {"name": "Berg", "latitude": 3, "longitude": 4, "country_code": "SE", "country": "Sverige", "admin1": "Halland", "admin2": "Laholm"},
-            {"name": "Berg", "latitude": 5, "longitude": 6, "country_code": "SE", "country": "Sverige", "admin1": "Halland", "admin2": "Falkenberg"},
+            {"name": "Berg", "latitude": 1.5, "longitude": 2, "country_code": "SE", "country": "Sverige", "admin1": "Västerland"},
+            {"name": "Berg", "latitude": 3, "longitude": 4, "country_code": "SE", "country": "Sverige", "admin1": "Österland", "admin2": "Testköping"},
+            {"name": "Berg", "latitude": 5, "longitude": 6, "country_code": "SE", "country": "Sverige", "admin1": "Österland", "admin2": "Provköping"},
             {"name": "Monaco", "latitude": 7, "longitude": 8, "country_code": "MC", "country": "Monaco", "admin1": "Monaco"},
             {"name": "Nowhere"}], "generationtime_ms": 0.7}"#;
         let towns = read_towns(answer).unwrap_or_default();
         let regions: Vec<_> = towns.iter().map(|town| town.region.as_str()).collect();
-        let expected =
-            ["Jämtland, Sverige", "Laholm, Halland, Sverige", "Falkenberg, Halland, Sverige", "Monaco"];
+        let expected = [
+            "Västerland, Sverige",
+            "Testköping, Österland, Sverige",
+            "Provköping, Österland, Sverige",
+            "Monaco",
+        ];
         assert_eq!(regions, expected);
         assert_eq!((towns[0].location.lat, towns[0].country_code.as_str()), (1.5, "SE"));
         assert_eq!(read_towns(r#"{"generationtime_ms": 0.3}"#), Some(Vec::new()), "nothing by that name");
@@ -658,8 +662,8 @@ mod tests {
 
     #[test]
     fn only_the_name_is_asked_for() {
-        let address = search_address("Malmö & Lund", "pt_BR");
-        assert!(address.contains("name=Malm%C3%B6%20%26%20Lund&count=8&language=pt&"), "{address}");
+        let address = search_address("Testö & By", "pt_BR");
+        assert!(address.contains("name=Test%C3%B6%20%26%20By&count=8&language=pt&"), "{address}");
     }
 
     #[test]
@@ -674,7 +678,7 @@ mod tests {
         let save_with = |answer| setup_with_answer(answer).handle_action("save", None, "en", NOW);
         assert_eq!(save_with(None), NextStep::Nothing);
         assert_eq!(save_with(Some(Err(FetchProblem::OutsideArea))), NextStep::Nothing);
-        assert_eq!(save_with(Some(Ok(sample_steps()))), NextStep::Move(town("Helsingfors", "FI").location));
+        assert_eq!(save_with(Some(Ok(sample_steps()))), NextStep::Move(town("Testby", "FI").location));
         assert!(!has_node(&setup(), "save") && has_node(&setup(), "service"));
         assert!(!has_node(&setup_with_answer(None), "save") && has_node(&setup_with_answer(None), "tried"));
         assert!(!has_node(&setup_with_answer(Some(Err(FetchProblem::NoAnswer))), "save"));

@@ -94,17 +94,17 @@ done
 screenshot Virtual-1 weather-trouble; expect "a service that says no is asked once" "$(($(request_count) - requests_before))" 1; echo ok >"$TEST_DIR/mode"
 
 echo "== the place in the keyring"
-stop_bar; echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$TEST_DIR/keyring/home"; : >"$TEST_DIR/keyring-requests"; touch "$TEST_DIR/locked"; requests_before=$(request_count)
+stop_bar; echo '{"name": "Hemma", "lat": 59.33456, "lon": -28.06321}' >"$TEST_DIR/keyring/home"; : >"$TEST_DIR/keyring-requests"; touch "$TEST_DIR/locked"; requests_before=$(request_count)
 write_config <<<'{ "language": "sv", "bar": { "left": ["clock", "weather"] }, "location": "home", "home": "keyring" }'; start_bar_and_record_focus
 expect "nothing's asked for while it's locked" "$(($(request_count) - requests_before))" 0; expect "the tab says that it's loading while the keyring is locked" "$(tab_text weather)" "button: Väder: Hämtar…"
-rm "$TEST_DIR/locked"; wait_for_requests $((requests_before + 1)); expect "then it's home" "$(requested_place)" "lon/18.0632/lat/59.3346"
+rm "$TEST_DIR/locked"; wait_for_requests $((requests_before + 1)); expect "then it's home" "$(requested_place)" "lon/-28.0632/lat/59.3346"
 expect "the place is read from the keyring only once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
 requests_before=$(request_count); configure_weather '"location": "home", "home": "keyring", "roundHome": true'; wait_for_requests $((requests_before + 1))
-expect "rounded, when that's wanted" "$(requested_place | grep -c '18\.0632\|59\.3346')" 0; expect "by a little" "$(requested_place | grep -cE '18\.06[0-9]*/lat/59\.33')" 1; expect "and still read once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
-expect_none "nothing says where in the log" '59\.33|18\.06|Hemma' "$TEST_DIR/keyring/home" "$BAR_LOG"
+expect "rounded, when that's wanted" "$(requested_place | grep -c '28\.0632\|59\.3346')" 0; expect "by a little" "$(requested_place | grep -cE '-28\.06[0-9]*/lat/59\.33')" 1; expect "and still read once" "$(wc -l <"$TEST_DIR/keyring-requests")" 1
+expect_none "nothing says where in the log" '59\.33|28\.06|Hemma' "$TEST_DIR/keyring/home" "$BAR_LOG"
 stop_bar; rm "$TEST_DIR/keyring/home"; rm -rf "$TEST_DIR/state/ostrobar/pills/weather"; requests_before=$(request_count); start_bar_and_record_focus
 expect "one that can't be read" "$(tab_text weather | grep -c 'Din plats går inte att läsa')" 1; expect "isn't asked about" "$(($(request_count) - requests_before))" 0
-echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$TEST_DIR/keyring/home"; ostrobar bar focusPill weather >/dev/null; sleep 0.5; press_key $ENTER; wait_for_requests $((requests_before + 1)); press_key $ESC $ESC
+echo '{"name": "Hemma", "lat": 59.33456, "lon": -28.06321}' >"$TEST_DIR/keyring/home"; ostrobar bar focusPill weather >/dev/null; sleep 0.5; press_key $ENTER; wait_for_requests $((requests_before + 1)); press_key $ESC $ESC
 expect "opened again, it's found" "$(($(request_count) - requests_before)) $(tab_text weather | grep -cE '3[0-9]°$')" "1 1"
 
 echo "== nobody who hasn't asked is told"

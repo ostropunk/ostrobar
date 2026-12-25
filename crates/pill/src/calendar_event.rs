@@ -272,7 +272,7 @@ mod tests {
     fn an_event_is_read() {
         let event = read_event(
             "UID:a-1@x|DTSTART:20261204T073000Z|DTEND:20261204T075200Z|SUMMARY:🚆 17\\, with \\\\ and \\nmore|\
-             LOCATION:Slussen|BEGIN:VALARM|SUMMARY:not this|TRIGGER:-PT1H5M30S|END:VALARM",
+             LOCATION:Provbyn|BEGIN:VALARM|SUMMARY:not this|TRIGGER:-PT1H5M30S|END:VALARM",
         );
         let start = 1_796_369_400_000;
         assert_eq!(
@@ -283,7 +283,7 @@ mod tests {
                 start,
                 end: start + 22 * 60_000,
                 is_all_day: false,
-                location: "Slussen".into(),
+                location: "Provbyn".into(),
                 alarm_minutes: Some(65),
             })
         );
@@ -294,12 +294,12 @@ mod tests {
         let event = CalendarEvent {
             uid: "ostrobar-1".into(),
             title:
-                "🚆 19, towards \\Åkeshov;\nand on and on and on and on and on and on and on and on and on"
+                "🚆 18, towards \\Åttabyn;\nand on and on and on and on and on and on and on and on and on"
                     .into(),
             start: 1_796_369_400_000,
             end: 1_796_369_700_000,
             is_all_day: false,
-            location: "Slussen".into(),
+            location: "Provbyn".into(),
             alarm_minutes: Some(0),
         };
         let ical_text = event.to_ical(event.start);

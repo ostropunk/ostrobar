@@ -1,16 +1,16 @@
 {
  "sl": {
   "board": {
-   "stopName": "T-Centralen",
+   "stopName": "Testby C",
    "departures": [
     {
-     "line": "10",
+     "line": "11",
      "mode": "METRO",
      "look": "metroBlue",
      "group": "",
-     "destination": "Kungsträdgården",
+     "destination": "Fantasiparken",
      "direction": 2,
-     "directionName": "Kungsträdgården",
+     "directionName": "Fantasiparken",
      "scheduled": 1797509100000,
      "expected": 1797509100000,
      "delay": 0,
@@ -20,13 +20,13 @@
      "deviations": []
     },
     {
-     "line": "13",
+     "line": "14",
      "mode": "METRO",
      "look": "metroRed",
      "group": "",
-     "destination": "Norsborg",
+     "destination": "Testborg",
      "direction": 1,
-     "directionName": "Norsborg",
+     "directionName": "Testborg",
      "scheduled": 1797509280000,
      "expected": 1797509280000,
      "delay": 0,
@@ -36,13 +36,13 @@
      "deviations": []
     },
     {
-     "line": "19",
+     "line": "18",
      "mode": "METRO",
      "look": "metroGreen",
      "group": "Gröna linjen",
-     "destination": "Åkeshov",
+     "destination": "Åttabyn",
      "direction": 1,
-     "directionName": "Hässelby strand",
+     "directionName": "Påhittsvik strand",
      "scheduled": 1797509520000,
      "expected": 1797509730000,
      "delay": 4,
@@ -54,13 +54,13 @@
      ]
     },
     {
-     "line": "43",
+     "line": "90",
      "mode": "TRAIN",
      "look": "",
      "group": "",
-     "destination": "Bålsta",
+     "destination": "Övningsby",
      "direction": 1,
-     "directionName": "Bålsta",
+     "directionName": "Övningsby",
      "scheduled": 1797510000000,
      "expected": 1797509940000,
      "delay": -1,
@@ -73,11 +73,11 @@
    "directions": [
     {
      "code": 1,
-     "name": "Hässelby strand"
+     "name": "Påhittsvik strand"
     },
     {
      "code": 2,
-     "name": "Kungsträdgården"
+     "name": "Fantasiparken"
     }
    ],
    "stopDeviations": [
@@ -86,17 +86,17 @@
   },
   "stops": [
    {
-    "name": "T-Centralen",
-    "locality": "Stockholm",
-    "id": "9001",
-    "plannerId": "9091001000009001",
+    "name": "Testby C",
+    "locality": "Teststad",
+    "id": "9999",
+    "plannerId": "9091001000009999",
     "modes": [
      "BUS",
      "METRO"
     ]
    },
    {
-    "name": "Centralen",
+    "name": "Testby kaj",
     "locality": "",
     "id": "",
     "plannerId": "9091001000001234",
@@ -114,22 +114,22 @@
     "legs": [
      {
       "walk": false,
-      "line": "14",
+      "line": "17",
       "mode": "METRO",
-      "look": "metroRed",
-      "from": "T-Centralen",
-      "to": "Slussen",
+      "look": "metroGreen",
+      "from": "Testby C",
+      "to": "Provbyn",
       "dep": 1797509520000,
       "arr": 1797509760000,
       "delay": 2,
       "shape": [
        [
-        59.331,
-        18.0593
+        10.331,
+        20.0593
        ],
        [
-        59.3195,
-        18.0723
+        10.3195,
+        20.0723
        ]
       ]
      },
@@ -138,8 +138,8 @@
       "line": "",
       "mode": "",
       "look": "",
-      "from": "Slussen",
-      "to": "Slussen bus",
+      "from": "Provbyn",
+      "to": "Provbyn bus",
       "dep": 1797509760000,
       "arr": 1797510000000,
       "delay": 0,
@@ -147,10 +147,10 @@
      },
      {
       "walk": false,
-      "line": "474",
+      "line": "900",
       "mode": "BUS",
       "look": "",
-      "from": "Slussen bus",
+      "from": "Provbyn bus",
       "to": "END",
       "dep": 1797510120000,
       "arr": 1797511230000,
@@ -170,7 +170,7 @@
       "line": "",
       "mode": "",
       "look": "",
-      "from": "T-Centralen",
+      "from": "Testby C",
       "to": "END",
       "dep": 1797510600000,
       "arr": 1797513000000,
@@ -183,15 +183,15 @@
  },
  "swiss": {
   "board": {
-   "stopName": "Zürich HB",
+   "stopName": "Musterstadt HB",
    "departures": [
     {
-     "line": "6",
+     "line": "96",
      "mode": "TRAM",
      "group": "",
-     "destination": "Zürich, Zoo",
-     "direction": 146814,
-     "directionName": "Zürich, Zoo",
+     "destination": "Musterstadt, Zoo",
+     "direction": 659927,
+     "directionName": "Musterstadt, Zoo",
      "scheduled": 1797509400000,
      "expected": 1797509400000,
      "delay": 0,
@@ -204,9 +204,9 @@
      "line": "S",
      "mode": "TRAIN",
      "group": "SBB",
-     "destination": "Rapperswil",
-     "direction": 134317,
-     "directionName": "Rapperswil",
+     "destination": "Beispielwil",
+     "direction": 933463,
+     "directionName": "Beispielwil",
      "scheduled": 1797509760000,
      "expected": 1797509880000,
      "delay": 2,
@@ -216,12 +216,12 @@
      "deviations": []
     },
     {
-     "line": "IR 13",
+     "line": "IR 93",
      "mode": "TRAIN",
      "group": "",
-     "destination": "Chur",
-     "direction": 989246,
-     "directionName": "Chur",
+     "destination": "Testur",
+     "direction": 647148,
+     "directionName": "Testur",
      "scheduled": 1797510600000,
      "expected": 1797510600000,
      "delay": 0,
@@ -234,9 +234,9 @@
      "line": "BAT",
      "mode": "BOAT",
      "group": "",
-     "destination": "Küsnacht",
-     "direction": 792364,
-     "directionName": "Küsnacht",
+     "destination": "Probnacht",
+     "direction": 704091,
+     "directionName": "Probnacht",
      "scheduled": 1797510660000,
      "expected": 1797510660000,
      "delay": 0,
@@ -248,39 +248,39 @@
    ],
    "directions": [
     {
-     "code": 134317,
-     "name": "Rapperswil"
+     "code": 647148,
+     "name": "Testur"
     },
     {
-     "code": 146814,
-     "name": "Zürich, Zoo"
+     "code": 659927,
+     "name": "Musterstadt, Zoo"
     },
     {
-     "code": 792364,
-     "name": "Küsnacht"
+     "code": 704091,
+     "name": "Probnacht"
     },
     {
-     "code": 989246,
-     "name": "Chur"
+     "code": 933463,
+     "name": "Beispielwil"
     }
    ],
    "stopDeviations": []
   },
   "stops": [
    {
-    "name": "Zürich HB",
+    "name": "Musterstadt HB",
     "locality": "",
-    "id": "8503000",
-    "plannerId": "8503000",
+    "id": "8599999",
+    "plannerId": "8599999",
     "modes": [
      "TRAIN"
     ]
    },
    {
     "name": "Zoo",
-    "locality": "Zürich",
-    "id": "8591451",
-    "plannerId": "8591451",
+    "locality": "Musterstadt",
+    "id": "8599998",
+    "plannerId": "8599998",
     "modes": [
      "TRAM"
     ]
@@ -295,10 +295,10 @@
     "legs": [
      {
       "walk": false,
-      "line": "S 12",
+      "line": "S 92",
       "mode": "TRAIN",
-      "from": "Zürich HB",
-      "to": "Winterthur",
+      "from": "Musterstadt HB",
+      "to": "Beispielthur",
       "dep": 1797509100000,
       "arr": 1797510600000,
       "delay": 0,
@@ -316,35 +316,35 @@
       "walk": true,
       "line": "",
       "mode": "",
-      "from": "Zürich HB",
-      "to": "Zürich, Central",
+      "from": "Musterstadt HB",
+      "to": "Musterstadt, Platz",
       "dep": 1797509700000,
       "arr": 1797510000000,
       "delay": 0,
       "shape": [
        [
-        47.37785,
-        8.5405
+        10.37785,
+        20.5405
        ]
       ]
      },
      {
       "walk": false,
-      "line": "6",
+      "line": "96",
       "mode": "TRAM",
-      "from": "Zürich, Central",
-      "to": "Zürich, Zoo",
+      "from": "Musterstadt, Platz",
+      "to": "Musterstadt, Zoo",
       "dep": 1797510240000,
       "arr": 1797510960000,
       "delay": 3,
       "shape": [
        [
-        47.376,
-        8.544
+        10.376,
+        20.544
        ],
        [
-        47.381,
-        8.57
+        10.381,
+        20.57
        ]
       ]
      }
@@ -354,17 +354,17 @@
  },
  "entur": {
   "board": {
-   "stopName": "Jernbanetorget",
+   "stopName": "Eksempeltorget",
    "departures": [
     {
-     "line": "1",
+     "line": "91",
      "mode": "METRO",
      "color": "",
      "textColor": "",
      "group": "",
-     "destination": "Frognerseteren",
-     "direction": 437812,
-     "directionName": "Frognerseteren",
+     "destination": "Liksomseteren",
+     "direction": 510747,
+     "directionName": "Liksomseteren",
      "scheduled": 1797509400000,
      "expected": 1797509460000,
      "delay": 0,
@@ -374,14 +374,14 @@
      "deviations": []
     },
     {
-     "line": "18",
+     "line": "98",
      "mode": "TRAM",
      "color": "#0b91ef",
      "textColor": "#ffffff",
      "group": "",
-     "destination": "Ljabru",
+     "destination": "Prøvebru",
      "direction": 1,
-     "directionName": "Ljabru",
+     "directionName": "Prøvebru",
      "scheduled": 1797509520000,
      "expected": 1797509611000,
      "delay": 2,
@@ -396,11 +396,11 @@
    "directions": [
     {
      "code": 1,
-     "name": "Ljabru"
+     "name": "Prøvebru"
     },
     {
-     "code": 437812,
-     "name": "Frognerseteren"
+     "code": 510747,
+     "name": "Liksomseteren"
     }
    ],
    "stopDeviations": [
@@ -409,8 +409,8 @@
   },
   "stops": [
    {
-    "name": "Jernbanetorget",
-    "locality": "Oslo",
+    "name": "Eksempeltorget",
+    "locality": "Eksempelby",
     "id": "NSR:StopPlace:4000",
     "plannerId": "NSR:StopPlace:4000",
     "modes": [
@@ -420,8 +420,8 @@
     ]
    },
    {
-    "name": "Flåm",
-    "locality": "Vestland",
+    "name": "Lekfjord",
+    "locality": "Øvingsland",
     "id": "NSR:StopPlace:5",
     "plannerId": "NSR:StopPlace:5",
     "modes": [
@@ -443,7 +443,7 @@
       "mode": "",
       "color": "",
       "from": "Origin",
-      "to": "Jernbanetorget",
+      "to": "Eksempeltorget",
       "dep": 1797509100000,
       "arr": 1797509340000,
       "delay": 0,
@@ -464,11 +464,11 @@
      },
      {
       "walk": false,
-      "line": "R10",
+      "line": "R90",
       "mode": "TRAIN",
       "color": "#e60000",
-      "from": "Oslo S",
-      "to": "Lillestrøm",
+      "from": "Eksempelby S",
+      "to": "Prøvestrøm",
       "dep": 1797509640000,
       "arr": 1797511200000,
       "delay": 4,
@@ -480,10 +480,10 @@
  },
  "transitous": {
   "board": {
-   "stopName": "Berlin Hbf",
+   "stopName": "Musterstadt Hbf",
    "departures": [
     {
-     "line": "M85",
+     "line": "M99",
      "mode": "BUS",
      "color": "",
      "textColor": "",
@@ -500,14 +500,14 @@
      "deviations": []
     },
     {
-     "line": "S7",
+     "line": "S77",
      "mode": "TRAIN",
      "color": "#816da6",
      "textColor": "#ffffff",
-     "group": "S-Bahn Berlin",
-     "destination": "Ahrensfelde",
+     "group": "S-Bahn Musterstadt",
+     "destination": "Beispielfelde",
      "direction": 1,
-     "directionName": "Ahrensfelde",
+     "directionName": "Beispielfelde",
      "scheduled": 1797509520000,
      "expected": 1797509760000,
      "delay": 4,
@@ -524,9 +524,9 @@
      "color": "",
      "textColor": "",
      "group": "",
-     "destination": "München Hbf",
+     "destination": "Probehausen Hbf",
      "direction": 2,
-     "directionName": "München Hbf",
+     "directionName": "Probehausen Hbf",
      "scheduled": 1797510060000,
      "expected": 1797510000000,
      "delay": 0,
@@ -539,11 +539,11 @@
    "directions": [
     {
      "code": 1,
-     "name": "Ahrensfelde"
+     "name": "Beispielfelde"
     },
     {
      "code": 2,
-     "name": "München Hbf"
+     "name": "Probehausen Hbf"
     },
     {
      "code": 294047,
@@ -556,8 +556,8 @@
   },
   "stops": [
    {
-    "name": "Zoologischer Garten",
-    "locality": "Berlin",
+    "name": "Musterpark",
+    "locality": "Musterstadt",
     "id": "de_1",
     "plannerId": "de_1",
     "modes": [
@@ -567,7 +567,7 @@
    },
    {
     "name": "Zoo",
-    "locality": "Eskilstuna",
+    "locality": "Provstuna",
     "id": "se_2",
     "plannerId": "se_2",
     "modes": []
@@ -586,7 +586,7 @@
       "mode": "",
       "color": "",
       "from": "START",
-      "to": "Berlin Hbf",
+      "to": "Musterstadt Hbf",
       "dep": 1797509100000,
       "arr": 1797509400000,
       "delay": 0,
@@ -607,11 +607,11 @@
      },
      {
       "walk": false,
-      "line": "RE1",
+      "line": "RE99",
       "mode": "TRAIN",
       "color": "#dc281e",
-      "from": "Berlin Hbf",
-      "to": "Potsdam",
+      "from": "Musterstadt Hbf",
+      "to": "Testdam",
       "dep": 1797509610000,
       "arr": 1797511200000,
       "delay": 2,
@@ -631,7 +631,7 @@
       "line": "F1",
       "mode": "BOAT",
       "color": "",
-      "from": "Potsdam",
+      "from": "Testdam",
       "to": "END",
       "dep": 1797511800000,
       "arr": 1797512400000,

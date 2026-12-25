@@ -10,7 +10,7 @@
         "warnAt": 85,       // this windy, in per cent
         "mounts": ["/"],    // which to show
         "dots": true,       // a dot for each hour
-        "stop": { "name": "T-Centralen", "id": 1 }
+        "stop": { "name": "Testby C", "id": 1 }
     },
     "shownWhen": { "contact": { "provider": "metno" } }
 }

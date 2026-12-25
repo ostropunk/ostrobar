@@ -34,7 +34,7 @@
     // The place for the weather and the sunset. It is easiest to choose in the weather pill.
     "location": { "name": "Stockholm", "lat": 59.33, "lon": 18.07 },
     // Your home, if you want the bar to know it.
-    // "home": { "name": "Storgatan 1", "lat": 59.33, "lon": 18.06 },
+    // "home": { "name": "Main street 1", "lat": 10.5, "lon": 20.25 },
     // true: the pills aren't told exactly where your home is, only to about this many metres.
     "roundHome": false,
     "roundHomeToMetres": 200,

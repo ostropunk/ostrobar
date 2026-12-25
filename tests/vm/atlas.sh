@@ -108,7 +108,7 @@ class Client(dbus.service.Object):
     def LocationUpdated(self, old, new): pass
 class Location(dbus.service.Object):
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
-    def Get(self, interface, name): return {"Latitude": 59.31, "Longitude": 18.03}[name]
+    def Get(self, interface, name): return {"Latitude": 59.3, "Longitude": 18.1}[name]
 services = [Manager(bus, "/org/freedesktop/GeoClue2/Manager"), Client(bus, "/c"), Location(bus, "/l")]
 GLib.MainLoop().run()
 P

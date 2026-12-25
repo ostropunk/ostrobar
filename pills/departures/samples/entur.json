@@ -1,26 +1,26 @@
 {
   "board": {
     "data": { "stopPlace": {
-      "name": "Jernbanetorget",
+      "name": "Eksempeltorget",
       "situations": [{ "summary": [{ "value": "Works at the stop" }] }],
       "estimatedCalls": [
-        { "realtime": true, "cancellation": false, "aimedDepartureTime": "2026-12-17T13:12:00+01:00", "expectedDepartureTime": "2026-12-17T13:13:31+01:00", "destinationDisplay": { "frontText": "Ljabru" }, "quay": { "publicCode": "C" }, "situations": [{ "summary": [{ "value": "Works at the stop" }] }, { "summary": [{ "value": "Fewer trams" }] }, { "summary": [] }], "serviceJourney": { "journeyPattern": { "directionType": "outbound" }, "line": { "publicCode": "18", "transportMode": "tram", "presentation": { "colour": "0B91EF", "textColour": "FFFFFF" } } } },
-        { "realtime": false, "cancellation": true, "aimedDepartureTime": "2026-12-17T13:10:00+01:00", "expectedDepartureTime": "2026-12-17T13:11:00+01:00", "destinationDisplay": { "frontText": "Frognerseteren" }, "quay": null, "situations": [], "serviceJourney": { "journeyPattern": null, "line": { "publicCode": "1", "transportMode": "metro", "presentation": null } } }
+        { "realtime": true, "cancellation": false, "aimedDepartureTime": "2026-12-17T13:12:00+01:00", "expectedDepartureTime": "2026-12-17T13:13:31+01:00", "destinationDisplay": { "frontText": "Prøvebru" }, "quay": { "publicCode": "C" }, "situations": [{ "summary": [{ "value": "Works at the stop" }] }, { "summary": [{ "value": "Fewer trams" }] }, { "summary": [] }], "serviceJourney": { "journeyPattern": { "directionType": "outbound" }, "line": { "publicCode": "98", "transportMode": "tram", "presentation": { "colour": "0B91EF", "textColour": "FFFFFF" } } } },
+        { "realtime": false, "cancellation": true, "aimedDepartureTime": "2026-12-17T13:10:00+01:00", "expectedDepartureTime": "2026-12-17T13:11:00+01:00", "destinationDisplay": { "frontText": "Liksomseteren" }, "quay": null, "situations": [], "serviceJourney": { "journeyPattern": null, "line": { "publicCode": "91", "transportMode": "metro", "presentation": null } } }
       ]
     } }
   },
   "stops": {
     "features": [
-      { "properties": { "id": "NSR:StopPlace:4000", "name": "Jernbanetorget", "locality": "Oslo", "category": ["metroStation", "onstreetTram", "onstreetBus"] } },
-      { "properties": { "id": "NSR:GroupOfStopPlaces:1", "name": "Oslo" } },
-      { "properties": { "id": "NSR:StopPlace:5", "name": "Flåm", "county": "Vestland", "category": ["railStation", "ferryStop"] } }
+      { "properties": { "id": "NSR:StopPlace:4000", "name": "Eksempeltorget", "locality": "Eksempelby", "category": ["metroStation", "onstreetTram", "onstreetBus"] } },
+      { "properties": { "id": "NSR:GroupOfStopPlaces:1", "name": "Eksempelby" } },
+      { "properties": { "id": "NSR:StopPlace:5", "name": "Lekfjord", "county": "Øvingsland", "category": ["railStation", "ferryStop"] } }
     ]
   },
   "trip": {
     "data": { "trip": { "tripPatterns": [
       { "legs": [
-        { "mode": "foot", "realtime": false, "aimedStartTime": "2026-12-17T13:05:00+01:00", "expectedStartTime": "2026-12-17T13:05:00+01:00", "expectedEndTime": "2026-12-17T13:09:00+01:00", "fromPlace": { "name": "Origin" }, "toPlace": { "name": "Jernbanetorget" }, "line": null, "pointsOnLink": { "points": "_p~iF~ps|U_ulLnnqC_mqNvxq`@" } },
-        { "mode": "rail", "realtime": true, "aimedStartTime": "2026-12-17T13:10:00+01:00", "expectedStartTime": "2026-12-17T13:14:00+01:00", "expectedEndTime": "2026-12-17T13:40:00+01:00", "fromPlace": { "name": "Oslo S" }, "toPlace": { "name": "Lillestrøm" }, "line": { "publicCode": "R10", "presentation": { "colour": "E60000" } }, "pointsOnLink": null }
+        { "mode": "foot", "realtime": false, "aimedStartTime": "2026-12-17T13:05:00+01:00", "expectedStartTime": "2026-12-17T13:05:00+01:00", "expectedEndTime": "2026-12-17T13:09:00+01:00", "fromPlace": { "name": "Origin" }, "toPlace": { "name": "Eksempeltorget" }, "line": null, "pointsOnLink": { "points": "_p~iF~ps|U_ulLnnqC_mqNvxq`@" } },
+        { "mode": "rail", "realtime": true, "aimedStartTime": "2026-12-17T13:10:00+01:00", "expectedStartTime": "2026-12-17T13:14:00+01:00", "expectedEndTime": "2026-12-17T13:40:00+01:00", "fromPlace": { "name": "Eksempelby S" }, "toPlace": { "name": "Prøvestrøm" }, "line": { "publicCode": "R90", "presentation": { "colour": "E60000" } }, "pointsOnLink": null }
       ] },
       { "legs": [] }
     ] } }

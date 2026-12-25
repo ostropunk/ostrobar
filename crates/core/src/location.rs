@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn homes_address_is_never_told() {
         let street = "Made-up street 1";
-        let house = location(street, 59.334_56, 18.063_21);
+        let house = location(street, 59.334_56, -28.063_21);
         for rounds_home in [false, true] {
             // The bar's place is either set to the home, or written separately very close to it.
             let near_home = json!({ "name": street, "lat": house.lat + 0.0002, "lon": house.lon });
@@ -346,7 +346,7 @@ mod tests {
                 serde_json::to_string(&message).unwrap()
             };
             assert!(!message_json(&house).contains("street") && message_json(&house).contains("Home"));
-            assert!(message_json(&location("Elsewhere 2", 57.7, 11.97)).contains("Elsewhere"));
+            assert!(message_json(&location("Elsewhere 2", 11.7, 21.97)).contains("Elsewhere"));
         }
     }
 
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn home_is_told_to_200_metres_when_thats_wanted_and_nothing_else_is() {
-        let house = location("House", 59.334_56, 18.063_21);
+        let house = location("House", 59.334_56, -28.063_21);
         let config = |location: Json| json!({ "location": location, "home": "keyring", "roundHome": true });
         let (kinds_read, at_home) = locations_told(&config(json!("home")), None, Some(house.clone()));
         let at_home = at_home.unwrap();
@@ -395,13 +395,13 @@ mod tests {
             Some((at_home.lat, at_home.lon))
         );
         // The place is somewhere else, so it isn't changed.
-        let away = json!({ "name": "Away", "lat": 57.7, "lon": 11.97 });
+        let away = json!({ "name": "Away", "lat": 11.7, "lon": 21.97 });
         assert_eq!(
             locations_told(&config(away.clone()), None, Some(house)).1,
-            Some(location("Away", 57.7, 11.97))
+            Some(location("Away", 11.7, 21.97))
         );
         // The places that pills send to each other are hidden in the same way.
-        let home_config = json!({ "home": { "lat": 59.334_56, "lon": 18.063_21 }, "roundHome": true });
+        let home_config = json!({ "home": { "lat": 59.334_56, "lon": -28.063_21 }, "roundHome": true });
         let place_in_question = |address: &str| {
             let data = json!({ "to": address, "arrive": 1 });
             let mut question =
@@ -415,11 +415,11 @@ mod tests {
             data["to"].as_str().unwrap_or_default().to_owned()
         };
         assert_eq!(
-            place_in_question("geo:59.33456,18.06321?q=Us"),
+            place_in_question("geo:59.33456,-28.06321?q=Us"),
             format!("geo:{},{}?q=Home", at_home.lat, at_home.lon)
         );
-        assert_eq!(place_in_question("geo:57.7,11.97"), "geo:57.7,11.97");
+        assert_eq!(place_in_question("geo:11.7,21.97"), "geo:11.7,21.97");
         // The home can't be read, so this place may be the home.
-        assert_ne!(locations_told(&config(away), None, None).1, Some(location("Away", 57.7, 11.97)));
+        assert_ne!(locations_told(&config(away), None, None).1, Some(location("Away", 11.7, 21.97)));
     }
 }

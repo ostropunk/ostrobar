@@ -179,9 +179,9 @@ fn a_trip_is_asked_for_in_the_planners_own_time() {
         sl_address.ends_with("&itd_date=20261217&itd_time=1300&itd_trip_date_time_dep_arr=arr"),
         "{sl_address}"
     );
-    let swiss_address = trip_request(&swiss::Swiss, &Goal::Stop("8503000".into())).address;
+    let swiss_address = trip_request(&swiss::Swiss, &Goal::Stop("8599999".into())).address;
     assert!(
-        swiss_address.ends_with("&to=8503000&limit=3&date=2026-12-17&time=13%3A00&isArrivalTime=1"),
+        swiss_address.ends_with("&to=8599999&limit=3&date=2026-12-17&time=13%3A00&isArrivalTime=1"),
         "{swiss_address}"
     );
     let transitous_address = trip_request(&transitous::Transitous, &place).address;

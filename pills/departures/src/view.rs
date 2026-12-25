@@ -1067,7 +1067,7 @@ mod tests {
         let mut timetable = LiveBoard::default();
         timetable.handle_board(Some(sample_board), false, NOW_MS);
         let stop = SavedStop::from_setting(
-            &json!({ "id": "9001", "name": "T-Centralen" }),
+            &json!({ "id": "9999", "name": "Testby C" }),
             DepartureProvider::from_id("sl"),
         );
         let mut choices = SavedChoices::default();
@@ -1125,7 +1125,7 @@ mod tests {
     fn the_tab_says_the_next_one_that_can_be_caught() {
         let [tab, _] = views(&test_pill(|_| {}), "en");
         assert!(tab.root.is_read_as_one() && tab.root.has_extra_part());
-        assert_eq!(spoken_texts(&tab.root), ["10 towards Kungsträdgården, in 5 minutes, go now"]);
+        assert_eq!(spoken_texts(&tab.root), ["11 towards Fantasiparken, in 5 minutes, go now"]);
         let empty_pill = test_pill(|board| board.departures.clear());
         assert_eq!(spoken_texts(&views(&empty_pill, "en")[0].root), ["no more departures"]);
     }
@@ -1139,8 +1139,8 @@ mod tests {
         };
         assert_spoken("in 15 minutes, leave in 10 minutes");
         assert_spoken("4 minutes late, track 3, Short trains");
-        assert_spoken("10 towards Kungsträdgården, in 5 minutes");
-        assert_spoken("13 towards Norsborg, Cancelled");
+        assert_spoken("11 towards Fantasiparken, in 5 minutes");
+        assert_spoken("14 towards Testborg, Cancelled");
         assert_spoken("The lift is out of order");
         assert_spoken("Based on information from Trafiklab.se (SL)");
     }
@@ -1161,12 +1161,12 @@ mod tests {
         pill.unfolded_choice = Some(Choice::Lines);
         assert!(
             is_spoken(&pill, "Metro")
-                && is_spoken(&pill, "13")
+                && is_spoken(&pill, "14")
                 && !is_spoken(&pill, "Walk to the stop: 5 minutes, less")
         );
-        pill.choices.lines = vec!["13".into(), "999".into()];
+        pill.choices.lines = vec!["14".into(), "999".into()];
         assert!(
-            is_spoken(&pill, "Line 13, 999") && is_spoken(&pill, "999"),
+            is_spoken(&pill, "Line 14, 999") && is_spoken(&pill, "999"),
             "one that's gone can be taken off"
         );
         pill.choices.toggle_mode(TransportMode::Metro);
@@ -1177,10 +1177,10 @@ mod tests {
     fn one_that_left_is_said_to_have() {
         let pill = test_pill(|board| board.departures[0].is_off_board = true);
         let [tab, card] = views(&pill, "en");
-        assert!(!spoken_texts(&tab.root)[0].contains("Kungsträdgården"));
+        assert!(!spoken_texts(&tab.root)[0].contains("Fantasiparken"));
         let spoken = spoken_texts(&card.root);
         assert!(
-            spoken.iter().any(|text| text.starts_with("10 towards Kungsträdgården, departed, ")),
+            spoken.iter().any(|text| text.starts_with("11 towards Fantasiparken, departed, ")),
             "{spoken:#?}"
         );
     }
@@ -1189,7 +1189,7 @@ mod tests {
     fn two_alike_are_both_shown() {
         let pill = test_pill(|board| board.departures.push(board.departures[0].clone()));
         let [_, card] = views(&pill, "en");
-        assert_eq!(spoken_texts(&card.root).iter().filter(|text| text.starts_with("10 towards")).count(), 2);
+        assert_eq!(spoken_texts(&card.root).iter().filter(|text| text.starts_with("11 towards")).count(), 2);
     }
 
     #[test]
@@ -1199,18 +1199,19 @@ mod tests {
         let found_journeys =
             built_in_provider("sl").and_then(|sl| sl.read_journeys(&sample()["trip"])).unwrap_or_default();
         let journeys: Vec<Journey> = build_journeys(found_journeys, None, true, NOW_MS);
-        pill.trip.set_destination(Destination { name: "Nacka".into(), goal: Goal::Stop("1".into()) }, NOW_MS);
+        pill.trip
+            .set_destination(Destination { name: "Yttertest".into(), goal: Goal::Stop("1".into()) }, NOW_MS);
         assert!(pill.trip.take_due_request(NOW_MS).is_some());
         pill.trip.handle_result(1, Some(journeys), NOW_MS);
         let spoken = spoken_texts(&views(&pill, "en")[1].root);
         let spoken_trip = spoken.iter().find(|text| text.contains("1 change")).cloned().unwrap_or_default();
         assert!(
             ["28", "29"].iter().any(|minutes| {
-                spoken_trip == format!("leave in 7 minutes, {minutes} minutes, 1 change, 14, walk, 474")
+                spoken_trip == format!("leave in 7 minutes, {minutes} minutes, 1 change, 17, walk, 900")
             }),
             "{spoken:#?}"
         );
-        assert!(spoken.iter().any(|text| text == "T-Centralen  →  Nacka"));
+        assert!(spoken.iter().any(|text| text == "Testby C  →  Yttertest"));
     }
 
     #[test]
