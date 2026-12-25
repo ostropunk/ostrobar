@@ -325,12 +325,12 @@ fn change_setting(
             let apps = input.split(',').map(str::trim).filter(|app| !app.is_empty());
             set_value(automation, "app", words_to_json(apps.map(Into::into).collect()));
         }
-        ("look", "") => set_theme(automation, "", if is_on { "dark" } else { "" }),
-        ("look", "scheme") => {
+        ("theme", "") => set_theme(automation, "", if is_on { "dark" } else { "" }),
+        ("theme", "scheme") => {
             let is_light = is_light(automation, bar_state);
             set_theme(automation, input, &closest_variant(bar_state, input, is_light));
         }
-        ("look", _) => {
+        ("theme", _) => {
             let scheme = text_value(automation, "theme").split('/').next().unwrap_or_default().to_owned();
             set_theme(automation, &scheme, input);
         }
@@ -779,7 +779,7 @@ impl Form<'_> {
         let (theme, variant) = (text_value(automation, "theme"), text_value(automation, "variant"));
         let is_on = !theme.is_empty() || !variant.is_empty();
         let mut nodes =
-            vec![self.switch(self.t("theme"), is_on, index, "look").spoken(self.t("change_the_theme"))];
+            vec![self.switch(self.t("theme"), is_on, index, "theme").spoken(self.t("change_the_theme"))];
         if !is_on {
             return nodes;
         }
@@ -793,7 +793,7 @@ impl Form<'_> {
             self.t("theme"),
             with_current_value(options, scheme),
             scheme,
-            &format!("auto:{index}:look.scheme"),
+            &format!("auto:{index}:theme.scheme"),
         ));
         let options = match schemes.iter().find(|(name, _)| *name == scheme) {
             Some((_, variants)) => variants
@@ -804,7 +804,7 @@ impl Form<'_> {
                 .map(|name| (name.to_owned(), capitalize(&self.t(&format!("mode.{name}")))))
                 .to_vec(),
         };
-        let action = format!("auto:{index}:look.variant");
+        let action = format!("auto:{index}:theme.variant");
         nodes.push(drop_down(self.t("variant"), with_current_value(options, variant), variant, &action));
         nodes
     }
@@ -1038,12 +1038,12 @@ mod tests {
 
     #[test]
     fn settings_are_turned_on_and_off() {
-        let light = apply_steps(json!({}), &[("look", json!(true)), ("look.variant", json!("light"))]);
+        let light = apply_steps(json!({}), &[("theme", json!(true)), ("theme.variant", json!("light"))]);
         assert_eq!(light, json!({ "variant": "light" }));
-        let nord = apply_steps(light, &[("look.scheme", json!("nord"))]);
+        let nord = apply_steps(light, &[("theme.scheme", json!("nord"))]);
         assert_eq!(nord, json!({ "theme": "nord/snow" }), "as light as it was");
-        assert_eq!(apply_steps(nord.clone(), &[("look.scheme", json!(""))]), json!({ "variant": "light" }));
-        assert_eq!(apply_steps(nord, &[("look", json!(false))]), json!({}));
+        assert_eq!(apply_steps(nord.clone(), &[("theme.scheme", json!(""))]), json!({ "variant": "light" }));
+        assert_eq!(apply_steps(nord, &[("theme", json!(false))]), json!({}));
         let turned_on = apply_steps(
             json!({}),
             &[("nightLight", json!(true)), ("doNotDisturb", json!(true)), ("mode", json!(true))],
