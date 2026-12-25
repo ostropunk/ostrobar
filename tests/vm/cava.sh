@@ -30,7 +30,7 @@ control_player browser Play; expect "it plays: 12 bars" "$(wait_until cava_tab_w
 CAVA_X=$(tab_value cava 'round(tab["x"])')
 expect "the bars move while music plays" "$(wait_until "motion_state $CAVA_X 0 76 30" moves)" moves; screenshot Virtual-1 cava
 echo "== beside the player's cards"
-ostrobar music peek; sleep 1; screenshot Virtual-1 cava-peek; expect "taller beside the small one" "$(motion_state $((CAVA_X + 10)) 50 56 45)" moves; ostrobar music peek; sleep 0.8
+ostrobar music togglePeek; sleep 1; screenshot Virtual-1 cava-peek; expect "taller beside the small one" "$(motion_state $((CAVA_X + 10)) 50 56 45)" moves; ostrobar music togglePeek; sleep 0.8
 ostrobar music toggle; sleep 1; screenshot Virtual-1 cava-full; expect "down the side of the open one" "$(motion_state $((CAVA_X + 4)) 250 68 100)" moves
 ostrobar music toggle; sleep 1; expect "nothing left under the bar" "$(motion_state $((CAVA_X + 10)) 50 56 45)" still
 echo "== ended and gone"

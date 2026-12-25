@@ -70,7 +70,7 @@ names_on_screen() { python3 "$REPO/tests/vm/accessible_parts.py" --names; }
 is_on_screen() { names_on_screen | grep -q -- "$1" && echo yes || echo no; }
 card_state() { ostrobar bar pills | grep -o '"open":"[a-z]*"' | paste -sd,; }
 # tab_text PILL [SECONDS]: what a screen reader is told of the pill's tab, that many seconds after the keyboard has gone to it. Esc leaves it
-tab_text() { ostrobar bar navTo "$1" >/dev/null; sleep "${2:-0.6}"; focused; press_key $ESC; }
+tab_text() { ostrobar bar focusPill "$1" >/dev/null; sleep "${2:-0.6}"; focused; press_key $ESC; }
 # tab_value PILL EXPRESSION: prints a Python expression about what `ostrobar bar pills` says of the pill's (first) `tab`, which is None if there is none
 tab_value() { ostrobar bar pills | python3 -c "import json, sys; tab = next((tab for tab in json.load(sys.stdin) if tab['pill'] == '$1'), None); print($2)"; }
 # tab_center PILL: prints "X Y", the middle of the pill's tab. tab_center_x prints only X

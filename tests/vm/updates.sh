@@ -50,10 +50,10 @@ expect "a new one is found" "$(wait_until 'ostrobar updates count' 4)" 4; sleep 
 
 echo "== a check that fails"
 CHECKS_BEFORE=$(request_count checkupdates); touch "$TEST_DIR/fail-once"; ostrobar updates check >/dev/null
-expect "once: it's tried again" "$(wait_until 'request_count checkupdates' $((CHECKS_BEFORE + 2)))" $((CHECKS_BEFORE + 2)); sleep 1.5; expect "and nothing is said of it" "$(ostrobar updates count) $(record_focus; ostrobar bar navTo updates >/dev/null; sleep 0.6; focused)" "4 button: Updates, 4"; press_key $ESC
+expect "once: it's tried again" "$(wait_until 'request_count checkupdates' $((CHECKS_BEFORE + 2)))" $((CHECKS_BEFORE + 2)); sleep 1.5; expect "and nothing is said of it" "$(ostrobar updates count) $(record_focus; ostrobar bar focusPill updates >/dev/null; sleep 0.6; focused)" "4 button: Updates, 4"; press_key $ESC
 echo 'error: no network' >"$TEST_DIR/check-error"; ostrobar updates check >/dev/null; expect "only the AUR's are known" "$(wait_until 'ostrobar updates count' 1)" 1
 : >"$TEST_DIR/aur"; ostrobar updates check >/dev/null; expect "none, and it's on the bar all the same" "$(wait_until 'ostrobar updates count' 0) $(is_shown)" "0 True"
-ostrobar bar navTo updates >/dev/null; sleep 0.6; expect "it says why" "$(focused)" "button: Updates, checkupdates: error: no network"; press_key $ESC; click $UPDATES_POINT; sleep 0.6; screenshot Virtual-1 updates-failed; move_cursor 900 600; press_key $ESC
+ostrobar bar focusPill updates >/dev/null; sleep 0.6; expect "it says why" "$(focused)" "button: Updates, checkupdates: error: no network"; press_key $ESC; click $UPDATES_POINT; sleep 0.6; screenshot Virtual-1 updates-failed; move_cursor 900 600; press_key $ESC
 : >"$TEST_DIR/check-error"; echo 'ostro-git r12.abc -> r14.def' >"$TEST_DIR/aur"; ostrobar updates check >/dev/null; expect "it works again" "$(wait_until 'ostrobar updates count' 4)" 4; sleep 0.5; expect "and those aren't told again" "$(wc -l <"$TEST_DIR/notifications")" 1
 
 echo "== the update"

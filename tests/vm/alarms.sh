@@ -22,7 +22,7 @@ start_bar; record_focus
 CLOCK_X=$(tab_value clock 'round(tab["x"]) + 20')
 
 echo "== made with the keyboard"
-ostrobar bar navTo clock; sleep 0.4; press_key $SPACE; tab_to "toggle button: Alarm"; press_key $SPACE; screenshot Virtual-1 none
+ostrobar bar focusPill clock; sleep 0.4; press_key $SPACE; tab_to "toggle button: Alarm"; press_key $SPACE; screenshot Virtual-1 none
 tab_to "toggle button: 07:30"; press_key $SPACE; tab_to "text: Alarm"; ydotool key 29:1 30:1 30:0 29:0; wtype "0643"; tab_to "toggle button: every day"; press_key $SPACE
 tab_to "button: Add the alarm"; press_key $SPACE; expect "a typed time, every day" "$(saved_alarms)" "06:43*"; expect "an alarm that's on has a waiting systemd timer" "$(active_units)" "ostrobar-alarm-$(python3 -c "import json; print(json.load(open('$CLOCK_STATE_DIR/alarms.json'))[0]['id'])").timer waiting"; screenshot Virtual-1 one
 tab_to "switch: 06:43*"; press_key $SPACE; sleep 0.6; expect "off: no unit" "$(saved_alarms) $(active_units)" "06:43*- "; screenshot Virtual-1 off; press_key $SPACE

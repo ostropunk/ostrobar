@@ -22,6 +22,6 @@ expect "and not on the other screen" "$(tab_checksum BIG)" "$PLAIN_TAB"; screens
 click $TAB_POINT; expect "hidden by the next" "$(wait_until client_screens '')" ""; move_cursor $AWAY_POINT; expect "without it again" "$(wait_until 'tab_checksum Virtual-1' "$PLAIN_TAB")" "$PLAIN_TAB"
 click $TAB_POINT; expect "the third click shows the player again" "$(wait_until client_screens Virtual-1)" Virtual-1; expect "still only one" "$(client_count)" 1
 pkill -f '^kitty --title Made-up'; expect "the player's window has closed, before it is started with the keyboard" "$(wait_until client_count 0)" 0
-record_focus; ostrobar bar navTo musicClient >/dev/null; expect "the button's name for a screen reader is Music player" "$(wait_until focused "button: Music player")" "button: Music player"
+record_focus; ostrobar bar focusPill musicClient >/dev/null; expect "the button's name for a screen reader is Music player" "$(wait_until focused "button: Music player")" "button: Music player"
 press_key $ENTER; expect "started with the keyboard" "$(wait_until client_count 1)" 1
 finish

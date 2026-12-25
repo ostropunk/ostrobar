@@ -53,7 +53,7 @@ write_config <<<'{ "bar": { "left": ["clock", "departures"], "right": ["giver", 
 
 echo "== the tab, and what's asked for"
 expect "the home stop's board, once" "$(request_count sites/9001/departures)" 1; expect "it says who asks" "$(grep -c 'user-agent = "ostrobar-departures/[0-9.]* (+https://' "$TEST_DIR/requests")" 1
-ostrobar bar navTo departures >/dev/null; sleep 0.6; echo "     $(focused)"
+ostrobar bar focusPill departures >/dev/null; sleep 0.6; echo "     $(focused)"
 expect "the next one that can be made, in words" "$(focused | grep -cE '^button: Departures: 19 towards Skarpnäck, in 13 minutes, leave in [78] minutes')" 1; screenshot Virtual-1 departures-tab
 
 echo "== the card"

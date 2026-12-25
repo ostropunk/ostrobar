@@ -38,7 +38,7 @@ start_keepassxc; expect "it asks once it's there" "$(wait_until prompt_count 1 1
 
 echo "== unlocked later than D-Bus waits for an answer"
 sleep $((27 - (SECONDS - ASKED_AT))); expect "its window is there, and only one" "$(prompt_count)" 1
-unlock_database; expect "the window that asks closes when the password is right" "$(wait_until prompt_count 0)" 0; expect "and the bar knows where it is" "$(wait_until 'ostrobar location get' "Testby 60.17 24.94")" "Testby 60.17 24.94"; expect "and the home, read at the same time" "$(ostrobar location home)" "Hemma 61.5 25.5"
+unlock_database; expect "the window that asks closes when the password is right" "$(wait_until prompt_count 0)" 0; expect "and the bar knows where it is" "$(wait_until 'ostrobar location get' "Testby 60.17 24.94")" "Testby 60.17 24.94"; expect "and the home, read at the same time" "$(ostrobar location getHome)" "Hemma 61.5 25.5"
 expect "only the two lookups before KeePassXC started have failed" "$(failed_lookup_count)" 2
 
 echo "== locked when a place is kept"

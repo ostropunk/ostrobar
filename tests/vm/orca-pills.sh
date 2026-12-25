@@ -13,7 +13,7 @@ SPEECH_COUNT=$(grep -cE "SPEECH OUTPUT" "$TEST_DIR/orca")
 print_new_speech() { sleep "${1:-0.9}"; grep -E "SPEECH OUTPUT" "$TEST_DIR/orca" | tail -n +$((SPEECH_COUNT + 1)) | sed -E "s/^.*SPEECH OUTPUT: '?//; s/'?\{'established.*//; s/^/      /"; SPEECH_COUNT=$(grep -cE "SPEECH OUTPUT" "$TEST_DIR/orca"); }
 # walk_through_pill PILL [KEY…]: goes to the pill, opens its card, and presses the keys. Without any, it goes six steps down
 walk_through_pill() {
-    echo "== $1"; "$BIN" bar navTo "$1" >/dev/null; print_new_speech; shift; echo "  Enter"; press_key $ENTER; print_new_speech 1.2
+    echo "== $1"; "$BIN" bar focusPill "$1" >/dev/null; print_new_speech; shift; echo "  Enter"; press_key $ENTER; print_new_speech 1.2
     for code in "${@:-$DOWN $DOWN $DOWN $DOWN $DOWN $DOWN}"; do for code in $code; do echo "  $code"; press_key $code; print_new_speech 0.6; done; done
     press_key $ESC $ESC; print_new_speech 0.3 >/dev/null
 }

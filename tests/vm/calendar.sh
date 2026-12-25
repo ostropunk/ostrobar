@@ -55,7 +55,7 @@ write_config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\",
 
 echo "== the tab, and the month under it"
 expect "khal is run only once" "$(khal_run_count)" 1
-ostrobar bar navTo calendar >/dev/null; sleep 0.6; expect "the tab says today's date" "$(focused)" "button: Calendar: $(english_date today)"; screenshot Virtual-1 calendar-tab
+ostrobar bar focusPill calendar >/dev/null; sleep 0.6; expect "the tab says today's date" "$(focused)" "button: Calendar: $(english_date today)"; screenshot Virtual-1 calendar-tab
 ostrobar calendar peek >/dev/null; sleep 1; screenshot Virtual-1 calendar-peek; expect "nothing new to read" "$(khal_run_count)" 1
 press_key $ESC $ESC
 

@@ -24,17 +24,17 @@ click $(tray_tab_x 2) 17; expect "one that only has a menu: left opens it" "$(ta
 click $(tray_tab_x 3) 17 0xC1; expect "one without: right does nothing" "$(take_app_events bare) $(card_state)" " "
 
 echo "== the menu, with the keyboard"
-move_cursor 600 600; ostrobar bar navTo tray; press_key $RIGHT; expect "its name is the app's own words" "$(focused)" "button: Pixels, 3 new"; press_key $ENTER; expect "Enter opens it" "$(card_state) $(focused)" '"open":"full" button: Show window'
+move_cursor 600 600; ostrobar bar focusPill tray; press_key $RIGHT; expect "its name is the app's own words" "$(focused)" "button: Pixels, 3 new"; press_key $ENTER; expect "Enter opens it" "$(card_state) $(focused)" '"open":"full" button: Show window'
 press_key $DOWN; expect "past the line" "$(focused)" "switch: Mute"; press_key $SPACE; expect "chosen, and closed" "$(take_app_events pixels) $(card_state)" "opened 0;clicked 3;closed 0 "
 press_key $ENTER; move_focus_to More >/dev/null; expect "past the one that can't be used" "$(focused)" "button: More"; screenshot Virtual-1 tray-muted; press_key $SPACE; expect "Space on More opens its submenu" "$(take_app_events pixels)" "opened 0;opened 5"; echo "     the keyboard is on: $(focused)"; screenshot Virtual-1 tray-sub
 move_focus_to Deep >/dev/null; press_key $ESC; expect "Esc: back, not closed" "$(take_app_events pixels) $(card_state)" 'closed 5 "open":"full"'; echo "     the keyboard is on: $(focused)"
 move_focus_to More >/dev/null; press_key $SPACE; move_focus_to Deep >/dev/null; press_key 14; expect "Backspace goes back from the submenu, without closing the card" "$(take_app_events pixels) $(card_state)" 'opened 5;closed 5 "open":"full"'
 move_focus_to More >/dev/null; press_key $SPACE; move_focus_to Deep >/dev/null; press_key $SPACE; expect "one in it" "$(take_app_events pixels) $(card_state)" "opened 5;clicked 6;closed 0 "; press_key $ESC
-move_cursor 600 600; ostrobar bar navTo tray; press_key $RIGHT $RIGHT $RIGHT $ENTER; expect "one without a menu: Enter is its click" "$(take_app_events bare) $(card_state)" "activate "
+move_cursor 600 600; ostrobar bar focusPill tray; press_key $RIGHT $RIGHT $RIGHT $ENTER; expect "one without a menu: Enter is its click" "$(take_app_events bare) $(card_state)" "activate "
 
 echo "== they change, and go"
 tray_picture_count() { ls "$XDG_RUNTIME_DIR/ostrobar/tray" 2>/dev/null | wc -l; }; pictures_before=$(tray_picture_count)
-echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$TEST_DIR/pixels.more"; sleep 0.6; ostrobar bar navTo tray; press_key $RIGHT; expect "an app that changes its name gets the new one on the bar" "$(focused)" "button: Other"; press_key $ESC; screenshot Virtual-1 tray-other
+echo '{"IconName": "kitty", "ToolTip": "Other"}' >>"$TEST_DIR/pixels.more"; sleep 0.6; ostrobar bar focusPill tray; press_key $RIGHT; expect "an app that changes its name gets the new one on the bar" "$(focused)" "button: Other"; press_key $ESC; screenshot Virtual-1 tray-other
 expect "the picture that it had is deleted" "$((pictures_before - $(tray_picture_count)))" 1
 echo null >>"$TEST_DIR/pixels.more"; expect "one that ends" "$(wait_until tray_tab_count 3)" 3
 old_pid=$(pgrep -x ostrobar-tray); kill "$old_pid"; sleep 2; expect "the pill starts again: they're all back" "$(wait_until tray_tab_count 3) $([ "$(pgrep -x ostrobar-tray)" != "$old_pid" ] && pgrep -xc ostrobar-tray)" "3 1"

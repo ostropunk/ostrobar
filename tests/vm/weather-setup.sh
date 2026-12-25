@@ -66,7 +66,7 @@ C
 cp "$TEST_DIR/first-config" "$CONFIG"; start_bar; record_focus
 
 echo "== with the keyboard"
-ostrobar bar navTo weather >/dev/null; sleep 0.5; press_key $ENTER; screenshot Virtual-1 setup-card; move_focus_to "label: Teststad" $UP >/dev/null; press_key $RIGHT $LEFT; sleep 1; screenshot Virtual-1 setup-place; expect "the ring's around the text" "$(python3 "$REPO/tests/vm/check_focus_ring.py" "$SCREENSHOT_DIR/setup-place.png" 440 455)" level; press_key $RIGHT; expect "the marker says what it is" "$(focused)" "button: Change place or service"
+ostrobar bar focusPill weather >/dev/null; sleep 0.5; press_key $ENTER; screenshot Virtual-1 setup-card; move_focus_to "label: Teststad" $UP >/dev/null; press_key $RIGHT $LEFT; sleep 1; screenshot Virtual-1 setup-place; expect "the ring's around the text" "$(python3 "$REPO/tests/vm/check_focus_ring.py" "$SCREENSHOT_DIR/setup-place.png" 440 455)" level; press_key $RIGHT; expect "the marker says what it is" "$(focused)" "button: Change place or service"
 press_key $SPACE; sleep 0.5; screenshot Virtual-1 setup-start; expect "the keyboard's in the field" "$(focused)" "text: Place"; : >"$TEST_DIR/requests"
 wtype "Test & by"; expect "nothing's sent as it's typed" "$(request_count url)" 0; press_key $ENTER; sleep 1; screenshot Virtual-1 setup-found
 expect "it's sent as it is" "$(request_count '^url.*name=Test%20%26%20by&count=8&language=en')" 1

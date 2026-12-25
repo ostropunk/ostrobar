@@ -56,7 +56,7 @@ screenshot Virtual-1 weather-tab
 ostrobar weather refresh; sleep 0.6; expect "one that's new isn't asked for again" "$(request_count)" 1
 
 echo "== the card, with the keyboard"
-ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; screenshot Virtual-1 weather-card
+ostrobar bar focusPill weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; screenshot Virtual-1 weather-card
 for i in $(seq 12); do echo "     $(focused)"; press_key $DOWN; done >"$TEST_DIR/walk"; cat "$TEST_DIR/walk"
 expect "the card says the place and the service" "$(grep -c 'label: Teststad, SMHI' "$TEST_DIR/walk")" 1
 expect "now, as one" "$(grep -cE 'label: 1[0-9]°, .*, känns som' "$TEST_DIR/walk")" 1
@@ -104,7 +104,7 @@ expect "rounded, when that's wanted" "$(requested_place | grep -c '18\.0632\|59\
 expect_none "nothing says where in the log" '59\.33|18\.06|Hemma' "$TEST_DIR/keyring/home" "$BAR_LOG"
 stop_bar; rm "$TEST_DIR/keyring/home"; rm -rf "$TEST_DIR/state/ostrobar/pills/weather"; requests_before=$(request_count); start_bar_and_record_focus
 expect "one that can't be read" "$(tab_text weather | grep -c 'Din plats går inte att läsa')" 1; expect "isn't asked about" "$(($(request_count) - requests_before))" 0
-echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$TEST_DIR/keyring/home"; ostrobar bar navTo weather >/dev/null; sleep 0.5; press_key $ENTER; wait_for_requests $((requests_before + 1)); press_key $ESC $ESC
+echo '{"name": "Hemma", "lat": 59.33456, "lon": 18.06321}' >"$TEST_DIR/keyring/home"; ostrobar bar focusPill weather >/dev/null; sleep 0.5; press_key $ENTER; wait_for_requests $((requests_before + 1)); press_key $ESC $ESC
 expect "opened again, it's found" "$(($(request_count) - requests_before)) $(tab_text weather | grep -cE '3[0-9]°$')" "1 1"
 
 echo "== nobody who hasn't asked is told"

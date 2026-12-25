@@ -14,7 +14,7 @@ has_color() { magick "$TEST_DIR/crop.png" -format %c histogram:info: | grep -qi 
 TEXT_COLOR=E0E0E0 HOVER_COLOR=FFCC00 FOCUS_COLOR=336655
 executed_commands() { paste -sd, "$TEST_DIR/commands-run"; }; notification_count() { grep -c "$1" "$TEST_DIR/notifications"; }; lamp_state() { [ -e "$TEST_DIR/lamp" ] && echo lit || echo dark; }
 # button_tab_text N: what the Nth button is called, found with the keyboard
-button_tab_text() { ostrobar bar navTo button >/dev/null; sleep 0.4; for _ in $(seq 2 "$1"); do press_key $RIGHT; done; focused; press_key $ESC; }
+button_tab_text() { ostrobar bar focusPill button >/dev/null; sleep 0.4; for _ in $(seq 2 "$1"); do press_key $RIGHT; done; focused; press_key $ESC; }
 # tab_to_and_count NAME: presses Tab until the keyboard is there
 tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 150 ]; do press_key $TAB; done; focused | grep -cF "$1"; }
 button_layout() { python3 -c 'import json, re, sys

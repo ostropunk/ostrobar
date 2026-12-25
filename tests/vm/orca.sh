@@ -9,7 +9,7 @@ start_bar; move_cursor 600 600; pkill -x orca; sleep 0.5; setsid orca --debug-fi
 print_new_speech() { sleep "${1:-0.9}"; grep -E "SPEECH OUTPUT" "$TEST_DIR/orca" | tail -n +$((SPEECH_COUNT + 1)) | sed -E "s/^.*SPEECH OUTPUT: //; s/^/      /"; SPEECH_COUNT=$(grep -cE "SPEECH OUTPUT" "$TEST_DIR/orca"); }
 SPEECH_COUNT=$(grep -cE "SPEECH OUTPUT" "$TEST_DIR/orca")
 press_and_read() { echo "$1"; shift; for code in "$@"; do ydotool key $code:1 $code:0; sleep 0.1; done; print_new_speech; }
-echo "Super+B"; "$BIN" bar nav; print_new_speech
+echo "Super+B"; "$BIN" bar toggleKeyboard; print_new_speech
 press_and_read "→ the list" 106; press_and_read "↓ into it" 108; press_and_read "↓" 108; press_and_read "↑ ↑ the buttons" 103 103; press_and_read "→" 106; press_and_read "Esc" 1
 press_and_read "→ the drawing" 106; press_and_read "↓ into it" 108; press_and_read "↓" 108; press_and_read "Esc" 1
 press_and_read "→ the fields" 106; press_and_read "↓ into it" 108; echo "typing"; wtype 'ab'; print_new_speech; press_and_read "↓ the password" 108; wtype 's3cr3t'; print_new_speech; press_and_read "↓ the time" 108; press_and_read "↓ the drop-down" 108; press_and_read "↓ the switch" 108; press_and_read "Space" 57; press_and_read "↓ the slider" 108; press_and_read "→" 106; press_and_read "Esc" 1

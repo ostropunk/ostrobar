@@ -49,7 +49,7 @@ expect "24 hours again" "$(tab_text clock 0.5 | grep -cE ': [0-9]{2}:[0-9]{2}$')
 echo "== a pill in Python"
 sed -i 's/"left": \["clock"\]/"left": ["clock", "pythonExample"]/' "$CONFIG"; sleep 2
 # What the card says about when it last checked
-python_pill_line() { ostrobar bar navTo pythonExample >/dev/null; sleep 0.5; press_key $DOWN; sleep 0.8; move_focus_to "$1"; press_key $ESC $ESC; sleep 0.3; }
+python_pill_line() { ostrobar bar focusPill pythonExample >/dev/null; sleep 0.5; press_key $DOWN; sleep 0.8; move_focus_to "$1"; press_key $ESC $ESC; sleep 0.3; }
 checked_line=$(python_pill_line kollad); screenshot Virtual-1 dates-python; expect "the Python pill shows the time with 24 hours" "$(echo "$checked_line" | grep -cE ' [0-9]{2}:[0-9]{2}$')" 1
 
 echo "== in American English"

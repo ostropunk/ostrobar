@@ -16,11 +16,11 @@ clock_tab_value() { ostrobar bar pills | python3 -c "import json, sys; tab = [ta
 CLOCK_X=$(($(clock_tab_value 0 x) + 20))
 
 echo "== the time"
-screenshot Virtual-1 closed; ostrobar bar navTo clock; sleep 0.5; expect "as the clock has it" "$(focused)" "button: Clock: $(date +%H:%M)"; press_key $ESC
+screenshot Virtual-1 closed; ostrobar bar focusPill clock; sleep 0.5; expect "as the clock has it" "$(focused)" "button: Clock: $(date +%H:%M)"; press_key $ESC
 TAB_WIDTH=$(clock_tab_value 0 width); expect "nothing kept, no unit" "$(active_units)" ""
 
 echo "== used with the keyboard"
-ostrobar bar navTo clock; sleep 0.4; press_key $SPACE; expect "it starts at Start" "$(focused)" "button: Start"; screenshot Virtual-1 ready
+ostrobar bar focusPill clock; sleep 0.4; press_key $SPACE; expect "it starts at Start" "$(focused)" "button: Start"; screenshot Virtual-1 ready
 press_key $SPACE; sleep 1.2; expect "running, and the keyboard's where it was" "$(ostrobar clock timer state) $(focused)" "running button: Pause"; expect "a unit for the same end" "$(active_units)" "ostrobar-timer.timer waiting"; screenshot Virtual-1 running
 expect "the running timer is saved" "$(saved_timer | grep -c running)" 1; press_key $SPACE; sleep 1; expect "paused: no unit" "$(ostrobar clock timer state) $(active_units)" "paused "; screenshot Virtual-1 paused
 tab_to "button: 5 minutes more"; press_key $SPACE; tab_to "toggle button: 10 minutes"; press_key $SPACE; expect "a set time" "$(ostrobar clock timer state) $(saved_timer)" 'stopped {"set":600,"state":"ready"}'; screenshot Virtual-1 ten
@@ -55,8 +55,8 @@ move_cursor $CLOCK_X 17; sleep 0.4; move_cursor 600 600; sleep 0.4; ostrobar clo
 configure_clock '"ringFor": 4'; restart_ringing; sleep 4; expect "nobody there: after a while it's silent, and so is the music" "$(card_state) $(sound_state) $(take_lines "$TEST_DIR/music")" " 0 "
 
 echo "== the clock is set"
-ostrobar clock timer start 30 >/dev/null; sleep 1; sudo date -s '+1 hour' >/dev/null; sleep 1.2; expect "it rings at once" "$(card_state)" '"open":"full"'; ostrobar bar nav >/dev/null; sudo date -s '-1 hour' >/dev/null; sleep 0.5; press_key $ESC; click $CLOCK_X 17; move_cursor 600 600; sleep 0.6
-ostrobar bar navTo clock; sleep 0.5; expect "and back it shows the time" "$(focused | cut -d: -f2-)" " Clock: $(date +%H:%M)"; press_key $ESC
+ostrobar clock timer start 30 >/dev/null; sleep 1; sudo date -s '+1 hour' >/dev/null; sleep 1.2; expect "it rings at once" "$(card_state)" '"open":"full"'; ostrobar bar toggleKeyboard >/dev/null; sudo date -s '-1 hour' >/dev/null; sleep 0.5; press_key $ESC; click $CLOCK_X 17; move_cursor 600 600; sleep 0.6
+ostrobar bar focusPill clock; sleep 0.5; expect "and back it shows the time" "$(focused | cut -d: -f2-)" " Clock: $(date +%H:%M)"; press_key $ESC
 
 echo "== without the bar"
 export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_running_timer 8; start_bar; sleep 1; stop_bar; expect "the bar's gone, its unit is there" "$(active_units)" "ostrobar-timer.timer waiting"

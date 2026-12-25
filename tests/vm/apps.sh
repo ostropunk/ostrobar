@@ -24,7 +24,7 @@ printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/terminal"\n' "$TEST_DIR" >"$TEST_DI
 mkdir -p "$TEST_DIR/config/hypr"; echo 'hl.env("XCURSOR_SIZE", "48")' >"$TEST_DIR/config/hypr/hyprland.lua"
 stop_bar; write_config <<<"{ $bar_config, \"look\": { \"scale\": 110 } }"; start_bar; record_focus; TAB_LIMIT=60
 take_terminal_command() { attempts=0; until [ -s "$TEST_DIR/terminal" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; tail -1 "$TEST_DIR/terminal"; rm -f "$TEST_DIR/terminal"; }
-ostrobar settings section access; sleep 1.5; screenshot Virtual-1 access
+ostrobar settings section accessibility; sleep 1.5; screenshot Virtual-1 access
 tab_to "button: Choose and set up…"; expect "one that's set up, one that isn't" "$(for _ in $(seq 8); do press_key $UP; focused; done | grep -oE "(Zoom|Large cursor).*, (not )?set up" | sort -u | sed 's/ (.*)//' | paste -sd';')" "Large cursor, set up;Zoom, not set up"
 tab_to "button: Choose and set up…"; press_key $SPACE; expect "a terminal, for that alone" "$(take_terminal_command)" --access; expect "the card's out of its way" "$(card_state)" ""
 
@@ -37,7 +37,7 @@ set_desktop_accessibility() { gsettings set org.gnome.desktop.interface text-sca
 accessibility_before=$(desktop_accessibility); set_desktop_accessibility 1.5 false true
 press_switch() { tab_to "switch: $1*"; press_key $SPACE; sleep 1.5; }
 bar_accessibility() { echo "$(config_value look) $(config_value theme) $(config_value reduceMotion)"; }
-ostrobar settings section access; sleep 1.5
+ostrobar settings section accessibility; sleep 1.5
 press_switch "Large text"; press_switch "High contrast"; press_switch "Less motion"; screenshot Virtual-1 access-on
 expect "on in the bar" "$(bar_accessibility)" '{"scale": 125} "highcontrast/dark" true'; expect "and in other apps" "$(desktop_accessibility)" "1.25 true false"
 press_switch "Large text"; press_switch "High contrast"; press_switch "Less motion"; screenshot Virtual-1 access-off

@@ -21,7 +21,7 @@ press_key $ESC $ESC
 
 details_after() { sleep "${1:-0.6}"; focused_details; }
 write_config <<<'{ "keyboardStart": "left", "bar": { "left": [{ "recorded": { "play": "list" } }, "simple"], "right": ["settings"] } }'; sleep 1.5
-ostrobar bar nav; expect "a pill that opens a card: its peek doesn't count" "$(details_after)" "opens a card, closed"
+ostrobar bar toggleKeyboard; expect "a pill that opens a card: its peek doesn't count" "$(details_after)" "opens a card, closed"
 press_key $DOWN; expect "the first in a list" "$(details_after 1)" "$(python3 - <<P
 import json, re
 rows = len(set(re.findall(r'"id": "(row\d+)"', open("$RECORDINGS/list.jsonl").read())))

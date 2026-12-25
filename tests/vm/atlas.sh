@@ -114,7 +114,7 @@ GLib.MainLoop().run()
 P
 python3 "$TEST_DIR/clue.py" "$TEST_DIR/location-allowed" >"$TEST_DIR/geoclue-calls" 2>&1 & GEOCLUE_PID=$!
 # expect_output_soon WHAT: COMMAND PATTERN checks that COMMAND prints PATTERN within five seconds
-chosen_place() { ostrobar atlas place; }
+chosen_place() { ostrobar atlas chosenPlace; }
 # picture_brightness NAME X Y WIDTH HEIGHT: whether that part of a picture is light or dark
 picture_brightness() { python3 - "$SCREENSHOT_DIR/$1.png" "${@:2}" <<'P'
 import sys, gi

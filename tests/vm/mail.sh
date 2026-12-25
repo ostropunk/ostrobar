@@ -188,13 +188,13 @@ press_key 87; sleep 0.8; screenshot Virtual-1 mail-whole; press_key 87; press_ke
 echo "== new mail"
 deliver_mail 40 "Di Made-up <di@example.org>" "Just now"; sleep 2.5; screenshot Virtual-1 mail-popup
 expect "it's told of" "$(timeout 5 hyprctl layers | grep -c 'ostrobar-popups')" 1
-ostrobar notification reply; sleep 0.8; timeout 5 wtype "On my way"; press_key $ENTER
+ostrobar notification replyToNewest; sleep 0.8; timeout 5 wtype "On my way"; press_key $ENTER
 expect_output_soon "it's answered in the notification" 'cat "$TEST_DIR/sent/4"' "On my way"; expect_output_soon "to its sender" 'cat "$TEST_DIR/sent/4"' "RCPT TO:<di@example.org>"
 ostrobar mail compose; sleep 1; timeout 5 wtype "to@example.org"; press_key 29+28; expect_output_soon "without a subject: the keyboard goes there" focused "Subject"; expect_output_soon "and why is said" focused_description "There is no subject"; screenshot Virtual-1 mail-subject; expect "it is not sent yet" "$(ls "$TEST_DIR/sent" | wc -l)" 4; press_key 29+28; expect_output_soon "once more sends it without" 'cat "$TEST_DIR/sent/5"' "RCPT TO:<to@example.org>"
 ostrobar mail compose; sleep 1; timeout 5 wtype "s@example.org"; sleep 0.6; screenshot Virtual-1 mail-suggests-below; press_key $TAB; timeout 5 wtype "Quick one"; press_key 29+28; expect_output_soon "and from Subject, with all that's typed" 'cat "$TEST_DIR/sent/6"' "Subject: Quick one"
 ostrobar mail compose; sleep 1; timeout 5 wtype "t@example.org"; press_key $TAB; timeout 5 wtype "Kept"; press_key $TAB; timeout 5 wtype "Body too"; sleep 0.8; move_focus_to "Cc" $TAB >/dev/null; press_key $SPACE; sleep 0.6; timeout 5 wtype "copy@example.org"; press_key 29+28; expect_output_soon "and from Cc" 'cat "$TEST_DIR/sent/7"' "RCPT TO:<copy@example.org>"
 expect_output_soon "adding Cc keeps the subject" 'cat "$TEST_DIR/sent/7"' "Subject: Kept"; expect_output_soon "and the text" 'cat "$TEST_DIR/sent/7"' "Body too"; press_key $ESC $ESC
-deliver_mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; ostrobar notification open; expect_output_soon "a click opens it" focused "Open me, From"; press_key $ESC
+deliver_mail 41 "Ed <ed@example.org>" "Open me"; sleep 2; ostrobar notification openNewest; expect_output_soon "a click opens it" focused "Open me, From"; press_key $ESC
 
 echo "== with the client open"
 ostrobar mail toggle; sleep 0.6; timeout 5 wtype /; expect_output_soon "the search" focused "Search"; press_key 29+30 111 $ENTER; sleep 1; press_key $DOWN $UP; expect_output_soon "emptied: the keyboard is on the newest" last_focused "Open me"

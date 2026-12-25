@@ -38,10 +38,10 @@ press_key $ESC; click $((x + width - 25)) $((y + 23)); expect "the × on the pop
 
 echo "== buttons and answers"
 send_notifications '{"title": "Bo", "body": "Hi", "actions": ["default", "Show", "read", "Mark as read", "inline-reply", "Answer"], "hints": {"x-kde-reply-placeholder-text": "Say it"}}'; screenshot Virtual-1 note-reply
-ostrobar notification reply >/dev/null; sleep 0.6; expect "the keyboard is in its field" "$(focused)" "text: Say it"; screenshot Virtual-1 note-field
+ostrobar notification replyToNewest >/dev/null; sleep 0.6; expect "the keyboard is in its field" "$(focused)" "text: Say it"; screenshot Virtual-1 note-field
 press_key 35 23 $ENTER; expect "Enter sends the reply to the app, and the notification is closed" "$(take_app_events)" "replied 10 hi;closed 10 2"; expect "the popup goes when the reply has been sent" "$(wait_until 'popup_boxes | wc -l' 0)" 0
-send_notifications '{"title": "Bo", "body": "Again", "actions": ["default", "Show", "inline-reply", "Answer"]}'; move_cursor 600 600; ostrobar notification reply >/dev/null; sleep 0.6; press_key $ESC; sleep 2.6; expect "Esc: not answered, and it goes by itself" "$(popup_boxes | wc -l) $(take_app_events)" "0 "
-ostrobar notification open; expect "opened: its app is told" "$(take_app_events)" "action 11 default;closed 11 2"
+send_notifications '{"title": "Bo", "body": "Again", "actions": ["default", "Show", "inline-reply", "Answer"]}'; move_cursor 600 600; ostrobar notification replyToNewest >/dev/null; sleep 0.6; press_key $ESC; sleep 2.6; expect "Esc: not answered, and it goes by itself" "$(popup_boxes | wc -l) $(take_app_events)" "0 "
+ostrobar notification openNewest; expect "opened: its app is told" "$(take_app_events)" "action 11 default;closed 11 2"
 
 echo "== the list"
 move_cursor $BELL_X 17; click $BELL_X 17; sleep 0.6; expect "a click on the bell opens the list" "$(card_state)" '"open":"full"'; screenshot Virtual-1 note-list; take_announcements >/dev/null
@@ -52,10 +52,10 @@ press_key $ESC; sleep 0.5; expect "closed: those waiting pop up" "$(wait_until '
 send_notifications '{"title": "Anna", "body": "Same", "app": "Phone"}' '{"title": "Mail: Anna", "body": "Same", "app": "Mail"}'; click $BELL_X 17; sleep 0.5; screenshot Virtual-1 note-also; press_key $ESC
 
 echo "== do not disturb"
-expect "from a command" "$(ostrobar notification setDnd true)" on; sleep 2.5; send_notifications '{"title": "Quiet"}'; expect "none pops up" "$(popup_boxes | wc -l)" 0
-send_notifications '{"title": "Loud", "hints": {"urgency": 2}}'; expect "a critical one does" "$(popup_boxes | wc -l)" 1; screenshot Virtual-1 note-dnd; click $BELL_X 17 0xC2; expect "a middle click" "$(ostrobar notification dndState)" off
-ostrobar share send do-not-disturb on >/dev/null; sleep 0.8; screenshot Virtual-1 note-asks; read -r x y width height < <(popup_boxes); click $((x + 70)) $((y + 81)); sleep 0.5; move_cursor 600 600; expect "from another, when the user says so" "$(ostrobar notification dndState)" on
-stop_bar; start_bar; sleep 1; expect "it's kept over a restart" "$(ostrobar notification dndState)" on; ostrobar notification setDnd false >/dev/null
+expect "from a command" "$(ostrobar notification setDoNotDisturb true)" on; sleep 2.5; send_notifications '{"title": "Quiet"}'; expect "none pops up" "$(popup_boxes | wc -l)" 0
+send_notifications '{"title": "Loud", "hints": {"urgency": 2}}'; expect "a critical one does" "$(popup_boxes | wc -l)" 1; screenshot Virtual-1 note-dnd; click $BELL_X 17 0xC2; expect "a middle click" "$(ostrobar notification doNotDisturbState)" off
+ostrobar share send do-not-disturb on >/dev/null; sleep 0.8; screenshot Virtual-1 note-asks; read -r x y width height < <(popup_boxes); click $((x + 70)) $((y + 81)); sleep 0.5; move_cursor 600 600; expect "from another, when the user says so" "$(ostrobar notification doNotDisturbState)" on
+stop_bar; start_bar; sleep 1; expect "it's kept over a restart" "$(ostrobar notification doNotDisturbState)" on; ostrobar notification setDoNotDisturb false >/dev/null
 expect "and the notifications" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 8"; click $BELL_X 17; sleep 0.5; screenshot Virtual-1 note-restart; press_key $ESC; move_cursor 600 600
 ostrobar notification clear; expect "'notification clear' empties the list" "$(tab_text notification 0.4 | grep -o 'Notifications, [0-9]*')" "Notifications, 0"
 
@@ -72,9 +72,9 @@ P
 active_window_class() { timeout 5 hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("class"))'; }
 python3 "$TEST_DIR/chat.py" org.test.signal >"$TEST_DIR/signal" 2>/dev/null & SIGNAL_PID=$!; expect "the chat app's window is there, with the focus" "$(wait_until active_window_class org.test.signal)" org.test.signal; timeout 3 wl-copy "as before" >/dev/null 2>&1
 python3 "$TEST_DIR/chat.py" org.test.other >/dev/null 2>&1 & OTHER_APP_PID=$!; expect "another has the keyboard" "$(wait_until active_window_class org.test.other)" org.test.other
-send_notifications '{"title": "Dora", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal"}, "actions": ["default", "Show"]}'; ostrobar notification reply >/dev/null; sleep 0.5; press_key 35 23 $ENTER
+send_notifications '{"title": "Dora", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal"}, "actions": ["default", "Show"]}'; ostrobar notification replyToNewest >/dev/null; sleep 0.5; press_key 35 23 $ENTER
 expect "the reply is pasted and sent in the chat app" "$(wait_until 'cat "$TEST_DIR/signal"' "got hi")" "got hi"; expect "the keyboard is back" "$(wait_until active_window_class org.test.other)" org.test.other; expect "and the clipboard" "$(wait_until 'timeout 3 wl-paste -n' "as before")" "as before"
-send_notifications '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; ostrobar notification reply >/dev/null; sleep 0.5; expect "in the field" "$(focused)" "text: Reply to Eva…"; click_catcher_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-around'; }; expect "clicks elsewhere are caught meanwhile" "$(click_catcher_count)" 1; screenshot Virtual-1 note-over; move_cursor 300 500; click 300 500; move_cursor 600 600; expect "a click elsewhere: not answered" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0) $(click_catcher_count)" "0 0"
+send_notifications '{"title": "Eva", "actions": ["inline-reply", "Answer"]}'; ostrobar notification replyToNewest >/dev/null; sleep 0.5; expect "in the field" "$(focused)" "text: Reply to Eva…"; click_catcher_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-around'; }; expect "clicks elsewhere are caught meanwhile" "$(click_catcher_count)" 1; screenshot Virtual-1 note-over; move_cursor 300 500; click 300 500; move_cursor 600 600; expect "a click elsewhere: not answered" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0) $(click_catcher_count)" "0 0"
 kill $SIGNAL_PID $OTHER_APP_PID; take_app_events >/dev/null
 
 echo "== beside a side bar"

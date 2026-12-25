@@ -22,7 +22,7 @@ echo "== the examples"
 choose_providers exampleWeather
 start_bar; record_focus; sleep 1
 expect "the example's weather is on the tab, with its temperature" "$(close_and_read_tab weather | grep -cE '^button: Weather: .*, [0-9]+°$')" 1
-ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.6; screenshot Virtual-1 providers-weather
+ostrobar bar focusPill weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.6; screenshot Virtual-1 providers-weather
 move_focus_to "Made-up data" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "its credits open their page" "$(grep -c 'xdg-open https://github.com/ostropunk/ostrobar' "$TEST_DIR/opened")" 1; press_key $ESC $ESC
 ostrobar departures toggle; sleep 0.8; move_focus_to "Search for a stop" $TAB >/dev/null; press_key $SPACE; sleep 0.4; press_key $ENTER; ydotool type "square"; sleep 1.8; screenshot Virtual-1 providers-stops; press_key $ENTER; sleep 1.5
 screenshot Virtual-1 providers-board; expect "Enter chooses the stop that the example found" "$(focused)" "label: Stop: Market Square"
@@ -54,7 +54,7 @@ expect "the card says so" "$(close_and_read_tab weather | grep -c "The stuck one
 
 echo "== choosing one"
 choose_providers exampleWeather; expect_none "nothing is wrong" exampleWeather "$CONFIG" <(ostrobar config problems)
-ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
+ostrobar bar focusPill weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
 expect "it's in the list of services" "$(move_focus_to 'Example weather' $TAB | grep -c 'Example weather')" 1; press_key $ESC $ESC
 expect "no real service was asked" "$(wc -l <"$TEST_DIR/requests")" 0; curl </dev/null 2>/dev/null; expect "and the test would have noticed it" "$(wc -l <"$TEST_DIR/requests")" 1
 finish 'departures: .*nobus' 'weather: .*nosuch' 'weather: faraway: no$' 'weather: silent: it ended with' 'weather: stuck: there was no answer'

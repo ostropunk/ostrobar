@@ -50,26 +50,26 @@ ostrobar launcher toggle; sleep 0.4; take_announcements >/dev/null; type_text "6
 ostrobar launcher toggle; sleep 0.4; type_text "svt.se/a"; press_key $ENTER; expect "Enter on a web address opens it" "$(take_started_program 'xdg-open https://svt.se/a')" "xdg-open https://svt.se/a"
 
 echo "== symbols"
-ostrobar launcher mode emoji; sleep 2; screenshot Virtual-1 launcher-emoji
+ostrobar launcher tab emoji; sleep 2; screenshot Virtual-1 launcher-emoji
 take_announcements >/dev/null; type_text "red heart" 0.8; expect "its name is said once" "$(take_announcements | tr ";" "\n" | tail -1)" "red heart"; press_key $ENTER; expect "one by its name" "$(wait_until 'wl-paste -n' '❤️')" '❤️'
 expect "a copied emoji is saved among the recent ones" "$(wait_until 'saved_value recent' "['❤️']")" "['❤️']"
 ostrobar launcher toggle; sleep 0.5; type_text ":grinning face" 1; screenshot Virtual-1 launcher-colon; press_key $DOWN $RIGHT $LEFT $ENTER; expect "':' goes to emoji, and the arrows among them" "$(wait_until 'wl-paste -n' '😀')" '😀'
-ostrobar launcher mode emoji; sleep 0.8; press_key $ENTER; expect "the last copied is first" "$(wait_until 'wl-paste -n' '😀')" '😀'
-ostrobar launcher mode symbols; sleep 0.5; press_key $TAB; type_text whatever 0.6; screenshot Virtual-1 launcher-kaomoji; press_key $ENTER; expect "Tab goes to kaomoji" "$(wait_until "wl-paste -n | grep -c '▽'" 1)" 1
+ostrobar launcher tab emoji; sleep 0.8; press_key $ENTER; expect "the last copied is first" "$(wait_until 'wl-paste -n' '😀')" '😀'
+ostrobar launcher tab symbols; sleep 0.5; press_key $TAB; type_text whatever 0.6; screenshot Virtual-1 launcher-kaomoji; press_key $ENTER; expect "Tab goes to kaomoji" "$(wait_until "wl-paste -n | grep -c '▽'" 1)" 1
 
 echo "== the clipboard"
-ostrobar launcher mode clipboard; sleep 1.5; screenshot Virtual-1 launcher-clipboard
+ostrobar launcher tab clipboard; sleep 1.5; screenshot Virtual-1 launcher-clipboard
 clip_picture_count() { ls "$XDG_RUNTIME_DIR/ostrobar/launcher" 2>/dev/null | wc -l; }; expect "its pictures are made" "$(clip_picture_count)" 1
 take_announcements >/dev/null; press_key $DOWN $DOWN; expect "a password isn't said, only that there's one" "$(take_announcements | grep -o 'aX9\|hidden: looks like a password')" "hidden: looks like a password"
 press_key $ESC; expect "and deleted when it closes" "$(wait_until clip_picture_count 0)" 0
-ostrobar launcher mode clipboard; sleep 0.8; type_text aX9 0.4; screenshot Virtual-1 launcher-nothing; press_key $ESC
-ostrobar launcher mode clipboard; sleep 0.8; type_text "more second"; press_key $ENTER; expect "one copied back" "$(wait_until 'wl-paste -n' $'second line\nand more')" $'second line\nand more'
-ostrobar launcher mode clipboard; sleep 0.8; press_key $DOWN $DOWN; press_key $SHIFT+$DELETE; sleep 0.6; expect "Shift+Delete takes one out" "$(cliphist list | grep -c aX9)" 0
+ostrobar launcher tab clipboard; sleep 0.8; type_text aX9 0.4; screenshot Virtual-1 launcher-nothing; press_key $ESC
+ostrobar launcher tab clipboard; sleep 0.8; type_text "more second"; press_key $ENTER; expect "one copied back" "$(wait_until 'wl-paste -n' $'second line\nand more')" $'second line\nand more'
+ostrobar launcher tab clipboard; sleep 0.8; press_key $DOWN $DOWN; press_key $SHIFT+$DELETE; sleep 0.6; expect "Shift+Delete takes one out" "$(cliphist list | grep -c aX9)" 0
 expect "and it stays open" "$(card_state)" '"open":"full"'; press_key $ENTER; expect "on the next one" "$(wait_until 'wl-paste -n' 'first words')" 'first words'
 
 echo "== clicks"
 click $LAUNCHER_X 12 0xC1; sleep 0.5; expect "the right button: all of it" "$(card_state)" '"open":"full"'; click $LAUNCHER_X 12 0xC1; expect "a right click again closes the launcher" "$(wait_for_card '')" ""
 click $LAUNCHER_X 12; sleep 0.6; type_text zebra; click $LAUNCHER_X 190; expect "a click on a row starts its app" "$(take_started_program zebra)" zebra
-ostrobar launcher mode nothing >/dev/null; expect "no such tab" "$?" 1
+ostrobar launcher tab nothing >/dev/null; expect "no such tab" "$?" 1
 sleep 0.5
 finish

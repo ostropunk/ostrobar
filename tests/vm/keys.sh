@@ -8,12 +8,12 @@ export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 recorded_pills='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
 bar_rows="\"left\": [\"example\", $recorded_pills], \"right\": [\"grid\", \"simple\"]"
 configure_bar() { write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": \"left\" ${1:+, $1} }"; sleep 1.6; : >"$MESSAGE_LOG"; }
-toggle_bar_focus() { timeout 3 "$BIN" bar nav; sleep 0.5; }
+toggle_bar_focus() { timeout 3 "$BIN" bar toggleKeyboard; sleep 0.5; }
 expect_focused() { expect "$1" "$(focused)" "$2"; }
 take_messages() { grep -v prepare "$MESSAGE_LOG" | sed -E 's/^recorded ([23]) \S+ /\1 /; s/^recorded \S+ /1 /; s/^simple /s /; s/[{}"'"'"']//g; s/(msg|part|event): //g; s/  +/ /g' | paste -sd';'; : >"$MESSAGE_LOG"; }
 F6=64
 kitty --class under sh -c "cat >$TEST_DIR/under" >/dev/null 2>&1 & WINDOW_PID=$!
-: >"$MESSAGE_LOG"; write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar nav; expect "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; expect "whatever it is" $? 1
+: >"$MESSAGE_LOG"; write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar toggleKeyboard; expect "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; expect "whatever it is" $? 1
 start_bar; record_focus
 
 echo "== on the bar"

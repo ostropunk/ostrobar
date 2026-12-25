@@ -30,13 +30,13 @@ move_cursor $((4000 + more_x)) 50; sleep 0.8; expect "it stays with the pointer 
 click $((4000 + more_x)) 17; move_cursor 4300 600; sleep 0.8; expect "a click keeps it open" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print ($2 > 1)}')" 1
 read -r pill_x pill_y < <(query_tabs "tab = [tab for tab in tabs if tab['pill'] == 'recorded' or tab['pill'] == 'simple'][-1]; print(round(tab['x'] + tab['width'] / 2), round(tab['y'] + tab['height'] / 2))"); : >"$MESSAGE_LOG"; click $((4000 + pill_x)) $pill_y; sleep 0.7; screenshot W more-card; expect "a card opens from there" "$(query_tabs 'print([tab["open"] for tab in tabs if tab["open"]])')" "['full']"
 ydotool key 1:1 1:0; sleep 0.4; click $((4000 + more_x)) 17; move_cursor 4300 600; sleep 0.8; expect "and a click closes it" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print $2}')" 0
-"$BIN" bar nav; sleep 0.5; screenshot W nav; expect "with the keyboard it's open" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print ($2 > 1)}')" 1; for _ in $(seq 8); do ydotool key 106:1 106:0; sleep 0.1; done; sleep 0.3; screenshot W nav-below; ydotool key 1:1 1:0; sleep 0.6; expect "and closed after" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print $2}')" 0
+"$BIN" bar toggleKeyboard; sleep 0.5; screenshot W nav; expect "with the keyboard it's open" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print ($2 > 1)}')" 1; for _ in $(seq 8); do ydotool key 106:1 106:0; sleep 0.1; done; sleep 0.3; screenshot W nav-below; ydotool key 1:1 1:0; sleep 0.6; expect "and closed after" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print $2}')" 0
 
 echo "== scrolling instead"
 configure_narrow_bar '"overflow": "scroll"'; set_screen_width 700; screenshot W scroll-0; expect "no second row" "$(query_tabs "$ROW_COUNTS_CODE")" "9 0"; giver_before=$(tab_center_x giver)
 move_cursor 4300 17; for _ in 1 2 3; do ydotool mousemove -w -x 0 -y -1; sleep 0.1; done; sleep 0.4; screenshot W scroll-1; giver_after=$(tab_center_x giver); expect "the wheel goes along it ($giver_before → $giver_after)" "$((giver_after != giver_before))" 1
 for _ in $(seq 30); do ydotool mousemove -w -x 0 -y -1; done; sleep 0.4; screenshot W scroll-2; expect "to its end, not past it" "$(query_tabs 'print(692 <= max(tab["x"] + tab["width"] for tab in tabs) <= 700 or 0 <= tabs[0]["x"] <= 12)')" True
-"$BIN" bar nav; sleep 0.4; ydotool key 105:1 105:0; sleep 0.5; screenshot W scroll-nav; expect "the keyboard brings its pill into sight" "$(query_tabs 'print(tabs[-1]["x"] + tabs[-1]["width"] <= 700)')" True; ydotool key 1:1 1:0
+"$BIN" bar toggleKeyboard; sleep 0.4; ydotool key 105:1 105:0; sleep 0.5; screenshot W scroll-nav; expect "the keyboard brings its pill into sight" "$(query_tabs 'print(tabs[-1]["x"] + tabs[-1]["width"] <= 700)')" True; ydotool key 1:1 1:0
 
 echo "== yielding"
 write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with yields is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
@@ -48,6 +48,6 @@ for edge in left right; do
     move_cursor 4600 600; screenshot W "$edge-closed"; move_cursor $((4000 + tab_x)) $tab_y; sleep 0.7; screenshot W "$edge-fold"; expect "$edge: on the tab it folds out, no card yet" "$(grep -c opened "$MESSAGE_LOG")" 0
     move_cursor $((4000 + tab_x + card_offset)) $tab_y; sleep 0.7; screenshot W "$edge-peek"; expect "past it the card opens" "$(grep -c 'opened.*"peek"\|"peek".*opened' "$MESSAGE_LOG")" 1; move_cursor 4600 600; sleep 0.9
     move_cursor $((4000 + tab_x)) $tab_y; sleep 0.3; click $((4000 + tab_x + card_offset / 2)) $tab_y; sleep 0.6; expect "a click on it pins" "$(grep -c '"full"' "$MESSAGE_LOG")" 1; ydotool key 1:1 1:0; move_cursor 4600 600; sleep 0.6
-    "$BIN" bar nav; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SCREENSHOT_DIR/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
+    "$BIN" bar toggleKeyboard; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SCREENSHOT_DIR/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 done
 finish
