@@ -5,11 +5,12 @@ use ostrobar_compositor::{Command, Compositor, HidingWay, escape_regex};
 use ostrobar_core::captures::{CaptureSettings, Visibility};
 use std::{cell::RefCell, collections::BTreeMap};
 
-/// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, and `LARGE_TEXT_LAYER`
-/// for a large text from a pill. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
+/// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, `LARGE_TEXT_LAYER`
+/// for a large text from a pill, and `INDICATOR_LAYER` for a level, such as the volume, that is shown for a moment. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
 pub const BAR_LAYER: &str = "ostrobar";
 pub const POPUPS_LAYER: &str = "ostrobar-popups";
 pub const LARGE_TEXT_LAYER: &str = "ostrobar-large";
+pub const INDICATOR_LAYER: &str = "ostrobar-indicator";
 
 pub fn popups_layer(group: &str) -> String {
     if group.is_empty() { POPUPS_LAYER.into() } else { format!("{POPUPS_LAYER}-{group}") }
@@ -31,6 +32,7 @@ fn layer_rules<'a>(
     let mut rules = vec![
         (BAR_LAYER.to_owned(), settings.is_bar_shown()),
         (LARGE_TEXT_LAYER.to_owned(), settings.is_bar_shown()),
+        (INDICATOR_LAYER.to_owned(), settings.is_bar_shown()),
         (format!("{POPUPS_LAYER}.*"), settings.are_all_popups_shown()),
     ];
     let group_rule = |(group, is_shown): (&str, bool)| (escape_regex(&popups_layer(group)), is_shown);
@@ -110,6 +112,7 @@ mod tests {
         let expected = [
             ("ostrobar", false),
             ("ostrobar-large", false),
+            ("ostrobar-indicator", false),
             ("ostrobar-popups.*", false),
             ("ostrobar\\-popups", false),
             ("ostrobar\\-popups\\-chat", false),
@@ -124,7 +127,7 @@ mod tests {
         let groups = [("a.(b", "clock", None)];
         let rules = rules_for(json!({ "popups": "leftOut" }), &groups);
         assert_eq!(
-            rules[2..],
+            rules[3..],
             [("ostrobar-popups.*".to_owned(), false), ("ostrobar\\-popups\\-a\\.\\(b".to_owned(), false)]
         );
     }

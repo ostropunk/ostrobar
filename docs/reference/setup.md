@@ -73,6 +73,7 @@ You can still show the popups, or the bar while an app is hidden: turn off **Hid
 - your screen reader's voice, if you record the computer's sound
 - notifications from another program than ostrobar, such as mako or dunst
 - your phone, if you show its screen on the computer
+- a program that shows your pictures or files, such as Snaps. Hide it as an app if they are private
 
 Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
 
