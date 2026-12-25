@@ -56,7 +56,8 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "departures": { "p
 
 **How often it updates**
 
-The board updates while the pill is visible and you are at the computer. It also updates when you press ↻, and more often while a reminder is waiting. If the
+The board updates while the pill is visible and you are at the computer. While you are away, the minutes still count down, and when the last known departure has left, you see
+when the board was updated. It also updates when you press ↻, and more often while a reminder is waiting. If the
 service doesn't answer, you see the last times, marked "offline".
 
 | Setting | Default | The board updates when |

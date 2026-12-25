@@ -208,7 +208,7 @@ impl Program for Buttons {
                 self.reported_problems.retain(|instance, _| instances.contains_key(instance));
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             ToPill::Action { place, .. } => self.handle_click(&place.instance),
             _ => {}
         }

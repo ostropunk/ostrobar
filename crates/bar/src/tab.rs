@@ -76,10 +76,14 @@ pub type TabKey = (String, String, Option<String>);
 pub fn has_shown_tab(
     mut tab_keys: impl Iterator<Item = TabKey>,
     hidden_tabs: &BTreeSet<TabKey>,
+    tab_with_open_card: Option<&TabKey>,
     pill: &str,
     instance: &str,
 ) -> bool {
-    tab_keys.any(|key| key.0 == pill && key.1 == instance && !hidden_tabs.contains(&key))
+    tab_keys.any(|key| {
+        let is_shown = !hidden_tabs.contains(&key) || tab_with_open_card == Some(&key);
+        key.0 == pill && key.1 == instance && is_shown
+    })
 }
 
 #[derive(Clone)]
@@ -483,10 +487,12 @@ mod tests {
     fn an_instance_is_shown_as_long_as_one_of_its_tabs_is() {
         let key = |id: &str| ("music".to_owned(), "music".to_owned(), Some(id.to_owned()));
         let tab_keys = [key("title"), key("buttons")];
-        let is_shown = |hidden: &[TabKey], pill: &str| {
-            has_shown_tab(tab_keys.iter().cloned(), &hidden.iter().cloned().collect(), pill, pill)
+        let is_shown_with_card = |hidden: &[TabKey], open: Option<&TabKey>, pill: &str| {
+            has_shown_tab(tab_keys.iter().cloned(), &hidden.iter().cloned().collect(), open, pill, pill)
         };
+        let is_shown = |hidden: &[TabKey], pill: &str| is_shown_with_card(hidden, None, pill);
         assert!(is_shown(&[], "music") && is_shown(&[key("buttons")], "music"));
         assert!(!is_shown(&tab_keys, "music") && !is_shown(&[], "clock"));
+        assert!(is_shown_with_card(&tab_keys, Some(&tab_keys[0]), "music"), "its card is open");
     }
 }

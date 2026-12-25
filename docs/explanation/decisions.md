@@ -29,7 +29,8 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **In the simple form, each entry in the settings is a program of its own** (2026-12-16). It gets its settings when it starts.
 - **The files that come with the bar** (2026-12-16) are in `share/ostrobar` next to the program's `bin` folder, or in the folder it was built in, or where
   `OSTROBAR_SHIPPED` says.
-- **A pill is told when nobody can see it** (2026-12-17), because the user is away or there is no room. The bar works this out once for all pills. A pill with nothing to show
+- **A pill is told when nobody can see it** (2026-12-17), because there is no room, and separately that the user is away (2026-12-25). The screen is usually still on then, so
+  what is shown must stay right, and only the network can rest. The bar works this out once for all pills. A pill with nothing to show
   still counts as seen, since it may be waiting for something.
 
 ## Cards

@@ -38,6 +38,7 @@ struct Pill {
     /// The bar's place. None until the bar has told it, and Some(None) if it can't be read.
     location: Option<Option<Location>>,
     is_visible: bool,
+    is_user_away: bool,
     forecast_cache: ForecastCache,
     /// The requests of other pills that have asked for the weather. They wait here until the forecast is
     /// fresh enough to answer with.
@@ -91,6 +92,7 @@ impl Program for Pill {
             instances,
             location: None,
             is_visible: false,
+            is_user_away: false,
             forecast_cache: ForecastCache::new(folder.join("forecasts.json"), waker.clone(), now()),
             waiting_requests: Vec::new(),
             sent_views: SentViews::default(),
@@ -125,7 +127,9 @@ impl Program for Pill {
                     self.fetch_old_forecasts();
                 }
             }
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, user_away } => {
+                (self.is_visible, self.is_user_away) = (visible, user_away);
+            }
             ToPill::ForgetUser => {
                 self.forecast_cache.forget_all();
                 self.setup = None;
@@ -190,7 +194,7 @@ impl Program for Pill {
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         self.forecast_cache.take_answers(now);
-        if self.is_visible && self.can_fetch() {
+        if self.should_keep_fresh() {
             self.forecast_cache.fetch_due(now);
         }
         self.answer_requests(bar, now)?;
@@ -208,11 +212,12 @@ impl Program for Pill {
         self.send_views(bar, now)
     }
 
-    /// Returns when to wake next. While the pill isn't visible, it sleeps until the bar sends something.
+    /// Returns when to wake next. While the pill isn't shown, it sleeps until the bar sends something. While the user
+    /// is away, it still moves on to the next hour of the forecast that it has.
     fn next_wake(&self) -> Option<i64> {
         let now = now();
         let next_half_hour = (now.div_euclid(HALF_HOUR_MS) + 1) * HALF_HOUR_MS;
-        let next_fetch = self.forecast_cache.next_fetch_at(now).filter(|_| self.can_fetch());
+        let next_fetch = self.forecast_cache.next_fetch_at(now).filter(|_| self.should_keep_fresh());
         self.is_visible
             .then(|| next_fetch.map_or(next_half_hour, |next_fetch| next_fetch.min(next_half_hour)))
     }
@@ -239,6 +244,11 @@ impl Pill {
     }
 
     /// Whether forecasts can be fetched. The bar's place must be known and not be about to change.
+    /// Whether to fetch new forecasts on a schedule.
+    fn should_keep_fresh(&self) -> bool {
+        self.is_visible && !self.is_user_away && self.can_fetch()
+    }
+
     fn can_fetch(&self) -> bool {
         matches!(self.location, Some(Some(_))) && !self.setup.as_ref().is_some_and(Setup::is_saving)
     }
@@ -403,5 +413,29 @@ impl Pill {
             self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_hour_goes_on_while_the_user_is_away_but_nothing_is_fetched() {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "weather", json!({ "provider": "smhi" })).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        pill.location = Some(Some(Location { name: String::new(), lat: 59.3, lon: 18.1, home: false }));
+        let mut state = |visible, user_away| {
+            pill.handle_message(&bar, ToPill::Visible { visible, user_away }).expect("handled");
+            (pill.next_wake().is_some(), pill.should_keep_fresh())
+        };
+        assert_eq!(state(true, false), (true, true));
+        assert_eq!(
+            state(true, true),
+            (true, false),
+            "the tab shows the weather now, so it needs the next hour"
+        );
+        assert_eq!(state(false, false), (false, false));
     }
 }

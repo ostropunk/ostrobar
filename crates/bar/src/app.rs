@@ -169,8 +169,8 @@ pub struct App {
     last_told_lens: RefCell<Option<compositor::Lens>>,
     /// The pills' popups, by unit, instance and group.
     popups: RefCell<BTreeMap<(String, String, String), PopupGroup>>,
-    /// Whether the user is away, which means that there has been no input for a while. Then nobody sees the
-    /// bar.
+    /// Whether the user is away, which means that there has been no input for a while. The screen is usually
+    /// still on, so what the bar shows must be right.
     is_away: Cell<bool>,
     /// Whether a screen reader is running.
     has_screen_reader: Cell<bool>,
@@ -294,7 +294,7 @@ impl App {
         this.receive_pill_exits(exits);
         this.watch_presence_and_screen_reader(away_receiver);
         this.connect_compositor();
-        this.update_popups_with_cards();
+        this.react_to_card_changes();
         this.start_regular_pings();
         this.watch_screens();
         this.broker.borrow_mut().last_receivers =
@@ -402,13 +402,15 @@ impl App {
         });
     }
 
-    /// Updates the popups each time a card opens or closes, because the two can be in each other's way.
-    fn update_popups_with_cards(self: &Rc<Self>) {
+    /// Updates the popups each time a card opens or closes, because the two can be in each other's way. The pills are
+    /// told what is shown, because a card can be open while its tab has no room.
+    fn react_to_card_changes(self: &Rc<Self>) {
         self.shared.connect_card_change({
             let this = Rc::downgrade(self);
             move || {
                 if let Some(this) = this.upgrade() {
                     this.update_popups();
+                    this.tell_pills_if_visible();
                 }
             }
         });
@@ -1770,13 +1772,13 @@ impl App {
         });
     }
 
-    /// Tells each pill whether it can be seen. A pill that nobody sees doesn't have to fetch anything.
+    /// Tells each pill whether it is shown on a screen, and whether the user is away.
     fn tell_pills_if_visible(&self) {
-        let (windows, is_present) = (self.bar_windows.borrow(), !self.is_away.get());
+        let windows = self.bar_windows.borrow();
         let is_shown = |pill: &str, instance: &str| {
             windows.values().any(|window| window.bar.shows_instance(pill, instance))
         };
-        self.hub.borrow_mut().update_visibility(|pill, instance| is_present && is_shown(pill, instance));
+        self.hub.borrow_mut().update_visibility(self.is_away.get(), is_shown);
     }
 
     fn pill_rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {

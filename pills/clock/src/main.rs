@@ -134,7 +134,7 @@ impl Program for Pill {
                 }
                 self.surroundings = surroundings;
             }
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             // The view is sent again, because a closed panel isn't updated every second.
             ToPill::Prepare { .. } => self.sent_views.forget_part(Part::Full),
             ToPill::Opened { place, .. } => {
@@ -695,18 +695,36 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn visible_message(visible: bool, user_away: bool) -> ToPill {
+        ToPill::Visible { visible, user_away }
+    }
+
     #[test]
-    fn a_clock_that_nobody_sees_only_wakes_to_ring() {
-        let mut bar = Bar::stand_in();
-        let start = Start::for_test(&mut bar, "clock", json!({ "ringSeconds": 60 })).expect("a start");
-        let mut pill = Pill::start(&bar, start).expect("a pill");
-        assert!(pill.next_wake().is_some_and(|wake_at| wake_at <= now() + 60_000), "the minutes are shown");
-        pill.handle_message(&bar, ToPill::Visible { visible: false }).expect("handled");
+    fn a_clock_that_isnt_shown_only_wakes_to_ring() {
+        let (bar, mut pill) = test_pill();
+        pill.handle_message(&bar, visible_message(false, false)).expect("handled");
         assert_eq!(pill.next_wake(), None);
         pill.timer.set_duration(600);
         pill.timer.set_running(true, now());
         assert_eq!(pill.next_wake(), pill.timer.ends_at());
-        pill.handle_message(&bar, ToPill::Visible { visible: true }).expect("handled");
+        pill.handle_message(&bar, visible_message(true, false)).expect("handled");
         assert!(pill.next_wake() < pill.timer.ends_at(), "the seconds are shown again");
+    }
+
+    #[test]
+    fn the_time_and_the_countdown_go_on_while_the_user_is_away() {
+        let (bar, mut pill) = test_pill();
+        pill.handle_message(&bar, visible_message(true, true)).expect("handled");
+        assert!(pill.next_wake().is_some_and(|wake_at| wake_at <= now() + 60_000), "the minutes are shown");
+        pill.timer.set_duration(600);
+        pill.timer.set_running(true, now());
+        assert!(pill.next_wake().is_some_and(|wake_at| wake_at <= now() + 1_000), "the seconds are shown");
+    }
+
+    fn test_pill() -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "clock", json!({ "ringSeconds": 60 })).expect("a start");
+        let pill = Pill::start(&bar, start).expect("a pill");
+        (bar, pill)
     }
 }

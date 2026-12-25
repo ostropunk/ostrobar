@@ -98,7 +98,7 @@ The bar tells each pill how the user wants dates, times and temperatures, in `su
 
 | `msg` | Fields | What it means |
 |---|---|---|
-| `visible` | `visible` | Whether anyone can see the pill. When `false`, don't fetch anything: the user is away, or there is no room for it |
+| `visible` | `visible`, `userAway` | [Whether the pill is shown, and whether the user is away](#shown-hidden-and-away) |
 | `prepare` | `place` | The cursor or the keyboard has come to the tab, so a card may open soon |
 | `opened` | `place`, `part`, `rows` | A card has opened. `rows` is how many rows of text there is room for. A pill with only a peek gets `peek` when it is pinned too |
 | `closed` | `place`, `byTab`? | The card has closed. `byTab` is true if it was by a click on the tab |
@@ -497,7 +497,22 @@ Without systemd, memory and processor aren't limited.
 Some pills are useful without being shown, such as a clock that rings. Describe what it does in `<Name>Config.json`: `"serviceText": "Alarms, which ring with a notification."`. The user can then run it as a
 [background service](../how-to/pills-together.md).
 
-It works as usual, but `visible` is always false, and what it shows isn't shown.
+It works as usual, but `visible` is always `false`, and what it shows isn't shown.
+
+## Shown, hidden and away
+
+`visible` tells the pill two things, and is sent again when one of them changes:
+
+| Field | What it means |
+|---|---|
+| `visible` | The pill is shown on a screen: a tab or an open card. It is `false` if there is no room for it, or if it only runs as a [background service](#without-being-on-the-bar) |
+| `userAway` | The mouse and the keyboard haven't been used for a while (`awayAfterMinutes`). The screen is usually still on |
+
+| | What to do |
+|---|---|
+| Shown, and the user is there | Everything |
+| Shown, and the user is away | Keep what is shown right: the time, a countdown, the minutes that are left, a level that changes. Someone may be reading, cooking or on the phone. But don't fetch anything from the network. If what is shown gets too old, say so |
+| Hidden | Rest. Do only what must happen anyway, such as an alarm that rings |
 
 ## Misspelled settings
 

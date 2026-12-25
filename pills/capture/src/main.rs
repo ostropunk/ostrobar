@@ -161,7 +161,7 @@ impl Program for Pill {
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
             ToPill::BarChanged => self.request_left_out(bar)?,
-            ToPill::Visible { visible } => self.is_visible = visible,
+            ToPill::Visible { visible, .. } => self.is_visible = visible,
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
                 (self.leaves_out_bar, self.leaves_out_popups) =

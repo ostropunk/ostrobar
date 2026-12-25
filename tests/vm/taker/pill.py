@@ -22,7 +22,7 @@ for line in sys.stdin:
             {"id": "giver.stolen", "label": "No", "types": ["text/plain"]}])
         send(msg="show", place={"instance": "taker"}, part="tab", view={"title": "Taker", "root": {"type": "text", "text": "taker"}})
     elif kind == "visible" and "VISIBILITY_LOG" in os.environ:
-        open(os.environ["VISIBILITY_LOG"], "a").write(f'{message["visible"]}\n')
+        open(os.environ["VISIBILITY_LOG"], "a").write(("shown" if message["visible"] else "hidden") + (", away" if message["userAway"] else "") + "\n")
     elif kind == "surroundings" and "SCREEN_READER_LOG" in os.environ:
         open(os.environ["SCREEN_READER_LOG"], "a").write(f'{message["surroundings"].get("screenReader", False)}\n')
     elif kind == "ping":

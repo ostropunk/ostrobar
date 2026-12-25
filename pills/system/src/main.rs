@@ -111,7 +111,7 @@ impl Program for System {
                 self.surroundings = surroundings;
                 self.apply_settings();
             }
-            ToPill::Visible { visible } => {
+            ToPill::Visible { visible, .. } => {
                 self.is_visible = visible;
                 // Read once now, and then regularly.
                 self.next_read_at = visible.then(now);

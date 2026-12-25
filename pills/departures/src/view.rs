@@ -197,7 +197,9 @@ impl ViewData<'_> {
 
     pub fn tab(&self) -> View {
         let has_notes = self.timetable.board.as_ref().is_some_and(|board| !board.disruptions.is_empty());
-        let mut has_warning = has_notes || self.timetable.is_stale(FetchLimits::new(self.settings), self.now);
+        let is_outdated = self.timetable.is_stale(FetchLimits::new(self.settings), self.now)
+            || self.timetable.has_run_out(self.now);
+        let mut has_warning = has_notes || is_outdated;
         let mut parts = Vec::new();
         let spoken = if let Some(next) = self.next_departure() {
             has_warning |= !next.disruptions.is_empty();
@@ -234,6 +236,9 @@ impl ViewData<'_> {
     fn no_departures_reason(&self) -> String {
         let key = match () {
             () if self.stop.is_none() => "choose_a_stop",
+            () if self.timetable.has_run_out(self.now) => {
+                return self.text_with_fetch_time("updated");
+            }
             () if self.timetable.board.is_some() => "no_more_departures",
             () if self.timetable.has_failed => {
                 return self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())]);
@@ -365,15 +370,12 @@ impl ViewData<'_> {
         if !self.shows_board() {
             return Vec::new();
         }
-        let text_with_time = |key| {
-            self.texts.t(key, &[("time", self.date_time_format.time(self.timetable.fetched_at).into())])
-        };
         let (status, color) = match (&self.timetable.board, self.timetable.has_failed) {
-            (Some(_), true) => (text_with_time("offline"), "error"),
+            (Some(_), true) => (self.text_with_fetch_time("offline"), "error"),
             (Some(_), false) if self.timetable.is_stale(FetchLimits::new(self.settings), self.now) => {
-                (text_with_time("updated"), "error")
+                (self.text_with_fetch_time("updated"), "error")
             }
-            (Some(_), false) => (text_with_time("updated"), "textDim"),
+            (Some(_), false) => (self.text_with_fetch_time("updated"), "textDim"),
             (None, true) => (self.t("no_connection"), "error"),
             (None, false) => (self.t("loading"), "textDim"),
         };
@@ -381,6 +383,10 @@ impl ViewData<'_> {
             text(status, TextSize::Small, color).id("updated"),
             self.icon_button("refresh", "refresh", "fetch_now"),
         ]
+    }
+
+    fn text_with_fetch_time(&self, key: &str) -> String {
+        self.texts.t(key, &[("time", self.date_time_format.time(self.timetable.fetched_at).into())])
     }
 
     /// Whether the card shows the board of a stop.
@@ -411,7 +417,10 @@ impl ViewData<'_> {
             })
             .collect();
         rows.push(if departure_rows.is_empty() {
-            text(self.t("no_more_departures_line"), TextSize::Body, "textDim").id("why")
+            let is_known = !self.timetable.has_run_out(self.now);
+            let reason =
+                if is_known { self.t("no_more_departures_line") } else { self.no_departures_reason() };
+            text(reason, TextSize::Body, "textDim").id("why")
         } else {
             self.scrollable("departures", Kind::Table { gap: 2.0, children: departure_rows }.into())
         });
@@ -1202,6 +1211,20 @@ mod tests {
             "{spoken:#?}"
         );
         assert!(spoken.iter().any(|text| text == "T-Centralen  →  Nacka"));
+    }
+
+    #[test]
+    fn a_board_that_has_run_out_doesnt_say_that_nothing_more_leaves() {
+        let tab_and_card =
+            |pill: &TestPill| views(pill, "en").map(|view| spoken_texts(&view.root).join("; ")).join("; ");
+        let empty_pill = test_pill(|board| board.departures.clear());
+        assert!(tab_and_card(&empty_pill).to_lowercase().contains("no more departures"));
+        // The departures have left, and no new ones have been fetched, because the user is away.
+        let run_out_pill = test_pill(|board| {
+            board.departures.iter_mut().for_each(|departure| departure.expected = NOW_MS - 10 * MINUTE_MS);
+        });
+        let texts = tab_and_card(&run_out_pill);
+        assert!(!texts.to_lowercase().contains("no more departures") && texts.contains("updated"), "{texts}");
     }
 
     #[test]

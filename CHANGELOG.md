@@ -22,11 +22,11 @@ What changed from one version to the next. The newest is first.
 - **Buttons**: the check that stops dangerous commands, such as one that erases your home folder, now also sees them behind `timeout`, `env` and similar programs.
 - **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
 - **Departures**: the pill no longer works without rest after a place is sent to it before you have chosen a stop.
-- **Calendar**: without a network, the place of an open event is searched for again after a minute, and not all the time.
-- **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server refuses the password, it asks more and more seldom, so that your account isn't locked.
+- **Calendar**: without a network, the place of an open event is searched for again after a minute or when you open the event again, and not all the time.
+- **Mail without a network**: if the mail server can't be reached when the computer starts, the pill now tries again by itself. If the server doesn't accept the password, the pill asks more and more seldom, and then waits for you, so that your account isn't locked.
 - **Archiving mail**: works on mail servers without a trash too. Problems with folders are explained in your language.
 - **Deleting for good**: you are asked before a mail in the trash is deleted for good.
-- **Replies in notifications**: a reply to a mail that couldn't be sent is no longer lost. You find it in the mail card.
+- **Replies in notifications**: a reply to a mail that couldn't be sent is no longer lost. You find it in the mail card, addressed and linked to the mail that you answered.
 - **Weather**: the card tells the truth if your place was saved but not your contact details.
 - **When to leave**: the calendar names the place that the trip starts from, and only says "home" if it is your home.
 - **Night light**: a pause only lasts for the night when you made it, so the next evening `ostrobar nightLight` no longer says that it is paused.
@@ -38,6 +38,8 @@ What changed from one version to the next. The newest is first.
 - **Alarms**: a changed name, text or length also reaches the systemd timer that rings when the bar is not running.
 - **Misspelled names** inside the settings of Departures and Notifications are shown under ⚠.
 - **The set-up** installs SDDM, a text editor and the build tools with the package manager of your system, not only with pacman.
+- **While you are away**: the time, a countdown, the length of a recording and the minutes to the next departure stay right on the screen. Only fetching from the network stops.
+- **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

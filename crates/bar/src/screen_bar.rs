@@ -416,11 +416,14 @@ impl ScreenBar {
         self.imp().on_hidden_tabs_change.replace(Some(Rc::new(callback)));
     }
 
-    /// Whether an instance has a tab on this bar that isn't hidden for lack of room.
+    /// Whether an instance has a tab on this bar that isn't hidden for lack of room, or an open card.
     pub fn shows_instance(&self, pill: &str, instance: &str) -> bool {
         let mut tab_keys = Vec::new();
         self.for_each_tab(|tab| tab_keys.push(tab.key()));
-        has_shown_tab(tab_keys.into_iter(), &self.imp().hidden_tabs.borrow(), pill, instance)
+        let open_position = self.imp().open_sheet.borrow().as_ref().map(|sheet| sheet.tab_position);
+        let tab_with_open_card = open_position.and_then(|position| self.tab(position)).map(|tab| tab.key());
+        let hidden_tabs = self.imp().hidden_tabs.borrow();
+        has_shown_tab(tab_keys.into_iter(), &hidden_tabs, tab_with_open_card.as_ref(), pill, instance)
     }
 
     /// Sets the boxes and settings of the bar. If the pill of the open card is still there, the card stays

@@ -1,6 +1,6 @@
 use ostrobar_protocol::{
     line::{self, Line},
-    message::{ElementValue, FromPill},
+    message::{ElementValue, FromPill, ToPill},
     node::Kind,
     view::View,
 };
@@ -29,6 +29,16 @@ fn a_message_comes_back_as_it_was() {
     let json_text = serde_json::to_string(&message).expect("written");
     assert!(!json_text.contains('\n'));
     assert_eq!(serde_json::from_str::<FromPill>(&json_text).expect("read"), message);
+}
+
+#[test]
+fn a_pill_is_told_apart_that_it_is_shown_and_that_the_user_is_away() {
+    let message = ToPill::Visible { visible: true, user_away: true };
+    let json = serde_json::to_value(&message).expect("written");
+    assert_eq!(json, json!({"msg": "visible", "visible": true, "userAway": true}));
+    // An older bar doesn't say whether the user is away.
+    let message: ToPill = serde_json::from_value(json!({"msg": "visible", "visible": true})).expect("read");
+    assert_eq!(message, ToPill::Visible { visible: true, user_away: false });
 }
 
 #[test]

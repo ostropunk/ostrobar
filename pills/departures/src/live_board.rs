@@ -37,7 +37,7 @@ impl FetchLimits {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchNeed {
     Nobody,
-    /// The pill is visible.
+    /// The pill is shown, and the user is at the computer.
     Visible,
     /// A reminder is waiting, so delays must be known.
     Reminder,
@@ -106,6 +106,12 @@ impl LiveBoard {
     /// Whether the board can't be trusted, because the latest fetch failed or the board is too old.
     pub fn is_stale(&self, limits: FetchLimits, now: i64) -> bool {
         self.board.is_some() && (self.has_failed || now - self.fetched_at > limits.max_age_ms + MINUTE_MS)
+    }
+
+    /// Whether all the departures on the board have left. What leaves after them isn't known then, unless the board was
+    /// already empty when it came.
+    pub fn has_run_out(&self, now: i64) -> bool {
+        self.last_departure_at() != 0 && self.departures().iter().all(|departure| departure.has_left(now))
     }
 
     /// Notes that the board is being asked for now. Returns false if it was already on its way.
