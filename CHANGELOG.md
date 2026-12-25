@@ -14,6 +14,8 @@ What changed from one version to the next. The newest is first.
 - **Calendar**: the card shows when an event is saved, and that an event needs a title.
 - **Phone**: a notification says when your files are being sent to the phone, or that it didn't work.
 - **Copying**: a screenshot or a text that you have copied can still be pasted after the bar has been restarted.
+- **Music**: a middle click just as the small card opens pauses the music once, not twice.
+- **Weather**: in the set-up, the names of the fields are no longer cut off. If the place can't be saved, the keyboard stays on Save.
 - **Sending to other pills**: you are told if the receiver didn't accept what you sent.
 - **Map**: it says that it is searching, and what to do if the service doesn't answer.
 - **Mail**: a mail you are writing is saved in Drafts when you close the card, and the card asks what to do with it when you open it again. You can also continue on it from Drafts. Esc asks if you want to save it. Ctrl+Enter sends from every field, and you are asked if the subject is missing.
