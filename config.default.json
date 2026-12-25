@@ -58,6 +58,18 @@
     // them here, the one in Hyprland's own config is used. Needs the lens: ostrobar setup --lens
     "lens": { "zoom": 2, "size": 320, "borderWidth": 3, "color": "#ffb000", "inCaptures": false },
 
+    // The prompter, a text that scrolls near the camera: ostrobar prompter speech.txt. How fast you speak and how much a key
+    // changes that, the size of the text in pixels, the box's width and height in percent of the screen, whether the text is
+    // turned around for a glass in front of the camera, the seconds before it starts, and its keys. docs/how-to/prompter.md
+    "prompter": {
+        "wordsPerMinute": 130, "speedStep": 10, "textSize": 40, "width": 50, "height": 25, "mirrored": false, "countdown": 3,
+        "keys": {
+            "toggle": ["Space", "b", "F5"], "forward": ["PageDown"], "back": ["PageUp"],
+            "nextLine": ["Down"], "previousLine": ["Up"], "faster": ["Right"], "slower": ["Left"],
+            "restart": ["Home"], "paste": ["Ctrl+v"], "close": ["Escape"]
+        }
+    },
+
     // ── Keyboard and accessibility ──
 
     // true: a pill's small card opens when you move to it with the keyboard. false: only a ring around the pill.

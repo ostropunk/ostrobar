@@ -3,8 +3,8 @@
 //! later. Special workspaces have no id since 0.57, so workspaces are identified by name.
 
 use crate::{
-    Area, Bind, Change, Command, Compositor, HidingWay, Keyboard, Lens, LensAction, Screen, Shortcut, State,
-    Window, Workspace, binds, escape_regex,
+    Area, Bind, Change, Command, Compositor, HidingWay, Keyboard, Lens, LensAction, PRIVATE_LAYER_PREFIX,
+    Screen, Shortcut, State, Window, Workspace, binds, escape_regex,
 };
 use serde_json::Value as Json;
 use std::{
@@ -136,6 +136,10 @@ impl Compositor for Hyprland {
         self.run_request(&format!("eval {}", lens_config_in_lua(settings)))
     }
 
+    fn has_private_layer(&self) -> io::Result<bool> {
+        Ok(contains_private_layer(&self.request_json("layers")?))
+    }
+
     fn reload(&self) -> io::Result<()> {
         self.run_request("reload")
     }
@@ -242,6 +246,15 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
 
 /// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
 /// turned and scaled.
+/// `layers` is what `hyprctl layers -j` answers: for each screen its levels, and for each level its layers.
+fn contains_private_layer(layers: &Json) -> bool {
+    let screens = layers.as_object().into_iter().flat_map(|screens| screens.values());
+    let levels = screens.filter_map(|screen| screen["levels"].as_object()).flat_map(|levels| levels.values());
+    let mut names =
+        levels.filter_map(Json::as_array).flatten().filter_map(|layer| layer["namespace"].as_str());
+    names.any(|name| name.starts_with(PRIVATE_LAYER_PREFIX))
+}
+
 fn screen_area(screen: &Json) -> Area {
     let number = |key: &str| screen[key].as_f64().unwrap_or_default();
     let scale = if number("scale") > 0.0 { number("scale") } else { 1.0 };
@@ -368,6 +381,16 @@ mod tests {
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
         assert!(hide(HidingWay::BlackBox, &[]).contains("enabled = false"), "nothing is hidden any more");
+    }
+
+    #[test]
+    fn a_private_layer_is_found_on_any_screen() {
+        let layers = |name: &str| {
+            json!({ "DP-1": { "levels": { "0": [], "2": [{ "namespace": "ostrobar" }] } },
+                "DP-2": { "levels": { "3": [{ "namespace": "example" }, { "namespace": name }] } } })
+        };
+        assert!(contains_private_layer(&layers("ostrobar-private-prompter")));
+        assert!(!contains_private_layer(&layers("ostrobar-popups")) && !contains_private_layer(&json!(null)));
     }
 
     #[test]

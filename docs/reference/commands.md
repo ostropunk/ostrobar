@@ -21,6 +21,7 @@ For scripts: a command that works ends with exit code 0. One that fails ends wit
 | `ostrobar setup` | Starts [the set-up](setup.md) |
 | `ostrobar log` | Shows messages from the bar and its pills since the computer started. Add `-f` to keep following them, or any other option for `journalctl` |
 | `ostrobar report` | Collects what is needed to report a fault: versions, pills, missing packages, problems and warnings. Your home folder and mail addresses are hidden, but read it through before you post it |
+| `ostrobar prompter speech.txt` | Shows a text that scrolls near the camera, which others don't see. [More about it](../how-to/prompter.md) |
 | `ostrobar fetch` | Runs fastfetch with the bar's logo. `--loop` keeps the logo moving until you press a key |
 
 ## The bar

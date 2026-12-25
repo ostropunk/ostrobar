@@ -3,7 +3,9 @@
 This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. Others don't see it. It is for those who
 change the program.
 
-**Not built yet.** The first version is described last.
+What the user can do is [described here](../how-to/prompter.md).
+
+**Built:** the first version, described last. It has not been tried in a running Hyprland yet.
 
 ## A program of its own
 
@@ -13,17 +15,17 @@ The prompter is the program `ostrobar-prompter`, in `crates/prompter`. It isn't 
 - It works without the bar, and it can't make the bar slow. If it stops, the bar goes on.
 - It uses no memory when you aren't reading.
 
-It uses GTK and gtk4-layer-shell, which the bar needs already, and the bar's theme, language and settings. A key in Hyprland or a [button](../../pills/button/README.md) starts it.
+`ostrobar prompter` starts it, as `ostrobar setup` starts the set-up. It uses GTK and gtk4-layer-shell, which the bar needs already, and the bar's theme, language and settings. A key in Hyprland or a [button](../../pills/button/README.md) starts it.
 
 ## The text
 
 | From | How |
 |---|---|
-| A file | `ostrobar-prompter speech.txt` |
-| Another program | `wl-paste \| ostrobar-prompter -` |
+| A file | `ostrobar prompter speech.txt` |
+| Another program | `wl-paste \| ostrobar prompter -` |
 | The clipboard | Ctrl+V in the prompter |
 
-The text is plain text, in UTF-8 and at most 1 MB. An empty line makes a pause between two parts. The prompter doesn't keep the text, and writes it nowhere. You write it in your own
+The text is plain text, in UTF-8 and at most 1 MB. An empty line separates two parts. The prompter doesn't keep the text, and writes it nowhere. You write it in your own
 editor.
 
 ## On the screen
@@ -33,7 +35,7 @@ stays when you change workspace. With several screens, `--screen DP-1` chooses a
 
 - The line to read is a little way down in the box, between two marks. What you have read goes up and away.
 - The text is large. Its size, and the width and height of the box, are settings.
-- Below the text are the time that is left, the speed in words per minute, and a word that says if it is running or paused.
+- Below the text it says who sees it, if it is running or paused, the time that is left, and the speed in words per minute.
 - `mirrored` turns the text around, for a glass in front of the camera. The rest of the box isn't turned.
 
 ## Keys and a presenter's remote
@@ -43,7 +45,7 @@ A presenter's remote is a keyboard with few keys. It usually sends Page Up, Page
 | You are | The keys go to | You steer the prompter with |
 |---|---|---|
 | Recording a video | The prompter. It has the keyboard when it opens, and when you click on it | Its own keys, or the remote |
-| Showing slides | The slides, after you have clicked on them | Shortcuts in Hyprland that run `ostrobar-prompter toggle` |
+| Showing slides | The slides, after you have clicked on them | Shortcuts in Hyprland that run `ostrobar prompter toggle` |
 
 The prompter never takes a key from another program. If it did, the remote would stop changing slides, or a word that you write would start the text.
 
@@ -51,9 +53,10 @@ The prompter never takes a key from another program. If it did, the remote would
 |---|---|---|
 | Start or pause | Space, B, F5 | `toggle` |
 | Forward one part, or back | Page Down, Page Up | `forward`, `back` |
-| Forward one line, or back | Down, Up | |
+| Forward one line, or back | Down, Up | `nextLine`, `previousLine` |
 | Faster or slower | Right, Left | `faster`, `slower` |
 | From the start | Home | `restart` |
+| Paste a text | Ctrl+V | `paste` |
 | Close | Esc | `close` |
 
 The keys are in the settings, since remotes differ. A command goes to the prompter that is already open.
@@ -70,22 +73,31 @@ It counts three seconds down before it starts from the beginning.
 The prompter's layer is called `ostrobar-private-prompter`. Hyprland is told to leave out that layer from captures *before* the window is opened, and again each time Hyprland has read
 its config.
 
-**It says how well it is hidden before you start**, in words in the box:
+**It looks, and doesn't trust the setting.** Whether the text is hidden depends on the compositor, on a plugin that may be missing or too old, and on rules that another program can change.
+So the prompter takes a picture of the screen, in the same way as other programs do:
+
+1. The box shows stripes and no text. A thin strip below it shows the same stripes, in a layer that isn't hidden.
+2. The prompter takes pictures until the strip is in one. This proves that the picture is new enough, and that the prompter can recognise the stripes.
+3. If the stripes of the box are in that picture too, others see the box. A faint trace is enough. If they aren't, the text is hidden. Two pictures have to agree.
+
+It does this each time it opens, and each time Hyprland has read its config again. It also looks every other second for a program that records past the compositor.
 
 | What it finds | What it says |
 |---|---|
-| Hyprland has taken the rule, and the plugin is there | Others don't see this text |
-| Hyprland has taken the rule, but there is no plugin | Others see a black box here |
-| Another compositor, or Hyprland answers with an error | Others can see this text |
-| A recorder that reads the screen directly is running | The recording that is running shows this text |
+| The box isn't in the picture | Others don't see this text |
+| The box is black in the picture | Others can't read this text, but they may see a black box here |
+| The box is in the picture | Others would see the text |
+| A recorder that reads the screen directly is running | A recording that is running would show the text |
+| The strip never shows up, no picture can be taken, or the connection to Hyprland is lost | It couldn't be checked |
 
-In the last two cases the text doesn't start by itself. You have to press the key once more, so that you can't miss it.
+In the last three cases **the text isn't shown at all**, not even paused, until the user has pressed the key twice. What isn't known counts as seen. If it happens while the text runs, the text stops and is
+taken away.
 
 It has to be right in the other order too, when the prompter is open and a recording is started. The names of layers make this simple: **a layer whose name begins with
 `ostrobar-private` is never shown to others.** The bar sends a rule for all of them. When there is one, the capture pill records through the screen picker, as it does when something else
 is hidden, and offers no recording of an area. The rule holds for every program that names its layer so, and neither the bar nor the pill knows the prompter's name.
 
-What can't be guaranteed: a program that reads the screen directly and that the prompter doesn't know, a mirrored projector, or somebody behind you. [More about this](captures.md#ways-past-hyprland).
+What can't be guaranteed: a program that reads the screen directly and that the prompter doesn't know (it knows gpu-screen-recorder and ffmpeg), a mirrored projector, or somebody behind you. [More about this](captures.md#ways-past-hyprland).
 
 ## Screen readers and movement
 
@@ -97,7 +109,7 @@ What can't be guaranteed: a program that reads the screen directly and that the 
 ## What it costs
 
 The text is laid out once, and only moved after that. It moves by whole pixels, so that the letters stay sharp. At the usual speed and size that is some 20 to 40 steps in a second, and
-nothing is drawn between them. It doesn't redraw at the screen's own rate. While it is paused, it does nothing at all.
+nothing is drawn between them. It doesn't redraw at the screen's own rate. While it is paused, it only looks for new recordings, every other second.
 
 The goal is less than 2 % of one processor core on the test machine. This is measured before the first version is called finished.
 

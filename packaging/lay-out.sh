@@ -27,6 +27,7 @@ install_pill() {
 install_bar() {
     install_program ostrobar
     install_program ostrobar-theming
+    install_program ostrobar-prompter
     install_program ostrobar-setup
     install_pill settings
     install -d "$root/bin" "$share/docs"

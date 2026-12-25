@@ -43,6 +43,7 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 - [Use the keyboard](docs/reference/keys.md): the shortcuts, and how to change them
 - [Dates, times and temperatures](docs/how-to/dates-and-units.md): choose how they are written
 - [Themes in your other apps](docs/reference/theme-apps.md): give your terminal, browser and other apps the bar's colours
+- [The prompter](docs/how-to/prompter.md): a text to read while you present or record, which others don't see
 - [Automations](docs/how-to/automations.md): for example, a dark theme after sunset
 - [Modes](docs/how-to/bar-modes.md): for example, a smaller bar while you play a game
 - [Let pills work together](docs/how-to/pills-together.md): for example, show the weather in the calendar

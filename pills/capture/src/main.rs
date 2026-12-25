@@ -391,9 +391,12 @@ impl Pill {
         bar.send(&FromPill::Receivers { request: self.last_request, kind: "picture".into() })
     }
 
-    /// Whether something is hidden in captures. As long as the bar hasn't told, something may be.
+    /// Whether something is hidden in captures. As long as the bar hasn't told, something may be. Another program can also
+    /// have something on the screen that is never shown to others.
     fn may_hide_something(&self) -> bool {
-        self.captures.as_ref().is_none_or(|captures| captures.leaves_something_out)
+        let has_private_layer =
+            || compositor::current().is_some_and(|c| c.has_private_layer().unwrap_or(true));
+        self.captures.as_ref().is_none_or(|captures| captures.leaves_something_out) || has_private_layer()
     }
 
     /// Returns what to capture when the whole screen is wanted. If something, such as the bar or the lens, must
@@ -783,6 +786,7 @@ impl Pill {
                 asked_service: self.asked_service,
                 stream_message_key: self.stream_message_key,
                 captures: self.captures.as_ref(),
+                hides_something: self.may_hide_something(),
                 shows_everything_now: self.recorders.values().any(|recorder| !recorder.portal),
                 last_screenshot: self
                     .last_screenshot

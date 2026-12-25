@@ -141,7 +141,7 @@ What the bar and the pills ask Hyprland for: screens, workspaces, windows and sh
 | File | What it does |
 |---|---|
 | `hyprland`, `binds` | The adapter for Hyprland. Another compositor would get one of its own |
-| `picture` | Pictures of windows |
+| `picture` | Pictures of windows and screens |
 
 ### `crates/theming`
 
@@ -155,6 +155,17 @@ The bar's theme in other apps, and `ostrobar fetch`.
 | `chromium`, `mozilla`, `gtk`, `qt`, `yazi`, `hyprlock`, `fastfetch`, `wallpaper` | Apps that need more than a file of colours |
 | `desk`, `theme_request` | Where the files go, and what the bar asks for |
 | `fetch`, `logo` | `ostrobar fetch` and its logo |
+
+### `crates/prompter`
+
+`ostrobar prompter`, a text that scrolls near the camera. [Why it is built like this](prompter.md).
+
+| File | What it does |
+|---|---|
+| `window` | The box on the screen |
+| `privacy` | Finds out whether others see it |
+| `reading` | How far the text has come, and when it moves |
+| `text`, `settings`, `style` | The text, `"prompter"` in config.json, and the theme |
 
 ### `crates/bus`
 

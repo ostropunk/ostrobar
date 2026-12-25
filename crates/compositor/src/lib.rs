@@ -148,6 +148,15 @@ pub enum Command<'a> {
     },
 }
 
+/// A layer whose name begins with this is never shown in captures. Any program can use it for something that only the user
+/// should see. The bar tells the compositor so, and the capture pill then never records past the compositor.
+pub const PRIVATE_LAYER_PREFIX: &str = "ostrobar-private";
+
+/// Returns the pattern for all layers with [`PRIVATE_LAYER_PREFIX`].
+pub fn private_layers_pattern() -> String {
+    format!("{PRIVATE_LAYER_PREFIX}.*")
+}
+
 /// How captures hide a window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HidingWay {
@@ -208,6 +217,8 @@ pub trait Compositor: Send + Sync {
     /// Sets how the lens looks. The settings have the names that the plugin gives them. They hold until the
     /// compositor reads its config again.
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
+    /// Whether a layer is open whose name begins with [`PRIVATE_LAYER_PREFIX`].
+    fn has_private_layer(&self) -> io::Result<bool>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.

@@ -77,6 +77,8 @@ pub struct ViewData<'a> {
     pub stream_message_key: Option<&'a str>,
     /// What captures show. None if the bar hasn't told yet.
     pub captures: Option<&'a CaptureSummary>,
+    /// Whether something on the screen is hidden in captures, also by another program.
+    pub hides_something: bool,
     /// Something is being recorded or streamed straight from the screen, with everything that is hidden.
     pub shows_everything_now: bool,
     pub last_screenshot: Option<&'a Path>,
@@ -274,7 +276,7 @@ impl ViewData<'_> {
                 .spoken(spoken)
         });
         let chip_row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
-        let hides_something = self.captures.is_some_and(|captures| captures.leaves_something_out);
+        let hides_something = self.hides_something;
         let target_chips =
             [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, is_whole_screen)| {
                 let action = format!("target:{label}");
@@ -399,6 +401,7 @@ mod tests {
             asked_service: None,
             stream_message_key: None,
             captures: None,
+            hides_something: false,
             shows_everything_now: false,
             last_screenshot: None,
             receivers: &[],
@@ -418,7 +421,7 @@ mod tests {
     #[test]
     fn the_card_says_what_others_dont_see() {
         let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
-        let card = |captures: serde_json::Value, shows_everything_now| {
+        let card = |captures: serde_json::Value, shows_everything_now, has_private_layer| {
             let captures: CaptureSummary = serde_json::from_value(captures).unwrap();
             let view_data = ViewData {
                 texts: &texts,
@@ -435,6 +438,7 @@ mod tests {
                 asked_service: None,
                 stream_message_key: None,
                 captures: Some(&captures),
+                hides_something: captures.leaves_something_out || has_private_layer,
                 shows_everything_now,
                 last_screenshot: None,
                 receivers: &[],
@@ -448,7 +452,7 @@ mod tests {
             _ => String::new(),
         };
         let nothing_hidden = json!({ "bar": "shown", "popups": "shown", "leavesSomethingOut": false, "pills": [], "apps": [] });
-        let root = card(nothing_hidden, true);
+        let root = card(nothing_hidden.clone(), true, false);
         assert!(root.find("target:area").is_some() && root.find("withoutBar").is_some());
         assert!(["hidden", "noArea", "showsEverything"].iter().all(|id| root.find(id).is_none()));
 
@@ -456,16 +460,19 @@ mod tests {
         let some_hidden = json!({ "bar": "leftOut", "popups": "leftOut", "leavesSomethingOut": true,
             "pills": [part("clock", "Clock", "shown"), part("mail", "Mail", "leftOut")],
             "apps": [part("passwordPrompts", "", "leftOut"), part("a", "App", "blackBox")] });
-        let root = card(some_hidden.clone(), false);
+        let root = card(some_hidden.clone(), false, false);
         assert_eq!(
             text_of(&root, "hidden"),
             "Hidden from others: the bar, notification popups, Mail, windows that ask for a password, App (black box)"
         );
         assert!(root.find("withoutBar").is_none(), "a hidden pill decides it");
         assert!(text_of(&root, "barIsLocked").contains("because you have hidden: Mail."));
+        // Another program can have something on the screen that is never shown to others.
+        let root_with_private_layer = card(nothing_hidden, false, true);
+        assert!(root_with_private_layer.find("target:area").is_none());
         // The recorder reads an area straight from the screen.
         assert!(root.find("target:area").is_none() && root.find("noArea").is_some());
         assert!(root.find("showsEverything").is_none());
-        assert!(card(some_hidden, true).find("showsEverything").is_some());
+        assert!(card(some_hidden, true, false).find("showsEverything").is_some());
     }
 }

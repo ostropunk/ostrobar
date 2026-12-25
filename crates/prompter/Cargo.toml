@@ -1,0 +1,22 @@
+[package]
+name = "ostrobar-prompter"
+description = "A text that scrolls near the camera while the user presents or records. Others don't see it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gtk4.workspace = true
+gtk4-layer-shell.workspace = true
+ostrobar-compositor.workspace = true
+ostrobar-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+ostrobar-fuzz.workspace = true
+
+[lints]
+workspace = true

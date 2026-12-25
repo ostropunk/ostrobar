@@ -1194,6 +1194,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-prompter"
+version = "0.2.0"
+dependencies = [
+ "async-channel",
+ "gtk4",
+ "gtk4-layer-shell",
+ "ostrobar-compositor",
+ "ostrobar-core",
+ "ostrobar-fuzz",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ostrobar-protocol"
 version = "0.2.0"
 dependencies = [
