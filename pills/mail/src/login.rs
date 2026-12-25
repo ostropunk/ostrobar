@@ -20,8 +20,10 @@ pub const MAX_REFUSED_LOGINS: u32 = 8;
 /// The pill never logs in by itself more often than this, whatever the reason is. It is a last safety net, because a
 /// provider may lock an account that logs in all the time, even with the right password.
 const MAX_LOGINS_PER_HOUR: usize = 60;
-/// The shortest time between two logins that the pill makes by itself is [`RECONNECT_DELAY`] divided by this: 10 s.
-const LOGIN_GAP_DIVISOR: u32 = 3;
+/// How many logins there may be in one [`RECONNECT_DELAY`] before the pill waits by itself. The account has two
+/// connections, and neither has to wait for the other: not at the start, and not when both have been lost and the user
+/// opens a mail.
+const MAX_LOGINS_PER_DELAY: usize = 3;
 const TOO_MANY_LOGINS: &str = "too many logins in an hour";
 /// How often a waiting thread looks at the clock. A wait doesn't count the time that the computer is asleep, but a
 /// pause does.
@@ -127,16 +129,14 @@ impl Login {
         &self,
         connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
     ) -> Result<T, ConnectionProblem> {
-        let _attempt = self.attempt.lock().unwrap_or_else(PoisonError::into_inner);
-        let password = {
-            let state = self.lock_state();
+        let choose_password = |state: &mut LoginState| {
             let password = state.password.clone().ok_or(ConnectionProblem::KEYRING_IS_LOCKED)?;
             if state.has_given_up || state.pause_left() > 0 {
                 return Err(ConnectionProblem::LoginPaused(state.problem.clone()));
             }
-            password
+            Ok(password)
         };
-        self.connect_and_count(&password, LoginReason::ByItself, MAX_REFUSED_LOGINS, connect)
+        self.connect_and_count(choose_password, LoginReason::ByItself, MAX_REFUSED_LOGINS, connect)
     }
 
     /// Logs in with a password that may be a new one. If the server refuses it, it isn't sent again by itself. Only a
@@ -147,9 +147,7 @@ impl Login {
         reason: LoginReason,
         connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
     ) -> Result<T, ConnectionProblem> {
-        let _attempt = self.attempt.lock().unwrap_or_else(PoisonError::into_inner);
-        {
-            let mut state = self.lock_state();
+        let choose_password = |state: &mut LoginState| {
             if reason == LoginReason::ByItself {
                 let is_known = state.password.as_deref() == Some(password);
                 if state.has_given_up && is_known {
@@ -162,23 +160,36 @@ impl Login {
             if state.password.as_deref() != Some(password) {
                 (state.password, state.refused_logins) = (Some(password.to_owned()), 0);
             }
-        }
-        self.connect_and_count(password, reason, 1, connect)
+            Ok(password.to_owned())
+        };
+        self.connect_and_count(choose_password, reason, 1, connect)
     }
 
     /// Connects, and counts how it went. When the server has refused the password `max_refused_logins` times in a row, the
-    /// pill gives up. All logins to the server that has the mail are made here.
+    /// pill gives up. All logins to the server that has the mail are made here. `choose_password` says whether a password
+    /// may be sent now, and which.
     fn connect_and_count<T>(
         &self,
-        password: &str,
+        choose_password: impl Fn(&mut LoginState) -> Result<String, ConnectionProblem>,
         reason: LoginReason,
         max_refused_logins: u32,
         connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
     ) -> Result<T, ConnectionProblem> {
-        if reason == LoginReason::ByItself {
-            self.wait_for_room()?;
-        }
-        let result = connect(password);
+        let (_attempt, password) = loop {
+            let attempt = self.attempt.lock().unwrap_or_else(PoisonError::into_inner);
+            let password = choose_password(&mut self.lock_state())?;
+            let time_until_room = match reason {
+                LoginReason::ByItself => self.time_until_room()?,
+                LoginReason::UserAsked => Duration::ZERO,
+            };
+            if time_until_room.is_zero() {
+                break (attempt, password);
+            }
+            // The other connection can log in meanwhile, if the user asks for it.
+            drop(attempt);
+            thread::sleep(time_until_room);
+        };
+        let result = connect(&password);
         let mut state = self.lock_state();
         if matches!(
             result,
@@ -212,26 +223,20 @@ impl Login {
         })
     }
 
-    /// Waits until the last login is long enough ago. If there have been too many in an hour, it returns a problem
-    /// instead, as that wait can be long.
-    fn wait_for_room(&self) -> Result<(), ConnectionProblem> {
-        let (gap_left, hour_left) = {
-            let state = self.lock_state();
-            let gap = ms(self.reconnect_delay / LOGIN_GAP_DIVISOR);
-            let last_login_at = state.login_times.back();
-            let gap_left = last_login_at.map_or(0, |last_login_at| last_login_at + gap - uptime_ms());
-            (gap_left, self.ms_until_hour_has_room(&state))
-        };
+    /// Returns how long the pill has to wait because it has just logged in several times. If there have been too many
+    /// logins in an hour, it returns a problem instead, as that wait can be long.
+    fn time_until_room(&self) -> Result<Duration, ConnectionProblem> {
+        let state = self.lock_state();
+        let hour_left = self.ms_until_hour_has_room(&state);
         if hour_left > 0 {
             let minutes = (hour_left + 59_999) / 60_000;
             eprintln!("{MAX_LOGINS_PER_HOUR} logins in an hour: the next one waits for {minutes} min");
             return Err(ConnectionProblem::LoginPaused(TOO_MANY_LOGINS.into()));
         }
-        if gap_left > 0 {
-            eprintln!("the last login was just now: the next one waits for {gap_left} ms");
-            thread::sleep(Duration::from_millis(gap_left.unsigned_abs()));
-        }
-        Ok(())
+        let earlier_login_at = state.login_times.iter().rev().nth(MAX_LOGINS_PER_DELAY - 1);
+        let ms_left =
+            earlier_login_at.map_or(0, |login_at| login_at + ms(self.reconnect_delay) - uptime_ms());
+        Ok(Duration::from_millis(u64::try_from(ms_left).unwrap_or(0)))
     }
 
     /// Returns how long it is until there have been fewer than [`MAX_LOGINS_PER_HOUR`] in an hour, in milliseconds.
@@ -343,13 +348,14 @@ mod tests {
 
         login.log_in_with("made up", LoginReason::UserAsked, |_| Ok(())).expect("logged in");
         assert!(!login.has_problem());
+        login.lock_state().login_times.clear();
         login.log_in(|_| refused()).expect_err("refused");
         assert_eq!(minutes(&login), 1, "a login that works ends the long pauses");
     }
 
     #[test]
     fn the_pill_never_logs_in_more_than_sixty_times_in_an_hour() {
-        // An hour is 2.4 s, and 10 s are 6 ms.
+        // An hour is 2.4 s, and half a minute is 20 ms.
         let login = Login::with_reconnect_delay(Duration::from_millis(20));
         let (started_at, mut login_count) = (std::time::Instant::now(), 0);
         let mut log_in = |reason| {
@@ -363,7 +369,7 @@ mod tests {
         while log_in(LoginReason::ByItself).0.is_ok() {
             assert!(started_at.elapsed() < Duration::from_secs(30), "it goes on for ever");
         }
-        assert!(started_at.elapsed() >= Duration::from_millis(59 * 6), "{:?}", started_at.elapsed());
+        assert!(started_at.elapsed() >= Duration::from_millis(19 * 20), "{:?}", started_at.elapsed());
         let (result, login_count) = log_in(LoginReason::ByItself);
         assert!(matches!(&result, Err(ConnectionProblem::LoginPaused(text)) if text == TOO_MANY_LOGINS));
         assert_eq!(login_count, 60);
@@ -371,8 +377,29 @@ mod tests {
         assert!(log_in(LoginReason::UserAsked).0.is_ok(), "a user who clicks isn't stopped");
 
         login.wait_for_next_try(login.interruption_count());
-        assert!(started_at.elapsed() >= Duration::from_millis(2_400), "{:?}", started_at.elapsed());
+        // The logins are counted in whole milliseconds, so it can be one less.
+        assert!(started_at.elapsed() >= Duration::from_millis(2_399), "{:?}", started_at.elapsed());
         assert!(log_in(LoginReason::ByItself).0.is_ok(), "it goes on when the hour has passed");
+    }
+
+    #[test]
+    fn both_connections_can_log_in_at_once_and_a_fourth_login_waits() {
+        let login = Login::with_reconnect_delay(Duration::from_secs(2));
+        let started_at = std::time::Instant::now();
+        login.log_in_with("made up", LoginReason::ByItself, |_| Ok(())).expect("logged in");
+        login.log_in(|_| Ok(())).expect("the connection that waits for new mail");
+        login.log_in(|_| Ok(())).expect("one of them was lost, and the user opens a mail");
+        assert!(started_at.elapsed() < Duration::from_secs(1), "{:?}", started_at.elapsed());
+
+        thread::scope(|scope| {
+            let fourth_login = scope.spawn(|| login.log_in(|_| Ok(started_at.elapsed())));
+            thread::sleep(Duration::from_millis(300));
+            let asked_at = login.log_in_with("made up", LoginReason::UserAsked, |_| Ok(started_at.elapsed()));
+            let asked_at = asked_at.expect("logged in");
+            assert!(asked_at < Duration::from_secs(1), "a user who clicks doesn't wait for it: {asked_at:?}");
+            let fourth_at = fourth_login.join().expect("no panic").expect("logged in");
+            assert!(fourth_at >= Duration::from_millis(1_990), "{fourth_at:?}");
+        });
     }
 
     #[test]
@@ -442,6 +469,7 @@ mod tests {
             login.log_in_with("made up", LoginReason::UserAsked, undecided).expect_err("too busy");
         }
         login.lock_state().failed_at -= 300_000;
+        login.lock_state().login_times.iter_mut().for_each(|login_at| *login_at -= 300_000);
         login.end_pause();
         let interruptions = login.interruption_count() - 1;
         login.wait_for_next_try(interruptions);
