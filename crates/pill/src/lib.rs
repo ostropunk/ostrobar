@@ -203,7 +203,7 @@ impl Bar {
     /// while the computer is asleep, the pill is told when the computer wakes. If the time has already passed each
     /// time that this is called, the pill is only woken once a second.
     pub fn next_until(&mut self, time: Option<i64>) -> io::Result<NextEvent> {
-        let time = time.map(|time| self.wake_limit.limit(time, now()));
+        let time = self.wake_limit.limit(time, now());
         loop {
             while let Some(line_end) = self.unread.iter().position(|byte| *byte == b'\n') {
                 let line: Vec<u8> = self.unread.drain(..=line_end).collect();
