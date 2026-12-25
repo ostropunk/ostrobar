@@ -35,7 +35,14 @@ The install script has a test of its own. It uses a made-up package manager, so 
 bash tests/install.sh
 ```
 
-So have the checks that the tests in `tests/vm` share. It makes sure that each of them fails when it should:
+A few tests of the bar need a display, such as that typed text stays in its field. They get one of their own that isn't shown on your desktop, from
+`gtk4-broadwayd`, which comes with GTK 4:
+
+```sh
+bash tests/fields.sh
+```
+
+The checks that the tests in `tests/vm` share also have a test. It makes sure that each of them fails when it should:
 
 ```sh
 bash tests/vm/checks-test.sh

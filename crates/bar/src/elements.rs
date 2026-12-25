@@ -1797,4 +1797,52 @@ mod tests {
             Kind::SecretField { label: String::new(), placeholder: String::new(), action: "key".into() };
         assert!(!keeps_typed_text(&area("", 8), &secret));
     }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn typed_text_and_its_cursor_go_to_the_new_field() {
+        gtk::init().expect("a display");
+        let context = Rc::new(CardContext {
+            theme: Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default())),
+            formats: FormatSettings::default(),
+            label_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            value_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            on_used: Box::new(|_, _| {}),
+            on_resized: Box::new(|_, _| {}),
+            key_tips: BTreeMap::new(),
+        });
+        let card = |rows, pill_text: &str| {
+            let area = Kind::TextArea {
+                label: String::new(),
+                text: pill_text.into(),
+                rows,
+                action: "send".into(),
+                edited: Some("body".into()),
+            };
+            let children = vec![Node::from(area).id("body")];
+            Node::from(Kind::Column { gap: 0.0, align: Align::Center, children })
+        };
+        let text_view = |card: &Element| {
+            card.children[0].control.downcast_ref::<gtk::TextView>().expect("a field").clone()
+        };
+        let text_and_cursor = |card: &Element| {
+            let text_view = text_view(card);
+            (text_area::text_of(&text_view), text_view.buffer().cursor_position())
+        };
+        let mut old_card = Element::new(&card(8, "Dear"), &context);
+        let old_view = text_view(&old_card);
+        text_area::set_text(&old_view, "Dear\nfriend");
+        old_view.buffer().place_cursor(&old_view.buffer().iter_at_offset(5));
+
+        // A change of the theme makes the whole card again.
+        let new_card = Element::new(&card(8, "Dear"), &context);
+        new_card.copy_unsent_values(&old_card);
+        assert_eq!(text_and_cursor(&new_card), ("Dear\nfriend".into(), 5), "in a new card");
+        // A change of the size makes only the field again.
+        old_card.update(&card(20, "Dear"));
+        assert_eq!(text_and_cursor(&old_card), ("Dear\nfriend".into(), 5), "at another size");
+        old_card.update(&card(20, "Hello"));
+        assert_eq!(text_and_cursor(&old_card).0, "Hello", "the pill has changed the text");
+    }
 }
