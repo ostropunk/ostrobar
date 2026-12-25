@@ -28,8 +28,49 @@ with the bar's shortcuts loads it, so the user's `hyprland.lua` needs only one l
 
 The released plugin doesn't know the tag yet, so such an app is a black box too.
 
-Showing the rest of the bar when one pill is left out was tried on paper, and stopped: the bar would have to tell the plugin about each part of its layer, for each movement.
-Showing others only what the user has chosen is simpler and safer, and is to be tried next.
+Showing only what the user has chosen is described in [the scene](scene.md).
+
+Showing the rest of the bar when one pill is left out needs a second layer. That is only a [plan](#plan-a-shown-and-a-private-bar).
+
+## Plan: a shown and a private bar
+
+This isn't built. Today the whole bar is hidden when one pill is. It needs the plugin, because without it Hyprland paints the private layer black, and that covers the whole screen.
+
+While a capture runs, the bar becomes two layers of the same size, on top of each other. One is **shown** and one is **private**. Each pill has its place in both, but is
+drawn in only one. In the other its place is empty and see-through. A box with both kinds of pills becomes separate boxes. When the capture ends, there is one layer again. If nothing is
+private, there is never more than one.
+
+**One bar, drawn on two layers.** The private layer is the bar of today, with all its buttons and cards. The shown layer has none: it only gets a picture of the
+shown pills. The bar makes both pictures when it draws itself, from the same measurements. This answers most questions at once:
+
+- *The same places.* There is one layout. When the clock gets wider, both pictures are drawn with the new widths. They are two surfaces for Hyprland, though, so
+  it may show the new picture of one a frame before the other.
+- *The pointer, the keyboard, the Tab key and the screen reader* only meet the private layer, which works as today. The shown one lets the pointer through.
+- *A pinned card* takes clicks on the whole screen, as today.
+- *The lists that a card opens* belong to the private layer, so captures don't show them. A shown card's list is therefore missing in the capture.
+
+**The names never change.** `ostrobar` is always private while something is hidden, and `ostrobar-shown` never is. No rule is changed when a capture starts or ends, so a rule that comes too late can't show anything.
+
+**The start.** A capture may begin before the bar knows. The bar is then one layer, and all of it is private. Hyprland tells the bar that a capture runs, and the bar draws the shown
+pills on their own layer. If that is late, the bar is missing from the first frames, but nothing private is seen. Only when the shown layer is on the screen does the private one
+stop drawing the same pills. For a frame or two, both draw them. The end goes the other way.
+
+**Screenshots** by other programs are over before the bar can split. The whole bar is then left out. The capture pill can split the bar first and then take the picture.
+
+**A pill that changes while a capture runs**, from shown to private, is taken away from the shown layer first. The private layer draws it when that frame is on the screen. The user may see a short gap.
+
+**What is behind.** The shown layer lies under the private one. It draws the bar's background, if there is one, and the private layer doesn't. So it is
+never drawn twice. A private card covers shown pills, as today. In the capture the shown pills are whole. A shown card that opens over private pills lies under them, so the private layer has to
+leave that area empty.
+
+**What others can still see.** The gap tells that something is hidden, and how wide it is. It doesn't tell what. The gap moves the other pills when the hidden one
+gets wider, such as when mail comes. Only a fixed place for hidden pills would change that.
+
+**Side bars and bars at the bottom** are drawn by the same code and need nothing of their own.
+
+**The cost** is one more transparent picture as large as the screen while a capture runs (about 8 MB for 1920×1080, times the two or three that the graphics card keeps), and one more layer for Hyprland to draw.
+
+**Popups** already have a window for each group. One more group for each hidden app would let the others be shown. What isn't known to belong to a shown app is private.
 
 ## Ways past Hyprland
 
