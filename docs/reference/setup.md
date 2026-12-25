@@ -70,6 +70,8 @@ something more in ⚙. A
 **These can still give something away:**
 
 - a video in a small window of its own, from a hidden browser
+- the edge of an open menu, if it belongs to an app that is a black box. The black box is then a little too small
+- the titles of a group of windows. The group shows all of them, also those of hidden apps
 - the window where an app chooses files, which belongs to the desktop and not to the app
 - your screen reader's voice, if you record the computer's sound
 - notifications from another program than ostrobar, such as mako or dunst
