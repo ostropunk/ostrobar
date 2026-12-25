@@ -102,7 +102,14 @@ mod tests {
     use super::*;
 
     fn part(name: &str, visibility: Visibility, is_suggested: bool) -> ListedPart {
-        ListedPart { name: name.into(), title: name.into(), visibility, is_suggested, is_open: false }
+        ListedPart {
+            name: name.into(),
+            title: name.into(),
+            visibility,
+            is_suggested,
+            is_open: false,
+            is_not_found: false,
+        }
     }
 
     #[test]

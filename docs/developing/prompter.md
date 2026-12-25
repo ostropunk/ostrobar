@@ -71,7 +71,7 @@ It counts three seconds down before it starts from the beginning.
 ## Hidden in captures
 
 The setting `hiddenInCaptures` is on from the start. The prompter then tells Hyprland to leave its layer out of captures, with the same rule (`no_screen_share`) as
-[the bar](captures.md). It does so before the window opens, so that no frame is shown, and again each time Hyprland has read its config. If Hyprland refuses, the prompter
+[the bar](captures.md). It does so before the window opens, so that no frame is shown, and again each time Hyprland has read its config. The bar's [file with rules](captures.md#how-it-is-hidden) has the same one, so with the bar there is no moment without it. If Hyprland refuses, the prompter
 doesn't open, and says why.
 
 The box says in words what the setting is, and promises nothing more.

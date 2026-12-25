@@ -79,11 +79,12 @@ impl SetupState {
 
     /// Builds the page with what captures show. Without a summary, the bar hasn't told yet.
     /// `has_hidden_again` is whether the last change hid the bar or the popups again, although the user had chosen to show
-    /// them.
+    /// them. `missing_line` is how to add the line without which the compositor doesn't load the bar's files.
     pub fn captures_page(
         &self,
         summary: Option<&CaptureSummary>,
         has_hidden_again: bool,
+        missing_line: Vec<Node>,
         texts: &Texts,
     ) -> Node {
         let t = |key: &str| texts.t(key, &[]);
@@ -130,6 +131,13 @@ impl SetupState {
         } else {
             texts.t("the_bar_recognises", &[("names", recognised_titles.join(", ").into())])
         }));
+        let not_found: Vec<_> = summary.apps.iter().filter(|app| app.is_not_found).map(title_of).collect();
+        if !not_found.is_empty() {
+            let names = not_found.join(", ").into();
+            let warning =
+                small_wrapped_text(texts.t("hidden_apps_not_found", &[("names", names)]), "warning");
+            parts.push(warning.id("notFound"));
+        }
         let choices = [
             (Visibility::Shown, "captures_show_it"),
             (Visibility::LeftOut, "captures_leave_it_out"),
@@ -141,6 +149,12 @@ impl SetupState {
             drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
         }));
         if summary.leaves_something_out {
+            if !missing_line.is_empty() {
+                parts.push(
+                    small_wrapped_text(t("hyprland_doesnt_load_what_is_hidden"), "warning").id("notLoaded"),
+                );
+                parts.extend(missing_line);
+            }
             parts.push(help_text(t("screen_recordings_then_go_through_the")));
             parts.push(help_text(t("some_programs_show_everything")));
         }
@@ -171,6 +185,19 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn a_missing_line_only_matters_when_something_is_hidden() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let page = |leaves_something_out, missing_line: &[&str]| {
+            let summary = CaptureSummary { leaves_something_out, ..CaptureSummary::default() };
+            let missing_line = missing_line.iter().map(|text| help_text((*text).into())).collect();
+            SetupState::default().captures_page(Some(&summary), false, missing_line, &texts)
+        };
+        assert!(page(true, &["a line"]).find("notLoaded").is_some());
+        assert!(page(false, &["a line"]).find("notLoaded").is_none());
+        assert!(page(true, &[]).find("notLoaded").is_none());
+    }
+
+    #[test]
     fn the_page_says_in_words_what_is_hidden_and_suggested() {
         let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
         let page = |mail: &str, app: &str| {
@@ -179,10 +206,12 @@ mod tests {
                 "pills": [{ "name": "mail", "title": "Mail", "visibility": mail, "isSuggested": true },
                     { "name": "clock", "title": "Clock", "visibility": "shown", "isSuggested": false }],
                 "apps": [{ "name": "passwordPrompts", "title": "", "visibility": app, "isSuggested": true, "isOpen": app == "leftOut" },
+                    { "name": "org.exmple.Notes", "title": "org.exmple.Notes", "visibility": app, "isSuggested": false, "isNotFound": app == "blackBox" },
                     { "name": "org.example.App", "title": "App", "visibility": "shown", "isSuggested": false, "isOpen": true }],
             });
             let summary = serde_json::from_value(summary).unwrap();
-            let root = SetupState::default().captures_page(Some(&summary), mail == "leftOut", &texts);
+            let root =
+                SetupState::default().captures_page(Some(&summary), mail == "leftOut", Vec::new(), &texts);
             let view =
                 View { root, title: "Captures".into(), width: CardWidth::M, style: Style::Card, focus: None };
             assert_eq!(check::check_view(&view), check::Report::default());
@@ -207,8 +236,10 @@ mod tests {
         assert!(root.find("hideSuggested").is_some() && root.find("hiddenAgain").is_none());
         assert!(root.find("captures:bar").is_some() && root.find("barIsLocked").is_none());
         let says = |root: &Node, text: &str| serde_json::to_string(root).unwrap().contains(text);
+        assert!(root.find("notFound").is_none());
         assert!(says(&root, "among the windows open now: Windows that ask for a password."));
         let root = page("leftOut", "blackBox");
+        assert!(says(&root, "installed app called org.exmple.Notes, so"));
         assert!(says(&root, "The bar recognises none of the windows open now."));
         // The switch for the bar can't be used while a pill is hidden, and the reason stands in its place.
         assert!(root.find("captures:bar").is_none() && says(&root, "because you have hidden: Mail."));

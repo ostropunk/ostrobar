@@ -101,8 +101,14 @@ impl Compositor for Hyprland {
         Ok(binds::read_binds(&self.request_json("binds")?, &config_text()))
     }
 
-    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String {
-        binds::shortcuts_file_text(program, shortcuts)
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut], rules_file: &Path) -> String {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        let load_line = binds::load_line(rules_file, &home);
+        binds::shortcuts_file_text(program, shortcuts, &load_line)
+    }
+
+    fn rules_file_text(&self, commands: &[Command]) -> String {
+        rules_file_text(commands)
     }
 
     fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)> {
@@ -308,6 +314,13 @@ fn parse_event(line: &str) -> Option<Change> {
     })
 }
 
+fn rules_file_text(commands: &[Command]) -> String {
+    let rules: String = commands.iter().map(|command| command_in_lua(*command) + "\n").collect();
+    format!(
+        "-- What captures hide, written by the bar from \"captures\" in config.json: change it there or in ⚙, not here.\n{rules}"
+    )
+}
+
 /// Returns a command in Hyprland's Lua. Texts are quoted as in JSON, because Lua reads them in the same way.
 fn command_in_lua(command: Command) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
@@ -336,9 +349,10 @@ fn command_in_lua(command: Command) -> String {
         // The rule has a name, so sending it again changes the existing rule and doesn't add another.
         Command::SetLayerCaptured(layer, is_captured) => {
             let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
+            // Hyprland shows a hidden layer or window while it fades out, so it gets no animation.
+            let is_hidden = !is_captured;
             format!(
-                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {} }})",
-                !is_captured
+                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {is_hidden}, no_anim = {is_hidden} }})"
             )
         }
         // One rule for all apps of each kind, so that a rule from a bar that ran before this one never stays.
@@ -351,7 +365,7 @@ fn command_in_lua(command: Command) -> String {
             let pattern = quoted(&format!("(?i)({})", patterns.join("|")));
             let is_used = !window_classes.is_empty();
             format!(
-                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true{tag} }})"
+                "hl.window_rule({{ name = \"{name}\", enabled = {is_used}, match = {{ class = {pattern} }}, no_screen_share = true, no_anim = true{tag} }})"
             )
         }
     }
@@ -375,8 +389,11 @@ mod tests {
         };
         assert_eq!(
             hide(HidingWay::LeftOut, &["org.example.App", "my_app"]),
-            r#"hl.window_rule({ name = "apps-left-out", enabled = true, match = { class = "(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, tag = "+left-out-of-captures" })"#
+            r#"hl.window_rule({ name = "apps-left-out", enabled = true, match = { class = "(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" })"#
         );
+        let layer_rule = |is_captured| command_in_lua(Command::SetLayerCaptured("ostrobar", is_captured));
+        assert!(layer_rule(false).ends_with("no_screen_share = true, no_anim = true })"));
+        assert!(layer_rule(true).ends_with("no_screen_share = false, no_anim = false })"));
         // A name can't end the text or the pattern.
         let hostile_rule = hide(HidingWay::BlackBox, &["a\")|.*(\\"]);
         assert!(hostile_rule.contains(r#"class = "(?i)(a\\\"\\)\\|\\.\\*\\(\\\\)" }"#), "{hostile_rule}");
@@ -391,6 +408,18 @@ mod tests {
         };
         assert!(contains_private_layer(&layers("ostrobar-private-prompter")));
         assert!(!contains_private_layer(&layers("ostrobar-popups")) && !contains_private_layer(&json!(null)));
+    }
+
+    #[test]
+    fn the_rules_file_has_what_is_sent() {
+        let classes = ["my_app"].into();
+        let commands = [
+            Command::SetLayerCaptured("ostrobar", false),
+            Command::HideApps { way: HidingWay::BlackBox, window_classes: &classes },
+        ];
+        let file_text = rules_file_text(&commands);
+        let lines: Vec<_> = file_text.lines().skip(1).map(ToOwned::to_owned).collect();
+        assert_eq!(lines, commands.map(command_in_lua));
     }
 
     #[test]

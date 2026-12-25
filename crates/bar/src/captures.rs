@@ -1,9 +1,12 @@
 //! Leaves the bar, popups and apps out of screenshots, recordings and screen sharing, as `"captures"` in config.json
 //! says. The compositor is told which layers and windows should not be shown.
 
-use ostrobar_compositor::{Command, Compositor, HidingWay, escape_regex};
-use ostrobar_core::captures::{CaptureSettings, Visibility};
-use std::{cell::RefCell, collections::BTreeMap};
+use ostrobar_compositor::{Command, Compositor, HidingWay, PRIVATE_LAYER_PREFIX, escape_regex};
+use ostrobar_core::{
+    captures::{CaptureSettings, Visibility},
+    files,
+};
+use std::{cell::RefCell, collections::BTreeMap, path::Path};
 
 /// The names of the layers: `BAR_LAYER` for the bar with its cards, `POPUPS_LAYER` for the popups, `LARGE_TEXT_LAYER`
 /// for a large text from a pill, and `INDICATOR_LAYER` for a level, such as the volume, that is shown for a moment. A group of popups has a name of its own that begins with `POPUPS_LAYER`.
@@ -33,6 +36,8 @@ fn layer_rules<'a>(
         (BAR_LAYER.to_owned(), settings.is_bar_shown()),
         (LARGE_TEXT_LAYER.to_owned(), settings.is_bar_shown()),
         (INDICATOR_LAYER.to_owned(), settings.is_bar_shown()),
+        // Programs such as the prompter hide these themselves, but only the bar's file is loaded with the compositor's config.
+        (format!("{PRIVATE_LAYER_PREFIX}.*"), false),
         (format!("{POPUPS_LAYER}.*"), settings.are_all_popups_shown()),
     ];
     let group_rule = |(group, is_shown): (&str, bool)| (escape_regex(&popups_layer(group)), is_shown);
@@ -47,24 +52,45 @@ pub struct CaptureRules {
     layers: RefCell<BTreeMap<String, bool>>,
     /// The settings that the rules for apps come from. None if none have been sent.
     apps: RefCell<Option<BTreeMap<String, Visibility>>>,
+    /// The text of the file with the rules.
+    file_text: RefCell<String>,
 }
 
 impl CaptureRules {
     /// Tells the compositor what captures show. The groups are as in [`layer_rules`]. `is_forgotten` means that the
-    /// compositor has forgotten what it was told.
+    /// compositor has forgotten what it was told. `file` gets the same rules, because the compositor loads it together with its
+    /// config. Otherwise everything would be shown from when it has read its config until the bar has sent the rules again.
     pub fn update<'a>(
         &self,
         compositor: &dyn Compositor,
         settings: &CaptureSettings,
         groups: impl Iterator<Item = (&'a str, &'a str, Option<bool>)>,
+        file: Option<&Path>,
         is_forgotten: bool,
     ) {
+        let layer_rules = layer_rules(settings, groups);
+        let hidden_classes = [HidingWay::LeftOut, HidingWay::BlackBox].map(|way| {
+            let visibility = match way {
+                HidingWay::LeftOut => Visibility::LeftOut,
+                HidingWay::BlackBox => Visibility::BlackBox,
+            };
+            (way, settings.window_classes(visibility))
+        });
+        let app_commands = hidden_classes
+            .each_ref()
+            .map(|(way, window_classes)| Command::HideApps { way: *way, window_classes });
+        if let Some(file) = file {
+            let layer_commands =
+                layer_rules.iter().map(|(layers, is_shown)| Command::SetLayerCaptured(layers, *is_shown));
+            let commands: Vec<_> = layer_commands.chain(app_commands).collect();
+            self.save_file(file, compositor.rules_file_text(&commands));
+        }
         let (mut sent_layers, mut sent_apps) = (self.layers.borrow_mut(), self.apps.borrow_mut());
         if is_forgotten {
             sent_layers.clear();
             *sent_apps = None;
         }
-        for (layers, is_shown) in layer_rules(settings, groups) {
+        for (layers, is_shown) in layer_rules {
             // The first time, everything is sent, because a bar that ran before this one may have said
             // something else.
             if sent_layers.get(&layers) == Some(&is_shown) {
@@ -78,14 +104,24 @@ impl CaptureRules {
         if sent_apps.as_ref() == Some(&settings.apps) {
             return;
         }
-        let ways = [(HidingWay::LeftOut, Visibility::LeftOut), (HidingWay::BlackBox, Visibility::BlackBox)];
-        let results = ways.map(|(way, visibility)| {
-            let window_classes = settings.window_classes(visibility);
-            compositor.send(Command::HideApps { way, window_classes: &window_classes })
-        });
+        let results = app_commands.map(|command| compositor.send(command));
         match results.into_iter().collect::<Result<Vec<_>, _>>() {
             Ok(_) => *sent_apps = Some(settings.apps.clone()),
             Err(e) => log::warn!("captures may show apps that should be hidden: {e}"),
+        }
+    }
+
+    fn save_file(&self, file: &Path, text: String) {
+        let mut saved_text = self.file_text.borrow_mut();
+        if *saved_text == text {
+            return;
+        }
+        match files::save(file, &text) {
+            Ok(()) => *saved_text = text,
+            Err(e) => log::warn!(
+                "captures can show what is hidden for a moment when the compositor reads its config: {}: {e}",
+                file.display()
+            ),
         }
     }
 }
@@ -113,6 +149,7 @@ mod tests {
             ("ostrobar", false),
             ("ostrobar-large", false),
             ("ostrobar-indicator", false),
+            ("ostrobar-private.*", false),
             ("ostrobar-popups.*", false),
             ("ostrobar\\-popups", false),
             ("ostrobar\\-popups\\-chat", false),
@@ -127,7 +164,7 @@ mod tests {
         let groups = [("a.(b", "clock", None)];
         let rules = rules_for(json!({ "popups": "leftOut" }), &groups);
         assert_eq!(
-            rules[3..],
+            rules[4..],
             [("ostrobar-popups.*".to_owned(), false), ("ostrobar\\-popups\\-a\\.\\(b".to_owned(), false)]
         );
     }

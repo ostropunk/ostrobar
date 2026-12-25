@@ -132,6 +132,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `mail.sh` | Mail, with a real mail server (dovecot) and made-up mail |
 | `atlas.sh` | The map, search and routes |
 | `capture.sh` | Screenshots, recordings, replay and streaming |
+| `hidden.sh` | That a hidden app isn't in a single picture, also when it closes and when Hyprland reads its config |
 | `lens.sh` | The magnifying glass: the settings page, the commands and what the bar passes on. Needs ostrobar-cursor-lens built in `~/dev/lens` |
 | `notification.sh` | Notifications, replies, do not disturb and streams |
 | `launcher.sh` | The launcher and the clipboard history |

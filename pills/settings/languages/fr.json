@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Vous pouvez envoyer une image depuis une autre pilule pour en faire le fond d’écran de votre thème actuel.",
         "add_to_file": "À ajouter dans {file} :",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland ne charge pas encore le fichier de la barre. Ce qui est masqué peut donc apparaître un instant chaque fois que Hyprland lit sa configuration.",
         "run_once_in_a_terminal": "À exécuter une fois dans un terminal :",
         "wallpaper_for": "Fond d’écran pour {theme}",
         "wallpaper_one_picture": "Vous ne pouvez utiliser qu’une seule image comme fond d’écran",
@@ -184,6 +185,7 @@
         "what_is_suggested_can_be_private": "Ce que la barre conseille de masquer peut montrer des choses privées, comme des messages et des mots de passe.",
         "the_bar_recognises": "Parmi les fenêtres ouvertes en ce moment, la barre reconnaît : {names}.",
         "nothing_suggested_is_open": "La barre ne reconnaît aucune des fenêtres ouvertes en ce moment. Si un gestionnaire de mots de passe est ouvert, masquez-le vous-même dans la liste ci-dessous. Sinon, ouvrez-en un et revenez ici pour voir si la barre le reconnaît.",
+        "hidden_apps_not_found": "La barre ne trouve ni fenêtre ouverte ni application installée appelée {names}. Il se peut donc qu’aucune fenêtre ne soit masquée. Vérifiez l’orthographe, ou ouvrez l’application et revenez ici.",
         "hide_all_that_is_suggested": "Masquer tout ce qui est conseillé",
         "windows_that_ask_for_a_password": "Fenêtres qui demandent un mot de passe",
         "apps_in_captures": "Applications",

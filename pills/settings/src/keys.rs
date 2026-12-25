@@ -60,6 +60,16 @@ impl Keys {
         self.needs.as_ref().map(|needs| needs.line.as_str())
     }
 
+    /// Builds what the user needs to add the missing line. It is empty if no line is missing.
+    pub fn missing_line_nodes(&self, texts: &Texts, is_copied: bool) -> Vec<Node> {
+        let Some(needs) = &self.needs else { return Vec::new() };
+        let line_copy_button = copy_button(texts, None, is_copied, "copyLine");
+        vec![
+            help_text(texts.t("add_to_file", &[("file", needs.file.as_str().into())])),
+            line(1.0, vec![small_wrapped_text(needs.line.clone(), "textSoft").grow(), line_copy_button]),
+        ]
+    }
+
     fn find_action(&self, name: &str) -> Option<(&KeyGroup, &KeyAction)> {
         let (group_name, action_name) = name.split_once('/')?;
         let group = self.parts.iter().find(|group| group.part == group_name)?;
@@ -101,13 +111,8 @@ impl Keys {
                 BAR_GROUP => t("in_the_bar_while_the_keyboard"),
                 _ => texts.t("a_card_s_keys", &[("pill", group.title.as_str().into())]),
             }));
-            if let Some(needs) = self.needs.as_ref().filter(|_| group.part == DESKTOP_GROUP) {
-                let line_copy_button = copy_button(texts, None, is_copied, "copyLine");
-                nodes.push(help_text(texts.t("add_to_file", &[("file", needs.file.as_str().into())])));
-                nodes.push(line(
-                    1.0,
-                    vec![small_wrapped_text(needs.line.clone(), "textSoft").grow(), line_copy_button],
-                ));
+            if group.part == DESKTOP_GROUP {
+                nodes.extend(self.missing_line_nodes(texts, is_copied));
             }
             nodes.extend(
                 group.actions.iter().map(|action| action_node(&group.part, action, texts, new_key_action)),

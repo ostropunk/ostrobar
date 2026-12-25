@@ -113,6 +113,7 @@
         "problem.keys_hidden": "keys.json: {key}, för {action}, fungerar inte i kort, eftersom baren använder den för {other} där.",
         "problem.keys_taken": "keys.json: {key}, för {action}, kör redan {does} i hyprland.lua, så baren använder den inte.",
         "problem.unknown_capture_choice": "”{setting}” kan inte vara ”{value}”. Det döljs i skärmfångster tills du ändrar till något av detta: {choices}.",
+        "problem.wrong_captures": "\"{setting}\" är skrivet på fel sätt. Baren och aviseringarna döljs i skärmfångst tills du rättar det.",
         "problem.wrong_kind": "”{setting}” ska vara {want}, men är {got}. Standardvärdet används.",
         "problem.row_not_a_list": "bar.{row} ska vara en lista",
         "problem.pill_no_file": "Ditt piller ”{pill}” har inget program. Det ska ha en fil som heter {file}, eller pill.py om det är skrivet i Python.",

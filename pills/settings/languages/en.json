@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "You can send a picture from another pill to use it as the wallpaper for your current theme.",
         "add_to_file": "Add to {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland doesn't load the bar's file yet. What is hidden can therefore show for a moment each time Hyprland reads its config.",
         "run_once_in_a_terminal": "Run once in a terminal:",
         "wallpaper_for": "Wallpaper for {theme}",
         "wallpaper_one_picture": "You can only use one picture as the wallpaper",
@@ -184,6 +185,7 @@
         "what_is_suggested_can_be_private": "What the bar suggests hiding can show private things, such as messages and passwords.",
         "the_bar_recognises": "The bar recognises these among the windows open now: {names}.",
         "nothing_suggested_is_open": "The bar recognises none of the windows open now. If a password manager is open, hide it yourself in the list below. Otherwise, open one and come back here to see whether the bar recognises it.",
+        "hidden_apps_not_found": "The bar finds no open window or installed app called {names}, so it may hide no window. Check the spelling, or open the app and come back here.",
         "hide_all_that_is_suggested": "Hide all that is suggested",
         "windows_that_ask_for_a_password": "Windows that ask for a password",
         "apps_in_captures": "Apps",

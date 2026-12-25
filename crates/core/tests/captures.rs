@@ -80,6 +80,31 @@ fn what_cant_be_understood_is_hidden() {
     assert_eq!(settings.window_classes(Visibility::LeftOut), ["b"].into());
 }
 
+/// The settings are read from a file, because the bar otherwise uses the default for a value of the wrong kind.
+#[test]
+fn a_mistake_hides_the_bar_and_all_popups_and_is_pointed_out() {
+    let mistakes = [
+        (r#""leftOut""#, "captures"),
+        (r#"["mail"]"#, "captures"),
+        (r#"{ "pills": "leftOut" }"#, "captures.pills"),
+        (r#"{ "pills": ["mail"], "bar": "shown", "popups": "shown" }"#, "captures.pills"),
+        (r#"{ "apps": ["org.example.App"] }"#, "captures.apps"),
+        (r#"{ "noBar": true }"#, "captures.noBar"),
+        (r#"{ "pilsl": { "mail": "leftOut" } }"#, "captures.pilsl"),
+    ];
+    for (captures, place) in mistakes {
+        let loaded_settings = settings_with_config("mistakes", &format!("{{ \"captures\": {captures} }}"));
+        let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+        let problems = entries::problems(&loaded_settings);
+        remove_home(&loaded_settings);
+        assert!(!settings.is_bar_shown() && settings.leaves_something_out(), "{captures}");
+        assert!(!settings.are_popups_shown("clock", Some(true)), "{captures}");
+        let found: Vec<_> =
+            problems.iter().map(|problem| (problem.key, problem.text_value("setting").unwrap())).collect();
+        assert_eq!(found, [("problem.wrong_captures", place)], "{captures}");
+    }
+}
+
 #[test]
 fn password_prompts_are_many_windows() {
     let settings =
@@ -100,12 +125,17 @@ fn settings_with_config(name: &str, config: &str) -> LoadedSettings {
     LoadedSettings::read(folders)
 }
 
+fn remove_home(loaded_settings: &LoadedSettings) {
+    let config_folder = loaded_settings.config.user_path().parent().unwrap();
+    std::fs::remove_dir_all(config_folder.parent().unwrap().parent().unwrap()).unwrap();
+}
+
 #[test]
 fn a_choice_that_doesnt_exist_is_pointed_out() {
     let config = "{ \"captures\": {\n\"bar\": \"hidden\",\n\"pills\": { \"mail\": \"leftOut\",\n\"clock\": \"blackBox\" },\n\"apps\": { \"a\": \"blackBox\" } } }";
     let loaded_settings = settings_with_config("choices", config);
     let problems = entries::problems(&loaded_settings);
-    std::fs::remove_dir_all(loaded_settings.config.user_path().parent().unwrap().join("../..")).unwrap();
+    remove_home(&loaded_settings);
     let found: Vec<_> = problems
         .iter()
         .map(|problem| {
@@ -187,6 +217,7 @@ fn listed_apps(captures: &Json, open_apps: &[&str]) -> Vec<(String, String, bool
         open_apps.iter().map(|&name| name.to_owned()),
         |app| (app.to_lowercase() == "keepassxc").then(|| "KeePassXC".to_owned()),
     );
+    remove_home(&loaded_settings);
     let describe = |app: ListedPart| {
         (app.name, app.title, app.visibility != Visibility::Shown, app.is_suggested, app.is_open)
     };
@@ -201,6 +232,21 @@ fn a_password_manager_is_hidden_under_all_its_names() {
         let classes = settings.window_classes(Visibility::LeftOut);
         assert_eq!(classes, ["org.keepassxc.KeePassXC", "keepassxc"].into(), "{name}");
     }
+}
+
+#[test]
+fn a_hidden_app_that_nobody_knows_is_marked() {
+    let settings = capture_settings(
+        json!({ "apps": { "org.example.Open": "leftOut", "org.example.Installed": "blackBox",
+        "org.exmple.Typo": "leftOut", "org.example.Shown": "shown", "passwordPrompts": "leftOut", "keepassxc": "leftOut" } }),
+    );
+    let loaded_settings = settings_with_config("not-found", "{}");
+    let title_of = |app: &str| (app == "org.example.Installed").then(|| "Installed".to_owned());
+    let open_apps = ["org.example.Open".to_owned()];
+    let summary = CaptureSummary::new(&settings, &loaded_settings.folders, "en", &[], open_apps, title_of);
+    remove_home(&loaded_settings);
+    let not_found = summary.apps.into_iter().filter(|app| app.is_not_found).map(|app| app.name);
+    assert_eq!(not_found.collect::<Vec<_>>(), ["org.exmple.Typo"]);
 }
 
 #[test]

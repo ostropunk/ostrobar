@@ -103,7 +103,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   of each new mail. To tell by the sender's name which popup to hide isn't safe enough, since the name can be missing or late.
 
 - **Hiding the prompter is a setting** (2026-12-25), done with Hyprland's rule as for the bar. A first version took pictures of the screen to check that nobody saw it. That was much code for a roundabout check, and it was taken away.
-- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25). The capture pill then knows that something is hidden, without knowing which programs there are.
+- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25), and by the bar's rules in the file that Hyprland loads. The capture pill then knows that something is hidden, without knowing which programs there are.
 
 ## The clock
 

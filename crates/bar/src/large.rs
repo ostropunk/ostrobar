@@ -54,7 +54,7 @@ impl LargeText {
         let (shown_text, text_started_at) =
             (Rc::new(RefCell::new(String::new())), Rc::new(Cell::new(None::<i64>)));
         let (text_color, outline_color) =
-            (rgba(theme.color_named("text"), 1.0), rgba(theme.color_named("bgSolid"), 1.0));
+            (rgba(theme.color_named("text"), 1.0), rgba(theme.color_named("bg"), 1.0));
         let font = theme.font.clone();
         area.set_draw_func({
             let (shown_text, text_started_at) = (shown_text.clone(), text_started_at.clone());

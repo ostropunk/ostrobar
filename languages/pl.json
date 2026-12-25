@@ -111,6 +111,7 @@
         "problem.keys_hidden": "keys.json: {key} dla akcji {action} nie działa na kartach, bo pasek używa go tam do {other}.",
         "problem.keys_taken": "keys.json: {key} dla akcji {action} uruchamia już {does} w hyprland.lua, więc pasek go nie używa.",
         "problem.unknown_capture_choice": "„{setting}” nie może mieć wartości „{value}”. Element jest ukryty przy przechwytywaniu, dopóki nie zmienisz jej na jedną z tych: {choices}.",
+        "problem.wrong_captures": "\"{setting}\" jest zapisane nieprawidłowo. Pasek i powiadomienia są ukryte na zrzutach i nagraniach, dopóki tego nie poprawisz.",
         "problem.wrong_kind": "„{setting}” powinno być {want}, a jest {got}. Używana jest wartość domyślna.",
         "problem.row_not_a_list": "bar.{row} powinno być listą",
         "problem.pill_no_file": "Twoja pigułka „{pill}” nie ma programu. Powinna mieć plik o nazwie {file} lub pill.py, jeśli jest napisana w Pythonie.",

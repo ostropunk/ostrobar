@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Możesz wysłać obraz z innej pigułki, aby używać go jako tapety obecnego motywu.",
         "add_to_file": "Dodaj do {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland nie wczytuje jeszcze pliku paska. To, co ukryte, może więc być przez chwilę widoczne za każdym razem, gdy Hyprland czyta swoją konfigurację.",
         "run_once_in_a_terminal": "Uruchom raz w terminalu:",
         "wallpaper_for": "Tapeta dla {theme}",
         "wallpaper_one_picture": "Tapetą może być tylko jeden obraz",
@@ -184,6 +185,7 @@
         "what_is_suggested_can_be_private": "To, co pasek zaleca ukryć, może pokazywać prywatne rzeczy, na przykład wiadomości i hasła.",
         "the_bar_recognises": "Wśród otwartych teraz okien pasek rozpoznaje: {names}.",
         "nothing_suggested_is_open": "Pasek nie rozpoznaje żadnego z otwartych teraz okien. Jeśli menedżer haseł jest otwarty, ukryj go samodzielnie na liście poniżej. Jeśli nie, otwórz go i wróć tutaj, aby zobaczyć, czy pasek go rozpoznaje.",
+        "hidden_apps_not_found": "Pasek nie znajduje otwartego okna ani zainstalowanej aplikacji o nazwie {names}, więc być może żadne okno nie jest ukrywane. Sprawdź pisownię albo otwórz aplikację i wróć tutaj.",
         "hide_all_that_is_suggested": "Ukryj wszystko, co zalecane",
         "windows_that_ask_for_a_password": "Okna, które pytają o hasło",
         "apps_in_captures": "Aplikacje",

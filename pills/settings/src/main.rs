@@ -1129,7 +1129,9 @@ impl SettingsPill {
             Page::Accessibility => self.setup_state.accessibility_page(bar_state, texts),
             Page::Captures => {
                 let summary = bar_state.captures.as_ref();
-                self.setup_state.captures_page(summary, self.has_hidden_again, texts)
+                let is_copied = self.copied_line_id.as_deref() == Some(keys::COPIED_LINE_ID);
+                let missing_line = bar_state.keys.missing_line_nodes(texts, is_copied);
+                self.setup_state.captures_page(summary, self.has_hidden_again, missing_line, texts)
             }
             Page::Automations => {
                 automations::page(bar_state, texts, &self.date_time_format, &self.automation_draft)

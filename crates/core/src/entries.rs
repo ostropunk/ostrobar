@@ -15,7 +15,7 @@ const COMMON_SETTINGS: [&str; 8] =
     ["hiddenByCards", "anchor", "cardsOpenTowards", "hideFirst", "opensAs", "sideText", "dateTime", "units"];
 
 /// The settings that are objects where every name is in the default config.
-const OBJECTS_WITH_DEFAULTS: [&str; 4] = ["fonts", "cardTimes", "captures", "lens"];
+const OBJECTS_WITH_DEFAULTS: [&str; 3] = ["fonts", "cardTimes", "lens"];
 
 const MODE_SETTINGS: [&str; 8] =
     ["when", "bar", "aboveFullscreen", "startCommand", "onStart", "onEnd", "notifications", "giveWay"];
@@ -118,6 +118,7 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
             fixes: Vec::new(),
         }
     }));
+    problems.extend(capture_mistakes(loaded_settings, &src));
     problems.extend(unknown_capture_choices(loaded_settings, &src));
     let entries = rows::all_entries(loaded_settings.config.user_settings());
     let pill_names: PillNames = entries.iter().map(|(pill, _)| pill.clone()).collect();
@@ -199,6 +200,19 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
         }
     }
     problems
+}
+
+/// Finds what is written in the wrong way in "captures".
+fn capture_mistakes(loaded_settings: &LoadedSettings, src: &str) -> Vec<Problem> {
+    let captures = loaded_settings.config.user_settings().get("captures");
+    let describe_problem = |setting_path: Vec<&str>| Problem {
+        key: "problem.wrong_captures",
+        values: vec![("setting", setting_path.join(".").into())],
+        file: loaded_settings.config.user_path().into(),
+        line: json_text::line_of_path(src, &setting_path),
+        fixes: Vec::new(),
+    };
+    captures.map(captures::mistakes).unwrap_or_default().into_iter().map(describe_problem).collect()
 }
 
 /// Finds the words in "captures" that aren't among its choices.

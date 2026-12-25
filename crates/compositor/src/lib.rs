@@ -195,8 +195,11 @@ pub trait Compositor: Send + Sync {
     fn keyboard_options(&self) -> io::Result<Vec<String>>;
     /// Returns all shortcuts of the compositor, with what they do.
     fn binds(&self) -> io::Result<Vec<Bind>>;
-    /// Returns the text of a file with these shortcuts, for the compositor to load.
-    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String;
+    /// Returns the text of a file with these shortcuts, for the compositor to load. The file loads `rules_file` too.
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut], rules_file: &Path) -> String;
+    /// Returns the text of a file that does the same as these commands each time the compositor reads its config. The commands
+    /// are [`Command::SetLayerCaptured`] and [`Command::HideApps`].
+    fn rules_file_text(&self, commands: &[Command]) -> String;
     /// Returns what must be added for the compositor to load that file: the path of the compositor's config
     /// file and the line to add to it. Returns None if the line is already there.
     fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)>;

@@ -3,6 +3,7 @@
     "text": {
         "config.extra.settings.wallpaper": "Du kan sende et billede fra en anden pille for at bruge det som baggrundsbillede til dit nuværende tema.",
         "add_to_file": "Tilføj i {file}:",
+        "hyprland_doesnt_load_what_is_hidden": "Hyprland indlæser ikke barens fil endnu. Det, der er skjult, kan derfor ses et øjeblik, hver gang Hyprland læser sin konfiguration.",
         "run_once_in_a_terminal": "Kør én gang i en terminal:",
         "wallpaper_for": "Baggrundsbillede til {theme}",
         "wallpaper_one_picture": "Du kan kun bruge ét billede som baggrundsbillede",
@@ -184,6 +185,7 @@
         "what_is_suggested_can_be_private": "Det, baren foreslår at skjule, kan vise private ting, for eksempel beskeder og adgangskoder.",
         "the_bar_recognises": "Baren genkender disse blandt de vinduer, der er åbne nu: {names}.",
         "nothing_suggested_is_open": "Baren genkender ingen af de vinduer, der er åbne nu. Hvis en adgangskodeadministrator er åben, så skjul den selv på listen nedenfor. Ellers kan du åbne en og komme tilbage hertil for at se, om baren genkender den.",
+        "hidden_apps_not_found": "Baren finder hverken et åbent vindue eller en installeret app med navnet {names}, så måske skjules der ikke noget vindue. Tjek stavningen, eller åbn appen, og kom tilbage hertil.",
         "hide_all_that_is_suggested": "Skjul alt, der foreslås",
         "windows_that_ask_for_a_password": "Vinduer, der beder om en adgangskode",
         "apps_in_captures": "Apps",
