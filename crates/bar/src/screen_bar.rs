@@ -295,6 +295,8 @@ pub(crate) mod imp {
         /// The part of a tab that the user is pressing, if that part can be clicked by itself, and its
         /// action.
         pub pressed_clickable: RefCell<Option<(TabPosition, String)>>,
+        /// The tab whose card the middle button was pressed on.
+        pub middle_pressed_card: Cell<Option<TabPosition>>,
         /// The tab that the keyboard focus was on last, where it can start again.
         pub last_keyboard_tab: Cell<Option<TabPosition>>,
         /// Whether the text field of a peek had the keyboard when this was last checked. It is kept to notice
@@ -1164,24 +1166,33 @@ impl ScreenBar {
         // A card that has grown out of its pill is still that pill, so the middle button does the same there
         // as on the tab.
         let middle = gtk::GestureClick::builder().button(gdk::BUTTON_MIDDLE).build();
+        middle.connect_pressed(glib::clone!(
+            #[weak(rename_to = bar)]
+            self,
+            move |_, _, x, y| bar.imp().middle_pressed_card.set(bar.grown_card_at(x, y))
+        ));
         middle.connect_released(glib::clone!(
             #[weak(rename_to = bar)]
             self,
             move |_, _, x, y| {
-                let (x, y) = bar.to_bar_coordinates((x, y));
-                let position = bar
-                    .imp()
-                    .open_sheet
-                    .borrow()
-                    .as_ref()
-                    .filter(|s| s.grows_from_pill && s.current_frame.contains(x, y))
-                    .map(|s| s.tab_position);
+                // The card may have opened after the button was pressed on the tab. The click is then the tab's own, and
+                // would otherwise count twice.
+                let position = bar.imp().middle_pressed_card.take();
+                let position = position.filter(|position| bar.grown_card_at(x, y) == Some(*position));
                 if let Some(tab) = position.and_then(|position| bar.tab(position)) {
                     tab.send_event(TabEvent::Click(PointerButton::Middle));
                 }
             }
         ));
         self.add_controller(middle);
+    }
+
+    /// Returns the tab of the card at this point of the window, if the card has grown out of its pill.
+    fn grown_card_at(&self, x: f64, y: f64) -> Option<TabPosition> {
+        let (x, y) = self.to_bar_coordinates((x, y));
+        let open_sheet = self.imp().open_sheet.borrow();
+        let sheet = open_sheet.as_ref().filter(|s| s.grows_from_pill && s.current_frame.contains(x, y));
+        sheet.map(|s| s.tab_position)
     }
 
     fn handle_press(&self, x: f64, y: f64) {
@@ -2225,6 +2236,103 @@ mod tests {
         node::Kind,
     };
 
+    fn example_theme() -> Rc<Theme> {
+        Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default()))
+    }
+
+    fn example_tab(side: Option<nodes::SideRoom>, on_event: impl Fn(TabEvent) + 'static) -> Tab {
+        let look = TabLook { theme: example_theme(), side, is_unfolded: false, text_color: None };
+        Tab::new("example", "example", false, look, on_event)
+    }
+
+    fn view(text: &str) -> View {
+        let (size, color) = (TextSize::Body, None);
+        let text = Kind::Text { text: text.into(), size, color, bold: false, wrap: false };
+        let line = Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children: vec![text.into()] };
+        View {
+            root: line.into(),
+            title: "Example".into(),
+            width: CardWidth::default(),
+            style: Style::default(),
+            focus: None,
+        }
+    }
+
+    fn bar_with_tab(edge: Edge, tab: Tab) -> ScreenBar {
+        let tab_box = TabBox {
+            name: "example".into(),
+            stays_on_bar: true,
+            is_centered: false,
+            cards_open_towards: None,
+            tabs: vec![tab],
+        };
+        let settings = BarSettings {
+            theme: example_theme(),
+            peeks_on_hover: true,
+            keys: Rc::default(),
+            timings: CardTimings::default(),
+            peeks_on_focus: false,
+            start_tab: String::new(),
+            screen_name: String::new(),
+            space_saving_order: Vec::new(),
+            allows_second_row: false,
+            screen_size: (1280, 800),
+        };
+        let bar = ScreenBar::new(edge, Rc::default());
+        bar.set_boxes([vec![tab_box], Vec::new(), Vec::new()], settings, 40);
+        bar
+    }
+
+    fn show_window(window: &gtk::Window) {
+        // Nobody looks at this display, so GTK only draws when the window opens.
+        window.set_visible(false);
+        window.present();
+        while glib::MainContext::default().iteration(false) {}
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_middle_click_counts_once_when_the_card_opens_during_it() {
+        gtk::init().expect("a display");
+        let click_count = Rc::new(Cell::new(0));
+        let tab = example_tab(None, {
+            let click_count = click_count.clone();
+            move |event| {
+                click_count.set(
+                    click_count.get() + u32::from(matches!(event, TabEvent::Click(PointerButton::Middle))),
+                );
+            }
+        });
+        tab.show_view(Some(&view("Example")), None);
+        let card = View { style: Style::Grown, ..view("A card") };
+        tab.set_cards(Cards { peek: Some(card), ..Cards::default() });
+        let bar = bar_with_tab(Edge::Top, tab);
+        let window = gtk::Window::new();
+        window.set_child(Some(&bar));
+        show_window(&window);
+        let controllers = bar.observe_controllers();
+        let middle_button = (0..controllers.n_items())
+            .filter_map(|i| controllers.item(i).and_downcast::<gtk::GestureClick>())
+            .find(|gesture| gesture.button() == gdk::BUTTON_MIDDLE)
+            .expect("the middle button does something on a card");
+        let tab_area = bar.imp().tab_areas.borrow()[0].1;
+        let point = (f64::from(tab_area.x + 5.0), f64::from(tab_area.y + 5.0));
+        let send = |signal: &str| {
+            middle_button.emit_by_name::<()>(signal, &[&1, &point.0, &point.1]);
+            while glib::MainContext::default().iteration(false) {}
+        };
+        send("pressed");
+        bar.open_card((0, 0, 0), Part::Peek);
+        bar.allocate(bar.width(), bar.height(), -1, None);
+        assert!(bar.grown_card_at(point.0, point.1).is_some(), "the card is open");
+        send("released");
+        assert_eq!(click_count.get(), 0, "it was pressed on the tab, which counts it by itself");
+        send("pressed");
+        send("released");
+        assert_eq!(click_count.get(), 1, "a click on the card");
+    }
+
     /// Runs in `tests/fields.sh`, because GTK needs a display.
     #[test]
     #[ignore = "it needs a display: run tests/fields.sh"]
@@ -2237,58 +2345,12 @@ mod tests {
         let display = gtk::prelude::WidgetExt::display(&window);
         gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_USER);
 
-        let theme = Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default()));
-        let look = TabLook {
-            theme: theme.clone(),
-            side: Some(nodes::SideRoom { characters: 3, shows_text: false }),
-            is_unfolded: false,
-            text_color: None,
-        };
-        let tab = Tab::new("example", "example", false, look, |_| {});
-        let text = Kind::Text {
-            text: "ill, till, fill".into(),
-            size: TextSize::Body,
-            color: None,
-            bold: false,
-            wrap: false,
-        };
-        let line = Kind::Line { gap: 1.0, align: Align::Center, wrap: false, children: vec![text.into()] };
-        let view = View {
-            root: line.into(),
-            title: "Example".into(),
-            width: CardWidth::default(),
-            style: Style::default(),
-            focus: None,
-        };
-        tab.show_view(Some(&view), None);
-        let tab_box = TabBox {
-            name: "example".into(),
-            stays_on_bar: true,
-            is_centered: false,
-            cards_open_towards: None,
-            tabs: vec![tab],
-        };
-        let settings = BarSettings {
-            theme,
-            peeks_on_hover: true,
-            keys: Rc::default(),
-            timings: CardTimings::default(),
-            peeks_on_focus: false,
-            start_tab: String::new(),
-            screen_name: String::new(),
-            space_saving_order: Vec::new(),
-            allows_second_row: false,
-            screen_size: (1280, 800),
-        };
-        let bar = ScreenBar::new(Edge::Left, Rc::default());
-        bar.set_boxes([vec![tab_box], Vec::new(), Vec::new()], settings, 40);
+        let side = Some(nodes::SideRoom { characters: 3, shows_text: false });
+        let tab = example_tab(side, |_| {});
+        tab.show_view(Some(&view("ill, till, fill")), None);
+        let bar = bar_with_tab(Edge::Left, tab);
         window.set_child(Some(&bar));
-        let show_window = || {
-            // Nobody looks at this display, so GTK only draws when the window opens.
-            window.set_visible(false);
-            window.present();
-            while glib::MainContext::default().iteration(false) {}
-        };
+        let show_window = || show_window(&window);
         show_window();
         bar.unfold_tab((0, 0, 0));
         let length = || bar.unfolded_tab_and_area().expect("it is folded out").1.h;
