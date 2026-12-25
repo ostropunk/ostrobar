@@ -39,11 +39,73 @@ const OTHER_MEANINGS: [(&str, &str); 16] = [
 ];
 
 /// Names that don't say what they are about. Better words are in docs/developing/names.md.
-const VAGUE_NAMES: [&str; 38] = [
-    "again", "came", "given", "gone", "got", "had", "held", "here", "hers", "his", "its", "kept", "known",
-    "made", "one", "ones", "own", "put", "said", "says", "seen", "soon", "stuff", "taken", "tell", "that",
-    "them", "there", "these", "they", "thing", "things", "those", "told", "wanted", "went", "whose", "why",
+const VAGUE_NAMES: [&str; 61] = [
+    "about",
+    "addr",
+    "again",
+    "came",
+    "done",
+    "elsewhere",
+    "existing",
+    "generation",
+    "given",
+    "gives",
+    "gone",
+    "got",
+    "had",
+    "held",
+    "here",
+    "hers",
+    "his",
+    "its",
+    "keeps",
+    "kept",
+    "known",
+    "lasts",
+    "least",
+    "lost",
+    "made",
+    "most",
+    "moved",
+    "named",
+    "one",
+    "ones",
+    "own",
+    "put",
+    "raw",
+    "refusal",
+    "said",
+    "says",
+    "seen",
+    "selected",
+    "several",
+    "shown",
+    "soon",
+    "stuff",
+    "taken",
+    "tell",
+    "that",
+    "them",
+    "there",
+    "these",
+    "they",
+    "thing",
+    "things",
+    "those",
+    "told",
+    "tries",
+    "unfinished",
+    "wanted",
+    "went",
+    "what",
+    "whose",
+    "why",
+    "wrong",
 ];
+
+/// Some of those say enough in a variant, because it is always read together with its type, as in `Mark::Seen`.
+const CLEAR_IN_VARIANTS: [&str; 10] =
+    ["done", "gone", "lost", "moved", "named", "one", "own", "seen", "selected", "shown"];
 
 fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
@@ -59,7 +121,7 @@ fn package_folders() -> Vec<PathBuf> {
 }
 
 /// Returns every Rust file in a folder and its subfolders, without lines that are comments and without the
-/// tests at the end.
+/// module of tests at the end.
 fn code_files(folder: &Path) -> Vec<(PathBuf, String)> {
     let mut files = Vec::new();
     for path in fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
@@ -67,7 +129,8 @@ fn code_files(folder: &Path) -> Vec<(PathBuf, String)> {
             files.extend(code_files(&path));
         } else if path.extension().is_some_and(|extension| extension == "rs") {
             let text = fs::read_to_string(&path).unwrap();
-            let text = text.split("#[cfg(test)]").next().unwrap_or_default();
+            let tests_start = text.find("\n#[cfg(test)]\nmod tests {").unwrap_or(text.len());
+            let text = &text[..tests_start];
             let lines = text.lines().filter(|line| !line.trim_start().starts_with("//"));
             files.push((path, lines.collect::<Vec<_>>().join("\n")));
         }
@@ -236,37 +299,196 @@ fn every_crate_is_in_third_party() {
     assert!(differing.is_empty(), "in THIRD-PARTY.md or in the programs, not in both: {differing:?}");
 }
 
-/// Returns the names that a line of code gives to something: a function, a type, a constant, a variable or
-/// the parameter of a closure.
-fn new_names(line: &str) -> Vec<&str> {
-    let is_name_character = |c: char| c.is_alphanumeric() || c == '_';
-    let words: Vec<_> = line.split(|c| !is_name_character(c)).filter(|word| !word.is_empty()).collect();
-    let mut names: Vec<_> = words
-        .windows(2)
-        .filter(|pair| {
-            ["fn", "struct", "enum", "trait", "type", "const", "static", "let", "mut"].contains(&pair[0])
-        })
-        .map(|pair| pair[1])
-        .collect();
-    // Between the bars of a closure, as in `|a, (b, c)|`.
-    for parameters in line.split('|').skip(1).step_by(2) {
-        let is_list = parameters.chars().all(|c| is_name_character(c) || "(), &".contains(c));
-        if is_list && !parameters.trim().is_empty() {
-            names.extend(parameters.split(|c| !is_name_character(c)));
+/// Splits code into words and signs. Comments, attributes and what stands in quotes are left out.
+fn tokens_in(code: &str) -> Vec<&str> {
+    const LONG_SIGNS: [&str; 9] = ["::", "->", "=>", "==", "!=", "<=", ">=", "||", ".."];
+    let is_word_character = |c: char| c.is_alphanumeric() || c == '_';
+    let (mut tokens, mut rest) = (Vec::new(), code);
+    while let Some(first) = rest.chars().next() {
+        let word_length = rest.find(|c| !is_word_character(c)).unwrap_or(rest.len());
+        let (word, after_word) = rest.split_at(word_length);
+        let is_raw_text = ["r", "br"].contains(&word) && after_word.trim_start_matches('#').starts_with('"');
+        let length = if rest.starts_with("//") {
+            rest.find('\n').unwrap_or(rest.len())
+        } else if is_raw_text {
+            let hashes = "#".repeat(after_word.find('"').unwrap());
+            let text_start = word_length + hashes.len() + 1;
+            text_start + rest[text_start..].find(&format!("\"{hashes}")).unwrap() + 1 + hashes.len()
+        } else if first == '"' {
+            quoted_length(rest, '"')
+        } else if first == '\'' && (rest[1..].starts_with('\\') || rest.chars().nth(2) == Some('\'')) {
+            quoted_length(rest, '\'')
+        } else if first == '\'' {
+            // The name of a lifetime.
+            1 + rest[1..].find(|c| !is_word_character(c)).unwrap()
+        } else if rest.starts_with("#[") || rest.starts_with("#![") {
+            rest.find(']').unwrap() + 1
+        } else if first.is_whitespace() {
+            first.len_utf8()
+        } else {
+            let sign = LONG_SIGNS.into_iter().find(|sign| rest.starts_with(sign));
+            let token_length =
+                if word.is_empty() { sign.map_or(first.len_utf8(), str::len) } else { word_length };
+            tokens.push(&rest[..token_length]);
+            token_length
+        };
+        rest = &rest[length..];
+    }
+    tokens
+}
+
+/// Returns how long a text in quotes is, with both quotes. A quote after a backslash belongs to the text.
+fn quoted_length(code: &str, quote: char) -> usize {
+    let mut is_escaped = false;
+    let end = code[1..].find(|c| {
+        let is_end = c == quote && !is_escaped;
+        is_escaped = c == '\\' && !is_escaped;
+        is_end
+    });
+    end.unwrap() + 2
+}
+
+/// Returns the tokens until the first one that `is_end` accepts and that isn't inside brackets which begin here. It is
+/// all of them if there is none.
+fn tokens_until<'t, 'c>(tokens: &'t [&'c str], is_end: impl Fn(&str) -> bool) -> &'t [&'c str] {
+    let mut depth = 0_i32;
+    for (index, token) in tokens.iter().enumerate() {
+        if depth == 0 && is_end(token) {
+            return &tokens[..index];
+        }
+        depth += match *token {
+            "(" | "[" | "{" | "<" => 1,
+            ")" | "]" | "}" | ">" => -1,
+            _ => 0,
+        };
+    }
+    tokens
+}
+
+/// Returns the parts between the commas of what is inside a bracket. `tokens` start after the bracket.
+fn parts_in_bracket<'t, 'c>(tokens: &'t [&'c str]) -> Vec<&'t [&'c str]> {
+    let mut rest = tokens_until(tokens, |token| [")", "]", "}"].contains(&token));
+    let mut parts = Vec::new();
+    while !rest.is_empty() {
+        let part = tokens_until(rest, |token| token == ",");
+        parts.push(part);
+        rest = rest.get(part.len() + 1..).unwrap_or_default();
+    }
+    parts
+}
+
+/// Returns the variables in a pattern, such as `a` and `b` in `Some((a, Person { name: b, .. }))`.
+fn variables_in<'c>(pattern: &[&'c str]) -> Vec<&'c str> {
+    let is_variable = |index: usize| {
+        let (token, next_token) = (pattern[index], pattern.get(index + 1).copied().unwrap_or_default());
+        token.starts_with(|c: char| c.is_lowercase())
+            && !["mut", "ref", "self"].contains(&token)
+            && !["::", "(", "{", ":", "!"].contains(&next_token)
+            && (index == 0 || pattern[index - 1] != "::")
+    };
+    (0..pattern.len()).filter(|index| is_variable(*index)).map(|index| pattern[index]).collect()
+}
+
+/// Returns the names of fields in the braces that begin after `tokens` do. There are none in a type without braces.
+fn field_names<'c>(tokens: &[&'c str]) -> Vec<&'c str> {
+    let start = tokens.iter().position(|token| ["{", ";"].contains(token)).unwrap_or(tokens.len());
+    if tokens.get(start) != Some(&"{") {
+        return Vec::new();
+    }
+    let fields = parts_in_bracket(&tokens[start + 1..]);
+    fields.into_iter().filter_map(|field| tokens_until(field, |token| token == ":").last().copied()).collect()
+}
+
+/// Returns the names of the parameters of a function. `tokens` start with its name.
+fn parameter_names<'c>(tokens: &[&'c str]) -> Vec<&'c str> {
+    let start = tokens_until(tokens, |token| token == "(").len();
+    let parameters = parts_in_bracket(tokens.get(start + 1..).unwrap_or_default());
+    // A type such as `fn(&str)` has no names.
+    let named_parameters = parameters.into_iter().filter(|parameter| parameter.contains(&":"));
+    named_parameters
+        .flat_map(|parameter| variables_in(tokens_until(parameter, |token| token == ":")))
+        .collect()
+}
+
+/// Returns the names that some code gives to something: first those of functions, types, constants, variables,
+/// parameters and fields, and then those of variants. The variables in the arms of a `match` aren't among them.
+fn new_names_and_variants(code: &str) -> (Vec<&str>, Vec<&str>) {
+    let tokens = tokens_in(code);
+    let (mut names, mut variants) = (Vec::new(), Vec::new());
+    for (index, token) in tokens.iter().enumerate() {
+        let (earlier_token, rest) = (index.checked_sub(1).map_or(";", |i| tokens[i]), &tokens[index + 1..]);
+        if ["fn", "struct", "enum", "trait", "type", "const", "static", "mod"].contains(token) {
+            // A type such as `fn(&str)` has no name.
+            names.extend(rest.first().filter(|name| **name != "("));
+        }
+        match *token {
+            "fn" => names.extend(parameter_names(rest)),
+            "struct" => names.extend(field_names(rest)),
+            "enum" => {
+                let start = tokens_until(rest, |token| token == "{").len();
+                for variant in parts_in_bracket(rest.get(start + 1..).unwrap_or_default()) {
+                    variants.extend(variant.first());
+                    names.extend(field_names(variant));
+                }
+            }
+            "let" => {
+                names.extend(variables_in(tokens_until(rest, |token| ["=", ":", ";"].contains(&token))));
+            }
+            // This isn't the one in `impl Display for Problem`.
+            "for" if ["{", "}", ";", ":", "=>"].contains(&earlier_token) => {
+                names.extend(variables_in(tokens_until(rest, |token| token == "in")));
+            }
+            // A closure, and not a choice between two patterns.
+            "|" if ["(", ",", "=", "{", "}", ";", "=>", "&", "move", "async"].contains(&earlier_token) => {
+                let mut parameters = tokens_until(rest, |token| token == "|");
+                while !parameters.is_empty() {
+                    let parameter = tokens_until(parameters, |token| token == ",");
+                    names.extend(variables_in(tokens_until(parameter, |token| token == ":")));
+                    parameters = parameters.get(parameter.len() + 1..).unwrap_or_default();
+                }
+            }
+            _ => {}
         }
     }
-    names
+    (names, variants)
+}
+
+#[test]
+fn every_kind_of_name_is_found() {
+    let code = r##"
+        //! no1
+        #[derive(no2)]
+        pub struct A<T: no3> { pub(crate) b: HashMap<no4, Vec<T>>, #[serde(no5)] c: fn(no6) -> no7 }
+        struct D(no8, no9);
+        enum E { F, G(no10), H { i: no11 } }
+        impl no12 for A { const J: &'static str = "no13 let no14 \" fn no15"; }
+        fn k<L>(&mut self, m: &no16, (n, mut o): (no17, no18)) -> no19 where L: Fn(no20) -> no21 {
+            let (p, Q { r: s, t, .. }) = (no22 { no23: 1 }, r#"no24 " let no25"#);
+            if let Some(u) = no26::no27 && let Ok(v) | Err(v) = no28 { let w: no29 = '"'; let _x = '\''; }
+            for (y, z) in no30 {}
+            no31.map(|(ab, ac), ad: &no32| ab | no33).for_each(async move |ae| no34 || no35);
+        }
+        type Af = no36; static Ag: no37 = 1; trait Ah {} mod ai {}
+    "##;
+    let expected_names = "A b c D E i J k m n o p s t u v v w y z ab ac ad ae Af Ag Ah ai";
+    let (names, variants) = new_names_and_variants(code);
+    assert_eq!((names.join(" ").as_str(), variants.join(" ").as_str()), (expected_names, "F G H"));
 }
 
 #[test]
 fn names_say_what_things_are() {
     let mut vague_places = Vec::new();
-    for folder in package_folders() {
-        for (file, text) in code_files(&folder.join("src")) {
-            for line in text.lines() {
-                for name in new_names(line).into_iter().filter(|name| VAGUE_NAMES.contains(name)) {
-                    vague_places.push(format!("{}: `{name}` in: {}", file.display(), line.trim()));
-                }
+    for (file, code) in package_folders().iter().flat_map(|folder| code_files(&folder.join("src"))) {
+        let (names, mut variants) = new_names_and_variants(&code);
+        variants.retain(|variant| !CLEAR_IN_VARIANTS.contains(&variant.to_lowercase().as_str()));
+        for name in names.into_iter().chain(variants).collect::<BTreeSet<_>>() {
+            if VAGUE_NAMES.contains(&name.to_lowercase().as_str()) {
+                // A line may have only one end of a text in quotes, so it can't be split like the whole code.
+                let has_name = |line: &&str| {
+                    line.split(|c: char| !c.is_alphanumeric() && c != '_').any(|word| word == name)
+                };
+                let lines: Vec<_> = code.lines().filter(has_name).map(str::trim).collect();
+                vague_places.push(format!("{}: `{name}` in:\n    {}", file.display(), lines.join("\n    ")));
             }
         }
     }
