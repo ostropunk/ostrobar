@@ -1,7 +1,6 @@
 # bash tests/vm/share.sh: commands from outside, and pills that send things to each other and ask each other.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 extras_setting='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
 write_config <<<"{ \"theme\": \"gruvbox/dark\", \"bar\": { \"left\": [\"example\", \"giver\", \"taker\", \"nopill\"] }, $extras_setting }"

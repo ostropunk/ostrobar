@@ -1,7 +1,6 @@
 # bash tests/vm/config.sh: the config changed while a card is open, and changed by the pills, with everything else in it as it was.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,giver} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
 fields_pill='{ "recorded": { "play": "fields" } }'

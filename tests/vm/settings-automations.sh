@@ -1,7 +1,6 @@
 # bash tests/vm/settings-automations.sh: ⚙'s Automations page, and the wallpaper, the pointer and the fonts: with the keyboard, and what's written.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/walls"; WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/make_wallpapers.py" "$WALLPAPER_DIR"
 mkdir -p "$TEST_DIR/data/icons/Zebra/cursors"; export XDG_DATA_HOME=$TEST_DIR/data
 cat >"$CONFIG" <<'C'

@@ -3,7 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 SERVER_DIR=$TEST_DIR/dove; MAIL_DIR=$SERVER_DIR/home/mail
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $SMTP_PID $SCREEN_READER_PID 2>/dev/null; sudo doveadm -c "$SERVER_DIR/conf" stop 2>/dev/null; sudo trust anchor --remove "$SERVER_DIR/cert" 2>/dev/null; sudo rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'sudo doveadm -c "$SERVER_DIR/conf" stop 2>/dev/null; sudo trust anchor --remove "$SERVER_DIR/cert" 2>/dev/null; sudo rm -rf "${TEST_DIR:?}"'
 # The mail in the list that the keyboard was last on
 last_focused() { tail -1 "$TEST_DIR/focus" | sed 's/^said: //'; }
 find_in_list() { for _ in $(seq 25); do last_focused | grep -q "$1" && break; press_key ${2:-$DOWN}; done; last_focused | grep -q "$1" && echo "ok   the list has \"$1\"" || fail "the list has \"$1\": $(last_focused)"; }

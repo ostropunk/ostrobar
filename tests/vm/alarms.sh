@@ -2,7 +2,7 @@
 # the bar.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; . "$(dirname "$0")/ringing.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'kill $PLAYER_PIDS 2>/dev/null; stop_units'
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 CLOCK_STATE_DIR=$TEST_DIR/state/ostrobar/pills/clock
 # Prints each alarm: its time, whether it is daily, whether it is on, and its label

@@ -60,6 +60,10 @@ Each check prints a line that starts with `ok` or `FAIL`. The last line says how
 A warning or a crash in the bar's log is a failure too. If your test causes a warning on purpose, give `finish`, on its last line, a pattern
 for it. First find out where the warning comes from, and write the reason in a comment above the line.
 
+When a test ends, also by an error or because it took too long, the bar and every program that the test has started are stopped, and its folder
+is removed. If a program can't be stopped, the test fails. What the test has changed in the desktop, such as a screen that it added, you put back
+yourself: give those commands to `at_end`, near the top. Don't set a `trap` for `EXIT`, since that would replace all of this.
+
 A test's pictures are in a folder with its name under `/tmp/shots` in the virtual machine, until the same test runs again.
 
 A search that finds nothing proves nothing until it has found something: the text may be misspelled, or the bar may word it in another way now.

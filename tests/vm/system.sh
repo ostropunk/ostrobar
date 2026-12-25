@@ -1,7 +1,6 @@
 # bash tests/vm/system.sh: the computer's load, with work of its own to see and a stand-in for nvidia-smi.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $BUSY_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 matches_or_shows() { grep -qE "$2" <<<"$1" && echo yes || echo "no: $1"; }
 nvidia_smi_count() { pgrep -fc "^/bin/sh $TEST_DIR/bin/nvidia-smi"; }
 cpu_ticks() { awk '{print $14 + $15}' "/proc/$(pgrep -x ostrobar-system)/stat"; }

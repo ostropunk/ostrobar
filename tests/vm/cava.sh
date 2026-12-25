@@ -3,7 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 DEFAULT_SINK=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | head -1 | grep -oE '[0-9]+' | head -1)
-trap 'stop_bar; kill $SOUND_PID $PLAYER_PID $PHONE_PLAYER_PID 2>/dev/null; wpctl set-default $DEFAULT_SINK; pw-cli destroy ostrobar-test-bars >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'kill $SOUND_PID $PLAYER_PID $PHONE_PLAYER_PID 2>/dev/null; wpctl set-default $DEFAULT_SINK; pw-cli destroy ostrobar-test-bars >/dev/null'
 cava_count() { pgrep -fc "^cava -p $TEST_DIR/state/"; }
 cava_tab_width() { tab_value cava 'round(tab["width"]) if tab else 0'; }
 # motion_state X Y W H: whether two pictures of that part of the screen differ

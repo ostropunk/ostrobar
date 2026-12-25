@@ -2,7 +2,7 @@
 # stand-ins; what captures leave out of the bar is looked at for real.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "${TEST_DIR:?}" "$XDG_RUNTIME_DIR/ostrobar/capture"' EXIT
+at_end 'systemctl --user stop ostrobar-{recording,replay,stream} 2>/dev/null; rm -rf "$XDG_RUNTIME_DIR/ostrobar/capture"'
 make_stand_in() { printf '#!/bin/sh\n%s\n' "$2" >"$TEST_DIR/bin/$1"; chmod +x "$TEST_DIR/bin/$1"; }
 mkdir "$TEST_DIR/bin" "$TEST_DIR/shots" "$TEST_DIR/videos"; export PATH=$TEST_DIR/bin:$PATH; : >"$TEST_DIR/requests"; : >"$TEST_DIR/notifications"; : >"$TEST_DIR/pipewire-objects"; magick -size 320x200 gradient:orange-navy "$TEST_DIR/shot.png"
 make_stand_in slurp "echo slurp \$* >>$TEST_DIR/requests; cat >$TEST_DIR/offered-boxes; [ ! -e $TEST_DIR/selection-cancelled ] && echo '10,20 300x200'"

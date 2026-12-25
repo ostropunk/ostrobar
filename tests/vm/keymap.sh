@@ -4,7 +4,7 @@
 HYPRLAND_CONFIG=~/.config/hypr/hyprland.lua
 . "$(dirname "$0")/probe.sh"
 cp "$HYPRLAND_CONFIG" "$TEST_DIR/hyprland.before"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; cat "$TEST_DIR/hyprland.before" >"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'cat "$TEST_DIR/hyprland.before" >"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null'
 mkdir -p "$TEST_DIR/config/hypr"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/config/hypr/"
 KEYS_FILE=$TEST_DIR/config/ostrobar/keys.json SHORTCUTS_FILE=$TEST_DIR/state/ostrobar/keys/hyprland.lua F8=66 F9=67 SUPER=125
 saved_keys() { python3 - "$KEYS_FILE" "$1" "$2" <<'P'

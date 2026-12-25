@@ -3,7 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 DEFAULT_SINK=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | head -1 | grep -oE '[0-9]+' | head -1)
-trap 'stop_bar; pkill -x kitty; kill $SOUND_PID $RECORDER_PID $FOCUS_RECORDER_PID 2>/dev/null; wpctl set-default $DEFAULT_SINK; for output in one two; do pw-cli destroy ostrobar-test-$output >/dev/null; done; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty; kill $SOUND_PID $RECORDER_PID 2>/dev/null; wpctl set-default $DEFAULT_SINK; for output in one two; do pw-cli destroy ostrobar-test-$output >/dev/null; done'
 create_output() { pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=ostrobar-test-$1 node.description=\"$2\" media.class=Audio/Sink audio.position=[FL FR] object.linger=true monitor.channel-volumes=true }" >/dev/null; }
 pipewire_id() { pw-dump | python3 -c 'import json, sys
 for node in json.load(sys.stdin):

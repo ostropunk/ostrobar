@@ -17,8 +17,8 @@ device = open(sys.argv[1], "rb", buffering=0)
 while True:
     _, _, kind, code, value = struct.unpack("llHHi", device.read(24))
     if kind == 1: print(code, value, flush=True)' /dev/input/$KEYBOARD_EVENT >"$TEST_DIR/pressed-keys" 2>/dev/null & sleep 0.5; }
-trap 'stop_bar; pkill -x kitty; timeout 5 hyprctl dispatch "hl.dsp.submap(\"reset\")" >/dev/null; turn_caps_off; set_caps_light 0
-    sudo setfacl -x u:$USER /dev/input/$KEYBOARD_EVENT; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty; timeout 5 hyprctl dispatch "hl.dsp.submap(\"reset\")" >/dev/null; turn_caps_off; set_caps_light 0
+    sudo setfacl -x u:$USER /dev/input/$KEYBOARD_EVENT'
 write_config <<'C'
 { "bar": { "left": [{ "lockKey": { "key": "caps" } }, { "lockKey": { "key": "num" } }, "submap"], "center": ["windowTitle"] } }
 C

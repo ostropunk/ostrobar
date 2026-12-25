@@ -6,7 +6,7 @@ systemd-detect-virt -q || { echo "only in a VM: it changes the desktop's setting
 set_desktop() { gsettings set org.gnome.desktop.interface "$1" "$2"; }
 desktop_value() { gsettings get org.gnome.desktop.interface "$1" | tr -d "'"; }
 DESKTOP_KEYS="cursor-theme color-scheme gtk-theme icon-theme font-name monospace-font-name"; declare -A DESKTOP_BEFORE; for desktop_key in $DESKTOP_KEYS; do DESKTOP_BEFORE[$desktop_key]=$(desktop_value $desktop_key); done
-trap 'stop_bar; for desktop_key in $DESKTOP_KEYS; do set_desktop $desktop_key "${DESKTOP_BEFORE[$desktop_key]}"; done; timeout 5 hyprctl reload config-only >/dev/null; timeout 5 hyprctl setcursor "${DESKTOP_BEFORE[cursor-theme]:-Adwaita}" 24 >/dev/null; pkill -x hyprpaper; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'for desktop_key in $DESKTOP_KEYS; do set_desktop $desktop_key "${DESKTOP_BEFORE[$desktop_key]}"; done; timeout 5 hyprctl reload config-only >/dev/null; timeout 5 hyprctl setcursor "${DESKTOP_BEFORE[cursor-theme]:-Adwaita}" 24 >/dev/null; pkill -x hyprpaper'
 # gsettings reads its file from the test's config folder, but the service writes to the user's.
 ln -s ~/.config/dconf "$TEST_DIR/config/dconf"
 export XDG_DATA_HOME=$TEST_DIR/data; THEME_DIR=$TEST_DIR/state/ostrobar/theme

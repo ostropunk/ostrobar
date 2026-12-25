@@ -1,7 +1,7 @@
 # bash tests/vm/phone.sh: the phone, with a stand-in for KDE Connect and the file chooser (fake_kde_connect.py), and made-up messages.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $PHONE_PID $FOCUS_RECORDER_PID 2>/dev/null; systemctl --user start xdg-desktop-portal; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'systemctl --user start xdg-desktop-portal'
 set_phone_state() { python3 - "$TEST_DIR/phone.json" "$@" <<'P'
 import json, os, sys
 state = {"paired": True, "reachable": True, "charge": 80, "charging": False, "refuses": False}

@@ -1,7 +1,7 @@
 # bash tests/vm/updates.sh: package updates, with stand-ins for what checks, installs and tells of them, and a real terminal.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill -f "class ostrobar-[u]pdates"; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -f "class ostrobar-[u]pdates"'
 is_shown() { tab_value updates 'tab is not None and tab["width"] > 0'; }
 request_count() { grep -c "$1" "$TEST_DIR/requests"; }
 update_window_titles() { timeout 5 hyprctl clients -j | python3 -c 'import json, sys; print(*[window["title"] for window in json.load(sys.stdin) if window["class"] == "ostrobar-updates"])'; }

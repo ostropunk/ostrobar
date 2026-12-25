@@ -6,7 +6,7 @@ ls "$KEYRING_DIR"/*.keyring >/dev/null 2>&1 && { echo "there's a keyring here al
 command -v gnome-keyring-daemon >/dev/null || { echo "gnome-keyring isn't installed"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 COMMAND_TIMEOUT=130
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill gcr-prompter; pkill -f gnome-keyring-daemon; sleep 1; rm -rf "${TEST_DIR:?}" "${KEYRING_DIR:?}"' EXIT
+at_end 'pkill gcr-prompter; pkill -f gnome-keyring-daemon; sleep 1; rm -rf "${KEYRING_DIR:?}"'
 pkill -f gnome-keyring-daemon; mkdir "$TEST_DIR/bin"
 # Stand-ins for the weather service and the place search.
 cat >"$TEST_DIR/bin/curl" <<'C'

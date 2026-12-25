@@ -3,7 +3,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 . "$(dirname "$0")/ringing.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'kill $PLAYER_PIDS 2>/dev/null; stop_units'
 saved_timer() { cat "$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
 # Saves a timer with N seconds left, as if the bar had been started again
 save_running_timer() { mkdir -p "$TEST_DIR/state/ostrobar/pills/clock"; echo "{\"setSeconds\":300,\"state\":{\"running\":{\"endsAtMs\":$(($(date +%s%3N) + $1 * 1000))}}}" >"$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }

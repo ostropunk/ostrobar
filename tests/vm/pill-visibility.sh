@@ -1,7 +1,7 @@
 # bash tests/vm/pill-visibility.sh: a pill is told when there's no room for it, when the screen is off, and when the user is away. What is shown goes on while the user is away.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'set_screen_power on; stop_bar; remove_screen small; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'set_screen_power on; remove_screen small'
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=/dev/null VISIBILITY_LOG=$TEST_DIR/visibility; : >"$VISIBILITY_LOG"
 expect_visibility_told() { expect "$1" "$(paste -sd';' "$VISIBILITY_LOG")" "$2"; : >"$VISIBILITY_LOG"; }
 # set_screen_power on|off [SCREEN]: every screen, if none is named. screens_on prints the names of those that are on

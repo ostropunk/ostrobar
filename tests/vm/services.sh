@@ -1,7 +1,6 @@
 # bash tests/vm/services.sh: pills that run without being on the bar ("services"), and their choice in ⚙.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $UPOWER_PID $BUS_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 { read -r BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid)
 UPOWER=org.freedesktop.UPower DEVICE_INTERFACE=org.freedesktop.UPower.Device UPOWER_PATH=/org/freedesktop/UPower; DISPLAY_DEVICE=$UPOWER_PATH/devices/DisplayDevice; : >"$TEST_DIR/changes"; : >"$TEST_DIR/notifications"
 mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; export PATH=$TEST_DIR/bin:$PATH

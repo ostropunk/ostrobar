@@ -1,6 +1,6 @@
 # bash tests/vm/mistakes.sh: mistakes in the pills' settings, made by hand; and the buttons on ⚠ that correct them.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+. "$(dirname "$0")/probe.sh"
 config_problems() { ostrobar config problems | sed 's/ (.*config.json\(:[0-9]*\)\?)$/ @\1/'; }
 problem_count() { ostrobar config problems | grep -c 'config.json'; }
 tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 25 ]; do press_key $TAB; done; focused | grep -cF "$1"; }

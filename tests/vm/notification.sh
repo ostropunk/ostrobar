@@ -1,7 +1,6 @@
 # bash tests/vm/notification.sh: the bell and its list, the popups, answers, do not disturb.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $NOTIFIER_PID $OTHER_SERVER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 : >"$TEST_DIR/app.input"; : >"$TEST_DIR/app"
 send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.input"; done; sleep 0.6; }
 take_app_events() { sleep 0.4; grep -v "^sent" "$TEST_DIR/app" | paste -sd';'; : >"$TEST_DIR/app"; }

@@ -2,7 +2,7 @@
 # elsewhere or another layer (a launcher) takes it. Needs Quickshell, for the layer.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; pkill -x kitty; pkill -x qs; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty; pkill -x qs'
 dispatch() { timeout 5 hyprctl dispatch "$1" >/dev/null; }
 # wait_for_output WHAT COMMAND…: waits up to 3 s until COMMAND prints WHAT, and prints what it said last
 wait_for_output() { wanted=$1; shift; for _ in $(seq 30); do output=$("$@"); [ "$output" = "$wanted" ] && break; sleep 0.1; done; echo "$output"; }
