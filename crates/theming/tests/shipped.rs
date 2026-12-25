@@ -24,7 +24,7 @@ fn every_theme_fills_every_template() {
             (theme.as_str(), loaded_settings.theme.is_light)
         );
         assert_eq!(
-            (theme_request.password.as_str(), theme_request.long_date.as_str()),
+            (theme_request.password_label.as_str(), theme_request.long_date.as_str()),
             ("Password", "dddd, d MMMM yyyy")
         );
         assert!(

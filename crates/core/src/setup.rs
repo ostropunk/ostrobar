@@ -189,7 +189,7 @@ impl LoadedSettings {
             "colors": self.theme.colors_as_hex(),
             "desktop": desktop,
             "barFont": self.theme.font,
-            "password": self.language.t("password", &[]),
+            "passwordLabel": self.language.t("password", &[]),
             "language": self.language.code,
             "locale": self.language.locale,
             "longDate": self.language.long_date,
@@ -197,15 +197,15 @@ impl LoadedSettings {
             "wallpaper": {
                 "pictures": object_or_empty(self.config.get("wallpaper", "pictures")),
                 "theme": self.theme_file.get("wallpaper"),
-                "now": wallpaper,
+                "fromAutomation": wallpaper,
             },
             "login": self.login_screen_settings(),
             "apps": object_or_empty(self.config.all_settings().get("themeApps")),
         })
     }
 
-    /// Returns the wallpaper that is shown, which `ostrobar-theming` has a link to, and whose it is. `themes`
-    /// is true if it is the theme's own wallpaper. `key` is the entry in the user's "pictures" that applies
+    /// Returns the wallpaper that is shown, which `ostrobar-theming` has a link to, and whose it is.
+    /// `isFromTheme` is true if it is the theme's own wallpaper. `pictureKey` is the entry in the user's "pictures" that applies
     /// to this theme, where the most exact one comes first.
     pub fn wallpaper_info(&self) -> Json {
         let shown_path =
@@ -228,8 +228,8 @@ impl LoadedSettings {
         };
         json!({
             "shown": shown_path,
-            "themes": shown_path.parent().is_some_and(|folder| folder.ends_with("ostrobar/wallpapers")),
-            "key": key,
+            "isFromTheme": shown_path.parent().is_some_and(|folder| folder.ends_with("ostrobar/wallpapers")),
+            "pictureKey": key,
             "credit": wallpaper_text("credit"),
             "licence": wallpaper_text("licence"),
         })
@@ -417,7 +417,7 @@ impl LoadedSettings {
 
     /// Returns how the current theme was made in ⚙, or None if it wasn't made there.
     pub fn theme_origin(&self) -> Option<&Json> {
-        self.theme_file.get("made")
+        self.theme_file.get("recipe")
     }
 
     /// Reports that the config names something that has no file.

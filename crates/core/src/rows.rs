@@ -58,9 +58,7 @@ pub fn is_pill_on_bar(config: &Object, bar_keys: &[&str], name: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct ConfigBar {
     /// The keys that lead to the bar in the config, such as "bar" or "monitors/DP-1/side/left".
-    /// In JSON it is "at", which pills that manage the bar read.
-    #[serde(rename = "at")]
-    pub row_path: String,
+    pub path: String,
     /// The screen or the mode that the bar belongs to, if it isn't the usual bar.
     pub screen: Option<String>,
     pub mode: Option<String>,
@@ -74,14 +72,14 @@ pub struct ConfigBar {
 pub fn all_bars(config: &Object) -> Vec<ConfigBar> {
     let no_rows = Json::Null;
     let mut bars = bars_in_rows(
-        &ConfigBar { row_path: "bar".into(), ..ConfigBar::default() },
+        &ConfigBar { path: "bar".into(), ..ConfigBar::default() },
         config.get("bar").unwrap_or(&no_rows),
     );
     let entries_under = |key: &str| config.get(key).and_then(Json::as_object).into_iter().flatten();
     for (screen, screen_entry) in entries_under("monitors") {
         if screen_entry.as_object().is_some_and(has_rows) {
             let screen_bar = ConfigBar {
-                row_path: format!("monitors/{screen}"),
+                path: format!("monitors/{screen}"),
                 screen: Some(screen.clone()),
                 ..ConfigBar::default()
             };
@@ -92,7 +90,7 @@ pub fn all_bars(config: &Object) -> Vec<ConfigBar> {
         let mode_rows = mode_entry.get("bar").unwrap_or(&no_rows);
         if *mode_rows != Json::Bool(false) {
             let mode_bar = ConfigBar {
-                row_path: format!("modes/{mode}/bar"),
+                path: format!("modes/{mode}/bar"),
                 mode: Some(mode.clone()),
                 ..ConfigBar::default()
             };
@@ -145,7 +143,7 @@ pub fn all_entries(config: &Object) -> Vec<(String, Object)> {
     let mut entries = Vec::new();
     for bar in all_bars(config) {
         for row in bar.rows {
-            let row_path = format!("{}/{row}", bar.row_path);
+            let row_path = format!("{}/{row}", bar.path);
             if let Some(row_value) =
                 row_path.split('/').try_fold(&config_value, |object, key| object.get(key))
             {
@@ -178,7 +176,7 @@ pub fn rows_with_entry(config: &Object, name: &str, own_settings: &Object) -> Ve
     let mut row_paths = Vec::new();
     for bar in all_bars(config) {
         for row in bar.rows {
-            let row_path = format!("{}/{row}", bar.row_path);
+            let row_path = format!("{}/{row}", bar.path);
             let row_value = row_path.split('/').try_fold(&config_value, |object, key| object.get(key));
             if row_value.is_some_and(|row_value| without_entry(row_value, name, own_settings) != *row_value) {
                 row_paths.push(row_path);
@@ -192,13 +190,13 @@ pub fn rows_with_entry(config: &Object, name: &str, own_settings: &Object) -> Ve
 /// bar, or of the first of its edges if the bar only has rows for edges.
 pub fn default_row_path(config: &Object) -> String {
     let bar = default_bar(config.get("bar").unwrap_or(&Json::Null));
-    format!("{}/{}", bar.row_path, bar.rows[2])
+    format!("{}/{}", bar.path, bar.rows[2])
 }
 
 /// Returns the bar where new pills go. It is the one with rows given without an edge, or the first edge if
 /// there are only edges.
 fn default_bar(rows: &Json) -> ConfigBar {
-    let usual_bar = ConfigBar { row_path: "bar".into(), rows: ROWS, ..ConfigBar::default() };
+    let usual_bar = ConfigBar { path: "bar".into(), rows: ROWS, ..ConfigBar::default() };
     bars_in_rows(&usual_bar, rows).into_iter().next().unwrap_or(usual_bar)
 }
 
@@ -210,14 +208,13 @@ fn bars_in_rows(base_bar: &ConfigBar, rows: &Json) -> Vec<ConfigBar> {
         [("top", "", ROWS), ("bottom", "", ROWS), ("left", "side", SIDE_ROWS), ("right", "side", SIDE_ROWS)];
     let edges = edges.into_iter().filter_map(|(edge, side, names)| {
         let (path, edge_rows) = match side {
-            "" => (format!("{}/{edge}", base_bar.row_path), rows.get(edge)),
-            side => (
-                format!("{}/{side}/{edge}", base_bar.row_path),
-                rows.get(side).and_then(|sides| sides.get(edge)),
-            ),
+            "" => (format!("{}/{edge}", base_bar.path), rows.get(edge)),
+            side => {
+                (format!("{}/{side}/{edge}", base_bar.path), rows.get(side).and_then(|sides| sides.get(edge)))
+            }
         };
         edge_rows.is_some_and(Json::is_object).then(|| ConfigBar {
-            row_path: path,
+            path,
             edge,
             rows: names,
             ..base_bar.clone()
@@ -404,10 +401,7 @@ fn insert_before(list: &mut Vec<Json>, new_entry: Json, names: &PillNames, known
 /// Returns the rows of the bar where new pills go, and the names of those rows.
 fn rows_for_new_pills(bar: &mut Object) -> (&mut Object, [&'static str; 3]) {
     let target_bar = default_bar(&Json::Object(bar.clone()));
-    (
-        target_bar.row_path.split('/').skip(1).fold(bar, |object, key| object_at_key(object, key)),
-        target_bar.rows,
-    )
+    (target_bar.path.split('/').skip(1).fold(bar, |object, key| object_at_key(object, key)), target_bar.rows)
 }
 
 fn object_at_key<'a>(object: &'a mut Object, key: &str) -> &'a mut Object {

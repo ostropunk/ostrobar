@@ -288,13 +288,14 @@ impl Theme {
 
 /// One of the sizes in "look" in the config, as it is now.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LookSize {
     pub key: &'static str,
     pub least: f64,
     pub most: f64,
     pub value: f64,
     /// The user has set the value, so it doesn't come from the theme.
-    pub own: bool,
+    pub is_set_by_user: bool,
 }
 
 /// Returns all sizes in "look", for a pill that lets the user change them.
@@ -309,7 +310,7 @@ pub fn look_sizes(file: &Object, config: &Config) -> Vec<LookSize> {
             least: *least,
             most: max_value,
             value: own_value.unwrap_or(theme_size(file, key)),
-            own: own_value.is_some(),
+            is_set_by_user: own_value.is_some(),
         }
     };
     LOOK_SIZES.iter().map(look_size).collect()

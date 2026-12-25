@@ -20,7 +20,7 @@ pub struct ThemeRequest {
     pub bar_font: String,
     /// Texts for the lock screen: the word in the password field, and what is needed to write dates in the
     /// bar's language.
-    pub password: String,
+    pub password_label: String,
     pub language: String,
     pub locale: String,
     /// The pattern for a long date, such as "dddd d MMMM yyyy".
@@ -63,7 +63,7 @@ pub struct Wallpaper {
     /// picture.
     pub theme: Json,
     /// The wallpaper of an automation, while the automation is active.
-    pub now: Option<String>,
+    pub from_automation: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

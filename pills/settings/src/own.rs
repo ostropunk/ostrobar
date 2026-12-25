@@ -24,27 +24,28 @@ pub struct Pill {
     settings: Vec<Setting>,
     extras: Vec<ExtraCapability>,
     /// Whether the pill is told where the bar is, that is, the user's location.
-    pub told: bool,
+    pub knows_location: bool,
     /// What the pill stores about the user, in words. Empty if it stores nothing.
-    pub keeps: String,
-    /// The services that the pill gives without being on the bar, or empty if it has none. `kept` is whether
-    /// it is kept running for them.
-    gives: String,
-    kept: bool,
+    pub stored_data: String,
+    /// The services that the pill gives without being on the bar, or empty if it has none. `runs_in_background`
+    /// is whether it is kept running for them.
+    service_text: String,
+    runs_in_background: bool,
     on_the_bar: bool,
     /// The setting that tells the instances apart, if the pill can be on the bar several times.
-    pub several: Option<String>,
+    pub id_setting: Option<String>,
     /// The rows that the pill is in, such as "bar/right".
-    pub places: Vec<String>,
+    pub rows: Vec<String>,
 }
 
 /// A pill that isn't in use: it is on no bar, and isn't kept for its services.
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UnusedPill {
     pill: String,
     title: String,
-    about: String,
-    gives: String,
+    description: String,
+    service_text: String,
     needs: Vec<String>,
     installed: bool,
 }
@@ -52,7 +53,7 @@ pub struct UnusedPill {
 /// A bar that a pill can be put on.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Bar {
-    at: String,
+    path: String,
     screen: Option<String>,
     mode: Option<String>,
     edge: String,
@@ -63,11 +64,12 @@ pub struct Bar {
 #[derive(Debug)]
 pub struct PillAddition {
     pub pill: String,
-    /// The `at` of the bar that the pill will be on, once the user has chosen it.
+    /// The `path` of the bar that the pill will be on, once the user has chosen it.
     pub bar: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Setting {
     key: String,
     name: String,
@@ -76,7 +78,7 @@ struct Setting {
     value: Json,
     default: Json,
     /// Whether the user has set it.
-    own: bool,
+    is_set_by_user: bool,
     options: Vec<SettingOption>,
 }
 
@@ -90,7 +92,7 @@ struct SettingOption {
 #[derive(Debug, Deserialize)]
 struct ExtraCapability {
     id: String,
-    says: String,
+    description: String,
     on: bool,
 }
 
@@ -106,14 +108,16 @@ impl Pill {
     /// Returns the setting that tells this instance apart, in the form it has in the pill's entry. It is an
     /// empty object if the entry doesn't have one.
     pub fn identifying_setting(&self) -> Json {
-        let setting =
-            self.settings.iter().find(|setting| Some(&setting.key) == self.several.as_ref() && setting.own);
+        let setting = self
+            .settings
+            .iter()
+            .find(|setting| Some(&setting.key) == self.id_setting.as_ref() && setting.is_set_by_user);
         setting.map_or_else(|| json!({}), |setting| json!({ &setting.key: setting.value }))
     }
 
     /// Returns the name of one of several instances: the name the user has given it, or otherwise its id.
     fn display_name(&self) -> String {
-        let id = self.several.as_deref().map(|key| self.setting_text(key)).unwrap_or_default();
+        let id = self.id_setting.as_deref().map(|key| self.setting_text(key)).unwrap_or_default();
         let name = [self.setting_text("name"), id].into_iter().find(|name| !name.is_empty());
         name.unwrap_or(&self.title).to_owned()
     }
@@ -122,7 +126,7 @@ impl Pill {
     /// empty or the same as another instance's.
     pub fn can_have_value(&self, key: &str, value: &str, pills: &[Self]) -> bool {
         let others = pills.iter().filter(|pill| pill.pill == self.pill && pill.instance != self.instance);
-        self.several.as_deref() != Some(key)
+        self.id_setting.as_deref() != Some(key)
             || !value.is_empty() && others.into_iter().all(|pill| pill.setting_text(key) != value)
     }
 
@@ -193,7 +197,7 @@ pub fn page(bar_state: &BarState, texts: &Texts, activity: &PageActivity) -> Nod
             .then(|| crate::parts::small_wrapped_text(texts.t("it_wasn_t_saved", &[]), "urgent")),
     );
     for pill in &bar_state.pills {
-        if pill.several.is_some() {
+        if pill.id_setting.is_some() {
             let is_first = bar_state
                 .pills
                 .iter()
@@ -213,7 +217,7 @@ pub fn page(bar_state: &BarState, texts: &Texts, activity: &PageActivity) -> Nod
         let changed_values = pill
             .settings
             .iter()
-            .filter(|setting| has_several && setting.own)
+            .filter(|setting| has_several && setting.is_set_by_user)
             .map(|setting| value_text(&setting.value));
         let services_note = (!pill.on_the_bar).then(|| texts.t("background_services_only_not_on_the", &[]));
         let summary = changed_values.chain(services_note).collect::<Vec<_>>().join(", ");
@@ -253,14 +257,14 @@ pub struct PageActivity<'a> {
 /// Returns the rows that a pill can be moved to, each with its path and name. `current_row` is the row it is in. The
 /// last choice, with an empty path, is nowhere.
 fn row_options(bar_state: &BarState, texts: &Texts, current_row: &str) -> Vec<(String, String)> {
-    let is_in = |bar: &Bar| current_row.strip_prefix(&bar.at).is_some_and(|row| row.starts_with('/'));
+    let is_in = |bar: &Bar| current_row.strip_prefix(&bar.path).is_some_and(|row| row.starts_with('/'));
     let bars: Vec<_> = bar_state.bars.iter().filter(|bar| bar.mode.is_none() || is_in(bar)).collect();
     let mut options = Vec::new();
     for bar in &bars {
         for row in &bar.rows {
             let name = texts.t(row_name(row), &[]);
             let name = if bars.len() > 1 { format!("{} · {name}", bar.display_name(texts)) } else { name };
-            options.push((format!("{}/{row}", bar.at), name));
+            options.push((format!("{}/{row}", bar.path), name));
         }
     }
     options.push((String::new(), texts.t("nowhere", &[])));
@@ -310,7 +314,7 @@ fn multi_instance_nodes(
                 .push(button(t("remove"), "minus", &remove_action).spoken(spoken).id(remove_action.clone()));
         }
         let mut section = vec![line(1.0, title_line)];
-        section.extend(instance.places.iter().map(|place| {
+        section.extend(instance.rows.iter().map(|place| {
             let action = format!("place:{}:{place}", instance.instance);
             drop_down(t("its_place"), row_options(bar_state, texts, place), place, &action)
         }));
@@ -326,7 +330,7 @@ fn multi_instance_nodes(
             section.push(line(1.0, vec![keep_button.id(remove_action), remove_button]));
         }
         section.extend(instance.settings.iter().map(|setting| {
-            let is_id = instance.several.as_ref() == Some(&setting.key);
+            let is_id = instance.id_setting.as_ref() == Some(&setting.key);
             setting_node(
                 setting,
                 is_id,
@@ -344,9 +348,11 @@ fn unused_pill_node(pill: &UnusedPill, texts: &Texts, bars: &[Bar], addition: Op
     let t = |key: &str| texts.t(key, &[]);
     let (sign, state) = if pill.installed { ("✓", "downloaded") } else { ("↓", "not_downloaded") };
     let title = state_line(bold_accent(pill.title.clone()), &pill.title, sign, &t(state), pill.installed);
-    let mut notes = vec![help_text(pill.about.clone())];
-    if !pill.gives.is_empty() {
-        notes.push(help_text(texts.t("background_services_2", &[("service", pill.gives.as_str().into())])));
+    let mut notes = vec![help_text(pill.description.clone())];
+    if !pill.service_text.is_empty() {
+        notes.push(help_text(
+            texts.t("background_services_2", &[("service", pill.service_text.as_str().into())]),
+        ));
     }
     if !pill.needs.is_empty() {
         notes.push(help_text(texts.t("needs", &[("needs", pill.needs.join(", ").into())])));
@@ -368,7 +374,7 @@ fn add_buttons(pill: &UnusedPill, texts: &Texts) -> Vec<Node> {
             .spoken(texts.t("add_2", &[("name", name.into())]))
             .id(add_action),
     ];
-    if !pill.gives.is_empty() {
+    if !pill.service_text.is_empty() {
         // A pill that is installed can be added without a terminal.
         let action_prefix = if pill.installed { "service:" } else { "setUp:add-services/" };
         let action = format!("{action_prefix}{}", pill.pill);
@@ -391,7 +397,7 @@ fn place_question(
     addition: &PillAddition,
 ) -> Vec<Node> {
     let t = |key: &str| texts.t(key, &[]);
-    let chosen_bar = bars.iter().find(|bar| addition.bar.as_ref() == Some(&bar.at));
+    let chosen_bar = bars.iter().find(|bar| addition.bar.as_ref() == Some(&bar.path));
     let chosen_bar = chosen_bar.or(if let [only_bar] = bars { Some(only_bar) } else { None });
     let place_button = |label: String, action: String| {
         let spoken = texts.t("add_3", &[("name", title.into()), ("place_label", label.as_str().into())]);
@@ -399,12 +405,12 @@ fn place_question(
     };
     let (question, mut place_buttons): (_, Vec<_>) = match chosen_bar {
         None => {
-            let bar_button = |bar: &Bar| place_button(bar.display_name(texts), format!("addTo:{}", bar.at));
+            let bar_button = |bar: &Bar| place_button(bar.display_name(texts), format!("addTo:{}", bar.path));
             (t("which_bar"), bars.iter().map(bar_button).collect())
         }
         Some(bar) => {
             let row_button = |row: &String| {
-                place_button(t(row_name(row)), format!("{action_prefix}{pill}/{}/{row}", bar.at))
+                place_button(t(row_name(row)), format!("{action_prefix}{pill}/{}/{row}", bar.path))
             };
             let question = if bars.len() > 1 {
                 format!("{} · {}", bar.display_name(texts), t("which_row"))
@@ -450,21 +456,25 @@ impl Bar {
     }
 }
 
-/// Builds a pill's settings. `several` is whether the same pill is there more than once.
+/// Builds a pill's settings. `has_several` is whether the same pill is there more than once.
 fn setting_nodes(pill: &Pill, has_several: bool, texts: &Texts, invalid_action: &InvalidAction) -> Vec<Node> {
     let t = |key: &str| texts.t(key, &[]);
     let mut nodes = Vec::new();
-    if !pill.gives.is_empty() {
-        let services_toggle = toggle(t("background_services"), pill.kept, &format!("service:{}", pill.pill));
+    if !pill.service_text.is_empty() {
+        let services_toggle =
+            toggle(t("background_services"), pill.runs_in_background, &format!("service:{}", pill.pill));
         let note_key =
             if pill.on_the_bar { "kept_they_go_on_working_when" } else { "not_kept_they_stop_and_the" };
-        nodes.push(column(0.5, vec![services_toggle, help_text(format!("{}\n{}", pill.gives, t(note_key)))]));
+        nodes.push(column(
+            0.5,
+            vec![services_toggle, help_text(format!("{}\n{}", pill.service_text, t(note_key)))],
+        ));
     }
     for extra in &pill.extras {
-        let text_values = [("label", t("extra").into()), ("choice", extra.says.as_str().into())];
+        let text_values = [("label", t("extra").into()), ("choice", extra.description.as_str().into())];
         let spoken = texts.t("choice_in", &text_values);
         let extra_toggle = toggle(t("extra"), extra.on, &format!("extra:{}", extra.id)).spoken(spoken);
-        nodes.push(column(0.5, vec![extra_toggle, help_text(extra.says.clone())]));
+        nodes.push(column(0.5, vec![extra_toggle, help_text(extra.description.clone())]));
     }
     let own_action = |key: &str| format!("own:{}:{key}", pill.instance);
     if pill.opens {
@@ -525,7 +535,7 @@ fn setting_node(
     let control =
         if is_invalid { control.spoken(format!("{}: {}", setting.name, t(problem_key))) } else { control };
     let mut children = vec![control.grow()];
-    if setting.own && !is_id && !setting.is_complex() && setting.kind != "boolean" {
+    if setting.is_set_by_user && !is_id && !setting.is_complex() && setting.kind != "boolean" {
         let spoken = format!("{}: {}", setting.name, t("reset"));
         children
             .push(button(String::new(), "restart", &action.replacen("own:", "default:", 1)).spoken(spoken));
@@ -553,11 +563,11 @@ fn setting_node(
 /// that isn't in use.
 pub fn new_instance(pills: &[Pill], pill: &str, row: &str) -> Option<Json> {
     let instances: Vec<_> = pills.iter().filter(|instance| instance.pill == pill).collect();
-    let key = instances.first()?.several.as_deref()?;
+    let key = instances.first()?.id_setting.as_deref()?;
     let id = (1..)
         .map(|number| number.to_string())
         .find(|id| instances.iter().all(|instance| instance.setting_text(key) != id))?;
-    Some(json!({ "pill": pill, "row": row, "own": { key: id } }))
+    Some(json!({ "pill": pill, "row": row, "identifyingSettings": { key: id } }))
 }
 
 /// Returns the pill and the key that an action `own:INSTANCE:KEY` is about. `name` is the part after "own:".

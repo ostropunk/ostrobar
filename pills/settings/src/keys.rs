@@ -28,7 +28,7 @@ struct KeyAction {
     action: String,
     label: String,
     keys: Vec<String>,
-    wrong: Vec<String>,
+    problems: Vec<String>,
 }
 
 /// One of the compositor's own keys.
@@ -153,7 +153,7 @@ fn action_node(group_name: &str, action: &KeyAction, texts: &Texts, new_key_acti
     let spoken = texts.t("add_a_key_to", &[("action", action.label.as_str().into())]);
     children.push(Node::from(add_button).spoken(spoken).id(add_action));
     let mut nodes = vec![line(1.0, children).id(format!("keys {name}"))];
-    nodes.extend(action.wrong.iter().map(|problem| {
+    nodes.extend(action.problems.iter().map(|problem| {
         let mut problem_node = small_wrapped_text(format!("⚠ {problem}"), "warning").spoken(problem.as_str());
         problem_node.announce = new_key_action == Some(name.as_str());
         problem_node
@@ -186,7 +186,7 @@ mod tests {
 
     #[test]
     fn keys_are_added_and_removed() {
-        let action = |action: &str, keys: &[&str]| json!({ "action": action, "label": "x", "keys": keys, "wrong": [] });
+        let action = |action: &str, keys: &[&str]| json!({ "action": action, "label": "x", "keys": keys, "problems": [] });
         let keys: Keys = serde_json::from_value(json!({ "parts": [
             { "part": "bar", "title": "", "actions": [action("bar.left", &["Left"]), action("bar.use", &["Return", "Space"])] },
             { "part": "mail", "title": "Mail", "actions": [action("mail.search", &["/"])] },

@@ -24,7 +24,7 @@ pub struct ActionKeys {
     pub label: String,
     pub keys: Vec<String>,
     /// Descriptions of what is wrong with the action's keys.
-    pub wrong: Vec<String>,
+    pub problems: Vec<String>,
 }
 
 /// Describes all parts. `pills` are the pills that are there. `has_desktop_shortcuts` is whether there is a compositor that
@@ -44,7 +44,7 @@ pub fn describe_parts(
     };
     let describe_action = |part: &str, (action, keys): (String, Vec<String>)| ActionKeys {
         label: names.action_name(&action),
-        wrong: problem_texts(part, &action),
+        problems: problem_texts(part, &action),
         action,
         keys,
     };

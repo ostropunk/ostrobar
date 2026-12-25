@@ -74,9 +74,9 @@ impl KeyringTask {
     /// says where the places are.
     pub fn from_manager(command: &str, data: &Json) -> Option<Self> {
         match command {
-            "place" if data == "intoKeyring" => Some(Self::MoveIntoKeyring),
-            "place" => Some(Self::SetAtHome(data.get("atHome")?.as_bool()?)),
-            "forget" => Some(Self::ForgetUserData),
+            "location" if data == "intoKeyring" => Some(Self::MoveIntoKeyring),
+            "location" => Some(Self::SetAtHome(data.get("atHome")?.as_bool()?)),
+            "forgetUser" => Some(Self::ForgetUserData),
             _ => None,
         }
     }
@@ -723,15 +723,15 @@ mod tests {
     #[test]
     fn a_manager_cant_set_coordinates() {
         assert_eq!(
-            KeyringTask::from_manager("place", &json!({ "atHome": true })),
+            KeyringTask::from_manager("location", &json!({ "atHome": true })),
             Some(KeyringTask::SetAtHome(true))
         );
         assert_eq!(
-            KeyringTask::from_manager("place", &json!("intoKeyring")),
+            KeyringTask::from_manager("location", &json!("intoKeyring")),
             Some(KeyringTask::MoveIntoKeyring)
         );
         for wrong_data in [json!("get"), json!({ "name": "Here", "lat": 1, "lon": 2 }), json!(null)] {
-            assert_eq!(KeyringTask::from_manager("place", &wrong_data), None);
+            assert_eq!(KeyringTask::from_manager("location", &wrong_data), None);
         }
     }
 }

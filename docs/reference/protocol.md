@@ -543,33 +543,33 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `get` | A list of names | Reads [what the bar knows](#what-get-gives) |
 | `set` | `key`, `member`?, `value` | Changes a setting. `member` is for a setting inside another. Null goes back to the usual value |
 | `setPill` | `pill`, `instance`, `key`, `value` | Changes a pill's setting, or `opensAs` or `sideText` |
-| `placePill` | `pill`, `instance`?, `from`?, `row`?, `own`? | Moves one of a pill's entries from the row `from` to `row`, such as `bar/right`. Without `row`, it is removed, and without `from`, from every row. If `own` has any settings, the entry must have them. Without `instance`, a new one with the settings in `own` is added |
+| `changeEntry` | `pill`, `instance`?, `from`?, `row`?, `identifyingSettings`? | Moves one of a pill's entries from the row `from` to `row`, such as `bar/right`. Without `row`, it is removed, and without `from`, from every row. If `identifyingSettings` has any settings, the entry must have them. Without `instance`, a new one with those settings is added |
 | `setService` | `pill`, `on` | Runs a pill without it being on the bar, or stops that. Its `extras` are turned on too |
 | `setKeys` | `part`, `action`, `keys` | Changes a shortcut. The bar's own (`part` is `bar`) need at least one key |
-| `place` | `{"atHome": true}` or `{"atHome": false}`, or `"intoKeyring"` | Uses the user's home as the bar's place, or stops that. Or moves the places in `config.json` to the keyring |
+| `location` | `{"atHome": true}` or `{"atHome": false}`, or `"intoKeyring"` | Uses the user's home as the bar's location, or stops that. Or moves the locations in `config.json` to the keyring |
 | `preview` | `light`?, `colors`, or null | Tries colours without saving them. Null ends it |
-| `saveTheme` | `name`, `light`, `colors`, `made`? | Saves a theme and starts using it. Gives its name as `theme`. The errors are `name` (it has no letters or digits) and `builtin` (it is one of the bar's own) |
+| `saveTheme` | `name`, `light`, `colors`, `recipe`? | Saves a theme and starts using it. Gives its name as `theme`. The errors are `name` (it has no letters or digits) and `builtin` (it is one of the bar's own) |
 | `apps` | | Lists the installed apps that can follow the theme: `app`, `title`, and in `needs` what is missing (`file` and `line`, or only a command to run once) |
 | `setUp` | | Says what the set-up can add: `access` (accessibility aids, and whether each is set up), `capture` and `lens` (whether each plugin for Hyprland is loaded) and the `command` to run in a terminal, with `--access`, `--capture` or `--lens` after it |
 | `lens` | `"on"`, `"off"`, `"toggle"`, `"in"` or `"out"` | Turns the magnifying glass on or off, or changes how much it enlarges |
-| `forget` | | Deletes the places and what the bar remembers, and tells all pills to do the same |
+| `forgetUser` | | Deletes the locations and what the bar remembers, and tells all pills to do the same |
 | `open` | `"config"` or `"privacy"` | Opens the settings file, or shows what is saved and sent |
 
 ### What `get` gives
 
 | Name | What it is |
 |---|---|
-| `settings`, `own` | All settings as they are now, and those that the user has changed. `location` and `home` are left out |
-| `places` | Where `bar` and `home` are saved: `keyring`, `config` or empty. `atHome` says whether the bar uses the home |
+| `settings`, `userSettings` | All settings as they are now, and those that the user has changed. `location` and `home` are left out |
+| `locationStorage` | Where `bar` and `home` are saved: `keyring`, `config` or empty. `atHome` says whether the bar uses the home |
 | `language`, `languages` | The language, and all there are, with `code` and `name` |
-| `theme` | `name`, `light`, and `made`: how ⚙ made it, or null |
+| `theme` | `name`, `light`, and `recipe`: how ⚙ made it, or null |
 | `themes` | All themes, with `name`, `scheme`, `title`, `variant`, `light`, `order` and `colors` |
-| `sizes` | The sizes in `look`: `key`, `least`, `most`, `value` and `own` |
-| `wallpaper` | `shown` (the file), `themes` (whether it is the theme's), its `credit` and `licence`, `key` (which of the user's pictures is used) and `now` (one set by an automation) |
-| `automations` | `some` (whether there are any), `on`, and `now` (what they are doing, in words) |
+| `sizes` | The sizes in `look`: `key`, `least`, `most`, `value` and `isSetByUser` |
+| `wallpaper` | `shown` (the file), `isFromTheme`, its `credit` and `licence`, `pictureKey` (which of the user's pictures is used) and `fromAutomation` (one set by an automation) |
+| `automations` | `hasAny`, `on`, and `activeEffects` (what they are doing, in words) |
 | `pills` | [The pills in use](#a-pill-in-get) |
-| `others` | The other pills: `pill`, `title`, `about`, `gives`, `needs` (packages) and `installed` |
-| `bars` | Where pills can be: `at` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
+| `others` | The other pills: `pill`, `title`, `description`, `serviceText`, `needs` (packages) and `installed` |
+| `bars` | Where pills can be: `path` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
 | `keys` | [The shortcuts](#shortcuts-in-get) |
 | `lens` | The magnifying glass: `on`, `zoom`, `size`, `color` and `inCaptures`. Null if it isn't installed |
 
@@ -580,18 +580,18 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `pill`, `instance`, `title` | Which one it is |
 | `opens`, `opensAs` | How its card opens, and what the user has chosen |
 | `sideText` | Whether it shows text on a side bar. Null if it isn't on one |
-| `settings` | Its settings: `key`, `name`, `note`, `kind`, `value`, `default`, `own` and `options` |
-| `extras` | What it can [share](sharing.md): `id`, `says` and `on` |
-| `told` | Whether it knows the user's place |
-| `keeps` | What it saves about the user, in words |
-| `gives` | What it does without being on the bar |
-| `kept`, `onTheBar` | Whether it runs as a background service, and whether it is on the bar |
+| `settings` | Its settings: `key`, `name`, `note`, `kind`, `value`, `default`, `isSetByUser` and `options` |
+| `extras` | What it can [share](sharing.md): `id`, `description` and `on` |
+| `knowsLocation` | Whether it is told where the bar is |
+| `storedData` | What it saves about the user, in words |
+| `serviceText` | What it does without being on the bar |
+| `runsInBackground`, `onTheBar` | Whether it runs as a background service, and whether it is on the bar |
 
 ### Shortcuts in `get`
 
 | Field | What it is |
 |---|---|
-| `parts` | The bar and each pill: `part`, `title`, and `actions` with `action`, `label`, `keys` and `wrong` (what is wrong, in words) |
+| `parts` | The bar and each pill: `part`, `title`, and `actions` with `action`, `label`, `keys` and `problems` (what is wrong, in words) |
 | `others` | Hyprland's own shortcuts: `keys`, `does`, `label`, `note` and `digits` (the first and last, when there are several) |
 | `needs` | The `file` and `line` that are missing in Hyprland's settings, or null |
 

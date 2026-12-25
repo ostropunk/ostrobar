@@ -20,13 +20,13 @@ fn shipped_settings() -> LoadedSettings {
 #[test]
 fn what_is_asked_for_is_given() {
     let requested_names =
-        ["settings", "own", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
+        ["settings", "userSettings", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
     let values = requested_values(&shipped_settings(), &[], &requested_names).unwrap();
     assert_eq!(
         (values["theme"]["name"].as_str(), values["language"].as_str()),
         (Some("everforest/dark"), Some("en"))
     );
-    assert_eq!((&values["own"], &values["settings"]["hoverPeek"]), (&json!({}), &json!(true)));
+    assert_eq!((&values["userSettings"], &values["settings"]["hoverPeek"]), (&json!({}), &json!(true)));
     let themes = values["themes"].as_array().unwrap();
     let latte = themes.iter().find(|theme| theme["name"] == "catppuccin/latte").unwrap();
     assert_eq!(
@@ -36,7 +36,10 @@ fn what_is_asked_for_is_given() {
     assert!(themes.iter().all(|theme| theme["colors"].as_object().is_some_and(|colors| colors.len() == 10)));
     assert!(values["languages"].as_array().unwrap().contains(&json!({ "code": "sv", "name": "Svenska" })));
     let radius = values["sizes"].as_array().unwrap().iter().find(|size| size["key"] == "radius").unwrap();
-    assert_eq!(*radius, json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "own": false }));
+    assert_eq!(
+        *radius,
+        json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "isSetByUser": false })
+    );
     assert!(requested_values(&shipped_settings(), &[], &["passwords".into()]).is_err());
 }
 
@@ -106,9 +109,9 @@ fn whose_wallpaper_it_is() {
         (wallpaper_with(json!({})), wallpaper_with(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
     std::fs::remove_dir_all(&home).unwrap();
     assert!(theme_wallpaper["shown"].as_str().unwrap().ends_with("nord-dark.jpg"));
-    assert_eq!((&theme_wallpaper["themes"], &theme_wallpaper["key"]), (&json!(true), &json!("")));
+    assert_eq!((&theme_wallpaper["isFromTheme"], &theme_wallpaper["pictureKey"]), (&json!(true), &json!("")));
     assert!(theme_wallpaper["credit"].as_str().unwrap().contains("National Gallery of Art"));
-    assert_eq!(own_wallpaper["key"], "nord", "the most exact one that says something");
+    assert_eq!(own_wallpaper["pictureKey"], "nord", "the most exact one that says something");
 }
 
 /// Returns a home folder with a pill of the user's own in it, and the folders for it.
@@ -170,14 +173,16 @@ fn where_the_user_is_isnt_given_or_changed() {
     let folders =
         Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| home_path.clone())).unwrap();
     let user_setup = LoadedSettings::read(folders);
-    let values = requested_values(&user_setup, &[], &["settings", "own", "places"].map(Into::into)).unwrap();
+    let values =
+        requested_values(&user_setup, &[], &["settings", "userSettings", "locationStorage"].map(Into::into))
+            .unwrap();
     std::fs::remove_dir_all(home).unwrap();
-    assert_eq!(values["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
+    assert_eq!(values["locationStorage"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
     let values_text = values.to_string();
     assert!(!values_text.contains("Here") && !values_text.contains("12.25"), "{values_text}");
     // The place in the default config isn't the user's.
-    let default_values = requested_values(&shipped_settings(), &[], &["places".into()]).unwrap();
-    assert_eq!(default_values["places"], json!({ "bar": "", "home": "", "atHome": false }));
+    let default_values = requested_values(&shipped_settings(), &[], &["locationStorage".into()]).unwrap();
+    assert_eq!(default_values["locationStorage"], json!({ "bar": "", "home": "", "atHome": false }));
     for key in ["location", "home"] {
         assert!(
             check_change(&shipped_settings(), &[], &json!({ "key": key, "value": null })).is_err(),
@@ -193,10 +198,10 @@ fn a_pills_settings_with_their_help() {
     let pill =
         pill_page(&folders, "sv", &extras, &pill_on_bar(json!({ "warnAt": 0.5, "yields": true }))).unwrap();
     assert_eq!(
-        (pill.title.as_str(), pill.extras[0].on, pill.extras[0].says.as_str()),
+        (pill.title.as_str(), pill.extras[0].on, pill.extras[0].description.as_str()),
         ("Himlen", true, "The weather, for others.")
     );
-    assert_eq!((pill.told, pill.keeps.as_str()), (true, "molnen"));
+    assert_eq!((pill.knows_location, pill.stored_data.as_str()), (true, "molnen"));
     let keys: Vec<_> = pill.settings.iter().map(|setting| (setting.key.as_str(), setting.kind)).collect();
     let expected_kinds = [
         ("provider", "text"),
@@ -208,7 +213,7 @@ fn a_pills_settings_with_their_help() {
     assert_eq!(keys, expected_kinds, "in their order, and not the one that doesn't apply");
     let provider = &pill.settings[0];
     assert_eq!(
-        (provider.name.as_str(), provider.note.as_str(), provider.own),
+        (provider.name.as_str(), provider.note.as_str(), provider.is_set_by_user),
         ("Källa", "where it comes from; one of", false)
     );
     let options: Vec<_> =
@@ -216,7 +221,12 @@ fn a_pills_settings_with_their_help() {
     assert_eq!(options, [["smhi", "smhi", "SMHI (Sweden)"], ["metno", "Norge", "MET Norway"]]);
     let warn_setting = &pill.settings[1];
     assert_eq!(
-        (warn_setting.name.as_str(), warn_setting.note.as_str(), &warn_setting.value, warn_setting.own),
+        (
+            warn_setting.name.as_str(),
+            warn_setting.note.as_str(),
+            &warn_setting.value,
+            warn_setting.is_set_by_user
+        ),
         ("Varna vid", "this full (0-1)", &json!(0.5), true)
     );
     let pill_with_metno =

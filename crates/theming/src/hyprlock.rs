@@ -34,7 +34,7 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
     };
     let date_text = date_command(&theme_request.long_date, &theme_request.locale);
     let extra_values =
-        [("password", theme_request.password.as_str()), ("layout", &layout_text), ("date", &date_text)];
+        [("password", theme_request.password_label.as_str()), ("layout", &layout_text), ("date", &date_text)];
     write_if_changed(&path, &desk.fill_template_with(CONFIG, theme_request, &extra_values)?)
 }
 

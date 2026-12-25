@@ -962,7 +962,8 @@ impl App {
                     answer[automations::SENDER_NAME] = self.automations_as_json();
                 }
                 if let Some(wallpaper) = answer.get_mut("wallpaper") {
-                    wallpaper["now"] = self.automations.borrow().wallpaper().unwrap_or_default().into();
+                    wallpaper["fromAutomation"] =
+                        self.automations.borrow().wallpaper().unwrap_or_default().into();
                 }
                 Ok(answer)
             }
@@ -1009,7 +1010,7 @@ impl App {
                 self.remove_unused_secrets(entry, &change);
                 Ok(Json::Null)
             }
-            "placePill" => self.add_move_or_remove_entry(data).map(|()| Json::Null),
+            "changeEntry" => self.add_move_or_remove_entry(data).map(|()| Json::Null),
             "setService" => {
                 let (services, extras) =
                     manage::change_service(&self.loaded_settings.borrow(), &self.active_pills(), data)?;
@@ -1034,12 +1035,13 @@ impl App {
 
     /// Moves a pill's entry to another row, removes it from the config, or adds a new one.
     ///
-    /// The settings that the pill sends as the entry's `own` must still match the config. An instance's name
+    /// The settings that the pill sends as the entry's `identifyingSettings` must still match the config. An instance's name
     /// depends on the order of the entries, which may have changed since the pill read them.
     fn add_move_or_remove_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
         let text_field = |key: &str| data.get(key).and_then(Json::as_str);
         let pill = text_field("pill").ok_or("which pill?")?;
-        let entry_settings = data.get("own").and_then(Json::as_object).cloned().unwrap_or_default();
+        let entry_settings =
+            data.get("identifyingSettings").and_then(Json::as_object).cloned().unwrap_or_default();
         let old_settings = match text_field("instance") {
             Some(instance) => {
                 let on_bar = self.active_pills();

@@ -35,7 +35,7 @@ pub struct Privacy {
 impl Privacy {
     pub fn page(&self, bar_state: &BarState, texts: &Texts) -> Node {
         let t = |key: &str| texts.t(key, &[]);
-        let LocationStorage { bar, home, at_home } = &bar_state.places;
+        let LocationStorage { bar, home, at_home } = &bar_state.location_storage;
         let yes_no_choice = |label: &str, yes_text: String, no_text: String, is_yes: bool, action: &str| {
             drop_down(
                 t(label),
@@ -71,8 +71,12 @@ impl Privacy {
                 place_nodes.push(help_text(t("this_computer_has_no_battery_so")));
             }
         }
-        let mut told_pills: Vec<_> =
-            bar_state.pills.iter().filter(|pill| pill.told).map(|pill| pill.title.as_str()).collect();
+        let mut told_pills: Vec<_> = bar_state
+            .pills
+            .iter()
+            .filter(|pill| pill.knows_location)
+            .map(|pill| pill.title.as_str())
+            .collect();
         told_pills.dedup();
         if !told_pills.is_empty() {
             place_nodes.push(row(
@@ -96,8 +100,9 @@ impl Privacy {
         }
 
         let mut stored_things = vec![t("your_places_and_where_things_were_sent")];
-        stored_things
-            .extend(bar_state.pills.iter().map(|pill| pill.keeps.clone()).filter(|text| !text.is_empty()));
+        stored_things.extend(
+            bar_state.pills.iter().map(|pill| pill.stored_data.clone()).filter(|text| !text.is_empty()),
+        );
         stored_things.dedup();
         let mut stored_nodes = vec![heading(t("what_the_bar_keeps_about_you"))];
         stored_nodes.extend(

@@ -52,12 +52,12 @@ const STRIP_WIDTH: f32 = 20.0;
 
 /// How a theme was made, as it is saved in the theme's file.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct SavedRecipe {
     base: String,
     harmony: String,
-    set: bool,
-    pins: Colors,
+    matching_colors: bool,
+    fixed_colors: Colors,
 }
 
 #[derive(Debug)]
@@ -112,7 +112,7 @@ pub enum ActionResult {
 impl Editor {
     pub fn new(bar_state: &BarState) -> Self {
         let current_theme = bar_state.theme.name.clone();
-        let recipe = bar_state.theme.made.clone().filter(|recipe| maker::parse_hex(&recipe.base).is_some());
+        let recipe = bar_state.theme.recipe.clone().filter(|recipe| maker::parse_hex(&recipe.base).is_some());
         let accent_color = bar_state
             .themes
             .iter()
@@ -121,7 +121,7 @@ impl Editor {
         let mut editor = Self {
             original_theme: current_theme.clone(),
             current_theme,
-            saved_recipe: bar_state.theme.made.clone(),
+            saved_recipe: bar_state.theme.recipe.clone(),
             hue: 0.0,
             chroma: 0.1,
             lightness: 0.7,
@@ -141,7 +141,8 @@ impl Editor {
                 if HARMONIES.contains(&recipe.harmony.as_str()) {
                     editor.harmony = recipe.harmony;
                 }
-                (editor.has_matching_colors, editor.fixed_colors) = (recipe.set, recipe.pins);
+                (editor.has_matching_colors, editor.fixed_colors) =
+                    (recipe.matching_colors, recipe.fixed_colors);
             }
             None => _ = accent_color.map(|accent_color| editor.set_base(accent_color)),
         }
@@ -153,7 +154,7 @@ impl Editor {
     pub fn is_outdated(&self, bar_state: &BarState) -> bool {
         !self.has_changes
             && self.picker_color.is_none()
-            && (&self.current_theme, &self.saved_recipe) != (&bar_state.theme.name, &bar_state.theme.made)
+            && (&self.current_theme, &self.saved_recipe) != (&bar_state.theme.name, &bar_state.theme.recipe)
     }
 
     /// Called when the theme has been saved without a name, as the theme `theme_name`. Cancel still goes back to the
@@ -164,8 +165,8 @@ impl Editor {
         self.saved_recipe = Some(SavedRecipe {
             base: recipe.base,
             harmony: recipe.harmony,
-            set: recipe.has_matching_colors,
-            pins: recipe.fixed_colors,
+            matching_colors: recipe.has_matching_colors,
+            fixed_colors: recipe.fixed_colors,
         });
     }
 
@@ -223,13 +224,13 @@ impl Editor {
         let recipe = self.recipe();
         let mut saved_recipe = json!({ "base": recipe.base, "harmony": recipe.harmony });
         if recipe.has_matching_colors {
-            saved_recipe["set"] = true.into();
+            saved_recipe["matchingColors"] = true.into();
         }
         if !recipe.fixed_colors.is_empty() {
-            saved_recipe["pins"] = json!(recipe.fixed_colors);
+            saved_recipe["fixedColors"] = json!(recipe.fixed_colors);
         }
         let name = if is_named { &self.typed_name } else { UNNAMED_THEME };
-        json!({ "name": name, "light": recipe.is_light, "made": saved_recipe, "colors": maker::make_theme(&recipe).0 })
+        json!({ "name": name, "light": recipe.is_light, "recipe": saved_recipe, "colors": maker::make_theme(&recipe).0 })
     }
 
     /// Returns the current value of one of the colours.

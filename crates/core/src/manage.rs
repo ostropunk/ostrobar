@@ -22,7 +22,7 @@ const PREVIEW_COLORS: [&str; 10] =
 /// Returns the things that are asked for by name, in one object:
 ///
 /// - "settings": the settings that apply now.
-/// - "own": what the user has in config.json.
+/// - "userSettings": what the user has in config.json.
 /// - "theme" and "themes": the current theme, and all of them.
 /// - "language" and "languages": the current language, and all of them.
 /// - "sizes": the sizes in "look".
@@ -30,7 +30,7 @@ const PREVIEW_COLORS: [&str; 10] =
 /// - "others": the pills that aren't on the bar, whether they are installed or not.
 /// - "bars": the bars that a pill can be put on.
 /// - "wallpaper": the wallpaper that is shown, and whether it is the theme's or the user's.
-/// - "places": which of the user's places are saved, and where they are kept.
+/// - "locationStorage": which of the user's places are saved, and where they are kept.
 ///
 /// No answer says where the user's places are.
 pub fn requested_values(
@@ -42,10 +42,10 @@ pub fn requested_values(
     for name in names {
         let value = match name.as_str() {
             "settings" => without_locations(loaded_settings.config.all_settings()),
-            "own" => without_locations(loaded_settings.config.user_settings()),
-            "places" => saved_locations(loaded_settings.config.user_settings()),
+            "userSettings" => without_locations(loaded_settings.config.user_settings()),
+            "locationStorage" => saved_locations(loaded_settings.config.user_settings()),
             "theme" => {
-                json!({ "name": loaded_settings.theme.name, "light": loaded_settings.theme.is_light, "made": loaded_settings.theme_origin() })
+                json!({ "name": loaded_settings.theme.name, "light": loaded_settings.theme.is_light, "recipe": loaded_settings.theme_origin() })
             }
             "themes" => list_themes(&loaded_settings.folders),
             "language" => json!(loaded_settings.language.code),
@@ -152,7 +152,7 @@ pub fn check_change(
     let text_field = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
     let key = text_field("key").ok_or("which setting? (\"key\")")?;
     if LocationKind::ALL.iter().any(|kind| kind.setting_name() == key) {
-        return Err(format!("\"{key}\" is set with `place`"));
+        return Err(format!("\"{key}\" is set with `location`"));
     }
     let member = text_field("member");
     let value = data.get("value").filter(|value| !value.is_null()).cloned();

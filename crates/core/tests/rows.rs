@@ -158,7 +158,7 @@ fn where_a_new_pill_goes() {
 #[test]
 fn every_bar_a_pill_can_go_on() {
     let all_bars = |config: serde_json::Value| rows::all_bars(config.as_object().unwrap());
-    let bar_paths = |config| all_bars(config).into_iter().map(|bar| bar.row_path).collect::<Vec<_>>();
+    let bar_paths = |config| all_bars(config).into_iter().map(|bar| bar.path).collect::<Vec<_>>();
     assert_eq!(bar_paths(json!({})), ["bar"]);
     assert_eq!(bar_paths(json!({ "bar": { "side": { "left": {} } } })), ["bar/side/left"]);
     let config = json!({
@@ -170,7 +170,7 @@ fn every_bar_a_pill_can_go_on() {
     // The settings read these fields.
     let sent_bar = json!(all_bars(json!({ "bar": { "left": [] } }))[0]);
     let sent_fields: Vec<_> = sent_bar.as_object().unwrap().keys().map(String::as_str).collect();
-    assert_eq!(sent_fields, ["at", "screen", "mode", "edge", "rows"]);
+    assert_eq!(sent_fields, ["path", "screen", "mode", "edge", "rows"]);
     let bars = all_bars(json!({ "bar": { "top": {} }, "monitors": { "side": { "side": { "left": {} } } } }));
     assert_eq!((bars[0].edge, bars[0].rows), ("top", ["left", "center", "right"]));
     assert_eq!((bars[1].edge, bars[1].rows), ("left", ["top", "middle", "bottom"]));

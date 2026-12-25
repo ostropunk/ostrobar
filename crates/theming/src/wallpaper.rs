@@ -88,8 +88,12 @@ fn choose_picture(
     let keys = [theme_request.theme.as_str(), scheme, theme_request.light_or_dark(), "default"];
     let keys = keys.into_iter().filter(|key| is_themed || *key == "default");
     let named_paths = keys.filter_map(|key| Some((key, own_pictures.get(key)?.as_str()?)));
-    let automation_path =
-        theme_request.wallpaper.now.as_deref().filter(|_| is_themed).map(|path| ("automations", path));
+    let automation_path = theme_request
+        .wallpaper
+        .from_automation
+        .as_deref()
+        .filter(|_| is_themed)
+        .map(|path| ("automations", path));
     for (key, path) in
         automation_path.into_iter().chain(named_paths).filter(|(_, path)| !path.trim().is_empty())
     {
@@ -274,10 +278,10 @@ mod tests {
         let update = |theme_request: &ThemeRequest| update_files(&home.desk, Some(theme_request));
         assert_eq!((update(&theme_request), update(&theme_request)), (Ok(true), Ok(false)));
         assert_eq!(linked_picture(&home), nord);
-        theme_request.wallpaper.now = Some("~/snow.png".into());
+        theme_request.wallpaper.from_automation = Some("~/snow.png".into());
         assert_eq!((update(&theme_request), linked_picture(&home)), (Ok(true), snow));
         // A picture that doesn't exist is reported, and the next one is used.
-        theme_request.wallpaper.now = Some("~/gone.png".into());
+        theme_request.wallpaper.from_automation = Some("~/gone.png".into());
         assert!(update(&theme_request).is_err_and(|e| e.contains("gone.png (automations)")));
         assert_eq!(linked_picture(&home), nord);
         // When the wallpaper is left out of the theme, the user's default picture is used, whatever else

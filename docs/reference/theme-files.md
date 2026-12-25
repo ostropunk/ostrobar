@@ -35,7 +35,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 | `font`, `sizes`, `animation` | [Text and sizes](#sizes) |
 | `desktop` | For your other apps: `font` (`family`, `monospace`, `size`), `icons` (`dark` and `light`, an icon theme for each) and `nvim`, a colour scheme for Neovim |
 | `wallpaper`, `cursor` | [Wallpaper and cursor](#wallpaper-and-cursor) |
-| `made` | Written by the editor in ⚙, so that you can continue where you were. Leave it as it is |
+| `recipe` | Written by the editor in ⚙, so that you can continue where you were. Leave it as it is |
 
 ## Colours
 

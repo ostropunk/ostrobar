@@ -80,8 +80,8 @@ pub fn themes_and_automations_switch(bar_state: &BarState, texts: &Texts) -> Vec
 pub fn automations_switch(bar_state: &BarState, texts: &Texts) -> Vec<Node> {
     let mut nodes = Vec::new();
     let automations = &bar_state.automations;
-    if automations.some {
-        let status = match (automations.on, automations.now.as_str()) {
+    if automations.has_any {
+        let status = match (automations.on, automations.active_effects.as_str()) {
             (false, _) => texts.t("off_nothing_changes_by_itself", &[]),
             (true, "") => texts.t("no_automation_now", &[]),
             (true, current_automation) => current_automation.into(),

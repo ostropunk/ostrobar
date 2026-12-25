@@ -52,7 +52,7 @@ const COLOR_PICKER: &str = "hyprpicker";
 
 /// What the bar has told the pill about itself, from the latest answer.
 #[derive(Debug, Default, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct BarState {
     settings: Map<String, Json>,
     theme: CurrentTheme,
@@ -64,7 +64,7 @@ pub struct BarState {
     others: Vec<own::UnusedPill>,
     /// The bars that a pill can be added to.
     bars: Vec<own::Bar>,
-    places: privacy::LocationStorage,
+    location_storage: privacy::LocationStorage,
     automations: AutomationState,
     wallpaper: desktop::Wallpaper,
     keys: keys::Keys,
@@ -73,17 +73,18 @@ pub struct BarState {
 }
 
 #[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct AutomationState {
-    some: bool,
+    has_any: bool,
     on: bool,
-    now: String,
+    active_effects: String,
 }
 
 #[derive(Debug, Default, Deserialize)]
 struct CurrentTheme {
     name: String,
     light: bool,
-    made: Option<editor::SavedRecipe>,
+    recipe: Option<editor::SavedRecipe>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -104,12 +105,13 @@ struct LanguageName {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SizeSetting {
     key: String,
     least: f64,
     most: f64,
     value: f64,
-    own: bool,
+    is_set_by_user: bool,
 }
 
 const STATE_PARTS: [&str; 12] = [
@@ -120,7 +122,7 @@ const STATE_PARTS: [&str; 12] = [
     "languages",
     "sizes",
     "pills",
-    "places",
+    "locationStorage",
     "automations",
     "wallpaper",
     "keys",
@@ -376,7 +378,7 @@ impl Program for SettingsPill {
                     .bar_state
                     .pills
                     .iter()
-                    .any(|candidate| candidate.pill == pill && candidate.several.is_some());
+                    .any(|candidate| candidate.pill == pill && candidate.id_setting.is_some());
                 self.open_pill = Some(if is_one_of_several { pill } else { instance });
                 self.switch_page(bar, Page::Pills)?;
                 self.show_card_and_peek(bar)?;
@@ -722,8 +724,8 @@ impl SettingsPill {
         let Some(pill) = self.bar_state.pills.iter().find(|candidate| candidate.instance == instance) else {
             return Ok(());
         };
-        let change = json!({ "pill": pill.pill, "instance": instance, "own": pill.identifying_setting(), "from": old_row, "row": new_row });
-        self.send_request(bar, "placePill", change).map(drop)
+        let change = json!({ "pill": pill.pill, "instance": instance, "identifyingSettings": pill.identifying_setting(), "from": old_row, "row": new_row });
+        self.send_request(bar, "changeEntry", change).map(drop)
     }
 
     /// Sends a request about the user's places. The answer may take a while, because the user may have to
@@ -833,16 +835,16 @@ impl SettingsPill {
             ("atHome", Some(ElementValue::Text(is_home))) => {
                 self.request_location_change(
                     bar,
-                    "place",
+                    "location",
                     json!({ "atHome": is_home == "true" }),
                     privacy::KEYRING_LOCKED,
                 )?;
             }
             ("intoKeyring", _) => {
-                self.request_location_change(bar, "place", json!(action), privacy::KEYRING_LOCKED)?
+                self.request_location_change(bar, "location", json!(action), privacy::KEYRING_LOCKED)?
             }
             ("forget", _) => {
-                self.request_location_change(bar, "forget", Json::Null, privacy::PLACES_NOT_FORGOTTEN)?
+                self.request_location_change(bar, "forgetUser", Json::Null, privacy::PLACES_NOT_FORGOTTEN)?
             }
             ("lens:on", Some(ElementValue::Bool(is_on))) => {
                 self.send_request(bar, "lens", json!(if *is_on { "on" } else { "off" }))?;
@@ -926,7 +928,7 @@ impl SettingsPill {
                     return Ok(());
                 }
                 let pill = self.bar_state.pills.iter().find(|pill| pill.instance == instance);
-                if new_row.is_none() && pill.is_none_or(|pill| pill.places.len() < 2) {
+                if new_row.is_none() && pill.is_none_or(|pill| pill.rows.len() < 2) {
                     self.pill_to_remove = pill.map(|pill| (instance.to_owned(), pill.identifying_setting()));
                     return self.show_card_and_peek(bar);
                 }
@@ -951,7 +953,7 @@ impl SettingsPill {
                     .and_then(|(pill, row)| own::new_instance(&self.bar_state.pills, pill, row));
                 self.show_card_and_peek(bar)?;
                 return placement
-                    .map_or(Ok(()), |placement| self.send_request(bar, "placePill", placement).map(drop));
+                    .map_or(Ok(()), |placement| self.send_request(bar, "changeEntry", placement).map(drop));
             }
             "add" => {
                 let addition = own::PillAddition { pill: target.into(), bar: None };

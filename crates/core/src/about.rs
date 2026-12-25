@@ -47,35 +47,37 @@ pub struct PillPage {
     pub settings: Vec<Setting>,
     pub extras: Vec<Extra>,
     /// Whether the pill is told the bar's geographic location.
-    pub told: bool,
+    pub knows_location: bool,
     /// What the pill stores about the user, in the user's language. It comes from `"keeps"`, and is empty if
     /// the pill stores nothing.
-    pub keeps: String,
+    pub stored_data: String,
     /// What the pill provides without being on the bar. It is empty if it provides nothing.
-    pub gives: String,
+    pub service_text: String,
     /// Whether the pill is listed in `"services"`, so that it runs even when it isn't on the bar.
-    pub kept: bool,
+    pub runs_in_background: bool,
     pub on_the_bar: bool,
     /// The setting that tells the entries apart, if the pill can be on the bar several times. It comes from
     /// `"several"`.
-    pub several: Option<String>,
+    pub id_setting: Option<String>,
     /// The rows that the pill is in, each written as the path to it in the config, such as "bar/right".
-    pub places: Vec<String>,
+    pub rows: Vec<String>,
 }
 
 /// A pill that is neither on the bar nor a service. It may or may not be installed.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InactivePill {
     pub pill: String,
     pub title: String,
-    pub about: String,
+    pub description: String,
     /// What the pill provides without being on the bar. It is empty if it provides nothing.
-    pub gives: String,
+    pub service_text: String,
     pub needs: Vec<String>,
     pub installed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Setting {
     pub key: String,
     pub name: String,
@@ -85,7 +87,7 @@ pub struct Setting {
     pub value: Json,
     pub default: Json,
     /// Whether the user has set the value.
-    pub own: bool,
+    pub is_set_by_user: bool,
     /// The possible values, if the pill's config file lists them.
     pub options: Vec<Choice>,
 }
@@ -101,7 +103,7 @@ pub struct Choice {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Extra {
     pub id: String,
-    pub says: String,
+    pub description: String,
     pub on: bool,
 }
 
@@ -166,7 +168,7 @@ pub fn pill_page(
             kind: config::value_kind(default),
             value: current_settings.get(key).unwrap_or(default).clone(),
             default: default.clone(),
-            own: active_pill.entry_settings.contains_key(key),
+            is_set_by_user: active_pill.entry_settings.contains_key(key),
             options: listed
                 .iter()
                 .map(describe_choice)
@@ -185,7 +187,7 @@ pub fn pill_page(
     let extras = pill_info.config.get("extras").and_then(Json::as_object).into_iter().flatten();
     let extras = extras.map(|(id, description)| Extra {
         id: id.clone(),
-        says: texts
+        description: texts
             .text(&format!("config.extra.{id}"))
             .unwrap_or_else(|| description.as_str().unwrap_or_default().into()),
         on: is_enabled(id),
@@ -202,13 +204,15 @@ pub fn pill_page(
         title: texts.text("pill_name").unwrap_or_else(|| active_pill.pill.clone()),
         settings,
         extras: extras.collect(),
-        told: active_pill.gets_location,
-        keeps: texts.text(stored_data).unwrap_or_else(|| stored_data.into()),
-        gives: texts.service_text(&pill_info),
-        kept: layout::service_pills(config).iter().any(|service| service.name == active_pill.pill),
+        knows_location: active_pill.gets_location,
+        stored_data: texts.text(stored_data).unwrap_or_else(|| stored_data.into()),
+        service_text: texts.service_text(&pill_info),
+        runs_in_background: layout::service_pills(config)
+            .iter()
+            .any(|service| service.name == active_pill.pill),
         on_the_bar: !active_pill.is_only_service,
-        several: pill_info.config.get("several").and_then(Json::as_str).map(Into::into),
-        places: rows::rows_with_entry(
+        id_setting: pill_info.config.get("several").and_then(Json::as_str).map(Into::into),
+        rows: rows::rows_with_entry(
             config,
             &active_pill.pill,
             &settings_of_pill(&active_pill.entry_settings),
@@ -222,8 +226,8 @@ pub fn inactive_pills(folders: &Folders, language: &str, active_pills: &[ActiveE
     let describe_pill = |pill: AvailablePill| InactivePill {
         pill: pill.name,
         title: pill.title,
-        about: pill.description,
-        gives: pill.service_text.unwrap_or_default(),
+        description: pill.description,
+        service_text: pill.service_text.unwrap_or_default(),
         needs: pill.needed_packages,
         installed: pill.package.is_none(),
     };

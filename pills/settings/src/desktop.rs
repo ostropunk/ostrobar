@@ -19,19 +19,19 @@ const BAR_CURSOR_PREFIX: &str = "ostrobar-cursor";
 const SCREEN_RATIO: f32 = 16.0 / 9.0;
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Wallpaper {
     /// The path of the picture that is shown.
     shown: String,
     /// Whether that picture is the theme's own.
-    themes: bool,
+    is_from_theme: bool,
     credit: String,
     licence: String,
     /// The key in "pictures" of the user's picture that the current theme uses, such as "default" or "dark".
     /// Empty if the user has none for it.
-    key: String,
+    picture_key: String,
     /// The path of the picture that an automation has set. Empty if none has.
-    now: String,
+    from_automation: String,
 }
 
 impl BarState {
@@ -49,14 +49,18 @@ impl BarState {
     /// Returns the user's own picture for the current theme.
     fn own_picture(&self) -> String {
         let pictures = self.pictures();
-        pictures.get(&self.wallpaper.key).and_then(Json::as_str).unwrap_or_default().into()
+        pictures.get(&self.wallpaper.picture_key).and_then(Json::as_str).unwrap_or_default().into()
     }
 
     /// Returns `"pictures"` with another picture for the current theme. An empty path removes the user's
     /// picture.
     pub fn pictures_with_own(&self, path: &str) -> Json {
         self.pictures_with_entry(
-            if self.wallpaper.key.is_empty() { &self.theme.name } else { &self.wallpaper.key },
+            if self.wallpaper.picture_key.is_empty() {
+                &self.theme.name
+            } else {
+                &self.wallpaper.picture_key
+            },
             path,
         )
     }
@@ -104,13 +108,13 @@ pub fn wallpaper_section(bar_state: &BarState, texts: &Texts) -> Vec<Node> {
 fn picture_source(bar_state: &BarState, texts: &Texts, own_path: &str) -> String {
     let wallpaper = &bar_state.wallpaper;
     let scheme = bar_state.theme.name.split('/').next().unwrap_or_default();
-    if !wallpaper.now.is_empty() {
-        return texts.t("wall_from_automation", &[("path", wallpaper.now.as_str().into())]);
+    if !wallpaper.from_automation.is_empty() {
+        return texts.t("wall_from_automation", &[("path", wallpaper.from_automation.as_str().into())]);
     }
     if !own_path.is_empty() {
         let title =
             bar_state.themes.iter().find(|theme| theme.scheme == scheme).map_or(scheme, |theme| &theme.title);
-        let text_key = match wallpaper.key.as_str() {
+        let text_key = match wallpaper.picture_key.as_str() {
             "default" => "wall_yours_every",
             "light" => "wall_yours_light",
             "dark" => "wall_yours_dark",
@@ -119,7 +123,7 @@ fn picture_source(bar_state: &BarState, texts: &Texts, own_path: &str) -> String
         };
         return texts.t(text_key, &[("path", own_path.into()), ("scheme", title.into())]);
     }
-    if wallpaper.themes {
+    if wallpaper.is_from_theme {
         let text_values =
             [("credit", wallpaper.credit.as_str().into()), ("licence", wallpaper.licence.as_str().into())];
         return texts.t("wall_the_theme_s", &text_values);
@@ -216,7 +220,7 @@ mod tests {
             serde_json::from_value(json!({
                 "settings": { "wallpaper": { "pictures": pictures } },
                 "theme": { "name": "nord/dark", "light": false },
-                "wallpaper": { "key": key },
+                "wallpaper": { "pictureKey": key },
             }))
             .unwrap()
         };

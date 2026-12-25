@@ -399,7 +399,7 @@ impl App {
             .get("automations")
             .and_then(Json::as_array)
             .is_some_and(|automation_list| !automation_list.is_empty());
-        json!({ "some": has_automations, "on": are_automations_on(data), "now": self.active_effects_text() })
+        json!({ "hasAny": has_automations, "on": are_automations_on(data), "activeEffects": self.active_effects_text() })
     }
 
     /// Sets the theme when an automation's time starts. Nothing happens when it ends: the next automation

@@ -260,7 +260,7 @@ fn every_bar(data: &Object) -> Vec<(String, Bar)> {
     usual_bars.chain(screens).chain(modes).collect()
 }
 
-/// Where a pill is: the bar and the row in `row_path`, and the name of its box.
+/// Where a pill is: the bar and the row in `path`, and the name of its box.
 #[derive(PartialEq)]
 struct Place {
     row_path: String,

@@ -100,7 +100,7 @@ pub fn slider(texts: &Texts, label: String, size: &crate::SizeSetting, unit: &st
         action: action.clone(),
     };
     let mut parts = vec![Node::from(slider).id(action).grow()];
-    if size.own {
+    if size.is_set_by_user {
         let spoken = format!("{label}: {}", texts.t("reset", &[]));
         parts.push(button(String::new(), "restart", &format!("reset:{}", size.key)).spoken(spoken));
     }
