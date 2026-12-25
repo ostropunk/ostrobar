@@ -14,6 +14,7 @@ More pages:
 - [Tests](developing/tests.md)
 - [Names in the code](developing/names.md)
 - [What others may see](developing/captures.md): a design for private pills and apps, not built yet
+- [The prompter](developing/prompter.md): a design for a text that scrolls near the camera, not built yet
 - [The protocol](reference/protocol.md): the messages between the bar and a pill
 - [Sharing between pills](reference/sharing.md): how pills send things to each other
 - [Write for a screen reader](how-to/write-for-a-screen-reader.md)
