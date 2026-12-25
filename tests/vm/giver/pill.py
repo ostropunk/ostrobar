@@ -48,9 +48,9 @@ for line in sys.stdin:
                 send(msg=command, place={"instance": "giver"}, **({"part": "full"} if command == "open" else {}))
             send(msg="reply", request=message["request"], ok=command != "fail", text=f"{command}ed")
     elif kind in ("targets", "sent", "state", "answer", "managed"):
-        request, collected = calls[message["request"]]
+        request, command_and_answers = calls[message["request"]]
         if kind == "targets":
-            text = ",".join(receiver["label" if collected[0] == "labels" else "id"] for receiver in message["targets"])
+            text = ",".join(receiver["label" if command_and_answers[0] == "labels" else "id"] for receiver in message["targets"])
         elif kind == "sent":
             text = f'{message["id"]} {message["info"]}'
         elif kind == "state":
@@ -59,8 +59,8 @@ for line in sys.stdin:
             text = json.dumps(message["result"])
         else:
             if message["by"]:
-                collected.append(f'{message["by"]["id"]}={json.dumps(message["answer"])}')
+                command_and_answers.append(f'{message["by"]["id"]}={json.dumps(message["answer"])}')
             if not message["last"]:
                 continue
-            text = " ".join(collected[1:]) or "nothing"
+            text = " ".join(command_and_answers[1:]) or "nothing"
         send(msg="reply", request=request, ok=True, text=text)

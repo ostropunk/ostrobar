@@ -66,9 +66,9 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `bars.sh` | Screens, edges, clicks, changed files, and starting and stopping a pill |
 | `cards.sh` | Opening, pinning, using and closing cards and panels, on every edge and two screens |
 | `keys.sh` | Using the bar with the keyboard alone, and what a screen reader is told |
-| `held.sh` | When an open card keeps the keyboard, and when it gives it up |
+| `pinned-card-keyboard.sh` | When an open card keeps the keyboard, and when it gives it up |
 | `narrow.sh` | What shrinks or moves on a narrow screen, the second row, and scrolling |
-| `seen.sh` | That pills are told when nobody is watching |
+| `pill-visibility.sh` | That pills are told when nobody is watching |
 | `icons.sh` | Apps' own icons in a tab and a card. Look at the picture |
 | `modes.sh` | Modes, by window, key and command, and the notifications they hold back |
 | `automations.sh` | What automations change and take back |
@@ -83,21 +83,21 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | Test | What it tries |
 |---|---|
 | `settings.sh` | ⚙ with keyboard and mouse, and what is written to the settings file |
-| `pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
-| `forms.sh` | Automations, wallpaper, cursor and fonts in ⚙ |
+| `settings-pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
+| `settings-automations.sh` | Automations, wallpaper, cursor and fonts in ⚙ |
 | `keymap.sh` | Changing shortcuts in ⚙, and the bar's shortcuts in Hyprland |
 | `apps.sh` | Themed apps, and a picture from another pill as wallpaper |
 | `editor.sh` | The theme editor |
 | `dates.sh` | Date and time in ⚙, and that the clock follows |
-| `packages.sh` | Building and installing the packages, and running the set-up. `answers.py` answers its questions |
+| `packages.sh` | Building and installing the packages, and running the set-up. `answer_questions.py` answers its questions |
 | `theming.sh` | The files written for other apps |
 
 ### Your place and the keyring
 
 | Test | What it tries |
 |---|---|
-| `places.sh` | The bar's location and your home |
-| `setup.sh` | Changing place and service in the weather card, with the keyring open, locked and missing |
+| `bar-and-home-place.sh` | The bar's location and your home |
+| `weather-setup.sh` | Changing place and service in the weather card, with the keyring open, locked and missing |
 | `keyring.sh` | The real GNOME Keyring |
 | `keepassxc.sh` | The real KeePassXC, started late, unlocked late, and locked while something is saved |
 
@@ -145,7 +145,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 |---|---|
 | `checks-test.sh`, `check_zeros.py` | Try the checks that the tests share. They need no virtual machine |
 | `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`) checking the result (`expect`), and looking for warnings at the end (`finish`) |
-| `reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
+| `screen-reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `im.sh` | Types Japanese through an input method |
 | `compositor.sh` | Tries the connection to Hyprland |
 | `ringing.sh` | Stand-ins for sound, notifications and music players. Used by the tests that ring |

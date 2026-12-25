@@ -2,7 +2,7 @@
 # it should. Unlike the tests in this folder, it needs no virtual machine: it starts no bar and presses no keys. It takes some seconds.
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 gsettings() { :; }; busctl() { :; }   # probe.sh turns on the desktop's support for screen readers with these
-export SHOTS; SHOTS=$(mktemp -d); . ./probe.sh; trap 'rm -rf "${TEST_DIR:?}" "${SHOTS:?}"' EXIT
+export SCREENSHOT_DIR; SCREENSHOT_DIR=$(mktemp -d); . ./probe.sh; trap 'rm -rf "${TEST_DIR:?}" "${SCREENSHOT_DIR:?}"' EXIT
 ydotool() { :; }; hyprctl() { :; }; ostrobar() { :; }; press_key() { :; }
 WRONG_COUNT=0
 search_command() { expect_none title "$1" <(echo "$1") <(echo "$2"); }

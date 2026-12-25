@@ -1,5 +1,5 @@
 """Asks the bar for all its parts, as a screen reader does when it starts, and prints how many there are, or with --names what they
-are called. walk.py [--names]"""
+are called. accessible_parts.py [--names]"""
 import sys
 
 import gi

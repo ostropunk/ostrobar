@@ -1,4 +1,4 @@
-"""answers.py FILE PROGRAM…: runs a program in a terminal of its own and answers its questions. FILE has a line for each answer:
+"""answer_questions.py FILE PROGRAM…: runs a program in a terminal of its own and answers its questions. FILE has a line for each answer:
 what the question has in it (as a pattern), a tab, and the answer. They're taken in their order; a question that none is for gets Enter.
 What it said goes to stdout. It ends with the program's own result, or 124 when nothing has come for a while.
 """

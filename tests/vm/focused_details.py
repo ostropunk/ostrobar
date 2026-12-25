@@ -1,5 +1,5 @@
 """What a screen reader is told about the thing that has the keyboard, besides its name: whether it opens a card, whether that is
-open, its place in a list, and its description. about.py [--state | --text]
+open, its place in a list, and its description. focused_details.py [--state | --text]
 --state prints only "on" or "off", for a switch. --text prints only what is written in a field, as a screen reader gets it."""
 import sys
 

@@ -1,4 +1,4 @@
-"""pictures.py FOLDER: a plain picture each, usual.png, nord.png and snow.png, to tell wallpapers apart by a dot."""
+"""make_wallpapers.py FOLDER: a plain picture each, usual.png, nord.png and snow.png, to tell wallpapers apart by a dot."""
 import struct
 import sys
 import zlib

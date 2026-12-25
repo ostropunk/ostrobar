@@ -1,4 +1,4 @@
-"""A pill that does one thing wrong, for tests/vm/bad.sh: its setting "do" says which. It speaks the full protocol."""
+"""A pill that does one thing wrong, for tests/vm/bad.sh: its setting "fault" says which. It speaks the full protocol."""
 import json, os, subprocess, sys, time
 
 
@@ -15,7 +15,7 @@ for line in sys.stdin:
     message = json.loads(line)
     kind = message["msg"]
     if kind in ("hello", "settings"):
-        fault = message["instances"]["badPill"]["do"]
+        fault = message["instances"]["badPill"]["fault"]
         if kind == "hello":
             state_dir = message["stateDir"]
             send(msg="hello", api=1)
@@ -24,8 +24,8 @@ for line in sys.stdin:
         if fault == "crash":
             time.sleep(0.2)
             sys.exit("on purpose")
-        if fault == "once":
-            marker_path = os.path.join(state_dir, "been")
+        if fault == "crash-once":
+            marker_path = os.path.join(state_dir, "has-crashed")
             if not os.path.exists(marker_path):
                 open(marker_path, "w").close()
                 sys.exit("only the first time")
@@ -51,11 +51,11 @@ for line in sys.stdin:
         if fault == "processor":
             while True:
                 pass
-        if fault == "helper":
-            helper = subprocess.Popen(["sleep", "1234"])
-            print(helper.pid, file=open(os.path.join(state_dir, "helper-pids"), "a"), flush=True)
+        if fault == "child-process":
+            child = subprocess.Popen(["sleep", "1234"])
+            print(child.pid, file=open(os.path.join(state_dir, "child-pids"), "a"), flush=True)
             sys.exit("and it leaves a helper behind, that has its output too")
-        if fault == "stay":
+        if fault == "will-not-end":
             # It doesn't end when it is told to.
             while True:
                 time.sleep(1)

@@ -1,6 +1,6 @@
 # bash tests/vm/calendar.sh: the calendar pill: the month, a day, a week, an event, its keys. khal is the real one, with made-up calendars.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/khal" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,giver} "$TEST_DIR/config/ostrobar/pills/"
 # Each run of khal is written down. $TEST_DIR/mode is ok, broken or slow. A slow one answers late, with what it read at the start
@@ -8,15 +8,15 @@ printf '#!/bin/sh\necho "$*" >>"%s/khal"\ncase "$(cat "%s/mode")" in ok) exec /u
 # A stand-in for vdirsyncer. Each sync is written down. Its config names the pair that has the calendars
 printf '#!/bin/sh\necho "$*" >>"%s/synced"\n' "$TEST_DIR" >"$TEST_DIR/bin/vdirsyncer"; chmod +x "$TEST_DIR/bin/vdirsyncer"; : >"$TEST_DIR/synced"
 printf '[pair calendar]\na = "google"\nb = "local"\n[storage local]\ntype = "filesystem"\npath = "%s/calendars/"\n' "$TEST_DIR" >"$TEST_DIR/vdirsyncer"
-# A stand-in for curl, for the place search. Each request is written to $TEST_DIR/asked
+# A stand-in for curl, for the place search. Each request is written to $TEST_DIR/requests
 cat >"$TEST_DIR/bin/curl" <<C
 #!/bin/sh
-grep -E '^url' >>"$TEST_DIR/asked"; printf '{"features": [{"geometry": {"coordinates": [18.07, 59.33]}, "properties": {"name": "X"}}]}\n200'
+grep -E '^url' >>"$TEST_DIR/requests"; printf '{"features": [{"geometry": {"coordinates": [18.07, 59.33]}, "properties": {"name": "X"}}]}\n200'
 C
-chmod +x "$TEST_DIR/bin/curl"; : >"$TEST_DIR/asked"
+chmod +x "$TEST_DIR/bin/curl"; : >"$TEST_DIR/requests"
 # Gives a trip to the concert: by bus, half an hour before
 CONCERT_START=$(date -d '4 days 19:00' +%s000); LEAVE_BY="[{\"mode\": \"transit\", \"leave\": $((CONCERT_START - 1800000)), \"arrive\": $((CONCERT_START - 300000)), \"label\": \"bus 4\"}]"; export LEAVE_BY
-export PATH=$TEST_DIR/bin:$PATH MESSAGE_LOG=$TEST_DIR/heard VDIRSYNCER_CONFIG=$TEST_DIR/vdirsyncer
+export PATH=$TEST_DIR/bin:$PATH MESSAGE_LOG=$TEST_DIR/messages VDIRSYNCER_CONFIG=$TEST_DIR/vdirsyncer
 cat >"$TEST_DIR/config/khal/config" <<K
 [calendars]
 [[all]]
@@ -103,13 +103,13 @@ press_key $RIGHT $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(move_focus_to 
 expect "e on one that repeats: why not, and no form" "$(focused)$(grep -c 'SUMMARY:Shared' "$TEST_DIR/calendars/home/yearly.ics")" "button: Back1"
 
 echo "== on a side bar"
-press_key $ESC $ESC; cp "$CONFIG" "$TEST_DIR/across"; python3 - "$CONFIG" <<'P'
+press_key $ESC $ESC; cp "$CONFIG" "$TEST_DIR/config-before"; python3 - "$CONFIG" <<'P'
 import json, sys
 config = json.load(open(sys.argv[1])); config["bar"] = {"side": {"left": {"top": [config["bar"]["left"][1]]}}}; json.dump(config, open(sys.argv[1], "w"))
 P
 sleep 2.5; read -r x y < <("$BIN" bar pills | python3 -c 'import json, sys
 tab = json.load(sys.stdin)[0]; print(round(tab["x"] + tab["width"] / 2), round(tab["y"] + tab["height"] / 2))')
-move_cursor "$x" "$y"; sleep 0.8; screenshot Virtual-1 calendar-fold; move_cursor 600 600; sleep 1; cp "$TEST_DIR/across" "$CONFIG"; sleep 2.5
+move_cursor "$x" "$y"; sleep 0.8; screenshot Virtual-1 calendar-fold; move_cursor 600 600; sleep 1; cp "$TEST_DIR/config-before" "$CONFIG"; sleep 2.5
 
 echo "== when khal can't"
 press_key $ESC $ESC; echo broken >"$TEST_DIR/mode"; add_event home new 0T2000 0T2100 SUMMARY:New
@@ -140,21 +140,21 @@ sleep 5; ostrobar calendar open >/dev/null; sleep 1; expect "it's shown, though 
 echo "== an event's place, when to leave, where it goes"
 ostrobar calendar open >/dev/null; sleep 0.8; : >"$MESSAGE_LOG"
 press_key $RIGHT $RIGHT $RIGHT $RIGHT $ENTER; echo "     $(move_focus_to 'Concert')"; press_key $ENTER; sleep 2; screenshot Virtual-1 calendar-around
-expect "its place searched, near the bar's" "$(grep -c 'photon.komoot.io/api/?q=Main%20street%201&limit=1&lat=59.3&lon=18.1&lang=en' "$TEST_DIR/asked")" 1
+expect "its place searched, near the bar's" "$(grep -c 'photon.komoot.io/api/?q=Main%20street%201&limit=1&lat=59.3&lon=18.1&lang=en' "$TEST_DIR/requests")" 1
 expect "when to leave, asked from home" "$(grep -c '^asked leave-by .*"arrive": '"$CONCERT_START"'.*"modes": \["transit"\]' "$MESSAGE_LOG")" 1
 echo "     $(move_focus_to 'The good' $TAB)"; press_key $SPACE; sleep 0.8
 expect "a reminder when it's time to go" "$(grep -c 'taker.good from calendar: text/calendar .*UID:concert-leave.*TRIGGER:-PT30M' <<<"$(tr -d '\r\n' <"$MESSAGE_LOG")")" 1
 echo "     $(move_focus_to 'The show' $TAB)"; press_key $SPACE; sleep 0.8; screenshot Virtual-1 calendar-sent
 expect "an event's place is sent to the map" "$(grep -c 'taker.show from calendar: geo geo:59.33,18.07?q=Main%20street%201' "$MESSAGE_LOG")" 1
-printf '#!/bin/sh\necho "$*" >>"%s/notified"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; touch "$MESSAGE_LOG.refuse"; press_key $SPACE; sleep 0.8; expect "refused: that's told" "$(grep -c "The show: it wasn't sent. Try again." "$TEST_DIR/notified")" 1; rm "$MESSAGE_LOG.refuse"
-ostrobar calendar open >/dev/null; sleep 0.3; expect "an event's place is searched for only once" "$(grep -c 'q=Main%20street%201&' "$TEST_DIR/asked")" 1
+printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; touch "$MESSAGE_LOG.refuse"; press_key $SPACE; sleep 0.8; expect "refused: that's told" "$(grep -c "The show: it wasn't sent. Try again." "$TEST_DIR/notifications")" 1; rm "$MESSAGE_LOG.refuse"
+ostrobar calendar open >/dev/null; sleep 0.3; expect "an event's place is searched for only once" "$(grep -c 'q=Main%20street%201&' "$TEST_DIR/requests")" 1
 press_key $ESC $ESC
 # In another language, the text for sending things to the pill has the pill's name in that language
 write_config <<<"$(sed 's/"language": "en"/"language": "sv"/' "$CONFIG")"; sleep 1.6; expect "its name for the others, in the new language" "$(ostrobar giver labels text/calendar | grep -o Kalender)" Kalender
 
 echo "== its set-up, with the real khal"
-mkdir "$TEST_DIR/new"; printf 'Make\ty\nEnter to stop here\t3\nA name\tMy days\n' >"$TEST_DIR/answers"
-run_setup() { env -u VDIRSYNCER_CONFIG HOME="$TEST_DIR/new" XDG_CONFIG_HOME="$TEST_DIR/new/.config" XDG_DATA_HOME="$TEST_DIR/new/.local/share" XDG_STATE_HOME="$TEST_DIR/new/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$TEST_DIR/set-up"; }
+mkdir "$TEST_DIR/new-home"; printf 'Make\ty\nEnter to stop here\t3\nA name\tMy days\n' >"$TEST_DIR/answers"
+run_setup() { env -u VDIRSYNCER_CONFIG HOME="$TEST_DIR/new-home" XDG_CONFIG_HOME="$TEST_DIR/new-home/.config" XDG_DATA_HOME="$TEST_DIR/new-home/.local/share" XDG_STATE_HOME="$TEST_DIR/new-home/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answer_questions.py" "$TEST_DIR/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$TEST_DIR/set-up"; }
 run_setup; expect "khal reads what it made" "$(grep '^khal sees' "$TEST_DIR/set-up")" "khal sees 1 calendar: My days. The pill shows it."
 grep -q 'khal sees' "$TEST_DIR/set-up" || tail -8 "$TEST_DIR/set-up"
 finish 'calendar: .*khal'

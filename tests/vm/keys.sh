@@ -1,10 +1,10 @@
 # bash tests/vm/keys.sh: the bar driven by the keyboard alone, and what a screen reader is told of it.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; remove_screen BIG; kill $WINDOW_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 recorded_pills='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
 bar_rows="\"left\": [\"example\", $recorded_pills], \"right\": [\"grid\", \"simple\"]"
 configure_bar() { write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": \"left\" ${1:+, $1} }"; sleep 1.6; : >"$MESSAGE_LOG"; }
@@ -62,5 +62,5 @@ toggle_bar_focus; expect_focused "the top one first" "button: Example: Example 1
 press_key $F6; expect_focused "F6: the bottom one" "button: Simple"; press_key $UP; echo "     ↑ into it: $(focused)"; press_key $ESC $F6; expect_focused "F6 on the last bar goes round to the first" "button: Example: Example 1"; press_key $SHIFT+$F6; expect_focused "Shift+F6 goes to the bar before, round from the first to the last" "button: Simple"; press_key $ESC
 add_screen BIG 2560x1440@60 1280x0; write_config <<<'{ "keyboardStart": "left", "bar": { "left": ["example"] }, "monitors": { "BIG": { "left": ["simple"] } } }'; sleep 1.8; move_cursor 2000 900; sleep 0.3; toggle_bar_focus; expect_focused "the bar on the screen you're on" "button: Simple"; press_key $ESC
 
-expect_none "every stop has a name" "no name" "$REPO/tests/vm/focus.py" "$TEST_DIR/focus"
+expect_none "every stop has a name" "no name" "$REPO/tests/vm/record_focus.py" "$TEST_DIR/focus"
 finish 'is used for both bar\.right and bar\.next'

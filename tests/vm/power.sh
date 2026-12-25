@@ -2,11 +2,11 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/did"
-printf '#!/bin/sh\ncase "$*" in suspend|hibernate|reboot|poweroff) echo "$*" >>"%s/did" ;; *) exec /usr/bin/systemctl "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemctl"; chmod +x "$TEST_DIR/bin/systemctl"; export PATH=$TEST_DIR/bin:$PATH
-take_actions() { sleep 0.6; paste -sd';' "$TEST_DIR/did"; : >"$TEST_DIR/did"; }
+mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/actions"
+printf '#!/bin/sh\ncase "$*" in suspend|hibernate|reboot|poweroff) echo "$*" >>"%s/actions" ;; *) exec /usr/bin/systemctl "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemctl"; chmod +x "$TEST_DIR/bin/systemctl"; export PATH=$TEST_DIR/bin:$PATH
+take_actions() { sleep 0.6; paste -sd';' "$TEST_DIR/actions"; : >"$TEST_DIR/actions"; }
 open_power_card() { move_cursor 600 600; sleep 0.3; click 25 17; sleep 0.8; }
-write_config <<<"{ \"bar\": { \"left\": [{ \"power\": { \"lock\": \"false || echo locked >>$TEST_DIR/did\" } }] }, \"hoverPeek\": true }"
+write_config <<<"{ \"bar\": { \"left\": [{ \"power\": { \"lock\": \"false || echo locked >>$TEST_DIR/actions\" } }] }, \"hoverPeek\": true }"
 record_focus; start_bar
 
 echo "== at once"

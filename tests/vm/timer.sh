@@ -1,7 +1,7 @@
 # bash tests/vm/timer.sh: the clock and its timer: shown, used, ringing, and ringing without the bar. It sets the machine's
 # clock an hour ahead for a moment, and back.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 . "$(dirname "$0")/ringing.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $PLAYER_PIDS 2>/dev/null; stop_units; rm -rf "${TEST_DIR:?}"' EXIT
 saved_timer() { cat "$TEST_DIR/state/ostrobar/pills/clock/timer.json"; }
@@ -40,10 +40,10 @@ ticks_before=$(awk '{print $14+$15}' /proc/$(pgrep -x ostrobar-clock)/stat); sle
 
 echo "== ringing"
 stop_bar; save_running_timer 6; start_bar; expect "a restart keeps it" "$(ostrobar clock timer state)" running; sleep 5.5; expect "it rings: its panel opens" "$(card_state)" '"open":"full"'; screenshot Virtual-1 rings
-expect "one notification says that the timer is done" "$(take_lines "$TEST_DIR/notes")" "The timer is done The 05:00 timer is done"; expect "what played is silent, the rest left alone" "$(take_lines "$TEST_DIR/music")" "one Pause"; expect "a timer that's done plays its sound" "$(head -1 "$TEST_DIR/played")" on
+expect "one notification says that the timer is done" "$(take_lines "$TEST_DIR/notifications")" "The timer is done The 05:00 timer is done"; expect "what played is silent, the rest left alone" "$(take_lines "$TEST_DIR/music")" "one Pause"; expect "a timer that's done plays its sound" "$(head -1 "$TEST_DIR/played")" on
 expect "the keyboard's on Stop" "$(focused)" "button: Stop"; press_key $SPACE; sleep 0.5; expect "stopped, and closed" "$(ostrobar clock timer state) $(card_state)" "stopped "; expect "what played goes on" "$(take_lines "$TEST_DIR/music")" "one Play"; expect "the sound's cut" "$(tail -1 "$TEST_DIR/played") $(sound_state)" "off 0"
 expect "its unit hasn't rung it too" "$(active_units)" ""
-restart_ringing() { stop_bar; save_running_timer 4; start_bar; sleep 3; expect "the timer rings and opens its card" "$(card_state)" '"open":"full"'; take_lines "$TEST_DIR/notes" >/dev/null; take_lines "$TEST_DIR/music" >/dev/null; }
+restart_ringing() { stop_bar; save_running_timer 4; start_bar; sleep 3; expect "the timer rings and opens its card" "$(card_state)" '"open":"full"'; take_lines "$TEST_DIR/notifications" >/dev/null; take_lines "$TEST_DIR/music" >/dev/null; }
 restart_ringing; answer_notification again; expect "restarted in its notification" "$(ostrobar clock timer state) $(sound_state) $(take_lines "$TEST_DIR/music")" "running 0 one Play"; ostrobar clock timer reset >/dev/null
 restart_ringing; answer_notification stop; expect "Stop in the notification stops the timer, its sound and its card" "$(ostrobar clock timer state) $(card_state) $(sound_state)" "stopped  0"
 restart_ringing; tab_to "button: Restart"; press_key $SPACE; sleep 0.5; expect "↻: on with the same time" "$(ostrobar clock timer state) $(saved_timer | grep -o '"set":300') $(card_state)" 'running "set":300 '; ostrobar clock timer reset >/dev/null

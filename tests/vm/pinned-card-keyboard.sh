@@ -1,4 +1,4 @@
-# bash tests/vm/held.sh: a pinned card keeps the keyboard when a window opens elsewhere, and gives it up when the user goes
+# bash tests/vm/pinned-card-keyboard.sh: a pinned card keeps the keyboard when a window opens elsewhere, and gives it up when the user goes
 # elsewhere or another layer (a launcher) takes it. Needs Quickshell, for the layer.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
@@ -12,7 +12,7 @@ launcher_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: quickshe
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --title $1\", { workspace = \"$2\" })" >/dev/null; wait_for_output 1 window_count "$1" >/dev/null; }
 pin_card() { move_cursor 600 600; click $tab_point 0xC0; [ "$(wait_for_output '"open":"full"' card_state)" = '"open":"full"' ] || fail "a click pins the card"; move_cursor $card_point; }
 mkdir -p "$TEST_DIR/layer" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/recorded" "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 cat >"$TEST_DIR/layer/shell.qml" <<'Q'
 import QtQuick
 import Quickshell

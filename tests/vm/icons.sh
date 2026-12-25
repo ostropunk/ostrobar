@@ -3,7 +3,7 @@
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/recorded" "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$TEST_DIR
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$TEST_DIR
 python3 - "$TEST_DIR/icons.jsonl" <<'P'
 import json, sys
 def icon(app, size="body"): return {"type": "appIcon", "app": app, "size": size}
@@ -38,7 +38,7 @@ is_drawn = lambda column, row: sum(abs(value - background_value) for value, back
 def middle(columns):
     rows = [row for row in range(height) if any(is_drawn(column, row) for column in columns)]
     return (rows[0] + rows[-1]) / 2
-print(abs(middle(range(width // 2)) - middle(range(width // 2, width))))' "$SHOTS/icons-tab.png")
+print(abs(middle(range(width // 2)) - middle(range(width // 2, width))))' "$SCREENSHOT_DIR/icons-tab.png")
 expect "level with the theme's icon (${distance:-?} px apart)" "$(python3 -c "print(float('${distance:-99}') <= 1.5)")" True
 
 echo "== in a card"

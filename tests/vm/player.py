@@ -7,7 +7,7 @@ XML = """<node><interface name='org.mpris.MediaPlayer2.Player'><method name='Pau
 <property name='PlaybackStatus' type='s' access='read'/></interface></node>"""
 
 
-def handle_call(_bus, _who, _path, _interface, method, _args, invocation):
+def handle_call(_bus, _sender, _path, _interface, method, _args, invocation):
     global state
     state = "Playing" if method == "Play" else "Paused"
     with open(log_path, "a") as log_file:

@@ -1,11 +1,11 @@
 # bash tests/vm/editor.sh: ⚙'s theme editor, with the keyboard and the pointer. (hyprpicker is a stand-in.)
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin"; export PATH=$TEST_DIR/bin:$PATH
 cat >"$TEST_DIR/bin/hyprpicker" <<P
 #!/bin/sh
-"$BIN" bar pills >"$TEST_DIR/while"; grim -o Virtual-1 "$SHOTS/picking.png"; echo "#B16286"
+"$BIN" bar pills >"$TEST_DIR/tabs-while-picking"; grim -o Virtual-1 "$SCREENSHOT_DIR/picking.png"; echo "#B16286"
 P
 chmod +x "$TEST_DIR/bin/hyprpicker"
 write_config <<<'{ "theme": "nord/dark", "bar": { "right": ["settings"] } }'
@@ -85,7 +85,7 @@ else fail "the square isn't found"; fi
 
 echo "== from the screen"
 tab_to "button: Colour: Pick a colour from the screen"; press_key $SPACE; sleep 3
-expect "the card was out of the way" "$(grep -c '"open":"full"' "$TEST_DIR/while")" 0; expect "and is back" "$(card_state)" '"open":"full"'
+expect "the card was out of the way" "$(grep -c '"open":"full"' "$TEST_DIR/tabs-while-picking")" 0; expect "and is back" "$(card_state)" '"open":"full"'
 expect "the keyboard too" "$(focused)" "button: Colour: Pick a colour from the screen"; screenshot Virtual-1 picked
 tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "it's made from that" "$(theme_value "$THEMES_DIR/current/dark.json" made base)" "#b16286"
 

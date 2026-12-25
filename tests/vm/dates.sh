@@ -1,6 +1,6 @@
 # bash tests/vm/dates.sh: ⚙'s page for dates and times: what it writes, and the clock saying it that way at once.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; systemctl --user stop "ostrobar-alarm-*" 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 # What the keyboard is on, with its present name. It moves away and back, so that the name is said again
 focused_again() { press_key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; focused; }

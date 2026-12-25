@@ -1,10 +1,10 @@
 # bash tests/vm/providers.sh: the weather and the departures from the user's own programs: the two examples, and programs
 # that fail, take too long or aren't there. No real service is asked: a request to one is written down and refused.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/asked"; : >"$TEST_DIR/opened"
-printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/asked"; echo "curl: (6) no" >&2; exit 6\n' "$TEST_DIR" >"$TEST_DIR/bin/curl"
+mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"
+printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/requests"; echo "curl: (6) no" >&2; exit 6\n' "$TEST_DIR" >"$TEST_DIR/bin/curl"
 printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemd-run"
 chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
 PROVIDERS_DIR=$TEST_DIR/config/ostrobar/providers; mkdir -p "$PROVIDERS_DIR"; cp -r "$REPO"/examples/providers/* "$PROVIDERS_DIR/"
@@ -56,5 +56,5 @@ echo "== choosing one"
 choose_providers exampleWeather; expect_none "nothing is wrong" exampleWeather "$CONFIG" <(ostrobar config problems)
 ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
 expect "it's in the list of services" "$(move_focus_to 'Example weather' $TAB | grep -c 'Example weather')" 1; press_key $ESC $ESC
-expect "no real service was asked" "$(wc -l <"$TEST_DIR/asked")" 0; curl </dev/null 2>/dev/null; expect "and the test would have noticed it" "$(wc -l <"$TEST_DIR/asked")" 1
+expect "no real service was asked" "$(wc -l <"$TEST_DIR/requests")" 0; curl </dev/null 2>/dev/null; expect "and the test would have noticed it" "$(wc -l <"$TEST_DIR/requests")" 1
 finish 'departures: .*nobus' 'weather: .*nosuch' 'weather: faraway: no$' 'weather: silent: it ended with' 'weather: stuck: there was no answer'

@@ -1,5 +1,5 @@
 """Whether the keyboard's ring is as far over a line of text as under it, beside a button as high as the line.
-ring.py SHOT.png X BUTTON (X: a column through the ring with no text in it; BUTTON: one through the button)"""
+check_focus_ring.py SHOT.png X BUTTON (X: a column through the ring with no text in it; BUTTON: one through the button)"""
 import subprocess, sys
 
 picture, ring_x, button_x = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])

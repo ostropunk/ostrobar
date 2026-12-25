@@ -34,24 +34,24 @@ echo '{ "api": 1 }' >"$TEST_DIR/config/ostrobar/pills/mine/MineConfig.json"; wri
 expect "it's added while the bar runs" "$(pills_on_bar) $(other_pids)" "clock mine $pids_before"
 
 echo "== a new bar"
-stop_bar; mkdir -p "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; : >"$TEST_DIR/said"; export PATH=$TEST_DIR/bin:$PATH
+stop_bar; mkdir -p "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; : >"$TEST_DIR/notifications"; export PATH=$TEST_DIR/bin:$PATH
 running_version() { [ "$(stat -Lc %i "/proc/$(pgrep -x ostrobar)/exe")" = "$(stat -c %i "$BIN")" ] && echo "the new one" || echo "the old one"; }
 replace_program() { cp "$BIN" "$BIN.new"; mv "$BIN.new" "$BIN"; }
 write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; sleep 1; clock_pid_before=$(pgrep -x ostrobar-clock); PACMAN_LOCK=/var/lib/pacman/db.lck
 sudo touch $PACMAN_LOCK; replace_program; sleep 2; expect "not while pacman is at work" "$(running_version)" "the old one"; sudo rm $PACMAN_LOCK
 expect "it takes the old one's place" "$(wait_until running_version "the new one")" "the new one"; expect "with its pills, each once" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification") $(pgrep -xc ostrobar-clock) $([ "$(pgrep -x ostrobar-clock)" != "$clock_pid_before" ] && echo new)" "clock notification 1 new"
-expect "and says so, once" "$(wait_until 'grep -c "ostrobar has been updated" "$TEST_DIR/said"' 1)" 1
+expect "and says so, once" "$(wait_until 'grep -c "ostrobar has been updated" "$TEST_DIR/notifications"' 1)" 1
 clock_pid_before=$(pgrep -x ostrobar-clock); "$BIN" restart; expect "asked to, it starts again" "$(wait_until 'clock_pid=$(pgrep -x ostrobar-clock); [[ $clock_pid =~ ^[0-9]+$ && $clock_pid != "$clock_pid_before" ]] && echo new' new)" new
-expect "the same one: nothing's said of an update" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$TEST_DIR/said")" "$(printf 'clock notification\n1')"
+expect "the same one: nothing's said of an update" "$(wait_until 'pills_on_bar 2>/dev/null' "clock notification"; sleep 1; grep -c "ostrobar has been updated" "$TEST_DIR/notifications")" "$(printf 'clock notification\n1')"
 write_config <<<'{ "bar": { "left": ["clock", "notification"] }, "reload": "never" }'; sleep 1; replace_program; sleep 2; expect "not when it isn't wanted" "$(running_version)" "the old one"
 
 echo "== what's new"
-stop_bar; cp CHANGELOG.md "$TEST_DIR/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/said"\ncase "$*" in *news=*) echo news;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; : >"$TEST_DIR/said"
-write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; wait_until 'pills_on_bar 2>/dev/null' "clock notification" >/dev/null; sleep 1; expect "nothing's new: nothing's said" "$(grep -c updated "$TEST_DIR/said")" 0
+stop_bar; cp CHANGELOG.md "$TEST_DIR/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\ncase "$*" in *news=*) echo news;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; : >"$TEST_DIR/notifications"
+write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; wait_until 'pills_on_bar 2>/dev/null' "clock notification" >/dev/null; sleep 1; expect "nothing's new: nothing's said" "$(grep -c updated "$TEST_DIR/notifications")" 0
 stop_bar; trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cp "$TEST_DIR/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; start_bar
-expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been updated • A made-up change" "$TEST_DIR/said"' 1)" 1; expect "its button opens what came, and only that" "$(wait_until 'cat "$TEST_DIR/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
-"$BIN" restart; sleep 2; expect "after one more restart the update isn't told of again" "$(grep -c "ostrobar has been updated" "$TEST_DIR/said")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
+expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been updated • A made-up change" "$TEST_DIR/notifications"' 1)" 1; expect "its button opens what came, and only that" "$(wait_until 'cat "$TEST_DIR/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
+"$BIN" restart; sleep 2; expect "after one more restart the update isn't told of again" "$(grep -c "ostrobar has been updated" "$TEST_DIR/notifications")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
 
 echo "== its log"
 stop_bar; write_config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; log_start=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR_PID=$!; disown

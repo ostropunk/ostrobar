@@ -2,7 +2,7 @@
 # for the test, and is put back.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 HYPRLAND_CONFIG=~/.config/hypr/hyprland.lua
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 cp "$HYPRLAND_CONFIG" "$TEST_DIR/hyprland.before"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; cat "$TEST_DIR/hyprland.before" >"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/hypr"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/config/hypr/"
@@ -14,7 +14,6 @@ P
 }
 bar_shortcuts() { timeout 5 hyprctl binds -j | python3 -c 'import json, sys; print(" ".join(sorted(binding["key"] + "=" + binding["description"].removeprefix("ostrobar ") for binding in json.load(sys.stdin) if binding["description"].startswith("ostrobar "))))'; }
 # Waits up to 5 s for a value
-wait_until() { attempts=0; until [ "$($1)" = "$2" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; $1; }
 write_config <<<'{ "theme": "nord/dark", "bar": { "left": ["launcher"], "right": ["settings"] } }'
 start_bar; record_focus; TAB_LIMIT=90
 

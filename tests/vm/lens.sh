@@ -7,7 +7,7 @@ run_hyprctl() { timeout 5 hyprctl "$@"; }
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; run_hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null
 # The terminal that the install button opens writes what it was told to run
-mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>%s/ran\n' "$TEST_DIR" >"$TEST_DIR/bin/kitty"; chmod +x "$TEST_DIR/bin/kitty"; export PATH=$TEST_DIR/bin:$PATH TERMINAL=kitty
+mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>%s/commands-run\n' "$TEST_DIR" >"$TEST_DIR/bin/kitty"; chmod +x "$TEST_DIR/bin/kitty"; export PATH=$TEST_DIR/bin:$PATH TERMINAL=kitty
 bar_config='"bar": { "left": ["clock"], "right": ["settings"] }, "theme": "nord/dark", "language": "en"'
 lens_value() { run_hyprctl cursorlens | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1" 2>/dev/null; }
 border_color() { run_hyprctl getoption plugin:cursor_lens:border_color; }
@@ -16,7 +16,7 @@ echo "== without the plugin"
 write_config <<<"{ $bar_config }"; start_bar; record_focus; TAB_LIMIT=60
 expect "it says so" "$(ostrobar lens state)" none; expect "and how to get it" "$(ostrobar lens toggle)" "ostrobar: the lens isn't installed (ostrobar setup --lens)"
 ostrobar settings section access; sleep 1.5; screenshot Virtual-1 lens-missing
-tab_to "button: Install the magnifying glass…"; press_key $SPACE; expect "the button runs the set-up" "$(wait_until 'grep -c -- --lens "$TEST_DIR/ran"' 1)" 1
+tab_to "button: Install the magnifying glass…"; press_key $SPACE; expect "the button runs the set-up" "$(wait_until 'grep -c -- --lens "$TEST_DIR/commands-run"' 1)" 1
 
 echo "== the plugin"
 run_hyprctl plugin load "$PLUGIN_FILE" >/dev/null; expect "the bar finds it" "$(wait_until 'ostrobar lens state' off)" off

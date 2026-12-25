@@ -17,14 +17,14 @@ def entry(account, place):
     fields = {"Title": account, "Password": place, "service": "ostrobar-place", "account": account}
     return f"<Entry><UUID>{encode_uuid(uuid.uuid4())}</UUID>" + "".join(f"<String><Key>{key}</Key><Value>{value}</Value></String>" for key, value in fields.items()) + "</Entry>"
 entries = entry("location", '{"name":"Testby","lat":60.17,"lon":24.94}') + entry("home", '{"name":"Hemma","lat":61.5,"lon":25.5}')
-open(sys.argv[1] + "/kept.xml", "w").write(f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><KeePassFile><Meta><DatabaseName>test</DatabaseName><CustomData><Item>
+open(sys.argv[1] + "/database.xml", "w").write(f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><KeePassFile><Meta><DatabaseName>test</DatabaseName><CustomData><Item>
 <Key>FDO_SECRETS_EXPOSED_GROUP</Key><Value>{{{group}}}</Value></Item></CustomData></Meta><Root><Group><UUID>{encode_uuid(group)}</UUID><Name>Root</Name>
 {entries}</Group></Root></KeePassFile>""")
 P
-printf 'hemligt\nhemligt\n' | keepassxc-cli import -q -p "$TEST_DIR/kept.xml" "$TEST_DIR/kept.kdbx" 2>/dev/null
+printf 'hemligt\nhemligt\n' | keepassxc-cli import -q -p "$TEST_DIR/database.xml" "$TEST_DIR/database.kdbx" 2>/dev/null
 printf '[General]\nConfigVersion=2\nUpdateCheckMessageShown=true\nMinimizeAfterUnlock=false\n[FdoSecrets]\nEnabled=true\nConfirmAccessItem=false\n[GUI]\nCheckForUpdates=false\n' >"$TEST_DIR/keepassxc.ini"
 printf '[Security]\nQuickUnlock=false\n' >"$TEST_DIR/local.ini"
-start_keepassxc() { keepassxc --config "$TEST_DIR/keepassxc.ini" --localconfig "$TEST_DIR/local.ini" "$TEST_DIR/kept.kdbx" >/dev/null 2>&1 & disown; }
+start_keepassxc() { keepassxc --config "$TEST_DIR/keepassxc.ini" --localconfig "$TEST_DIR/local.ini" "$TEST_DIR/database.kdbx" >/dev/null 2>&1 & disown; }
 prompt_count() { timeout 5 hyprctl clients -j | grep -c '"title": "Unlock Database'; }
 failed_lookup_count() { grep -c "isn't in the keyring" "$BAR_LOG"; }
 # The weather only fetches something once it has been told the place.

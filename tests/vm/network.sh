@@ -4,7 +4,7 @@
 trap 'stop_bar; kill $MANAGER_PID $BUS_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 { read -r BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid)
 NETWORK_MANAGER=org.freedesktop.NetworkManager MANAGER_PATH=/org/freedesktop/NetworkManager
-start_network_manager() { : >"$TEST_DIR/changes"; DBUS_SYSTEM_BUS_ADDRESS=$BUS_ADDRESS python3 "$REPO/tests/vm/service.py" $NETWORK_MANAGER "{\"$MANAGER_PATH\": {\"$NETWORK_MANAGER\": {\"Connectivity\": $1}}}" "$TEST_DIR/changes" & MANAGER_PID=$!; }
+start_network_manager() { : >"$TEST_DIR/changes"; DBUS_SYSTEM_BUS_ADDRESS=$BUS_ADDRESS python3 "$REPO/tests/vm/dbus_service.py" $NETWORK_MANAGER "{\"$MANAGER_PATH\": {\"$NETWORK_MANAGER\": {\"Connectivity\": $1}}}" "$TEST_DIR/changes" & MANAGER_PID=$!; }
 set_connectivity() { echo "[\"$MANAGER_PATH\", \"$NETWORK_MANAGER\", {\"Connectivity\": $1}]" >>"$TEST_DIR/changes"; sleep 0.8; }
 write_config <<<'{ "bar": { "left": ["network"] }, "hoverPeek": true }'
 export DBUS_SYSTEM_BUS_ADDRESS=$BUS_ADDRESS

@@ -4,7 +4,7 @@
 KEYRING_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/keyrings
 ls "$KEYRING_DIR"/*.keyring >/dev/null 2>&1 && { echo "there's a keyring here already: $KEYRING_DIR"; exit 1; }
 command -v gnome-keyring-daemon >/dev/null || { echo "gnome-keyring isn't installed"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 COMMAND_TIMEOUT=130
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill gcr-prompter; pkill -f gnome-keyring-daemon; sleep 1; rm -rf "${TEST_DIR:?}" "${KEYRING_DIR:?}"' EXIT
 pkill -f gnome-keyring-daemon; mkdir "$TEST_DIR/bin"

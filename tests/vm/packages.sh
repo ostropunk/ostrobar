@@ -1,6 +1,6 @@
 # bash tests/vm/packages.sh: the packages built as they will be, a few of them installed, the bar run from /usr, and set up by `ostrobar setup`. They're removed afterwards.
 BIN=/usr/bin/ostrobar
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 PACMAN="sudo pacman --config $TEST_DIR/pacman.conf --noconfirm"
 # The set-up starts the bar, the wallpaper and the clipboard history. Stop them, or they would still run in the next test.
 trap 'stop_bar 2>/dev/null; pkill -x ostrobar; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$TEST_DIR/pacman.before" ] || sudo cp "$TEST_DIR/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar") >/dev/null 2>&1; rm -rf "${TEST_DIR:?}"; sudo rm -rf "${PACKAGE_REPO:?}"' EXIT
@@ -40,13 +40,13 @@ stop_bar; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-b
 sudo cp /etc/pacman.conf "$TEST_DIR/pacman.before"; sudo cp "$TEST_DIR/pacman.conf" /etc/pacman.conf
 mkdir -p "$TEST_DIR/config/hypr"; HYPRLAND_CONFIG=$TEST_DIR/config/hypr/hyprland.lua
 printf 'hl.on("hyprland.start", function ()\n    hl.exec_cmd("waybar")\nend)' >"$HYPRLAND_CONFIG"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before"
-run_setup() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" ostrobar setup "$@" >"$TEST_DIR/said" 2>&1 || { tail -5 "$TEST_DIR/said"; fail "the set-up ends without an error"; }; }
-item_number() { tr -d '\r' <"$TEST_DIR/said" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{print $1}'; }
+run_setup() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answer_questions.py" "$TEST_DIR/answers" ostrobar setup "$@" >"$TEST_DIR/setup-output" 2>&1 || { tail -5 "$TEST_DIR/setup-output"; fail "the set-up ends without an error"; }; }
+item_number() { tr -d '\r' <"$TEST_DIR/setup-output" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{print $1}'; }
 : >"$TEST_DIR/answers"; run_setup --dry-run
 expect "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(pacman -Qq | grep -c '^ostrobar')" " same 1"
 { printf 'pills on the bar.*Write numbers\tn\npills on the bar.*None are chosen\t%s\n' "$(item_number '1. The pills' Clock) $(item_number '1. The pills' 'Lock key') $(item_number '1. The pills' Settings)"
   printf 'theme:.*number\t%s\n' "$(item_number '2. The apps' nord/dark)"; printf 'arrows too\ty\nStop it from starting\ty\nStart the bar\tn\nUse it\tn\n'; } >"$TEST_DIR/answers"
-run_setup; grep -a "never asked" "$TEST_DIR/said"
+run_setup; grep -a "never asked" "$TEST_DIR/setup-output"
 expect "the packages came" "$(pacman -Qq | grep '^ostrobar' | paste -sd' ')" "ostrobar ostrobar-clock ostrobar-lockkey"
 expect "the set-up writes the chosen theme, keys and pills in the config" "$(python3 -c 'import json, re, sys; config = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M)); print(config["theme"], config["keyboardVim"], config["bar"]["right"])' "$CONFIG")" "nord/dark True [{'session': [{'lockKey': {'key': 'num'}}, {'lockKey': {'key': 'caps'}}, 'settings']}]"
 expect "Hyprland's: no waybar, and the bar" "$(grep -c '^    -- hl.exec_cmd("waybar")' "$HYPRLAND_CONFIG"), $(grep -c '^    hl.exec_cmd("ostrobar")' "$HYPRLAND_CONFIG")" "1, 1"
@@ -58,7 +58,7 @@ expect "those files are there" "$(sed -n 's/^include //p' "$TEST_DIR/config/kitt
 expect "the bar runs as it was set up" "$(ostrobar theme get) $(pgrep -f '^/usr/lib/ostrobar/ostrobar-' | wc -l) $(ostrobar config problems | grep -vc '^keys.json\|^none$')" "nord/dark 3 0"
 expect "its keys are where the line says" "$([ -s "$TEST_DIR/state/ostrobar/keys/hyprland.lua" ] && grep -c "keys/hyprland.lua" "$HYPRLAND_CONFIG")" 1
 printf 'Use it\tn\n' >"$TEST_DIR/answers"; run_setup
-expect "once more: nothing to do" "$(grep -ac 'don.t need to change\|packages are installed\|already starts when you log in\|shortcuts are already in\|bar is running' "$TEST_DIR/said")" 5
+expect "once more: nothing to do" "$(grep -ac 'don.t need to change\|packages are installed\|already starts when you log in\|shortcuts are already in\|bar is running' "$TEST_DIR/setup-output")" 5
 set_up_file_count() { ls "$CONFIG" "$TEST_DIR/config/kitty/kitty.conf" 2>/dev/null | wc -l; }; expect "the config and the terminal's are there before 'setup --undo'" "$(set_up_file_count)" 2
 stop_bar; run_setup --undo
 expect "'setup --undo' puts Hyprland's config back and removes the files" "$(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(set_up_file_count)" "same 0"
@@ -68,14 +68,14 @@ rm -f "$HYPRLAND_CONFIG"
 : >"$TEST_DIR/answers"; run_setup --dry-run
 expect "tried: it isn't made" "$([ -e "$HYPRLAND_CONFIG" ] && echo made)" ""
 { printf 'pills on the bar.*Write numbers\tn\npills on the bar.*None are chosen\t%s\n' "$(item_number '1. The pills' Clock) $(item_number '1. The pills' Launcher)"; printf 'Make it\ty\nUse it\ty\nWhich one do you want to install\t3\n'; } >"$TEST_DIR/answers"
-run_setup; grep -a "never asked" "$TEST_DIR/said"
+run_setup; grep -a "never asked" "$TEST_DIR/setup-output"
 Hyprland --verify-config -c "$HYPRLAND_CONFIG" >"$TEST_DIR/verified" 2>&1; expect "made, and Hyprland can read it" "$? $(grep -c 'hl.bind(' "$HYPRLAND_CONFIG" | sed 's/^[1-9].*/binds/')" "0 binds"; grep -iE "error" "$TEST_DIR/verified" | head -3
 expect "a quiet start, the bar and its keys" "$(grep -c 'no_update_news = true\|force_default_wallpaper = 0\|disable_hyprland_logo   = true\|^    hl.exec_cmd("ostrobar")\|keys/hyprland.lua' "$HYPRLAND_CONFIG")" 5
 expect "the launcher as its menu, the clipboard and the input method" "$(grep -c '^local menu .*"ostrobar launcher toggle"\|--watch cliphist store\|wayland;fcitx\|"fcitx5 -d"' "$HYPRLAND_CONFIG"), $(grep -c "^db-path $XDG_RUNTIME_DIR/" "$TEST_DIR/config/cliphist/config")" "5, 1"
 expect "recorded from now on" "$(pgrep -fc '^wl-paste .*cliphist store')" 2; pkill -f '^wl-paste .*cliphist store'
 expect "the keyboard is the system's" "$(sed -n 's/^ *kb_layout *= *"\([^"]*\)".*/\1/p' "$HYPRLAND_CONFIG")" "$(localectl status | sed -n 's/^ *X11 Layout: *//p' | grep -v unset | grep . || awk -v keymap="$(localectl status | sed -n 's/^ *VC Keymap: *//p')" '$1 == keymap { print $2; is_found = 1 } END { if (!is_found) print "us" }' /usr/share/systemd/kbd-model-map)"
 expect "the login screen in the bar's look" "$(sed -n 's/^Current=//p' /etc/sddm.conf.d/ostrobar.conf), $(stat -c %U /usr/share/sddm/themes/ostrobar/Main.qml /var/lib/ostrobar-sddm | paste -sd' ')" "ostrobar, root $USER"
-expect "the config by hand" "$(grep -ac 'there is no ⚙ on your bar\|Later, by hand' "$TEST_DIR/said")" 2
+expect "the config by hand" "$(grep -ac 'there is no ⚙ on your bar\|Later, by hand' "$TEST_DIR/setup-output")" 2
 made_config_count() { ls "$HYPRLAND_CONFIG" "$CONFIG" "$TEST_DIR/config/cliphist/config" 2>/dev/null | wc -l; }; expect "the three configs that the set-up made are there" "$(made_config_count)" 3
 run_setup --undo; expect "'setup --undo' removes the Hyprland config that it made" "$(made_config_count)" 0
 

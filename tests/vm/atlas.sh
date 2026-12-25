@@ -3,10 +3,10 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $GEOCLUE_PID $SYSTEM_BUS_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-mkdir -p "$TEST_DIR/bin" "$TEST_DIR/cache" "$TEST_DIR/config/ostrobar/pills"; export XDG_CACHE_HOME=$TEST_DIR/cache MESSAGE_LOG=$TEST_DIR/heard; : >"$MESSAGE_LOG"; : >"$TEST_DIR/asked"; : >"$TEST_DIR/opened"
+mkdir -p "$TEST_DIR/bin" "$TEST_DIR/cache" "$TEST_DIR/config/ostrobar/pills"; export XDG_CACHE_HOME=$TEST_DIR/cache MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"
 cp -r "$REPO"/tests/vm/{taker,giver} "$TEST_DIR/config/ostrobar/pills/"
 printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"
-# A stand-in for curl. Each request is written to $TEST_DIR/asked. A tile is a square with an edge, and its number decides its colour
+# A stand-in for curl. Each request is written to $TEST_DIR/requests. A tile is a square with an edge, and its number decides its colour
 cat >"$TEST_DIR/bin/curl" <<C
 #!/usr/bin/env python3
 import json, re, struct, sys, zlib
@@ -17,11 +17,11 @@ C
 cat >>"$TEST_DIR/bin/curl" <<'C'
 curl_config = sys.stdin.read()
 options = re.findall(r'^(url|output) = "((?:\\.|[^"\\])*)"', curl_config, re.M)
-with (TEST_DIR / "asked").open("a") as request_log:
+with (TEST_DIR / "requests").open("a") as request_log:
     request_log.writelines(unquote(value) + "\n" for key, value in options if key == "url")
     request_log.writelines(line + "\n" for line in curl_config.splitlines() if line.startswith("user-agent"))
 png_chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-def tile(z, x, y):
+def png_tile(z, x, y):
     inner_color = bytes((225, 215 + 30 * (x % 2), 200 + 40 * (y % 2)))
     edge_row, inner_row = b"\0" + b"\x70\x90\xc0" * 256, b"\0" + b"\x70\x90\xc0" + inner_color * 255
     return b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0)) + png_chunk(b"IDAT", zlib.compress(edge_row + inner_row * 255)) + png_chunk(b"IEND", b"")
@@ -35,46 +35,46 @@ def encode_polyline(points):
             encoded += chr(value + 63)
         previous = scaled
     return encoded
-def varint(number):
+def encode_varint(number):
     encoded = b""
     while number > 127: encoded += bytes((number & 127 | 128,)); number >>= 7
     return encoded + bytes((number,))
-def field(number, value):
-    if isinstance(value, int): return varint(number << 3) + varint(value)
+def encode_field(number, value):
+    if isinstance(value, int): return encode_varint(number << 3) + encode_varint(value)
     value = value.encode() if isinstance(value, str) else value
-    return varint(number << 3 | 2) + varint(len(value)) + value
+    return encode_varint(number << 3 | 2) + encode_varint(len(value)) + value
 # A tile with map data: water to the left, a street with its name along it, and a town in the middle
 def vector_tile(z, x, y):
-    zigzag = lambda number: varint(number << 1 if number >= 0 else (-number << 1) - 1)
+    encode_zigzag = lambda number: encode_varint(number << 1 if number >= 0 else (-number << 1) - 1)
     def encode_path(points, close=False):
         encoded, previous = b"", (0, 0)
         for i, point in enumerate(points):
-            if i < 2: encoded += varint((1 if i == 0 else 2) | (1 if i == 0 else len(points) - 1) << 3)
-            encoded += zigzag(point[0] - previous[0]) + zigzag(point[1] - previous[1]); previous = point
-        return encoded + (varint(15) if close else b"")
-    def layer(name, kind, geometry, attributes):
-        tags = b"".join(varint(i) * 2 for i in range(len(attributes)))
-        feature = field(2, tags) + field(3, kind) + field(4, geometry)
-        return field(3, field(1, name) + field(2, feature) + b"".join(field(3, key) for key in attributes) + b"".join(field(4, field(1, value)) for value in attributes.values()) + field(5, 4096))
+            if i < 2: encoded += encode_varint((1 if i == 0 else 2) | (1 if i == 0 else len(points) - 1) << 3)
+            encoded += encode_zigzag(point[0] - previous[0]) + encode_zigzag(point[1] - previous[1]); previous = point
+        return encoded + (encode_varint(15) if close else b"")
+    def encode_layer(name, kind, geometry, attributes):
+        tags = b"".join(encode_varint(i) * 2 for i in range(len(attributes)))
+        feature = encode_field(2, tags) + encode_field(3, kind) + encode_field(4, geometry)
+        return encode_field(3, encode_field(1, name) + encode_field(2, feature) + b"".join(encode_field(3, key) for key in attributes) + b"".join(encode_field(4, encode_field(1, value)) for value in attributes.values()) + encode_field(5, 4096))
     street = encode_path([(0, 3000), (2000, 2600), (4096, 2900)])
-    return (layer("water", 3, encode_path([(0, 0), (1300, 0), (1500, 4096), (0, 4096)], True), {"class": "lake"}) + layer("transportation", 2, street, {"class": "primary"})
-        + layer("transportation_name", 2, street, {"class": "primary", "name": "Långa vägen"}) + layer("place", 1, encode_path([(2600, 1500)]), {"class": "town", "name": "Teststad %d" % (x % 10)}))
+    return (encode_layer("water", 3, encode_path([(0, 0), (1300, 0), (1500, 4096), (0, 4096)], True), {"class": "lake"}) + encode_layer("transportation", 2, street, {"class": "primary"})
+        + encode_layer("transportation_name", 2, street, {"class": "primary", "name": "Långa vägen"}) + encode_layer("place", 1, encode_path([(2600, 1500)]), {"class": "town", "name": "Teststad %d" % (x % 10)}))
 ROUTE_SHAPE = encode_polyline([(59.33, 18.07), (59.335, 18.08), (59.34, 18.075), (59.35, 18.1)])
 for i, (key, url) in enumerate(options):
     if key != "url": continue
     if match := re.search(r"/(\d+)/(\d+)/(\d+)\.png$", url):
-        if (TEST_DIR / "away").exists(): sys.exit("curl: (6) Could not resolve host")
-        Path(options[i + 1][1]).write_bytes(tile(*map(int, match.groups())))
+        if (TEST_DIR / "offline").exists(): sys.exit("curl: (6) Could not resolve host")
+        Path(options[i + 1][1]).write_bytes(png_tile(*map(int, match.groups())))
         print("\n200", end="")
         continue
     if match := re.search(r"/planet/made/(\d+)/(\d+)/(\d+)\.pbf$", url):
-        if (TEST_DIR / "away").exists(): sys.exit("curl: (6) Could not resolve host")
+        if (TEST_DIR / "offline").exists(): sys.exit("curl: (6) Could not resolve host")
         Path(options[i + 1][1]).write_bytes(vector_tile(*map(int, match.groups())))
         print("\n200", end="")
         continue
     if url.endswith("openfreemap.org/planet"): answer = {"tiles": ["https://tiles.openfreemap.org/planet/made/{z}/{x}/{y}.pbf"]}
     elif "photon" in url:
-        if (TEST_DIR / "away").exists(): sys.exit("curl: (6) Could not resolve host")
+        if (TEST_DIR / "offline").exists(): sys.exit("curl: (6) Could not resolve host")
         feature = lambda name, lat, lon: {"geometry": {"coordinates": [lon, lat]}, "properties": {"name": name, "city": "Madeupville", "country": "Land"}}
         answer = {"features": [] if "nowhere" in url else [feature("Castle", 59.35, 18.1), feature("Castle Inn", 59.36, 18.2)]}
     elif "nominatim" in url: answer = {"name": "A bench", "address": {"road": "Park Lane", "city": "Madeupville"}}
@@ -83,7 +83,7 @@ for i, (key, url) in enumerate(options):
     print(json.dumps(answer) + "\n200", end="")
 C
 chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
-# A stand-in for geoclue, on a system bus of its own. Without $TEST_DIR/clue, it refuses to say where the computer is
+# A stand-in for geoclue, on a system bus of its own. Without $TEST_DIR/location-allowed, it refuses to say where the computer is
 { read -r DBUS_SYSTEM_BUS_ADDRESS; read -r SYSTEM_BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid); export DBUS_SYSTEM_BUS_ADDRESS
 cat >"$TEST_DIR/clue.py" <<'P'
 import os, sys, dbus, dbus.service
@@ -112,12 +112,11 @@ class Location(dbus.service.Object):
 services = [Manager(bus, "/org/freedesktop/GeoClue2/Manager"), Client(bus, "/c"), Location(bus, "/l")]
 GLib.MainLoop().run()
 P
-python3 "$TEST_DIR/clue.py" "$TEST_DIR/clue" >"$TEST_DIR/told" 2>&1 & GEOCLUE_PID=$!
-# expect_match COMMAND PATTERN WHAT: checks that COMMAND prints PATTERN within five seconds
-expect_match() { for _ in $(seq 50); do eval "$1" 2>/dev/null | grep -q -- "$2" && { echo "ok   $3"; return; }; sleep 0.1; done; fail "$3: $(eval "$1" 2>&1 | tail -3)"; }
-atlas_place() { ostrobar atlas place; }
+python3 "$TEST_DIR/clue.py" "$TEST_DIR/location-allowed" >"$TEST_DIR/geoclue-calls" 2>&1 & GEOCLUE_PID=$!
+# expect_output_soon WHAT: COMMAND PATTERN checks that COMMAND prints PATTERN within five seconds
+chosen_place() { ostrobar atlas place; }
 # picture_brightness NAME X Y WIDTH HEIGHT: whether that part of a picture is light or dark
-picture_brightness() { python3 - "$SHOTS/$1.png" "${@:2}" <<'P'
+picture_brightness() { python3 - "$SCREENSHOT_DIR/$1.png" "${@:2}" <<'P'
 import sys, gi
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
@@ -126,56 +125,56 @@ light_count = sum(sum(pixels[y * row_stride + x * channels:y * row_stride + x * 
 print("light" if light_count * 32 > pixbuf.get_width() * pixbuf.get_height() else "dark")
 P
 }
-CARD_AREA=${CARD_AREA:-600 250 400 250}
+MAP_AREA=${MAP_AREA:-600 250 400 250}
 configure_atlas() { write_config <<<"{ \"language\": \"en\", \"location\": { \"name\": \"Teststad\", \"lat\": 59.33, \"lon\": 18.07 }, \"bar\": { \"left\": [\"clock\"], \"center\": [{ \"atlas\": { \"themed\": ${THEMED:-false} } }], \"right\": [\"taker\", \"giver\"] }, \"extras\": { \"atlas.show\": true, \"atlas.route\": true, \"atlas.scheme\": true, \"taker.show\": true, \"taker.route\": true } }"; }
 configure_atlas; start_bar; record_focus
 
 echo "== the small one"
-expect "nothing is asked before it's seen" "$(cat "$TEST_DIR/asked")" ""
-move_cursor 640 16; expect_match 'cat "$TEST_DIR/asked"' 'tile.openstreetmap.org/14/90.*\.png$' "its tiles come"; sleep 1; screenshot Virtual-1 atlas-peek
-expect_match 'cat "$TEST_DIR/asked"' "ostrobar-atlas" "who asks is said"; move_cursor 900 780; sleep 0.8
+expect "nothing is asked before it's seen" "$(cat "$TEST_DIR/requests")" ""
+move_cursor 640 16; expect_output_soon "its tiles come" 'cat "$TEST_DIR/requests"' 'tile.openstreetmap.org/14/90.*\.png$'; sleep 1; screenshot Virtual-1 atlas-peek
+expect_output_soon "who asks is said" 'cat "$TEST_DIR/requests"' "ostrobar-atlas"; move_cursor 900 780; sleep 0.8
 
 echo "== the map"
-ostrobar atlas toggle; expect_match focused "Map, zoom 14" "the keyboard is on the map"; expect "and how to use it is said after the name" "$(focused_description | cut -c1-18)" "Use the arrow keys"; sleep 1.2; screenshot Virtual-1 atlas-map; expect "dark, as the theme" "$(picture_brightness atlas-map $CARD_AREA)" dark
-: >"$TEST_DIR/asked"; press_key 104; expect_match 'cat "$TEST_DIR/asked"' "/15/" "Page Up: closer"; press_key $RIGHT $RIGHT $DOWN; expect "the arrows move it, not the keyboard" "$(focused | grep -c "Map, zoom")" 1
+ostrobar atlas toggle; expect_output_soon "the keyboard is on the map" focused "Map, zoom 14"; expect "and how to use it is said after the name" "$(focused_description | cut -c1-18)" "Use the arrow keys"; sleep 1.2; screenshot Virtual-1 atlas-map; expect "dark, as the theme" "$(picture_brightness atlas-map $MAP_AREA)" dark
+: >"$TEST_DIR/requests"; press_key 104; expect_output_soon "Page Up: closer" 'cat "$TEST_DIR/requests"' "/15/"; press_key $RIGHT $RIGHT $DOWN; expect "the arrows move it, not the keyboard" "$(focused | grep -c "Map, zoom")" 1
 zoom_level() { focused | grep -oE 'zoom [0-9]+'; }; zoom_before=$(zoom_level)
 move_cursor 800 400; timeout 5 ydotool mousemove -w -x 0 -y -2 >/dev/null; expect "the wheel changes the zoom, one level for two steps" "$zoom_before, $(wait_until zoom_level "zoom 14" 30)" "zoom 15, zoom 14"; sleep 0.8
 timeout 5 ydotool click 0x40 >/dev/null; for _ in 1 2 3 4 5 6; do timeout 5 ydotool mousemove -x -25 -y 8 >/dev/null; sleep 0.03; done; timeout 5 ydotool click 0x80 >/dev/null; sleep 0.8; expect "dragged, it stays open" "$(card_state)" '"open":"full"'; screenshot Virtual-1 atlas-dragged
-move_cursor 800 400; timeout 5 ydotool click 0xC1 >/dev/null; expect_match atlas_place "A bench" "the right button: what's there"; sleep 0.5; screenshot Virtual-1 atlas-there
-requests_before=$(wc -l <"$TEST_DIR/asked"); press_key $ESC; sleep 0.6; ostrobar atlas toggle; sleep 1.2; expect "as it was left, from what's kept" "$(grep -c '\.png$' <(tail -n +$((requests_before + 1)) "$TEST_DIR/asked"))" 0
+move_cursor 800 400; timeout 5 ydotool click 0xC1 >/dev/null; expect_output_soon "the right button: what's there" chosen_place "A bench"; sleep 0.5; screenshot Virtual-1 atlas-there
+requests_before=$(wc -l <"$TEST_DIR/requests"); press_key $ESC; sleep 0.6; ostrobar atlas toggle; sleep 1.2; expect "as it was left, from what's kept" "$(grep -c '\.png$' <(tail -n +$((requests_before + 1)) "$TEST_DIR/requests"))" 0
 
 echo "== search and routes"
-timeout 5 wtype /; expect_match focused "Search for a place" "/ comes to the search"; take_announcements >/dev/null; timeout 5 wtype "castle"; expect_match 'cat "$TEST_DIR/asked"' "photon.*q=castle&limit=8&lat=" "asked when the typing rests"; sleep 0.6; screenshot Virtual-1 atlas-found; expect "what was found is said" "$(take_announcements)" "2 places found. The first is Castle"
-expect "the place search is asked only once for what was typed" "$(grep -c photon "$TEST_DIR/asked")" 1; press_key $ENTER; expect_match atlas_place "^Castle" "Enter takes the first"; expect_match focused "Castle" "the keyboard is on it"; screenshot Virtual-1 atlas-place
-move_focus_to "By bike" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/asked"' '"costing":"bicycle"' "a way there"; sleep 1; expect "and it's said" "$(take_announcements | tr ";" "\n" | tail -1)" "10 min, 3.4 km"; screenshot Virtual-1 atlas-route
-move_focus_to "Public transport" $TAB >/dev/null; attempts=0; until [ "$(grep -c transitous "$TEST_DIR/asked")" -gt 0 ] || [ $((attempts += 1)) -gt 4 ]; do press_key $SPACE; move_focus_to "Public transport" $TAB >/dev/null; done; expect_match 'cat "$TEST_DIR/asked"' "transitous.*toPlace=59.35,18.1" "by public transport"; sleep 1; screenshot Virtual-1 atlas-transit
-move_focus_to "The show" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$MESSAGE_LOG"' "taker.show from atlas: geo geo:59.35,18.1" "the place is sent to the chosen pill"
-move_focus_to "The route" $TAB >/dev/null; screenshot Virtual-1 atlas-send-route; press_key $SPACE; expect_match 'cat "$MESSAGE_LOG"' '<type>transit</type>.*lat="59.35" lon="18.1"' "and the route"
-press_key $ESC; move_cursor 640 16; sleep 1.2; screenshot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; expect_match focused "Search for a place" "typed in the small one: on in the whole one"; timeout 5 wtype "ere"; expect_match 'cat "$TEST_DIR/asked"' "q=nowhere" "the search in the large map has the letters typed in both cards"; sleep 1.5; expect "that nothing was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Nothing found"; screenshot Virtual-1 atlas-nothing
-touch "$TEST_DIR/away"; press_key 29+30; timeout 5 wtype "harbour"; sleep 1.5; expect "no answer: that's said, and what to do" "$(take_announcements | tr ";" "\n" | tail -1)" "The service didn't answer. Check your internet connection, and try again."; screenshot Virtual-1 atlas-no-answer; rm "$TEST_DIR/away"
+timeout 5 wtype /; expect_output_soon "/ comes to the search" focused "Search for a place"; take_announcements >/dev/null; timeout 5 wtype "castle"; expect_output_soon "asked when the typing rests" 'cat "$TEST_DIR/requests"' "photon.*q=castle&limit=8&lat="; sleep 0.6; screenshot Virtual-1 atlas-found; expect "what was found is said" "$(take_announcements)" "2 places found. The first is Castle"
+expect "the place search is asked only once for what was typed" "$(grep -c photon "$TEST_DIR/requests")" 1; press_key $ENTER; expect_output_soon "Enter takes the first" chosen_place "^Castle"; expect_output_soon "the keyboard is on it" focused "Castle"; screenshot Virtual-1 atlas-place
+move_focus_to "By bike" $TAB >/dev/null; press_key $SPACE; expect_output_soon "a way there" 'cat "$TEST_DIR/requests"' '"costing":"bicycle"'; sleep 1; expect "and it's said" "$(take_announcements | tr ";" "\n" | tail -1)" "10 min, 3.4 km"; screenshot Virtual-1 atlas-route
+move_focus_to "Public transport" $TAB >/dev/null; attempts=0; until [ "$(grep -c transitous "$TEST_DIR/requests")" -gt 0 ] || [ $((attempts += 1)) -gt 4 ]; do press_key $SPACE; move_focus_to "Public transport" $TAB >/dev/null; done; expect_output_soon "by public transport" 'cat "$TEST_DIR/requests"' "transitous.*toPlace=59.35,18.1"; sleep 1; screenshot Virtual-1 atlas-transit
+move_focus_to "The show" $TAB >/dev/null; press_key $SPACE; expect_output_soon "the place is sent to the chosen pill" 'cat "$MESSAGE_LOG"' "taker.show from atlas: geo geo:59.35,18.1"
+move_focus_to "The route" $TAB >/dev/null; screenshot Virtual-1 atlas-send-route; press_key $SPACE; expect_output_soon "and the route" 'cat "$MESSAGE_LOG"' '<type>transit</type>.*lat="59.35" lon="18.1"'
+press_key $ESC; move_cursor 640 16; sleep 1.2; screenshot Virtual-1 atlas-peek-route; timeout 5 wtype "nowh"; expect_output_soon "typed in the small one: on in the whole one" focused "Search for a place"; timeout 5 wtype "ere"; expect_output_soon "the search in the large map has the letters typed in both cards" 'cat "$TEST_DIR/requests"' "q=nowhere"; sleep 1.5; expect "that nothing was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Nothing found"; screenshot Virtual-1 atlas-nothing
+touch "$TEST_DIR/offline"; press_key 29+30; timeout 5 wtype "harbour"; sleep 1.5; expect "no answer: that's said, and what to do" "$(take_announcements | tr ";" "\n" | tail -1)" "The service didn't answer. Check your internet connection, and try again."; screenshot Virtual-1 atlas-no-answer; rm "$TEST_DIR/offline"
 move_cursor 900 780; press_key $ESC $ESC
 
 echo "== the rest of it"
-ostrobar atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; move_focus_to "Map layer: Terrain" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/asked"' "opentopomap.org/1" "choosing Terrain fetches tiles from OpenTopoMap"
-expect "'atlas scheme light' answers light" "$(ostrobar atlas scheme light)" light; sleep 1.5; screenshot Virtual-1 atlas-light; expect "the map is drawn light after 'atlas scheme light'" "$(picture_brightness atlas-light $CARD_AREA)" light; ostrobar atlas scheme "" >/dev/null
+ostrobar atlas toggle; sleep 0.8; timeout 5 wtype /; sleep 0.3; move_focus_to "Map layer: Terrain" $TAB >/dev/null; press_key $SPACE; expect_output_soon "choosing Terrain fetches tiles from OpenTopoMap" 'cat "$TEST_DIR/requests"' "opentopomap.org/1"
+expect "'atlas scheme light' answers light" "$(ostrobar atlas scheme light)" light; sleep 1.5; screenshot Virtual-1 atlas-light; expect "the map is drawn light after 'atlas scheme light'" "$(picture_brightness atlas-light $MAP_AREA)" light; ostrobar atlas scheme "" >/dev/null
 press_key 87; sleep 1.2; screenshot Virtual-1 atlas-whole; press_key 87; sleep 0.5
-: >"$TEST_DIR/clue"; move_focus_to "Start over" $TAB >/dev/null; press_key $SPACE; expect_match 'cat "$TEST_DIR/told"' "^stop" "geoclue is asked, and left"; sleep 0.6; expect "that it was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Your position was found"; screenshot Virtual-1 atlas-here; expect "by its name" "$(grep -c "DesktopId ostrobar" "$TEST_DIR/told")" 1; expect "Start over clears the chosen place" "$(atlas_place)" ""
-rm "$TEST_DIR/clue"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 atlas-nowhere; press_key $ESC
+: >"$TEST_DIR/location-allowed"; move_focus_to "Start over" $TAB >/dev/null; press_key $SPACE; expect_output_soon "geoclue is asked, and left" 'cat "$TEST_DIR/geoclue-calls"' "^stop"; sleep 0.6; expect "that it was found is said" "$(take_announcements | tr ";" "\n" | tail -1)" "Your position was found"; screenshot Virtual-1 atlas-here; expect "by its name" "$(grep -c "DesktopId ostrobar" "$TEST_DIR/geoclue-calls")" 1; expect "Start over clears the chosen place" "$(chosen_place)" ""
+rm "$TEST_DIR/location-allowed"; press_key $SPACE; sleep 1.5; screenshot Virtual-1 atlas-nowhere; press_key $ESC
 
 echo "== from others"
-expect "a geo: address" "$(ostrobar atlas open "geo:59.4,18.2?q=The%20pier"; atlas_place)" "$(printf 'The pier\t59.4 18.2')"; expect_match focused "The pier" "its card is open"; press_key $ESC
+expect "a geo: address" "$(ostrobar atlas open "geo:59.4,18.2?q=The%20pier"; chosen_place)" "$(printf 'The pier\t59.4 18.2')"; expect_output_soon "its card is open" focused "The pier"; press_key $ESC
 expect "'atlas open' refuses an address that isn't geo:" "$(ostrobar atlas open "here" | grep -c "no geo")" 1
 echo "== home"
 stop_bar
 write_config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; start_bar; record_focus
-for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrobar atlas open "$address" >/dev/null; expect_match atlas_place "^Home" "by that word: $address"; sleep 1.2; expect "found there, it still is" "$(atlas_place)" "$(printf 'Home\t59.4 18.2')"; done
+for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrobar atlas open "$address" >/dev/null; expect_output_soon "by that word: $address" chosen_place "^Home"; sleep 1.2; expect "found there, it still is" "$(chosen_place)" "$(printf 'Home\t59.4 18.2')"; done
 for _ in $(seq 30); do press_key $TAB; done; expect_none "no address, no coordinates" 'Made-up|bench|59\.4' <(cat "$CONFIG" "$TEST_DIR/bin/curl") "$TEST_DIR/focus"; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
 
 echo "== in the theme's colours"
-stop_bar; : >"$TEST_DIR/asked"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_match 'cat "$TEST_DIR/asked"' "openfreemap.org/planet$" "where the data is"; expect_match 'cat "$TEST_DIR/asked"' "/planet/made/13/" "the map in the theme's colours fetches its data"
-sleep 1.2; screenshot Virtual-1 atlas-themed; expect "dark, as the theme" "$(picture_brightness atlas-themed $CARD_AREA)" dark; expect "no tiles with it" "$(grep -c '\.png$' "$TEST_DIR/asked")" 0
-press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "each of the data once" "$(grep -c '\.pbf$' "$TEST_DIR/asked" | sed 's/^[1-9].*/some/') $(grep '\.pbf$' "$TEST_DIR/asked" | sort | uniq -d)" "some "; expect "and where it is" "$(grep -c 'planet$' "$TEST_DIR/asked")" 1
-: >"$TEST_DIR/asked"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/asked")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "the map in the theme's colours is light after 'atlas scheme light'" "$(picture_brightness atlas-themed-light $CARD_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/asked")" ""
+stop_bar; : >"$TEST_DIR/requests"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_output_soon "where the data is" 'cat "$TEST_DIR/requests"' "openfreemap.org/planet$"; expect_output_soon "the map in the theme's colours fetches its data" 'cat "$TEST_DIR/requests"' "/planet/made/13/"
+sleep 1.2; screenshot Virtual-1 atlas-themed; expect "dark, as the theme" "$(picture_brightness atlas-themed $MAP_AREA)" dark; expect "no tiles with it" "$(grep -c '\.png$' "$TEST_DIR/requests")" 0
+press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "each of the data once" "$(grep -c '\.pbf$' "$TEST_DIR/requests" | sed 's/^[1-9].*/some/') $(grep '\.pbf$' "$TEST_DIR/requests" | sort | uniq -d)" "some "; expect "and where it is" "$(grep -c 'planet$' "$TEST_DIR/requests")" 1
+: >"$TEST_DIR/requests"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/requests")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "the map in the theme's colours is light after 'atlas scheme light'" "$(picture_brightness atlas-themed-light $MAP_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/requests")" ""
 expect "who made it" "$(move_focus_to OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; press_key $ESC
 expect_none "the keyboard goes to what's there" "focus: no" "$REPO/crates/protocol/src" "$BAR_LOG"
 finish 'atlas: the search: curl: \(6\)' 'atlas: where the computer is: .*not allowed'

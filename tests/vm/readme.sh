@@ -85,7 +85,7 @@ configure_bar() { write_config <<<"{ \"theme\": \"$1\", \"language\": \"en\", \"
   \"dateTime\": { \"clock\": \"24\" }, \"bar\": { \"left\": [\"workspaces\", { \"music\": [\"music\"] }], \"center\": [\"clock\", { \"calendar\": { \"folder\": \"$TEST_DIR/calendars\" } }, \"weather\"], \"right\": [\"system\", \"notification\", \"settings\"] } }"; }
 # readme_tab_center PILL: the middle of its tab, on the readme's screen
 readme_tab_center() { tab_value "$1" 'round(5000 + tab["x"] + tab["width"] / 2), round(tab["y"] + tab["height"] / 2)'; }
-take_picture() { grim -o $SCREEN "$TEST_DIR/$1.png"; magick "$TEST_DIR/$1.png" -quality 80 -define webp:method=6 "$SHOTS/$1.webp"; }
+take_picture() { grim -o $SCREEN "$TEST_DIR/$1.png"; magick "$TEST_DIR/$1.png" -quality 80 -define webp:method=6 "$SCREENSHOT_DIR/$1.webp"; }
 # photograph_card THEME PILL: a picture of the bar in this theme, with the pill's card open
 photograph_card() { show_wallpaper "$1"; configure_bar "$1"; start_bar; move_cursor 5600 740; sleep 4; click $(readme_tab_center "$2"); move_cursor 5600 740; sleep 2; take_picture "$2"; stop_bar; sleep 0.5; }
 photograph_card everforest/dark calendar; photograph_card tokyonight/night music; photograph_card everforest/light weather

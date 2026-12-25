@@ -8,7 +8,7 @@ client_tab_center() { ostrobar bar pills | python3 -c 'import json, sys
 tab = [tab for tab in json.load(sys.stdin) if tab["pill"] == "musicClient" and tab["screen"] == sys.argv[1]][0]
 print(round(tab["x"] + tab["width"] / 2), round(tab["y"] + tab["height"] / 2))' "$1"; }
 # The tab as it is drawn on a screen
-tab_checksum() { grim -o "$1" "$TEST_DIR/look.png" && read -r x y <<<"$(client_tab_center "$1")" && magick "$TEST_DIR/look.png" -crop 38x24+$((x - 19))+$((y - 12)) +repage rgb:- | md5sum | cut -c1-8; }
+tab_checksum() { grim -o "$1" "$TEST_DIR/tab.png" && read -r x y <<<"$(client_tab_center "$1")" && magick "$TEST_DIR/tab.png" -crop 38x24+$((x - 19))+$((y - 12)) +repage rgb:- | md5sum | cut -c1-8; }
 write_config <<<'{ "bar": { "left": [{ "musicClient": { "workspace": "tunes", "command": "kitty --title \"Made-up music\"" } }] } }'
 add_screen BIG 1920x1080@60 1280x0; start_bar
 wait_until_true() { for _ in $(seq 60); do eval "$1" && return; sleep 0.1; done; echo "never: $1"; }

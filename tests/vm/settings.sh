@@ -1,9 +1,9 @@
 # bash tests/vm/settings.sh: ⚙, used as a person would, with the mouse and the keyboard; and what becomes of their config.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/giver "$TEST_DIR/config/ostrobar/pills/"
-take_config_changes() { diff "$TEST_DIR/was" "$CONFIG" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$CONFIG" "$TEST_DIR/was"; }
+take_config_changes() { diff "$TEST_DIR/config-before" "$CONFIG" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$CONFIG" "$TEST_DIR/config-before"; }
 cat >"$CONFIG" <<'C'
 // mine
 {
@@ -16,7 +16,7 @@ cat >"$CONFIG" <<'C'
     "bar": { "left": ["example", "giver"], "right": ["settings"] }
 }
 C
-cp "$CONFIG" "$TEST_DIR/was"; start_bar; record_focus
+cp "$CONFIG" "$TEST_DIR/config-before"; start_bar; record_focus
 SETTINGS_X=$(tab_center_x settings)
 
 echo "== looking"

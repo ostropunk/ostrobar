@@ -8,13 +8,13 @@ ORIGINAL_LAYOUT=$(hyprctl getoption input:kb_layout -j | python3 -c 'import json
 trap 'stop_bar; set_keyboard_layout "$ORIGINAL_LAYOUT"; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 BACKSPACE=14 DELETE=111 PAGEDOWN=109
 type_text() { timeout 10 ydotool type --key-delay 25 --key-hold 10 -- "$1" >/dev/null; sleep "${2:-0.5}"; }
-take_started_program() { wait_until "cat $TEST_DIR/did 2>/dev/null" "$1"; rm -f "$TEST_DIR/did"; }
+take_started_program() { wait_until "cat $TEST_DIR/started-program 2>/dev/null" "$1"; rm -f "$TEST_DIR/started-program"; }
 wait_for_card() { wait_until "card_state" "$1"; }
 saved_value() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$(find "$TEST_DIR/state" -name launcher.json)" "$1"; }
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/data/applications"; export PATH=$TEST_DIR/bin:$PATH XDG_DATA_HOME=$TEST_DIR/data CLIPHIST_DB_PATH=$TEST_DIR/clips.db TERMINAL=standin
-for program in xdg-open zebra-top standin; do printf '#!/bin/sh\necho "%s $*" >"%s/did"\n' $program "$TEST_DIR" >"$TEST_DIR/bin/$program"; chmod +x "$TEST_DIR/bin/$program"; done
+for program in xdg-open zebra-top standin; do printf '#!/bin/sh\necho "%s $*" >"%s/started-program"\n' $program "$TEST_DIR" >"$TEST_DIR/bin/$program"; chmod +x "$TEST_DIR/bin/$program"; done
 add_app() { printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nExec=%s\nTerminal=%s\n%s\n' "$2" "$3" "$4" "$5" "$6" >"$TEST_DIR/data/applications/$1.desktop"; }
-add_app zebra "Zebra One" "Striped" "sh -c \"echo zebra >$TEST_DIR/did\" %U" false
+add_app zebra "Zebra One" "Striped" "sh -c \"echo zebra >$TEST_DIR/started-program\" %U" false
 add_app zebratwo "Zebra Two" "Striped" "zebra-top %f --all" true
 add_app zebrahidden "Zebra Hidden" "" "true" false "NoDisplay=true"
 printf 'first words' | cliphist store; printf 'aX9!kd83Lm2q' | cliphist store; printf 'second line\nand more' | cliphist store
@@ -40,7 +40,7 @@ echo "== apps"
 ostrobar launcher toggle; expect "the command opens it" "$(wait_for_card '"open":"full"')" '"open":"full"'; sleep 0.4
 take_announcements >/dev/null; type_text zebra; press_key $DOWN; expect "↓ says the next" "$(take_announcements | grep -o 'Zebra Two, Striped$')" "Zebra Two, Striped"
 press_key $ENTER; expect "one for the terminal" "$(take_started_program 'standin -e zebra-top --all')" "standin -e zebra-top --all"
-add_app zebranew "Zebra Aaa" "" "sh -c \"echo new >$TEST_DIR/did\"" false
+add_app zebranew "Zebra Aaa" "" "sh -c \"echo new >$TEST_DIR/started-program\"" false
 ostrobar launcher toggle; sleep 0.5; type_text "zebra aa"; press_key $ENTER; expect "one installed since" "$(take_started_program new)" new
 ostrobar launcher toggle; sleep 0.5; type_text "zebra hid"; press_key $ENTER; expect "a hidden one isn't there: a search" "$(take_started_program 'xdg-open https://duckduckgo.com/?q=zebra%20hid')" 'xdg-open https://duckduckgo.com/?q=zebra%20hid'
 

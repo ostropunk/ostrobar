@@ -2,8 +2,8 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $NOTIFIER_PID $OTHER_SERVER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-: >"$TEST_DIR/app.more"; : >"$TEST_DIR/app"
-send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.more"; done; sleep 0.6; }
+: >"$TEST_DIR/app.input"; : >"$TEST_DIR/app"
+send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.input"; done; sleep 0.6; }
 take_app_events() { sleep 0.4; grep -v "^sent" "$TEST_DIR/app" | paste -sd';'; : >"$TEST_DIR/app"; }
 # The position and size of each popup, as "x y width height"
 popup_boxes() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
@@ -13,7 +13,7 @@ for screen in json.load(sys.stdin).values():
             if layer["namespace"].startswith("ostrobar-popups"): print(layer["x"], layer["y"], layer["w"], layer["h"])'; }
 configure_notifications() { write_config <<<'{ "bar": { "left": ["workspaces"], "right": [{ "notification": { "popupSeconds": 2'"$1"' } }, "clock"] }, "hoverPeek": true, "extras": { "notification.dnd": true } }'; }
 mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; export PATH=$TEST_DIR/bin:$PATH
-configure_notifications; record_focus; start_bar; python3 "$REPO/tests/vm/noteapp.py" "$TEST_DIR/app.more" >>"$TEST_DIR/app" 2>"$TEST_DIR/app.err" & NOTIFIER_PID=$!
+configure_notifications; record_focus; start_bar; python3 "$REPO/tests/vm/notification_app.py" "$TEST_DIR/app.input" >>"$TEST_DIR/app" 2>"$TEST_DIR/app.err" & NOTIFIER_PID=$!
 sleep 3; BELL_X=$(tab_center_x notification)
 
 echo "== popups"
@@ -88,7 +88,7 @@ write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["clock"] }, "servi
 send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes | wc -l)" 1; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-corner
 
 echo "== another program has them"
-stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/noteapp.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
+stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/notification_app.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
 expect "the bell says so" "$(tab_text notification 0.4 | grep -o 'Another program shows your notifications')" "Another program shows your notifications"
 kill $OTHER_SERVER_PID; expect "when the other program ends, the bell has them again" "$(wait_until 'tab_text notification 0.4 | grep -cE "^button: Notifications, [0-9]+$"' 1 20)" 1
 grep -v Warning "$TEST_DIR/app.err" | tail -3

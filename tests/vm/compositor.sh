@@ -17,7 +17,7 @@ record_keys() { sudo timeout 3 python3 -c 'import struct, sys
 device = open(sys.argv[1], "rb", buffering=0)
 while True:
     _, _, kind, code, value = struct.unpack("llHHi", device.read(24))
-    if kind == 1: print(code, value, flush=True)' /dev/input/$KEYBOARD_EVENT >"$TEST_DIR/heard" 2>/dev/null & sleep 0.5; }
+    if kind == 1: print(code, value, flush=True)' /dev/input/$KEYBOARD_EVENT >"$TEST_DIR/pressed-keys" 2>/dev/null & sleep 0.5; }
 trap 'stop_bar; pkill -x kitty; timeout 5 hyprctl dispatch "hl.dsp.submap(\"reset\")" >/dev/null; turn_caps_off; set_caps_light 0
     sudo setfacl -x u:$USER /dev/input/$KEYBOARD_EVENT; rm -rf "${TEST_DIR:?}"' EXIT
 write_config <<'C'
@@ -54,7 +54,7 @@ set_caps_light 1; screenshot Virtual-1 compositor-caps; expect "a light read" "$
 set_caps_light 0; expect "and off again" "$(tab_text lockKey)" "button: Caps Lock, off"
 echo "== switched from the bar"
 LOCK_KEY_POINT=$(tab_center lockKey)
-record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "not without the right to press it" "$(paste -sd, "$TEST_DIR/heard")" ""
+record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "not without the right to press it" "$(paste -sd, "$TEST_DIR/pressed-keys")" ""
 sudo setfacl -m u:$USER:w /dev/input/$KEYBOARD_EVENT; sleep 11
-record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "a click presses Caps Lock on the keyboard" "$(paste -sd, "$TEST_DIR/heard") $(is_caps_on)" "58 1,58 0 True"
+record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "a click presses Caps Lock on the keyboard" "$(paste -sd, "$TEST_DIR/pressed-keys") $(is_caps_on)" "58 1,58 0 True"
 finish

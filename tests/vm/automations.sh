@@ -4,8 +4,8 @@
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill -x kitty; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$MESSAGE_LOG"; : >"$TEST_DIR/night"
-printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/night"; echo ok\n' "$TEST_DIR" >"$TEST_DIR/bin/hyprctl"; chmod +x "$TEST_DIR/bin/hyprctl"; export PATH=$TEST_DIR/bin:$PATH
+export MESSAGE_LOG=$TEST_DIR/messages WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$MESSAGE_LOG"; : >"$TEST_DIR/hyprsunset-commands"
+printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/hyprsunset-commands"; echo ok\n' "$TEST_DIR" >"$TEST_DIR/bin/hyprctl"; chmod +x "$TEST_DIR/bin/hyprctl"; export PATH=$TEST_DIR/bin:$PATH
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --class $1\", { workspace = \"$2\" })" >/dev/null; }
 active_automations() { ostrobar automations now; }
 # configure_automations AUTOMATIONS [MORE]: writes a config
@@ -35,10 +35,10 @@ pkill -x kitty; expect "the window goes: it's stopped" "$(wait_until automation_
 
 echo "== the night light"
 configure_automations '{ "nightLight": 3500 }' ', "nightLightExceptions": { "apps": ["^krita"], "fullscreen": true }'
-expect "the night light sets the screen to 3500 K" "$(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "temperature 3500"; open_window krita 1; expect "not where colours matter" "$(wait_until "tail -1 $TEST_DIR/night" identity)" identity; expect "the list says that the night light is paused because of krita" "$(active_automations | grep -o 'paused.*)')" "paused (krita) until $(date -d tomorrow +00:00) (automation 1)"
-pkill -x kitty; expect "the night light comes back when krita closes" "$(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "temperature 3500"
-expect "paused by hand" "$(ostrobar automations pause) $(wait_until "tail -1 $TEST_DIR/night" identity)" "paused identity"; expect "'automations setPause false' brings the night light back" "$(ostrobar automations setPause false) $(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "back temperature 3500"
-configure_automations '{ "nightLight": 3500 }' ', "automationsOn": false'; expect "with automationsOn false the night light goes, and the list says off" "$(wait_until "tail -1 $TEST_DIR/night" identity) $(active_automations)" "identity off"; expect "no night light to pause" "$(ostrobar automations pause)" "no night light now"
+expect "the night light sets the screen to 3500 K" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "temperature 3500"; open_window krita 1; expect "not where colours matter" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity)" identity; expect "the list says that the night light is paused because of krita" "$(active_automations | grep -o 'paused.*)')" "paused (krita) until $(date -d tomorrow +00:00) (automation 1)"
+pkill -x kitty; expect "the night light comes back when krita closes" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "temperature 3500"
+expect "paused by hand" "$(ostrobar automations pause) $(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity)" "paused identity"; expect "'automations setPause false' brings the night light back" "$(ostrobar automations setPause false) $(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "back temperature 3500"
+configure_automations '{ "nightLight": 3500 }' ', "automationsOn": false'; expect "with automationsOn false the night light goes, and the list says off" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity) $(active_automations)" "identity off"; expect "no night light to pause" "$(ostrobar automations pause)" "no night light now"
 
 echo "== the switch in ⚙"
 configure_automations "{ \"from\": \"$HOUR_AGO\", \"to\": \"$HOUR_AHEAD\", \"variant\": \"light\", \"dnd\": true }"; python3 - "$CONFIG" <<'C'

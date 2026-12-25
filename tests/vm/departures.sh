@@ -1,13 +1,13 @@
 # bash tests/vm/departures.sh: the departures pill: what it asks for and when, the board, another stop, a trip. The provider is a stand-in:
 # nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/asked"; : >"$TEST_DIR/opened"; echo ok >"$TEST_DIR/mode"
-# A stand-in for curl. Each request is written to $TEST_DIR/asked. $TEST_DIR/mode is ok or away
+mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"; echo ok >"$TEST_DIR/mode"
+# A stand-in for curl. Each request is written to $TEST_DIR/requests. $TEST_DIR/mode is ok or away
 cat >"$TEST_DIR/bin/curl" <<C
 #!/bin/sh
-cat >"$TEST_DIR/config.\$\$"; grep -E '^(url|user-agent)' "$TEST_DIR/config.\$\$" >>"$TEST_DIR/asked"
+cat >"$TEST_DIR/config.\$\$"; grep -E '^(url|user-agent)' "$TEST_DIR/config.\$\$" >>"$TEST_DIR/requests"
 [ "\$(cat "$TEST_DIR/mode")" = away ] && { echo "curl: (6) no" >&2; exit 6; }
 python3 - "$TEST_DIR/config.\$\$" <<'P'
 import datetime as dt, json, sys
@@ -42,17 +42,17 @@ P
 rm "$TEST_DIR/config.\$\$"
 C
 printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemd-run"
-printf '#!/bin/sh\necho "$*" >>"%s/said"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; : >"$TEST_DIR/said"
-export MESSAGE_LOG=$TEST_DIR/heard; : >"$MESSAGE_LOG"
+printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; : >"$TEST_DIR/notifications"
+export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
-request_count() { grep -c "^url.*$1" "$TEST_DIR/asked"; }
-last_request() { grep '^url' "$TEST_DIR/asked" | tail -1; }
+request_count() { grep -c "^url.*$1" "$TEST_DIR/requests"; }
+last_request() { grep '^url' "$TEST_DIR/requests" | tail -1; }
 saved_value() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$(find "$TEST_DIR/state" -name departures.json)" "$1"; }
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"
 write_config <<<'{ "bar": { "left": ["clock", "departures"], "right": ["giver", "taker"] }, "extras": { "departures.trip": true, "taker.good": true, "taker.show": true } }'; start_bar; record_focus
 
 echo "== the tab, and what's asked for"
-expect "the home stop's board, once" "$(request_count sites/9001/departures)" 1; expect "it says who asks" "$(grep -c 'user-agent = "ostrobar-departures/[0-9.]* (+https://' "$TEST_DIR/asked")" 1
+expect "the home stop's board, once" "$(request_count sites/9001/departures)" 1; expect "it says who asks" "$(grep -c 'user-agent = "ostrobar-departures/[0-9.]* (+https://' "$TEST_DIR/requests")" 1
 ostrobar bar navTo departures >/dev/null; sleep 0.6; echo "     $(focused)"
 expect "the next one that can be made, in words" "$(focused | grep -cE '^button: Departures: 19 towards Skarpnäck, in 13 minutes, leave in [78] minutes')" 1; screenshot Virtual-1 departures-tab
 
@@ -100,7 +100,7 @@ expect "back on the bell" "$(focused | grep -c "Reminder: 43")" 1; press_key $SP
 press_key $SPACE; sleep 0.6; move_focus_to "The good" $TAB; press_key $SPACE; sleep 0.8; expect "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$MESSAGE_LOG")" 1; screenshot Virtual-1 departures-sent
 move_focus_to "Reminder: 43" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "taken back from there" "$(grep -c '^withdrawn' "$MESSAGE_LOG")" 1
 press_key $ESC $ESC
-expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/asked" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
+expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/requests" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
 leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave_answer"; expect "when to leave" "$(echo "$leave_answer" | grep -c '"mode": "transit"')" 1
 
 echo "== time to go"
@@ -110,7 +110,7 @@ saved = json.load(open(sys.argv[1])); saved["walk"] = 5
 saved["reminders"] = [{"key": "x", "depart": int(time.time() * 1000) + 5 * 60000 + 5000, "label": "19 towards There", "receipts": []}]
 json.dump(saved, open("/tmp/kept", "w"))
 P
-stop_bar; cp /tmp/kept "$(find "$TEST_DIR/state" -name departures.json)"; rm /tmp/kept; start_bar; sleep 5; expect "a notification says that it's time to go" "$(grep -c 'critical.*Time to go 19 towards There leaves .*(in 5 min)' "$TEST_DIR/said")" 1; expect "the reminder is shown only once, and then removed from the saved ones" "$(wc -l <"$TEST_DIR/said") $(saved_value reminders)" "1 []"; record_focus
+stop_bar; cp /tmp/kept "$(find "$TEST_DIR/state" -name departures.json)"; rm /tmp/kept; start_bar; sleep 5; expect "a notification says that it's time to go" "$(grep -c 'critical.*Time to go 19 towards There leaves .*(in 5 min)' "$TEST_DIR/notifications")" 1; expect "the reminder is shown only once, and then removed from the saved ones" "$(wc -l <"$TEST_DIR/notifications") $(saved_value reminders)" "1 []"; record_focus
 
 echo "== with no answer"
 echo away >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; screenshot Virtual-1 departures-offline; expect "the departures from before are still listed" "$(move_focus_to "Bålsta" | grep -c Bålsta)" 1

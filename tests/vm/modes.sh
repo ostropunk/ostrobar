@@ -8,9 +8,9 @@ window_count() { timeout 5 hyprctl clients -j | grep -c "\"class\": \"$1\""; }
 bar_layer_level() { timeout 5 hyprctl layers -j | python3 -c 'import json, sys
 print(*{level for screen in json.load(sys.stdin).values() for level, layers in screen["levels"].items() for layer in layers if layer["namespace"] == "ostrobar"})'; }
 active_window_class() { timeout 5 hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("class"))'; }
-send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.more"; done; sleep 0.6; }
+send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.input"; done; sleep 0.6; }
 popup_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-popups'; }
-: >"$TEST_DIR/app.more"
+: >"$TEST_DIR/app.input"
 write_config <<'C'
 { "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "monitors": { "Virtual-1": { "left": ["clock"], "right": ["notification"] } },
   "modes": {
@@ -20,7 +20,7 @@ write_config <<'C'
     "bare": { "bar": false } } }
 C
 dispatch 'hl.dsp.focus({ workspace = "1" })'; record_focus; start_bar
-python3 "$REPO/tests/vm/noteapp.py" "$TEST_DIR/app.more" >"$TEST_DIR/app" 2>&1 & NOTIFIER_PID=$!
+python3 "$REPO/tests/vm/notification_app.py" "$TEST_DIR/app.input" >"$TEST_DIR/app" 2>&1 & NOTIFIER_PID=$!
 sleep 2
 
 echo "== the windows decide"
@@ -53,8 +53,8 @@ expect "a mode whose bar is false removes the bar" "$(ostrobar mode set bare): $
 expect "one that isn't there" "$(ostrobar mode set nope)" 'ostrobar: no mode "nope" (game, film, bare)'
 echo "== its commands"
 # Each command writes when it is done. The second one is slow.
-mode_json() { printf '"%s": { "when": { "apps": ["^%s$"], "background": true }, "onStart": "sleep %s; echo %s on >>%s/ran", "onEnd": "echo %s off >>%s/ran; false" }' $1 $1 $2 $1 "$TEST_DIR" $1 "$TEST_DIR"; }
-write_config <<<"{ \"bar\": { \"left\": [\"clock\"] }, \"modes\": { $(mode_json play 1.5), $(mode_json draw 0) } }"; : >"$TEST_DIR/ran"; commands_run() { paste -sd, "$TEST_DIR/ran"; }
+mode_json() { printf '"%s": { "when": { "apps": ["^%s$"], "background": true }, "onStart": "sleep %s; echo %s on >>%s/commands-run", "onEnd": "echo %s off >>%s/commands-run; false" }' $1 $1 $2 $1 "$TEST_DIR" $1 "$TEST_DIR"; }
+write_config <<<"{ \"bar\": { \"left\": [\"clock\"] }, \"modes\": { $(mode_json play 1.5), $(mode_json draw 0) } }"; : >"$TEST_DIR/commands-run"; commands_run() { paste -sd, "$TEST_DIR/commands-run"; }
 sleep 3; expect "none's on: nothing's run" "$(commands_run)" ""
 open_window "" play "4 silent"; expect "a mode that comes on runs its onStart command" "$(wait_until commands_run 'play on')" "play on"
 "$BIN" restart; sleep 5; expect "the bar starts again: not once more" "$(ostrobar mode get) $(commands_run)" "play play on"

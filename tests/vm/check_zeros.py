@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-CHECK_START = re.compile(r"(?<![\w-])expect(?:_match|_changed)?(?= [\"'])")
+CHECK_START = re.compile(r"(?<![\w-])expect(?:_soon|_output_soon|_changed)?(?= [\"'])")
 SEARCH = re.compile(r"""\bp?grep((?: -[\w-]+)*) (?:-- )?('[^']*'|"[^"]*"|[^\s"')|]+)""")
 # checks-test.sh tries these.
 TRIED_ELSEWHERE = {"running_count"}
@@ -70,8 +70,8 @@ def find_searches(command):
 def find_unproven(script):
     checks = [(line, words) for line, words in read_checks(script) if len(words) >= 3]
     results = [(line, words[0], *pair) for line, words in checks for pair in split_value(words[1], words[2])]
-    # expect_match COMMAND PATTERN TITLE waits until its pattern is there.
-    found_texts = [re.sub(r"[\\^$]", "", " ".join(words)) for _, words in checks if words[0][:1] == "'"]
+    # The command of an expect_soon is in quotes, and has no $(…) around it.
+    found_texts = [re.sub(r"[\\^$]", "", " ".join(words[1:])) for _, words in checks if words[1][:1] == "'" and words[2] not in ("0", '""')]
     for _, _, command, wanted in results:
         if wanted not in ("", "0"):
             found_texts += [re.sub(r"[\\^$]", "", command), re.sub(r"[\\^$]", "", wanted)]

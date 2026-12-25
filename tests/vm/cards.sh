@@ -1,9 +1,9 @@
 # bash tests/vm/cards.sh: cards and panels: opening, pinning, closing, what's in them used, on every edge and screen.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; remove_screen BIG; kill $WINDOW_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,badPill} "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 recorded_pills='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
 bar_rows="\"left\": [\"example\", $recorded_pills], \"right\": [\"simple\"]"
 LIST_X=130; DRAWING_X=220; FIELDS_X=300; AWAY_POINT="900 700"
@@ -12,7 +12,7 @@ clear_messages() { : >"$MESSAGE_LOG"; }
 messages() { sed -E 's/^(recorded[ 0-9]*|simple) ([A-Za-z]+-?[0-9]* )?/\1 /' "$MESSAGE_LOG" | grep -v prepare | sed -E 's/recorded /1 /; s/^(1 )?([23]) /\2 /; s/[{}"'"'"']//g; s/(msg|part): //g; s/, rows: [0-9]+//g; s/  +/ /g' | paste -sd';'; }
 expect_messages() { expect "$1" "$(messages)" "$2"; clear_messages; }
 ESC=1; TAB=15; ENTER=28; SPACE=57; RIGHT=106; DOWN=108
-compare_shots() { [ "$(magick "$SHOTS/$1.png" -crop "$3" +repage rgb:- | md5sum)" = "$(magick "$SHOTS/$2.png" -crop "$3" +repage rgb:- | md5sum)" ] && echo same || echo other; }
+compare_shots() { [ "$(magick "$SCREENSHOT_DIR/$1.png" -crop "$3" +repage rgb:- | md5sum)" = "$(magick "$SCREENSHOT_DIR/$2.png" -crop "$3" +repage rgb:- | md5sum)" ] && echo same || echo other; }
 
 kitty --class under sh -c "cat >$TEST_DIR/under" >/dev/null 2>&1 & WINDOW_PID=$!
 : >"$MESSAGE_LOG"; write_config <<<"{ \"bar\": { $bar_rows } }"; start_bar; move_cursor $AWAY_POINT; sleep 1.5; clear_messages; screenshot Virtual-1 closed
@@ -65,7 +65,7 @@ move_cursor $AWAY_POINT; configure_cards false '"cardTimes": { "opens": 1500, "c
 configure_cards true; move_cursor $AWAY_POINT; click $DRAWING_X 17; sleep 0.12; screenshot Virtual-1 still; sleep 0.5; screenshot Virtual-1 stiller; expect "with no motion it's there at once" "$(compare_shots still stiller 700x400+0+60)" same; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.6
 
 echo "== the bar's own"
-write_config <<<'{ "language": "sv", "bar": { "left": ["nopill", { "badPill": { "do": "crash" } }] } }'; sleep 18; screenshot Virtual-1 own-closed
+write_config <<<'{ "language": "sv", "bar": { "left": ["nopill", { "badPill": { "fault": "crash" } }] } }'; sleep 18; screenshot Virtual-1 own-closed
 click 25 17; sleep 0.6; screenshot Virtual-1 stopped; starts_before=$(grep -c 'badPill: started' "$BAR_LOG"); press_key $SPACE; sleep 1; expect "a stopped pill's button starts it" "$(($(grep -c 'badPill: started' "$BAR_LOG") > starts_before))" 1; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.5
 move_cursor 1250 17; sleep 0.7; screenshot Virtual-1 problems; move_cursor $AWAY_POINT; sleep 0.5
 
