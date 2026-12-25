@@ -141,6 +141,9 @@ fn only_its_own_is_taken_back_and_asked_after() {
     assert_eq!(broker.handle_message("calendar", withdraw_message("calendar:1"), now).len(), 1);
     assert!(broker.handle_message("calendar", withdraw_message("bus:1"), now).is_empty());
     assert!(broker.handle_message("cal", withdraw_message("calendar:1"), now).is_empty());
+    // A receiver that has been turned off since still has what it got, such as an alarm.
+    broker.set_enabled_receivers(None);
+    assert_eq!(broker.handle_message("calendar", withdraw_message("calendar:1"), now).len(), 1);
 
     let state = FromPill::State { request: 5, to: "clock.alarm".into(), id: "calendar:1".into() };
     let question_messages = broker.handle_message("calendar", state, now);

@@ -16,7 +16,7 @@ This page is for those who make a pill. It explains how pills send things to eac
 Pills never talk directly to each other. The bar passes everything on, and doesn't read it.
 
 A pill that can receive something, or answer a question, says so in its `hello`. This is called a **receiver**. The user decides whether each receiver is on, under ⚙ or with
-[`extras`](config.md#more). While it is off, it is as if it didn't exist.
+[`extras`](config.md#more). While it is off, it is as if it didn't exist. What it got while it was on can still be taken back.
 
 **Two rules for everything that is shared:**
 
