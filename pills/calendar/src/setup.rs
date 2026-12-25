@@ -64,7 +64,7 @@ fn status(session: &SetupSession) -> Option<String> {
         return None;
     }
     if let Ok(text) = fs::read_to_string(change::vdirsyncer_config_path()) {
-        let names = pair_names(&text, session, "no_pairs_2");
+        let names = pair_names(&text, session, "no_pairs_status");
         return Some(session.t("khal_and_vdirsyncer", &[("pairs", names.into())]));
     }
     let entries = fs::read_dir(crate::calendars_folder(&session.settings)).into_iter().flatten().flatten();
@@ -112,7 +112,7 @@ fn set_up_khal(session: &SetupSession) -> Result<bool, String> {
         return write_config(session, &path, &new_khal_config(folder_setting(session)), 0o644);
     };
     let path_text = path.display().to_string();
-    let khal_value = || ("khal", path_text.as_str().into());
+    let khal_value = || ("config_file", path_text.as_str().into());
     let find_value = |key: &str| text.lines().find_map(|line| setting_value(line, key));
     if DATE_SETTINGS[..2].iter().all(|(key, value)| find_value(key) == Some(value)) {
         println!("\n{}", session.t("khal_s_config_dates_as_yyyy", &[khal_value()]));
@@ -167,7 +167,7 @@ fn choose_source(session: &SetupSession) -> Result<Option<CalendarSource>, Strin
     let path = change::vdirsyncer_config_path();
     if let Ok(text) = fs::read_to_string(&path) {
         let names = pair_names(&text, session, "no_pairs");
-        let values = [("vdir", path.display().to_string().into()), ("pairs", names.into())];
+        let values = [("config_file", path.display().to_string().into()), ("pairs", names.into())];
         println!("\n{}", session.t("vdirsyncer_is_set_up_already_it", &values));
         return Ok(Some(CalendarSource::ExistingConfig));
     }
@@ -395,7 +395,7 @@ fn run_first_sync(session: &SetupSession) -> bool {
     session.print_text("the_first_sync_vdirsyncer_finds_your");
     if !session.is_dry_run && !session.ask_yes_no(&session.t("sync_now", &[])) {
         let commands = "vdirsyncer discover && vdirsyncer metasync && vdirsyncer sync";
-        println!("  {}", session.t("later", &[("discover", commands.into())]));
+        println!("  {}", session.t("later", &[("commands", commands.into())]));
         return false;
     }
     let is_synced = ["discover", "metasync", "sync"].iter().all(|step| session.run(&["vdirsyncer", step]));
@@ -425,9 +425,9 @@ fn show_found_calendars(session: &SetupSession) {
         let values = [("count", calendars.len().into()), ("calendars", calendars.join(", ").into())];
         println!("{}", session.t("khal_sees_calendars_the_pill_shows", &values));
     } else if problem.is_empty() {
-        session.print_text("khal_sees_no_calendars_yet_2");
+        session.print_text("khal_sees_no_calendars_yet_without_reason");
     } else {
-        println!("{}", session.t("khal_sees_no_calendars_yet", &[("strip", problem.into())]));
+        println!("{}", session.t("khal_sees_no_calendars_yet", &[("problem", problem.into())]));
     }
 }
 

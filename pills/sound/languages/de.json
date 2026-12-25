@@ -10,7 +10,7 @@
         "unmute": "Ton einschalten",
         "output": "Ausgabe",
         "input": "Eingabe",
-        "microphone_in_use_2": "Mikrofon in Benutzung: {recorder_names}",
+        "microphone_used_by": "Mikrofon in Benutzung: {recorder_names}",
         "apps": "Apps",
         "no_apps_are_playing_sound": "Keine App spielt Ton ab",
         "config.serviceText": "Zeigt die Lautstärke auf dem Bildschirm, wenn du sie änderst.",

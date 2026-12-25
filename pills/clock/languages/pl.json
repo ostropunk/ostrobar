@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Budzik można ustawić tylko dla wydarzenia",
         "a_whole_day_has_no_time": "{title} trwa cały dzień, więc nie ma godziny, o której budzik miałby zadzwonić",
         "that_time_has_passed": "{title}: ta godzina już minęła",
-        "alarm_2": "Budzik {time}",
+        "alarm_at": "Budzik {time}",
         "missed_alarm": "Budzik został przegapiony",
         "the_computer_was_off": "(komputer był wyłączony)",
         "the_computer_was_asleep": "(komputer był uśpiony)",

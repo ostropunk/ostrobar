@@ -881,7 +881,7 @@ impl SettingsPill {
                 let pictures = self.bar_state.pictures_with_own(path);
                 self.save_wallpaper_pictures(bar, pictures)?;
             }
-            ("restore:pointer", _) => {
+            ("restore:cursor", _) => {
                 for key in ["cursorTheme", "cursorColor", "cursorOutline"] {
                     self.send_request(bar, "set", json!({ "key": key, "value": null }))?;
                 }

@@ -10,7 +10,7 @@
         "unmute": "Rétablir le son",
         "output": "Sortie",
         "input": "Entrée",
-        "microphone_in_use_2": "Micro utilisé : {recorder_names}",
+        "microphone_used_by": "Micro utilisé : {recorder_names}",
         "apps": "Applis",
         "no_apps_are_playing_sound": "Aucune appli ne joue de son",
         "config.serviceText": "Montre le volume à l’écran quand vous le changez.",

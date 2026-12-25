@@ -435,7 +435,7 @@ fn offer_autoconfig(run: &Run, desk: &Desk, chosen_apps: &ChosenApps) {
     let script = shipped_folder.join("install.sh").display().to_string();
     if !run.is_dry_run && run.ask_yes_no(&run.t("install_it_now_sudo_asks_for", &[]), false) {
         if run.run_command(&["sudo", "sh", &script]) {
-            println!("  {}", run.t("restart_2", &names_value()));
+            println!("  {}", run.t("restart_apps", &names_value()));
         }
     } else {
         println!("  {}", run.t("later", &[("script", format!("sudo sh {script}").into())]));

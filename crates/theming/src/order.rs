@@ -42,8 +42,8 @@ pub struct Desktop {
     pub nvim: Option<String>,
 }
 
-/// The look of the mouse pointer. A colour is the name of one of the theme's colours, or #rrggbb. If it is
-/// empty, the usual colour of the pointer is used. `theme` is the name of an installed pointer theme to use
+/// The look of the mouse cursor. A colour is the name of one of the theme's colours, or #rrggbb. If it is
+/// empty, the usual colour of the cursor is used. `theme` is the name of an installed cursor theme to use
 /// as it is instead.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]

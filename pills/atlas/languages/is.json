@@ -11,7 +11,7 @@
         "cycling": "Hjólreiðar",
         "public_transport": "Almenningssamgöngur",
         "humanitarian": "Mannúðarstarf",
-        "this_computer_can_t_tell_where_2": "Tölvan fann ekki staðsetninguna þína, svo staður stikunnar er notaður",
+        "position_not_found": "Tölvan fann ekki staðsetninguna þína, svo staður stikunnar er notaður",
         "your_place": "staðurinn þinn",
         "where_you_are": "Þar sem þú ert",
         "here": "Hér",
@@ -90,7 +90,7 @@
         "add_it": "Bæta því við?",
         "none": "engu forriti",
         "geo_links_back_to": "Tenglar á staði (geo:) opnast aftur í {before}.",
-        "geo_links_open_in_the_map_2": "tenglar á staði opnast í kortinu",
+        "geo_links_status": "tenglar á staði opnast í kortinu",
         "the_map_geo_links_and_where": "Kortið: tenglar á staði og staðsetningin þín."
     }
 }

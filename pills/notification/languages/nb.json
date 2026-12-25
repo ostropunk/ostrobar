@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Fjern varselet",
         "key_link": "Åpne lenken",
-        "notification_from": "Varsel fra {clean}: {clean2}",
+        "notification_from": "Varsel fra {app}: {title}",
         "also_from": "også fra {also}",
         "reply": "Svar",
         "open": "Åpne",
@@ -19,7 +19,7 @@
         "clear_all": "Fjern alle",
         "no_notifications": "Ingen varsler",
         "now": "nå",
-        "do_not_disturb_2": "ikke forstyrr",
+        "spoken_do_not_disturb": "ikke forstyrr",
         "the_notifications_kept_in_the_bell": "de tidligere varslene dine",
         "config.serviceText": "Viser nye varsler på skjermen, men ikke når ikke forstyrr er på. For å se tidligere varsler må du ha pillen på baren.",
         "config.extra.notification.doNotDisturb": "Automatiseringene dine kan slå ikke forstyrr på og av.",

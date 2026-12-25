@@ -11,7 +11,7 @@
         "cycling": "Cykel",
         "public_transport": "Kollektivtrafik",
         "humanitarian": "Humanitär",
-        "this_computer_can_t_tell_where_2": "Datorn hittade inte din position, så barens plats används",
+        "position_not_found": "Datorn hittade inte din position, så barens plats används",
         "your_place": "din plats",
         "where_you_are": "Där du är",
         "here": "Här",
@@ -90,7 +90,7 @@
         "add_it": "Lägga till det?",
         "none": "inget program",
         "geo_links_back_to": "Länkar till platser (geo:) öppnas i {before} igen.",
-        "geo_links_open_in_the_map_2": "länkar till platser öppnas i kartan",
+        "geo_links_status": "länkar till platser öppnas i kartan",
         "the_map_geo_links_and_where": "Kartan: länkar till platser, och att hitta din position."
     }
 }

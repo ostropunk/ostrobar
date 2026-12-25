@@ -10,7 +10,7 @@
         "unmute": "Slå lyden til",
         "output": "Udgang",
         "input": "Indgang",
-        "microphone_in_use_2": "Mikrofonen er i brug: {recorder_names}",
+        "microphone_used_by": "Mikrofonen er i brug: {recorder_names}",
         "apps": "Apps",
         "no_apps_are_playing_sound": "Ingen apps afspiller lyd",
         "config.serviceText": "Viser lydstyrken på skærmen, når du ændrer den.",

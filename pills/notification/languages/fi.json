@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Poista ilmoitus",
         "key_link": "Avaa linkki",
-        "notification_from": "Ilmoitus sovellukselta {clean}: {clean2}",
+        "notification_from": "Ilmoitus sovellukselta {app}: {title}",
         "also_from": "myös: {also}",
         "reply": "Vastaa",
         "open": "Avaa",
@@ -19,7 +19,7 @@
         "clear_all": "Poista kaikki",
         "no_notifications": "Ei ilmoituksia",
         "now": "nyt",
-        "do_not_disturb_2": "älä häiritse",
+        "spoken_do_not_disturb": "älä häiritse",
         "the_notifications_kept_in_the_bell": "aiemmat ilmoituksesi",
         "config.serviceText": "Näyttää uudet ilmoitukset näytöllä, mutta ei silloin, kun Älä häiritse on päällä. Aiempien ilmoitusten näkemiseen tarvitset pillerin palkissa.",
         "config.extra.notification.doNotDisturb": "Automaatiosi voivat kytkeä Älä häiritse -tilan päälle ja pois.",

@@ -16,7 +16,7 @@
     "contrast": "theme",
     // true: no animations.
     "reduceMotion": false,
-    // The mouse pointer's colours, or an installed pointer theme. "" is the theme's.
+    // The mouse cursor's colours, or an installed cursor theme. "" is the theme's.
     "cursorColor": "",
     "cursorOutline": "",
     "cursorTheme": "",

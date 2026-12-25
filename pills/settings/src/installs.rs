@@ -62,7 +62,7 @@ impl SetupState {
         let other_aids = self.accessibility.iter().filter(|(aid_name, _)| Aid::from_name(aid_name).is_none());
         parts.extend(other_aids.map(|(aid_name, is_set_up)| {
             let name = t(&format!("option.{aid_name}"));
-            let (sign, state) = if *is_set_up { ("✓", t("set_up_2")) } else { ("–", t("not_set_up")) };
+            let (sign, state) = if *is_set_up { ("✓", t("is_set_up")) } else { ("–", t("not_set_up")) };
             state_line(wrapped_label(name.clone()), &name, sign, &state, *is_set_up)
                 .id(format!("aid {aid_name}"))
         }));

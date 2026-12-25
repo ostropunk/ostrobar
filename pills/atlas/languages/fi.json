@@ -11,7 +11,7 @@
         "cycling": "Pyöräily",
         "public_transport": "Joukkoliikenne",
         "humanitarian": "Humanitaarinen",
-        "this_computer_can_t_tell_where_2": "Tietokone ei löytänyt sijaintiasi, joten käytetään palkin paikkaa",
+        "position_not_found": "Tietokone ei löytänyt sijaintiasi, joten käytetään palkin paikkaa",
         "your_place": "sinun paikkasi",
         "where_you_are": "Missä olet",
         "here": "Tässä",
@@ -90,7 +90,7 @@
         "add_it": "Lisätäänkö se?",
         "none": "ei mitään",
         "geo_links_back_to": "Paikkalinkit (geo:) avaa taas {before}.",
-        "geo_links_open_in_the_map_2": "paikkalinkit avautuvat karttaan",
+        "geo_links_status": "paikkalinkit avautuvat karttaan",
         "the_map_geo_links_and_where": "Kartta: paikkalinkit ja sijaintisi etsiminen."
     }
 }

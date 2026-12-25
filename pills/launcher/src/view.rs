@@ -36,7 +36,7 @@ impl Launcher {
     }
 
     fn tab_label(&self, tab: Tab) -> String {
-        self.t(&format!("category.{}", tab.name()))
+        self.t(&format!("tab.{}", tab.name()))
     }
 
     pub fn tab_view(&self) -> View {
@@ -100,7 +100,7 @@ impl Launcher {
         let placeholder = match tab {
             Tab::Apps => self.t("apps_maths_or_a_website"),
             Tab::Kaomoji => self.t("search_kaomoji"),
-            tab => self.texts.t("search", &[("category", self.tab_label(tab).to_lowercase().into())]),
+            tab => self.texts.t("search", &[("tab", self.tab_label(tab).to_lowercase().into())]),
         };
         let field = TextField {
             placeholder,
@@ -140,7 +140,7 @@ impl Launcher {
             Tab::Apps if selected_id == "url" => "enter_opens_in_the_browser",
             Tab::Apps if selected_id == "web" => "enter_searches",
             Tab::Apps if !is_answer_id(selected_id) => "enter_starts",
-            _ => "enter_copies_2",
+            _ => "enter_copies_hint",
         })];
         if self.tab == Tab::Clipboard {
             key_hints.push(self.t("shift_del_removes"));
@@ -186,7 +186,7 @@ impl Launcher {
         if let Some(expression) =
             maths::find_expression(&self.typed_text).filter(|_| !self.answer.1.is_empty())
         {
-            let detail = self.texts.t("enter_copies", &[("calc_expr", expression.into())]);
+            let detail = self.texts.t("enter_copies", &[("expression", expression.into())]);
             let mut answer_item = new_item(
                 &answer_id(&self.answer.1),
                 format!("= {}", self.answer.1),

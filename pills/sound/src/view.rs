@@ -92,7 +92,7 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
         graph.nodes_of_kind(NodeKind::Recorder).map(|recorder| recorder.label.as_str()).collect();
     recorders.dedup();
     if !recorders.is_empty() {
-        let message = texts.t("microphone_in_use_2", &[("recorder_names", recorders.join(", ").into())]);
+        let message = texts.t("microphone_used_by", &[("recorder_names", recorders.join(", ").into())]);
         nodes.push(line(
             1.5,
             vec![glyph("mic", TextSize::Small, "error"), small_wrapped_text(message, "error").grow()],

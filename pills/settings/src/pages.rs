@@ -39,7 +39,7 @@ impl Page {
     pub const ALL: [(Self, &'static str, &'static str, &'static str); 13] = [
         (Self::Theme, "theme", "theme", "moon"),
         (Self::Editor, "editor", "editor_your_own_theme", "palette"),
-        (Self::Look, "look", "look", "monitor"),
+        (Self::Look, "look", "layout", "monitor"),
         (Self::Bar, "bar", "bar", "window"),
         (Self::Keys, "keys", "keyboard_shortcuts", "keyboard"),
         (Self::Dates, "dateTime", "date_and_time", "calendar"),
@@ -97,7 +97,7 @@ pub fn theme_page(bar_state: &BarState, texts: &Texts, cursor_themes: &[String])
     page_sections(vec![
         themes_and_automations_switch(bar_state, texts),
         desktop::wallpaper_section(bar_state, texts),
-        desktop::pointer_section(bar_state, texts, cursor_themes),
+        desktop::cursor_section(bar_state, texts, cursor_themes),
         vec![desktop::contrast_choice(bar_state, texts)],
     ])
 }

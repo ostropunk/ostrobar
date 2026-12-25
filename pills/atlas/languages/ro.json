@@ -11,7 +11,7 @@
         "cycling": "Bicicletă",
         "public_transport": "Transport public",
         "humanitarian": "Umanitar",
-        "this_computer_can_t_tell_where_2": "Calculatorul nu ți-a putut găsi poziția, așa că se folosește locul barei",
+        "position_not_found": "Calculatorul nu ți-a putut găsi poziția, așa că se folosește locul barei",
         "your_place": "locul tău",
         "where_you_are": "Unde ești",
         "here": "Aici",
@@ -91,7 +91,7 @@
         "add_it": "Îl adaugi?",
         "none": "niciun program",
         "geo_links_back_to": "Linkurile către locuri (geo:) se deschid din nou în {before}.",
-        "geo_links_open_in_the_map_2": "linkurile către locuri se deschid în hartă",
+        "geo_links_status": "linkurile către locuri se deschid în hartă",
         "the_map_geo_links_and_where": "Harta: linkuri către locuri și găsirea poziției tale."
     }
 }

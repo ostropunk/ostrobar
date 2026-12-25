@@ -325,7 +325,7 @@ impl Program for Pill {
                         }
                         Err(e) => {
                             eprintln!("where the computer is: {e}");
-                            self.t("this_computer_can_t_tell_where_2")
+                            self.t("position_not_found")
                         }
                     };
                     self.user_viewpoint = Some(Viewpoint {

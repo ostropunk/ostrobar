@@ -11,7 +11,7 @@
         "cycling": "Sykkel",
         "public_transport": "Kollektivtransport",
         "humanitarian": "Humanitær",
-        "this_computer_can_t_tell_where_2": "Datamaskinen fant ikke posisjonen din, så barens sted brukes",
+        "position_not_found": "Datamaskinen fant ikke posisjonen din, så barens sted brukes",
         "your_place": "ditt sted",
         "where_you_are": "Der du er",
         "here": "Her",
@@ -90,7 +90,7 @@
         "add_it": "Legge den til?",
         "none": "ingen program",
         "geo_links_back_to": "Lenker til steder (geo:) åpnes i {before} igjen.",
-        "geo_links_open_in_the_map_2": "lenker til steder åpnes i kartet",
+        "geo_links_status": "lenker til steder åpnes i kartet",
         "the_map_geo_links_and_where": "Kartet: lenker til steder, og å finne posisjonen din."
     }
 }

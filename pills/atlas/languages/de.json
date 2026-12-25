@@ -11,7 +11,7 @@
         "cycling": "Fahrrad",
         "public_transport": "Öffentlicher Verkehr",
         "humanitarian": "Humanitär",
-        "this_computer_can_t_tell_where_2": "Der Computer konnte deinen Standort nicht finden, deshalb wird der Ort der Leiste verwendet",
+        "position_not_found": "Der Computer konnte deinen Standort nicht finden, deshalb wird der Ort der Leiste verwendet",
         "your_place": "dein Ort",
         "where_you_are": "Wo du bist",
         "here": "Hier",
@@ -90,7 +90,7 @@
         "add_it": "Hinzufügen?",
         "none": "keinem Programm",
         "geo_links_back_to": "Links zu Orten (geo:) werden wieder in {before} geöffnet.",
-        "geo_links_open_in_the_map_2": "Links zu Orten werden in der Karte geöffnet",
+        "geo_links_status": "Links zu Orten werden in der Karte geöffnet",
         "the_map_geo_links_and_where": "Die Karte: Links zu Orten und dein Standort."
     }
 }

@@ -11,7 +11,7 @@
         "cycling": "自転車",
         "public_transport": "公共交通",
         "humanitarian": "人道支援",
-        "this_computer_can_t_tell_where_2": "現在地が見つからなかったため、バーの場所を使います",
+        "position_not_found": "現在地が見つからなかったため、バーの場所を使います",
         "your_place": "あなたの場所",
         "where_you_are": "現在地",
         "here": "ここ",
@@ -89,7 +89,7 @@
         "add_it": "追加しますか？",
         "none": "なし",
         "geo_links_back_to": "場所へのリンク（geo:）は、また {before} で開きます。",
-        "geo_links_open_in_the_map_2": "場所へのリンクは地図で開きます",
+        "geo_links_status": "場所へのリンクは地図で開きます",
         "the_map_geo_links_and_where": "地図：場所へのリンクと、現在地の検出。"
     }
 }

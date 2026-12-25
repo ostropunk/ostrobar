@@ -10,7 +10,7 @@
         "unmute": "Kveikja á hljóði",
         "output": "Úttak",
         "input": "Inntak",
-        "microphone_in_use_2": "Hljóðneminn er í notkun: {recorder_names}",
+        "microphone_used_by": "Hljóðneminn er í notkun: {recorder_names}",
         "apps": "Forrit",
         "no_apps_are_playing_sound": "Ekkert forrit spilar hljóð",
         "config.serviceText": "Sýnir hljóðstyrkinn á skjánum þegar þú breytir honum.",

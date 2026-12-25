@@ -13,7 +13,7 @@ pub fn offer_system_change(run: &Run, system: &SystemScript) {
     let undo_command = format!("sudo sh {script} --remove");
     println!("\n{}: {}", run.bold_text(&system.name), system.description);
     let values = [("sh", script.as_str().into()), ("remove", undo_command.into())];
-    println!("{}", run.t("it_goes_into_the_system_s_2", &values));
+    println!("{}", run.t("script_changes_system_files", &values));
     if run.confirm_change(&system.question, false) && run.run_command(&["sudo", "sh", &script]) {
         println!("  {}", system.success_text);
     }

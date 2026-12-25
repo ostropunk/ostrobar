@@ -10,7 +10,7 @@
         "unmute": "Slå på ljudet",
         "output": "Utgång",
         "input": "Ingång",
-        "microphone_in_use_2": "Mikrofonen används: {recorder_names}",
+        "microphone_used_by": "Mikrofonen används: {recorder_names}",
         "apps": "Appar",
         "no_apps_are_playing_sound": "Inga appar spelar ljud",
         "config.serviceText": "Visar volymen på skärmen när du ändrar den.",

@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Remover a notificação",
         "key_link": "Abrir a ligação",
-        "notification_from": "Notificação de {clean}: {clean2}",
+        "notification_from": "Notificação de {app}: {title}",
         "also_from": "também de {also}",
         "reply": "Responder",
         "open": "Abrir",
@@ -19,7 +19,7 @@
         "clear_all": "Remover todas",
         "no_notifications": "Sem notificações",
         "now": "agora",
-        "do_not_disturb_2": "não incomodar",
+        "spoken_do_not_disturb": "não incomodar",
         "the_notifications_kept_in_the_bell": "as suas notificações anteriores",
         "config.serviceText": "Mostra as novas notificações no ecrã, exceto quando não incomodar está ligado. Para ver as anteriores, precisa da pílula na barra.",
         "config.extra.notification.doNotDisturb": "As suas automações podem ligar e desligar não incomodar.",

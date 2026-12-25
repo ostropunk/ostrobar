@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Quitar la notificación",
         "key_link": "Abrir el enlace",
-        "notification_from": "Notificación de {clean}: {clean2}",
+        "notification_from": "Notificación de {app}: {title}",
         "also_from": "también de {also}",
         "reply": "Responder",
         "open": "Abrir",
@@ -19,7 +19,7 @@
         "clear_all": "Quitar todas",
         "no_notifications": "Sin notificaciones",
         "now": "ahora",
-        "do_not_disturb_2": "no molestar",
+        "spoken_do_not_disturb": "no molestar",
         "the_notifications_kept_in_the_bell": "tus notificaciones anteriores",
         "config.serviceText": "Muestra las notificaciones nuevas en la pantalla, salvo cuando no molestar está activado. Para ver las anteriores, necesitas la píldora en la barra.",
         "config.extra.notification.doNotDisturb": "Tus automatizaciones pueden activar y desactivar no molestar.",

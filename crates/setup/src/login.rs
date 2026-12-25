@@ -128,7 +128,7 @@ fn offer_login_screen(run: &Run, has_screen_reader: bool) -> bool {
     println!("\n{}: {}", run.t_bold("the_login_screen"), run.t(text_key, &[]));
     let script = own_look_folder.join("install.sh").display().to_string();
     let values = [("sh", script.as_str().into()), ("remove", "install.sh --remove".into())];
-    println!("{}", run.t("it_goes_into_the_system_s_2", &values));
+    println!("{}", run.t("script_changes_system_files", &values));
     if !run.is_dry_run && !run.ask_yes_no(&run.t("use_it", &[]), true) {
         return false;
     }

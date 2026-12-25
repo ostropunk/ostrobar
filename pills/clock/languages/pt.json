@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Só os eventos podem ter um alarme",
         "a_whole_day_has_no_time": "{title} dura o dia todo, por isso não há uma hora a que tocar",
         "that_time_has_passed": "{title}: a hora já passou",
-        "alarm_2": "Alarme {time}",
+        "alarm_at": "Alarme {time}",
         "missed_alarm": "Perdeu um alarme",
         "the_computer_was_off": "(o computador estava desligado)",
         "the_computer_was_asleep": "(o computador estava suspenso)",

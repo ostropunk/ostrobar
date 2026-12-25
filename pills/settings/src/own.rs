@@ -346,12 +346,12 @@ fn multi_instance_nodes(
 
 fn unused_pill_node(pill: &UnusedPill, texts: &Texts, bars: &[Bar], addition: Option<&PillAddition>) -> Node {
     let t = |key: &str| texts.t(key, &[]);
-    let (sign, state) = if pill.installed { ("✓", "downloaded") } else { ("↓", "not_downloaded") };
+    let (sign, state) = if pill.installed { ("✓", "installed") } else { ("↓", "not_installed") };
     let title = state_line(bold_accent(pill.title.clone()), &pill.title, sign, &t(state), pill.installed);
     let mut notes = vec![help_text(pill.description.clone())];
     if !pill.service_text.is_empty() {
         notes.push(help_text(
-            texts.t("background_services_2", &[("service", pill.service_text.as_str().into())]),
+            texts.t("background_service", &[("service", pill.service_text.as_str().into())]),
         ));
     }
     if !pill.needs.is_empty() {
@@ -371,7 +371,7 @@ fn add_buttons(pill: &UnusedPill, texts: &Texts) -> Vec<Node> {
     let add_action = format!("add:{}", pill.pill);
     let mut buttons = vec![
         button(texts.t("add", &[]), "plus", &add_action)
-            .spoken(texts.t("add_2", &[("name", name.into())]))
+            .spoken(texts.t("add_pill", &[("name", name.into())]))
             .id(add_action),
     ];
     if !pill.service_text.is_empty() {
@@ -400,7 +400,8 @@ fn place_question(
     let chosen_bar = bars.iter().find(|bar| addition.bar.as_ref() == Some(&bar.path));
     let chosen_bar = chosen_bar.or(if let [only_bar] = bars { Some(only_bar) } else { None });
     let place_button = |label: String, action: String| {
-        let spoken = texts.t("add_3", &[("name", title.into()), ("place_label", label.as_str().into())]);
+        let spoken =
+            texts.t("add_pill_to_place", &[("name", title.into()), ("place_label", label.as_str().into())]);
         button(label, "", &action).spoken(spoken).id(action)
     };
     let (question, mut place_buttons): (_, Vec<_>) = match chosen_bar {
@@ -427,12 +428,12 @@ fn place_question(
 /// Returns the key of a row's name in the language files.
 fn row_name(row: &str) -> &'static str {
     match row {
-        "left" => "left_2",
+        "left" => "left_in_sentence",
         "center" => "centre",
-        "right" => "right_2",
-        "top" => "top_2",
+        "right" => "right_in_sentence",
+        "top" => "top_in_sentence",
         "middle" => "middle",
-        _ => "bottom_2",
+        _ => "bottom_in_sentence",
     }
 }
 

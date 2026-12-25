@@ -119,7 +119,7 @@ impl AidChoices {
             packages.push(KEYBOARD_PROGRAM);
         }
         for package in packages {
-            needed.entry(package.into()).or_default().push(run.t("accessibility_3", &[]));
+            needed.entry(package.into()).or_default().push(run.t("accessibility", &[]));
         }
     }
 }
@@ -132,7 +132,7 @@ fn text_scale(run: &Run) -> i64 {
 /// if some aids are set up already, or if a screen reader is reading the console.
 pub fn ask_for_aids(run: &Run) -> AidChoices {
     let earlier_aids = aids_in_use(run, &hyprland::config_text(run));
-    println!("\n{}: {}", run.t_bold("accessibility_3"), run.t("a_screen_reader_zoom_large_text", &[]));
+    println!("\n{}: {}", run.t_bold("accessibility"), run.t("a_screen_reader_zoom_large_text", &[]));
     let console_reader =
         CONSOLE_READERS.into_iter().find(|service| run_succeeds(&["systemctl", "is-active", service]));
     if let Some(console_reader) = console_reader {
@@ -224,7 +224,7 @@ fn choose_terminal(run: &Run) -> String {
 /// Sets up what the chosen aids need outside the bar.
 pub fn set_up_aids(run: &mut Run, aid_choices: &AidChoices) -> Result<(), String> {
     if !aid_choices.aids.is_empty() {
-        println!("\n{}:", run.t_bold("accessibility_3"));
+        println!("\n{}:", run.t_bold("accessibility"));
         set_up_hyprland(run, aid_choices)?;
         if aid_choices.has_aid(SCREEN_READER) {
             offer_console_speech(run);
@@ -269,9 +269,9 @@ fn set_up_hyprland(run: &mut Run, aid_choices: &AidChoices) -> Result<(), String
     let LuaEdits { added_lines, changed_lines, .. } = edits;
     if !added_lines.is_empty() {
         let block = format!("\n-- accessibility (ostrobar setup)\n{}\n", added_lines.join("\n"));
-        run.offer_addition("accessibility_3", &file, &block)?;
+        run.offer_addition("accessibility", &file, &block)?;
     }
-    run.offer_replacements("accessibility_3", &file, changed_lines, ("do_it", true))
+    run.offer_replacements("accessibility", &file, changed_lines, ("do_it", true))
 }
 
 /// The changes to `hyprland.lua`, collected one aid at a time. If something is there already, the user is
@@ -447,7 +447,7 @@ fn set_up_desktop_settings(run: &mut Run, aid_choices: &AidChoices) {
     }
     if run.confirm_change(&format!("  {}", run.t("set_them", &[])), true) {
         for (schema, key, _, value) in changed_settings {
-            run.set_desktop_setting("accessibility_3", schema, key, value);
+            run.set_desktop_setting("accessibility", schema, key, value);
         }
         println!("  {}", run.t("set", &[]));
     }

@@ -93,7 +93,7 @@ pub enum Filter {
 impl Filter {
     pub const ALL: [(Self, &'static str); 4] = [
         (Self::All, "all"),
-        (Self::Unread, "unread_2"),
+        (Self::Unread, "unread_folder"),
         (Self::Starred, "starred"),
         (Self::Attachments, "with_attachments"),
     ];

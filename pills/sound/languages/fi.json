@@ -10,7 +10,7 @@
         "unmute": "Poista mykistys",
         "output": "Ulostulo",
         "input": "Sisääntulo",
-        "microphone_in_use_2": "Mikrofoni käytössä: {recorder_names}",
+        "microphone_used_by": "Mikrofoni käytössä: {recorder_names}",
         "apps": "Sovellukset",
         "no_apps_are_playing_sound": "Mikään sovellus ei toista ääntä",
         "config.serviceText": "Näyttää äänenvoimakkuuden näytöllä, kun muutat sitä.",

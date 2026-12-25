@@ -67,7 +67,7 @@ impl ViewBuilder<'_> {
             let text_values = [("count", bell.held_count.into())];
             spoken_parts.push(self.texts.t("notifications_held_until_the_mode_ends", &text_values));
         }
-        spoken_parts.extend(bell.is_do_not_disturb_on.then(|| self.t("do_not_disturb_2")));
+        spoken_parts.extend(bell.is_do_not_disturb_on.then(|| self.t("spoken_do_not_disturb")));
         if bell.notification_count > 0 {
             children.push(text(bell.notification_count.to_string(), TextSize::Body, "text"));
         }
@@ -151,8 +151,8 @@ impl ViewBuilder<'_> {
     pub fn announcement(&self, notification: &Notification) -> String {
         let app = if notification.app.is_empty() { "?" } else { &notification.app };
         let text_values = [
-            ("clean", app.into()),
-            ("clean2", shorten(&notification.title, MAX_TITLE_CHARACTERS, 1).as_str().into()),
+            ("app", app.into()),
+            ("title", shorten(&notification.title, MAX_TITLE_CHARACTERS, 1).as_str().into()),
         ];
         let sender_text = self.texts.t("notification_from", &text_values);
         if notification.body.is_empty() {

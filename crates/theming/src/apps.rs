@@ -253,7 +253,7 @@ mod tests {
         // Some apps only get their files if they are installed or have been started. Snaps is left out
         // because the result would depend on the machine.
         theme_request.apps.insert("snaps".into(), json!(false));
-        // The drawings for the mouse pointer aren't in the repository.
+        // The drawings for the mouse cursor aren't in the repository.
         theme_request.apps.insert("cursor".into(), json!(false));
         let changed_count = ALL.len() - 13;
         let results = apply_theme(desk, &theme_request);

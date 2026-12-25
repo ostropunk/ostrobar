@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Solo gli eventi possono avere una sveglia",
         "a_whole_day_has_no_time": "{title} dura tutto il giorno, quindi non c’è un’ora in cui suonare",
         "that_time_has_passed": "{title}: l’ora è già passata",
-        "alarm_2": "Sveglia {time}",
+        "alarm_at": "Sveglia {time}",
         "missed_alarm": "Hai perso una sveglia",
         "the_computer_was_off": "(il computer era spento)",
         "the_computer_was_asleep": "(il computer era in sospensione)",

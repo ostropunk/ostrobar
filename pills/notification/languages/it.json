@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Rimuovi la notifica",
         "key_link": "Apri il link",
-        "notification_from": "Notifica da {clean}: {clean2}",
+        "notification_from": "Notifica da {app}: {title}",
         "also_from": "anche da {also}",
         "reply": "Rispondi",
         "open": "Apri",
@@ -16,7 +16,7 @@
         "clear_all": "Rimuovi tutte",
         "no_notifications": "Nessuna notifica",
         "now": "adesso",
-        "do_not_disturb_2": "non disturbare",
+        "spoken_do_not_disturb": "non disturbare",
         "the_notifications_kept_in_the_bell": "le tue notifiche precedenti",
         "config.serviceText": "Mostra le nuove notifiche sullo schermo, tranne quando «non disturbare» è attivo. Per vedere quelle precedenti, la pillola deve essere sulla barra.",
         "config.extra.notification.doNotDisturb": "Le tue automazioni possono attivare e disattivare «non disturbare».",

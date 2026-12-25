@@ -10,7 +10,7 @@
         "unmute": "Riattiva l’audio",
         "output": "Uscita",
         "input": "Ingresso",
-        "microphone_in_use_2": "Microfono in uso: {recorder_names}",
+        "microphone_used_by": "Microfono in uso: {recorder_names}",
         "apps": "App",
         "no_apps_are_playing_sound": "Nessuna app sta riproducendo suoni",
         "config.serviceText": "Mostra il volume sullo schermo quando lo cambi.",

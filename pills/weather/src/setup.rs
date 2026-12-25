@@ -470,7 +470,7 @@ impl Setup {
         let values = [("provider_name", provider_name.into()), ("place", place_name.into())];
         let (message, color) = match answer {
             None => {
-                let values = [("provider", provider_name.into()), ("get", place_name.into())];
+                let values = [("provider", provider_name.into()), ("place", place_name.into())];
                 (texts.t("a_forecast_for_from", &values), "textSoft")
             }
             Some(Err(FetchProblem::OutsideArea)) => {

@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Nur Termine können einen Wecker haben",
         "a_whole_day_has_no_time": "{title} dauert den ganzen Tag, deshalb gibt es keine Uhrzeit zum Klingeln",
         "that_time_has_passed": "{title}: Die Uhrzeit ist schon vorbei",
-        "alarm_2": "Wecker {time}",
+        "alarm_at": "Wecker {time}",
         "missed_alarm": "Du hast einen Wecker verpasst",
         "the_computer_was_off": "(der Computer war aus)",
         "the_computer_was_asleep": "(der Computer war in Bereitschaft)",

@@ -10,7 +10,7 @@
         "unmute": "Wyłącz wyciszenie",
         "output": "Wyjście",
         "input": "Wejście",
-        "microphone_in_use_2": "Mikrofon w użyciu: {recorder_names}",
+        "microphone_used_by": "Mikrofon w użyciu: {recorder_names}",
         "apps": "Aplikacje",
         "no_apps_are_playing_sound": "Żadna aplikacja nie odtwarza dźwięku",
         "config.serviceText": "Pokazuje głośność na ekranie, gdy ją zmieniasz.",

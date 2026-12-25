@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Fjarlægja tilkynninguna",
         "key_link": "Opna tengilinn",
-        "notification_from": "Tilkynning frá {clean}: {clean2}",
+        "notification_from": "Tilkynning frá {app}: {title}",
         "also_from": "líka frá {also}",
         "reply": "Svara",
         "open": "Opna",
@@ -19,7 +19,7 @@
         "clear_all": "Fjarlægja allar",
         "no_notifications": "Engar tilkynningar",
         "now": "núna",
-        "do_not_disturb_2": "ekki trufla",
+        "spoken_do_not_disturb": "ekki trufla",
         "the_notifications_kept_in_the_bell": "fyrri tilkynningar þínar",
         "config.serviceText": "Sýnir nýjar tilkynningar á skjánum, en ekki þegar kveikt er á „Ekki trufla“. Til að sjá fyrri tilkynningar þarftu að hafa pilluna á stikunni.",
         "config.extra.notification.doNotDisturb": "Sjálfvirku aðgerðirnar þínar geta kveikt og slökkt á „Ekki trufla“.",

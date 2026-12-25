@@ -1,6 +1,6 @@
-//! The mouse pointer. It is Bibata's SVG drawings in the theme's colours, both as vectors for Hyprland
-//! (hyprcursor) and as pictures for apps that draw the pointer themselves (XCursor). It can also be an
-//! installed pointer theme, used as it is.
+//! The mouse cursor. It is Bibata's SVG drawings in the theme's colours, both as vectors for Hyprland
+//! (hyprcursor) and as pictures for apps that draw the cursor themselves (XCursor). It can also be an
+//! installed cursor theme, used as it is.
 //!
 //! Bibata (GPL-3.0) isn't included with the bar. It is downloaded the first time it is needed. If there is a
 //! copy in `theming/cursor/`, that one is used instead.
@@ -30,11 +30,11 @@ use std::{
 const BIBATA_COMMIT: &str = "ddb09273cde49faeb6a32282660ff4293f52d6e0";
 const ARCHIVE_URL: &str = "https://codeload.github.com/ful1e5/Bibata_Cursor/tar.gz/";
 const BUILD_FILE: &str = "configs/normal/x.build.toml";
-/// The folders with the drawings. They are for the rounded pointer for right-handed users.
+/// The folders with the drawings. They are for the rounded cursor for right-handed users.
 const DRAWING_FOLDERS: [&str; 4] =
     ["svg/groups/shared", "svg/groups/hand", "svg/groups/modern", "svg/groups/modern-arrow"];
 
-/// The name of a pointer theme that stays the same, whatever colours it has. Hyprland is told this name at
+/// The name of a cursor theme that stays the same, whatever colours it has. Hyprland is told this name at
 /// login.
 const STABLE_THEME: &str = "ostrobar-cursor";
 const EARLIER_THEME_FILE: &str = "cursor-before";
@@ -44,9 +44,9 @@ const DEFAULT_THEME: &str = "Adwaita";
 const DEFAULT_SIZE: &str = "24";
 /// The sizes of the pictures: the usual ones, and those for screens with a scale from 1.25 to 4.
 const PICTURE_SIZES: [u32; 8] = [20, 24, 28, 32, 40, 48, 64, 96];
-/// The width of a drawing. The position of the pointer's tip is given on this scale.
+/// The width of a drawing. The position of the cursor's tip is given on this scale.
 const DRAWING_WIDTH: f64 = 256.0;
-/// A version number to increase when the pointers are made in another way, so that they are made again.
+/// A version number to increase when the cursors are made in another way, so that they are made again.
 const FORMAT_VERSION: u32 = 1;
 /// The position of each hue on the colour wheel, in degrees.
 const HUE_DEGREES: [(&str, f64); 7] = [
@@ -94,7 +94,7 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
     }
 }
 
-/// Tells Hyprland, and GTK, whose apps draw the pointer themselves.
+/// Tells Hyprland, and GTK, whose apps draw the cursor themselves.
 pub fn reload(desk: &Desk, theme_request: Option<&ThemeRequest>) {
     let earlier_theme_file = desk.output.join(EARLIER_THEME_FILE);
     let name = match theme_request {
@@ -114,7 +114,7 @@ pub fn reload(desk: &Desk, theme_request: Option<&ThemeRequest>) {
     if let Some(told_theme_file) =
         desk.runtime.as_ref().filter(|_| desk.is_live).map(|folder| folder.join(TOLD_THEME_FILE))
     {
-        // If this can't be written, the pointer is just set once more at the next start.
+        // If this can't be written, the cursor is just set once more at the next start.
         _ = if theme_request.is_some() {
             write_if_changed(&told_theme_file, &name)
         } else {
@@ -126,8 +126,8 @@ pub fn reload(desk: &Desk, theme_request: Option<&ThemeRequest>) {
     }
 }
 
-/// Whether this login session hasn't been told about this pointer theme. The first time, this also saves
-/// which pointer the user had before the bar's.
+/// Whether this login session hasn't been told about this cursor theme. The first time, this also saves
+/// which cursor the user had before the bar's.
 fn save_earlier_and_check_if_new(desk: &Desk, name: &str) -> ChangeResult {
     let earlier_theme_file = desk.output.join(EARLIER_THEME_FILE);
     if !desk.is_live {
@@ -172,7 +172,7 @@ fn inherited_theme(theme: &Path) -> Option<String> {
     index.lines().find_map(|line| line.strip_prefix("Inherits=")).map(Into::into)
 }
 
-/// Removes the pointer themes that were made earlier, except `kept_theme`.
+/// Removes the cursor themes that were made earlier, except `kept_theme`.
 fn remove_old_themes(icons: &Path, kept_theme: Option<&str>) -> Result<(), String> {
     for entry in icons.read_dir().into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -249,7 +249,7 @@ fn download_drawings(folder: &Path) -> Result<(), String> {
     remove_file(&archive).map(|_| ())
 }
 
-/// A pointer shape: its drawings in order, the position of its tip, and its other names.
+/// A cursor shape: its drawings in order, the position of its tip, and its other names.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct PointerShape {
     name: String,
@@ -261,7 +261,7 @@ struct PointerShape {
     aliases: Vec<String>,
 }
 
-/// Reads the shapes from Bibata's build file. It has a table for each pointer, with only the values that
+/// Reads the shapes from Bibata's build file. It has a table for each cursor, with only the values that
 /// differ from the usual ones.
 fn read_shapes(folder: &Path) -> Result<Vec<PointerShape>, String> {
     let build_file = read_or_empty(&folder.join(BUILD_FILE))?;
@@ -332,7 +332,7 @@ fn find_drawings(folder: &Path, name: &str) -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// The colours that the pointers are made in.
+/// The colours that the cursors are made in.
 #[derive(Hash)]
 struct PointerColors {
     body: Rgb,
@@ -356,7 +356,7 @@ impl PointerColors {
         })
     }
 
-    /// Returns the name of the pointer theme. The same colours always give the same name.
+    /// Returns the name of the cursor theme. The same colours always give the same name.
     fn theme_name(&self) -> String {
         let mut hasher = DefaultHasher::new();
         (FORMAT_VERSION, BIBATA_COMMIT, PICTURE_SIZES, self).hash(&mut hasher);
@@ -436,7 +436,7 @@ fn manifest_text(name: &str) -> String {
     )
 }
 
-/// Makes the whole pointer theme. It is put in its place when it is complete.
+/// Makes the whole cursor theme. It is put in its place when it is complete.
 fn make_theme(
     source_folder: &Path,
     theme_folder: &Path,
@@ -688,7 +688,7 @@ mod tests {
         let number_at = |offset: usize| u32::from_le_bytes(file[offset..offset + 4].try_into().unwrap());
         assert_eq!((&file[..4], number_at(12), number_at(20)), (&b"Xcur"[..], 8, 20));
         // The second picture has the size 24. The position of its tip is rounded down to a whole pixel, as in
-        // Bibata's own pointers. The colours are in the order blue, green, red.
+        // Bibata's own cursors. The colours are in the order blue, green, red.
         let second_picture = number_at(16 + 12 + 8) as usize;
         assert_eq!(
             (number_at(second_picture + 16), number_at(second_picture + 24), number_at(second_picture + 28)),

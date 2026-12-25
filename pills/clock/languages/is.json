@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Aðeins viðburðir geta haft vekjara",
         "a_whole_day_has_no_time": "{title} stendur allan daginn, svo það er enginn tími til að hringja á",
         "that_time_has_passed": "{title}: tíminn er þegar liðinn",
-        "alarm_2": "Vekjari {time}",
+        "alarm_at": "Vekjari {time}",
         "missed_alarm": "Þú misstir af vekjara",
         "the_computer_was_off": "(slökkt var á tölvunni)",
         "the_computer_was_asleep": "(tölvan var í svefni)",

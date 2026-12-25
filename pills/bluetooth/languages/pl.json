@@ -5,7 +5,7 @@
         "on": "włączony",
         "off": "wyłączony",
         "bluetooth_settings": "Ustawienia Bluetooth",
-        "no_paired_devices_pair_one_in": "Brak sparowanych urządzeń. Możesz sparować urządzenie w programie Blueman",
+        "no_paired_devices": "Brak sparowanych urządzeń. Możesz sparować urządzenie w programie Blueman",
         "bluetooth_is_off": "Bluetooth jest wyłączony",
         "connecting": "łączenie…",
         "disconnecting": "rozłączanie…",

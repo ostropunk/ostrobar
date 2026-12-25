@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Retirer la notification",
         "key_link": "Ouvrir le lien",
-        "notification_from": "Notification de {clean} : {clean2}",
+        "notification_from": "Notification de {app} : {title}",
         "also_from": "aussi de {also}",
         "reply": "Répondre",
         "open": "Ouvrir",
@@ -19,7 +19,7 @@
         "clear_all": "Tout supprimer",
         "no_notifications": "Aucune notification",
         "now": "maintenant",
-        "do_not_disturb_2": "ne pas déranger",
+        "spoken_do_not_disturb": "ne pas déranger",
         "the_notifications_kept_in_the_bell": "vos notifications précédentes",
         "config.serviceText": "Affiche les nouvelles notifications à l’écran, sauf quand « ne pas déranger » est activé. Pour voir les précédentes, il faut que la pilule soit sur la barre.",
         "config.extra.notification.doNotDisturb": "Vos automatisations peuvent activer et désactiver « ne pas déranger ».",

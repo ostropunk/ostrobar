@@ -82,7 +82,7 @@ fn read_devices(only_paired: bool) -> Result<Vec<Device>, String> {
 fn status(session: &SetupSession) -> Option<String> {
     let paired_devices = read_devices(true).ok()?;
     let phone = paired_devices.iter().find(|device| device.is_phone()).or_else(|| paired_devices.first())?;
-    let mut status_text = session.t("paired_2", &[("name", phone.name.as_str().into())]);
+    let mut status_text = session.t("phone_is_paired", &[("name", phone.name.as_str().into())]);
     if paired_devices.len() > 1 {
         status_text = format!(
             "{status_text} {}",
@@ -150,11 +150,8 @@ fn ask_which_device(
         .enumerate()
         .map(|(index, device)| format!("{}{}", mark(index), device.label(session)))
         .collect();
-    let question = if current_index.is_some() {
-        "which_one_should_the_pill_use"
-    } else {
-        "which_one_should_the_pill_use_2"
-    };
+    let question =
+        if current_index.is_some() { "which_one_should_the_pill_use" } else { "which_one_without_default" };
     session.ask_choice(&session.t(question, &[]), &labels).or(current_index)
 }
 
@@ -167,7 +164,8 @@ fn pair_device(session: &SetupSession) -> Option<Device> {
     }
     for (firewall, commands) in FIREWALLS {
         if run_succeeds(&["systemctl", "is-active", "--quiet", firewall]) {
-            let explanation = session.t("runs_here_let_kde_connect_through", &[("fw", firewall.into())]);
+            let explanation =
+                session.t("runs_here_let_kde_connect_through", &[("firewall", firewall.into())]);
             println!("  - {explanation}\n      {commands}");
         }
     }

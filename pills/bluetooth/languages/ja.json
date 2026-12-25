@@ -5,7 +5,7 @@
         "on": "オン",
         "off": "オフ",
         "bluetooth_settings": "Bluetooth の設定",
-        "no_paired_devices_pair_one_in": "ペアリング済みのデバイスはありません。Blueman でペアリングできます",
+        "no_paired_devices": "ペアリング済みのデバイスはありません。Blueman でペアリングできます",
         "bluetooth_is_off": "Bluetooth はオフです",
         "connecting": "接続中…",
         "disconnecting": "切断中…",

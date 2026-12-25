@@ -314,7 +314,10 @@ impl ViewData<'_> {
             let range_text = if low_text == high_text {
                 high_text.clone()
             } else {
-                self.texts.t("to", &[("low", low_text.as_str().into()), ("high", high_text.as_str().into())])
+                self.texts.t(
+                    "low_to_high",
+                    &[("low", low_text.as_str().into()), ("high", high_text.as_str().into())],
+                )
             };
             let spoken_parts = [
                 self.weather_text(day.symbol),

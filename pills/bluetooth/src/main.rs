@@ -320,7 +320,7 @@ impl Pill {
         }
         let mut nodes = vec![line(1.5, controls)];
         if self.bluetooth.devices.is_empty() {
-            let key = if self.bluetooth.is_on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
+            let key = if self.bluetooth.is_on { "no_paired_devices" } else { "bluetooth_is_off" };
             nodes.push(small_wrapped_text(self.texts.t(key, &[]), "textFaint"));
         }
         let devices = self.bluetooth.devices.iter().map(|device| self.device_row(settings, device)).collect();

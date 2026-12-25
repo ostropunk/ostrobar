@@ -11,7 +11,7 @@
         "cycling": "Rowerowa",
         "public_transport": "Transport publiczny",
         "humanitarian": "Humanitarna",
-        "this_computer_can_t_tell_where_2": "Komputer nie mógł ustalić twojego położenia, więc używane jest miejsce paska",
+        "position_not_found": "Komputer nie mógł ustalić twojego położenia, więc używane jest miejsce paska",
         "your_place": "twoje miejsce",
         "where_you_are": "Gdzie jesteś",
         "here": "Tutaj",
@@ -91,7 +91,7 @@
         "add_it": "Dodać?",
         "none": "brak",
         "geo_links_back_to": "Linki do miejsc (geo:) znów otwiera {before}.",
-        "geo_links_open_in_the_map_2": "linki do miejsc otwierają się na mapie",
+        "geo_links_status": "linki do miejsc otwierają się na mapie",
         "the_map_geo_links_and_where": "Mapa: linki do miejsc i ustalanie twojego położenia."
     }
 }

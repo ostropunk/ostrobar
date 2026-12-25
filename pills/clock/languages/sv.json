@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Bara händelser kan få ett larm",
         "a_whole_day_has_no_time": "{title} pågår hela dagen, så det finns ingen tid att ringa",
         "that_time_has_passed": "{title}: tiden har redan passerat",
-        "alarm_2": "Larm {time}",
+        "alarm_at": "Larm {time}",
         "missed_alarm": "Du missade ett larm",
         "the_computer_was_off": "(datorn var avstängd)",
         "the_computer_was_asleep": "(datorn sov)",

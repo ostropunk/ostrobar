@@ -97,7 +97,7 @@ impl ViewData<'_> {
 
     /// Returns a text such as "Alarm 07:00".
     fn alarm_text(&self, time: &str) -> String {
-        self.texts.t("alarm_2", &[("time", time.into())])
+        self.texts.t("alarm_at", &[("time", time.into())])
     }
 
     /// Describes the timer's state in words.

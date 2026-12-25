@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Elimină notificarea",
         "key_link": "Deschide linkul",
-        "notification_from": "Notificare de la {clean}: {clean2}",
+        "notification_from": "Notificare de la {app}: {title}",
         "also_from": "și de la {also}",
         "reply": "Răspunde",
         "open": "Deschide",
@@ -20,7 +20,7 @@
         "clear_all": "Elimină tot",
         "no_notifications": "Nicio notificare",
         "now": "acum",
-        "do_not_disturb_2": "nu deranja",
+        "spoken_do_not_disturb": "nu deranja",
         "the_notifications_kept_in_the_bell": "notificările tale anterioare",
         "config.serviceText": "Arată notificările noi pe ecran, dar nu și când „nu deranja” este pornit. Ca să le vezi pe cele anterioare, ai nevoie de pastilă pe bară.",
         "config.extra.notification.doNotDisturb": "Automatizările tale pot porni și opri „nu deranja”.",

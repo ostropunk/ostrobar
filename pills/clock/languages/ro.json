@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Doar evenimentele pot avea o alarmă",
         "a_whole_day_has_no_time": "{title} durează toată ziua, așa că nu există o oră la care să sune",
         "that_time_has_passed": "{title}: ora a trecut deja",
-        "alarm_2": "Alarmă {time}",
+        "alarm_at": "Alarmă {time}",
         "missed_alarm": "Ai ratat o alarmă",
         "the_computer_was_off": "(calculatorul era oprit)",
         "the_computer_was_asleep": "(calculatorul era în repaus)",

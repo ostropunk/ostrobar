@@ -96,12 +96,12 @@ impl Draft {
             let head = format!(
                 "\n\n---------- {} ----------\n{}: {}\n{}: {sent_time}\n{}: {}\n{}: {}\n\n",
                 t("forwarded_message"),
-                t("from_2"),
+                t("from_label"),
                 format_people(&original.from),
                 t("date"),
                 t("subject"),
                 original.subject,
-                t("to_2"),
+                t("to_label"),
                 format_people(&original.to),
             );
             let subject = add_subject_prefix("Fwd: ", &["fwd:", "fw:", "vb:"], &original.subject);

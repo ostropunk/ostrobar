@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Fjern notifikationen",
         "key_link": "Åbn linket",
-        "notification_from": "Notifikation fra {clean}: {clean2}",
+        "notification_from": "Notifikation fra {app}: {title}",
         "also_from": "også fra {also}",
         "reply": "Svar",
         "open": "Åbn",
@@ -19,7 +19,7 @@
         "clear_all": "Fjern alle",
         "no_notifications": "Ingen notifikationer",
         "now": "nu",
-        "do_not_disturb_2": "forstyr ikke",
+        "spoken_do_not_disturb": "forstyr ikke",
         "the_notifications_kept_in_the_bell": "dine tidligere notifikationer",
         "config.serviceText": "Viser nye notifikationer på skærmen, men ikke når forstyr ikke er slået til. Hvis du vil se tidligere notifikationer, skal pillen være på baren.",
         "config.extra.notification.doNotDisturb": "Dine automatiseringer kan slå forstyr ikke til og fra.",

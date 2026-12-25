@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Bare hendelser kan få en alarm",
         "a_whole_day_has_no_time": "{title} varer hele dagen, så det finnes ikke noe tidspunkt å ringe på",
         "that_time_has_passed": "{title}: Tidspunktet har allerede passert",
-        "alarm_2": "Alarm {time}",
+        "alarm_at": "Alarm {time}",
         "missed_alarm": "Du gikk glipp av en alarm",
         "the_computer_was_off": "(datamaskinen var av)",
         "the_computer_was_asleep": "(datamaskinen var i hvilemodus)",

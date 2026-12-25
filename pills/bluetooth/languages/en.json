@@ -5,7 +5,7 @@
         "on": "on",
         "off": "off",
         "bluetooth_settings": "Bluetooth settings",
-        "no_paired_devices_pair_one_in": "No paired devices. You can pair one in Blueman",
+        "no_paired_devices": "No paired devices. You can pair one in Blueman",
         "bluetooth_is_off": "Bluetooth is turned off",
         "connecting": "connecting…",
         "disconnecting": "disconnecting…",

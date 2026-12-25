@@ -58,7 +58,7 @@ fn has_wifi() -> bool {
 }
 
 fn status(session: &SetupSession) -> Option<String> {
-    (geo_link_handler() == DESKTOP_FILE).then(|| session.t("geo_links_open_in_the_map_2", &[]))
+    (geo_link_handler() == DESKTOP_FILE).then(|| session.t("geo_links_status", &[]))
 }
 
 fn ask_and_set_up(session: &mut SetupSession) -> Result<(), String> {

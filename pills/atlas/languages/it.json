@@ -11,7 +11,7 @@
         "cycling": "Bicicletta",
         "public_transport": "Trasporto pubblico",
         "humanitarian": "Umanitaria",
-        "this_computer_can_t_tell_where_2": "Il computer non ha trovato la tua posizione, quindi viene usato il luogo della barra",
+        "position_not_found": "Il computer non ha trovato la tua posizione, quindi viene usato il luogo della barra",
         "your_place": "il tuo luogo",
         "where_you_are": "Dove sei",
         "here": "Qui",
@@ -90,7 +90,7 @@
         "add_it": "Aggiungerlo?",
         "none": "nessun programma",
         "geo_links_back_to": "I link a luoghi (geo:) si aprono di nuovo in {before}.",
-        "geo_links_open_in_the_map_2": "i link a luoghi si aprono nella mappa",
+        "geo_links_status": "i link a luoghi si aprono nella mappa",
         "the_map_geo_links_and_where": "La mappa: link a luoghi e ricerca della tua posizione."
     }
 }

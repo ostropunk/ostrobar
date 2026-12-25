@@ -327,7 +327,7 @@ impl ViewData<'_> {
             vec![
                 name,
                 step_button("chevronLeft", "month:-1", "previous_month"),
-                button(self.t("today_2"), "", "today").id("today"),
+                button(self.t("today_button"), "", "today").id("today"),
                 step_button("chevronRight", "month:1", "next_month"),
             ],
         );
@@ -369,7 +369,7 @@ impl ViewData<'_> {
 
     fn week_button(&self, first_day: Date, is_chosen: bool) -> Node {
         let number_text = month::week_number(first_day, self.date_time_format.week_start).to_string();
-        let spoken = self.texts.t("week_2", &[("week", number_text.as_str().into())]);
+        let spoken = self.texts.t("week_number", &[("week", number_text.as_str().into())]);
         let color = if is_chosen { "highlight" } else { "textFaint" };
         pressable_button(
             week_id(first_day),
@@ -552,7 +552,7 @@ impl ViewData<'_> {
         );
         if self.date_time_format.shows_week_numbers {
             let week_text = month::week_number(first_day, self.date_time_format.week_start).to_string();
-            name = format!("{}  ·  {name}", self.texts.t("week_2", &[("week", week_text.into())]));
+            name = format!("{}  ·  {name}", self.texts.t("week_number", &[("week", week_text.into())]));
         }
         let mut list = Vec::new();
         for day in first_day.series(1.day()).take(7) {
@@ -584,7 +584,7 @@ impl ViewData<'_> {
             parts.extend([glyph(icon, TextSize::Small, "textFaint"), faint_text(format!("{high} / {low}"))]);
             let condition_text = self.t(condition_key);
             spoken_parts.push(self.texts.t(
-                "to",
+                "weather_in_words",
                 &[("condition", condition_text.into()), ("low", low.into()), ("high", high.into())],
             ));
         }
@@ -787,7 +787,7 @@ impl ViewData<'_> {
             why_not_editable(event, self.calendars).map(|key| small_wrapped_text(self.t(key), "textSoft"))
         });
         if self.is_confirming_delete && self.ongoing_change.is_none() {
-            let (question, cancel) = (self.t("delete_this_event"), self.t("cancel_2"));
+            let (question, cancel) = (self.t("delete_this_event"), self.t("cancel_button"));
             // The keyboard focus moves to this button, so a screen reader says the question with it.
             let spoken = format!("{question} {cancel}");
             let buttons = vec![
@@ -797,7 +797,7 @@ impl ViewData<'_> {
             ];
             return line(1.0, buttons);
         }
-        let mut buttons = vec![button(self.t("back_2"), "chevronLeft", "back").id("back")];
+        let mut buttons = vec![button(self.t("back_button"), "chevronLeft", "back").id("back")];
         if why_not_editable(event, self.calendars).is_none() && self.ongoing_change.is_none() {
             buttons.push(button(self.t("edit"), "", "edit").id("edit"));
             buttons.push(button(self.t("delete"), "trash", "delete").id("delete"));
@@ -854,13 +854,13 @@ impl ViewData<'_> {
         let save_button = main_button(self.t("save"), "check", "save");
         // The text comes last, so that the buttons don't move when it is shown.
         let message_node = small_wrapped_text(message.unwrap_or_default(), "textSoft").grow().announce();
-        let cancel_button = button(self.t("cancel_2"), "", "cancel").id("cancel");
+        let cancel_button = button(self.t("cancel_button"), "", "cancel").id("cancel");
         rows.push(line(1.0, vec![cancel_button, save_button.id("save"), message_node]));
         column(2.0, rows)
     }
 
     fn back_line(&self) -> Node {
-        line(1.0, vec![button(self.t("back_2"), "chevronLeft", "back").id("back")])
+        line(1.0, vec![button(self.t("back_button"), "chevronLeft", "back").id("back")])
     }
 
     fn shortcut_list(&self) -> Node {

@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Benachrichtigung entfernen",
         "key_link": "Link öffnen",
-        "notification_from": "Benachrichtigung von {clean}: {clean2}",
+        "notification_from": "Benachrichtigung von {app}: {title}",
         "also_from": "auch von {also}",
         "reply": "Antworten",
         "open": "Öffnen",
@@ -19,7 +19,7 @@
         "clear_all": "Alle entfernen",
         "no_notifications": "Keine Benachrichtigungen",
         "now": "jetzt",
-        "do_not_disturb_2": "nicht stören",
+        "spoken_do_not_disturb": "nicht stören",
         "the_notifications_kept_in_the_bell": "deine früheren Benachrichtigungen",
         "config.serviceText": "Zeigt neue Benachrichtigungen auf dem Bildschirm, aber nicht, wenn „Nicht stören“ eingeschaltet ist. Um frühere zu sehen, brauchst du die Pille auf der Leiste.",
         "config.extra.notification.doNotDisturb": "Deine Automatisierungen können „Nicht stören“ ein- und ausschalten.",

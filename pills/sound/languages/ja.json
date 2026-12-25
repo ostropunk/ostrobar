@@ -10,7 +10,7 @@
         "unmute": "ミュートを解除",
         "output": "出力",
         "input": "入力",
-        "microphone_in_use_2": "マイク使用中：{recorder_names}",
+        "microphone_used_by": "マイク使用中：{recorder_names}",
         "apps": "アプリ",
         "no_apps_are_playing_sound": "音を出しているアプリはありません",
         "config.serviceText": "音量を変えたとき、画面に表示します。",

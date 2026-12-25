@@ -87,7 +87,9 @@ impl ViewData<'_> {
 
     fn spoken_size(&self, mib: f64) -> String {
         if mib >= 1024.0 {
-            return self.texts.t("gigabytes", &[("mem", self.texts.format_number(mib / 1024.0, 1).into())]);
+            return self
+                .texts
+                .t("gigabytes", &[("amount", self.texts.format_number(mib / 1024.0, 1).into())]);
         }
         self.texts.t("megabytes", &[("value", self.texts.format_number(mib, 0).into())])
     }
@@ -98,7 +100,8 @@ impl ViewData<'_> {
 
     fn spoken_share(&self, used: f64, total: f64) -> String {
         let format_gib = |bytes: f64| self.texts.format_number(bytes / GIB, 1);
-        self.texts.t("of_gigabytes", &[("gib", format_gib(used).into()), ("gib2", format_gib(total).into())])
+        self.texts
+            .t("of_gigabytes", &[("used", format_gib(used).into()), ("total", format_gib(total).into())])
     }
 
     /// Returns the colour for the CPU. A high temperature is more important than a high load.

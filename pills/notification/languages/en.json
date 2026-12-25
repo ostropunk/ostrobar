@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Remove the notification",
         "key_link": "Open the link",
-        "notification_from": "Notification from {clean}: {clean2}",
+        "notification_from": "Notification from {app}: {title}",
         "also_from": "also from {also}",
         "reply": "Reply",
         "open": "Open",
@@ -25,7 +25,7 @@
         "clear_all": "Remove all",
         "no_notifications": "No notifications",
         "now": "now",
-        "do_not_disturb_2": "do not disturb",
+        "spoken_do_not_disturb": "do not disturb",
         "the_notifications_kept_in_the_bell": "your earlier notifications",
         "config.serviceText": "Shows new notifications on the screen, but not when do not disturb is on. To see earlier ones, you need the pill on the bar.",
         "config.extra.notification.doNotDisturb": "Your automations can turn do not disturb on and off.",

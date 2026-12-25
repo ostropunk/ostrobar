@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Ta bort aviseringen",
         "key_link": "Öppna länken",
-        "notification_from": "Avisering från {clean}: {clean2}",
+        "notification_from": "Avisering från {app}: {title}",
         "also_from": "även från {also}",
         "reply": "Svara",
         "open": "Öppna",
@@ -25,7 +25,7 @@
         "clear_all": "Ta bort alla",
         "no_notifications": "Inga aviseringar",
         "now": "nu",
-        "do_not_disturb_2": "stör ej",
+        "spoken_do_not_disturb": "stör ej",
         "the_notifications_kept_in_the_bell": "dina tidigare aviseringar",
         "config.serviceText": "Visar nya aviseringar på skärmen, men inte när stör ej är på. För att se tidigare aviseringar behöver du ha pillret på baren.",
         "config.extra.notification.doNotDisturb": "Dina automationer kan slå på och av stör ej.",

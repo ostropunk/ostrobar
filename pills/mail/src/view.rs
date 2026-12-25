@@ -267,7 +267,8 @@ impl ViewData<'_> {
     fn top_row(&self) -> Node {
         let card = self.card;
         let gmail_key = "search_gmail_syntax";
-        let placeholder = self.t(if self.address.ends_with("@gmail.com") { gmail_key } else { "search_2" });
+        let placeholder =
+            self.t(if self.address.ends_with("@gmail.com") { gmail_key } else { "search_placeholder" });
         let search_field = TextField {
             placeholder,
             text: card.list_query.search_text.clone(),
@@ -364,7 +365,7 @@ impl ViewData<'_> {
         });
         let correspondent = if shows_recipients && !mail.to.is_empty() {
             let recipients = mail.to.iter().map(Person::name_or_address).collect::<Vec<_>>().join(", ");
-            self.text_with("to", "people", &recipients)
+            self.text_with("to_people", "people", &recipients)
         } else {
             mail.from.name_or_address().to_owned()
         };
@@ -378,7 +379,7 @@ impl ViewData<'_> {
         // A screen reader says in words what the icons show. Most of it comes last, so that those who move
         // quickly through the list hear who wrote and about what.
         let mut spoken_parts = Vec::new();
-        spoken_parts.extend((!mail.is_seen).then(|| self.t("unread_2")));
+        spoken_parts.extend((!mail.is_seen).then(|| self.t("unread_folder")));
         spoken_parts.extend([correspondent.clone(), subject.clone(), arrival_time.clone()]);
         spoken_parts.extend(mail.is_starred.then(|| self.t("starred")));
         spoken_parts.extend(mail.has_attachment.then(|| self.t("with_attachments")));
@@ -404,15 +405,15 @@ impl ViewData<'_> {
 
     fn mail_view(&self, mail: &OpenedMail, rows: u16) -> Node {
         let subject = self.subject_text(&mail.subject);
-        let from_line = self.text_with("from", "sender", &mail.from.name_and_address());
+        let from_line = self.text_with("from_sender", "sender", &mail.from.name_and_address());
         let sent_time = format!(
             "{} {}",
             self.date_time_format.date_with_year_at(mail.sent_at),
             self.date_time_format.time(mail.sent_at)
         );
-        let mut lines = vec![from_line, self.text_with("to", "people", &format_people(&mail.to))];
+        let mut lines = vec![from_line, self.text_with("to_people", "people", &format_people(&mail.to))];
         if !mail.cc.is_empty() {
-            lines.push(self.text_with("cc", "people", &format_people(&mail.cc)));
+            lines.push(self.text_with("cc_people", "people", &format_people(&mail.cc)));
         }
         lines.push(sent_time);
         let title = Kind::Text {
@@ -559,7 +560,7 @@ impl ViewData<'_> {
         let recipients_line = if draft.to.trim().is_empty() {
             String::new()
         } else {
-            self.text_with("to", "people", draft.to.trim())
+            self.text_with("to_people", "people", draft.to.trim())
         };
         let about_lines = [recipients_line, self.subject_text(draft.subject.trim())];
         let about_lines: Vec<_> = about_lines.into_iter().filter(|line_text| !line_text.is_empty()).collect();
@@ -642,10 +643,10 @@ impl ViewData<'_> {
         };
         let (suggests_to, suggests_cc) =
             (!suggestions.is_empty() && !is_suggesting_cc, !suggestions.is_empty() && *is_suggesting_cc);
-        let mut nodes = vec![make_field("to", "to_2", &shown_draft.to, suggests_to)];
+        let mut nodes = vec![make_field("to", "to_label", &shown_draft.to, suggests_to)];
         nodes.extend(suggests_to.then(suggestion_list));
         if *shows_cc {
-            nodes.push(make_field("cc", "cc_2", &shown_draft.cc, suggests_cc));
+            nodes.push(make_field("cc", "cc_label", &shown_draft.cc, suggests_cc));
             nodes.extend(suggests_cc.then(suggestion_list));
         }
         // The keyboard focus moves here when the pill asks for a subject. A screen reader then stops reading
@@ -688,7 +689,7 @@ impl ViewData<'_> {
         buttons.push(button(self.t("cancel"), "", "cancel").id("cancel"));
         buttons.push(button(self.t("attach"), "attachment", "attach").id("attach"));
         if !shows_cc {
-            buttons.push(button(self.t("cc_2"), "", "withCc").id("withCc"));
+            buttons.push(button(self.t("cc_label"), "", "withCc").id("withCc"));
         }
         buttons.push(text(self.t("ctrl_enter_sends_esc_cancels"), TextSize::Small, "textFaint"));
         nodes.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: buttons }.into());

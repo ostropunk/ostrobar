@@ -74,7 +74,7 @@ pub fn set_up_clipboard(run: &mut Run) -> Result<(), String> {
         }
         println!("  ✓ {}", run.t("it_s_kept_in_ram_already", &[place_value]));
     } else {
-        let disk_value = ("get", run.short_path(&history_on_disk(run)).into());
+        let disk_value = ("disk_file", run.short_path(&history_on_disk(run)).into());
         println!("\n{}", run.t("cliphist_keeps_everything_you_copy_in", &[disk_value]));
         let line = format!("{PLACE_SETTING} {}", memory_file.display());
         run.show_added_line(&line);

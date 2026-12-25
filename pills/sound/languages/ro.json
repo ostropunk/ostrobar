@@ -10,7 +10,7 @@
         "unmute": "Pornește sunetul",
         "output": "Ieșire",
         "input": "Intrare",
-        "microphone_in_use_2": "Microfonul este folosit: {recorder_names}",
+        "microphone_used_by": "Microfonul este folosit: {recorder_names}",
         "apps": "Aplicații",
         "no_apps_are_playing_sound": "Nicio aplicație nu redă sunet",
         "config.serviceText": "Arată volumul pe ecran când îl schimbi.",

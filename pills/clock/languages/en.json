@@ -14,7 +14,7 @@
         "this_isn_t_an_event": "Only events can have an alarm",
         "a_whole_day_has_no_time": "{title} lasts all day, so there is no time to ring at",
         "that_time_has_passed": "{title}: the time has already passed",
-        "alarm_2": "Alarm {time}",
+        "alarm_at": "Alarm {time}",
         "missed_alarm": "You missed an alarm",
         "the_computer_was_off": "(the computer was off)",
         "the_computer_was_asleep": "(the computer was asleep)",

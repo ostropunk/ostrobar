@@ -1,4 +1,4 @@
-//! The settings for what the theme changes outside the bar: the wallpaper and the pointer. For both, the
+//! The settings for what the theme changes outside the bar: the wallpaper and the cursor. For both, the
 //! user's own choice is used instead of the theme's.
 
 use crate::{
@@ -131,19 +131,19 @@ fn picture_source(bar_state: &BarState, texts: &Texts, own_path: &str) -> String
     texts.t("wall_gradient", &[])
 }
 
-pub fn pointer_section(bar_state: &BarState, texts: &Texts, installed_themes: &[String]) -> Vec<Node> {
-    let name = texts.t("pointer", &[]);
+pub fn cursor_section(bar_state: &BarState, texts: &Texts, installed_themes: &[String]) -> Vec<Node> {
+    let name = texts.t("cursor", &[]);
     let mut nodes = vec![toggle(name.clone(), bar_state.is_app_themed("cursor"), "set:themeApps.cursor")];
     if !bar_state.is_app_themed("cursor") {
         return nodes;
     }
     let own_theme = bar_state.text_setting("cursorTheme");
-    let mut options = vec![(String::new(), texts.t("pointer_the_theme_s", &[]))];
+    let mut options = vec![(String::new(), texts.t("cursor_the_theme_s", &[]))];
     options.extend(installed_themes.iter().map(|theme_name| (theme_name.clone(), theme_name.clone())));
     if !own_theme.is_empty() && !installed_themes.contains(&own_theme) {
         options.push((
             own_theme.clone(),
-            texts.t("pointer_not_installed", &[("name", own_theme.as_str().into())]),
+            texts.t("cursor_not_installed", &[("name", own_theme.as_str().into())]),
         ));
     }
     nodes.push(drop_down(name.clone(), options, &own_theme, "set:cursorTheme"));
@@ -157,10 +157,10 @@ pub fn pointer_section(bar_state: &BarState, texts: &Texts, installed_themes: &[
             ("color", or_default(&color, "accent").into()),
             ("outline", or_default(&outline, "text").into()),
         ];
-        nodes.push(help_text(texts.t("pointer_your_colours", &text_values)));
+        nodes.push(help_text(texts.t("cursor_your_colours", &text_values)));
     }
     if !own_theme.is_empty() || has_own_colors {
-        nodes.push(restore_button(&name, "restore:pointer", texts));
+        nodes.push(restore_button(&name, "restore:cursor", texts));
     }
     nodes
 }

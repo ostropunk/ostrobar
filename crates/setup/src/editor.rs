@@ -35,7 +35,7 @@ pub fn explain_manual_editing(run: &Run) {
     println!("  {}", run.t("there_s_no_text_editor_here", &[]));
     let mut items: Vec<_> =
         OFFERED_EDITORS.iter().map(|(name, about)| Item::new(name, name, &run.t(about, &[]))).collect();
-    items.push(Item::new(NO_EDITOR, NO_EDITOR, &run.t("not_now_2", &[])));
+    items.push(Item::new(NO_EDITOR, NO_EDITOR, &run.t("no_editor", &[])));
     let chosen = run.choose_one(&run.t("which_editor_to_install", &[]), &items, OFFERED_EDITORS[0].0);
     if chosen == NO_EDITOR {
         println!("  {}", run.t("later_by_hand", &[("nano", "sudo pacman -S nano".into())]));

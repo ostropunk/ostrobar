@@ -32,7 +32,7 @@ const TRANSLATED_NAMES: [(&str, &str); 8] = [
     ("hyprtoolkit", "hyprtoolkit_title"),
     ("hyprlock", "the_lock_screen_hyprlock"),
     ("wallpaper", "the_wallpaper_hyprpaper"),
-    ("cursor", "pointer"),
+    ("cursor", "cursor"),
     ("sddm", "the_login_screen_sddm"),
 ];
 

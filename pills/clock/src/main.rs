@@ -295,7 +295,7 @@ impl Pill {
         }
         let label = if event.title.is_empty() { self.t("alarm") } else { event.title.clone() };
         self.alarms.add_for_event(id, &label, rings_at, now());
-        Ok(self.texts.t("alarm_2", &[("time", self.date_time_format().time(rings_at).into())]))
+        Ok(self.texts.t("alarm_at", &[("time", self.date_time_format().time(rings_at).into())]))
     }
 
     /// Removes an alarm. If it is ringing, it is silenced first.
@@ -362,7 +362,7 @@ impl Pill {
                 view::spoken_timer(&self.texts, &self.date_time_format(), &self.timer, now())
             }
             "new" => new_alarm_time(),
-            "addAlarm" => self.texts.t("alarm_2", &[("time", new_alarm_time().into())]),
+            "addAlarm" => self.texts.t("alarm_at", &[("time", new_alarm_time().into())]),
             _ => return Ok(()),
         };
         bar.send(&FromPill::Announce { place, text })
@@ -383,7 +383,7 @@ impl Pill {
                 self.alarms.add(minutes, false, now());
                 return Ok(Ok(self
                     .texts
-                    .t("alarm_2", &[("time", self.date_time_format().time_of_day(minutes).into())])));
+                    .t("alarm_at", &[("time", self.date_time_format().time_of_day(minutes).into())])));
             }
             ("alarm", ["remove", time @ ..]) => {
                 let minutes = read_time(&time.join(" "));
@@ -551,7 +551,7 @@ impl Pill {
     fn alarm_notification_texts(&self, alarm: &Alarm) -> NotificationTexts {
         let time = self.date_time_format().time_of_day(alarm.minutes);
         NotificationTexts {
-            title: self.texts.t("alarm_2", &[("time", time.as_str().into())]),
+            title: self.texts.t("alarm_at", &[("time", time.as_str().into())]),
             text: if alarm.label.is_empty() { time } else { alarm.label.clone() },
             again_button: self.texts.t("snooze_min", &[("n", self.snooze_minutes().to_string().into())]),
             stop_button: self.t("stop"),

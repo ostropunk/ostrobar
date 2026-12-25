@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "通知を削除",
         "key_link": "リンクを開く",
-        "notification_from": "{clean} からの通知：{clean2}",
+        "notification_from": "{app} からの通知：{title}",
         "also_from": "{also} からも",
         "reply": "返信",
         "open": "開く",
@@ -18,7 +18,7 @@
         "clear_all": "すべて削除",
         "no_notifications": "通知はありません",
         "now": "今",
-        "do_not_disturb_2": "おやすみモード",
+        "spoken_do_not_disturb": "おやすみモード",
         "the_notifications_kept_in_the_bell": "以前の通知",
         "config.serviceText": "新しい通知を画面に表示します。おやすみモードがオンのときは表示しません。以前の通知を見るには、バーにこのピルが必要です。",
         "config.extra.notification.doNotDisturb": "オートメーションで、おやすみモードのオン・オフを切り替えられます。",

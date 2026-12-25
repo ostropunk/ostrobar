@@ -110,7 +110,7 @@ impl ViewData<'_> {
             add_time(time, "recording");
         }
         if let Some(time) = self.streamed_seconds.map(padded_minutes_and_seconds) {
-            add_time(format!("{} {time}", self.t("live_2")), "live");
+            add_time(format!("{} {time}", self.t("live_in_the_bar")), "live");
         }
         if self.is_replay_on {
             parts.push(glyph("replay", TextSize::Body, "accent"));
@@ -133,9 +133,7 @@ impl ViewData<'_> {
     pub fn card(&self) -> View {
         let mut nodes = Vec::new();
         if self.is_screen_shared && self.recorded_seconds.is_none() {
-            nodes.push(
-                small_wrapped_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"),
-            );
+            nodes.push(small_wrapped_text(self.t("screen_is_shared_warning"), "warning").id("shared"));
         }
         nodes.push(self.titled_part("screenshot", self.screenshot_part()));
         nodes.push(self.titled_part("recording", self.recording_part()));
@@ -216,7 +214,7 @@ impl ViewData<'_> {
             chip(self.t(label), self.sound == sound, action).spoken(self.t(spoken_key))
         });
         let countdown_chips = COUNTDOWN_CHOICES.map(|countdown| {
-            let values = [("model_data", (countdown as f64).into())];
+            let values = [("seconds", (countdown as f64).into())];
             let (label, spoken) = match countdown {
                 0 => (self.t("no_count_in"), self.t("no_count_in")),
                 _ => (self.texts.t("count_s", &values), self.texts.t("s_count_in", &values)),

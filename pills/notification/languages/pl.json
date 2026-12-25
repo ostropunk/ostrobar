@@ -3,7 +3,7 @@
     "text": {
         "key_dismiss": "Usuń powiadomienie",
         "key_link": "Otwórz link",
-        "notification_from": "Powiadomienie od {clean}: {clean2}",
+        "notification_from": "Powiadomienie od {app}: {title}",
         "also_from": "także z {also}",
         "reply": "Odpowiedz",
         "open": "Otwórz",
@@ -20,7 +20,7 @@
         "clear_all": "Usuń wszystkie",
         "no_notifications": "Brak powiadomień",
         "now": "teraz",
-        "do_not_disturb_2": "nie przeszkadzać",
+        "spoken_do_not_disturb": "nie przeszkadzać",
         "the_notifications_kept_in_the_bell": "twoje wcześniejsze powiadomienia",
         "config.serviceText": "Pokazuje nowe powiadomienia na ekranie, ale nie wtedy, gdy włączony jest tryb „nie przeszkadzać”. Aby widzieć wcześniejsze, musisz mieć tę pigułkę na pasku.",
         "config.extra.notification.doNotDisturb": "Twoje automatyzacje mogą włączać i wyłączać tryb „nie przeszkadzać”.",

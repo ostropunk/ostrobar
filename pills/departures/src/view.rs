@@ -139,7 +139,7 @@ impl ViewData<'_> {
 
     fn spoken_countdown(&self, departs_at: i64) -> String {
         match (departs_at - self.now).div_euclid(MINUTE_MS) {
-            ..1 => self.t("now_2"),
+            ..1 => self.t("spoken_now"),
             minutes @ 1..60 => self.text_with_count("in_minutes", minutes),
             _ => self.date_time_format.time(departs_at),
         }
@@ -410,7 +410,7 @@ impl ViewData<'_> {
             })
             .collect();
         rows.push(if departure_rows.is_empty() {
-            text(self.t("no_more_departures_2"), TextSize::Body, "textDim").id("why")
+            text(self.t("no_more_departures_line"), TextSize::Body, "textDim").id("why")
         } else {
             self.scrollable("departures", Kind::Table { gap: 2.0, children: departure_rows }.into())
         });
@@ -448,7 +448,7 @@ impl ViewData<'_> {
         if directions.len() > 1 {
             let chosen_direction = directions.iter().find(|(number, _)| *number == choices.direction);
             let direction_heading = match chosen_direction {
-                Some((_, name)) => (Some(self.t("to_2")), (*name).into()),
+                Some((_, name)) => (Some(self.t("towards_label")), (*name).into()),
                 None => (None, self.t("both_ways")),
             };
             parts.push(self.choice_heading(Choice::Direction, direction_heading));
@@ -706,7 +706,7 @@ impl ViewData<'_> {
         let is_other_stop =
             |home_stop: &&SavedStop| self.stop.is_none_or(|stop| !home_stop.is_same_stop(stop));
         if let Some(home_stop) = self.home_stop.filter(is_other_stop).filter(|_| self.search.is_empty()) {
-            rows.push(row(&home_stop.name, self.t("your_home_stop_2"), "home", "goHome"));
+            rows.push(row(&home_stop.name, self.t("home_stop_detail"), "home", "goHome"));
         }
         rows.extend(self.search_results(Stop::has_departures));
         rows
@@ -813,12 +813,12 @@ impl ViewData<'_> {
         let mode = self.trip.time_mode;
         let mut parts = vec![
             chip(self.t("now"), mode == Now, "timeMode:now"),
-            chip(self.t("leave_2"), mode == Leave, "timeMode:leave"),
+            chip(self.t("leave_choice"), mode == Leave, "timeMode:leave"),
             chip(self.t("arrive"), mode == Arrive, "timeMode:arrive"),
         ];
         if mode != Now {
             let day_label = capitalize(&self.t(if self.trip.is_tomorrow { "tomorrow" } else { "today" }));
-            let label = self.t(if mode == Leave { "leave_2" } else { "arrive" });
+            let label = self.t(if mode == Leave { "leave_choice" } else { "arrive" });
             let time_field =
                 Kind::TimeField { label, minutes: self.trip.time_minutes, action: "time".into() };
             parts.extend([button(day_label, "", "day").id("day"), Node::from(time_field).id("time")]);
@@ -915,7 +915,7 @@ impl ViewData<'_> {
     fn spoken_times(&self, journey: &Journey) -> String {
         let (departs, arrives) =
             (self.date_time_format.time(journey.departs_at), self.date_time_format.time(journey.arrives_at));
-        self.texts.t("to", &[("departs", departs.into()), ("arrives", arrives.into())])
+        self.texts.t("departs_to_arrives", &[("departs", departs.into()), ("arrives", arrives.into())])
     }
 
     /// Returns a journey's name for a screen reader. It has nothing that changes as time goes.

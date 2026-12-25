@@ -5,7 +5,7 @@
         "on": "an",
         "off": "aus",
         "bluetooth_settings": "Bluetooth-Einstellungen",
-        "no_paired_devices_pair_one_in": "Keine gekoppelten Geräte. Du kannst eines in Blueman koppeln",
+        "no_paired_devices": "Keine gekoppelten Geräte. Du kannst eines in Blueman koppeln",
         "bluetooth_is_off": "Bluetooth ist ausgeschaltet",
         "connecting": "verbindet…",
         "disconnecting": "trennt…",
