@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Uppdatera {name} (en kopia sparas)?",
         "make": "Skapa {name}?",
         "the_old_one_is_in": "(den gamla finns i {backup})",
-        "khal_has_no_config_yet_one": "khal har inga inställningar än. Med det här kan det läsa alla kalendrar i ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khal har inga inställningar än. Med det här kan det läsa alla kalendrar i {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) skriver datum som ÅÅÅÅ-MM-DD, som pillret behöver.",
         "your_language_does": "som ditt språk gör",
         "khal_s_config_writes_dates_as": "khal ({config_file}) skriver datum som {dateformat}.",

@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Oppdatere {name} (en kopi beholdes)?",
         "make": "Opprette {name}?",
         "the_old_one_is_in": "(den gamle ligger i {backup})",
-        "khal_has_no_config_yet_one": "khal har ingen innstillinger ennå. Med dette kan khal lese alle kalendere i ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khal har ingen innstillinger ennå. Med dette kan khal lese alle kalendere i {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) skriver datoer som ÅÅÅÅ-MM-DD, slik pillen trenger.",
         "your_language_does": "språket ditt gjør det",
         "khal_s_config_writes_dates_as": "khal ({config_file}) skriver datoer som {dateformat}.",

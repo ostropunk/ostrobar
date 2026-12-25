@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Päivitetäänkö {name} (kopio säilytetään)?",
         "make": "Luodaanko {name}?",
         "the_old_one_is_in": "(vanha on kohteessa {backup})",
-        "khal_has_no_config_yet_one": "khalilla ei ole vielä asetuksia. Näillä se voi lukea kaikki kalenterit kansiosta ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khalilla ei ole vielä asetuksia. Näillä se voi lukea kaikki kalenterit kansiosta {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) kirjoittaa päivämäärät muodossa VVVV-KK-PP, kuten pilleri tarvitsee.",
         "your_language_does": "kielesi tekee niin",
         "khal_s_config_writes_dates_as": "khal ({config_file}) kirjoittaa päivämäärät muodossa {dateformat}.",

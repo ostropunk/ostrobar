@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Update {name} (a copy of it is kept)?",
         "make": "Make {name}?",
         "the_old_one_is_in": "(the old one is in {backup})",
-        "khal_has_no_config_yet_one": "khal has no settings yet. This lets it read every calendar in ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khal has no settings yet. This lets it read every calendar in {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) writes dates as YYYY-MM-DD, as the pill needs.",
         "your_language_does": "your language does",
         "khal_s_config_writes_dates_as": "khal ({config_file}) writes dates as {dateformat}.",

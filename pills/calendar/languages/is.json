@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Uppfæra {name} (afriti er haldið)?",
         "make": "Búa til {name}?",
         "the_old_one_is_in": "(það gamla er í {backup})",
-        "khal_has_no_config_yet_one": "khal hefur engar stillingar enn. Með þessu getur það lesið öll dagatöl í ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khal hefur engar stillingar enn. Með þessu getur það lesið öll dagatöl í {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) skrifar dagsetningar sem ÁÁÁÁ-MM-DD, eins og pillan þarf.",
         "your_language_does": "tungumálið þitt gerir það",
         "khal_s_config_writes_dates_as": "khal ({config_file}) skrifar dagsetningar sem {dateformat}.",

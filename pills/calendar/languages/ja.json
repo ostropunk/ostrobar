@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "{name} を更新しますか（コピーを残します）？",
         "make": "{name} を作成しますか？",
         "the_old_one_is_in": "（古いものは {backup} にあります）",
-        "khal_has_no_config_yet_one": "khal にはまだ設定がありません。この設定で、~/.local/share/calendars にあるすべてのカレンダーを読み込めるようになります。",
+        "khal_has_no_config_yet_one": "khal にはまだ設定がありません。この設定で、{folder} にあるすべてのカレンダーを読み込めるようになります。",
         "khal_s_config_dates_as_yyyy": "khal（{config_file}）は、ピルに必要な YYYY-MM-DD の形式で日付を書きます。",
         "your_language_does": "あなたの言語がそうなっています",
         "khal_s_config_writes_dates_as": "khal（{config_file}）は日付を {dateformat} の形式で書きます。",

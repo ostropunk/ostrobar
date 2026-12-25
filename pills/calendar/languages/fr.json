@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Mettre à jour {name} (une copie est gardée) ?",
         "make": "Créer {name} ?",
         "the_old_one_is_in": "(l’ancien est dans {backup})",
-        "khal_has_no_config_yet_one": "khal n’a pas encore de réglages. Ceci lui permet de lire tous les calendriers dans ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "khal n’a pas encore de réglages. Ceci lui permet de lire tous les calendriers dans {folder}.",
         "khal_s_config_dates_as_yyyy": "khal ({config_file}) écrit les dates au format AAAA-MM-JJ, comme la pilule le demande.",
         "your_language_does": "votre langue le fait",
         "khal_s_config_writes_dates_as": "khal ({config_file}) écrit les dates sous la forme {dateformat}.",

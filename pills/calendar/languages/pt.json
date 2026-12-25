@@ -115,7 +115,7 @@
         "update_a_copy_of_it_is": "Atualizar {name} (é guardada uma cópia)?",
         "make": "Criar {name}?",
         "the_old_one_is_in": "(o antigo está em {backup})",
-        "khal_has_no_config_yet_one": "O khal ainda não tem definições. Com isto, passa a ler todos os calendários em ~/.local/share/calendars.",
+        "khal_has_no_config_yet_one": "O khal ainda não tem definições. Com isto, passa a ler todos os calendários em {folder}.",
         "khal_s_config_dates_as_yyyy": "O khal ({config_file}) escreve as datas como AAAA-MM-DD, como a pílula precisa.",
         "your_language_does": "o seu idioma faz",
         "khal_s_config_writes_dates_as": "O khal ({config_file}) escreve as datas como {dateformat}.",
