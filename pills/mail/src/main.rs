@@ -76,8 +76,8 @@ const UNSAVED_SETTING: &str = "whenLeftUnfinished";
 /// Why the original of a mail was asked for.
 enum OriginalPurpose {
     WriteDraft(DraftKind),
-    /// To send a reply that the user has written in a notification.
-    SendReply(String),
+    /// To send a reply that the user has written in a notification, to the mail with this number.
+    SendReply(u32, String),
 }
 
 struct Pill {
@@ -122,9 +122,8 @@ struct Pill {
     /// The mails that couldn't be sent or saved after the user had left them, and why. They wait until the
     /// user is done with the mail in the card.
     failed_editors: Vec<(DraftEditor, String)>,
-    /// The replies from notifications that are being sent. The key is the request, and the value is the
-    /// number of the mail that is answered.
-    quick_replies: HashMap<u64, u32>,
+    /// The replies from notifications that are being sent, by the number of the request.
+    quick_replies: HashMap<u64, Draft>,
     sent_views: HashMap<(String, Part), View>,
 }
 
@@ -1079,7 +1078,7 @@ impl Pill {
                 }
                 WorkResult::NotificationUsed(uid, UserResponse::Replied(text)) => {
                     let request = self.next_request();
-                    self.original_requests.insert(request, OriginalPurpose::SendReply(text));
+                    self.original_requests.insert(request, OriginalPurpose::SendReply(uid, text));
                     self.send_job(Job::ReadOriginal { request, folder: INBOX.into(), uid });
                 }
             }
@@ -1196,7 +1195,13 @@ impl Pill {
         let (folder, uid, original) = match original {
             Ok((folder, uid, original)) => (folder, uid, original),
             Err(e) => {
-                self.card.message = self.connection_problem_text(e);
+                let problem = self.connection_problem_text(e);
+                if let OriginalPurpose::SendReply(uid, text) = purpose {
+                    let draft = self.draft_without_original(uid, text);
+                    self.keep_quick_reply(draft, &problem);
+                } else {
+                    self.card.message = problem;
+                }
                 return Ok(());
             }
         };
@@ -1209,10 +1214,10 @@ impl Pill {
                 self.start_or_continue_editor(draft);
                 self.show_and_focus(bar)?;
             }
-            OriginalPurpose::SendReply(text) => {
+            OriginalPurpose::SendReply(_, text) => {
                 draft.body = format!("{}{}", text.trim(), draft.body);
                 let request = self.next_request();
-                self.quick_replies.insert(request, uid);
+                self.quick_replies.insert(request, draft.clone());
                 self.send_job(Job::Send { request, draft: Box::new(draft), saved_ids: Vec::new() });
             }
         }
@@ -1365,10 +1370,9 @@ impl Pill {
 
     fn handle_sent(&mut self, request: u64, result: Result<(), DraftProblem>) {
         let problem = result.err().map(|problem| self.problem_text(problem));
-        if self.quick_replies.remove(&request).is_some() {
+        if let Some(draft) = self.quick_replies.remove(&request) {
             if let Some(e) = problem {
-                let text = self.texts.t("couldn_t_send_the_reply", &[("error", e.as_str().into())]);
-                notification::show("mail-message-new", true, &self.t("mail"), &text);
+                self.keep_quick_reply(draft, &e);
             }
             return;
         }
@@ -1405,6 +1409,30 @@ impl Pill {
                     self.save_and_pause_editor();
                 }
             }
+        }
+    }
+
+    /// Returns a reply to a mail that couldn't be read. Its sender and subject are known from the list.
+    fn draft_without_original(&self, uid: u32, text: String) -> Draft {
+        let inbox_mails = self.card.page.mails.iter().filter(|_| self.card.page.folder == INBOX);
+        let mail = self.newest_unread.iter().chain(inbox_mails).find(|mail| mail.uid == uid);
+        let (to, subject) =
+            mail.map(|mail| (mail.from.name_and_address(), mail.subject.clone())).unwrap_or_default();
+        Draft { to, subject, body: text, ..Draft::default() }
+    }
+
+    /// Tells the user that a reply from a notification couldn't be sent. What they wrote is in the card, so that they can
+    /// try again.
+    fn keep_quick_reply(&mut self, draft: Draft, problem: &str) {
+        let text = self.texts.t("couldn_t_send_the_reply", &[("error", problem.into())]);
+        // The tests must not show anything on the desktop that they run on.
+        if !cfg!(test) {
+            notification::show("mail-message-new", true, &self.t("mail"), &text);
+        }
+        self.failed_editors.push((DraftEditor { draft, ..DraftEditor::default() }, text));
+        self.show_failed_editor();
+        if !self.is_open() {
+            self.save_and_pause_editor();
         }
     }
 
@@ -1468,6 +1496,7 @@ impl Pill {
 mod tests {
     use super::*;
     use account_worker::{Folder, Page};
+    use model::Person;
 
     fn test_pill() -> (Bar, Pill) {
         let mut bar = Bar::stand_in();
@@ -1525,5 +1554,23 @@ mod tests {
         assert_eq!(use_action("confirmDelete"), (false, 2, 0), "there is no question to answer");
         assert_eq!(use_action("deleteForGood"), (true, 2, 0), "the button asks");
         assert_eq!(use_action("confirmDelete"), (false, 1, 1));
+    }
+
+    #[test]
+    fn a_reply_in_a_notification_isnt_lost_if_it_cant_be_sent() {
+        let (bar, mut pill) = test_pill();
+        let from = Person { name: "Di".into(), address: "di@example.org".into() };
+        pill.newest_unread =
+            vec![MailSummary { uid: 7, from, subject: "Hi".into(), ..MailSummary::default() }];
+        pill.original_requests.insert(1, OriginalPurpose::SendReply(7, "On my way".into()));
+        let problem = || ConnectionProblem::Lost("no route".into());
+        pill.handle_mail_event(&bar, MailEvent::Original(1, Err(problem()))).expect("handled");
+        let kept_draft = pill.card.editor.take().expect("it is in the card").draft;
+        assert_eq!((kept_draft.to.as_str(), kept_draft.body.as_str()), ("Di <di@example.org>", "On my way"));
+
+        pill.quick_replies.insert(2, Draft { body: "Soon".into(), ..kept_draft });
+        pill.handle_mail_event(&bar, MailEvent::Sent(2, Err(DraftProblem::Connection(problem()))))
+            .expect("handled");
+        assert_eq!(pill.card.editor.expect("it is in the card").draft.body, "Soon");
     }
 }
