@@ -113,6 +113,17 @@ impl PackageManager {
         }
     }
 
+    /// Returns what a package is called here, where that isn't its name on Arch. This is for the few packages that the
+    /// set-up itself installs.
+    fn local_name(self, package: &str) -> &str {
+        match (self, package) {
+            (Self::Apt, "gcc") => "g++",
+            (Self::Dnf | Self::Zypper, "gcc") => "gcc-c++",
+            (Self::Dnf | Self::Zypper, "pkgconf") => "pkgconf-pkg-config",
+            _ => package,
+        }
+    }
+
     fn remove_command(self) -> &'static [&'static str] {
         match self {
             Self::Pacman => &["sudo", "pacman", "-Rs"],
@@ -137,6 +148,31 @@ pub fn missing_packages<'a>(packages: impl Iterator<Item = &'a str>) -> Vec<Stri
         Some(manager) if !packages.is_empty() => manager.missing_packages(&packages),
         _ => Vec::new(),
     }
+}
+
+/// Returns the command that installs these packages, or `None` if there is no supported package manager.
+pub fn install_command_for(packages: &[&str]) -> Option<Vec<String>> {
+    let manager = PackageManager::detect()?;
+    let local_names = packages.iter().map(|package| manager.local_name(package));
+    Some(manager.install_command().iter().copied().chain(local_names).map(str::to_owned).collect())
+}
+
+/// Whether all of these packages are installed.
+pub fn are_installed(packages: &[&str]) -> bool {
+    PackageManager::detect().is_some_and(|manager| {
+        let local_names: Vec<_> = packages.iter().map(|package| manager.local_name(package)).collect();
+        manager.missing_packages(&local_names).is_empty()
+    })
+}
+
+/// Installs packages that the user has already agreed to. Returns whether the package manager succeeded. If there is
+/// none that is supported, the user is told the names.
+pub fn install_agreed(run: &Run, packages: &[&str]) -> bool {
+    if let Some(command) = install_command_for(packages) {
+        return run.run_command(&as_strs(&command));
+    }
+    println!("  {} {}", run.t("no_pacman_here_the_names_are", &[]), packages.join(", "));
+    false
 }
 
 pub fn install_packages(run: &Run, mut needed: NeededPackages) {
@@ -241,4 +277,17 @@ fn command_output(command: &[&str], arguments: &[&str]) -> String {
 
 fn as_strs(texts: &[String]) -> Vec<&str> {
     texts.iter().map(String::as_str).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_compiler_has_its_local_name() {
+        assert_eq!(PackageManager::Pacman.local_name("gcc"), "gcc");
+        assert_eq!(PackageManager::Apt.local_name("gcc"), "g++");
+        assert_eq!(PackageManager::Dnf.local_name("gcc"), "gcc-c++");
+        assert_eq!(PackageManager::Dnf.local_name("make"), "make");
+    }
 }

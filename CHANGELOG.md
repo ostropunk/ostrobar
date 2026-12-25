@@ -37,6 +37,7 @@ What changed from one version to the next. The newest is first.
 - **Capture**: errors name a setting as ⚙ does, and say so when replays could not be turned on.
 - **Alarms**: a changed name, text or length also reaches the systemd timer that rings when the bar is not running.
 - **Misspelled names** inside the settings of Departures and Notifications are shown under ⚠.
+- **The set-up** installs SDDM, a text editor and the build tools with the package manager of your system, not only with pacman.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.

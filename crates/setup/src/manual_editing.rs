@@ -1,7 +1,11 @@
 //! Helps a user who doesn't have the bar's settings pill, and so has to edit the config by hand: tells them
 //! where it is, and which text editor can open it.
 
-use crate::{ask::Item, packages::has_program, run::Run};
+use crate::{
+    ask::Item,
+    packages::{self, has_program},
+    run::Run,
+};
 
 /// The text editors to look for, the simplest ones first.
 const EDITORS: [&str; 8] = ["nano", "micro", "vim", "nvim", "vi", "hx", "emacs", "kak"];
@@ -40,8 +44,10 @@ pub fn explain_manual_editing(run: &Run) {
     items.push(Item::new(NO_EDITOR, NO_EDITOR, &run.t("no_editor", &[])));
     let chosen = run.choose_one(&run.t("which_editor_to_install", &[]), &items, OFFERED_EDITORS[0].0);
     if chosen == NO_EDITOR {
-        println!("  {}", run.t("later_by_hand", &[("nano", "sudo pacman -S nano".into())]));
-    } else if run.run_command(&["sudo", "pacman", "-S", "--needed", &chosen]) {
+        if let Some(command) = packages::install_command_for(&[OFFERED_EDITORS[0].0]) {
+            println!("  {}", run.t("later_by_hand", &[("nano", command.join(" ").into())]));
+        }
+    } else if packages::install_agreed(run, &[&chosen]) {
         show_command(&chosen);
     }
 }
