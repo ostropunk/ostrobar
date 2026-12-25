@@ -95,7 +95,7 @@ A capture of a screen where something is left out is drawn once more, without it
 shown parts of a layer at the layer's usual place in that drawing, cut to those parts. Nothing is joined from two pictures, so the two can't be from
 different moments. Small windows of the layer, such as an open drop-down list, are left out.
 
-This must also hold for a capture of an area. Today the plugin leaves that to Hyprland, which gives the black box.
+For a capture of an area, the plugin first draws the whole screen like this, and then copies the area from it. If that can't be made, the picture is black.
 
 ## Ways past Hyprland
 
