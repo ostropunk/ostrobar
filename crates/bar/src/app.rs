@@ -383,7 +383,7 @@ impl App {
             let this = self.clone();
             async move {
                 while let Ok(dark_screens) = receiver.recv().await {
-                    this.dark_screens.borrow_mut().set_told(dark_screens);
+                    this.dark_screens.borrow_mut().set_reported_off(dark_screens);
                     this.tell_pills_if_visible();
                 }
             }
