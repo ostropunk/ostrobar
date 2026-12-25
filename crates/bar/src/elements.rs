@@ -255,7 +255,7 @@ impl Element {
         if !name.is_empty() {
             self.control.update_property(&[Property::Label(name)]);
             // The element may have had nothing to say before.
-            if !self.widget.parent().is_some_and(|container| is_in_whole(&container)) {
+            if !self.widget.parent().is_some_and(|container| is_in_container_read_as_one(&container)) {
                 self.widget.reset_state(gtk::AccessibleState::Hidden);
             }
         } else if self.node.spoken.is_some()
@@ -699,7 +699,7 @@ impl Element {
 
     /// Takes over the text that has been typed but not sent, and the positions of the sliders, from another
     /// card with the same elements.
-    pub fn copy_typed(&self, other: &Self) {
+    pub fn copy_unsent_values(&self, other: &Self) {
         if let (Some(own_scale), Some(other_scale)) =
             (self.control.downcast_ref::<gtk::Scale>(), other.control.downcast_ref::<gtk::Scale>())
         {
@@ -715,7 +715,7 @@ impl Element {
         self.children
             .iter()
             .zip(&other.children)
-            .for_each(|(child, other_child)| child.copy_typed(other_child));
+            .for_each(|(child, other_child)| child.copy_unsent_values(other_child));
     }
 
     /// Returns the drawing, if this is a drawing or a `Press` around one.
@@ -959,10 +959,11 @@ fn make_unfocusable(element: &Element) {
 /// A drop-down with more options than this gets a text field for searching.
 const MAX_OPTIONS_WITHOUT_SEARCH: usize = 20;
 /// The CSS class of a container that is read as one thing.
-const WHOLE_CLASS: &str = "whole";
+const READ_AS_ONE_CLASS: &str = "whole";
 
-fn is_in_whole(container: &gtk::Widget) -> bool {
-    std::iter::successors(Some(container.clone()), gtk::Widget::parent).any(|w| w.has_css_class(WHOLE_CLASS))
+fn is_in_container_read_as_one(container: &gtk::Widget) -> bool {
+    std::iter::successors(Some(container.clone()), gtk::Widget::parent)
+        .any(|w| w.has_css_class(READ_AS_ONE_CLASS))
 }
 
 /// Lines up the elements of several lines in columns, each as wide as its widest element.
@@ -1228,7 +1229,7 @@ fn place_in_container(
     let widget = &child.widget;
     if container.is::<gtk::Button>() || container.ancestor(gtk::Button::static_type()).is_some() {
         make_unfocusable(child);
-    } else if is_in_whole(container) {
+    } else if is_in_container_read_as_one(container) {
         make_unfocusable(child);
         // The whole container says it instead.
         widget.update_state(&[State::Hidden(true)]);
@@ -1328,7 +1329,7 @@ impl CardContext {
             let label = gtk::Label::builder().label(text).attributes(&attributes).xalign(0.0).wrap(true);
             label.wrap_mode(pango::WrapMode::WordChar).build().upcast()
         } else {
-            CenteredText::line(text, px as f32, bold, color).upcast()
+            CenteredText::card_line(text, px as f32, bold, color).upcast()
         };
         // An empty text is hidden, so that it doesn't leave a gap either.
         widget.set_visible(!text.is_empty());
@@ -1443,8 +1444,8 @@ impl CardContext {
 
     /// Returns the bar of a meter, filled to this share.
     fn meter_form(&self, fraction: f64, color: Option<&Color>) -> PaneForm {
-        PaneForm::ShareBar {
-            share: fraction as f32,
+        PaneForm::MeterBar {
+            fraction: fraction as f32,
             track: self.color(Some(&Color::theme("bgHigh"))),
             color: self.color(Some(color.unwrap_or(&Color::theme("accent")))),
         }
@@ -1582,7 +1583,7 @@ impl CardContext {
         )
     }
 
-    fn empty_line(&self) -> gtk::Box {
+    fn new_line_box(&self) -> gtk::Box {
         gtk::Box::new(gtk::Orientation::Horizontal, self.theme.spacing(2.0))
     }
 
@@ -1655,13 +1656,13 @@ impl CardContext {
 
     fn slider_value(&self, text: Option<&str>, value: f64) -> CenteredText {
         let (px, color) = (self.theme.text_size(TextSize::Body) as f32, self.color(None));
-        CenteredText::line(&slider_text(text, value), px, false, color)
+        CenteredText::card_line(&slider_text(text, value), px, false, color)
     }
 
     /// Puts a field on a line after its label. If the label is empty, the line has only the field, which is
     /// then named by `spoken`.
     fn labeled_field(&self, label_text: &str, field: &impl IsA<gtk::Widget>) -> gtk::Box {
-        let line = self.empty_line();
+        let line = self.new_line_box();
         if !label_text.is_empty() {
             let label =
                 self.text_widget(label_text, TextSize::Body, Some(&Color::theme("textSoft")), false, false);

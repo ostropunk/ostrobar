@@ -80,7 +80,7 @@ mod imp {
         pub inset: Cell<i32>,
         pub radius: Cell<f32>,
         /// Whether the corners are rounded at the start and at the end of the tab.
-        pub round_ends: Cell<(bool, bool)>,
+        pub rounded_ends: Cell<(bool, bool)>,
         pub is_on_side_bar: Cell<bool>,
         pub tick_timer: Timer,
     }
@@ -137,7 +137,8 @@ mod imp {
                 let radius = if is_round { self.radius.get() } else { 0.0 };
                 graphene::Size::new(radius, radius)
             };
-            let (start, end) = (corner_size(self.round_ends.get().0), corner_size(self.round_ends.get().1));
+            let (start, end) =
+                (corner_size(self.rounded_ends.get().0), corner_size(self.rounded_ends.get().1));
             let outline = match self.is_on_side_bar.get() {
                 true => gsk::RoundedRect::new(area, start, start, end, end),
                 false => gsk::RoundedRect::new(area, start, end, end, start),
@@ -148,7 +149,7 @@ mod imp {
                 snapshot.pop();
             }
             if let (Some(position), Some(line_color)) =
-                (self.position.get().filter(|head| head.length > 0.0), self.line_color.get())
+                (self.position.get().filter(|playhead| playhead.length > 0.0), self.line_color.get())
             {
                 let line_length = (area.width() - 8.0) * position.fraction();
                 let line = graphene::Rect::new(
@@ -191,11 +192,11 @@ impl TintedTab {
     }
 
     /// Sets the tab's measures around this widget, so that the background can cover the whole tab.
-    pub fn set_tab_shape(&self, inset: i32, radius: f32, round_ends: (bool, bool)) {
+    pub fn set_tab_shape(&self, inset: i32, radius: f32, rounded_ends: (bool, bool)) {
         let imp = self.imp();
         imp.inset.set(inset);
         imp.radius.set(radius);
-        if imp.round_ends.replace(round_ends) != round_ends {
+        if imp.rounded_ends.replace(rounded_ends) != rounded_ends {
             self.queue_draw();
         }
     }
@@ -286,20 +287,21 @@ impl SeekBar {
         // The slider may have been left behind by `tick`, and the keys move it from where it is.
         let key_controller = gtk::EventControllerKey::new();
         key_controller.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let seek = seek_bar.downgrade();
+        let weak = seek_bar.downgrade();
         key_controller.connect_key_pressed(move |_, key, _, _| {
             if !matches!(key, gdk::Key::Tab | gdk::Key::ISO_Left_Tab | gdk::Key::Escape) {
-                seek.upgrade().iter().for_each(Self::update_slider);
+                weak.upgrade().iter().for_each(Self::update_slider);
             }
             glib::Propagation::Proceed
         });
         scale.add_controller(key_controller);
         imp.time_texts.replace(Some(time_texts));
-        let seek = seek_bar.downgrade();
+        let weak = seek_bar.downgrade();
         scale.connect_value_changed(move |_| {
-            if let Some(seek) = seek.upgrade().filter(|seek| !seek.imp().is_changed_by_bar.get()) {
-                seek.show_time(seek.imp().scale.value());
-                seek.send_when_rested();
+            if let Some(seek_bar) = weak.upgrade().filter(|seek_bar| !seek_bar.imp().is_changed_by_bar.get())
+            {
+                seek_bar.show_time(seek_bar.imp().scale.value());
+                seek_bar.send_when_rested();
             }
         });
         seek_bar
@@ -325,7 +327,7 @@ impl SeekBar {
     fn start_timer(&self) {
         self.update_slider();
         if let Some(position) = self.imp().position.get() {
-            run_each_second(self, position, |seek| &seek.imp().tick_timer, Self::tick);
+            run_each_second(self, position, |seek_bar| &seek_bar.imp().tick_timer, Self::tick);
         }
     }
 
@@ -372,17 +374,17 @@ impl SeekBar {
     fn send_when_rested(&self) {
         let weak = self.downgrade();
         self.imp().rest_timer.start(SLIDER_REST_TIME, move || {
-            let Some(seek) = weak.upgrade() else { return };
-            let imp = seek.imp();
+            let Some(seek_bar) = weak.upgrade() else { return };
+            let imp = seek_bar.imp();
             if imp.scale.state_flags().contains(gtk::StateFlags::ACTIVE) {
-                return seek.send_when_rested();
+                return seek_bar.send_when_rested();
             }
             let seconds = imp.scale.value();
             // The slider counts on from the new place at once, without waiting for the player to say where it
             // is.
             if let Some(position) = imp.position.get() {
                 imp.position.set(Some(PlayPosition::new(seconds, position.length, position.is_playing)));
-                seek.start_timer();
+                seek_bar.start_timer();
             }
             let on_moved = imp.on_moved.borrow().clone();
             on_moved.iter().for_each(|moved| moved(seconds));

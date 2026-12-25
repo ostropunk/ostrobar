@@ -155,14 +155,14 @@ impl App {
         let is_locked = gio::spawn_blocking(|| !keyring::is_unlocked()).await.unwrap_or(true);
         self.keyring_wait_count.set(self.keyring_wait_count.get() + 1);
         if is_locked {
-            self.windows.borrow().values().for_each(|window| window.set_input_yielded(true));
+            self.bar_windows.borrow().values().for_each(|window| window.set_input_yielded(true));
         }
     }
 
     fn end_keyring_wait(&self) {
         self.keyring_wait_count.set(self.keyring_wait_count.get().saturating_sub(1));
         if self.keyring_wait_count.get() == 0 {
-            self.windows
+            self.bar_windows
                 .borrow()
                 .values()
                 .filter(|window| window.bar.has_yielded_input())
@@ -180,16 +180,17 @@ impl App {
             gio::BusNameWatcherFlags::NONE,
             move |_, _, _| {
                 let Some(this) = app_on_start.upgrade() else { return };
-                let (start_count, is_running) = this.keyring_state.get();
+                let (start_count, is_running) = this.keyring_start_count_and_running.get();
                 if !is_running {
-                    this.keyring_state.set((start_count + 1, true));
+                    this.keyring_start_count_and_running.set((start_count + 1, true));
                     this.retry_missing_locations();
                 }
             },
             move |_, _| {
                 if let Some(this) = app_on_stop.upgrade() {
-                    this.keyring_state.set((this.keyring_state.get().0, false));
-                    this.was_keyring_open.set(false);
+                    this.keyring_start_count_and_running
+                        .set((this.keyring_start_count_and_running.get().0, false));
+                    this.was_keyring_unlocked.set(false);
                 }
             },
         );
@@ -239,7 +240,7 @@ impl App {
             }
             let is_open = gio::spawn_blocking(keyring::is_unlocked).await.unwrap_or(false);
             let Some(this) = this.upgrade() else { return };
-            if !this.was_keyring_open.replace(is_open) && is_open {
+            if !this.was_keyring_unlocked.replace(is_open) && is_open {
                 this.retry_missing_locations();
             }
         });
@@ -285,12 +286,12 @@ impl App {
             if let Some(this) = this.upgrade() {
                 this.begin_keyring_wait().await;
             }
-            let start_count = this.upgrade().map(|this| this.keyring_state.get().0);
+            let start_count = this.upgrade().map(|this| this.keyring_start_count_and_running.get().0);
             let read_result = gio::spawn_blocking(move || kind.load_from_keyring()).await.unwrap_or(Ok(None));
             let Some(this) = this.upgrade() else { return };
             // If the keyring is unlocked and the place still can't be read, this keeps the bar from reading
             // it over and over.
-            this.was_keyring_open.set(this.was_keyring_open.get() || read_result.is_ok());
+            this.was_keyring_unlocked.set(this.was_keyring_unlocked.get() || read_result.is_ok());
             let is_locked = read_result.is_err();
             let location = read_result.ok().flatten();
             this.end_keyring_wait();
@@ -298,7 +299,8 @@ impl App {
                 log::warn!("the place isn't in the keyring, or the keyring wasn't unlocked");
             }
             // If a keyring started while the place was being read, it is worth another try.
-            let can_retry = location.is_none() && Some(this.keyring_state.get().0) != start_count;
+            let can_retry =
+                location.is_none() && Some(this.keyring_start_count_and_running.get().0) != start_count;
             let mut known_locations = this.known_locations.borrow_mut();
             // Keep the place if it was set in the meantime.
             if known_locations.get(&kind) == Some(&None) {
@@ -329,7 +331,7 @@ impl App {
 
     /// Moves the bar to a place that the user chose in a pill's card. Each thing the user does there allows a
     /// single move, so a faulty pill can't move the bar by itself or again and again.
-    pub(super) fn move_bar(self: &Rc<Self>, pill: &str, request: u64, location: &Location) {
+    pub(super) fn set_bar_location_for_pill(self: &Rc<Self>, pill: &str, request: u64, location: &Location) {
         let was_just_used = self
             .card_used_at
             .borrow_mut()
@@ -379,7 +381,7 @@ impl App {
 
     /// Whether another entry of the pill has this secret in the keyring. They all share it.
     fn is_used_by_other_entry(&self, pill: &str, instance: &str, setting: &str) -> bool {
-        self.pills_on_bar().iter().any(|other| {
+        self.active_pills().iter().any(|other| {
             other.pill == pill && other.instance != instance && is_in_keyring(&other.entry_settings, setting)
         })
     }
@@ -414,11 +416,11 @@ impl App {
     }
 
     async fn run_task(self: &Rc<Self>, task: KeyringTask) -> CommandResult {
-        let is_at_home = self.with_places(|places| places.bar_location_kind() == LocationKind::Home);
+        let is_at_home = self.with_locations(|places| places.bar_location_kind() == LocationKind::Home);
         match task {
             KeyringTask::ReadLocation(kind) => {
                 let kind = if kind == LocationKind::Bar {
-                    self.with_places(|places| places.bar_location_kind())
+                    self.with_locations(|places| places.bar_location_kind())
                 } else {
                     kind
                 };
@@ -428,7 +430,8 @@ impl App {
             KeyringTask::SetLocation(kind, location) => self.save_location(kind, location).await,
             KeyringTask::SetAtHome(wants_home) if wants_home == is_at_home => Ok(String::new()),
             KeyringTask::SetAtHome(true) => {
-                if self.with_places(|places| places.setting(LocationKind::Home) == LocationSetting::NotSet) {
+                if self.with_locations(|places| places.setting(LocationKind::Home) == LocationSetting::NotSet)
+                {
                     return Err("there's no home yet (ostrobar location setHome)".into());
                 }
                 // The place is then kept only once, as the user's home.
@@ -466,7 +469,7 @@ impl App {
             KeyringTask::SaveSecret { pill, instance, setting, value } => {
                 let ElementValue::Secret { secret } = value else { return Err("it isn't a secret".into()) };
                 // Check this before anything is kept.
-                let is_on_bar = self.pills_on_bar().iter().any(|p| p.pill == pill && p.instance == instance);
+                let is_on_bar = self.active_pills().iter().any(|p| p.pill == pill && p.instance == instance);
                 if !is_on_bar || !self.secret_settings(&pill).contains(&setting) {
                     return Err(format!("{pill} has no secret \"{setting}\""));
                 }
@@ -510,12 +513,12 @@ impl App {
         about::secret_settings(&self.loaded_settings.borrow().folders, pill)
     }
 
-    fn with_places<T>(&self, read: impl FnOnce(Locations) -> T) -> T {
+    fn with_locations<T>(&self, read: impl FnOnce(Locations) -> T) -> T {
         read(Locations::new(self.loaded_settings.borrow().config.all_settings()))
     }
 
     async fn find_location(&self, kind: LocationKind) -> Result<Option<Location>, String> {
-        match self.with_places(|places| places.setting(kind)) {
+        match self.with_locations(|places| places.setting(kind)) {
             LocationSetting::InConfig(location) => return Ok(Some(location)),
             LocationSetting::NotSet => return Ok(None),
             LocationSetting::InKeyring => {}
@@ -578,11 +581,11 @@ impl App {
     fn has_keyring(&self) -> bool {
         let uses_keyring = |settings: &Object| settings.values().any(|value| value == "keyring");
         LocationKind::ALL.into_iter().any(|kind| self.is_in_keyring(kind))
-            || self.pills_on_bar().iter().any(|pill| uses_keyring(&pill.entry_settings))
+            || self.active_pills().iter().any(|pill| uses_keyring(&pill.entry_settings))
     }
 
     fn is_in_keyring(&self, kind: LocationKind) -> bool {
-        self.with_places(|places| places.setting(kind) == LocationSetting::InKeyring)
+        self.with_locations(|places| places.setting(kind) == LocationSetting::InKeyring)
     }
 
     /// Writes in the config where a place is. None removes the setting.
@@ -618,7 +621,7 @@ impl App {
                 Err(problem) => result = Err(problem),
             }
         }
-        for entry in self.pills_on_bar() {
+        for entry in self.active_pills() {
             let mut secrets = self.secret_settings(&entry.pill);
             secrets.retain(|key| entry.entry_settings.contains_key(key));
             for setting in secrets {

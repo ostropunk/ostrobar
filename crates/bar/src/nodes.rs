@@ -29,7 +29,7 @@ pub struct TabLook {
     /// Set on a side bar: how much a tab has room for there.
     pub side: Option<SideRoom>,
     /// Whether this is the part that is folded out from a side bar.
-    pub is_folded_out: bool,
+    pub is_unfolded: bool,
     /// The colour for what has no colour of its own, on a tab that has its own background. None on an
     /// ordinary tab, where the theme's text colour is used.
     pub text_color: Option<Rgb>,
@@ -46,7 +46,7 @@ impl TabLook {
     fn shows(&self, node: &Node) -> bool {
         let current_place = match self.side {
             Some(_) => BarKind::Side,
-            None if self.is_folded_out => BarKind::Folded,
+            None if self.is_unfolded => BarKind::Folded,
             None => BarKind::Across,
         };
         node.only.is_none_or(|only| only == current_place)
@@ -126,7 +126,7 @@ pub const PLAIN_COLORS: [&str; 4] = ["text", "textSoft", "textDim", "buttonText"
 /// The most width of a line that rolls on a tab, in pixels at 100 % scale.
 const MAX_ROLLING_WIDTH: f64 = 320.0;
 /// The CSS class of a part of a tab that can be clicked by itself. The name of the widget is its action.
-pub const PART_CLASS: &str = "part";
+pub const CLICKABLE_PART_CLASS: &str = "part";
 
 /// Makes the whole content of a tab, starting at its root. The root may make the whole tab clickable, or give
 /// it a background.
@@ -215,7 +215,7 @@ pub fn tab_content(node: &Node, look: &TabLook, is_short: bool) -> gtk::Widget {
         // A part of the tab that can be clicked by itself.
         Kind::Press { child, action, .. } => {
             let part = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-            part.add_css_class(PART_CLASS);
+            part.add_css_class(CLICKABLE_PART_CLASS);
             part.set_widget_name(action);
             part.append(&tab_content(child, look, is_short));
             part.upcast()
@@ -260,7 +260,7 @@ fn lay_out(
             let centers_itself = widget.is::<CenteredText>()
                 || widget.is::<gtk::Image>()
                 || widget.is::<Cover>()
-                || widget.has_css_class(PART_CLASS);
+                || widget.has_css_class(CLICKABLE_PART_CLASS);
             widget.set_valign(if centers_itself { gtk::Align::Fill } else { align });
         }
         // An element with nothing to show is hidden, so that it takes no space and leaves no gap.

@@ -260,7 +260,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_longer_strip_has_more_bars_between_them() {
+    fn values_are_worked_out_between_the_given_ones() {
         let values = [0.0, 1.0, 0.5];
         let bar_values: Vec<_> = (0..5).map(|index| value_between(&values, index, 5)).collect();
         assert_eq!(bar_values, [0.0, 0.5, 1.0, 0.75, 0.5]);
@@ -276,7 +276,7 @@ mod tests {
     }
 
     #[test]
-    fn a_low_card_has_them_taller_and_a_high_one_down_its_side() {
+    fn the_strip_replaces_the_bars_beside_a_high_card() {
         assert_eq!((strip_opacity(98.0, 58.0), strip_opacity(440.0, 58.0)), (0.0, 1.0));
     }
 }

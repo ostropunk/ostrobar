@@ -9,7 +9,7 @@ use crate::{
     bars,
     cover::Cover,
     elements::{CardContext, SLIDER_REST_TIME},
-    nodes::{self, PART_CLASS},
+    nodes::{self, CLICKABLE_PART_CLASS},
     sheet::{FOCUS_RING_SPACE, Sheet},
     style::{ROW_HEIGHT, rgba},
     tab::{Cards, Tab, TabEvent},
@@ -94,7 +94,7 @@ fn as_rows(box_lengths: &[Vec<i32>; 3]) -> RowBoxLengths<'_> {
 /// Returns which box in the middle row is centred on the screen, and which point of the box is at the middle.
 /// That is the middle of the pill that the user's config centres, or else of the box itself.
 fn find_anchor(row: &[TabBox], row_lengths: &[Vec<i32>], gap: i32) -> Option<CenterAnchor> {
-    let index = row.iter().position(|b| b.is_centered)?;
+    let index = row.iter().position(|bar_box| bar_box.is_centered)?;
     let tab_lengths = &row_lengths[index];
     let centered_tab = row[index].tabs.iter().position(|t| t.is_centered).filter(|i| tab_lengths[*i] > 0);
     let middle = match centered_tab {
@@ -187,7 +187,7 @@ pub type TabPosition = (usize, usize, usize);
 #[derive(Default)]
 pub struct SharedBars {
     bars: RefCell<Vec<glib::WeakRef<ScreenBar>>>,
-    pinned_bar: RefCell<Option<glib::WeakRef<ScreenBar>>>,
+    bar_with_keyboard: RefCell<Option<glib::WeakRef<ScreenBar>>>,
     /// Called when a card has opened or closed.
     on_card_change: RefCell<Option<Rc<dyn Fn()>>>,
     keyboard_returns: FocusReturnWatch,
@@ -210,8 +210,8 @@ impl SharedBars {
         }
     }
 
-    fn pinned_bar(&self) -> Option<ScreenBar> {
-        self.pinned_bar.borrow().as_ref().and_then(glib::WeakRef::upgrade)
+    fn bar_with_keyboard(&self) -> Option<ScreenBar> {
+        self.bar_with_keyboard.borrow().as_ref().and_then(glib::WeakRef::upgrade)
     }
 }
 
@@ -291,15 +291,15 @@ pub(crate) mod imp {
         /// Whether the user has moved around in the open card with the keyboard, or opened it from the
         /// keyboard. Until then, the pill's own shortcuts come before the bar's keys. After that, the keys
         /// that move in the card come first.
-        pub has_moved_in_card: Cell<bool>,
+        pub card_keys_come_first: Cell<bool>,
         /// The part of a tab that the user is pressing, if that part can be clicked by itself, and its
         /// action.
-        pub pressed_part: RefCell<Option<(TabPosition, String)>>,
+        pub pressed_clickable: RefCell<Option<(TabPosition, String)>>,
         /// The tab that the keyboard focus was on last, where it can start again.
         pub last_keyboard_tab: Cell<Option<TabPosition>>,
         /// Whether the text field of a peek had the keyboard when this was last checked. It is kept to notice
         /// when that changes.
-        pub was_typing: Cell<bool>,
+        pub was_ready_for_typing: Cell<bool>,
         /// What the other bars were last told about whether this one holds the keyboard. It is kept to notice
         /// when that changes.
         pub was_holding_keyboard: Cell<bool>,
@@ -363,7 +363,7 @@ pub(crate) mod imp {
             let Some(settings) = self.settings.borrow().clone() else { return };
             self.obj().place_tabs(&settings);
             self.obj().place_sheets(&settings);
-            self.obj().make_room_for_bars();
+            self.obj().make_room_for_level_bars();
             self.obj().update_input_region();
         }
 
@@ -531,7 +531,7 @@ impl ScreenBar {
     }
 
     pub fn for_each_tab(&self, mut action: impl FnMut(&Tab)) {
-        self.imp().rows.borrow().iter().flatten().flat_map(|b| &b.tabs).for_each(&mut action);
+        self.imp().rows.borrow().iter().flatten().flat_map(|bar_box| &bar_box.tabs).for_each(&mut action);
     }
 
     /// Updates the open card, and the one that is being prepared, when the pill's cards have changed.
@@ -589,7 +589,7 @@ impl ScreenBar {
         imp.hovered_tab.set(None);
         imp.tab_areas.take();
         imp.box_areas.take();
-        for tab in imp.rows.take().iter().flatten().flat_map(|b| &b.tabs) {
+        for tab in imp.rows.take().iter().flatten().flat_map(|bar_box| &bar_box.tabs) {
             tab.button.unparent();
         }
     }
@@ -618,8 +618,8 @@ impl ScreenBar {
     }
 
     /// Whether a card is pinned on another bar.
-    fn is_other_bar_pinned(&self) -> bool {
-        self.imp().shared.borrow().pinned_bar().is_some_and(|other| other != *self)
+    fn does_other_bar_hold_keyboard(&self) -> bool {
+        self.imp().shared.borrow().bar_with_keyboard().is_some_and(|other| other != *self)
     }
 
     /// Whether a card is pinned here, or the user is controlling this bar with the keyboard. The keyboard and
@@ -630,19 +630,19 @@ impl ScreenBar {
 
     /// Whether a peek is open with a field that is ready to type in. The field has the keyboard, but the card
     /// still closes when the pointer leaves.
-    pub fn is_typing(&self) -> bool {
+    pub fn is_ready_for_typing(&self) -> bool {
         let is_ready_peek = |sheet: &Sheet| sheet.part == Part::Peek && sheet.has_autofocus_field();
         !self.holds_keyboard() && self.imp().open_sheet.borrow().as_ref().is_some_and(is_ready_peek)
     }
 
     /// Whether this bar should have the keyboard now.
     pub fn wants_keyboard(&self) -> bool {
-        self.holds_keyboard() || self.is_typing()
+        self.holds_keyboard() || self.is_ready_for_typing()
     }
 
-    fn report_typing_change(&self) {
-        let is_typing = self.is_typing();
-        if self.imp().was_typing.replace(is_typing) != is_typing
+    fn report_typing_readiness_change(&self) {
+        let is_typing = self.is_ready_for_typing();
+        if self.imp().was_ready_for_typing.replace(is_typing) != is_typing
             && !self.holds_keyboard()
             && let Some(callback) = self.imp().on_keyboard_change.borrow().as_ref()
         {
@@ -654,13 +654,14 @@ impl ScreenBar {
     pub fn update_keyboard_hold(&self) {
         let holds_keyboard = self.holds_keyboard();
         if self.imp().was_holding_keyboard.replace(holds_keyboard) != holds_keyboard {
-            self.set_keyboard_hold(holds_keyboard);
+            self.claim_or_release_keyboard(holds_keyboard);
         }
     }
 
     /// Returns the bars on this screen, in the order that the key for the next bar goes through them.
     pub fn bars_on_screen(&self) -> Vec<Self> {
-        let screen_name = |bar: &Self| bar.imp().settings.borrow().as_ref().map(|m| m.screen_name.clone());
+        let screen_name =
+            |bar: &Self| bar.imp().settings.borrow().as_ref().map(|settings| settings.screen_name.clone());
         let shared = self.imp().shared.borrow();
         let mut bars: Vec<_> = shared.bars.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
         bars.retain(|bar| screen_name(bar) == screen_name(self) && bar.root().is_some());
@@ -673,16 +674,16 @@ impl ScreenBar {
         bars
     }
 
-    fn set_keyboard_hold(&self, holds_keyboard: bool) {
+    fn claim_or_release_keyboard(&self, holds_keyboard: bool) {
         let shared = self.imp().shared.borrow().clone();
-        let other_bar = shared.pinned_bar().filter(|other_bar| other_bar != self);
+        let other_bar = shared.bar_with_keyboard().filter(|other_bar| other_bar != self);
         if holds_keyboard {
-            shared.pinned_bar.replace(Some(self.downgrade()));
+            shared.bar_with_keyboard.replace(Some(self.downgrade()));
             if let Some(other_bar) = other_bar {
                 other_bar.close_and_release_keyboard();
             }
         } else if other_bar.is_none() {
-            shared.pinned_bar.take();
+            shared.bar_with_keyboard.take();
         }
         for bar in shared.bars.borrow().iter().filter_map(glib::WeakRef::upgrade) {
             bar.update_input_region();
@@ -734,17 +735,17 @@ impl ScreenBar {
             && cards.opens_as.unwrap_or(view.style) == Style::Grown
             && self.is_at_box_end(position);
         let formats = tab.formats.clone();
-        let key_tips = settings.keys.button_keys(&tab.pill, tab.shortcuts.as_ref());
-        let (weak_bar, drawing_tab) = (self.downgrade(), tab.clone());
+        let key_tips = settings.keys.button_keys(&tab.pill, tab.default_shortcuts.as_ref());
+        let (weak_bar, surface_tab) = (self.downgrade(), tab.clone());
         let on_action = move |action: &str, value: Option<ElementValue>| {
             // Enter in an empty field doesn't count as typing.
             let has_typed = matches!(&value, Some(ElementValue::Text(text)) if !text.is_empty());
             tab.send_event(TabEvent::Action(action.into(), value));
             // The user has typed in a peek, so the card is in use now and is pinned. This is done after the
             // pill has been told, which also happens a moment later.
-            if has_typed && let Some(bar) = weak_bar.upgrade().filter(ScreenBar::is_typing) {
+            if has_typed && let Some(bar) = weak_bar.upgrade().filter(ScreenBar::is_ready_for_typing) {
                 glib::idle_add_local_once(move || {
-                    if bar.is_typing() {
+                    if bar.is_ready_for_typing() {
                         bar.open_card(position, Part::Full);
                     }
                 });
@@ -753,7 +754,7 @@ impl ScreenBar {
         let [label_widths, value_widths] =
             [(); 2].map(|()| gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal));
         let on_resized =
-            move |action: &str, size| drawing_tab.send_event(TabEvent::DrawingSized(action.into(), size));
+            move |action: &str, size| surface_tab.send_event(TabEvent::SurfaceSized(action.into(), size));
         let (on_action, on_resized) = (Box::new(on_action), Box::new(on_resized));
         let context = CardContext {
             theme: settings.theme,
@@ -780,11 +781,11 @@ impl ScreenBar {
     fn can_peek(&self, position: TabPosition) -> bool {
         let imp = self.imp();
         let open_card = imp.open_sheet.borrow().as_ref().map(|s| (s.tab_position, s.part));
-        imp.settings.borrow().as_ref().is_some_and(|m| m.peeks_on_hover)
+        imp.settings.borrow().as_ref().is_some_and(|settings| settings.peeks_on_hover)
             && !imp.is_peek_blocked.get()
-            && !self.is_other_bar_pinned()
+            && !self.does_other_bar_hold_keyboard()
             && !self.holds_keyboard()
-            && self.tab_part_under_pointer().is_none()
+            && self.clickable_under_pointer().is_none()
             && open_card.is_none_or(|(open_position, part)| open_position != position && part != Part::Full)
             && self.tab(position).is_some_and(|t| t.cards().peek.is_some())
     }
@@ -847,15 +848,15 @@ impl ScreenBar {
             sheet.heading.set_child_visible(true);
             imp.open_sheet.replace(Some(sheet));
         }
-        imp.has_moved_in_card.set(imp.keyboard_tab.get().is_some());
+        imp.card_keys_come_first.set(imp.keyboard_tab.get().is_some());
         self.remove_unfolded_tab();
         self.mark_tabs();
         // If a card is pinned on another bar, this closes it first.
         self.update_keyboard_hold();
         tab.send_event(TabEvent::Opened(part, self.panel_row_count()));
         self.report_card_change();
-        self.report_typing_change();
-        let is_typing = self.is_typing();
+        self.report_typing_readiness_change();
+        let is_typing = self.is_ready_for_typing();
         if let Some(sheet) = imp.open_sheet.borrow().as_ref().filter(|_| part == Part::Full || is_typing) {
             sheet.take_focus(imp.keyboard_tab.get().is_some());
             // If the field already has text, the user continues after it, instead of replacing it.
@@ -876,8 +877,8 @@ impl ScreenBar {
             self.tab(*position).is_some_and(|t| t.is_at(pill, place) && t.cards().view(part).is_some())
         });
         // A peek doesn't replace a card that is pinned.
-        if let Some(position) =
-            position.filter(|_| part == Part::Full || !self.has_pinned_card() && !self.is_other_bar_pinned())
+        if let Some(position) = position
+            .filter(|_| part == Part::Full || !self.has_pinned_card() && !self.does_other_bar_hold_keyboard())
         {
             self.open_card(position, part);
         }
@@ -926,11 +927,11 @@ impl ScreenBar {
             kind,
             self.tab_origin(position)?,
             (width, height),
-            self.card_measures(kind, &settings),
+            self.card_sizes(kind, &settings),
         ))
     }
 
-    fn card_measures(&self, kind: CardKind, settings: &BarSettings) -> CardSizes {
+    fn card_sizes(&self, kind: CardKind, settings: &BarSettings) -> CardSizes {
         let sizes = &settings.theme.sizes;
         let (length, depth) = if self.is_side_bar() {
             (settings.screen_size.1, settings.screen_size.0)
@@ -951,7 +952,7 @@ impl ScreenBar {
     fn panel_row_count(&self) -> u16 {
         let settings = self.imp().settings.borrow();
         let Some(settings) = settings.as_ref() else { return 0 };
-        let measures = self.card_measures(CardKind::Panel, settings);
+        let measures = self.card_sizes(CardKind::Panel, settings);
         let bar_area = Rect::new(0.0, 0.0, 0.0, settings.theme.sizes.bar_height as f32);
         // The panel's heading and the space at its bottom are taken off.
         let height = card::max_view_height(CardKind::Panel, bar_area, measures)
@@ -980,7 +981,7 @@ impl ScreenBar {
     fn close_card_with(&self, is_by_tab: bool) {
         let imp = self.imp();
         self.stop_peek_timers();
-        let (was_pinned, was_typing) = (self.has_pinned_card(), self.is_typing());
+        let (was_pinned, was_typing) = (self.has_pinned_card(), self.is_ready_for_typing());
         let Some(mut sheet) = imp.open_sheet.take() else { return };
         if let Some(tab) = self.tab(sheet.tab_position) {
             tab.send_event(TabEvent::Closed { is_by_tab });
@@ -1002,7 +1003,7 @@ impl ScreenBar {
         imp.closing_sheets.borrow_mut().push(sheet);
         self.report_card_change();
         self.update_keyboard_hold();
-        self.report_typing_change();
+        self.report_typing_readiness_change();
         self.mark_tabs();
         self.queue_allocate();
         self.start_animation();
@@ -1089,12 +1090,12 @@ impl ScreenBar {
             #[weak(rename_to = bar)]
             self,
             move |press, _, x, y| {
-                let part = bar.tab_part_under_pointer();
+                let part = bar.clickable_under_pointer();
                 if part.is_some() {
                     // Takes the click before the tab gets it.
                     press.set_state(gtk::EventSequenceState::Claimed);
                 }
-                bar.imp().pressed_part.replace(part);
+                bar.imp().pressed_clickable.replace(part);
                 bar.handle_press(x, y);
             }
         ));
@@ -1102,9 +1103,9 @@ impl ScreenBar {
             #[weak(rename_to = bar)]
             self,
             move |_, _, _, _| {
-                let part = bar.imp().pressed_part.take();
+                let part = bar.imp().pressed_clickable.take();
                 if let Some((position, action)) =
-                    part.filter(|part| bar.tab_part_under_pointer().as_ref() == Some(part))
+                    part.filter(|part| bar.clickable_under_pointer().as_ref() == Some(part))
                     && let Some(tab) = bar.tab(position)
                 {
                     tab.send_event(TabEvent::Action(action, None));
@@ -1126,7 +1127,7 @@ impl ScreenBar {
                     .open_sheet
                     .borrow()
                     .as_ref()
-                    .map(|s| (s.tab_position, bar.card_frame(s, s.current_frame)));
+                    .map(|s| (s.tab_position, bar.frame_with_box(s, s.current_frame)));
                 let (x, y) = bar.to_bar_coordinates((x, y));
                 if let Some((position, _)) =
                     bar.unfolded_tab_and_area().filter(|(_, area)| area.contains(x, y))
@@ -1170,7 +1171,7 @@ impl ScreenBar {
         let (bar_offset, edge_offset) = self.to_bar_coordinates((x, y));
         if !self.is_over_card(bar_offset, edge_offset) && self.tab_at_point(bar_offset, edge_offset).is_none()
         {
-            let pinned_bar = self.imp().shared.borrow().pinned_bar();
+            let pinned_bar = self.imp().shared.borrow().bar_with_keyboard();
             return pinned_bar.iter().for_each(Self::close_and_release_keyboard);
         }
         let Some(position) =
@@ -1284,13 +1285,13 @@ impl ScreenBar {
     }
 
     /// Returns the part of a tab under the pointer that can be clicked by itself, and its action.
-    fn tab_part_under_pointer(&self) -> Option<(TabPosition, String)> {
+    fn clickable_under_pointer(&self) -> Option<(TabPosition, String)> {
         let (x, y) = self.imp().pointer_position.get()?;
         let position = self.tab_at_point(x, y)?;
         let window_point = self.to_window_coordinates(Rect::new(x, y, 0.0, 0.0));
         let widget = self.pick(window_point.x.into(), window_point.y.into(), gtk::PickFlags::DEFAULT);
         let part = std::iter::successors(widget, gtk::prelude::WidgetExt::parent)
-            .find(|w| w.has_css_class(PART_CLASS))?;
+            .find(|w| w.has_css_class(CLICKABLE_PART_CLASS))?;
         Some((position, part.widget_name().into()))
     }
 
@@ -1302,7 +1303,7 @@ impl ScreenBar {
             CardKind::Card => origin.box_rect,
             _ => Rect { h: sheet.target_frame.y - origin.pill_rect.y, ..origin.pill_rect },
         });
-        self.card_frame(sheet, sheet.target_frame).contains(x, y)
+        self.frame_with_box(sheet, sheet.target_frame).contains(x, y)
             || path_to_card.is_some_and(|path| path.contains(x, y))
     }
 
@@ -1543,8 +1544,12 @@ impl ScreenBar {
     pub fn scroll_to_tab(&self, position: TabPosition) {
         let tab_area =
             self.imp().tab_areas.borrow().iter().find(|(other, _)| *other == position).map(|(_, area)| *area);
-        let arrow_space =
-            self.imp().settings.borrow().as_ref().map_or(0.0, |m| m.theme.scaled_px(24.0) as f32);
+        let arrow_space = self
+            .imp()
+            .settings
+            .borrow()
+            .as_ref()
+            .map_or(0.0, |settings| settings.theme.scaled_px(24.0) as f32);
         if let Some(tab_area) = tab_area.filter(|area| area.y < self.imp().thickness.get() as f32) {
             let overflow = tab_area.right() - (self.bar_length() as f32 - arrow_space);
             self.scroll_by(if tab_area.x < arrow_space {
@@ -1608,7 +1613,7 @@ impl ScreenBar {
         // It is lit up as if the pointer was on it, for as long as it is shown.
         content.add_css_class("lit");
         content.set_parent(self);
-        let inset = imp.settings.borrow().as_ref().map_or(0, |m| m.theme.tab_padding());
+        let inset = imp.settings.borrow().as_ref().map_or(0, |settings| settings.theme.tab_padding());
         let content_length = (content.measure(gtk::Orientation::Horizontal, -1).1 + 2 * inset) as f32;
         let thickness =
             imp.tab_areas.borrow().iter().find(|(t, _)| *t == position).map_or(0.0, |(_, area)| area.h);
@@ -1639,8 +1644,12 @@ impl ScreenBar {
             .iter()
             .find(|(other, _)| other == position)
             .map(|(_, area)| *area)?;
-        let max_length =
-            self.imp().settings.borrow().as_ref().map_or(f32::MAX, |m| m.screen_size.0 as f32 / 2.0);
+        let max_length = self
+            .imp()
+            .settings
+            .borrow()
+            .as_ref()
+            .map_or(f32::MAX, |settings| settings.screen_size.0 as f32 / 2.0);
         Some((*position, Rect { h: length.min(max_length), ..tab_area }))
     }
 
@@ -1677,7 +1686,7 @@ impl ScreenBar {
 
     /// Returns the frame of a card. If it has grown out of its pill alone, the frame also covers the other
     /// tabs in the box, and what is below them.
-    fn card_frame(&self, sheet: &Sheet, rect: Rect) -> Rect {
+    fn frame_with_box(&self, sheet: &Sheet, rect: Rect) -> Rect {
         match self.tab_origin(sheet.tab_position).filter(|_| sheet.grows_from_pill) {
             Some(Origin { box_rect: box_area, .. }) => {
                 let x = rect.x.min(box_area.x);
@@ -1689,7 +1698,7 @@ impl ScreenBar {
 
     /// Lets the bars on a tab, such as those of a sound, use the room beside a card that has grown out of
     /// another tab in the same box.
-    fn make_room_for_bars(&self) {
+    fn make_room_for_level_bars(&self) {
         let imp = self.imp();
         let (open_sheet, closing_sheets) = (imp.open_sheet.borrow(), imp.closing_sheets.borrow());
         let tab_areas = imp.tab_areas.borrow();
@@ -1778,7 +1787,7 @@ impl ScreenBar {
     fn place_sheet(&self, sheet: &Sheet, origin: Origin, settings: &BarSettings) -> Rect {
         let theme = &settings.theme;
         let px = |n: f64| theme.scaled_px(n) as f32;
-        let measures = self.card_measures(sheet.kind, settings);
+        let measures = self.card_sizes(sheet.kind, settings);
         // A card that grows out of its box has the tabs along its top, and its heading beside them.
         let has_tabs_on_top =
             sheet.kind == CardKind::Card && self.edge() == Edge::Top && !sheet.grows_from_pill;
@@ -1857,7 +1866,7 @@ impl ScreenBar {
     fn update_input_region(&self) {
         let Some(surface) = self.native().and_then(|n| n.surface()) else { return };
         let imp = self.imp();
-        if imp.shared.borrow().pinned_bar().is_some() && !imp.has_yielded_input.get() {
+        if imp.shared.borrow().bar_with_keyboard().is_some() && !imp.has_yielded_input.get() {
             let whole_window = cairo::RectangleInt::new(0, 0, self.width(), self.height());
             return surface.set_input_region(Some(&cairo::Region::create_rectangle(&whole_window)));
         }
@@ -1874,7 +1883,7 @@ impl ScreenBar {
         let bar_area = Rect::new(0.0, 0.0, self.bar_length() as f32, imp.thickness.get() as f32);
         let region = cairo::Region::create_rectangle(&to_pixels(bar_area));
         if let Some(sheet) = imp.open_sheet.borrow().as_ref() {
-            _ = region.union_rectangle(&to_pixels(self.card_frame(sheet, sheet.target_frame)));
+            _ = region.union_rectangle(&to_pixels(self.frame_with_box(sheet, sheet.target_frame)));
             if let Some(origin) = self.tab_origin(sheet.tab_position).filter(|_| sheet.kind != CardKind::Card)
             {
                 _ = region.union_rectangle(&to_pixels(Rect {
@@ -1893,7 +1902,7 @@ impl ScreenBar {
     }
 
     fn timings(&self) -> CardTimings {
-        self.imp().settings.borrow().as_ref().map(|m| m.timings).unwrap_or_default()
+        self.imp().settings.borrow().as_ref().map(|settings| settings.timings).unwrap_or_default()
     }
 
     /// Moves everything that is on its way, one step for each frame of the screen.
@@ -1904,7 +1913,8 @@ impl ScreenBar {
         self.add_tick_callback(|bar, clock| {
             let imp = bar.imp();
             let frame_time = clock.frame_time();
-            let duration_ms = imp.settings.borrow().as_ref().map_or(0.0, |m| m.theme.animation_ms as f32);
+            let duration_ms =
+                imp.settings.borrow().as_ref().map_or(0.0, |settings| settings.theme.animation_ms as f32);
             let timings = bar.timings();
             let mut is_moving = false;
             if let Some(sheet) = imp.open_sheet.borrow_mut().as_mut() {
@@ -1928,7 +1938,7 @@ impl ScreenBar {
                 });
                 bar.queue_allocate();
             }
-            bar.make_room_for_bars();
+            bar.make_room_for_level_bars();
             bar.queue_draw();
             if is_moving {
                 return glib::ControlFlow::Continue;
@@ -2012,7 +2022,7 @@ impl ScreenBar {
         }
         let border = rgba(theme.color_named("border"), 1.0);
         let (box_radius, card_radius) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
-        let card_area = self.to_window_coordinates(self.card_frame(sheet, sheet.current_frame));
+        let card_area = self.to_window_coordinates(self.frame_with_box(sheet, sheet.current_frame));
         let radius = match sheet.kind {
             // The corners get rounder while the card grows.
             CardKind::Card => {

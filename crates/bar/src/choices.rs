@@ -462,8 +462,8 @@ impl Choices {
     /// still seen.
     fn page_rows(&self) -> usize {
         let first_row = self.imp().list_view.borrow().as_ref().and_then(gtk::prelude::WidgetExt::first_child);
-        let row = first_row.map_or(0, |row_height| row_height.height());
-        let rows = if row > 0 { self.height() / row - 1 } else { DEFAULT_PAGE_ROWS as i32 };
+        let row_height = first_row.map_or(0, |row| row.height());
+        let rows = if row_height > 0 { self.height() / row_height - 1 } else { DEFAULT_PAGE_ROWS as i32 };
         rows.max(1) as usize
     }
 

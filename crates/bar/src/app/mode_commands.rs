@@ -53,20 +53,20 @@ impl Default for ModeChange {
 impl App {
     /// Runs the commands for a change of mode, once the mode has settled.
     pub(super) fn schedule_mode_commands(self: &Rc<Self>) {
-        if window::is_guest() || self.mode_changes.changed_at.replace(Some(Instant::now())).is_some() {
+        if window::is_secondary_bar() || self.mode_change.changed_at.replace(Some(Instant::now())).is_some() {
             return;
         }
         let this = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             while let Some(this) = this.upgrade() {
-                let Some(changed_at) = this.mode_changes.changed_at.get() else { return };
+                let Some(changed_at) = this.mode_change.changed_at.get() else { return };
                 let mut delay = MODE_SETTLE_TIME.saturating_sub(changed_at.elapsed());
                 if delay.is_zero() {
-                    match this.next_command() {
+                    match this.take_next_command() {
                         NextStep::RunCommand(line) => run_and_wait(&line).await,
                         NextStep::NoCommand => {}
                         NextStep::Wait => delay = MODE_SETTLE_TIME,
-                        NextStep::UpToDate => this.mode_changes.changed_at.set(None),
+                        NextStep::UpToDate => this.mode_change.changed_at.set(None),
                     }
                 }
                 drop(this);
@@ -77,7 +77,7 @@ impl App {
 
     /// Returns the next command to run, one at a time. What it is for is written to the file before it runs,
     /// so a bar that restarts in the meantime goes on with the next one.
-    fn next_command(&self) -> NextStep {
+    fn take_next_command(&self) -> NextStep {
         let modes = self.modes.borrow();
         if self.follows_windows.get() && modes.windows().is_none() {
             return NextStep::Wait;
@@ -88,7 +88,7 @@ impl App {
         if modes.current_name() == last_mode.mode.as_deref() {
             return NextStep::UpToDate;
         }
-        if modes.current_name().is_none() && self.mode_changes.bar_started_at.elapsed() < UNCERTAIN_START_TIME
+        if modes.current_name().is_none() && self.mode_change.bar_started_at.elapsed() < UNCERTAIN_START_TIME
         {
             return NextStep::Wait;
         }

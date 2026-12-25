@@ -79,9 +79,9 @@ use theming::Theming;
 /// used.
 const PING_INTERVAL_SECONDS: u32 = 60;
 /// A pill that takes longer than `PING_TIME_LIMIT` to answer is shown as not answering. If it still hasn't answered
-/// after `RESTART_DELAY` on top of that, it is stopped and started again.
+/// after `KILL_DELAY` on top of that, it is stopped and started again.
 const PING_TIME_LIMIT: Duration = Duration::from_secs(5);
-const RESTART_DELAY: Duration = Duration::from_secs(10);
+const KILL_DELAY: Duration = Duration::from_secs(10);
 /// The pause between two redraws of what the pills show. However much the pills send, the bar draws no more
 /// often than a screen can show.
 const REDRAW_INTERVAL: Duration = Duration::from_millis(16);
@@ -98,7 +98,7 @@ pub struct App {
     loaded_settings: RefCell<LoadedSettings>,
     hub: RefCell<PillRunner>,
     /// The bars' windows, by screen and edge.
-    windows: RefCell<HashMap<(String, Edge), BarWindow>>,
+    bar_windows: RefCell<HashMap<(String, Edge), BarWindow>>,
     /// The pills that should run, with the instances of each.
     wanted_pills: RefCell<BTreeMap<String, Instances>>,
     /// The pills in `wanted_pills` that aren't on a bar, and run only for their services.
@@ -119,7 +119,7 @@ pub struct App {
     /// Whether the bar follows the compositor's windows, which some modes and automations need. Once on, it
     /// stays on.
     follows_windows: Cell<bool>,
-    mode_changes: mode_commands::ModeChange,
+    mode_change: mode_commands::ModeChange,
     compositor: Option<Box<dyn Compositor>>,
     broker: RefCell<Broker>,
     /// The timer for the next pill that takes too long to answer another pill.
@@ -148,9 +148,9 @@ pub struct App {
     /// How many reads and tasks are waiting for the keyring now.
     keyring_wait_count: Cell<u32>,
     /// How many times a keyring has started since the bar did, and whether one is running now.
-    keyring_state: Cell<(u32, bool)>,
+    keyring_start_count_and_running: Cell<(u32, bool)>,
     /// Whether the keyring was unlocked when the bar last looked.
-    was_keyring_open: Cell<bool>,
+    was_keyring_unlocked: Cell<bool>,
     /// Whether the bar is about to look at the keyring again.
     is_keyring_check_due: Cell<bool>,
     /// Whether the user's files are about to be read again.
@@ -190,7 +190,7 @@ fn away_after(loaded_settings: &LoadedSettings) -> Option<Duration> {
 struct PopupGroup {
     place: Place,
     spot: Option<PopupSpot>,
-    is_over_fullscreen: bool,
+    is_above_fullscreen: bool,
     /// Whether screenshots and recordings show the popups. With None, the user's setting decides.
     is_captured: Option<bool>,
     popups: Vec<Popup>,
@@ -229,7 +229,7 @@ impl App {
             css,
             loaded_settings: RefCell::new(LoadedSettings::read(folders)),
             hub: RefCell::new(hub),
-            windows: RefCell::default(),
+            bar_windows: RefCell::default(),
             wanted_pills: RefCell::default(),
             service_pills: RefCell::default(),
             views_by_unit: RefCell::default(),
@@ -239,7 +239,7 @@ impl App {
             shared: Rc::new(SharedBars::new()),
             shortcuts: keys::Shortcuts::default(),
             modes: RefCell::default(),
-            mode_changes: mode_commands::ModeChange::default(),
+            mode_change: mode_commands::ModeChange::default(),
             automations: RefCell::default(),
             follows_windows: Cell::new(false),
             compositor: compositor::current(),
@@ -256,8 +256,8 @@ impl App {
             known_locations: RefCell::default(),
             keyring_tasks: RefCell::default(),
             keyring_wait_count: Cell::new(0),
-            keyring_state: Cell::new((0, true)),
-            was_keyring_open: Cell::new(false),
+            keyring_start_count_and_running: Cell::new((0, true)),
+            was_keyring_unlocked: Cell::new(false),
             is_keyring_check_due: Cell::new(false),
             is_settings_read_due: Cell::new(false),
             is_recolor_due: Cell::default(),
@@ -369,7 +369,7 @@ impl App {
     /// Loads the bar's plugins for the compositor. Gives the compositor the bar's keys, what captures leave out
     /// and how the lens looks, again each time it has reloaded its config.
     fn connect_compositor(self: &Rc<Self>) {
-        if !window::is_guest() {
+        if !window::is_secondary_bar() {
             lens::load_plugins(self.loaded_settings.borrow().folders.plugin_script());
         }
         let (change_sender, change_receiver) = async_channel::unbounded();
@@ -439,8 +439,8 @@ impl App {
         // A new screen gets its name only after it has appeared in the list, so its name is followed too.
         let watch_monitors = {
             let rebuild_soon = rebuild_soon.clone();
-            move |monitors: &gio::ListModel, is_first: u32, count: u32| {
-                for monitor in (is_first..is_first + count)
+            move |monitors: &gio::ListModel, first_index: u32, count: u32| {
+                for monitor in (first_index..first_index + count)
                     .filter_map(|i| monitors.item(i).and_downcast::<gdk::Monitor>())
                 {
                     let (on_name_change, on_size_change) = (rebuild_soon.clone(), rebuild_soon.clone());
@@ -606,7 +606,7 @@ impl App {
                 Ok(String::new())
             }
             ["bar", "navTo", pill] => {
-                let was_found = self.screen_bars().iter().any(|bar| bar.focus_pill(pill));
+                let was_found = self.bars_with_focused_first().iter().any(|bar| bar.focus_pill(pill));
                 if was_found { Ok(String::new()) } else { Err(format!("no pill \"{pill}\" on the bar")) }
             }
             ["bar", "pills"] => Ok(self.tabs_as_json()),
@@ -737,18 +737,18 @@ impl App {
 
     /// Returns every tab on every screen as JSON.
     fn tabs_as_json(&self) -> String {
-        let mut views_by_unit = Vec::new();
-        for ((screen, edge), window) in self.windows.borrow().iter() {
+        let mut tabs = Vec::new();
+        for ((screen, edge), window) in self.bar_windows.borrow().iter() {
             for (tab, area, is_open) in window.bar.visible_tabs() {
                 let cards = tab.cards();
-                views_by_unit.push(json!({
+                tabs.push(json!({
                     "screen": screen, "edge": edge.name(), "pill": tab.pill, "instance": tab.instance, "tab": tab.id,
                     "x": area.x, "y": area.y, "width": area.w, "height": area.h,
                     "opens": cards.view(Part::Full).is_some(), "open": is_open,
                 }));
             }
         }
-        Json::Array(views_by_unit).to_string()
+        Json::Array(tabs).to_string()
     }
 
     fn problems_text(&self) -> String {
@@ -785,7 +785,7 @@ impl App {
                 }
             }
             FromPill::Indicate { icon, level, text, off } => {
-                self.show_indicator(&indicator::indicator_node(icon, level, text, off));
+                self.show_indicator_if_bar_is_hidden(&indicator::indicator_node(icon, level, text, off));
             }
             FromPill::Large { text, spoken } => self.show_large_text(pill, &text, &spoken),
             FromPill::Popups { place, group, spot, over, captured, popups, more } => {
@@ -797,11 +797,12 @@ impl App {
                 if popups.is_empty() || !self.hub.borrow().has_instance(pill, &place.instance) {
                     return;
                 }
-                let was_known =
-                    |id: &String| old_group.iter().flat_map(|b| &b.popups).any(|popup| popup.id == *id);
+                let was_known = |id: &String| {
+                    old_group.iter().flat_map(|group| &group.popups).any(|popup| popup.id == *id)
+                };
                 let has_new = popups.iter().any(|popup| !was_known(&popup.id));
                 let (screen, announced, window) =
-                    old_group.map(|b| (b.screen, b.announced, b.window)).unwrap_or_default();
+                    old_group.map(|group| (group.screen, group.announced, group.window)).unwrap_or_default();
                 let is_moving = has_new && screen != focused_screen;
                 let (screen, window) = if is_moving { (focused_screen, None) } else { (screen, window) };
                 popup_groups.insert(
@@ -809,7 +810,7 @@ impl App {
                     PopupGroup {
                         place,
                         spot,
-                        is_over_fullscreen: over,
+                        is_above_fullscreen: over,
                         is_captured: captured,
                         popups,
                         more_node: more,
@@ -830,7 +831,7 @@ impl App {
                 let bars = if place.screen.is_some() {
                     self.bars_on_screen(place.screen.as_deref())
                 } else {
-                    self.screen_bars()
+                    self.bars_with_focused_first()
                 };
                 bars.iter().for_each(|bar| bar.close_card_for(pill, &place, away));
             }
@@ -853,7 +854,7 @@ impl App {
                 let task = KeyringTask::SaveSecret { pill: pill.into(), instance, setting, value };
                 self.run_task_for_pill(pill, request, task);
             }
-            FromPill::Move { request, location } => self.move_bar(pill, request, &location),
+            FromPill::Move { request, location } => self.set_bar_location_for_pill(pill, request, &location),
             message => {
                 let messages = self.broker.borrow_mut().handle_message(pill, message, Instant::now());
                 self.send_broker_messages(messages);
@@ -948,7 +949,7 @@ impl App {
                 let [wants_keys, wants_lens, wants_automations] =
                     ["keys", "lens", automations::SENDER_NAME].map(&mut take_name);
                 let mut answer =
-                    manage::requested_values(&self.loaded_settings.borrow(), &self.pills_on_bar(), &names)?;
+                    manage::requested_values(&self.loaded_settings.borrow(), &self.active_pills(), &names)?;
                 if wants_keys {
                     answer["keys"] = self.keys_as_json();
                 }
@@ -965,7 +966,7 @@ impl App {
             }
             "set" => {
                 let SettingChange { key, member, value } =
-                    manage::check_change(&self.loaded_settings.borrow(), &self.pills_on_bar(), data)?;
+                    manage::check_change(&self.loaded_settings.borrow(), &self.active_pills(), data)?;
                 self.change_config(|text| match &member {
                     Some(member) => {
                         let new_members =
@@ -987,10 +988,10 @@ impl App {
             "setKeys" => self.set_keys(data),
             "lens" => self.run_lens_command(data.as_str().unwrap_or_default()).map(|_| Json::Null),
             "preview" => self.preview_theme(data),
-            "saveTheme" => self.save_theme(data),
+            "saveTheme" => self.save_and_use_theme(data),
             "setPill" => {
                 let text_field = |key: &str| data.get(key).and_then(Json::as_str).unwrap_or_default();
-                let on_bar = self.pills_on_bar();
+                let on_bar = self.active_pills();
                 let entry = on_bar
                     .iter()
                     .find(|p| p.pill == text_field("pill") && p.instance == text_field("instance"));
@@ -1006,10 +1007,10 @@ impl App {
                 self.remove_unused_secrets(entry, &change);
                 Ok(Json::Null)
             }
-            "placePill" => self.place_entry(data).map(|()| Json::Null),
+            "placePill" => self.add_move_or_remove_entry(data).map(|()| Json::Null),
             "setService" => {
                 let (services, extras) =
-                    manage::change_service(&self.loaded_settings.borrow(), &self.pills_on_bar(), data)?;
+                    manage::change_service(&self.loaded_settings.borrow(), &self.active_pills(), data)?;
                 self.change_config(|text| {
                     let text = edit::set_value(text, "services", services.as_ref())?;
                     if extras.is_empty() { Some(text) } else { edit::change_object(&text, "extras", &extras) }
@@ -1033,13 +1034,13 @@ impl App {
     ///
     /// The settings that the pill sends as the entry's `own` must still match the config. An instance's name
     /// depends on the order of the entries, which may have changed since the pill read them.
-    fn place_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
+    fn add_move_or_remove_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
         let text_field = |key: &str| data.get(key).and_then(Json::as_str);
         let pill = text_field("pill").ok_or("which pill?")?;
         let entry_settings = data.get("own").and_then(Json::as_object).cloned().unwrap_or_default();
         let old_settings = match text_field("instance") {
             Some(instance) => {
-                let on_bar = self.pills_on_bar();
+                let on_bar = self.active_pills();
                 let entry = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
                 let entry = entry.filter(|entry| {
                     entry_settings.iter().all(|(key, value)| entry.entry_settings.get(key) == Some(value))
@@ -1072,11 +1073,11 @@ impl App {
     }
 
     /// Returns the pills on the bars, with each entry once, and the pills that run only for their services.
-    fn pills_on_bar(&self) -> Vec<ActiveEntry> {
+    fn active_pills(&self) -> Vec<ActiveEntry> {
         let (wanted_pills, views_by_unit, hub) =
             (self.wanted_pills.borrow(), self.views_by_unit.borrow(), self.hub.borrow());
         let (windows, told_locations, service_pills) =
-            (self.windows.borrow(), self.told_locations.borrow(), self.service_pills.borrow());
+            (self.bar_windows.borrow(), self.told_locations.borrow(), self.service_pills.borrow());
         let describe_pill = |pill: &String, instance: &String, settings: &Object| {
             let views = hub.find_unit(pill, instance).and_then(|(unit, _)| views_by_unit.get(unit));
             let is_card = |(place, part): &(Place, Part)| place.instance == *instance && *part != Part::Tab;
@@ -1114,7 +1115,7 @@ impl App {
         setting: &str,
         value: Json,
     ) -> Result<(), String> {
-        let on_bar = self.pills_on_bar();
+        let on_bar = self.active_pills();
         let entry = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
         let entry = entry.ok_or_else(|| format!("no instance \"{instance}\""))?;
         let value = Some(&value).filter(|v| !v.is_null());
@@ -1314,18 +1315,18 @@ impl App {
 
     /// Shows a level, such as the volume, on the user's screen when no bar can be seen there. That is so when
     /// a fullscreen window covers the bar, or when the screen has none.
-    fn show_indicator(self: &Rc<Self>, node: &Node) {
+    fn show_indicator_if_bar_is_hidden(self: &Rc<Self>, node: &Node) {
         let Some(state) = self.compositor.as_ref().and_then(|c| c.state().ok()) else { return };
         let Some(screen) = state.screens.iter().find(|screen| screen.is_focused) else { return };
         let edges: Vec<Edge> = self
-            .windows
+            .bar_windows
             .borrow()
             .keys()
             .filter(|(name, _)| *name == screen.name)
             .map(|(_, edge)| *edge)
             .collect();
         let Some(monitor) =
-            self.monitors().into_iter().find(|m| m.connector().is_some_and(|c| c == screen.name))
+            self.monitors().into_iter().find(|monitor| monitor.connector().is_some_and(|c| c == screen.name))
         else {
             return;
         };
@@ -1389,7 +1390,8 @@ impl App {
         } else {
             let focused_screen = self.compositor.as_ref().and_then(|c| c.focused_screen());
             let monitors = self.monitors();
-            let focused_monitor = monitors.iter().find(|m| m.connector().map(String::from) == focused_screen);
+            let focused_monitor =
+                monitors.iter().find(|monitor| monitor.connector().map(String::from) == focused_screen);
             if let Some(monitor) = focused_monitor.or(monitors.first()) {
                 let theme = &self.loaded_settings.borrow().theme;
                 *large_text = Some((pill.into(), LargeText::new(&self.app, monitor, theme, text)));
@@ -1398,7 +1400,7 @@ impl App {
         // A bar makes the announcement, because its window is always there. The window with the large
         // characters has nothing for a screen reader.
         if !spoken.is_empty()
-            && let Some(bar) = self.windows.borrow().values().next()
+            && let Some(bar) = self.bar_windows.borrow().values().next()
         {
             bar.window.announce(spoken, gtk::AccessibleAnnouncementPriority::High);
         }
@@ -1411,7 +1413,7 @@ impl App {
         for ((unit, _, group), popup_group) in self.popups.borrow_mut().iter_mut() {
             let monitors = self.monitors();
             let monitor_named =
-                |name: &str| monitors.iter().find(|m| m.connector().is_some_and(|c| c == name));
+                |name: &str| monitors.iter().find(|monitor| monitor.connector().is_some_and(|c| c == name));
             let chosen_monitor =
                 popup_group.spot.as_ref().and_then(|spot| monitor_named(spot.screen.as_deref()?));
             let Some(monitor) =
@@ -1454,7 +1456,7 @@ impl App {
                     &self.app,
                     monitor,
                     group,
-                    popup_group.is_over_fullscreen,
+                    popup_group.is_above_fullscreen,
                     theme_and_formats,
                     Box::new(on_action),
                     on_popup_gone,
@@ -1483,9 +1485,9 @@ impl App {
     }
 
     /// Returns all the bars. A bar that has the keyboard comes first, then the bars on the user's screen.
-    fn screen_bars(&self) -> Vec<ScreenBar> {
+    fn bars_with_focused_first(&self) -> Vec<ScreenBar> {
         let focused_screen = self.compositor.as_ref().and_then(|c| c.focused_screen());
-        let windows = self.windows.borrow();
+        let windows = self.bar_windows.borrow();
         let mut bars: Vec<_> =
             windows.iter().map(|((screen, edge), window)| (screen, *edge, &window.bar)).collect();
         let edge_order = |edge| Edge::ALL.iter().position(|e| *e == edge);
@@ -1498,8 +1500,8 @@ impl App {
     /// Returns the bars of a screen. If no screen is given, it returns all bars, with those on the user's
     /// screen first.
     fn bars_on_screen(&self, screen: Option<&str>) -> Vec<ScreenBar> {
-        let Some(screen) = screen else { return self.screen_bars() };
-        self.windows
+        let Some(screen) = screen else { return self.bars_with_focused_first() };
+        self.bar_windows
             .borrow()
             .iter()
             .filter(|((s, _), _)| s == screen)
@@ -1509,7 +1511,7 @@ impl App {
 
     /// Gives the keyboard to the first bar on the user's screen, or gives it back if that bar has it already.
     fn toggle_keyboard(&self) {
-        if let Some(bar) = self.screen_bars().first() {
+        if let Some(bar) = self.bars_with_focused_first().first() {
             bar.toggle_keyboard_control();
         }
     }
@@ -1524,9 +1526,7 @@ impl App {
                 return;
             }
             silent_units.iter().for_each(|unit| this.update_pill_tabs(unit));
-            glib::timeout_add_local_once(RESTART_DELAY, move || {
-                this.hub.borrow_mut().kill_unanswering(request)
-            });
+            glib::timeout_add_local_once(KILL_DELAY, move || this.hub.borrow_mut().kill_unanswering(request));
         });
     }
 
@@ -1596,7 +1596,7 @@ impl App {
                 }
                 let needs_answer = !matches!(
                     event,
-                    TabEvent::Prepare | TabEvent::DrawingSized(..) | TabEvent::Closed { .. }
+                    TabEvent::Prepare | TabEvent::SurfaceSized(..) | TabEvent::Closed { .. }
                 );
                 if matches!(event, TabEvent::Opened(Part::Full, _)) {
                     self.retry_location_for(&unit);
@@ -1607,7 +1607,7 @@ impl App {
                     TabEvent::Opened(part, rows) => ToPill::Opened { place, part, rows },
                     TabEvent::Closed { is_by_tab: by_tab } => ToPill::Closed { place, by_tab },
                     TabEvent::Action(action, value) => ToPill::Action { place, action, value },
-                    TabEvent::DrawingSized(action, room) => {
+                    TabEvent::SurfaceSized(action, room) => {
                         ToPill::Action { place, action, value: Some(ElementValue::Text(room)) }
                     }
                     TabEvent::Key(..) => return,
@@ -1643,9 +1643,9 @@ impl App {
 
     /// Closes the windows of bars that aren't among these any more.
     fn close_unneeded_windows(&self, screens: &[(Vec<Bar>, String, gdk::Monitor)]) {
-        self.windows.borrow_mut().retain(|(name, edge), window| {
+        self.bar_windows.borrow_mut().retain(|(name, edge), window| {
             let is_needed = screens.iter().any(|(bars, screen_name, monitor)| {
-                screen_name == name && *monitor == window.monitor && bars.iter().any(|b| b.edge == *edge)
+                screen_name == name && *monitor == window.monitor && bars.iter().any(|bar| bar.edge == *edge)
             });
             if !is_needed {
                 window.window.destroy();
@@ -1660,7 +1660,7 @@ impl App {
         let screens: Vec<_> = self
             .monitors()
             .into_iter()
-            .filter_map(|m| Some((m.connector()?.to_string(), m)))
+            .filter_map(|monitor| Some((monitor.connector()?.to_string(), monitor)))
             .map(|(name, monitor)| (self.configured_bars(&loaded_settings, &name), name, monitor))
             .collect();
 
@@ -1673,11 +1673,11 @@ impl App {
             &self.current_surroundings(&loaded_settings),
             &loaded_settings.keys,
         );
-        let leaving_pills = self.hub.borrow().ending_run_numbers();
-        if !leaving_pills.is_empty() {
+        let ending_runs = self.hub.borrow().ending_run_numbers();
+        if !ending_runs.is_empty() {
             let this = self.clone();
             glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
-                this.hub.borrow_mut().kill_ending(&leaving_pills)
+                this.hub.borrow_mut().kill_ending(&ending_runs)
             });
         }
         self.views_by_unit.borrow_mut().retain(|unit, views| {
@@ -1711,7 +1711,7 @@ impl App {
         let timings = card_timings(&loaded_settings);
         for (bars, name, monitor) in &screens {
             for (i, bar) in bars.iter().enumerate() {
-                let mut windows = self.windows.borrow_mut();
+                let mut windows = self.bar_windows.borrow_mut();
                 let window = windows.entry((name.clone(), bar.edge)).or_insert_with(|| {
                     let window = BarWindow::new(&self.app, monitor, bar.edge, self.shared.clone());
                     let this = Rc::downgrade(self);
@@ -1724,7 +1724,7 @@ impl App {
                 });
                 let thickness = window.thickness(&theme, bar.is_wide);
                 window.set_thickness(thickness);
-                window.set_above_fullscreen(modes.is_over_fullscreen());
+                window.set_above_fullscreen(modes.is_above_fullscreen());
                 let rows = self.bar_rows(name, i == 0, bar, &theme);
                 let screen_area = monitor.geometry();
                 let bar_settings = BarSettings {
@@ -1759,7 +1759,7 @@ impl App {
 
     /// Tells each pill whether it can be seen. A pill that nobody sees doesn't have to fetch anything.
     fn tell_pills_if_visible(&self) {
-        let (windows, is_present) = (self.windows.borrow(), !self.is_away.get());
+        let (windows, is_present) = (self.bar_windows.borrow(), !self.is_away.get());
         let is_shown = |pill: &str, instance: &str| {
             windows.values().any(|window| window.bar.shows_instance(pill, instance))
         };
@@ -1805,7 +1805,7 @@ impl App {
                         });
                         tab.id = id;
                         tab.formats = text_formats(&setup, pill.settings.get("dateTime"));
-                        tab.shortcuts = hub.default_keys(&pill.name).cloned();
+                        tab.default_shortcuts = hub.default_keys(&pill.name).cloned();
                         tab.hides_for_pinned_card = pill.yields_to_pinned_card;
                         tab.is_optional =
                             hub.setting(&pill.name, &tab.instance, "optional") == Some(&Json::Bool(true));
@@ -1824,7 +1824,7 @@ impl App {
         let rows =
             [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(make_box).collect::<Vec<_>>());
         drop((hub, wanted_pills, setup, views_by_unit));
-        rows.iter().flatten().flat_map(|b| &b.tabs).for_each(|tab| self.update_tab(tab, screen));
+        rows.iter().flatten().flat_map(|bar_box| &bar_box.tabs).for_each(|tab| self.update_tab(tab, screen));
         rows
     }
 
@@ -1853,7 +1853,7 @@ impl App {
     /// changed.
     fn refill_bars(self: &Rc<Self>) {
         let windows: Vec<_> =
-            self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.bar.clone())).collect();
+            self.bar_windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.bar.clone())).collect();
         for (screen, edge, screen_bar) in windows {
             let bars = self.configured_bars(&self.loaded_settings.borrow(), &screen);
             let Some((i, bar)) = bars.iter().enumerate().find(|(_, b)| b.edge == edge) else { continue };
@@ -1981,7 +1981,7 @@ impl App {
 
     /// Updates a pill's tabs on every bar.
     fn update_pill_tabs(&self, unit: &str) {
-        for ((screen, _), window) in self.windows.borrow().iter() {
+        for ((screen, _), window) in self.bar_windows.borrow().iter() {
             window.bar.for_each_tab(|tab| {
                 let is_from_unit =
                     self.hub.borrow().find_unit(&tab.pill, &tab.instance).is_some_and(|(u, _)| u == unit);
@@ -2037,8 +2037,8 @@ impl App {
                 self.handle_message(&received.unit, *message);
                 continue;
             }
-            let mut tabs = self.views_by_unit.borrow_mut();
-            let Some(views) = tabs.get_mut(&received.unit) else { continue };
+            let mut views_by_unit = self.views_by_unit.borrow_mut();
+            let Some(views) = views_by_unit.get_mut(&received.unit) else { continue };
             match received.event {
                 PillEvent::ViewShown(place, part, view) => {
                     if part == Part::Tab {
@@ -2103,7 +2103,7 @@ fn tab_look(bar: &Bar, theme: &Rc<Theme>, text: bool) -> TabLook {
         .edge
         .is_side()
         .then_some(SideRoom { characters: if bar.is_wide { 4 } else { 2 }, shows_text: text });
-    TabLook { theme: theme.clone(), side, is_folded_out: false, text_color: None }
+    TabLook { theme: theme.clone(), side, is_unfolded: false, text_color: None }
 }
 
 /// Runs a command line in a shell. It gets a scope of its own in systemd, so it goes on when the bar stops.

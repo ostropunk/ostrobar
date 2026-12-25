@@ -53,7 +53,7 @@ pub struct Automations {
     /// The numbers of the questions that have been answered since they were last asked.
     answered_requests: BTreeSet<u64>,
     /// The stamp of the automation whose mode was turned on last. Empty if none holds.
-    mode_stamp: String,
+    mode_start_id: String,
     night_light: NightLight,
     /// The mistakes that have already been written to the log.
     logged_problems: BTreeSet<String>,
@@ -76,7 +76,7 @@ struct ActiveEffect {
     /// The same in the user's language, and until when. None for something that the user can see without
     /// being told.
     user_text: Option<String>,
-    holds: ActiveAutomation,
+    automation: ActiveAutomation,
 }
 
 /// What the automations did last, each with the stamp of the start that it was done for. It is saved, so it
@@ -112,9 +112,9 @@ struct NightLight {
     is_known: bool,
     is_changing: bool,
     /// The stamp of the start for which the user paused the night light.
-    paused_stamp: Option<String>,
+    paused_start_id: Option<String>,
     /// The stamp of the automation whose night light holds now, even while it is paused.
-    current_stamp: Option<String>,
+    current_start_id: Option<String>,
     /// Why the night light is paused. Empty if it isn't.
     pause_reason: String,
 }
@@ -241,7 +241,7 @@ impl App {
         self.apply_automated_mode(&automation_list, &conditions);
         self.apply_automated_wallpaper(&automation_list, &conditions);
         self.apply_automated_settings(&automation_list, &conditions);
-        self.start_automated_programs(&automation_list, &conditions);
+        self.start_and_stop_automated_programs(&automation_list, &conditions);
         self.apply_automated_night_light(&automation_list, &conditions);
         let after = self.automations.borrow().applied.clone();
         if after != before {
@@ -371,7 +371,7 @@ impl App {
         self.automations.borrow_mut().active_effects.push(ActiveEffect {
             description,
             user_text,
-            holds: current.clone(),
+            automation: current.clone(),
         });
     }
 
@@ -455,7 +455,7 @@ impl App {
             self.add_active_effect(format!("mode {name}"), None, current);
         }
         let stamp = current.map(|current| current.start_id()).unwrap_or_default();
-        let old_stamp = std::mem::replace(&mut self.automations.borrow_mut().mode_stamp, stamp.clone());
+        let old_stamp = std::mem::replace(&mut self.automations.borrow_mut().mode_start_id, stamp.clone());
         if old_stamp != stamp {
             self.update_modes(|modes| modes.set_automation_mode(name));
         }
@@ -547,7 +547,7 @@ impl App {
 
     /// Starts each automation's program, once for each time the automation starts. It isn't started again
     /// when the bar restarts.
-    fn start_automated_programs(&self, automation_list: &[Object], conditions: &CurrentState) {
+    fn start_and_stop_automated_programs(&self, automation_list: &[Object], conditions: &CurrentState) {
         let command_of =
             |automation: &Object| automation.get("launch").and_then(Json::as_str).map(str::to_owned);
         let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
@@ -625,7 +625,7 @@ impl App {
         }
         let mut automations = self.automations.borrow_mut();
         let night_light = &mut automations.night_light;
-        night_light.current_stamp = current.map(|current| current.start_id());
+        night_light.current_start_id = current.map(|current| current.start_id());
         night_light.pause_reason = pause_reason.unwrap_or_default();
         let kelvin = kelvin.filter(|_| night_light.pause_reason.is_empty());
         // At the start, the screen may still be warm from before. That only matters if the user has an
@@ -660,7 +660,7 @@ impl App {
 
     fn find_pause_reason(&self, current: Option<&ActiveAutomation>) -> Option<String> {
         let stamp = current?.start_id();
-        if self.automations.borrow().night_light.paused_stamp.as_ref() == Some(&stamp) {
+        if self.automations.borrow().night_light.paused_start_id.as_ref() == Some(&stamp) {
             return Some(PAUSED_BY_HAND.into());
         }
         let loaded_settings = self.loaded_settings.borrow();
@@ -683,23 +683,23 @@ impl App {
         command: &str,
         wants_pause: Option<bool>,
     ) -> CommandResult {
-        let stamp = self.automations.borrow().night_light.current_stamp.clone();
-        let is_paused = self.automations.borrow().night_light.paused_stamp.is_some() && stamp.is_some();
+        let stamp = self.automations.borrow().night_light.current_start_id.clone();
+        let is_paused = self.automations.borrow().night_light.paused_start_id.is_some() && stamp.is_some();
         let should_pause = match (command, wants_pause) {
-            ("now", _) => return Ok(self.automations_text()),
+            ("now", _) => return Ok(self.apply_and_describe_automations()),
             _ if stamp.is_none() => return Ok("no night light now".into()),
             ("pause", _) => !is_paused,
             ("setPause", Some(wants_pause)) => wants_pause,
             _ => is_paused,
         };
         if should_pause != is_paused {
-            self.automations.borrow_mut().night_light.paused_stamp = stamp.filter(|_| should_pause);
+            self.automations.borrow_mut().night_light.paused_start_id = stamp.filter(|_| should_pause);
             self.apply_automations();
         }
         Ok(if should_pause { "paused" } else { "back" }.into())
     }
 
-    fn automations_text(self: &Rc<Self>) -> String {
+    fn apply_and_describe_automations(self: &Rc<Self>) -> String {
         let config = self.loaded_settings.borrow().config.all_settings().clone();
         if config.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
             return "no automations".into();
@@ -710,7 +710,7 @@ impl App {
         self.apply_automations();
         let is_12_hour = super::shows_12_hour_clock(&self.loaded_settings.borrow(), None);
         let automations = self.automations.borrow();
-        let describe_effect = |ActiveEffect { description, holds, .. }: &ActiveEffect| {
+        let describe_effect = |ActiveEffect { description, automation: holds, .. }: &ActiveEffect| {
             format!(
                 "{description} until {} (automation {})",
                 time_text(holds.end, is_12_hour),

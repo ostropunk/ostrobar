@@ -1,7 +1,7 @@
 //! Makes the widget for each type of element.
 
 use super::{
-    Actions, CardContext, Element, MAX_OPTIONS_WITHOUT_SEARCH, WHOLE_CLASS, align_columns, announce,
+    Actions, CardContext, Element, MAX_OPTIONS_WITHOUT_SEARCH, READ_AS_ONE_CLASS, align_columns, announce,
     focus_chosen_when_opened, focusable_label, handle_slider_moved, link_at, mark_composing, name_drop_down,
     option_index, other_button_gesture, place_in_container, set_current_tab_stop, set_meter_value,
     update_list_positions, with_breathing,
@@ -259,7 +259,7 @@ impl WidgetMaker<'_> {
     fn toggle(&self, label: &str, icon: &str, is_on: bool) -> ElementParts {
         let context = self.context;
         let switch = gtk::Switch::builder().active(is_on).valign(gtk::Align::Center).build();
-        let line = context.empty_line();
+        let line = context.new_line_box();
         if !icon.is_empty() {
             line.append(&context.glyph(icon, TextSize::Medium, Some(&Color::theme("textSoft"))));
         }
@@ -456,7 +456,7 @@ impl WidgetMaker<'_> {
             set_meter_value(&meter_bar, value, &context.formats.percent_text(value));
             return ElementParts::new(meter_bar);
         }
-        let label_line = context.empty_line();
+        let label_line = context.new_line_box();
         let label_widget =
             context.text_widget(label, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
         label_widget.set_hexpand(true);
@@ -521,7 +521,7 @@ impl WidgetMaker<'_> {
         ElementParts::with_control(seek_bar, scale)
     }
 
-    fn surface(&self, frame: Frame, rows: u16, is_still: bool) -> ElementParts {
+    fn surface(&self, frame: Frame, rows: u16, ignores_input: bool) -> ElementParts {
         let (context, actions, theme) = (self.context.clone(), self.actions.clone(), &self.context.theme);
         let send_text = move |text: String, is_size| {
             if is_size {
@@ -531,7 +531,7 @@ impl WidgetMaker<'_> {
             }
         };
         let height = self.context.rows_height(rows);
-        let surface = Surface::new(height, theme.sizes.card_radius as f32, is_still, send_text);
+        let surface = Surface::new(height, theme.sizes.card_radius as f32, ignores_input, send_text);
         surface.load_frame(frame);
         ElementParts::new(surface)
     }
@@ -540,7 +540,7 @@ impl WidgetMaker<'_> {
         let is_whole = node.is_read_as_one();
         let mut parts = ElementParts::new(self.context.empty_container(&node.kind, is_whole));
         if is_whole {
-            parts.widget.add_css_class(WHOLE_CLASS);
+            parts.widget.add_css_class(READ_AS_ONE_CLASS);
         }
         if let Some(button) = parts.widget.downcast_ref::<gtk::Button>() {
             self.add_press_handlers(button);

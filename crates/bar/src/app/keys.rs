@@ -77,7 +77,7 @@ impl App {
             )
         };
         // A guest bar doesn't give the compositor any keys, because they belong to the desktop's own bar.
-        let writes_file = !window::is_guest();
+        let writes_file = !window::is_secondary_bar();
         let compositor_keys = match gio::spawn_blocking(move || {
             sync_shortcuts(&file, &program, shortcuts, writes_file)
         })
@@ -108,7 +108,7 @@ impl App {
         let (other_keys, is_loaded) = compositor_keys
             .as_ref()
             .map(|compositor_keys| {
-                (keys_elsewhere(&compositor_keys.binds), compositor_keys.missing_line.is_none())
+                (to_compositor_keys(&compositor_keys.binds), compositor_keys.missing_line.is_none())
             })
             .unwrap_or_default();
         let mut problems =
@@ -167,7 +167,7 @@ impl App {
     }
 }
 
-fn keys_elsewhere(binds: &[Bind]) -> Vec<CompositorKey> {
+fn to_compositor_keys(binds: &[Bind]) -> Vec<CompositorKey> {
     let describe_bind = |bind: &Bind| {
         Some(CompositorKey {
             key: Key::from_text(bind.key.as_ref()?)?,

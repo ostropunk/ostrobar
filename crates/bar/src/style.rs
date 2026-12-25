@@ -27,7 +27,7 @@ fn fade_ms(theme: &Theme) -> u32 {
 pub fn css(theme: &Theme) -> String {
     let parts = [
         tabs_css,
-        near_tabs_css,
+        open_box_tabs_css,
         tab_icons_css,
         buttons_css,
         fields_css,
@@ -70,7 +70,7 @@ fn tabs_css(theme: &Theme) -> String {
 
 /// The tab whose card is open, the other tabs in its box, and the parts of a tab that can be clicked by
 /// themselves.
-fn near_tabs_css(theme: &Theme) -> String {
+fn open_box_tabs_css(theme: &Theme) -> String {
     let hex = |name| theme.color_named(name).to_hex();
     format!(
         "

@@ -250,7 +250,7 @@ impl Modes {
     }
 
     /// Whether the bar should also be on top of fullscreen windows.
-    pub fn is_over_fullscreen(&self) -> bool {
+    pub fn is_above_fullscreen(&self) -> bool {
         self.current_settings().and_then(|settings| settings.get("overlay")).and_then(Json::as_bool)
             == Some(true)
     }

@@ -12,8 +12,8 @@ use std::{
 };
 
 /// The most that the characters may take of the screen: a digit of its height, and two digits of its width.
-const MAX_HEIGHT_SHARE: f64 = 0.7;
-const MAX_WIDTH_SHARE: f64 = 0.9;
+const MAX_HEIGHT_FRACTION: f64 = 0.7;
+const MAX_WIDTH_FRACTION: f64 = 0.9;
 /// A new text starts a little larger and fainter than it ends. SETTLE_TIME_US is how long the change takes, in
 /// microseconds. START_EXTRA_SCALE and START_LOST_OPACITY are how much larger and fainter it is at the start.
 const SETTLE_TIME_US: f64 = 450_000.0;
@@ -144,8 +144,8 @@ fn draw_text(
     // The size is the same for one digit as for two, so that the digits don't change size during a countdown.
     let (digit_extents, two_digit_extents) =
         (extents_at(MEASURING_FONT_SIZE, "0"), extents_at(MEASURING_FONT_SIZE, "10"));
-    let scale_to_fit = (height * MAX_HEIGHT_SHARE / f64::from(digit_extents.height().max(1)))
-        .min(width * MAX_WIDTH_SHARE / f64::from(two_digit_extents.width().max(1)));
+    let scale_to_fit = (height * MAX_HEIGHT_FRACTION / f64::from(digit_extents.height().max(1)))
+        .min(width * MAX_WIDTH_FRACTION / f64::from(two_digit_extents.width().max(1)));
     let font_size = MEASURING_FONT_SIZE * scale_to_fit;
     // The middle of the digits themselves is placed in the middle of the screen, and not the middle of the
     // line of text.

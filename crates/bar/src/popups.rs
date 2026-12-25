@@ -75,7 +75,7 @@ pub struct Popups {
     column: gtk::Box,
     context: Rc<CardContext>,
     shown_popups: Vec<ShownPopup>,
-    extra_content: Option<(Node, Element)>,
+    more_content: Option<(Node, Element)>,
     /// The action that is sent when the user presses Esc or goes elsewhere. It is only set while one of the
     /// popups has the keyboard focus.
     leave_action: Rc<RefCell<Option<String>>>,
@@ -150,7 +150,7 @@ impl Popups {
             column,
             context,
             shown_popups: Vec::new(),
-            extra_content: None,
+            more_content: None,
             leave_action,
             on_timeout: Rc::new(on_timeout),
             is_above_fullscreen,
@@ -167,7 +167,7 @@ impl Popups {
     pub fn set_popups(
         &mut self,
         popups: &[Popup],
-        extra_node: Option<&Node>,
+        more_node: Option<&Node>,
         announced: &mut Vec<(String, String)>,
     ) {
         let mut old_popups = std::mem::take(&mut self.shown_popups);
@@ -183,12 +183,12 @@ impl Popups {
             self.shown_popups.push(shown_popup);
         }
         old_popups.iter().for_each(|shown_popup| self.column.remove(&shown_popup.frame));
-        if self.extra_content.as_ref().map(|(node, _)| node) != extra_node {
-            if let Some((_, content)) = self.extra_content.take() {
+        if self.more_content.as_ref().map(|(node, _)| node) != more_node {
+            if let Some((_, content)) = self.more_content.take() {
                 self.column.remove(&content.widget);
             }
-            self.extra_content = extra_node.map(|node| (node.clone(), Element::new(node, &self.context)));
-            if let Some((_, content)) = &self.extra_content {
+            self.more_content = more_node.map(|node| (node.clone(), Element::new(node, &self.context)));
+            if let Some((_, content)) = &self.more_content {
                 content.widget.set_halign(gtk::Align::Center);
                 self.column.append(&content.widget);
             }
@@ -384,11 +384,11 @@ impl Popups {
         self.order_popups(margins[0].0 == LayerEdge::Bottom);
     }
 
-    /// Puts the first popup nearest the edge of the screen that they are at, and `extra_content` after the last one.
+    /// Puts the first popup nearest the edge of the screen that they are at, and `more_content` after the last one.
     fn order_popups(&self, from_bottom: bool) {
         let mut widgets: Vec<gtk::Widget> =
             self.shown_popups.iter().map(|shown_popup| shown_popup.frame.clone().upcast()).collect();
-        widgets.extend(self.extra_content.as_ref().map(|(_, content)| content.widget.clone()));
+        widgets.extend(self.more_content.as_ref().map(|(_, content)| content.widget.clone()));
         if from_bottom {
             widgets.reverse();
         }

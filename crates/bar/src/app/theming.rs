@@ -29,7 +29,7 @@ impl App {
     /// Gives the apps the theme in a moment. A guest bar doesn't do this, because the desktop's apps follow
     /// the theme of its own bar.
     pub(super) fn schedule_app_theming(self: &Rc<Self>) {
-        if window::is_guest() {
+        if window::is_secondary_bar() {
             return;
         }
         if self.theming.is_updating.replace(true) {

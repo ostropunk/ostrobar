@@ -87,7 +87,7 @@ fn main() -> glib::ExitCode {
         });
     }
     let exit_code = app.run_with_args::<&str>(&[]);
-    if let Some(error) = app::updated::start_next_bar() {
+    if let Some(error) = app::updated::start_replacement_bar() {
         ::log::error!("the new bar can't be started: {error}");
         return glib::ExitCode::FAILURE;
     }

@@ -110,19 +110,19 @@ impl BarWindow {
 /// Whether the bar is a guest on a desktop that already has a bar. The environment variable `OSTROBAR_GUEST`
 /// says so. A guest keeps no part of the screen for itself and doesn't take the keyboard. With the value
 /// `keys` it takes the keyboard, and with `alone`, for when the other bar is closed meanwhile, it does both.
-pub fn is_guest() -> bool {
-    !can_use_keyboard_with(&[])
+pub fn is_secondary_bar() -> bool {
+    !is_main_bar_or_secondary_with(&[])
 }
 
 fn reserves_space() -> bool {
-    can_use_keyboard_with(&["alone"])
+    is_main_bar_or_secondary_with(&["alone"])
 }
 
 fn can_take_keyboard() -> bool {
-    can_use_keyboard_with(&["keys", "alone"])
+    is_main_bar_or_secondary_with(&["keys", "alone"])
 }
 
-fn can_use_keyboard_with(allowed_values: &[&str]) -> bool {
+fn is_main_bar_or_secondary_with(allowed_values: &[&str]) -> bool {
     std::env::var_os("OSTROBAR_GUEST")
         .is_none_or(|guest| allowed_values.iter().any(|allowed_value| guest == *allowed_value))
 }
@@ -136,7 +136,7 @@ fn update_keyboard_mode(window: &gtk::ApplicationWindow, bar: &ScreenBar) {
 /// another way than the loss itself, and has arrived after this time.
 const KEYBOARD_LOSS_CHECK_DELAY: Duration = Duration::from_millis(50);
 /// How late the bar may notice that the keyboard was lost, if it is busy drawing.
-const MAX_NOTICE_DELAY: Duration = Duration::from_secs(1);
+const MAX_LOSS_DETECTION_DELAY: Duration = Duration::from_secs(1);
 
 /// Finds out why an open card lost the keyboard. If the user went elsewhere, the card closes. But if a window
 /// opened where the user isn't, and the compositor then gave the keyboard back to the window that had it
@@ -144,7 +144,7 @@ const MAX_NOTICE_DELAY: Duration = Duration::from_secs(1);
 fn handle_keyboard_loss(window: &gtk::ApplicationWindow, bar: &ScreenBar, keyboard_since: Instant) {
     // This is counted from now, because the check below may come late.
     let since = Instant::now()
-        .checked_sub(MAX_NOTICE_DELAY)
+        .checked_sub(MAX_LOSS_DETECTION_DELAY)
         .map_or(keyboard_since, |earliest| earliest.max(keyboard_since));
     glib::timeout_add_local_once(
         KEYBOARD_LOSS_CHECK_DELAY,
@@ -245,7 +245,7 @@ fn connect_keyboard_handlers(window: &gtk::ApplicationWindow, bar: &ScreenBar) {
         #[upgrade_or]
         glib::Propagation::Proceed,
         move |_, key, _, modifiers| {
-            bar.handle_pill_shortcut(to_key(key, modifiers));
+            bar.send_key_to_pill(to_key(key, modifiers));
             glib::Propagation::Proceed
         }
     ));

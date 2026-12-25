@@ -141,7 +141,7 @@ impl Sheet {
         self.heading.set_child_visible(true);
         // It is the same view with another look, so each element has one that matches it.
         if self.view.root == other.view.root {
-            self.content.copy_typed(&other.content);
+            self.content.copy_unsent_values(&other.content);
         }
         elements::copy_scroll_adjustment(&self.body, &other.body);
         self.content.copy_scroll_position(&other.content);

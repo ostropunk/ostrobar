@@ -47,7 +47,7 @@ mod imp {
         pub tick_callback: RefCell<Option<gtk::TickCallbackId>>,
         /// The length of the text in pixels and the scale, when the line rolls and is longer than its room.
         /// Otherwise None.
-        pub overflow: Cell<Option<(f32, f32)>>,
+        pub rolling_length_and_scale: Cell<Option<(f32, f32)>>,
     }
 
     #[glib::object_subclass]
@@ -120,7 +120,7 @@ mod imp {
             snapshot.pop();
         }
 
-        fn measure_overflow(&self, width: i32) -> Option<(f32, f32)> {
+        fn measure_rolling_text(&self, width: i32) -> Option<(f32, f32)> {
             let scale = self.roll_scale.get()?;
             let text_length = self.create_layout(&self.text.borrow()).pixel_size().0;
             (width > 0 && text_length > width).then_some((text_length as f32, scale))
@@ -150,7 +150,7 @@ mod imp {
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             self.parent_size_allocate(width, height, baseline);
             // A new text or font makes GTK allocate the size again, so this stays up to date.
-            self.overflow.set(self.measure_overflow(width));
+            self.rolling_length_and_scale.set(self.measure_rolling_text(width));
             self.obj().start_rolling();
         }
         fn map(&self) {
@@ -188,7 +188,7 @@ mod imp {
             let y = baseline - to_pixels(layout.baseline());
             let extents =
                 if self.is_icon.get() { layout.pixel_extents().0 } else { layout.pixel_extents().1 };
-            let overflow = self.overflow.get();
+            let overflow = self.rolling_length_and_scale.get();
             let x = match self.is_cut.get()
                 || overflow.is_some()
                 || self.roll_scale.get().is_some() && self.max_width.get() == 0
@@ -232,7 +232,7 @@ impl CenteredText {
     }
 
     /// Creates a line of text for a card.
-    pub fn line(text: &str, font_size: f32, is_bold: bool, color: gdk::RGBA) -> Self {
+    pub fn card_line(text: &str, font_size: f32, is_bold: bool, color: gdk::RGBA) -> Self {
         let widget = Self::new(text, font_size, false, Some(color));
         widget.imp().is_cut.set(true);
         widget.imp().is_bold.set(is_bold);
@@ -251,7 +251,7 @@ impl CenteredText {
     }
 
     /// Creates a line that moves along when it is longer than its room. `max_width` is the most width it asks for,
-    /// in pixels, or 0 to take the width it gets. If `is_still` is true, the line is cut instead of moving.
+    /// in pixels, or 0 to take the width it gets. If `ignores_input` is true, the line is cut instead of moving.
     pub fn rolling(
         text: &str,
         font_size: f32,
@@ -276,7 +276,7 @@ impl CenteredText {
     /// Starts the rolling from the start of the line, after a rest there.
     fn start_rolling(&self) {
         let imp = self.imp();
-        if !self.is_mapped() || imp.overflow.get().is_none() {
+        if !self.is_mapped() || imp.rolling_length_and_scale.get().is_none() {
             return self.stop_rolling();
         }
         if !imp.step_timer.is_running() && imp.tick_callback.borrow().is_none() {
@@ -288,7 +288,7 @@ impl CenteredText {
     /// picture again.
     fn roll_step(&self, started_at: Instant) {
         let imp = self.imp();
-        let Some((text_length, scale)) = imp.overflow.get() else { return };
+        let Some((text_length, scale)) = imp.rolling_length_and_scale.get() else { return };
         let (elapsed, speed) = (started_at.elapsed().as_secs_f32(), ROLL_SPEED * scale);
         let distance = elapsed * speed;
         self.queue_draw();

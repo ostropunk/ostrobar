@@ -42,7 +42,7 @@ pub enum TabEvent {
     Action(String, Option<ElementValue>),
     /// A drawing that the pill makes itself has got its space. The texts are the drawing's action and the
     /// size.
-    DrawingSized(String, String),
+    SurfaceSized(String, String),
     /// A key that nothing else in the card used, and the id of the element with the keyboard focus.
     Key(Key, Option<String>),
 }
@@ -88,7 +88,7 @@ pub struct Tab {
     /// How the user wants times and percentages to be written in the cards.
     pub formats: FormatSettings,
     /// The pill's own shortcuts, from "keys" in what the pill says about itself.
-    pub shortcuts: Option<Json>,
+    pub default_shortcuts: Option<Json>,
     /// Holds the full and the short form of the content, if the tab has both.
     form_pane: Rc<RefCell<Option<Pane>>>,
     /// The name that a screen reader says.
@@ -176,7 +176,7 @@ impl Tab {
             is_optional: false,
             hides_for_pinned_card: false,
             formats: FormatSettings::default(),
-            shortcuts: None,
+            default_shortcuts: None,
             form_pane: Rc::default(),
             accessible_name,
             look,
@@ -381,7 +381,7 @@ impl Tab {
     /// Makes the content as it would look on a bar at the top, for folding it out from a side bar.
     pub fn unfolded_content(&self) -> Option<gtk::Widget> {
         let look =
-            TabLook { theme: self.look.theme.clone(), side: None, is_folded_out: true, text_color: None };
+            TabLook { theme: self.look.theme.clone(), side: None, is_unfolded: true, text_color: None };
         match self.shown_content.borrow().as_ref()? {
             TabContent::View(Some(view), None) => Some(nodes::whole_tab(&view.root, &look, false)),
             _ => None,

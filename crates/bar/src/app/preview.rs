@@ -27,7 +27,7 @@ impl App {
     }
 
     /// Saves the colours as one of the user's themes, and makes that the current theme.
-    pub(super) fn save_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
+    pub(super) fn save_and_use_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
         let (name, path, text) = own_theme::build_theme_file(&self.loaded_settings.borrow().folders, data)?;
         files::save(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
         self.change_config(|config| edit::set_value(config, "theme", Some(&json!(name))))?;

@@ -102,15 +102,20 @@ glib::wrapper! {
 
 impl Surface {
     /// `on_input` is called with what the user does, and with true if the text is about the size instead. All
-    /// numbers are in physical pixels. If `is_still` is true, the pill is only told the size.
-    pub fn new(height: i32, radius: f32, is_still: bool, on_input: impl Fn(String, bool) + 'static) -> Self {
+    /// numbers are in physical pixels. If `ignores_input` is true, the pill is only told the size.
+    pub fn new(
+        height: i32,
+        radius: f32,
+        ignores_input: bool,
+        on_input: impl Fn(String, bool) + 'static,
+    ) -> Self {
         let surface: Self = glib::Object::new();
         let imp = surface.imp();
         imp.height.set(height);
         imp.radius.set(radius);
         // This can't fail, since the widget is new and nothing has been set yet.
         let _ = imp.on_input.set(Box::new(on_input));
-        if !is_still {
+        if !ignores_input {
             surface.set_focusable(true);
             surface.add_css_class("stop");
             surface.add_pointer_controllers();

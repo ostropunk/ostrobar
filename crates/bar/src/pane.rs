@@ -11,7 +11,7 @@ pub enum PaneForm {
     /// One child on a background.
     Frame { padding: i32, radius: f32, color: gdk::RGBA },
     /// No children: a bar that is filled to a share of its length, from 0 to 1.
-    ShareBar { share: f32, track: gdk::RGBA, color: gdk::RGBA },
+    MeterBar { fraction: f32, track: gdk::RGBA, color: gdk::RGBA },
     /// One child in a space with this width for each unit of height.
     AspectRatio(f32),
     /// Two children that only one is shown of: a tab's full form and its short form.
@@ -88,8 +88,8 @@ mod imp {
                         self.obj().all_children().into_iter().map(|child| child.measure(orientation, -1));
                     child_sizes.fold((0, 0), |(_, largest), child_size| (0, largest.max(child_size.1)))
                 }
-                PaneForm::ShareBar { .. } if is_horizontal => (1, 60),
-                PaneForm::ShareBar { .. } => (6, 6),
+                PaneForm::MeterBar { .. } if is_horizontal => (1, 60),
+                PaneForm::MeterBar { .. } => (6, 6),
                 PaneForm::AspectRatio(_) if is_horizontal => (1, 60),
                 PaneForm::AspectRatio(ratio) => {
                     let width = if for_size < 0 { 60 } else { for_size };
@@ -169,7 +169,7 @@ mod imp {
             };
             match self.form.get() {
                 PaneForm::Frame { radius, color, .. } => fill_rounded(w, h, 0.0, radius, &color),
-                PaneForm::ShareBar { share, track, color } => {
+                PaneForm::MeterBar { fraction: share, track, color } => {
                     let (thickness, share) = (6.0_f32.min(h), share.clamp(0.0, 1.0));
                     let y = ((h - thickness) / 2.0).floor();
                     fill_rounded(w, thickness, y, thickness / 2.0, &track);

@@ -41,9 +41,9 @@ const NEWS_ACTION: &str = "news";
 const MAX_HEADLINES: usize = 5;
 
 /// The program that should replace this bar once it has ended.
-static NEXT_BAR: OnceLock<NextBar> = OnceLock::new();
+static REPLACEMENT_BAR: OnceLock<ReplacementBar> = OnceLock::new();
 
-struct NextBar {
+struct ReplacementBar {
     program: PathBuf,
     /// Whether it is a new version, which then tells the user so.
     is_update: bool,
@@ -54,7 +54,7 @@ struct NextBar {
 
 impl App {
     pub(super) fn watch_own_program(self: &Rc<Self>) {
-        if window::is_guest() {
+        if window::is_secondary_bar() {
             return;
         }
         let news = self.record_news().unwrap_or_else(|e| {
@@ -117,7 +117,7 @@ impl App {
     pub(super) fn quit_and_restart(&self, is_update: bool) {
         let program = self.loaded_settings.borrow().folders.programs.join("ostrobar");
         let known_locations = is_update.then(|| self.known_locations_as_json());
-        if NEXT_BAR.set(NextBar { program, is_update, known_locations }).is_ok() {
+        if REPLACEMENT_BAR.set(ReplacementBar { program, is_update, known_locations }).is_ok() {
             self.app.quit();
         }
     }
@@ -207,8 +207,8 @@ fn program_version(program: &Path) -> Option<(u64, i64, i64)> {
 
 /// Starts the new program in this one's place after the bar has ended, if that is why it ended. It only
 /// returns if there is nothing to start, or with the error if that failed.
-pub fn start_next_bar() -> Option<io::Error> {
-    let NextBar { program, is_update, known_locations } = NEXT_BAR.get()?;
+pub fn start_replacement_bar() -> Option<io::Error> {
+    let ReplacementBar { program, is_update, known_locations } = REPLACEMENT_BAR.get()?;
     let mut command = Command::new(program);
     if *is_update {
         command.env(UPDATED_VARIABLE, "1")

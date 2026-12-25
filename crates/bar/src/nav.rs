@@ -106,7 +106,8 @@ impl ScreenBar {
     /// the one in the middle.
     fn starting_tab(&self, usable_tabs: &[TabPosition]) -> Option<TabPosition> {
         let imp = self.imp();
-        let start_tab = imp.settings.borrow().as_ref().map(|m| m.start_tab.clone()).unwrap_or_default();
+        let start_tab =
+            imp.settings.borrow().as_ref().map(|settings| settings.start_tab.clone()).unwrap_or_default();
         let middle_tab = || {
             let tab_areas = imp.tab_areas.borrow();
             let bar_middle = self.bar_length() as f32 / 2.0;
@@ -150,7 +151,7 @@ impl ScreenBar {
         // On a side bar, the pill folds out instead of opening its peek, if it has more to show that way.
         self.remove_unfolded_tab();
         self.unfold_tab(position);
-        let opens_peek = imp.settings.borrow().as_ref().is_some_and(|m| m.peeks_on_focus)
+        let opens_peek = imp.settings.borrow().as_ref().is_some_and(|settings| settings.peeks_on_focus)
             && imp.unfolded_tab.borrow().is_none();
         if opens_peek && tab.cards().peek.is_some() {
             self.open_card(position, Part::Peek);
@@ -234,18 +235,19 @@ impl ScreenBar {
     pub fn handle_key(&self, key: &Key) -> bool {
         let focus = self.root().and_then(|r| r.focus());
         if !self.holds_keyboard() {
-            return self.is_typing() && self.handle_key_in_peek(key, focus.as_ref());
+            return self.is_ready_for_typing() && self.handle_key_in_peek(key, focus.as_ref());
         }
         // The open list of a drop-down has keys of its own.
         if focus.as_ref().and_then(gtk::prelude::WidgetExt::native).is_some_and(|n| n.is::<gtk::Popover>()) {
             return false;
         }
-        let bar_action = self.imp().settings.borrow().as_ref().and_then(|m| m.keys.bar_action(key));
+        let bar_action =
+            self.imp().settings.borrow().as_ref().and_then(|settings| settings.keys.bar_action(key));
         match bar_action {
             Some(BarAction::NextBar) => self.focus_bar_after(1),
             Some(BarAction::PreviousBar) => self.focus_bar_after(-1),
             _ if self.has_pinned_card() => return self.handle_key_in_card(bar_action, key, focus),
-            None => self.type_into_peek(key),
+            None => self.open_card_and_type(key),
             _ => self.handle_key_on_bar(bar_action),
         }
         true
@@ -254,7 +256,8 @@ impl ScreenBar {
     /// Handles a key in the text field of a peek. A key that leads further, such as Down or Tab, opens the
     /// full card.
     fn handle_key_in_peek(&self, key: &Key, focus: Option<&gtk::Widget>) -> bool {
-        let bar_action = self.imp().settings.borrow().as_ref().and_then(|m| m.keys.bar_action(key));
+        let bar_action =
+            self.imp().settings.borrow().as_ref().and_then(|settings| settings.keys.bar_action(key));
         let opens_card = matches!(bar_action, Some(BarAction::Down | BarAction::Next | BarAction::Previous))
             || key.name() == "pagedown";
         if key.types_character()
@@ -277,7 +280,7 @@ impl ScreenBar {
 
     /// Handles typing while the focus is on a tab. If its open peek has a field that is ready, the full card
     /// opens and the text goes into the field.
-    fn type_into_peek(&self, key: &Key) {
+    fn open_card_and_type(&self, key: &Key) {
         let position = self
             .imp()
             .open_sheet
@@ -298,9 +301,9 @@ impl ScreenBar {
         let tab = self.pinned_tab().and_then(|position| self.tab(position));
         tab.as_ref().is_some_and(|tab| {
             let settings = self.imp().settings.borrow();
-            settings
-                .as_ref()
-                .is_some_and(|m| m.keys.pill_action(&tab.pill, tab.shortcuts.as_ref(), key).is_some())
+            settings.as_ref().is_some_and(|settings| {
+                settings.keys.pill_action(&tab.pill, tab.default_shortcuts.as_ref(), key).is_some()
+            })
         })
     }
 
@@ -326,7 +329,7 @@ impl ScreenBar {
             }
             _ => return None,
         };
-        self.imp().has_moved_in_card.set(true);
+        self.imp().card_keys_come_first.set(true);
         self.show_focus_ring();
         let id_before = choices.current_id();
         let is_handled = choices.handle_move(selection_move);
@@ -355,7 +358,7 @@ impl ScreenBar {
         // The pill's own shortcuts come first here. Otherwise the bar would take a key such as Tab, and the
         // field a key such as Shift+Delete.
         if self.is_pill_shortcut(key) {
-            self.handle_pill_shortcut(key.clone());
+            self.send_key_to_pill(key.clone());
             return Some(true);
         }
         let selection_move = match (bar_action, key.name()) {
@@ -415,9 +418,9 @@ impl ScreenBar {
             }
         }
         if let Some(surface) = focus.and_downcast_ref::<Surface>()
-            && let Some(key_name) = drawing_key_name(bar_action, key)
+            && let Some(key_name) = surface_key_name(bar_action, key)
         {
-            self.imp().has_moved_in_card.set(true);
+            self.imp().card_keys_come_first.set(true);
             self.show_focus_ring();
             surface.send(format!("key {key_name}"));
             return true;
@@ -426,17 +429,17 @@ impl ScreenBar {
             && let Some(direction) = bar_action.and_then(arrow_direction)
             && canvas.step_mark(direction)
         {
-            self.imp().has_moved_in_card.set(true);
+            self.imp().card_keys_come_first.set(true);
             self.show_focus_ring();
             return true;
         }
         // When the card was opened with the mouse, the pill's own shortcuts come first, until the user starts
         // to move around in the card with the keyboard.
-        if !self.imp().has_moved_in_card.get()
+        if !self.imp().card_keys_come_first.get()
             && !focus.as_ref().is_some_and(elements::accepts_text)
             && self.is_pill_shortcut(key)
         {
-            self.handle_pill_shortcut(key.clone());
+            self.send_key_to_pill(key.clone());
             return true;
         }
         let Some(bar_action) = bar_action else { return false };
@@ -469,7 +472,7 @@ impl ScreenBar {
         if arrow_direction(bar_action).is_some()
             || matches!(bar_action, BarAction::Next | BarAction::Previous)
         {
-            self.imp().has_moved_in_card.set(true);
+            self.imp().card_keys_come_first.set(true);
         }
         if let Some(direction) = arrow_direction(bar_action) {
             self.show_focus_ring();
@@ -496,7 +499,7 @@ impl ScreenBar {
             BarAction::Previous => {
                 self.show_focus_ring();
                 let body = self.card_body();
-                let has_moved = body.is_some_and(|b| b.child_focus(gtk::DirectionType::TabBackward));
+                let has_moved = body.is_some_and(|body| body.child_focus(gtk::DirectionType::TabBackward));
                 if !has_moved && self.imp().keyboard_tab.get().is_some() {
                     self.return_to_tab();
                 } else if !has_moved {
@@ -515,7 +518,7 @@ impl ScreenBar {
     }
 
     /// Handles a key that nothing in the card used. It may be one of the pill's own shortcuts.
-    pub fn handle_pill_shortcut(&self, key: Key) {
+    pub fn send_key_to_pill(&self, key: Key) {
         let focus = self.root().and_then(|r| r.focus());
         let element_id =
             self.imp().open_sheet.borrow().as_ref().zip(focus).and_then(|(s, f)| s.element_id(&f));
@@ -561,7 +564,7 @@ impl ScreenBar {
             Edge::Right => Direction::Right,
         };
         let move_focus =
-            |focus_direction| _ = self.card_body().is_some_and(|b| b.child_focus(focus_direction));
+            |focus_direction| _ = self.card_body().is_some_and(|body| body.child_focus(focus_direction));
         match direction {
             _ if direction == towards_bar => self.return_to_tab(),
             Direction::Left => move_focus(gtk::DirectionType::TabBackward),
@@ -573,7 +576,7 @@ impl ScreenBar {
 
 /// Returns the name of a key as a pill's own drawing is told it, or None if the key doesn't move or zoom
 /// anything in the drawing.
-fn drawing_key_name(bar_action: Option<BarAction>, key: &Key) -> Option<&str> {
+fn surface_key_name(bar_action: Option<BarAction>, key: &Key) -> Option<&str> {
     let key_name = match bar_action {
         Some(BarAction::Left) => "left",
         Some(BarAction::Right) => "right",
@@ -581,9 +584,9 @@ fn drawing_key_name(bar_action: Option<BarAction>, key: &Key) -> Option<&str> {
         Some(BarAction::Down) => "down",
         _ => key.name(),
     };
-    let drawing_keys =
+    let surface_keys =
         ["left", "right", "up", "down", "pageup", "pagedown", "home", "end", "plus", "minus", "equal"];
-    drawing_keys.contains(&key_name).then_some(key_name)
+    surface_keys.contains(&key_name).then_some(key_name)
 }
 
 fn arrow_direction(bar_action: BarAction) -> Option<Direction> {
