@@ -65,7 +65,7 @@
         "setting.darken": "Assombrir avec un thème sombre",
         "setting.darken.note": "Assombrit les cartes qui ont leurs propres couleurs quand votre thème est sombre.",
         "setting.zoom": "Zoom de départ",
-        "setting.zoom.note": "Le niveau de zoom de la carte à l’ouverture, de 1 (le monde entier) à 19 (une maison).",
+        "setting.zoom.note": "Le niveau de zoom de la carte à l’ouverture, de 2 (le monde entier) à 19 (une maison).",
         "setting.locate": "Votre position",
         "setting.locate.note": "Le point de départ de vos itinéraires. Avec auto, l’ordinateur cherche votre position, et le lieu de la barre est utilisé s’il ne la trouve pas. Avec bar, c’est toujours le lieu de la barre.",
         "setting.layerChoices": "Calques",

@@ -65,7 +65,7 @@
         "setting.darken": "Mørkere med mørke temaer",
         "setting.darken.note": "Gør kort med deres egne farver mørkere, når dit tema er mørkt.",
         "setting.zoom": "Start-zoom",
-        "setting.zoom.note": "Hvor tæt på kortet er, når det åbner, fra 1 (hele verden) til 19 (et hus).",
+        "setting.zoom.note": "Hvor tæt på kortet er, når det åbner, fra 2 (hele verden) til 19 (et hus).",
         "setting.locate": "Din position",
         "setting.locate.note": "Hvor dine ruter starter. Med auto finder computeren din position, og hvis den ikke kan, bruges barens sted. Med bar er det altid barens sted.",
         "setting.layerChoices": "Lag",

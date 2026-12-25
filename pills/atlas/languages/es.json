@@ -65,7 +65,7 @@
         "setting.darken": "Oscurecer con temas oscuros",
         "setting.darken.note": "Oscurece los mapas que tienen sus propios colores cuando tu tema es oscuro.",
         "setting.zoom": "Zoom inicial",
-        "setting.zoom.note": "Lo cerca que está el mapa al abrirse, de 1 (el mundo entero) a 19 (una casa).",
+        "setting.zoom.note": "Lo cerca que está el mapa al abrirse, de 2 (el mundo entero) a 19 (una casa).",
         "setting.locate": "Tu posición",
         "setting.locate.note": "Dónde empiezan tus rutas. Con auto, el ordenador busca tu posición y, si no la encuentra, se usa el lugar de la barra. Con bar, siempre es el lugar de la barra.",
         "setting.layerChoices": "Capas",

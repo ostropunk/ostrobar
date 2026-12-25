@@ -65,7 +65,7 @@
         "setting.darken": "Darken with dark themes",
         "setting.darken.note": "Makes maps with their own colours darker when your theme is dark.",
         "setting.zoom": "Starting zoom",
-        "setting.zoom.note": "How close the map is when it opens, from 1 (the whole world) to 19 (a house).",
+        "setting.zoom.note": "How close the map is when it opens, from 2 (the whole world) to 19 (a house).",
         "setting.locate": "Your position",
         "setting.locate.note": "Where your routes start. With auto, the computer finds your position, and the bar's place is used if it can't. With bar, it is always the bar's place.",
         "setting.layerChoices": "Layers",
