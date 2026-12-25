@@ -28,14 +28,14 @@ python3 "$REPO/tests/vm/mprisapp.py" kdeconnect.mpris_phone >/dev/null 2>&1 & PH
 wait_until 'busctl --user list | grep -c kdeconnect.mpris_phone' 1 >/dev/null; sleep 1; expect "a phone's player doesn't count" "$(cava_tab_width) $(cava_count)" "0 0"; kill $PHONE_PLAYER_PID
 control_player browser Play; expect "it plays: 12 bars" "$(wait_until cava_tab_width 76)" 76; expect "and cava listens" "$(wait_until cava_count 1)" 1
 CAVA_X=$(tab_value cava 'round(tab["x"])')
-expect "they move" "$(wait_until "motion_state $CAVA_X 0 76 30" moves)" moves; screenshot Virtual-1 cava
+expect "the bars move while music plays" "$(wait_until "motion_state $CAVA_X 0 76 30" moves)" moves; screenshot Virtual-1 cava
 echo "== beside the player's cards"
 ostrobar music peek; sleep 1; screenshot Virtual-1 cava-peek; expect "taller beside the small one" "$(motion_state $((CAVA_X + 10)) 50 56 45)" moves; ostrobar music peek; sleep 0.8
 ostrobar music toggle; sleep 1; screenshot Virtual-1 cava-full; expect "down the side of the open one" "$(motion_state $((CAVA_X + 4)) 250 68 100)" moves
 ostrobar music toggle; sleep 1; expect "nothing left under the bar" "$(motion_state $((CAVA_X + 10)) 50 56 45)" still
 echo "== ended and gone"
 pkill -f "^cava -p $TEST_DIR/state/"; expect "ended by itself: started again" "$(sleep 5.2; wait_until cava_count 1)" 1
-control_player browser Pause; expect "paused: gone" "$(wait_until cava_tab_width 0) $(wait_until cava_count 0)" "0 0"
+control_player browser Pause; expect "when the music pauses, the pill leaves the bar and cava ends" "$(wait_until cava_tab_width 0) $(wait_until cava_count 0)" "0 0"
 echo "== other places"
 control_player browser Play
 screenshot_player_card() { sleep 1.2; ostrobar music toggle; sleep 1; screenshot Virtual-1 "cava-$1"; ostrobar music toggle; sleep 0.5; }
@@ -48,4 +48,4 @@ write_config <<<"$(bar_config left '' '["clock", "cava", "music"]')"; sleep 2
 cpu_ticks() { awk '{ print $14 + $15 }' "/proc/$1/stat"; }
 for pid in "$(pgrep -x ostrobar)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $TEST_DIR/state/")"; do PIDS="$PIDS $pid"; TICKS="$TICKS $(cpu_ticks "$pid")"; done
 sleep 5; for pid in $PIDS; do set -- $TICKS; echo "$(cat "/proc/$pid/comm"): $((($(cpu_ticks "$pid") - $1) / 5)) % of a core"; shift; TICKS="$*"; done
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|cava:\|refused' "$BAR_LOG" | sort | uniq -c | head; echo "$FAILED_COUNT failed"
+finish 'cava: cava has ended'

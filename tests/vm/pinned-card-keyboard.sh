@@ -1,4 +1,4 @@
-# bash tests/vm/held.sh: a pinned card keeps the keyboard when a window opens elsewhere, and gives it up when the user goes
+# bash tests/vm/pinned-card-keyboard.sh: a pinned card keeps the keyboard when a window opens elsewhere, and gives it up when the user goes
 # elsewhere or another layer (a launcher) takes it. Needs Quickshell, for the layer.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
@@ -10,9 +10,9 @@ window_count() { timeout 5 hyprctl -j clients | grep -c "\"title\": \"$1\""; }
 launcher_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: quickshell'; }
 # open_window TITLE WORKSPACE: opens a window there
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --title $1\", { workspace = \"$2\" })" >/dev/null; wait_for_output 1 window_count "$1" >/dev/null; }
-pin_card() { move_cursor 600 600; click $tab_point 0xC0; [ "$(wait_for_output '"open":"full"' card_state)" = '"open":"full"' ] || { echo "FAIL pinned"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; move_cursor $card_point; }
+pin_card() { move_cursor 600 600; click $tab_point 0xC0; [ "$(wait_for_output '"open":"full"' card_state)" = '"open":"full"' ] || fail "a click pins the card"; move_cursor $card_point; }
 mkdir -p "$TEST_DIR/layer" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/recorded" "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 cat >"$TEST_DIR/layer/shell.qml" <<'Q'
 import QtQuick
 import Quickshell
@@ -34,7 +34,7 @@ print(f"{x},{y} {x},{y + 60}")'); tab_point=${tab_point/,/ } card_point=${card_p
 
 echo "== a window that opens elsewhere"
 pin_card; open_window Silent "3 silent"; sleep 0.5; expect "the card stays" "$(card_state)" '"open":"full"'
-open_window Again "3 silent"; sleep 0.5; expect "and again" "$(card_state)" '"open":"full"'
+open_window Again "3 silent"; sleep 0.5; expect "the pinned card stays when a second window opens elsewhere" "$(card_state)" '"open":"full"'
 pkill -f "title Again"; wait_for_output 0 window_count Again >/dev/null; sleep 0.3; expect "one closes there" "$(card_state)" '"open":"full"'
 move_cursor 600 600; press_key $ESC; expect "it has the keyboard: Esc closes it" "$(wait_for_output '' card_state)" ""
 
@@ -49,5 +49,4 @@ echo "== a launcher, or the like"
 pin_card; qs -p "$TEST_DIR/layer" >"$TEST_DIR/typed" 2>&1 & wait_for_output 1 launcher_layer_count >/dev/null; expect "the card closes" "$(wait_for_output '' card_state)" ""
 press_key 30; expect "what's typed goes to the launcher" "$(wait_for_output 1 grep -c 'typed 65' "$TEST_DIR/typed")" 1
 open_window Late "3 silent"; sleep 0.3; press_key 48; expect "a window that opens then changes nothing" "$(wait_for_output 1 grep -c 'typed 66' "$TEST_DIR/typed") $(card_state)" "1 "
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

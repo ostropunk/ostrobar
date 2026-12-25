@@ -24,7 +24,7 @@ record_focus; start_bar
 
 echo "== a tab each"
 expect "1 and 3" "$(workspace_tabs)" "1,3"
-expect "in words" "$(tab_text workspaces)" "button: Workspace 1, shown"
+expect "the tab says the workspace and that it's shown" "$(tab_text workspaces)" "button: Workspace 1, shown"
 screenshot Virtual-1 workspaces
 
 echo "== hovering, clicking"
@@ -42,7 +42,7 @@ timeout 5 ydotool mousemove --wheel -x 0 -y -1 >/dev/null; sleep 1; expect "not 
 move_cursor 600 600; sleep 0.5
 
 echo "== a right click keeps it open"
-click $(workspace_tab_center 1) 0xC1; sleep 1; expect "pinned" "$(workspace_card_state 1)" "full"
+click $(workspace_tab_center 1) 0xC1; sleep 1; expect "a right click on a workspace pins its card" "$(workspace_card_state 1)" "full"
 screenshot Virtual-1 workspaces-pinned
 move_focus_to Here $TAB >/dev/null; press_key $ENTER; sleep 1; expect "a window there, chosen" "$(current_workspace)" 1
 
@@ -57,12 +57,12 @@ open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty -o background=$2 --t
 # has_picture_of COLOUR: whether a picture has about that colour in its middle, apart from any text
 has_picture_of() { for picture in "$PICTURE_DIR"/*.png; do magick "$picture" -gravity center -crop 40x40+0+0 +repage -scale 1x1 -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]\n' info:; done |
     awk -v color="$1" 'BEGIN { split(color, want, ",") } { if (($1-want[1])^2 + ($2-want[2])^2 + ($3-want[3])^2 < 300) is_close = 1 } END { print is_close + 0 }'; }
-go_to_workspace 1; expect "none before" "$(picture_count)" 0
+go_to_workspace 1; expect "there are no pictures before a card is pinned" "$(picture_count)" 0
 open_window Orange '#ff8800' 3; sleep 0.5
 click $(workspace_tab_center 3) 0xC1; expect "one of each window, as it opens" "$(wait_for_pictures 4)" 4
 expect "for the user alone" "$(stat -c %a "$PICTURE_DIR")" 700
 expect "they show the window" "$(has_picture_of 255,136,0)" 1
-expect "none over 512 × 320" "$(magick identify -format '%w %h\n' "$PICTURE_DIR"/*.png | awk '$1 > 512 || $2 > 320' | wc -l)" 0
+expect "none over 512 × 320" "$(magick identify -format '%w %h\n' "$PICTURE_DIR"/*.png | awk '{ print ($1 > 512 || $2 > 320) ? "too big" : "small" }' | sort -u)" small
 sleep 0.5; screenshot Virtual-1 workspaces-pictures
 open_window Blue '#0044ff' 3; expect "one that comes meanwhile" "$(wait_for_pictures 5)" 5
 expect "it has drawn itself" "$(has_picture_of 0,68,255)" 1
@@ -78,5 +78,4 @@ press_key $ESC; pkill -f 'title Blue'; move_cursor 600 600; sleep 1
 
 echo "== gone with its last window"
 pkill -f 'kitty --(title Over|class)'; sleep 1.5; expect "3 isn't there" "$(workspace_tabs)" "1"
-grep -iE 'warn|error|panick|picture' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

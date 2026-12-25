@@ -4,8 +4,8 @@
 . "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill -x kitty; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$MESSAGE_LOG"; : >"$TEST_DIR/night"
-printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/night"; echo ok\n' "$TEST_DIR" >"$TEST_DIR/bin/hyprctl"; chmod +x "$TEST_DIR/bin/hyprctl"; export PATH=$TEST_DIR/bin:$PATH
+export MESSAGE_LOG=$TEST_DIR/messages WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$MESSAGE_LOG"; : >"$TEST_DIR/hyprsunset-commands"
+printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/hyprsunset-commands"; echo ok\n' "$TEST_DIR" >"$TEST_DIR/bin/hyprctl"; chmod +x "$TEST_DIR/bin/hyprctl"; export PATH=$TEST_DIR/bin:$PATH
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --class $1\", { workspace = \"$2\" })" >/dev/null; }
 active_automations() { ostrobar automations now; }
 # configure_automations AUTOMATIONS [MORE]: writes a config
@@ -18,13 +18,13 @@ timeout 5 hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null
 echo "== by the time"
 configure_automations "{ \"from\": \"$HOUR_AHEAD\", \"to\": \"$HOUR_AGO\", \"variant\": \"dark\", \"dnd\": false }, { \"from\": \"$HOUR_AGO\", \"to\": \"$HOUR_AHEAD\", \"variant\": \"light\", \"dnd\": true, \"mode\": \"work\", \"set\": { \"text/plain\": 30 } }"
 start_bar
-expect "the theme" "$(wait_until 'ostrobar theme get' everforest/light)" everforest/light; expect "do not disturb" "$(wait_until 'ostrobar notification dndState' on)" on; expect "a mode" "$(wait_until 'ostrobar mode get' work)" work
+expect "the automation for this hour gives the light theme" "$(wait_until 'ostrobar theme get' everforest/light)" everforest/light; expect "do not disturb" "$(wait_until 'ostrobar notification dndState' on)" on; expect "the automation for this hour turns its mode on" "$(wait_until 'ostrobar mode get' work)" work
 expect "a setting, to the pill that takes it" "$(grep -c '^taker.good from automations: text/plain 30' "$MESSAGE_LOG")" 1; screenshot Virtual-1 automations
-expect "they're said" "$(active_automations)" "light until $HOUR_AHEAD (automation 2) · mode work until $HOUR_AHEAD (automation 2) · do-not-disturb on until $HOUR_AHEAD (automation 2) · text/plain 30 until $HOUR_AHEAD (automation 2)"
+expect "the list of active automations has each of them, with when it ends" "$(active_automations)" "light until $HOUR_AHEAD (automation 2) · mode work until $HOUR_AHEAD (automation 2) · do-not-disturb on until $HOUR_AHEAD (automation 2) · text/plain 30 until $HOUR_AHEAD (automation 2)"
 ostrobar theme dark >/dev/null; ostrobar notification setDnd false >/dev/null; ostrobar mode set off >/dev/null; active_automations >/dev/null; sleep 1
 expect "what's changed by hand holds" "$(ostrobar theme get) $(ostrobar notification dndState) $(ostrobar mode get)" "everforest/dark off none (by hand)"
 stop_bar; start_bar; sleep 1.5; expect "after a restart too" "$(ostrobar theme get) $(ostrobar notification dndState)" "everforest/dark off"; expect "and nothing's sent twice" "$(grep -c '^taker.good from auto' "$MESSAGE_LOG")" 1
-ostrobar notification setDnd true >/dev/null; configure_automations ""; expect "over: taken back" "$(wait_until "grep -c '^withdrawn automations:' $MESSAGE_LOG" 1) $(wait_until 'ostrobar notification dndState' off) $(ostrobar mode get)" "1 off none"; expect "none" "$(active_automations)" "no automations"
+ostrobar notification setDnd true >/dev/null; configure_automations ""; expect "over: taken back" "$(wait_until "grep -c '^withdrawn automations:' $MESSAGE_LOG" 1) $(wait_until 'ostrobar notification dndState' off) $(ostrobar mode get)" "1 off none"; expect "without automations, the list of active ones says that there are none" "$(active_automations)" "no automations"
 
 echo "== by the weather and the windows"
 configure_automations "{ \"weather\": \"rain\", \"variant\": \"dark\" }, { \"weather\": [\"snow\"], \"temperature\": { \"below\": 0 }, \"variant\": \"light\" }"
@@ -35,10 +35,10 @@ pkill -x kitty; expect "the window goes: it's stopped" "$(wait_until automation_
 
 echo "== the night light"
 configure_automations '{ "nightLight": 3500 }' ', "nightLightExceptions": { "apps": ["^krita"], "fullscreen": true }'
-expect "warm" "$(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "temperature 3500"; open_window krita 1; expect "not where colours matter" "$(wait_until "tail -1 $TEST_DIR/night" identity)" identity; expect "and why" "$(active_automations | grep -o 'paused.*)')" "paused (krita) until $(date -d tomorrow +00:00) (automation 1)"
-pkill -x kitty; expect "warm again" "$(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "temperature 3500"
-expect "paused by hand" "$(ostrobar automations pause) $(wait_until "tail -1 $TEST_DIR/night" identity)" "paused identity"; expect "and back" "$(ostrobar automations setPause false) $(wait_until "tail -1 $TEST_DIR/night" 'temperature 3500')" "back temperature 3500"
-configure_automations '{ "nightLight": 3500 }' ', "automationsOn": false'; expect "switched off" "$(wait_until "tail -1 $TEST_DIR/night" identity) $(active_automations)" "identity off"; expect "no night light to pause" "$(ostrobar automations pause)" "no night light now"
+expect "the night light sets the screen to 3500 K" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "temperature 3500"; open_window krita 1; expect "not where colours matter" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity)" identity; expect "the list says that the night light is paused because of krita" "$(active_automations | grep -o 'paused.*)')" "paused (krita) until $(date -d tomorrow +00:00) (automation 1)"
+pkill -x kitty; expect "the night light comes back when krita closes" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "temperature 3500"
+expect "paused by hand" "$(ostrobar automations pause) $(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity)" "paused identity"; expect "'automations setPause false' brings the night light back" "$(ostrobar automations setPause false) $(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" 'temperature 3500')" "back temperature 3500"
+configure_automations '{ "nightLight": 3500 }' ', "automationsOn": false'; expect "with automationsOn false the night light goes, and the list says off" "$(wait_until "tail -1 $TEST_DIR/hyprsunset-commands" identity) $(active_automations)" "identity off"; expect "no night light to pause" "$(ostrobar automations pause)" "no night light now"
 
 echo "== the switch in ⚙"
 configure_automations "{ \"from\": \"$HOUR_AGO\", \"to\": \"$HOUR_AHEAD\", \"variant\": \"light\", \"dnd\": true }"; python3 - "$CONFIG" <<'C'
@@ -51,5 +51,4 @@ press_key $SPACE; expect "on again: nothing left of one's own" "$(wait_until "gr
 echo "== mistakes"
 configure_automations '{ "from": "noon", "to": "13:00", "dnd": true }, { "from": "10:00" }, { "from": "sunset", "to": "sunrise", "dnd": true }, { "mode": "nope" }'; sleep 1.5; active_automations >/dev/null
 expect "each is said" "$(grep -c 'config: automation' "$BAR_LOG")" 4
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-190 | head
-echo "$FAILED_COUNT failed"
+finish 'config: automation [124]: '

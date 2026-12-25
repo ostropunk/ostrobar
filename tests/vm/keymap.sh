@@ -2,7 +2,7 @@
 # for the test, and is put back.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 HYPRLAND_CONFIG=~/.config/hypr/hyprland.lua
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 cp "$HYPRLAND_CONFIG" "$TEST_DIR/hyprland.before"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; cat "$TEST_DIR/hyprland.before" >"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/hypr"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/config/hypr/"
@@ -14,7 +14,6 @@ P
 }
 bar_shortcuts() { timeout 5 hyprctl binds -j | python3 -c 'import json, sys; print(" ".join(sorted(binding["key"] + "=" + binding["description"].removeprefix("ostrobar ") for binding in json.load(sys.stdin) if binding["description"].startswith("ostrobar "))))'; }
 # Waits up to 5 s for a value
-wait_until() { attempts=0; until [ "$($1)" = "$2" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; $1; }
 write_config <<<'{ "theme": "nord/dark", "bar": { "left": ["launcher"], "right": ["settings"] } }'
 start_bar; record_focus; TAB_LIMIT=90
 
@@ -27,16 +26,16 @@ press_key $ESC $ESC; echo "$INCLUDE_LINE" | tee -a "$TEST_DIR/config/hypr/hyprla
 
 echo "== now it does"
 expect "the launcher's is there" "$(wait_until bar_shortcuts "space=launcher.toggle")" "space=launcher.toggle"
-press_key $SUPER+$SPACE; sleep 0.8; expect "and opens it" "$(card_state)" '"open":"full"'; press_key $ESC; sleep 0.5; expect "closed" "$(card_state)" ""
+press_key $SUPER+$SPACE; sleep 0.8; expect "and opens it" "$(card_state)" '"open":"full"'; press_key $ESC; sleep 0.5; expect "Esc closes the launcher that the shortcut opened" "$(card_state)" ""
 expect "one that Hyprland has for another is said" "$(ostrobar config problems | grep -c 'Super+b, for bar.nav, already runs qs ')" 1; expect "with a free one" "$(ostrobar config problems | grep -c 'is not in use, so you can use it for bar.nav')" 1
 expect "nobody's file is written by looking" "$([ -e "$KEYS_FILE" ] && echo there)" ""
 echo '{ "bar": { "bar.nonsense": ["x"] } }' >"$KEYS_FILE"; sleep 1.5; expect "one more that's wrong" "$(ostrobar config problems | grep -c nonsense)" 1
-expect "each is in the log once" "$(grep -a 'keys.json' "$BAR_LOG" | sed 's/.*keys.json:/keys.json:/' | sort | uniq -d)" ""; rm "$KEYS_FILE"; sleep 1.5
+logged_mistakes=$(grep -a 'keys.json' "$BAR_LOG" | sort); expect "the mistakes in keys.json are in the log, each of them once" "$([ -n "$logged_mistakes" ] && echo some) $(uniq -d <<<"$logged_mistakes")" "some "; rm "$KEYS_FILE"; sleep 1.5
 
 echo "== one more by pressing it"
 ostrobar settings section keys; sleep 1; tab_to "button: Add a key to Next bar on the screen"; take_announcements >/dev/null
 press_key $SPACE; expect "it's asked for" "$(take_announcements)" "Press a key…"; screenshot Virtual-1 listening; press_key $ESC; expect "Esc gives it up, and only that" "$([ -e "$KEYS_FILE" ] && echo there) $(card_state | grep -o full)" " full"
-press_key $SPACE; press_key $F9; sleep 0.8; expect "F9" "$(saved_keys bar bar.nextBar)" '["F6", "F9"]'; expect "the others are as they were" "$(saved_keys bar bar.left)" null
+press_key $SPACE; press_key $F9; sleep 0.8; expect "F9 is saved beside F6 for the next bar" "$(saved_keys bar bar.nextBar)" '["F6", "F9"]'; expect "the others are as they were" "$(saved_keys bar bar.left)" null
 tab_to "button: Remove F9 from Next bar on the screen"; press_key $SPACE; sleep 0.8; expect "and not any more" "$(saved_keys bar bar.nextBar)" '["F6"]'
 tab_to "button: F6 is the only key for Next bar on the screen, so it can't be removed"; press_key $SPACE; sleep 0.8; expect "the only one stays" "$(saved_keys bar bar.nextBar)" '["F6"]'
 tab_to "button: Add a key to Open the launcher"; press_key $SPACE; press_key $SUPER+$F8; sleep 0.8; expect "one for the desktop" "$(saved_keys hyprland launcher.toggle)" '["Super+Space", "Super+F8"]'
@@ -44,5 +43,4 @@ expect "Hyprland has it at once" "$(wait_until bar_shortcuts "F8=launcher.toggle
 screenshot Virtual-1 changed; press_key $ESC $ESC; press_key $SUPER+$F8; sleep 0.8; expect "and it works" "$(card_state | grep -o full)" full; press_key $ESC
 ostrobar settings section keys; sleep 0.8; tab_to "button: Add a key to Remove from the clipboard history"; expect "Hyprland's other keys, with the arrows" "$(move_focus_to "Super+Q" | grep -o "Super+Q: kitty")" "Super+Q: kitty"; screenshot Virtual-1 others; press_key $ESC $ESC
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish 'Super\+b, for bar\.nav, already runs qs' 'is not in use, so you can use it for bar\.nav' 'no action called "bar\.nonsense"'

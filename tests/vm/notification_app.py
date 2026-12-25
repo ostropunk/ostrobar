@@ -1,4 +1,4 @@
-"""An app with notifications: noteapp.py FILE. Each line added to FILE is one to show ({"title": …, "hints": …}), or {"close": N}.
+"""An app with notifications: notification_app.py FILE. Each line added to FILE is one to show ({"title": …, "hints": …}), or {"close": N}.
 Prints what it's told of them. With --server it's another program that gets the notifications."""
 import json, sys, time
 import dbus, dbus.service

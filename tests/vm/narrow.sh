@@ -1,9 +1,9 @@
 # bash tests/vm/narrow.sh: a bar with too little room: what gives way, the second row, scrolling; and a side bar's fold-out.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; remove_screen W; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,giver} "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
 example_entry() { echo "{ \"example\": { \"text\": \"$1\" ${2:+, $2} } }"; }
 bar_rows="\"left\": [\"giver\", { \"first\": [$(example_entry 'A rather long title'), $(example_entry Cava '"optional": true')] }, { \"second\": [$(example_entry 'Another one here')] }],
  \"center\": [{ \"lists\": [{ \"recorded\": { \"play\": \"list\" } }, { \"recorded\": { \"play\": \"drawing\" } }] }, { \"mid\": [$(example_entry 'In the middle')], \"anchor\": true }],
@@ -22,7 +22,7 @@ add_screen W 2000x800@60 4000x0; configure_narrow_bar; start_bar; sleep 1; set_s
 echo "== less and less room"; echo "     $(query_tabs "$WIDTHS_CODE")"
 expect "room for all" "$(query_tabs "$ROW_COUNTS_CODE")" "10 0"; screenshot W 2000
 for screen_width in 1300 1150 1000 850 700 560 420; do set_screen_width $screen_width; screenshot W $screen_width; expect "$screen_width: nothing on top of anything, nor outside" "$(query_tabs "$FITS_CODE $screen_width)")" True; echo "     $(query_tabs "$WIDTHS_CODE")"; done
-set_screen_width 2000; expect "and all back" "$(query_tabs "$ROW_COUNTS_CODE")" "10 0"; screenshot W back; expect "as it was" "$(for picture in 2000 back; do magick "$SHOTS/$picture.png" -crop 2000x40+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
+set_screen_width 2000; expect "and all back" "$(query_tabs "$ROW_COUNTS_CODE")" "10 0"; screenshot W back; expect "as it was" "$(for picture in 2000 back; do magick "$SCREENSHOT_DIR/$picture.png" -crop 2000x40+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 
 echo "== the second row"
 set_screen_width 420; more_x=$(tab_center_x more); move_cursor $((4000 + more_x)) 17; sleep 0.4; screenshot W more; expect "the pointer on ⋯ opens it" "$(query_tabs "$ROW_COUNTS_CODE" | awk '{print ($2 > 1)}')" 1
@@ -39,16 +39,15 @@ for _ in $(seq 30); do ydotool mousemove -w -x 0 -y -1; done; sleep 0.4; screens
 "$BIN" bar nav; sleep 0.4; ydotool key 105:1 105:0; sleep 0.5; screenshot W scroll-nav; expect "the keyboard brings its pill into sight" "$(query_tabs 'print(tabs[-1]["x"] + tabs[-1]["width"] <= 700)')" True; ydotool key 1:1 1:0
 
 echo "== yielding"
-write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "there" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "and back" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
+write_config <<<"{ \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"left\": [\"giver\", { \"example\": { \"text\": \"Title\", \"yields\": true } }, \"simple\"] } }"; set_screen_width 1280; expect "all three pills are on the bar while no card is open" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"; "$BIN" giver open >/dev/null; sleep 0.5; expect "aside while another's pinned" "$(query_tabs "$ROW_COUNTS_CODE")" "2 0"; "$BIN" giver close >/dev/null; sleep 0.5; expect "the pill with yields is back when the other pill's card closes" "$(query_tabs "$ROW_COUNTS_CODE")" "3 0"
 
 echo "== folded out beside the bar"
 for edge in left right; do
     write_config <<<"{ \"keyboardPeek\": true, \"keyboardStart\": \"left\", \"monitors\": { \"Virtual-1\": false }, \"bar\": { \"side\": { \"$edge\": { \"top\": [$(example_entry 'Folded out'), { \"recorded\": { \"play\": \"list\" } }], \"bottom\": [\"simple\"] } } } }"; sleep 2; : >"$MESSAGE_LOG"
     read -r tab_x tab_y < <(query_tabs "tab = [tab for tab in tabs if tab['pill'] == 'recorded'][0]; print(round(tab['x'] + tab['width'] / 2), round(tab['y'] + tab['height'] / 2))"); card_offset=$([ $edge = left ] && echo 45 || echo -45)
     move_cursor 4600 600; screenshot W "$edge-closed"; move_cursor $((4000 + tab_x)) $tab_y; sleep 0.7; screenshot W "$edge-fold"; expect "$edge: on the tab it folds out, no card yet" "$(grep -c opened "$MESSAGE_LOG")" 0
-    move_cursor $((4000 + tab_x + card_offset)) $tab_y; sleep 0.7; screenshot W "$edge-peek"; expect "past it the card opens" "$(grep -c '"peek"' "$MESSAGE_LOG")" 1; move_cursor 4600 600; sleep 0.9
+    move_cursor $((4000 + tab_x + card_offset)) $tab_y; sleep 0.7; screenshot W "$edge-peek"; expect "past it the card opens" "$(grep -c 'opened.*"peek"\|"peek".*opened' "$MESSAGE_LOG")" 1; move_cursor 4600 600; sleep 0.9
     move_cursor $((4000 + tab_x)) $tab_y; sleep 0.3; click $((4000 + tab_x + card_offset / 2)) $tab_y; sleep 0.6; expect "a click on it pins" "$(grep -c '"full"' "$MESSAGE_LOG")" 1; ydotool key 1:1 1:0; move_cursor 4600 600; sleep 0.6
-    "$BIN" bar nav; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SHOTS/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
+    "$BIN" bar nav; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SCREENSHOT_DIR/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 done
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c | head
-echo "$FAILED_COUNT failed"
+finish

@@ -1,4 +1,4 @@
-"""A stand-in for one of the system's services, on the bus DBUS_SYSTEM_BUS_ADDRESS says. service.py NAME OBJECTS FOLLOWS
+"""A stand-in for one of the system's services, on the bus DBUS_SYSTEM_BUS_ADDRESS says. dbus_service.py NAME OBJECTS FOLLOWS
 OBJECTS: JSON, {path: {interface: {property: value}}}; "/" manages them. FOLLOWS: a file; each line added to it,
 [path, interface, {property: value}], changes them, adds an interface, or with null takes it away. What it's asked to do is said on stdout;
 BlueZ's Connect and Disconnect take a second. A list of names is UPower's profiles."""
@@ -9,7 +9,7 @@ from gi.repository import GLib
 
 PROPERTIES = "org.freedesktop.DBus.Properties"
 OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager"
-DEVICE = "org.bluez.Device1"
+BLUEZ_DEVICE_INTERFACE = "org.bluez.Device1"
 name, objects, changes_file = sys.argv[1], json.loads(sys.argv[2]), open(sys.argv[3])
 
 
@@ -61,16 +61,16 @@ class ServiceObject(dbus.service.Object):
 
     def set_connected(self, is_connected, done):
         def finish():
-            change(self.path, DEVICE, {"Connected": is_connected})
+            change(self.path, BLUEZ_DEVICE_INTERFACE, {"Connected": is_connected})
             done()
         print("connect" if is_connected else "disconnect", self.path, flush=True)
         GLib.timeout_add(1000, finish)
 
-    @dbus.service.method(DEVICE, async_callbacks=("done", "failed"))
+    @dbus.service.method(BLUEZ_DEVICE_INTERFACE, async_callbacks=("done", "failed"))
     def Connect(self, done, failed):
         self.set_connected(True, done)
 
-    @dbus.service.method(DEVICE, async_callbacks=("done", "failed"))
+    @dbus.service.method(BLUEZ_DEVICE_INTERFACE, async_callbacks=("done", "failed"))
     def Disconnect(self, done, failed):
         self.set_connected(False, done)
 

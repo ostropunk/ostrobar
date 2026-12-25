@@ -3,7 +3,7 @@
 command -v orca >/dev/null || { echo "Orca isn't installed"; exit 1; }
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$TEST_DIR/config/ostrobar/pills/"
-export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
+export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 write_config <<<'{ "keyboardStart": "left", "keyboardPeek": false, "bar": { "left": ["example", { "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }, "grid", "simple", "nopill"] } }'
 start_bar; move_cursor 600 600; pkill -x orca; sleep 0.5; setsid orca --debug-file "$TEST_DIR/orca" >/dev/null 2>&1 & sleep 7
 print_new_speech() { sleep "${1:-0.9}"; grep -E "SPEECH OUTPUT" "$TEST_DIR/orca" | tail -n +$((SPEECH_COUNT + 1)) | sed -E "s/^.*SPEECH OUTPUT: //; s/^/      /"; SPEECH_COUNT=$(grep -cE "SPEECH OUTPUT" "$TEST_DIR/orca"); }

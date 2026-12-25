@@ -1,5 +1,5 @@
 """As a screen reader that runs: its name on the session's bus (Orca's, unless another is given), and nothing else.
-Says "there" when it has it. reader.py [NAME]"""
+Says "there" when it has it. fake_screen_reader.py [NAME]"""
 import sys
 
 from gi.repository import Gio, GLib

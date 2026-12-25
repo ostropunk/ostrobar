@@ -1,11 +1,11 @@
 # bash tests/vm/editor.sh: ⚙'s theme editor, with the keyboard and the pointer. (hyprpicker is a stand-in.)
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin"; export PATH=$TEST_DIR/bin:$PATH
 cat >"$TEST_DIR/bin/hyprpicker" <<P
 #!/bin/sh
-"$BIN" bar pills >"$TEST_DIR/while"; grim -o Virtual-1 "$SHOTS/picking.png"; echo "#B16286"
+"$BIN" bar pills >"$TEST_DIR/tabs-while-picking"; grim -o Virtual-1 "$SCREENSHOT_DIR/picking.png"; echo "#B16286"
 P
 chmod +x "$TEST_DIR/bin/hyprpicker"
 write_config <<<'{ "theme": "nord/dark", "bar": { "right": ["settings"] } }'
@@ -17,7 +17,7 @@ bar_color() { timeout 5 grim -g "1246,24 1x1" -t ppm - | tail -c3 | od -An -tx1 
 tab_to() { attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt $TAB_LIMIT ]; do
         lines_before=$(wc -l <"$TEST_DIR/focus"); ydotool key $TAB:1 $TAB:0; checks=0
         until [ "$(wc -l <"$TEST_DIR/focus")" != "$lines_before" ] || [ $((checks += 1)) -gt 25 ]; do sleep 0.02; done; sleep 0.08; done
-    [[ "$(focused)" == $1 ]] && echo "ok   to $1" || { echo "FAIL to $1: $(focused)"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
+    [[ "$(focused)" == $1 ]] && echo "ok   to $1" || fail "to $1: $(focused)"; }
 # theme_value FILE KEY…: prints a value from FILE
 theme_value() { python3 - "$@" <<'P'
 import json, re, sys
@@ -27,7 +27,8 @@ for key in sys.argv[2:]: value = (value or {}).get(key)
 print(value if isinstance(value, str) else json.dumps(value))
 P
 }
-expect_changed() { [ "$2" != "$3" ] && echo "ok   $1" || { echo "FAIL $1: still \"$2\""; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
+# expect_changed TITLE VALUE OLD: checks that there is a value, and that it isn't OLD
+expect_changed() { [ -n "$2" ] && [ "$2" != null ] && [ "$2" != "$3" ] && echo "ok   $1" || fail "$1: \"$2\", and it was \"$3\""; }
 open_editor() { ostrobar settings section editor >/dev/null; sleep 1.2; }
 replace_text() { press_key $ENTER 29+30; ydotool type -d 30 "$1" >/dev/null; press_key $ENTER; sleep 0.5; }
 KITTY_FILE=$TEST_DIR/state/ostrobar/theme/kitty.conf
@@ -37,12 +38,12 @@ color_before=$(bar_color); open_editor; screenshot Virtual-1 editor
 expect "opening it changes nothing" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
 tab_to "slider: Hue*"; KEY_PAUSE=0.04 press_key $(for _ in $(seq 70); do echo $RIGHT; done); sleep 1
 expect_changed "the bar wears it at once" "$(bar_color)" "$color_before"; expect "the keyboard is still on it" "$(focused | cut -c1-11)" "slider: Hue"
-expect "nothing's written" "$(config_value theme) $(ls "$THEMES_DIR" 2>/dev/null)" '"nord/dark" '; screenshot Virtual-1 moved
-tab_to "button: Cancel"; press_key $SPACE; sleep 1; expect "cancelled" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
+expect "moving a colour writes nothing yet" "$(config_value theme) $(ls "$THEMES_DIR" 2>/dev/null)" '"nord/dark" '; screenshot Virtual-1 moved
+tab_to "button: Cancel"; press_key $SPACE; sleep 1; expect "Cancel brings back the old colour, and the config is as before" "$(bar_color) $(config_value theme)" "$color_before \"nord/dark\""
 
 echo "== kept without a name"
 tab_to "slider: Hue*"; KEY_PAUSE=0.04 press_key $(for _ in $(seq 70); do echo $RIGHT; done); sleep 0.8; color_during=$(bar_color)
-ostrobar settings close; sleep 2; expect "closed: kept" "$(bar_color) $(config_value theme)" "$color_during \"current/dark\""
+ostrobar settings close; sleep 2; expect "closing the settings keeps the changed colour" "$(bar_color) $(config_value theme)" "$color_during \"current/dark\""
 expect "with how it was made" "$(theme_value "$THEMES_DIR/current/dark.json" made harmony) $(theme_value "$THEMES_DIR/current/dark.json" name)" "complementary Current"
 expect "the same colour" "$(theme_value "$THEMES_DIR/current/dark.json" colors bg)" "#$color_during"
 
@@ -79,12 +80,12 @@ if [ "$SQUARE_X" != 0 ]; then
     for _ in $(seq 12); do ydotool mousemove -x 8 -y 6 >/dev/null; sleep 0.05; done; screenshot Virtual-1 dragging; SQUARE_Y_DRAGGED=$(square_position | cut -d' ' -f2); expect "the page stays where it is" "$SQUARE_Y_DRAGGED" "$SQUARE_Y"
     ydotool click 0x80 >/dev/null; sleep 1; screenshot Virtual-1 dragged; expect "let go, too" "$(square_position | cut -d' ' -f2)" "$SQUARE_Y"
     expect "the card is open" "$(card_state)" '"open":"full"'; tab_to "button: Error: Set"; press_key $SPACE; tab_to "button: Done"; press_key $SPACE; sleep 1.5
-    expect_changed "dragged there" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
-else echo "FAIL the square isn't found"; FAILED_COUNT=$((FAILED_COUNT + 1)); fi
+    expect_changed "dragging the pin saves its new position" "$(theme_value "$THEMES_DIR/current/dark.json" made pins)" null
+else fail "the square isn't found"; fi
 
 echo "== from the screen"
 tab_to "button: Colour: Pick a colour from the screen"; press_key $SPACE; sleep 3
-expect "the card was out of the way" "$(grep -c '"open":"full"' "$TEST_DIR/while")" 0; expect "and is back" "$(card_state)" '"open":"full"'
+expect "the card was out of the way" "$(grep -c '"open":"full"' "$TEST_DIR/tabs-while-picking")" 0; expect "and is back" "$(card_state)" '"open":"full"'
 expect "the keyboard too" "$(focused)" "button: Colour: Pick a colour from the screen"; screenshot Virtual-1 picked
 tab_to "button: Done"; press_key $SPACE; sleep 1.5; expect "it's made from that" "$(theme_value "$THEMES_DIR/current/dark.json" made base)" "#b16286"
 
@@ -99,5 +100,4 @@ THEME_FILE=$THEMES_DIR/night-sea/light.json; expect "as it was made" "$(theme_va
 sleep 2; expect "the apps have it" "$(grep -ic "$(theme_value "$THEME_FILE" colors bg)" "$KITTY_FILE" | sed 's/[1-9][0-9]*/yes/')" yes
 ostrobar settings close; sleep 1; expect "nothing more is kept" "$(config_value theme)" '"night-sea/light"'
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't|isn't kept" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish

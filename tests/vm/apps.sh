@@ -1,10 +1,10 @@
 # bash tests/vm/apps.sh: ⚙'s apps in the theme, what the set-up sees to (accessibility, captures), and a picture from another pill as the
 # wallpaper. The terminal is a stand-in: it only says what it would run.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SHOTS:?}"/*.png
+. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills" "$TEST_DIR/walls" "$TEST_DIR/bin"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
-WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/pictures.py" "$WALLPAPER_DIR"
+WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/make_wallpapers.py" "$WALLPAPER_DIR"
 for app in kitty mpv zen-browser; do printf '#!/bin/sh\n' >"$TEST_DIR/bin/$app"; chmod +x "$TEST_DIR/bin/$app"; done; export PATH=$TEST_DIR/bin:$PATH
 bar_config='"theme": "nord/dark", "bar": { "left": ["giver"], "right": ["settings"] }'
 write_config <<<"{ $bar_config, \"extras\": { \"settings.wallpaper\": true } }"
@@ -16,7 +16,7 @@ ostrobar settings section apps; sleep 1.2; screenshot Virtual-1 apps; expect "no
 tab_to "*: kitty"; expect "one that's on" "$(focused)" "switch: kitty"
 tab_to "button: kitty: Copy"; press_key $SPACE; sleep 0.8; expect "its line, copied" "$(timeout 5 wl-paste -n | grep -c '^include .*/theme/kitty.conf$')" 1; screenshot Virtual-1 copied
 tab_to "*: mpv"; press_key $TAB; expect "one that has its line needs nothing" "$(focused | grep -c Copy)" 0
-tab_to "*: kitty"; press_key $SPACE; sleep 1; expect "off" "$(config_value themeApps)" '{"kitty": false}'; expect "and its line isn't asked for" "$(for _ in $(seq 60); do press_key $TAB; focused; done | grep -c 'kitty: Copy')" 0
+tab_to "*: kitty"; press_key $SPACE; sleep 1; expect "turning kitty off is written in the config" "$(config_value themeApps)" '{"kitty": false}'; expect "and its line isn't asked for" "$(for _ in $(seq 60); do press_key $TAB; focused; done | grep -o 'switch: kitty\|kitty: Copy' | sort -u)" "switch: kitty"
 press_key $ESC $ESC
 
 echo "== what the set-up sees to"
@@ -44,7 +44,7 @@ press_switch "Large text"; press_switch "High contrast"; press_switch "Less moti
 expect "off: the bar as it was" "$(bar_accessibility)" '{"scale": 110} "nord/dark" null'; expect "and the other apps" "$(desktop_accessibility)" "1.5 false true"
 set_desktop_accessibility $accessibility_before; press_key $ESC $ESC
 ostrobar settings section captures; sleep 1.5; screenshot Virtual-1 captures; tab_to "switch: Hide the bar"; press_key $SPACE; sleep 1; expect "left out of captures" "$(config_value captures)" '{"noBar": true}'; screenshot Virtual-1 captures-none
-tab_to "button: Install the capture plugin…"; press_key $SPACE; expect "the plugin" "$(take_terminal_command)" --capture
+tab_to "button: Install the capture plugin…"; press_key $SPACE; expect "'Install the capture plugin' runs the set-up with --capture" "$(take_terminal_command)" --capture
 stop_bar; write_config <<<"{ $bar_config, \"extras\": { \"settings.wallpaper\": true } }"; start_bar; record_focus; TAB_LIMIT=60
 
 echo "== a picture from another pill"
@@ -54,14 +54,13 @@ expect "⚙ takes them" "$(ostrobar giver targets picture)" settings.wallpaper
 receipt=$(ostrobar giver send settings.wallpaper picture "$WALLPAPER_DIR/nord.png"); receipt_id=${receipt%% *}; echo "     $receipt"
 expect "and says for what" "${receipt#* }" "Wallpaper for Nord Dark"; expect "for the theme that's worn" "$(wallpaper_setting)" "{\"pictures\": {\"nord/dark\": \"$WALLPAPER_DIR/nord.png\"}}"
 wait_for_wallpaper() { attempts=0; until [ "$(shown_wallpaper)" = "$1" ] || [ $((attempts += 1)) -gt 25 ]; do sleep 0.2; done; shown_wallpaper; }
-expect "it's shown" "$(wait_for_wallpaper "$WALLPAPER_DIR/nord.png")" "$WALLPAPER_DIR/nord.png"; expect "it's the one" "$(ostrobar giver state settings.wallpaper "$receipt_id")" active
-ostrobar giver withdraw settings.wallpaper "$receipt_id" >/dev/null; sleep 1; expect "taken back" "$(wallpaper_setting)" null; expect "unknown then" "$(ostrobar giver state settings.wallpaper "$receipt_id")" unknown
+expect "a picture sent by another pill becomes the wallpaper" "$(wait_for_wallpaper "$WALLPAPER_DIR/nord.png")" "$WALLPAPER_DIR/nord.png"; expect "it's the one" "$(ostrobar giver state settings.wallpaper "$receipt_id")" active
+ostrobar giver withdraw settings.wallpaper "$receipt_id" >/dev/null; sleep 1; expect "withdrawing the picture removes the wallpaper from the config" "$(wallpaper_setting)" null; expect "the sender is told that the withdrawn wallpaper is unknown" "$(ostrobar giver state settings.wallpaper "$receipt_id")" unknown
 expect "two can't be" "$(ostrobar giver send settings.wallpaper picture "$WALLPAPER_DIR/nord.png
 $WALLPAPER_DIR/snow.png")" "None You can only use one picture as the wallpaper"
-expect "and what isn't one" "$(ostrobar giver send settings.wallpaper picture /etc/passwd)" "None no picture there"; expect "nothing's written" "$(wallpaper_setting)" null
+expect "and what isn't one" "$(ostrobar giver send settings.wallpaper picture /etc/passwd)" "None no picture there"; expect "a refused picture isn't written in the config" "$(wallpaper_setting)" null
 write_config <<<"{ $bar_config, \"themeApps\": { \"wallpaper\": false }, \"extras\": { \"settings.wallpaper\": true } }"; sleep 1.5
 expect "left out of the theme: nobody takes them" "$(ostrobar giver targets picture)" ""
 write_config <<<"{ $bar_config }"; sleep 1.5; expect "nor when it isn't turned on" "$(ostrobar giver targets picture)" ""
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish
