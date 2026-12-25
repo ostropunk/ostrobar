@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Beskeder fra Signal kommer ikke på notifikationslisten, da du allerede ser dem i Signal-pillen. Du får stadig et pop op-vindue.",
         "pill_name": "Signal",
+        "setting.workspace": "Arbejdsområde",
+        "setting.workspace.note": "Navnet på det særlige arbejdsområde, som Signal er på.",
+        "setting.command": "Startkommando",
+        "setting.command.note": "Kommandoen, der starter Signal, når det ikke kører.",
         "description": "En knap, der viser og skjuler Signal på dets eget arbejdsområde, med antallet af ulæste beskeder. Hvis Signal ikke kører, starter knappen det."
     }
 }

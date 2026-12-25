@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Los mensajes de Signal no se añaden a la lista de notificaciones, porque ya los ves en la píldora de Signal. La ventana emergente sigue apareciendo.",
         "pill_name": "Signal",
+        "setting.workspace": "Espacio de trabajo",
+        "setting.workspace.note": "El nombre del espacio de trabajo especial en el que está Signal.",
+        "setting.command": "Comando de inicio",
+        "setting.command.note": "El comando que inicia Signal cuando no está en marcha.",
         "description": "Un botón que muestra y oculta Signal en su propio espacio de trabajo, con el número de mensajes sin leer. Si Signal no está en marcha, el botón lo inicia."
     }
 }

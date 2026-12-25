@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Signal's messages aren't added to the notification list, since you already see them in the Signal pill. You still get a popup.",
         "pill_name": "Signal",
+        "setting.workspace": "Workspace",
+        "setting.workspace.note": "The name of the special workspace that Signal is on.",
+        "setting.command": "Start command",
+        "setting.command.note": "The command that starts Signal when it isn't running.",
         "description": "A button that shows and hides Signal on its own workspace, with the number of unread messages. If Signal isn't running, the button starts it."
     }
 }

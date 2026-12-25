@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Skilaboðum frá Signal er ekki bætt við tilkynningalistann, því þú sérð þau þegar í Signal-pillunni. Þú færð samt sprettiglugga.",
         "pill_name": "Signal",
+        "setting.workspace": "Vinnusvæði",
+        "setting.workspace.note": "Heiti sérstaka vinnusvæðisins sem Signal er á.",
+        "setting.command": "Ræsiskipun",
+        "setting.command.note": "Skipunin sem ræsir Signal þegar það er ekki í gangi.",
         "description": "Hnappur sem sýnir og felur Signal á eigin vinnusvæði, með fjölda ólesinna skilaboða. Ef Signal er ekki í gangi ræsir hnappurinn það."
     }
 }

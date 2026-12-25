@@ -4,6 +4,10 @@
         "signal": "Signal",
         "config.extra.signal.ownNotifications": "Signalin viestejä ei lisätä ilmoitusluetteloon, koska näet ne jo Signal-pillerissä. Saat silti ponnahdusikkunan.",
         "pill_name": "Signal",
+        "setting.workspace": "Työtila",
+        "setting.workspace.note": "Sen erityisen työtilan nimi, jossa Signal on.",
+        "setting.command": "Käynnistyskomento",
+        "setting.command.note": "Komento, joka käynnistää Signalin, kun se ei ole käynnissä.",
         "description": "Painike, joka näyttää ja piilottaa Signalin omassa työtilassaan ja kertoo lukemattomien viestien määrän. Jos Signal ei ole käynnissä, painike käynnistää sen."
     }
 }
