@@ -78,7 +78,7 @@ something more in ⚙. A
 
 Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
 
-With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. The
+With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. A hidden app is still a black box. The
 set-up can build the plugin for you. The bar builds it again after each Hyprland update.
 
 The capture card says what is hidden before you start a recording. While something is hidden, you choose the screen in a picker, and you can't record only an
