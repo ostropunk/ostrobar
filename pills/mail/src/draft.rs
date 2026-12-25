@@ -3,7 +3,7 @@
 use crate::{
     account::Account,
     connection::{Connection, ConnectionProblem},
-    model::{OriginalMail, Person, format_people, parse_people},
+    model::{MailSummary, OriginalMail, Person, format_people, parse_people},
 };
 use gio::glib;
 use mail_builder::{MessageBuilder, headers::address::Address};
@@ -129,15 +129,28 @@ impl Draft {
             texts.t("on_wrote", &[("when", sent_time.as_str().into()), ("who", sender_name.into())]);
         let quote_line = |line: &str| if line.is_empty() { ">".to_owned() } else { format!("> {line}") };
         let quoted_lines: Vec<_> = original.text.lines().map(quote_line).collect();
-        let mut references = original.references.clone();
-        references.extend(Some(original.message_id.clone()).filter(|id| !id.is_empty()));
         Self {
             to: format_people(&to),
             cc: format_people(&cc),
-            subject: add_subject_prefix("Re: ", &["re:", "sv:"], &original.subject),
+            subject: add_reply_prefix(&original.subject),
             body: format!("\n\n{intro_line}\n{}\n", quoted_lines.join("\n")),
             in_reply_to: original.message_id.clone(),
-            references,
+            references: references_of_answer(&original.references, &original.message_id),
+            ..Self::default()
+        }
+    }
+
+    /// Creates a reply to a mail that couldn't be read. Everything but the quoted text is known from the list. `folder` is
+    /// the folder that the mail is in.
+    pub fn reply_without_original(mail: &MailSummary, folder: &str, body: String) -> Self {
+        let sender = std::slice::from_ref(&mail.from);
+        Self {
+            to: format_people(if mail.reply_to.is_empty() { sender } else { &mail.reply_to }),
+            subject: add_reply_prefix(&mail.subject),
+            body,
+            in_reply_to: mail.message_id.clone(),
+            references: references_of_answer(&mail.references, &mail.message_id),
+            answered_mail: Some((folder.into(), mail.uid)),
             ..Self::default()
         }
     }
@@ -200,6 +213,21 @@ impl Draft {
         send_with_smtp(account, password, &recipients, &mail).map_err(DraftProblem::Connection)?;
         Ok(mail)
     }
+}
+
+/// Returns the ids of the mails that an answer belongs with: those that the original belongs with, and the original.
+fn references_of_answer(references: &[String], message_id: &str) -> Vec<String> {
+    references
+        .iter()
+        .map(String::as_str)
+        .chain([message_id])
+        .filter(|id| !id.is_empty())
+        .map(Into::into)
+        .collect()
+}
+
+fn add_reply_prefix(subject: &str) -> String {
+    add_subject_prefix("Re: ", &["re:", "sv:"], subject)
 }
 
 /// Puts "Re: " or "Fwd: " before the subject, unless it already starts with something like it.

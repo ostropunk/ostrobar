@@ -66,8 +66,8 @@ enum WorkResult {
     /// A picture from the web. It has the number of the request for the mail it belongs to, its place among
     /// the mail's pictures, and its file, or `None` if it couldn't be fetched.
     WebPicture(u64, usize, Option<PathBuf>),
-    /// The user did something with one of our notifications. The number is the mail's.
-    NotificationUsed(u32, UserResponse),
+    /// The user did something with our notification about this mail.
+    NotificationUsed(Box<MailSummary>, UserResponse),
 }
 
 /// The setting for what to do with a mail that the user leaves before it is saved.
@@ -76,8 +76,8 @@ const UNSAVED_SETTING: &str = "whenLeftUnfinished";
 /// Why the original of a mail was asked for.
 enum OriginalPurpose {
     WriteDraft(DraftKind),
-    /// To send a reply that the user has written in a notification, to the mail with this number.
-    SendReply(u32, String),
+    /// To send a reply that the user has written in a notification about this mail.
+    SendReply(Box<MailSummary>, String),
 }
 
 struct Pill {
@@ -1081,17 +1081,17 @@ impl Pill {
                         *picture = file.map_or(MailPicture::Missing(description), MailPicture::Loaded);
                     }
                 }
-                WorkResult::NotificationUsed(uid, UserResponse::Clicked) if self.is_on_bar() => {
-                    self.open_mail(INBOX, uid);
+                WorkResult::NotificationUsed(mail, UserResponse::Clicked) if self.is_on_bar() => {
+                    self.open_mail(INBOX, mail.uid);
                     self.card.focus_id = Some("head".into());
                     self.show_and_focus(bar)?;
                 }
                 WorkResult::NotificationUsed(_, UserResponse::Clicked) => {
                     other_programs::open_mail_program(&self.mail_program(), "")
                 }
-                WorkResult::NotificationUsed(uid, UserResponse::Replied(text)) => {
-                    let request = self.next_request();
-                    self.original_requests.insert(request, OriginalPurpose::SendReply(uid, text));
+                WorkResult::NotificationUsed(mail, UserResponse::Replied(text)) => {
+                    let (request, uid) = (self.next_request(), mail.uid);
+                    self.original_requests.insert(request, OriginalPurpose::SendReply(mail, text));
                     self.send_job(Job::ReadOriginal { request, folder: INBOX.into(), uid });
                 }
             }
@@ -1209,8 +1209,8 @@ impl Pill {
             Ok((folder, uid, original)) => (folder, uid, original),
             Err(e) => {
                 let problem = self.connection_problem_text(e);
-                if let OriginalPurpose::SendReply(uid, text) = purpose {
-                    let draft = self.draft_without_original(uid, text);
+                if let OriginalPurpose::SendReply(mail, text) = purpose {
+                    let draft = Draft::reply_without_original(&mail, INBOX, text);
                     self.keep_quick_reply(draft, &problem);
                 } else {
                     self.card.message = problem;
@@ -1425,15 +1425,6 @@ impl Pill {
         }
     }
 
-    /// Returns a reply to a mail that couldn't be read. Its sender and subject are known from the list.
-    fn draft_without_original(&self, uid: u32, text: String) -> Draft {
-        let inbox_mails = self.card.page.mails.iter().filter(|_| self.card.page.folder == INBOX);
-        let mail = self.newest_unread.iter().chain(inbox_mails).find(|mail| mail.uid == uid);
-        let (to, subject) =
-            mail.map(|mail| (mail.from.name_and_address(), mail.subject.clone())).unwrap_or_default();
-        Draft { to, subject, body: text, ..Draft::default() }
-    }
-
     /// Tells the user that a reply from a notification couldn't be sent. What they wrote is in the card, so that they can
     /// try again.
     fn keep_quick_reply(&mut self, draft: Draft, problem: &str) {
@@ -1451,8 +1442,8 @@ impl Pill {
 
     /// Shows a notification about a new mail. The user can write a reply in it.
     fn notify_new_mail(&self, mail: MailSummary) {
-        let (title, uid) = (mail.from.name_or_address().to_owned(), mail.uid);
-        let text = if mail.subject.is_empty() { self.t("no_subject") } else { mail.subject };
+        let title = mail.from.name_or_address().to_owned();
+        let text = if mail.subject.is_empty() { self.t("no_subject") } else { mail.subject.clone() };
         let (app_name, open_text, reply_text) = (self.t("mail"), self.t("open"), self.t("reply"));
         let placeholder = self.texts.t("reply_to", &[("name", title.as_str().into())]);
         self.work.start_optional(move || {
@@ -1470,7 +1461,7 @@ impl Pill {
             let response = notifications::show_and_wait(&notification)
                 .map_err(|e| eprintln!("a notification: {e}"))
                 .ok()?;
-            response.map(|response| WorkResult::NotificationUsed(uid, response))
+            response.map(|response| WorkResult::NotificationUsed(Box::new(mail), response))
         });
     }
 
@@ -1509,7 +1500,6 @@ impl Pill {
 mod tests {
     use super::*;
     use account_worker::{Folder, Page};
-    use model::Person;
 
     fn test_pill() -> (Bar, Pill) {
         let mut bar = Bar::stand_in();
@@ -1593,14 +1583,23 @@ mod tests {
     #[test]
     fn a_reply_in_a_notification_isnt_lost_if_it_cant_be_sent() {
         let (bar, mut pill) = test_pill();
-        let from = Person { name: "Di".into(), address: "di@example.org".into() };
-        pill.newest_unread =
-            vec![MailSummary { uid: 7, from, subject: "Hi".into(), ..MailSummary::default() }];
-        pill.original_requests.insert(1, OriginalPurpose::SendReply(7, "On my way".into()));
+        let headers = b"From: Di <di@example.org>\r\nReply-To: list@example.org\r\nSubject: Hi\r\n\
+            Message-ID: <2@example.org>\r\nReferences: <1@example.org>\r\n\r\n";
+        let (mail, _) = MailSummary::read_with_cc(7, &[], headers);
+        pill.original_requests.insert(1, OriginalPurpose::SendReply(Box::new(mail), "On my way".into()));
         let problem = || ConnectionProblem::Lost("no route".into());
         pill.handle_mail_event(&bar, MailEvent::Original(1, Err(problem()))).expect("handled");
         let kept_draft = pill.card.editor.take().expect("it is in the card").draft;
-        assert_eq!((kept_draft.to.as_str(), kept_draft.body.as_str()), ("Di <di@example.org>", "On my way"));
+        let expected_draft = Draft {
+            to: "list@example.org".into(),
+            subject: "Re: Hi".into(),
+            body: "On my way".into(),
+            in_reply_to: "2@example.org".into(),
+            references: vec!["1@example.org".into(), "2@example.org".into()],
+            answered_mail: Some((INBOX.into(), 7)),
+            ..Draft::default()
+        };
+        assert_eq!(kept_draft, expected_draft);
 
         pill.quick_replies.insert(2, Draft { body: "Soon".into(), ..kept_draft });
         pill.handle_mail_event(&bar, MailEvent::Sent(2, Err(DraftProblem::Connection(problem()))))
