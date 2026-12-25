@@ -12,7 +12,7 @@ use crate::{
     nodes::{self, CLICKABLE_PART_CLASS},
     sheet::{FOCUS_RING_SPACE, Sheet},
     style::{ROW_HEIGHT, rgba},
-    tab::{Cards, Tab, TabEvent},
+    tab::{Cards, Tab, TabEvent, TabKey, has_shown_tab},
     timer::Timer,
 };
 use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
@@ -329,9 +329,9 @@ pub(crate) mod imp {
         pub shared: RefCell<Rc<SharedBars>>,
         /// Called when the bar should take the keyboard or give it up.
         pub on_keyboard_change: KeyboardCallback,
-        /// The tabs that there is no room for now, by pill and instance.
-        pub hidden_tabs: RefCell<BTreeSet<(String, String)>>,
-        /// Called when `hidden` changes.
+        /// The tabs that there is no room for now.
+        pub hidden_tabs: RefCell<BTreeSet<TabKey>>,
+        /// Called when `hidden_tabs` changes.
         pub on_hidden_tabs_change: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
@@ -418,10 +418,9 @@ impl ScreenBar {
 
     /// Whether an instance has a tab on this bar that isn't hidden for lack of room.
     pub fn shows_instance(&self, pill: &str, instance: &str) -> bool {
-        let is_hidden = self.imp().hidden_tabs.borrow().iter().any(|(p, i)| p == pill && i == instance);
-        let mut has_tab = false;
-        self.for_each_tab(|tab| has_tab |= tab.pill == pill && tab.instance == instance);
-        has_tab && !is_hidden
+        let mut tab_keys = Vec::new();
+        self.for_each_tab(|tab| tab_keys.push(tab.key()));
+        has_shown_tab(tab_keys.into_iter(), &self.imp().hidden_tabs.borrow(), pill, instance)
     }
 
     /// Sets the boxes and settings of the bar. If the pill of the open card is still there, the card stays
@@ -1478,7 +1477,7 @@ impl ScreenBar {
                     // A tab with nothing to show doesn't count as hidden, because it may be waiting for its
                     // content.
                     if tab.form_lengths().0 > 0 {
-                        hidden.insert((tab.pill.clone(), tab.instance.clone()));
+                        hidden.insert(tab.key());
                     }
                 }
             }

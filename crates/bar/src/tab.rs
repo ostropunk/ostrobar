@@ -23,6 +23,7 @@ use ostrobar_protocol::{
 use serde_json::Value as Json;
 use std::{
     cell::{Cell, Ref, RefCell},
+    collections::BTreeSet,
     rc::Rc,
 };
 
@@ -68,6 +69,19 @@ impl Cards {
     }
 }
 
+/// The pill, the instance and the id of a tab.
+pub type TabKey = (String, String, Option<String>);
+
+/// Whether at least one of an instance's tabs isn't among the hidden ones.
+pub fn has_shown_tab(
+    mut tab_keys: impl Iterator<Item = TabKey>,
+    hidden_tabs: &BTreeSet<TabKey>,
+    pill: &str,
+    instance: &str,
+) -> bool {
+    tab_keys.any(|key| key.0 == pill && key.1 == instance && !hidden_tabs.contains(&key))
+}
+
 #[derive(Clone)]
 pub struct Tab {
     pub button: gtk::Button,
@@ -107,6 +121,10 @@ enum TabContent {
 }
 
 impl Tab {
+    pub fn key(&self) -> TabKey {
+        (self.pill.clone(), self.instance.clone(), self.id.clone())
+    }
+
     pub fn new(
         pill: &str,
         instance: &str,
@@ -455,4 +473,20 @@ fn take_bar_values(view: &View, bar_values: &mut Vec<Vec<f32>>) -> View {
     let mut view = view.clone();
     zero_bars(&mut view.root, bar_values);
     view
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_instance_is_shown_as_long_as_one_of_its_tabs_is() {
+        let key = |id: &str| ("music".to_owned(), "music".to_owned(), Some(id.to_owned()));
+        let tab_keys = [key("title"), key("buttons")];
+        let is_shown = |hidden: &[TabKey], pill: &str| {
+            has_shown_tab(tab_keys.iter().cloned(), &hidden.iter().cloned().collect(), pill, pill)
+        };
+        assert!(is_shown(&[], "music") && is_shown(&[key("buttons")], "music"));
+        assert!(!is_shown(&tab_keys, "music") && !is_shown(&[], "clock"));
+    }
 }
