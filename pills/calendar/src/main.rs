@@ -629,6 +629,9 @@ impl Pill {
                 // The action also has the day of the row that was clicked, such as "2026-12-17:…". It is only
                 // there to make the id of each row unique.
                 self.open_event_key = argument.split_once(':').map(|(_, key)| key.into());
+                if let Some(location) = self.open_event().map(|event| event.location.clone()) {
+                    self.places.end_retry_pause(&location);
+                }
                 self.show_and_focus(bar, place)?;
             }
             ("back", _) => {

@@ -59,6 +59,14 @@ impl CachedPlaces {
         needs_search
     }
 
+    /// Lets a search that couldn't be made be tried again at once, because the user has opened the event again.
+    pub fn end_retry_pause(&mut self, text: &str) {
+        let place = search_text(text).and_then(|key| self.places.get_mut(key));
+        if let Some(PlaceSearchState::Failed { retry_at }) = place.map(|place| &mut place.state) {
+            *retry_at = 0;
+        }
+    }
+
     /// Returns when the search for a place is tried again, if the last one couldn't be made.
     pub fn next_retry_at(&self, text: &str) -> Option<i64> {
         match self.get(text) {
@@ -156,6 +164,12 @@ mod tests {
         assert_eq!(places.next_retry_at("Café 9"), Some(3 * MINUTE_MS));
         places.handle_result("Café 9", Some(PlaceSearchState::NotFound), MINUTE_MS);
         assert!(!places.start_search("Café 9", i64::MAX), "there is an answer now");
+        assert!(places.start_search("Park", 0));
+        places.handle_result("Park", None, 0);
+        places.end_retry_pause("Park");
+        assert!(places.start_search("Park", 0), "the user has opened the event again");
+        places.end_retry_pause("Park");
+        assert!(!places.start_search("Park", 0), "it is on its way");
         places.handle_result("Forgotten", None, 0);
         assert_eq!(places.get("Forgotten"), None);
     }
