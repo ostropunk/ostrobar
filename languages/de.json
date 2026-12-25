@@ -91,7 +91,7 @@
         "shut_down": "Herunterfahren",
         "welcome_buddy": "Willkommen, Kumpel!",
         "problem.no_theme": "Das Thema „{theme}“ gibt es nicht. Die Leiste behält ihre jetzigen Farben.",
-        "problem.no_language": "Die Sprache „{language}“ gibt es nicht. Die Leiste wird auf Englisch angezeigt.",
+        "problem.no_language": "Die Sprache „{language}“ gibt es nicht. Die Leiste behält ihre bisherige Sprache.",
         "problem.pill_not_made": "Die Leiste kann nicht anzeigen, was die Pille „{pill}“ gesendet hat: {error}",
         "problem.pill_not_installed": "Die Pille „{pill}“ ist nicht installiert. Installiere das Paket {package}.",
         "problem.no_pill": "Die Pille „{pill}“ gibt es nicht. Prüfe die Schreibweise.",

@@ -96,7 +96,7 @@
         "shut_down": "シャットダウン",
         "welcome_buddy": "ようこそ！",
         "problem.no_theme": "テーマ「{theme}」はありません。バーは今の色のままです。",
-        "problem.no_language": "言語「{language}」はありません。バーは英語で表示されます。",
+        "problem.no_language": "言語「{language}」はありません。バーの言語はこれまでのままです。",
         "problem.pill_not_made": "ピル「{pill}」が送った内容をバーに表示できません：{error}",
         "problem.pill_not_installed": "ピル「{pill}」はインストールされていません。パッケージ {package} をインストールしてください。",
         "problem.no_pill": "ピル「{pill}」はありません。つづりを確認してください。",

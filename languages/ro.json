@@ -92,7 +92,7 @@
         "shut_down": "Oprește",
         "welcome_buddy": "Bun venit, prietene!",
         "problem.no_theme": "Tema „{theme}” nu există. Bara își păstrează culorile actuale.",
-        "problem.no_language": "Limba „{language}” nu există. Bara este afișată în engleză.",
+        "problem.no_language": "Limba „{language}” nu există. Bara păstrează limba pe care o avea.",
         "problem.pill_not_made": "Bara nu poate afișa ce a trimis pastila „{pill}”: {error}",
         "problem.pill_not_installed": "Pastila „{pill}” nu este instalată. Instalează pachetul {package}.",
         "problem.no_pill": "Pastila „{pill}” nu există. Verifică ortografia.",

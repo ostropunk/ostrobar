@@ -91,7 +91,7 @@
         "shut_down": "Spegni",
         "welcome_buddy": "Benvenuto, amico!",
         "problem.no_theme": "Il tema «{theme}» non esiste. La barra mantiene i colori attuali.",
-        "problem.no_language": "La lingua «{language}» non esiste. La barra è mostrata in inglese.",
+        "problem.no_language": "La lingua «{language}» non esiste. La barra mantiene la lingua che aveva.",
         "problem.pill_not_made": "La barra non può mostrare ciò che ha inviato la pillola «{pill}»: {error}",
         "problem.pill_not_installed": "La pillola «{pill}» non è installata. Installa il pacchetto {package}.",
         "problem.no_pill": "La pillola «{pill}» non esiste. Controlla l’ortografia.",

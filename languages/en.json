@@ -90,7 +90,7 @@
         "shut_down": "Shut down",
         "welcome_buddy": "Welcome, buddy!",
         "problem.no_theme": "The theme \"{theme}\" doesn't exist. The bar keeps its current colours.",
-        "problem.no_language": "The language \"{language}\" doesn't exist. The bar is shown in English.",
+        "problem.no_language": "The language \"{language}\" doesn't exist. The bar keeps the language it had.",
         "problem.pill_not_made": "The bar can't show what the pill \"{pill}\" sent: {error}",
         "problem.pill_not_installed": "The pill \"{pill}\" isn't installed. Install the package {package}.",
         "problem.no_pill": "The pill \"{pill}\" doesn't exist. Check the spelling.",

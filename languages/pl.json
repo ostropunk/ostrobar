@@ -89,7 +89,7 @@
         "shut_down": "Wyłącz",
         "welcome_buddy": "Witaj, kolego!",
         "problem.no_theme": "Motyw „{theme}” nie istnieje. Pasek zachowuje obecne kolory.",
-        "problem.no_language": "Język „{language}” nie istnieje. Pasek jest wyświetlany po angielsku.",
+        "problem.no_language": "Język „{language}” nie istnieje. Pasek zachowuje dotychczasowy język.",
         "problem.pill_not_made": "Pasek nie może pokazać tego, co wysłała pigułka „{pill}”: {error}",
         "problem.pill_not_installed": "Pigułka „{pill}” nie jest zainstalowana. Zainstaluj pakiet {package}.",
         "problem.no_pill": "Pigułka „{pill}” nie istnieje. Sprawdź pisownię.",

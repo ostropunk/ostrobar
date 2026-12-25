@@ -91,7 +91,7 @@
         "shut_down": "Stäng av",
         "welcome_buddy": "Välkommen kompis!",
         "problem.no_theme": "Temat ”{theme}” finns inte. Baren behåller sina nuvarande färger.",
-        "problem.no_language": "Språket ”{language}” finns inte. Baren visas på engelska.",
+        "problem.no_language": "Språket ”{language}” finns inte. Baren behåller språket som den hade.",
         "problem.pill_not_made": "Baren kan inte visa det som pillret ”{pill}” skickade: {error}",
         "problem.pill_not_installed": "Pillret ”{pill}” är inte installerat. Installera paketet {package}.",
         "problem.no_pill": "Pillret ”{pill}” finns inte. Kontrollera stavningen.",

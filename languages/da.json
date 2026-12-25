@@ -91,7 +91,7 @@
         "shut_down": "Sluk",
         "welcome_buddy": "Velkommen, makker!",
         "problem.no_theme": "Temaet »{theme}« findes ikke. Baren beholder sine nuværende farver.",
-        "problem.no_language": "Sproget »{language}« findes ikke. Baren vises på engelsk.",
+        "problem.no_language": "Sproget »{language}« findes ikke. Baren beholder det sprog, den havde.",
         "problem.pill_not_made": "Baren kan ikke vise det, som pillen »{pill}« sendte: {error}",
         "problem.pill_not_installed": "Pillen »{pill}« er ikke installeret. Installer pakken {package}.",
         "problem.no_pill": "Pillen »{pill}« findes ikke. Kontroller stavningen.",

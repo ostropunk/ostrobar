@@ -68,7 +68,7 @@
         "archive": "Archiver",
         "move_to_trash": "Mettre à la corbeille",
         "delete_for_good": "Supprimer définitivement",
-        "delete_this_for_good": "Supprimer définitivement cet e-mail ?",
+        "delete_this_for_good": "Supprimer définitivement cet e-mail ?",
         "read": "Lu",
         "pictures_from_the_web_are_hidden": {
             "one": "{count} image du Web est masquée",

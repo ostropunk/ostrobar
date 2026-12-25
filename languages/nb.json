@@ -91,7 +91,7 @@
         "shut_down": "Slå av",
         "welcome_buddy": "Velkommen, kompis!",
         "problem.no_theme": "Temaet «{theme}» finnes ikke. Baren beholder fargene den har nå.",
-        "problem.no_language": "Språket «{language}» finnes ikke. Baren vises på engelsk.",
+        "problem.no_language": "Språket «{language}» finnes ikke. Baren beholder språket den hadde.",
         "problem.pill_not_made": "Baren kan ikke vise det pillen «{pill}» sendte: {error}",
         "problem.pill_not_installed": "Pillen «{pill}» er ikke installert. Installer pakken {package}.",
         "problem.no_pill": "Pillen «{pill}» finnes ikke. Kontroller stavemåten.",
