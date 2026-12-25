@@ -3,8 +3,10 @@
 . "$(dirname "$0")/probe.sh"
 # prompter_layer NAME: how many layers have exactly this name
 prompter_layer() { timeout 5 hyprctl layers | grep -cE "namespace: ${1:-ostrobar-private-prompter}(,|\$)"; }
-# prompter_picture NAME: what a capture shows where the box is
-prompter_picture() { grim -g "480,0 960x200" "$SCREENSHOT_DIR/$1.png"; }
+# prompter_area [LAYER]: where the box is on the screen, as "x,y WIDTHxHEIGHT"
+prompter_area() { timeout 5 hyprctl layers | sed -nE "s/.*xywh: ([-0-9]+) ([-0-9]+) ([0-9]+) ([0-9]+), namespace: ${1:-ostrobar-private-prompter}(,.*|\$)/\1,\2 \3x\4/p"; }
+# prompter_picture NAME: what a capture shows where the box is or was
+prompter_picture() { grim -g "$AREA" "$SCREENSHOT_DIR/$1.png"; }
 # changed_pixels NAME NAME: how many pixels differ clearly between two pictures
 changed_pixels() { magick compare -metric AE -fuzz 10% "$SCREENSHOT_DIR/$1.png" "$SCREENSHOT_DIR/$2.png" null: 2>&1 | awk '{ printf "%d", $1 }'; }
 is_black() { magick "$SCREENSHOT_DIR/$1.png" -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
@@ -18,7 +20,10 @@ write_settings() { write_config <<<'{ "bar": { "left": ["workspaces"], "right": 
 write_settings '{ "countdown": 0 }'; start_bar; record_focus
 
 echo "== hidden in captures from the start"
-prompter_picture without; open_prompter; expect_soon "the prompter is on the screen" prompter_layer 1; sleep 1
+open_prompter; expect_soon "the prompter is on the screen" prompter_layer 1; sleep 1; AREA=$(prompter_area); close_prompter; sleep 0.5; prompter_picture without
+read -r screen_width screen_height < <(timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; screen = json.load(sys.stdin)[0]; print(int(screen["width"] / screen["scale"]), int(screen["height"] / screen["scale"]))')
+expect "it is in the middle, and half as wide as the screen" "${AREA%x*}" "$((screen_width / 4)),0 $((screen_width / 2))"
+take_announcements >/dev/null; open_prompter; expect_soon "it opens again" prompter_layer 1; sleep 1
 expect "it says what the setting is" "$(take_announcements | grep -cF "$(language_text prompter_is_hidden)")" 1
 # With the plugin a capture shows what is behind the box, and without it a black box. The last part proves that the same picture finds the box.
 prompter_picture hidden; expect "a capture doesn't show it" "$([ "$(is_black hidden)" = 1 ] || [ "$(changed_pixels without hidden)" -lt 200 ] && echo hidden)" hidden
@@ -27,7 +32,7 @@ prompter_picture reloaded; expect "nor after Hyprland has read its config again"
 close_prompter
 
 echo "== keys and commands"
-open_prompter; expect_soon "it opens again" prompter_layer 1; sleep 1; take_announcements >/dev/null
+open_prompter; expect_soon "it opens a third time" prompter_layer 1; sleep 1; take_announcements >/dev/null
 press_key $RIGHT; expect "a key makes it faster" "$(take_announcements | grep -c '140 words per minute')" 1
 ostrobar prompter slower; sleep 0.5; expect "a command makes it slower" "$(take_announcements | grep -c '130 words per minute')" 1
 press_key $SPACE; sleep 2; expect "nothing is said while it runs" "$(take_announcements)" ""
@@ -52,6 +57,7 @@ press_key $ESC; expect_soon "Esc closes it" "prompter_layer ostrobar-prompter" 0
 echo "== it can't be hidden"
 write_settings '{}'; HYPRLAND_INSTANCE_SIGNATURE='' open_prompter; sleep 2; expect "it doesn't open" "$(prompter_layer '.*prompter')" 0
 expect "it says why" "$(grep -c "can't be hidden in captures" "$TEST_DIR/prompter.log")" 1
+write_settings '{}'; "$BIN" prompter --screen NOPE "$TEST_DIR/speech.txt" 2>>"$TEST_DIR/prompter.log"; expect "a screen that isn't there is a failure" $? 1
 expect "no prompter is open, so a command says so" "$(ostrobar prompter toggle)" "ostrobar prompter: no prompter is open"
 cat "$TEST_DIR/prompter.log"
 finish

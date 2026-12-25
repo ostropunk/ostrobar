@@ -84,6 +84,23 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
 }
 
 #[test]
+fn mistakes_in_the_prompters_settings_are_reported() {
+    let text = r#"{ "prompter": { "wordsPerMinute": "fast", "textSiz": 50, "width": 40, "hiddenInCaptures": "yes",
+        "keys": { "toggle": "Space",
+            "forwrad": ["Down"], "back": ["Up"] } } }"#;
+    let (_, problems) = settings_and_problems("prompter", text);
+    let found: Vec<_> = problems.iter().map(|p| (p.key, p.text_value("setting").unwrap(), p.line)).collect();
+    let expected = [
+        ("problem.unknown_setting", "prompter.textSiz", Some(1)),
+        ("problem.unknown_setting", "prompter.keys.forwrad", Some(3)),
+        ("problem.wrong_kind", "prompter.wordsPerMinute", Some(1)),
+        ("problem.wrong_kind", "prompter.hiddenInCaptures", Some(1)),
+        ("problem.wrong_kind", "prompter.keys.toggle", Some(2)),
+    ];
+    assert_eq!(found, expected);
+}
+
+#[test]
 fn unknown_names_inside_a_pills_settings_are_reported() {
     let text = r#"{ "bar": { "left": [
         { "departures": { "colors": { "metro": "red", "subway": "blue" }, "stop": { "id": "1", "nam": "Main Street" } } },

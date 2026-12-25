@@ -92,7 +92,9 @@ fn read_keys(user_keys: Option<&Object>, default_keys: Option<&Object>) -> Vec<(
     let mut keys = Vec::new();
     for (is_users, part) in [(true, user_keys), (false, default_keys)] {
         for (action, name) in Action::ALL {
-            let is_replaced = !is_users && user_keys.is_some_and(|user_keys| user_keys.contains_key(name));
+            // What isn't a list is a mistake, and the usual keys stay.
+            let is_replaced =
+                !is_users && user_keys.and_then(|user_keys| user_keys.get(name)).is_some_and(Json::is_array);
             let key_texts = part.and_then(|part| part.get(name)).and_then(Json::as_array);
             for key_text in key_texts.into_iter().flatten().filter(|_| !is_replaced) {
                 match key_text.as_str().and_then(Key::from_text) {
@@ -137,8 +139,9 @@ mod tests {
 
     #[test]
     fn the_users_keys_replace_the_usual_ones() {
-        let settings =
-            settings_with(json!({ "keys": { "toggle": ["PageDown"], "faster": ["what"], "forward": [] } }));
+        let settings = settings_with(
+            json!({ "keys": { "toggle": ["PageDown"], "faster": ["what"], "forward": [], "back": "x" } }),
+        );
         assert_eq!(action_for(&settings, "PageDown"), Some(Action::Toggle));
         assert_eq!((action_for(&settings, "Space"), action_for(&settings, "Right")), (None, None));
         assert_eq!(action_for(&settings, "PageUp"), Some(Action::Back));

@@ -12,8 +12,8 @@ use gtk4 as gtk;
 use ostrobar_core::{folders::Folders, loaded_settings::LoadedSettings};
 use settings::Action;
 use std::{
-    cell::{OnceCell, RefCell},
-    fs::File,
+    cell::{Cell, OnceCell, RefCell},
+    fs::{self, File},
     io::Read,
     process::ExitCode,
     rc::Rc,
@@ -54,6 +54,10 @@ fn read_arguments(arguments: &[String]) -> Option<Request> {
 
 /// Reads the text from a file, or from the standard input if `source` is "-".
 fn read_source(source: &str) -> Result<Text, String> {
+    // Reading a named pipe that nobody writes to would wait for ever.
+    if source != "-" && !fs::metadata(source).map_err(|e| e.to_string())?.is_file() {
+        return Err("it isn't an ordinary file".into());
+    }
     let mut bytes = Vec::new();
     // One byte more than the longest text shows that it is too long.
     let limit = MAX_TEXT_BYTES as u64 + 1;
@@ -98,6 +102,9 @@ fn run(request: Request) -> Result<ExitCode, String> {
             (text, screen)
         }
     };
+    if is_open && screen.is_some() {
+        return Err("a prompter is open already. Close it first, to open one on another screen".into());
+    }
     if is_open {
         app.activate_action(READ_ACTION, Some(&text.shown_text.to_variant()));
         return finish_sending(&app);
@@ -105,17 +112,22 @@ fn run(request: Request) -> Result<ExitCode, String> {
     let folders = Folders::of_this_program()?;
     let prompter: Rc<OnceCell<Rc<Prompter>>> = Rc::default();
     add_actions(&app, &prompter);
-    let first_text = RefCell::new(Some(text));
+    let (first_text, has_failed) = (RefCell::new(Some(text)), Rc::new(Cell::new(false)));
+    let has_failed_to_open = has_failed.clone();
     app.connect_activate(move |app| {
         let Some(text) = first_text.take() else { return };
         let loaded_settings = LoadedSettings::read(folders.clone());
         match Prompter::open(app, loaded_settings, screen.as_deref(), text) {
             Ok(new_prompter) => _ = prompter.set(new_prompter),
-            Err(problem) => eprintln!("ostrobar prompter: {problem}"),
+            Err(problem) => {
+                eprintln!("ostrobar prompter: {problem}");
+                has_failed_to_open.set(true);
+            }
         }
     });
     let exit_code = app.run_with_args::<&str>(&[]);
-    Ok(if exit_code == glib::ExitCode::SUCCESS { ExitCode::SUCCESS } else { ExitCode::FAILURE })
+    let is_success = exit_code == glib::ExitCode::SUCCESS && !has_failed.get();
+    Ok(if is_success { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }
 
 /// Waits until the open prompter has been sent everything.
@@ -167,7 +179,9 @@ mod tests {
 
     #[test]
     fn a_file_that_isnt_a_text_is_a_problem() {
-        assert!(read_source("/dev/zero").unwrap_err().contains("longer than"));
+        for not_a_file in ["/dev/zero", "/tmp"] {
+            assert!(read_source(not_a_file).unwrap_err().contains("ordinary file"), "{not_a_file}");
+        }
         assert!(read_source("/no/such/file").is_err());
     }
 }
