@@ -869,7 +869,7 @@ impl Form<'_> {
     }
 
     fn switch(&self, label: String, is_on: bool, index: usize, key: &str) -> Node {
-        toggle(label, is_on, &format!("auto:{index}:{key}"))
+        toggle(label, is_on, format!("auto:{index}:{key}"))
     }
 
     fn chip(&self, label: String, is_on: bool, index: usize, key: &str) -> Node {

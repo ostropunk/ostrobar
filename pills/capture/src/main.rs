@@ -257,6 +257,7 @@ impl Pill {
         value: Option<ElementValue>,
     ) -> io::Result<()> {
         let (name, argument) = action.split_once(':').unwrap_or((action, ""));
+        let is_on = value == Some(ElementValue::Bool(true));
         match name {
             "screenshot" => {
                 if let Some(target) = ScreenshotTarget::from_name(argument) {
@@ -293,8 +294,19 @@ impl Pill {
                 }
             }
             "cancel" => (self.asked_service, self.stream_message_key) = (None, None),
-            "withoutBar" => self.set_left_out(bar, "bar", value == Some(ElementValue::Bool(true)))?,
-            "withoutPopups" => self.set_left_out(bar, "popups", value == Some(ElementValue::Bool(true)))?,
+            "withoutBar" => {
+                self.change_captures(bar, "bar", |captures| captures.turn_switch("bar", is_on))?
+            }
+            "withoutPopups" => {
+                self.change_captures(bar, "popups", |captures| captures.turn_switch("popups", is_on))?
+            }
+            "onlyChosenApps" => {
+                self.change_captures(bar, "onlyChosenApps", |captures| captures.set_only_chosen_apps(is_on))?
+            }
+            "chosenApp" => {
+                let choose = |captures: &mut CaptureSummary| Some(captures.choose_app(argument, is_on));
+                self.change_captures(bar, "chosenApps", choose)?
+            }
             "last" => {
                 if let Some(screenshot) = &self.last_screenshot {
                     launch(&["xdg-open", &screenshot.to_string_lossy()]);
@@ -378,11 +390,14 @@ impl Pill {
         self.send_manage_request(bar, "get", json!(["captures"]))
     }
 
-    fn set_left_out(&mut self, bar: &Bar, member: &str, is_on: bool) -> io::Result<()> {
-        let Some(value) = self.captures.as_mut().and_then(|captures| captures.turn_switch(member, is_on))
-        else {
-            return Ok(());
-        };
+    /// Changes one of the settings in "captures". `change` returns its new value, or None if nothing should be changed.
+    fn change_captures(
+        &mut self,
+        bar: &Bar,
+        member: &str,
+        change: impl FnOnce(&mut CaptureSummary) -> Option<Json>,
+    ) -> io::Result<()> {
+        let Some(value) = self.captures.as_mut().and_then(change) else { return Ok(()) };
         self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 

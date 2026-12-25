@@ -114,6 +114,7 @@
         "problem.keys_taken": "keys.json: {key}, para {action}, ya ejecuta {does} en hyprland.lua, así que la barra no la usa.",
         "problem.unknown_capture_choice": "«{setting}» no puede ser «{value}». Se oculta en las capturas hasta que lo cambies por uno de estos valores: {choices}.",
         "problem.wrong_captures": "«{setting}» está mal escrito. La barra y las notificaciones emergentes quedan ocultas en las capturas hasta que lo corrijas.",
+        "problem.no_capture_plugin": "Los demás solo deberían ver las aplicaciones que has elegido, pero el complemento de captura no está en marcha. Todo lo demás es ahora un recuadro negro, y el borde de un menú aún puede verse.",
         "problem.wrong_kind": "«{setting}» debería ser {want}, pero es {got}. Se usa el valor predeterminado.",
         "problem.row_not_a_list": "bar.{row} debería ser una lista",
         "problem.pill_no_file": "Tu píldora «{pill}» no tiene programa. Debería tener un archivo llamado {file}, o pill.py si está escrita en Python.",

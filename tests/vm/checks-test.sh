@@ -107,7 +107,7 @@ echo "== every test"
 python3 check_zeros.py . || WRONG_COUNT=$((WRONG_COUNT + 1))
 for script in *.sh; do
     bash -n "$script" || WRONG_COUNT=$((WRONG_COUNT + 1))
-    case $script in probe.sh | ringing.sh | checks-test.sh | orca.sh | orca-pills.sh | readme.sh) continue ;; esac   # not tests
+    case $script in probe.sh | magenta_window.sh | ringing.sh | checks-test.sh | orca.sh | orca-pills.sh | readme.sh) continue ;; esac   # not tests
     [[ "$(tail -1 "$script")" =~ ^finish( |$) ]] || { echo "WRONG: the last line of $script should be finish"; WRONG_COUNT=$((WRONG_COUNT + 1)); }
 done
 

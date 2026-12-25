@@ -146,6 +146,24 @@ pub enum Command<'a> {
         way: HidingWay,
         window_classes: &'a BTreeSet<&'a str>,
     },
+    /// Hides everything but the wallpaper and the windows of these classes in screenshots, recordings and screen sharing.
+    /// None ends that.
+    ShowOnlyApps(Option<&'a BTreeSet<&'a str>>),
+    /// Sets whether captures leave out what no rule can hide, such as the list of an input method. It needs the capture plugin.
+    HideWhatHasNoRule(bool),
+}
+
+impl Command<'_> {
+    /// Whether the command is a rule for captures, which holds until the compositor reads its config again.
+    fn is_capture_rule(self) -> bool {
+        matches!(
+            self,
+            Self::SetLayerCaptured(..)
+                | Self::HideApps { .. }
+                | Self::ShowOnlyApps(_)
+                | Self::HideWhatHasNoRule(_)
+        )
+    }
 }
 
 /// How the name of a layer begins that its program hides in captures with [`Command::SetLayerCaptured`]. While there is one, the
@@ -197,8 +215,9 @@ pub trait Compositor: Send + Sync {
     fn binds(&self) -> io::Result<Vec<Bind>>;
     /// Returns the text of a file with these shortcuts, for the compositor to load. The file loads `rules_file` too.
     fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut], rules_file: &Path) -> String;
-    /// Returns the text of a file that does the same as these commands each time the compositor reads its config. The commands
-    /// are [`Command::SetLayerCaptured`] and [`Command::HideApps`].
+    /// Sends several rules for captures in one request.
+    fn send_rules(&self, rules: &[Command]) -> io::Result<()>;
+    /// Returns the text of a file that does the same as these rules for captures each time the compositor reads its config.
     fn rules_file_text(&self, commands: &[Command]) -> String;
     /// Returns what must be added for the compositor to load that file: the path of the compositor's config
     /// file and the line to add to it. Returns None if the line is already there.
@@ -206,6 +225,9 @@ pub trait Compositor: Send + Sync {
     /// Loads those of the bar's plugins for the compositor that the user has, by running the bar's script for
     /// them. This can take a minute.
     fn load_plugins(&self, script: &Path) -> io::Result<()>;
+    /// Whether the compositor has the plugin that leaves windows out of captures, in a version that can also
+    /// [hide what has no rule](Command::HideWhatHasNoRule).
+    fn has_capture_plugin(&self) -> io::Result<bool>;
     /// Returns the areas of the windows that can be seen now, without what is outside all screens.
     fn visible_window_areas(&self) -> io::Result<Vec<Area>>;
     /// Returns the lens as it is now, or None if the compositor has no lens.
@@ -288,11 +310,13 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     UrgentWindow(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`],
-    /// [`Command::HideApps`] and [`Compositor::configure_lens`] is lost.
+    /// The compositor has read its config again. The rules for captures and what was set with
+    /// [`Compositor::configure_lens`] are lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,
+    /// The plugin that leaves windows out of captures was loaded or unloaded.
+    CapturePlugin,
 }
 
 /// Returns the compositor that is running, or None if it isn't a known one.
@@ -306,7 +330,7 @@ impl State {
     pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
             Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
-            Change::Lens => {}
+            Change::Lens | Change::CapturePlugin => {}
             Change::Title { window, title } => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
                 else {
@@ -396,15 +420,17 @@ impl StateWatch {
     }
 }
 
-/// Calls `on_change` each time the compositor has read its config again, and each time the lens changes. The first
-/// call is made at once, as if the config had just been read. The calls are made on another thread.
-pub fn on_reload_or_lens(on_change: impl Fn(Change) + Send + 'static) {
+/// Calls `on_change` each time the compositor has read its config again, and each time the lens or the capture plugin
+/// changes. The first call is made at once, as if the config had just been read. The calls are made on another thread.
+pub fn on_reload_or_plugin_change(on_change: impl Fn(Change) + Send + 'static) {
     let Some(compositor) = current() else { return };
     keep_running("the compositor", move |on_started| {
         let changes = compositor.changes()?;
         on_started();
         on_change(Change::Reloaded);
-        changes.filter(|change| matches!(change, Change::Reloaded | Change::Lens)).for_each(&on_change);
+        let is_wanted =
+            |change: &Change| matches!(change, Change::Reloaded | Change::Lens | Change::CapturePlugin);
+        changes.filter(is_wanted).for_each(&on_change);
         Err(io::ErrorKind::UnexpectedEof.into())
     });
 }

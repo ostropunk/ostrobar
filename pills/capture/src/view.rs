@@ -7,6 +7,7 @@ use ostrobar_pill::{
     captures::{CaptureSummary, PASSWORD_PROMPTS_NAME, Visibility},
     elements::{
         bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_wrapped_text, text,
+        toggle,
     },
     texts::padded_minutes_and_seconds,
 };
@@ -121,6 +122,10 @@ impl ViewData<'_> {
             parts.push(glyph("replay", TextSize::Body, "accent"));
             spoken_parts.push(self.t("replay_buffer_on"));
         }
+        if self.has_only_chosen_apps() {
+            parts.push(glyph("filter", TextSize::Body, "accent"));
+            spoken_parts.push(self.t("others_see_only_chosen_apps"));
+        }
         // Stop is a button of its own. A click anywhere else on the tab opens the card as usual.
         if self.recorded_seconds.is_some() || self.countdown_seconds_left.is_some() {
             let stop_icon = glyph("stop", TextSize::Body, "error");
@@ -144,7 +149,9 @@ impl ViewData<'_> {
                     .id("showsEverything"),
             );
         }
-        if !hidden_names.is_empty() {
+        if let Some(captures) = self.captures.filter(|captures| captures.has_only_chosen_apps) {
+            nodes.push(small_wrapped_text(self.what_others_see(captures), "textSoft").id("onlyShown"));
+        } else if !hidden_names.is_empty() {
             let values = [("names", hidden_names.join(", ").into())];
             nodes.push(
                 small_wrapped_text(self.texts.t("hidden_in_captures", &values), "textSoft").id("hidden"),
@@ -157,26 +164,7 @@ impl ViewData<'_> {
         nodes.push(self.titled_part("recording", self.recording_part()));
         nodes.push(self.titled_part("replay", self.replay_part()));
         nodes.push(self.titled_part("live", self.stream_part()));
-        let is_hidden = |visibility| visibility != Some(Visibility::Shown) && self.captures.is_some();
-        let left_out_choices = [
-            ("no_bar_in_captures", self.captures.map(|captures| captures.bar), "withoutBar"),
-            ("no_notifications_in_captures", self.captures.map(|captures| captures.popups), "withoutPopups"),
-        ];
-        let toggles = left_out_choices.map(|(label, visibility, action)| {
-            let is_on = is_hidden(visibility);
-            let (label, action) = (self.t(label), action.to_owned());
-            Node::from(Kind::Toggle { label, icon: String::new(), on: is_on, action: action.clone() })
-                .id(action)
-        });
-        let mut capture_nodes = Vec::from(toggles);
-        let hidden_titles = self.captures.map(CaptureSummary::hidden_pill_titles).unwrap_or_default();
-        if !hidden_titles.is_empty() {
-            let names = hidden_titles.join(", ");
-            let reason = self.texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())]);
-            capture_nodes[0] = small_wrapped_text(reason, "textSoft").id("barIsLocked");
-        }
-        capture_nodes.push(small_wrapped_text(self.t("choose_pills_and_apps_in_settings"), "textFaint"));
-        nodes.push(self.titled_part("captures", capture_nodes));
+        nodes.push(self.titled_part("captures", self.captures_part()));
         if let Some(screenshot) = self.last_screenshot {
             let picture =
                 Kind::Picture { path: screenshot.to_string_lossy().into(), ratio: Some(PICTURE_RATIO) };
@@ -191,6 +179,53 @@ impl ViewData<'_> {
         let root = column(3.0, nodes);
         let root = if self.asked_service.is_some() { root.on_escape("cancel") } else { root };
         View { root, title: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
+    }
+
+    fn has_only_chosen_apps(&self) -> bool {
+        self.captures.is_some_and(|captures| captures.has_only_chosen_apps)
+    }
+
+    /// Says which apps others see when they see only chosen apps.
+    fn what_others_see(&self, captures: &CaptureSummary) -> String {
+        let chosen_apps = captures.choosable_apps().filter(|app| app.is_chosen);
+        let titles: Vec<_> = chosen_apps.map(|app| app.title.as_str()).collect();
+        if titles.is_empty() {
+            return self.t("others_see_only_the_wallpaper");
+        }
+        self.texts.t("others_see_only", &[("names", titles.join(", ").into())])
+    }
+
+    /// Returns the switches for what captures show.
+    fn captures_part(&self) -> Vec<Node> {
+        let mut nodes = Vec::new();
+        if let Some(captures) = self.captures
+            && captures.has_switch_for_chosen_apps()
+        {
+            let label = self.t("only_chosen_apps_in_captures");
+            nodes.push(toggle(label, captures.has_only_chosen_apps, "onlyChosenApps"));
+            if captures.has_only_chosen_apps {
+                nodes.extend(captures.choosable_apps().map(|app| {
+                    let label = self.texts.t("show_name", &[("name", app.title.as_str().into())]);
+                    toggle(label, app.is_chosen, format!("chosenApp:{}", app.name))
+                }));
+                return nodes;
+            }
+        }
+        let hidden_titles = self.captures.map(CaptureSummary::hidden_pill_titles).unwrap_or_default();
+        let is_hidden = |visibility_of: fn(&CaptureSummary) -> Visibility| {
+            self.captures.is_some_and(|captures| visibility_of(captures) != Visibility::Shown)
+        };
+        nodes.push(if hidden_titles.is_empty() {
+            toggle(self.t("no_bar_in_captures"), is_hidden(|captures| captures.bar), "withoutBar")
+        } else {
+            let names = hidden_titles.join(", ").into();
+            let reason = self.texts.t("a_hidden_pill_hides_the_bar", &[("names", names)]);
+            small_wrapped_text(reason, "textSoft").id("barIsLocked")
+        });
+        let popups_label = self.t("no_notifications_in_captures");
+        nodes.push(toggle(popups_label, is_hidden(|captures| captures.popups), "withoutPopups"));
+        nodes.push(small_wrapped_text(self.t("choose_pills_and_apps_in_settings"), "textFaint"));
+        nodes
     }
 
     /// Returns the names of everything that others don't see.
@@ -467,6 +502,23 @@ mod tests {
         );
         assert!(root.find("withoutBar").is_none(), "a hidden pill decides it");
         assert!(text_of(&root, "barIsLocked").contains("because you have hidden: Mail."));
+        // Only chosen apps are shown, and one of them is hidden anyway.
+        assert!(root.find("onlyChosenApps").is_none(), "it isn't offered without the plugin");
+        let only_chosen = |is_chosen: bool| {
+            let mut app = part("a", "App", "shown");
+            app["isChosen"] = json!(is_chosen);
+            let mut hidden_app = part("b", "Notes", "leftOut");
+            hidden_app["isChosen"] = json!(true);
+            json!({ "bar": "leftOut", "popups": "leftOut", "leavesSomethingOut": true, "pills": [],
+                "apps": [part("passwordPrompts", "", "shown"), app, hidden_app], "hasOnlyChosenApps": true, "canHaveOnlyChosenApps": true })
+        };
+        let root_with_list = card(only_chosen(true), false, false);
+        assert_eq!(text_of(&root_with_list, "onlyShown"), "Others see only your wallpaper and: App");
+        assert!(root_with_list.find("chosenApp:a").is_some() && root_with_list.find("withoutBar").is_none());
+        let not_offered = ["hidden", "chosenApp:b", "chosenApp:passwordPrompts", "target:area"];
+        assert!(not_offered.iter().all(|id| root_with_list.find(id).is_none()));
+        let root_without_apps = card(only_chosen(false), false, false);
+        assert!(text_of(&root_without_apps, "onlyShown").starts_with("Others see only your wallpaper."));
         // Another program can have something on the screen that is never shown to others.
         let root_with_private_layer = card(nothing_hidden, false, true);
         assert!(root_with_private_layer.find("target:area").is_none());

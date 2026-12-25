@@ -119,6 +119,8 @@ pub struct CaptureSettings {
     has_mistakes: bool,
     pub pills: BTreeMap<String, Visibility>,
     pub apps: BTreeMap<String, Visibility>,
+    /// The only apps that captures show, by the names in the setting. None if captures show everything that isn't hidden.
+    chosen_apps: Option<BTreeSet<String>>,
 }
 
 impl CaptureSettings {
@@ -142,6 +144,7 @@ impl CaptureSettings {
             has_mistakes: captures.is_some_and(|captures| !mistakes(captures).is_empty()),
             pills: read_several("pills", Visibility::FOR_PILLS),
             apps: read_several("apps", Visibility::FOR_APPS),
+            chosen_apps: captures.and_then(read_chosen_apps),
         }
     }
 
@@ -153,12 +156,17 @@ impl CaptureSettings {
         self.pills.values().any(|pill| *pill != Visibility::Shown)
     }
 
+    /// Whether the bar and all popups are hidden, whatever the user has chosen for them.
+    fn is_bar_always_hidden(&self) -> bool {
+        self.has_mistakes || self.has_only_chosen_apps()
+    }
+
     /// Whether captures show the bar. All pills and cards are in one layer, which can only be left out as a whole. So
     /// if one pill is left out, the whole bar is. The bar also shows the titles and pictures of windows, so it is left out
     /// when an app is, unless the user has chosen otherwise.
     pub fn is_bar_shown(&self) -> bool {
         let is_shown = self.bar.map_or(!self.is_app_hidden(), |bar| bar == Visibility::Shown);
-        is_shown && !self.is_pill_hidden() && !self.has_mistakes
+        is_shown && !self.is_pill_hidden() && !self.is_bar_always_hidden()
     }
 
     /// Whether captures show the popups that say nothing for themselves. Most pills and apps send ordinary notifications,
@@ -167,7 +175,12 @@ impl CaptureSettings {
     pub fn are_all_popups_shown(&self) -> bool {
         let is_something_hidden = self.is_app_hidden() || self.is_pill_hidden();
         let is_shown = self.popups.map_or(!is_something_hidden, |popups| popups == Visibility::Shown);
-        is_shown && !self.has_mistakes
+        is_shown && !self.is_bar_always_hidden()
+    }
+
+    /// Whether captures show only the apps that the user has chosen.
+    pub fn has_only_chosen_apps(&self) -> bool {
+        self.chosen_apps.is_some()
     }
 
     /// Whether captures leave anything out, or show a black box somewhere.
@@ -178,7 +191,7 @@ impl CaptureSettings {
     /// Whether captures show a pill's popups. `own_choice` is what the group of popups says for itself. A pill that is
     /// left out has its popups left out, whatever the group says.
     pub fn are_popups_shown(&self, pill: &str, own_choice: Option<bool>) -> bool {
-        !self.has_mistakes
+        !self.is_bar_always_hidden()
             && self.pills.get(pill).is_none_or(|pill| *pill == Visibility::Shown)
             && own_choice.unwrap_or_else(|| self.are_all_popups_shown())
     }
@@ -188,6 +201,19 @@ impl CaptureSettings {
         let apps = self.apps.iter().filter(|(_, app)| **app == visibility).map(|(name, _)| name.as_str());
         apps.flat_map(names_of_app).collect()
     }
+
+    /// Returns the window classes of the only apps that captures show, or None if captures show everything that isn't hidden.
+    pub fn chosen_window_classes(&self) -> Option<BTreeSet<&str>> {
+        Some(self.chosen_apps.as_ref()?.iter().flat_map(|name| names_of_app(name)).collect())
+    }
+}
+
+/// Returns the names in "chosenApps" if "onlyChosenApps" is on. Anything else than false turns it on, because the user has
+/// tried to hide something.
+fn read_chosen_apps(captures: &Json) -> Option<BTreeSet<String>> {
+    captures.get("onlyChosenApps").filter(|setting| **setting != false)?;
+    let names = captures.get("chosenApps").and_then(Json::as_array).into_iter().flatten();
+    Some(names.filter_map(Json::as_str).filter(|name| !name.is_empty()).map(ToOwned::to_owned).collect())
 }
 
 /// Finds what is written in the wrong way in `"captures"`: names that it doesn't have, and something else than an object where
@@ -197,6 +223,8 @@ pub(crate) fn mistakes(captures: &Json) -> Vec<Vec<&str>> {
     let is_mistake = |(name, setting): &(&String, &Json)| match name.as_str() {
         "bar" | "popups" => false,
         "pills" | "apps" => !setting.is_object(),
+        "onlyChosenApps" => !setting.is_boolean(),
+        "chosenApps" => !setting.as_array().is_some_and(|names| names.iter().all(Json::is_string)),
         _ => true,
     };
     settings.iter().filter(is_mistake).map(|(name, _)| vec!["captures", name.as_str()]).collect()
@@ -246,6 +274,9 @@ pub struct ListedPart {
     /// misspelled.
     #[serde(default)]
     pub is_not_found: bool,
+    /// Whether the app is one of those that captures show when they show only chosen apps. It is always false for a pill.
+    #[serde(default)]
+    pub is_chosen: bool,
 }
 
 /// What a pill that manages the bar gets as "captures".
@@ -262,6 +293,12 @@ pub struct CaptureSummary {
     #[serde(default)]
     pub are_popups_shown_by_choice: bool,
     pub leaves_something_out: bool,
+    /// Whether captures show only the apps that the user has chosen, and not the bar or anything else.
+    #[serde(default)]
+    pub has_only_chosen_apps: bool,
+    /// Whether that can be turned on now. It needs the compositor's capture plugin.
+    #[serde(default)]
+    pub can_have_only_chosen_apps: bool,
     /// The pills in use, and those that the setting names.
     pub pills: Vec<ListedPart>,
     /// The apps with a window open, those that the setting names, and the password managers that are installed.
@@ -303,6 +340,35 @@ impl CaptureSummary {
         dropped_choices.collect()
     }
 
+    /// Whether the user gets the switch for showing only chosen apps. If it is on, it can always be turned off.
+    pub fn has_switch_for_chosen_apps(&self) -> bool {
+        self.can_have_only_chosen_apps || self.has_only_chosen_apps
+    }
+
+    /// Turns on or off that captures show only chosen apps. Returns what to write as "onlyChosenApps", or None if it can't be
+    /// turned on now.
+    pub fn set_only_chosen_apps(&mut self, is_on: bool) -> Option<Json> {
+        if is_on && !self.can_have_only_chosen_apps {
+            return None;
+        }
+        self.has_only_chosen_apps = is_on;
+        Some(if is_on { true.into() } else { Json::Null })
+    }
+
+    /// Adds an app to those that are shown when only chosen apps are, or removes it. Returns what to write as "chosenApps".
+    pub fn choose_app(&mut self, name: &str, is_chosen: bool) -> Json {
+        self.apps.iter_mut().filter(|app| app.name == name).for_each(|app| app.is_chosen = is_chosen);
+        self.apps.iter().filter(|app| app.is_chosen).map(|app| app.name.as_str()).collect()
+    }
+
+    /// Returns the apps that can be shown when only chosen apps are: all but those that the user has hidden and the windows that
+    /// ask for a password.
+    pub fn choosable_apps(&self) -> impl Iterator<Item = &ListedPart> {
+        self.apps
+            .iter()
+            .filter(|app| app.visibility == Visibility::Shown && app.name != PASSWORD_PROMPTS_NAME)
+    }
+
     fn choice_for_switch(&self, is_hidden: bool) -> Json {
         let mut parts = self.pills.iter().chain(&self.apps);
         if is_hidden {
@@ -339,14 +405,16 @@ impl CaptureSummary {
                     == Some(&Json::Bool(true)),
                 is_open: false,
                 is_not_found: false,
+                is_chosen: false,
                 name,
             }
         };
         let open_apps: BTreeSet<_> = open_apps.into_iter().filter(|name| !name.is_empty()).collect();
+        let chosen_apps = || settings.chosen_apps.iter().flatten();
         // An app with several names is listed once, under the name in the setting if there is one.
         let listed_name = |name: &str| {
             let names = names_of_app(name);
-            let in_setting = settings.apps.keys().find(|key| contains_name(&names, key));
+            let in_setting = settings.apps.keys().chain(chosen_apps()).find(|key| contains_name(&names, key));
             in_setting.map_or_else(|| names[0].to_owned(), Clone::clone)
         };
         let is_prompt = |name: &String| contains_name(&PASSWORD_PROMPTS, name);
@@ -355,6 +423,7 @@ impl CaptureSummary {
         let mut app_names: BTreeSet<_> =
             open_apps.iter().filter(|name| !is_prompt(name)).map(|name| listed_name(name)).collect();
         app_names.extend(settings.apps.keys().cloned());
+        app_names.extend(chosen_apps().map(|name| listed_name(name)));
         app_names.extend(installed_managers.map(|names| listed_name(names[0])));
         app_names.insert(PASSWORD_PROMPTS_NAME.to_owned());
         let describe_app = |name: String| {
@@ -370,6 +439,7 @@ impl CaptureSummary {
                 visibility,
                 is_suggested,
                 is_open,
+                is_chosen: chosen_apps().any(|chosen_app| contains_name(&window_names, chosen_app)),
                 name,
             }
         };
@@ -384,6 +454,9 @@ impl CaptureSummary {
             is_bar_shown_by_choice: settings.bar == Some(Visibility::Shown),
             are_popups_shown_by_choice: settings.popups == Some(Visibility::Shown),
             leaves_something_out: settings.leaves_something_out(),
+            has_only_chosen_apps: settings.has_only_chosen_apps(),
+            // The settings don't tell whether the compositor has the plugin.
+            can_have_only_chosen_apps: false,
             pills: by_title(pill_names.into_iter().map(describe_pill).collect()),
             apps: by_title(app_names.into_iter().map(describe_app).collect()),
         }

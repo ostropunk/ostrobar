@@ -114,6 +114,7 @@
         "problem.keys_taken": "keys.json: {key}, per {action}, esegue già {does} in hyprland.lua, quindi la barra non lo usa.",
         "problem.unknown_capture_choice": "«{setting}» non può essere «{value}». Resta nascosto nelle catture finché non lo cambi in uno di questi valori: {choices}.",
         "problem.wrong_captures": "«{setting}» è scritto in modo sbagliato. La barra e le notifiche a comparsa sono nascoste nelle catture finché non lo correggi.",
+        "problem.no_capture_plugin": "Gli altri dovrebbero vedere solo le app che hai scelto, ma il plugin di cattura non è in esecuzione. Tutto il resto è ora un riquadro nero, e il bordo di un menu può vedersi comunque.",
         "problem.wrong_kind": "«{setting}» dovrebbe essere {want}, ma è {got}. Viene usato il valore predefinito.",
         "problem.row_not_a_list": "bar.{row} dovrebbe essere una lista",
         "problem.pill_no_file": "La tua pillola «{pill}» non ha un programma. Deve avere un file chiamato {file}, o pill.py se è scritta in Python.",

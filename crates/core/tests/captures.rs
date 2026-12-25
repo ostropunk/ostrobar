@@ -90,6 +90,9 @@ fn a_mistake_hides_the_bar_and_all_popups_and_is_pointed_out() {
         (r#"{ "pills": ["mail"], "bar": "shown", "popups": "shown" }"#, "captures.pills"),
         (r#"{ "apps": ["org.example.App"] }"#, "captures.apps"),
         (r#"{ "noBar": true }"#, "captures.noBar"),
+        (r#"{ "onlyChosenApps": "yes" }"#, "captures.onlyChosenApps"),
+        (r#"{ "chosenApps": "kitty" }"#, "captures.chosenApps"),
+        (r#"{ "chosenApps": ["kitty", 1] }"#, "captures.chosenApps"),
         (r#"{ "pilsl": { "mail": "leftOut" } }"#, "captures.pilsl"),
     ];
     for (captures, place) in mistakes {
@@ -103,6 +106,47 @@ fn a_mistake_hides_the_bar_and_all_popups_and_is_pointed_out() {
             problems.iter().map(|problem| (problem.key, problem.text_value("setting").unwrap())).collect();
         assert_eq!(found, [("problem.wrong_captures", place)], "{captures}");
     }
+}
+
+#[test]
+fn only_chosen_apps_are_shown() {
+    let settings = capture_settings(json!({ "bar": "shown", "popups": "shown", "onlyChosenApps": true,
+        "chosenApps": ["kitty", "keepassxc"] }));
+    assert!(!settings.is_bar_shown() && !settings.are_all_popups_shown() && settings.leaves_something_out());
+    assert!(!settings.are_popups_shown("clock", Some(true)), "the list has no popups");
+    let classes = ["kitty", "keepassxc", "org.keepassxc.KeePassXC"];
+    assert_eq!(settings.chosen_window_classes(), Some(classes.into()));
+}
+
+#[test]
+fn the_list_is_only_used_when_it_is_on() {
+    let settings = capture_settings(json!({ "onlyChosenApps": false, "chosenApps": ["kitty"] }));
+    assert!(settings.chosen_window_classes().is_none() && !settings.leaves_something_out());
+    // Somebody who writes something else than false has tried to hide something.
+    for value in [json!(true), json!("yes"), json!(null), json!(0)] {
+        let settings = capture_settings(json!({ "onlyChosenApps": value }));
+        assert_eq!(settings.chosen_window_classes(), Some([].into()), "{value}");
+    }
+}
+
+#[test]
+fn a_chosen_app_is_listed_once_and_marked() {
+    let loaded_settings = settings_with_config("chosen", "{}");
+    let settings = capture_settings(
+        json!({ "onlyChosenApps": true, "chosenApps": ["keepassxc", "org.example.Closed"] }),
+    );
+    let open_apps = ["org.keepassxc.KeePassXC".to_owned(), "org.example.Open".to_owned()];
+    let summary = CaptureSummary::new(&settings, &loaded_settings.folders, "en", &[], open_apps, |_| None);
+    remove_home(&loaded_settings);
+    assert!(summary.has_only_chosen_apps);
+    let apps: Vec<_> = summary.apps.iter().map(|app| (app.name.as_str(), app.is_chosen)).collect();
+    let expected = [
+        ("passwordPrompts", false),
+        ("keepassxc", true),
+        ("org.example.Closed", true),
+        ("org.example.Open", false),
+    ];
+    assert_eq!(apps, expected);
 }
 
 #[test]
