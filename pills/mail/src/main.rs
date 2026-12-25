@@ -782,6 +782,8 @@ impl Pill {
                 self.start_or_continue_editor(Draft::default());
                 self.show_and_focus(bar)?;
             }
+            // The question is about one mail, and the keyboard may be on another by now.
+            "delete" | "deleteForGood" | "archive" if self.card.delete_question.is_some() => {}
             // The shortcut is the same in the trash as elsewhere.
             "delete" | "deleteForGood"
                 if target_mail.as_ref().is_some_and(|(folder, _)| is_trash(&self.card.folders, folder)) =>
@@ -1565,6 +1567,27 @@ mod tests {
         assert_eq!(use_action("confirmDelete"), (false, 2, 0), "there is no question to answer");
         assert_eq!(use_action("deleteForGood"), (true, 2, 0), "the button asks");
         assert_eq!(use_action("confirmDelete"), (false, 1, 1));
+    }
+
+    #[test]
+    fn the_question_about_deleting_keeps_its_mail() {
+        let (bar, mut pill) = test_pill();
+        let (worker, jobs) = AccountWorker::stand_in();
+        pill.account_worker = Some(worker);
+        let trash =
+            Folder { name: "Trash".into(), label: "Trash".into(), role: FolderRole::Trash, unread: 0 };
+        pill.card.folders = vec![trash];
+        let mails = [1, 2].map(|uid| MailSummary { uid, ..MailSummary::default() }).to_vec();
+        pill.card.page = Page { folder: "Trash".into(), total: 2, first_index: 0, mails };
+        pill.card.selected_uid = 2;
+        let place = Place::for_instance("mail");
+        pill.run_shortcut(&bar, &place, "delete", Some("list")).expect("handled");
+        pill.card.selected_uid = 1;
+        for action in ["delete", "deleteForGood", "archive"] {
+            pill.run_shortcut(&bar, &place, action, Some("list")).expect("handled");
+            assert_eq!(pill.card.delete_question.as_ref().map(|question| question.uid), Some(2), "{action}");
+        }
+        assert_eq!((jobs.try_iter().count(), pill.card.page.mails.len()), (0, 2));
     }
 
     #[test]
