@@ -1,6 +1,9 @@
 //! The theme as CSS, for what GTK draws itself.
 
-use crate::nodes::{ICON_CLASS, PLAIN_COLORS};
+use crate::{
+    nodes::{ICON_CLASS, PLAIN_COLORS},
+    sheet::FOCUS_RING_SPACE,
+};
 use gtk4::gdk;
 use ostrobar_core::theme::{Rgb, Theme};
 use ostrobar_protocol::look::{COLORS, TextSize};
@@ -246,13 +249,15 @@ fn focus_and_popups_css(theme: &Theme) -> String {
          .ostrobar button:focus-visible, .ostrobar entry:focus-within, .ostrobar .area:focus-within, .ostrobar scale:focus-visible, .ostrobar switch:focus-visible, .ostrobar .stop:focus-visible {{
              outline: 2px solid {accent}; outline-offset: -1px; }}
          .ostrobar button.word:focus-visible {{ outline: none; }}
-         .ostrobar button.word:focus-visible > box {{ outline: 2px solid {accent}; outline-offset: 2px; border-radius: {radius}px; }}
+         .ostrobar button.word:focus-visible > box {{ outline: 2px solid {accent}; outline-offset: {ring_gap}px; border-radius: {radius}px; }}
          .ostrobar .indicator {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: 0 {pad_wide}px; }}
          /* It must have some colour, because a window without content isn't shown and gets no clicks. */
          .ostrobar .around {{ background: rgba(0, 0, 0, 0.005); }}
          .ostrobar .popup {{ background: {bg}; border: 1px solid {border}; border-radius: {card}px; padding: {pad}px; }}
          .ostrobar .popup.urgent {{ border-color: {error}; }}
-         .ostrobar .stop:focus-visible {{ outline-offset: 2px; border-radius: {radius}px; }}",
+         /* These have no padding of their own, so the ring would touch their text. */
+         .ostrobar button.press:focus-visible, .ostrobar .stop:focus-visible {{ outline-offset: {ring_gap}px; border-radius: {radius}px; }}",
+        ring_gap = FOCUS_RING_SPACE - 2,
         border = hex("border"),
         bg = hex("bg"),
         accent = hex("accent"),

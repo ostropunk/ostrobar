@@ -892,6 +892,22 @@ fn keeps_typed_text(old: &Kind, new: &Kind) -> bool {
     }
 }
 
+/// Lets the chosen option have more lines when there isn't room for it. Otherwise the drop-down would take the room from
+/// its label, or be wider than the card.
+fn wrap_chosen_option(list: &gtk::DropDown) {
+    fn wrap_labels(widget: &gtk::Widget) {
+        if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+            label.set_wrap(true);
+            label.set_wrap_mode(pango::WrapMode::Word);
+        }
+        std::iter::successors(widget.first_child(), gtk::prelude::WidgetExt::next_sibling)
+            .for_each(|child| wrap_labels(&child));
+    }
+    // GTK makes the label when the drop-down is put in a window. The first child is the button, and the list that it
+    // opens comes after it.
+    list.connect_root_notify(|list| list.first_child().iter().for_each(wrap_labels));
+}
+
 /// Puts the keyboard focus on the chosen option when the list of a drop-down opens. The first time, GTK would
 /// put it on the first option, even though another one is marked.
 fn focus_chosen_when_opened(list: &gtk::DropDown) {
@@ -1716,11 +1732,16 @@ impl CardContext {
 
     /// Puts a field on a line after its label. If the label is empty, the line has only the field, which is
     /// then named by `spoken`.
+    /// Puts a label in front of a field. If there is no room for the whole label, it gets more lines.
     fn labeled_field(&self, label_text: &str, field: &impl IsA<gtk::Widget>) -> gtk::Box {
         let line = self.new_line_box();
         if !label_text.is_empty() {
             let label =
-                self.text_widget(label_text, TextSize::Body, Some(&Color::theme("textSoft")), false, false);
+                self.text_widget(label_text, TextSize::Body, Some(&Color::theme("textSoft")), false, true);
+            if let Some(label) = label.downcast_ref::<gtk::Label>() {
+                // Its narrowest width is then the longest word.
+                label.set_wrap_mode(pango::WrapMode::Word);
+            }
             label.set_width_request(self.theme.scaled_px(110.0));
             self.label_widths.add_widget(&label);
             line.append(&label);
@@ -1786,6 +1807,19 @@ impl CardContext {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::{look::CardWidth, node::DropDownOption};
+
+    fn context() -> Rc<CardContext> {
+        Rc::new(CardContext {
+            theme: Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default())),
+            formats: FormatSettings::default(),
+            label_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            value_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
+            on_used: Box::new(|_, _| {}),
+            on_resized: Box::new(|_, _| {}),
+            key_tips: BTreeMap::new(),
+        })
+    }
 
     #[test]
     fn what_is_typed_stays_unless_the_pill_changes_the_text() {
@@ -1806,17 +1840,49 @@ mod tests {
     /// Runs in `tests/fields.sh`, because GTK needs a display.
     #[test]
     #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_label_is_never_cut_and_never_makes_the_card_wider() {
+        gtk::init().expect("a display");
+        let context = context();
+        // The first one fits only on two lines, because the option takes so much room.
+        for (label, option) in [
+            ("Servicio meteorológico", "Example (suggested, as it covers the whole world)"),
+            ("Weather service", "Example (suggested, as it covers the whole world and all of the moon)"),
+            ("Weather service", "Example"),
+        ] {
+            let options = vec![DropDownOption { value: "a".into(), label: option.into() }];
+            let drop_down =
+                Kind::DropDown { label: label.into(), options, value: "a".into(), action: "choose".into() };
+            let row = Element::new(&drop_down.into(), &context);
+            let window = gtk::Window::new();
+            window.set_child(Some(&row.widget));
+            window.present();
+            let card_width = context.theme.card_width(CardWidth::M) - 2 * context.theme.spacing(4.0);
+            assert!(
+                row.widget.measure(gtk::Orientation::Horizontal, -1).0 <= card_width,
+                "{label}, {option}"
+            );
+
+            let height = row.widget.measure(gtk::Orientation::Vertical, card_width).1;
+            row.widget.allocate(card_width, height, -1, None);
+            let label_widget = row.widget.first_child().expect("a label");
+            // A text that has more lines when it is narrow isn't cut.
+            let (_, wanted_width, ..) = label_widget.measure(gtk::Orientation::Horizontal, -1);
+            let wraps = label_widget.downcast_ref::<gtk::Label>().is_some_and(|label| {
+                let (width, height) = label.layout().pixel_size();
+                label.wraps() && width <= label.width() && height <= label.height()
+            });
+            let room = label_widget.width();
+            assert!(wraps || wanted_width <= room, "{label} needs {wanted_width}, not {room}");
+            window.destroy();
+        }
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
     fn typed_text_and_its_cursor_go_to_the_new_field() {
         gtk::init().expect("a display");
-        let context = Rc::new(CardContext {
-            theme: Rc::new(Theme::new("test", &ostrobar_core::Object::new(), &Default::default())),
-            formats: FormatSettings::default(),
-            label_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
-            value_widths: gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal),
-            on_used: Box::new(|_, _| {}),
-            on_resized: Box::new(|_, _| {}),
-            key_tips: BTreeMap::new(),
-        });
+        let context = context();
         let card = |rows, pill_text: &str| {
             let area = Kind::TextArea {
                 label: String::new(),

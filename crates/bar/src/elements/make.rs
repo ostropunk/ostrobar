@@ -4,7 +4,7 @@ use super::{
     Actions, CardContext, Element, MAX_OPTIONS_WITHOUT_SEARCH, READ_AS_ONE_CLASS, align_columns, announce,
     focus_chosen_when_opened, focusable_label, handle_slider_moved, link_at, mark_composing, name_drop_down,
     option_index, other_button_gesture, place_in_container, set_current_tab_stop, set_meter_value,
-    update_list_positions, with_breathing,
+    update_list_positions, with_breathing, wrap_chosen_option,
 };
 use crate::{
     apps,
@@ -437,6 +437,7 @@ impl WidgetMaker<'_> {
             list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
             list.set_enable_search(true);
         }
+        wrap_chosen_option(&list);
         focus_chosen_when_opened(&list);
         let (send_value, options, label_clone) = (self.value_sender(), options.to_vec(), label.to_owned());
         list.connect_selected_notify(move |drop_down| {

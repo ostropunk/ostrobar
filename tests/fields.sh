@@ -19,6 +19,6 @@ for test in $tests; do
     echo "$result" | grep "^test .*ok$"
 done
 # Without this, it would also succeed if there were no such tests any more.
-for test in the_keyboard_stays_on_a_button_when_a_message_comes_before_it typed_text_and_its_cursor_go_to_the_new_field a_folded_out_tab_is_as_long_as_its_text_in_the_bars_font; do
+for test in a_label_is_never_cut_and_never_makes_the_card_wider the_keyboard_stays_on_a_button_when_a_message_comes_before_it typed_text_and_its_cursor_go_to_the_new_field a_folded_out_tab_is_as_long_as_its_text_in_the_bars_font; do
     [[ "$tests" == *"$test"* ]] || { echo "the test $test is missing"; exit 1; }
 done

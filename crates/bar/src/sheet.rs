@@ -61,8 +61,8 @@ struct MovingCover {
 }
 
 /// The space above and below the content of a card, in pixels. The ring that shows the keyboard focus goes
-/// this far outside its element, and would otherwise be cut off at the edge of the content.
-pub const FOCUS_RING_SPACE: i32 = 4;
+/// this far outside an element without padding, and would otherwise be cut off at the edge of the content.
+pub const FOCUS_RING_SPACE: i32 = 5;
 
 fn set_body_content(body: &gtk::ScrolledWindow, content: &Element) {
     content.widget.set_margin_top(FOCUS_RING_SPACE);
