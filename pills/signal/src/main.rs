@@ -18,7 +18,7 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 
 const RECEIVER_ID: &str = "signal.ownNotifications";
 /// The question whether a notification is already shown by some pill.
-const OWN_NOTIFICATION_QUESTION: &str = "notice";
+const OWN_NOTIFICATION_QUESTION: &str = "is-own-notification";
 /// The name of the app that Signal's windows have.
 const SIGNAL_APP_ID: &str = "signal";
 

@@ -51,7 +51,7 @@ impl BuiltInProvider for Swiss {
                 cancelled: false,
                 platform: first_text([&stop["prognosis"]["platform"], &stop["platform"]]),
                 disruptions: Vec::new(),
-                gone: false,
+                is_off_board: false,
             }
         };
         Some(DepartureBoard {

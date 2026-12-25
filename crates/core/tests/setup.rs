@@ -290,7 +290,7 @@ fn a_theme_for_now_holds_until_the_config_says_another() {
     assert_eq!(loaded_settings.language.code, "fi");
 
     // The choices are kept after a restart.
-    home.write(".local/state/ostrobar/now.json", &loaded_settings.temporary_choices_json());
+    home.write(".local/state/ostrobar/temporary-choices.json", &loaded_settings.temporary_choices_json());
     let theme_name = loaded_settings.theme.name.clone();
     let mut loaded_settings = home.read();
     assert_eq!((&loaded_settings.theme.name, loaded_settings.language.code.as_str()), (&theme_name, "fi"));

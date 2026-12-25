@@ -23,9 +23,10 @@ const MAX_SUGGESTIONS: usize = 6;
 const NO_REPLY_WORDS: [&str; 2] = ["noreply", "no-reply"];
 
 #[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Contact {
     name: String,
-    n: u32,
+    use_count: u32,
 }
 
 #[derive(Debug, Default)]
@@ -50,7 +51,7 @@ impl Contacts {
                 continue;
             }
             let contact = self.by_address.entry(address).or_default();
-            contact.n = contact.n.saturating_add(weight);
+            contact.use_count = contact.use_count.saturating_add(weight);
             if !person.name.is_empty() {
                 contact.name.clone_from(&person.name);
             }
@@ -112,7 +113,7 @@ impl Contacts {
 
 /// Puts the most used people first, and those used equally much in the order of their addresses.
 fn compare_by_use((a, x): (&String, &Contact), (b, y): (&String, &Contact)) -> Ordering {
-    y.n.cmp(&x.n).then_with(|| a.cmp(b))
+    y.use_count.cmp(&x.use_count).then_with(|| a.cmp(b))
 }
 
 #[cfg(test)]

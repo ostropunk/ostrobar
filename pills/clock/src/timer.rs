@@ -7,21 +7,22 @@ use serde::{Deserialize, Serialize};
 pub const MAX_SECONDS: i64 = 99 * 60 + 59;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Timer {
     /// How long the timer is set to, in seconds.
-    pub set: i64,
+    pub set_seconds: i64,
     pub state: TimerState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TimerState {
     Ready,
     Running {
-        ends: i64,
+        ends_at_ms: i64,
     },
     Paused {
-        left: i64,
+        seconds_left: i64,
     },
     /// The time is up, and the user hasn't answered yet.
     Rang,
@@ -29,7 +30,7 @@ pub enum TimerState {
 
 impl Default for Timer {
     fn default() -> Self {
-        Self { set: 25 * 60, state: TimerState::Ready }
+        Self { set_seconds: 25 * 60, state: TimerState::Ready }
     }
 }
 
@@ -37,10 +38,10 @@ impl Timer {
     /// Prepares a saved timer when the pill starts. If it ended while the pill wasn't running, its systemd
     /// timer has already rung, so it goes back to ready.
     pub fn restored(mut self, now: i64) -> Self {
-        self.set = self.set.clamp(0, MAX_SECONDS);
+        self.set_seconds = self.set_seconds.clamp(0, MAX_SECONDS);
         match &mut self.state {
-            TimerState::Running { ends } if *ends > now => {}
-            TimerState::Paused { left } => *left = (*left).clamp(0, MAX_SECONDS),
+            TimerState::Running { ends_at_ms } if *ends_at_ms > now => {}
+            TimerState::Paused { seconds_left } => *seconds_left = (*seconds_left).clamp(0, MAX_SECONDS),
             state => *state = TimerState::Ready,
         }
         self
@@ -49,16 +50,16 @@ impl Timer {
     /// Returns how many seconds are left.
     pub fn seconds_left(&self, now: i64) -> i64 {
         match self.state {
-            TimerState::Ready => self.set,
-            TimerState::Running { ends } => (ends - now + 999).div_euclid(1000).max(0),
-            TimerState::Paused { left } => left,
+            TimerState::Ready => self.set_seconds,
+            TimerState::Running { ends_at_ms } => (ends_at_ms - now + 999).div_euclid(1000).max(0),
+            TimerState::Paused { seconds_left } => seconds_left,
             TimerState::Rang => 0,
         }
     }
 
     /// Returns when the timer ends, if it is running.
     pub fn ends_at(&self) -> Option<i64> {
-        if let TimerState::Running { ends } = self.state { Some(ends) } else { None }
+        if let TimerState::Running { ends_at_ms } = self.state { Some(ends_at_ms) } else { None }
     }
 
     pub fn is_over(&self, now: i64) -> bool {
@@ -72,16 +73,19 @@ impl Timer {
 
     /// Sets another time, and stops the timer.
     pub fn set_duration(&mut self, seconds: i64) {
-        *self = Self { set: seconds.clamp(0, MAX_SECONDS), state: TimerState::Ready };
+        *self = Self { set_seconds: seconds.clamp(0, MAX_SECONDS), state: TimerState::Ready };
     }
 
     pub fn add_seconds(&mut self, seconds: i64, now: i64) {
         match &mut self.state {
-            TimerState::Running { ends } => {
-                *ends = ends.saturating_add(seconds * 1000).clamp(now + 1000, now + MAX_SECONDS * 1000);
+            TimerState::Running { ends_at_ms } => {
+                *ends_at_ms =
+                    ends_at_ms.saturating_add(seconds * 1000).clamp(now + 1000, now + MAX_SECONDS * 1000);
             }
-            TimerState::Paused { left } => *left = (*left + seconds).clamp(0, MAX_SECONDS),
-            TimerState::Ready | TimerState::Rang => self.set_duration(self.set + seconds),
+            TimerState::Paused { seconds_left } => {
+                *seconds_left = (*seconds_left + seconds).clamp(0, MAX_SECONDS)
+            }
+            TimerState::Ready | TimerState::Rang => self.set_duration(self.set_seconds + seconds),
         }
     }
 
@@ -90,12 +94,12 @@ impl Timer {
         match (should_run, self.ends_at()) {
             (true, None) => {
                 let seconds_left =
-                    if self.state == TimerState::Rang { self.set } else { self.seconds_left(now) };
+                    if self.state == TimerState::Rang { self.set_seconds } else { self.seconds_left(now) };
                 if seconds_left > 0 {
-                    self.state = TimerState::Running { ends: now + seconds_left * 1000 };
+                    self.state = TimerState::Running { ends_at_ms: now + seconds_left * 1000 };
                 }
             }
-            (false, Some(_)) => self.state = TimerState::Paused { left: self.seconds_left(now) },
+            (false, Some(_)) => self.state = TimerState::Paused { seconds_left: self.seconds_left(now) },
             _ => {}
         }
     }
@@ -170,7 +174,7 @@ mod tests {
         timer.add_seconds(MAX_SECONDS, NOW_MS);
         timer.add_seconds(MAX_SECONDS, NOW_MS);
         assert_eq!(timer.seconds_left(NOW_MS), MAX_SECONDS);
-        assert_eq!(timer.set, 60, "started again it's as it was set");
+        assert_eq!(timer.set_seconds, 60, "started again it's as it was set");
         timer.set_duration(0);
         timer.add_seconds(-60, NOW_MS);
         assert_eq!(timer.seconds_left(NOW_MS), 0);

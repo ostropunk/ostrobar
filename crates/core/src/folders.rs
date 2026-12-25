@@ -110,7 +110,7 @@ impl Folders {
 
     /// Returns the path of the choices that apply for now, instead of what the config says.
     pub fn temporary_choices_file(&self) -> PathBuf {
-        self.state.join("now.json")
+        self.state.join("temporary-choices.json")
     }
 
     /// Returns the path of what the automations did last.

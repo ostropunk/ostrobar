@@ -44,7 +44,7 @@ const COMMANDS: [&str; 4] = ["toggle", "compose", "fullscreen", "unlock"];
 const OWN_NOTIFICATION_RECEIVER: &str = "mail.ownNotifications";
 const COMPOSE_RECEIVER: &str = "mail.compose";
 /// The question that other pills ask about a notification.
-const OWN_NOTIFICATION_QUESTION: &str = "notice";
+const OWN_NOTIFICATION_QUESTION: &str = "is-own-notification";
 /// The name that our own notifications have as their desktop entry.
 const DESKTOP_ENTRY: &str = "ostrobar-mail";
 /// The most unread mails that are shown in the peek, with the newest first.
@@ -244,7 +244,7 @@ impl Pill {
             ToPill::Hello { instances, surroundings, state_dir, .. } => {
                 self.instances = instances;
                 self.state_folder = PathBuf::from(state_dir);
-                self.trusted_senders = file::read(&self.state_folder.join("pictures.json"));
+                self.trusted_senders = file::read(&self.state_folder.join("trusted-senders.json"));
                 self.send_hello(bar, surroundings)?;
                 self.start_account();
             }
@@ -311,7 +311,7 @@ impl Pill {
             ToPill::ForgetUser => {
                 lock_contacts(&self.contacts).forget_all();
                 self.trusted_senders.clear();
-                file::save(&self.state_folder.join("pictures.json"), &self.trusted_senders);
+                file::save(&self.state_folder.join("trusted-senders.json"), &self.trusted_senders);
             }
             _ => {}
         }
@@ -496,7 +496,7 @@ impl Pill {
         let list_query = self.card.list_query.clone();
         match action_name {
             "unlock" => self.unlock(true),
-            "new" => {
+            "openUnread" => {
                 if let Some(uid) = number {
                     self.open_mail(INBOX, uid as u32);
                     self.card.focus_id = Some("head".into());
@@ -549,7 +549,7 @@ impl Pill {
             "always" => {
                 if let Some(mail) = &self.card.opened_mail {
                     self.trusted_senders.insert(mail.from.addr.to_lowercase());
-                    file::save(&self.state_folder.join("pictures.json"), &self.trusted_senders);
+                    file::save(&self.state_folder.join("trusted-senders.json"), &self.trusted_senders);
                 }
                 self.fetch_web_pictures();
             }

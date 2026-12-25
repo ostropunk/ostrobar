@@ -75,7 +75,7 @@ pub struct ViewData<'a> {
     /// The key of a message about the stream's address.
     pub stream_message_key: Option<&'a str>,
     pub leaves_out_bar: bool,
-    pub leaves_out_notices: bool,
+    pub leaves_out_popups: bool,
     pub last_screenshot: Option<&'a Path>,
     pub receivers: &'a [Receiver],
 }
@@ -143,7 +143,7 @@ impl ViewData<'_> {
         nodes.push(self.titled_part("live", self.stream_part()));
         let left_out_choices = [
             ("no_bar_in_captures", self.leaves_out_bar, "withoutBar"),
-            ("no_notifications_in_captures", self.leaves_out_notices, "withoutNotices"),
+            ("no_notifications_in_captures", self.leaves_out_popups, "withoutPopups"),
         ];
         let toggles = left_out_choices.map(|(label, is_on, action)| {
             let (label, action) = (self.t(label), action.to_owned());
@@ -343,7 +343,7 @@ mod tests {
             asked_service: None,
             stream_message_key: None,
             leaves_out_bar: false,
-            leaves_out_notices: false,
+            leaves_out_popups: false,
             last_screenshot: None,
             receivers: &[],
         };

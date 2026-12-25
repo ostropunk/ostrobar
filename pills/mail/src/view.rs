@@ -202,7 +202,7 @@ impl ViewData<'_> {
                 column(0.0, vec![line(1.0, top_parts), text(&subject, TextSize::Small, "textDim")]);
             let child =
                 Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child: Box::new(text_lines) };
-            let action = format!("new:{}", mail.uid);
+            let action = format!("openUnread:{}", mail.uid);
             Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child.into()) })
                 .id(action)
                 .spoken([sender, &subject, &arrival_time].join(", "))

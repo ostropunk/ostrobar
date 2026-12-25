@@ -433,7 +433,7 @@ fn fetch_groups(groups: &[TileGroup], osm_server: &str) {
 }
 
 fn data_info_file() -> PathBuf {
-    cache_folder().unwrap_or_default().join(DATA_FOLDER).join("where.json")
+    cache_folder().unwrap_or_default().join(DATA_FOLDER).join("data-info.json")
 }
 
 /// Returns the current address of the data, with "{z}", "{x}" and "{y}" in it. If it can't be fetched, the

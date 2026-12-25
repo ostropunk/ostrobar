@@ -104,7 +104,7 @@ impl ViewData<'_> {
     fn state_text(&self, date_time_format: &DateTimeFormat) -> String {
         match self.timer.state {
             TimerState::Ready => self.t("scroll_on_the_minutes_or_seconds"),
-            TimerState::Running { ends } => {
+            TimerState::Running { ends_at_ms: ends } => {
                 self.texts.t("ends_at", &[("time", date_time_format.time(ends).into())])
             }
             TimerState::Paused { .. } => self.t("paused"),
@@ -175,7 +175,7 @@ impl ViewData<'_> {
         );
         let is_ready = self.timer.state == TimerState::Ready;
         let preset_chip = |minutes: &i64| {
-            let is_set = is_ready && self.timer.set == minutes * 60;
+            let is_set = is_ready && self.timer.set_seconds == minutes * 60;
             let spoken = self.texts.t("minutes", &[("count", (*minutes as f64).into())]);
             let action = format!("set:{}", minutes * 60);
             Node::from(Kind::Chip {
@@ -408,7 +408,7 @@ impl ViewData<'_> {
 pub fn spoken_timer(texts: &Texts, date_time_format: &DateTimeFormat, timer: &Timer, now: i64) -> String {
     let name = texts.t("timer", &[]);
     match timer.state {
-        TimerState::Running { ends } => {
+        TimerState::Running { ends_at_ms: ends } => {
             format!("{name}, {}", texts.t("ends_at", &[("time", date_time_format.time(ends).into())]))
         }
         _ => format!("{name} {}", padded_minutes_and_seconds(timer.seconds_left(now))),
@@ -442,8 +442,9 @@ mod tests {
         let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
         let (texts, date_time_format) =
             (load_texts(&surroundings), DateTimeFormat::new(&surroundings, &Settings::new()));
-        let spoken_at = |state, now| spoken_timer(&texts, &date_time_format, &Timer { set: 300, state }, now);
-        let running = TimerState::Running { ends: 300_000 };
+        let spoken_at =
+            |state, now| spoken_timer(&texts, &date_time_format, &Timer { set_seconds: 300, state }, now);
+        let running = TimerState::Running { ends_at_ms: 300_000 };
         assert_eq!(spoken_at(running, 1_000), spoken_at(running, 2_000));
         assert!(spoken_at(running, 1_000).starts_with("Timer, ends at "));
         assert_eq!(spoken_at(TimerState::Ready, 0), "Timer 05:00");

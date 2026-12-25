@@ -113,7 +113,7 @@ impl ViewData<'_> {
         let departures = self.choices.chosen_departures(self.timetable.departures(), self.now);
         let next_departs_at = self.next_departure().map(|departure| departure.expected);
         departures
-            .filter(|departure| !departure.gone)
+            .filter(|departure| !departure.is_off_board)
             .map(|departure| departure.expected)
             .filter(|time| is_open || Some(*time) == next_departs_at)
             .chain(self.trip.journeys_since(self.now).filter(|_| is_open).map(|journey| journey.departs_at))
@@ -123,7 +123,7 @@ impl ViewData<'_> {
 
     /// Returns in how many minutes the user has to leave for something that departs at `departs_at`.
     fn minutes_until_leaving(&self, departs_at: i64) -> i64 {
-        (departs_at - self.choices.walk * MINUTE_MS - self.now).div_euclid(MINUTE_MS)
+        (departs_at - self.choices.walk_minutes * MINUTE_MS - self.now).div_euclid(MINUTE_MS)
     }
 
     // ── in words ──
@@ -166,7 +166,7 @@ impl ViewData<'_> {
             parts.extend([self.t("departed"), self.date_time_format.time(departure.scheduled)]);
         } else {
             parts.push(self.spoken_countdown(departure.expected));
-            if self.choices.walk > 0 {
+            if self.choices.walk_minutes > 0 {
                 parts.push(match self.minutes_until_leaving(departure.expected) {
                     _ if !self.choices.can_catch(departure, self.now) => self.t("won_t_make_it"),
                     ..1 => self.t("go_now"),
@@ -208,7 +208,7 @@ impl ViewData<'_> {
             // The walk is only shown when it is nearly time to leave, because the departure is what the user
             // looks for.
             let minutes_left = self.minutes_until_leaving(next.expected);
-            if self.choices.walk > 0 && minutes_left < 3 {
+            if self.choices.walk_minutes > 0 && minutes_left < 3 {
                 let (walk_text, color) = if minutes_left < 1 {
                     (self.t("go"), "error")
                 } else {
@@ -349,7 +349,7 @@ impl ViewData<'_> {
             parts.push(if is_home {
                 glyph("home", TextSize::Body, "yellow").id("home").spoken(self.t("your_home_stop")).announce()
             } else {
-                make_button("home", "home", "make_this_your_home_stop")
+                make_button("home", "setHome", "make_this_your_home_stop").id("home")
             });
         } else {
             parts.push(bold_text(self.t("choose_a_stop"), TextSize::Title, "text").id("stop"));
@@ -437,7 +437,7 @@ impl ViewData<'_> {
     /// Returns the headings for the lines, the direction and the walk. Each one unfolds its choices.
     fn choice_headings(&self, departures: &[Departure]) -> Node {
         let choices = self.choices;
-        let lines_heading = match choices.kind.and_then(|mode| self.mode_name(mode)) {
+        let lines_heading = match choices.mode.and_then(|mode| self.mode_name(mode)) {
             Some(mode_name) => (None, capitalize(&mode_name)),
             None if choices.lines.is_empty() => (None, self.t("all_lines")),
             None => (Some(self.t("line")), choices.lines.join(", ")),
@@ -455,9 +455,9 @@ impl ViewData<'_> {
         }
         let walk_parts = vec![
             glyph("walk", TextSize::Small, "textDim"),
-            choice_text(self.text_with_count("min_short", choices.walk)),
+            choice_text(self.text_with_count("min_short", choices.walk_minutes)),
         ];
-        let spoken_walk = self.text_with_count("walk_to_the_stop_minutes", choices.walk);
+        let spoken_walk = self.text_with_count("walk_to_the_stop_minutes", choices.walk_minutes);
         parts.push(self.folding_heading(Choice::Walk, walk_parts, spoken_walk).wheel("walk"));
         let mut rows = vec![line(2.0, parts)];
         rows.extend(match self.unfolded_choice {
@@ -505,7 +505,7 @@ impl ViewData<'_> {
             plain_chip(name, choices.lines.iter().any(|chosen| chosen == name), format!("line:{name}"))
         };
         let available_lines = unique_lines(departures);
-        let all_chip = plain_chip(self.t("all"), choices.kind.is_none() && choices.lines.is_empty(), "lines");
+        let all_chip = plain_chip(self.t("all"), choices.mode.is_none() && choices.lines.is_empty(), "lines");
         // These lines are chosen, but no departures have them right now. They are listed so that the user can
         // remove them.
         let unavailable_names =
@@ -520,9 +520,11 @@ impl ViewData<'_> {
         let mode_row = |lines: &&[&Line]| {
             let mode = lines[0].mode;
             let name = match mode.name() {
-                Some(name) => {
-                    plain_chip(capitalize(&self.t(name)), choices.kind == Some(mode), format!("kind:{name}"))
-                }
+                Some(name) => plain_chip(
+                    capitalize(&self.t(name)),
+                    choices.mode == Some(mode),
+                    format!("transportMode:{name}"),
+                ),
                 None => text("", TextSize::Small, "textSoft"),
             };
             let chips = wrapped_line(0.5, lines.iter().map(|line| line_chip(&line.name)).collect());
@@ -533,7 +535,7 @@ impl ViewData<'_> {
     }
 
     fn walk_buttons(&self) -> Node {
-        let walk_minutes = self.choices.walk;
+        let walk_minutes = self.choices.walk_minutes;
         let spoken_walk = self.text_with_count("walk_to_the_stop_minutes", walk_minutes);
         let step_button = |icon: &str, minutes: i64, key: &str| {
             let action = format!("walk:{minutes}");
@@ -810,9 +812,9 @@ impl ViewData<'_> {
         use trip::TimeMode::{Arrive, Leave, Now};
         let mode = self.trip.time_mode;
         let mut parts = vec![
-            chip(self.t("now"), mode == Now, "mode:now"),
-            chip(self.t("leave_2"), mode == Leave, "mode:leave"),
-            chip(self.t("arrive"), mode == Arrive, "mode:arrive"),
+            chip(self.t("now"), mode == Now, "timeMode:now"),
+            chip(self.t("leave_2"), mode == Leave, "timeMode:leave"),
+            chip(self.t("arrive"), mode == Arrive, "timeMode:arrive"),
         ];
         if mode != Now {
             let day_label = capitalize(&self.t(if self.trip.is_tomorrow { "tomorrow" } else { "today" }));
@@ -898,7 +900,7 @@ impl ViewData<'_> {
     }
 
     fn leave_time_text(&self, journey: &Journey) -> String {
-        let time = self.date_time_format.time(journey.departs_at - self.choices.walk * MINUTE_MS);
+        let time = self.date_time_format.time(journey.departs_at - self.choices.walk_minutes * MINUTE_MS);
         self.texts.t("leave", &[("time", time.into())])
     }
 
@@ -1163,7 +1165,7 @@ mod tests {
 
     #[test]
     fn one_that_left_is_said_to_have() {
-        let pill = test_pill(|board| board.departures[0].gone = true);
+        let pill = test_pill(|board| board.departures[0].is_off_board = true);
         let [tab, card] = views(&pill, "en");
         assert!(!spoken_texts(&tab.root)[0].contains("Kungsträdgården"));
         let spoken = spoken_texts(&card.root);

@@ -105,7 +105,7 @@ struct Pill {
     /// The name of the receiver that the last picture was sent to.
     last_receiver: String,
     leaves_out_bar: bool,
-    leaves_out_notices: bool,
+    leaves_out_popups: bool,
     can_stream: bool,
     asked_service: Option<Service>,
     stream_message_key: Option<&'static str>,
@@ -132,14 +132,14 @@ impl Program for Pill {
             is_checking: false,
             next_check_at: 0,
             countdown: None,
-            last_screenshot: file::read(&folder.join("last.json")),
+            last_screenshot: file::read(&folder.join("last-screenshot.json")),
             folder,
             open_places: HashSet::new(),
             receivers: Vec::new(),
             last_request: 0,
             last_receiver: String::new(),
             leaves_out_bar: false,
-            leaves_out_notices: false,
+            leaves_out_popups: false,
             can_stream: false,
             asked_service: None,
             stream_message_key: None,
@@ -161,7 +161,7 @@ impl Program for Pill {
             ToPill::BarChanged => self.request_left_out(bar)?,
             ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
                 let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
-                (self.leaves_out_bar, self.leaves_out_notices) =
+                (self.leaves_out_bar, self.leaves_out_popups) =
                     (is_left_out("noBar"), is_left_out("noPopups"));
             }
             ToPill::Managed { result: Err(e), .. } => eprintln!("the bar: {e}"),
@@ -195,7 +195,7 @@ impl Program for Pill {
             }
             ToPill::ForgetUser => {
                 self.last_screenshot = None;
-                file::save(&self.folder.join("last.json"), &self.last_screenshot);
+                file::save(&self.folder.join("last-screenshot.json"), &self.last_screenshot);
             }
             _ => {}
         }
@@ -295,9 +295,7 @@ impl Pill {
             }
             "cancel" => (self.asked_service, self.stream_message_key) = (None, None),
             "withoutBar" => self.set_left_out(bar, "noBar", value == Some(ElementValue::Bool(true)))?,
-            "withoutNotices" => {
-                self.set_left_out(bar, "noPopups", value == Some(ElementValue::Bool(true)))?
-            }
+            "withoutPopups" => self.set_left_out(bar, "noPopups", value == Some(ElementValue::Bool(true)))?,
             "last" => {
                 if let Some(screenshot) = &self.last_screenshot {
                     launch(&["xdg-open", &screenshot.to_string_lossy()]);
@@ -398,7 +396,7 @@ impl Pill {
         let compositor = compositor::current();
         let lens = compositor.as_ref().and_then(|c| c.lens().ok()?);
         let hides_lens = lens.is_some_and(|lens| lens.on && !lens.in_captures);
-        if self.leaves_out_bar || self.leaves_out_notices || hides_lens {
+        if self.leaves_out_bar || self.leaves_out_popups || hides_lens {
             return Some(Source::Portal);
         }
         compositor.and_then(|c| c.focused_screen()).map(Source::Screen)
@@ -658,7 +656,7 @@ impl Pill {
             WorkResult::ScreenshotTaken(Ok(None)) => {}
             WorkResult::ScreenshotTaken(Ok(Some(file))) => {
                 self.last_screenshot = Some(file.clone());
-                file::save(&self.folder.join("last.json"), &self.last_screenshot);
+                file::save(&self.folder.join("last-screenshot.json"), &self.last_screenshot);
                 let title = self.t("screenshot_saved");
                 let mut buttons = self.notification_buttons("edit");
                 buttons.retain(|(name, _)| *name != "edit" || ostrobar_pill::is_installed("satty"));
@@ -782,7 +780,7 @@ impl Pill {
                 asked_service: self.asked_service,
                 stream_message_key: self.stream_message_key,
                 leaves_out_bar: self.leaves_out_bar,
-                leaves_out_notices: self.leaves_out_notices,
+                leaves_out_popups: self.leaves_out_popups,
                 last_screenshot: self
                     .last_screenshot
                     .as_deref()

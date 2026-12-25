@@ -87,7 +87,7 @@ impl Program for Pill {
     ) -> io::Result<Self> {
         let saved_timer: Timer = file::read(&folder.join("timer.json"));
         let saved_alarms: Alarms = file::read(&folder.join("alarms.json"));
-        let rang_file = folder.join("rang");
+        let rang_file = folder.join("rang-without-bar");
         let mut pill = Self {
             texts: load_texts(&surroundings),
             surroundings,
@@ -539,9 +539,10 @@ impl Pill {
     fn timer_notification_texts(&self) -> NotificationTexts {
         NotificationTexts {
             title: self.t("timer_finished"),
-            text: self
-                .texts
-                .t("timer_is_done", &[("duration", padded_minutes_and_seconds(self.timer.set).into())]),
+            text: self.texts.t(
+                "timer_is_done",
+                &[("duration", padded_minutes_and_seconds(self.timer.set_seconds).into())],
+            ),
             again_button: self.t("restart"),
             stop_button: self.t("stop"),
         }

@@ -156,7 +156,7 @@ The answer is a list of ways to get there. An empty list means that there is no 
 | `leave`, `arrive` | When you leave and when you are there, in milliseconds |
 | `label` | More about it, such as "from Harbour". It may be empty |
 
-### `notice`
+### `is-own-notification`
 
 The notification pill asks this for each new notification, so that a message isn't listed twice. `data` has the app's `entry` and `app` name, and the notification's `title`.
 

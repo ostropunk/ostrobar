@@ -86,7 +86,7 @@ impl BuiltInProvider for Entur {
                 cancelled: call["cancellation"] == true,
                 platform: read_text(&call["quay"]["publicCode"]),
                 disruptions: departure_disruptions,
-                gone: false,
+                is_off_board: false,
             }
         };
         // If the stop doesn't exist, it is null, but there is still a "data" object.

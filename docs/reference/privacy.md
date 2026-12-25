@@ -101,7 +101,7 @@ Unless another place is given, it is in `~/.local/state/ostrobar`. The pills' fi
 | **Map:** parts of the map you have looked at | `~/.cache/ostrobar/atlas` | Forget everything. Above 50 MB per map layer, the oldest are deleted |
 | **Mail:** addresses from your mail, and senders whose pictures you always show | The mail pill's folder | Forget everything. Above 2000 addresses, the least used are deleted |
 | **Launcher:** how often you start each app, and the last 48 characters you copied | `pills/launcher/` | Forget everything |
-| **Capture:** where the last screenshot is. The picture itself is yours to keep or delete | `capture/last.json` in the pill's folder | The next screenshot, or Forget everything |
+| **Capture:** where the last screenshot is. The picture itself is yours to keep or delete | `capture/last-screenshot.json` in the pill's folder | The next screenshot, or Forget everything |
 | **Clock:** timers and alarms | `pills/clock/`, and systemd's timers | You remove them |
 | **Notifications:** the last 100 | `pills/notification/` | Newer ones take their place, or Forget everything |
 | **Updates:** the list from the last check | `pills/updates/` | The next check |

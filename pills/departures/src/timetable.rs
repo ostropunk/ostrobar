@@ -62,7 +62,7 @@ impl LiveBoard {
     }
 
     fn last_departure_at(&self) -> i64 {
-        let departures = self.departures().iter().filter(|departure| !departure.gone);
+        let departures = self.departures().iter().filter(|departure| !departure.is_off_board);
         departures.map(|departure| departure.expected).max().unwrap_or(0)
     }
 
@@ -123,7 +123,7 @@ impl LiveBoard {
         if let Some(old_board) = self.board.take().filter(|_| is_open) {
             board.departures =
                 keep_order(old_board.departures, board.departures, Departure::key, |departure| {
-                    departure.gone = true
+                    departure.is_off_board = true
                 });
         }
         (self.board, self.fetched_at) = (Some(board), now);
@@ -133,7 +133,7 @@ impl LiveBoard {
     /// are sorted by time again.
     pub fn tidy_after_close(&mut self) {
         if let Some(board) = &mut self.board {
-            board.departures.retain(|departure| !departure.gone);
+            board.departures.retain(|departure| !departure.is_off_board);
             board.departures.sort_by_key(|departure| departure.expected);
         }
     }

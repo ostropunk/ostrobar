@@ -35,7 +35,7 @@ use view::{BellState, NotificationPlace, ViewBuilder};
 const RECEIVER_ID: &str = "notification.doNotDisturb";
 const DO_NOT_DISTURB_TYPE: &str = "do-not-disturb";
 /// The question to other pills about whether they show a notification themselves.
-const OWN_NOTIFICATION_QUESTION: &str = "notice";
+const OWN_NOTIFICATION_QUESTION: &str = "is-own-notification";
 /// The reasons for closing a notification, with the numbers that the desktop's notification standard gives
 /// them.
 const CLOSED_BY_TIME: u32 = 1;
@@ -89,7 +89,7 @@ impl Program for Pill {
         bar: &Bar,
         Start { instances, surroundings, state_folder: folder, waker }: Start,
     ) -> io::Result<Self> {
-        let do_not_disturb_file = folder.join("quiet.json");
+        let do_not_disturb_file = folder.join("do-not-disturb.json");
         let mut pill = Self {
             texts: load_texts(&surroundings),
             date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),

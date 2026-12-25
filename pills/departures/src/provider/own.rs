@@ -57,7 +57,7 @@ fn read_departure(value: &Json) -> Option<Departure> {
         cancelled: value["cancelled"] == true,
         platform: read_text(&value["platform"]),
         disruptions: read_disruptions(&value["disruptions"]),
-        gone: false,
+        is_off_board: false,
     })
 }
 

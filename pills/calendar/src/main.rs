@@ -192,7 +192,7 @@ impl Program for Pill {
             form_count: 0,
             is_confirming_delete: false,
             event_work: Work::new(waker),
-            received_events: ReceivedEvents::read(folder.join("calendar-share.json")),
+            received_events: ReceivedEvents::read(folder.join("received-events.json")),
             ongoing_change: None,
             message_key: None,
             today,

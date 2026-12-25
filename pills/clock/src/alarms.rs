@@ -19,7 +19,7 @@ pub struct Alarm {
     /// The ids that other pills have given the events this alarm was made for. If an event is sent again, its
     /// alarm is moved instead of added twice.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub from: Vec<String>,
+    pub event_ids: Vec<String>,
 }
 
 impl Alarm {
@@ -61,18 +61,18 @@ impl Alarms {
         }
     }
 
-    /// Adds an alarm that rings once, for something that another pill calls `from`. If there already is an
+    /// Adds an alarm that rings once, for something that another pill calls `event_id`. If there already is an
     /// alarm for it, that alarm is moved. If another alarm has the same label and the same time, the two are
     /// the same thing under different names, and share that alarm.
     pub fn add_for_event(&mut self, event_id: &str, label: &str, rings_at: i64, now: i64) {
         let is_same = |alarm: &Alarm| !alarm.daily && alarm.label == label && alarm.at == rings_at;
-        let index = match self.0.iter().position(|alarm| alarm.from.iter().any(|id| id == event_id)) {
+        let index = match self.0.iter().position(|alarm| alarm.event_ids.iter().any(|id| id == event_id)) {
             None => self.0.iter().position(is_same),
             index => index,
         };
         let mut alarm = index.map(|index| self.0.remove(index)).unwrap_or_default();
-        if !alarm.from.iter().any(|id| id == event_id) {
-            alarm.from.push(event_id.into());
+        if !alarm.event_ids.iter().any(|id| id == event_id) {
+            alarm.event_ids.push(event_id.into());
         }
         let label = label.into();
         self.insert_sorted(
@@ -103,7 +103,7 @@ impl Alarms {
 
     /// Returns the alarm that was made for something from another pill.
     pub fn for_event(&self, event_id: &str) -> Option<&Alarm> {
-        self.0.iter().find(|alarm| alarm.from.iter().any(|id| id == event_id))
+        self.0.iter().find(|alarm| alarm.event_ids.iter().any(|id| id == event_id))
     }
 
     pub fn remove(&mut self, id: &str) {

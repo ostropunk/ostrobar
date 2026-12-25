@@ -417,7 +417,7 @@ impl Pill {
 
     /// The walk to the stop, in milliseconds.
     fn walk_ms(&self) -> i64 {
-        self.choices.walk * MINUTE_MS
+        self.choices.walk_minutes * MINUTE_MS
     }
 
     fn next_board_fetch_at(&self, now: i64) -> Option<i64> {
@@ -679,7 +679,7 @@ impl Pill {
                 self.change_choices(|choices| choices.change_walk_by(argument.parse().unwrap_or_default()))
             }
             ("lines", _) => self.change_choices(SavedChoices::choose_all_lines),
-            ("kind", _) => self.toggle_mode(argument),
+            ("transportMode", _) => self.toggle_mode(argument),
             ("line", _) => {
                 let departures = self.live_board.departures().to_vec();
                 self.change_choices(|choices| choices.toggle_line(argument, &departures));
@@ -705,7 +705,7 @@ impl Pill {
             }
             ("send", _) => self.send_reminder(bar, argument)?,
             ("map", _) => self.send_journey_to_map(bar, argument.parse().unwrap_or_default())?,
-            ("home", _) => self.save_home_stop(bar, place.instance)?,
+            ("setHome", _) => self.save_home_stop(bar, place.instance)?,
             ("find", _) => {
                 self.go_to_page(if self.page == Page::Stop { Page::Board } else { Page::Stop });
                 self.show_and_focus(bar, place)?;
@@ -714,7 +714,7 @@ impl Pill {
                 self.go_to_page(if argument == "trip" { Page::Trip } else { Page::Board });
                 self.trip.renew_if_old(now());
             }
-            ("mode", _) => {
+            ("timeMode", _) => {
                 let mode = match argument {
                     "leave" => TimeMode::Leave,
                     "arrive" => TimeMode::Arrive,

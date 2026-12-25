@@ -143,7 +143,7 @@ impl ViewData<'_> {
             CardPage::Conversations { left_conversation: Some(conversation_id), .. }
                 if phone.is_reachable =>
             {
-                Some(format!("thread:{conversation_id}"))
+                Some(format!("conversation:{conversation_id}"))
             }
             _ => None,
         };
@@ -172,7 +172,7 @@ impl ViewData<'_> {
                     if *is_loading { state } else { state.announce() }
                 } else {
                     let rows = conversations.iter().map(|message| self.conversation_row(message)).collect();
-                    scrollable(MAX_LIST_ROWS, column(0.0, rows)).id("threads")
+                    scrollable(MAX_LIST_ROWS, column(0.0, rows)).id("conversations")
                 };
                 vec![top_line, conversation_list]
             }
@@ -230,7 +230,7 @@ impl ViewData<'_> {
         }
         let child = column(0.0, vec![line(1.0, top_parts), text(&preview, TextSize::Small, "textDim")]);
         let child = Kind::Frame { color: Some(Color::theme("clear")), padding: 1.0, child: Box::new(child) };
-        let action = format!("thread:{}", message.conversation_id);
+        let action = format!("conversation:{}", message.conversation_id);
         Node::from(Kind::Press { action: action.clone(), aside: None, child: Box::new(child.into()) })
             .id(action)
             .spoken(join_spoken(&[

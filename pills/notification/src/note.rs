@@ -29,7 +29,7 @@ pub struct Notification {
     pub pieces: Vec<TextPiece>,
     pub urgency: Urgency,
     /// Another pill shows the notification, so it isn't in the list here.
-    pub elsewhere: bool,
+    pub is_shown_by_other_pill: bool,
     #[serde(skip)]
     pub live: LiveDetails,
 }

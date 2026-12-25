@@ -119,7 +119,7 @@ impl ViewBuilder<'_> {
             if node_count > MAX_LIST_NODES {
                 break;
             }
-            rows.push(row.id(format!("note:{}", notification.id)));
+            rows.push(row.id(format!("notification:{}", notification.id)));
         }
         if !rows.is_empty() {
             let list = scrollable(LIST_ROWS, column(1.5, rows));

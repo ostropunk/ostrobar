@@ -80,7 +80,7 @@ impl NotificationList {
     /// another pill shows, and those that the bar's mode keeps out of the list.
     pub fn visible_notifications(&self) -> impl Iterator<Item = &Notification> {
         self.without_duplicates().filter(|notification| {
-            !notification.elsewhere && notification.live.held_part != HeldPart::Everything
+            !notification.is_shown_by_other_pill && notification.live.held_part != HeldPart::Everything
         })
     }
 
@@ -121,7 +121,7 @@ impl NotificationList {
         is_popup: impl Fn(i64) -> bool,
     ) -> impl Iterator<Item = &Notification> {
         let is_reachable = move |notification: &&Notification| {
-            !notification.elsewhere && notification.live.held_part != HeldPart::Everything
+            !notification.is_shown_by_other_pill && notification.live.held_part != HeldPart::Everything
                 || is_popup(notification.id)
         };
         self.without_duplicates().filter(is_reachable)
@@ -132,7 +132,7 @@ impl NotificationList {
         self.notifications
             .iter_mut()
             .filter(|notification| notification.id == id)
-            .for_each(|notification| notification.elsewhere = true);
+            .for_each(|notification| notification.is_shown_by_other_pill = true);
         self.save_and_update_card();
     }
 
@@ -164,7 +164,8 @@ impl NotificationList {
                 |notification| notification.live.is_removed = true,
             ));
         }
-        let saved_notifications = self.without_duplicates().filter(|notification| !notification.elsewhere);
+        let saved_notifications =
+            self.without_duplicates().filter(|notification| !notification.is_shown_by_other_pill);
         let saved_notifications = saved_notifications
             .filter(|notification| !notification.live.is_unsaved && !notification.live.is_transient);
         file::save(&self.file, &saved_notifications.take(MAX_SAVED).collect::<Vec<_>>());

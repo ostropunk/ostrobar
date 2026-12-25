@@ -65,7 +65,7 @@ impl BuiltInProvider for Transitous {
                 cancelled: stop_time["cancelled"] == true || stop_time["tripCancelled"] == true,
                 platform: first_text([&place["track"], &place["scheduledTrack"]]),
                 disruptions: read_alerts(&place["alerts"]),
-                gone: false,
+                is_off_board: false,
             }
         };
         let stop_times = answer["stopTimes"].as_array()?;

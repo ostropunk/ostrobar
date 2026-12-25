@@ -256,7 +256,7 @@ impl Pill {
                 }
             }
             _ => {
-                let id = action.strip_prefix("thread:").and_then(|id| id.parse::<i64>().ok());
+                let id = action.strip_prefix("conversation:").and_then(|id| id.parse::<i64>().ok());
                 let Some(newest_message) =
                     id.and_then(|id| self.conversations.iter().find(|message| message.conversation_id == id))
                 else {

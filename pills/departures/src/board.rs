@@ -68,12 +68,12 @@ pub struct Departure {
     pub disruptions: Vec<String>,
     /// The departure is no longer on the provider's board. It stays in the list because a card that shows it
     /// is still open.
-    pub gone: bool,
+    pub is_off_board: bool,
 }
 
 impl Departure {
     pub fn has_left(&self, now: i64) -> bool {
-        self.gone || self.expected <= now - GRACE_MS
+        self.is_off_board || self.expected <= now - GRACE_MS
     }
 
     /// Returns a key that is the same each time this departure is fetched, however late it is.

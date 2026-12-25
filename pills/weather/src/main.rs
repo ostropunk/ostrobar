@@ -348,7 +348,7 @@ impl Pill {
             let forecast = cached_forecast.and_then(|cached_forecast| {
                 Forecast::new(
                     &cached_forecast.steps,
-                    cached_forecast.ask.coordinates(),
+                    cached_forecast.request.coordinates(),
                     now,
                     &TimeZone::system(),
                     ForecastLength::new(settings),
@@ -388,13 +388,13 @@ impl Pill {
                 forecast: cached_forecast.and_then(|cached_forecast| {
                     Forecast::new(
                         &cached_forecast.steps,
-                        cached_forecast.ask.coordinates(),
+                        cached_forecast.request.coordinates(),
                         now,
                         &zone,
                         ForecastLength::new(settings),
                     )
                 }),
-                problem: cached_forecast.and_then(|cached_forecast| cached_forecast.trouble),
+                problem: cached_forecast.and_then(|cached_forecast| cached_forecast.problem),
             };
             let setup = self.setup.as_ref().filter(|setup| setup.place.instance == *instance);
             let card =

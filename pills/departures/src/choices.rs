@@ -62,22 +62,22 @@ impl SavedStop {
 pub struct SavedChoices {
     pub stop: Option<SavedStop>,
     /// The kind whose lines are all shown. `lines` is then empty.
-    pub kind: Option<TransportMode>,
-    /// The lines to show. If it is empty and there is no `kind`, all lines are shown.
+    pub mode: Option<TransportMode>,
+    /// The lines to show. If it is empty and there is no `mode`, all lines are shown.
     #[serde(alias = "line", deserialize_with = "one_or_many")]
     pub lines: Vec<String>,
     /// The direction to show, or 0 for both. It is only used when a single line is chosen, because each line
     /// has its own directions.
     pub direction: u32,
     /// The walk to the stop, in minutes.
-    pub walk: i64,
+    pub walk_minutes: i64,
     /// The latest destinations of trips, with the newest first.
     pub recent: Vec<Destination>,
     pub reminders: Reminders,
     /// The home stop and the walk that the settings had last time. When a setting changes, its new value
     /// replaces what was chosen in the card.
     home: Option<SavedStop>,
-    home_walk: Option<i64>,
+    home_walk_minutes: Option<i64>,
 }
 
 impl SavedChoices {
@@ -88,8 +88,8 @@ impl SavedChoices {
     /// Takes the home stop and the walk from the settings if they have changed since last time. Returns
     /// whether the board is now at another stop.
     pub fn apply_settings(&mut self, home_stop: Option<SavedStop>, walk_minutes: i64) -> bool {
-        if self.home_walk != Some(walk_minutes) {
-            (self.home_walk, self.walk) = (Some(walk_minutes), walk_minutes);
+        if self.home_walk_minutes != Some(walk_minutes) {
+            (self.home_walk_minutes, self.walk_minutes) = (Some(walk_minutes), walk_minutes);
         }
         if home_stop.is_none() || self.home == home_stop {
             return false;
@@ -119,21 +119,21 @@ impl SavedChoices {
     }
 
     pub fn choose_all_lines(&mut self) {
-        (self.kind, self.direction) = (None, 0);
+        (self.mode, self.direction) = (None, 0);
         self.lines.clear();
     }
 
     /// Shows all lines of a kind. If that kind was already chosen, all lines are shown again.
     pub fn toggle_mode(&mut self, mode: TransportMode) {
-        let previous_mode = self.kind;
+        let previous_mode = self.mode;
         self.choose_all_lines();
-        self.kind = (previous_mode != Some(mode)).then_some(mode);
+        self.mode = (previous_mode != Some(mode)).then_some(mode);
     }
 
     /// Adds a line to the chosen ones, or removes it if it was chosen. The direction is only kept if a single
     /// line is left and it goes in that direction.
     pub fn toggle_line(&mut self, line: &str, departures: &[Departure]) {
-        self.kind = None;
+        self.mode = None;
         if self.lines.iter().any(|chosen| chosen == line) {
             self.lines.retain(|chosen| chosen != line);
         } else {
@@ -149,7 +149,7 @@ impl SavedChoices {
     }
 
     pub fn has_all_lines(&self) -> bool {
-        self.kind.is_none() && self.lines.is_empty()
+        self.mode.is_none() && self.lines.is_empty()
     }
 
     /// Returns the chosen line, if there is exactly one.
@@ -162,7 +162,7 @@ impl SavedChoices {
 
     fn is_chosen(&self, departure: &Departure) -> bool {
         let line = &departure.line;
-        match self.kind {
+        match self.mode {
             Some(mode) => line.mode == mode,
             None if self.lines.is_empty() => true,
             None => {
@@ -173,7 +173,7 @@ impl SavedChoices {
     }
 
     pub fn change_walk_by(&mut self, minutes: i64) {
-        self.walk = (self.walk + minutes).clamp(0, MAX_WALK_MINUTES);
+        self.walk_minutes = (self.walk_minutes + minutes).clamp(0, MAX_WALK_MINUTES);
     }
 
     /// Returns the chosen departures that hadn't left at the time `since`.
@@ -189,7 +189,9 @@ impl SavedChoices {
 
     /// Whether the user can still catch the departure, with the walk to the stop.
     pub fn can_catch(&self, departure: &Departure, now: i64) -> bool {
-        !departure.cancelled && !departure.gone && departure.expected - now >= self.walk * 60_000 - GRACE_MS
+        !departure.cancelled
+            && !departure.is_off_board
+            && departure.expected - now >= self.walk_minutes * 60_000 - GRACE_MS
     }
 }
 
@@ -268,12 +270,12 @@ mod tests {
         assert!(
             !choices.apply_settings(saved_stop("1"), 5)
                 && choices.stop == saved_stop("2")
-                && choices.walk == 7
+                && choices.walk_minutes == 7
         );
         assert!(!choices.apply_settings(None, 5), "another provider has no home stop");
-        assert!(choices.apply_settings(saved_stop("3"), 4) && choices.walk == 4);
+        assert!(choices.apply_settings(saved_stop("3"), 4) && choices.walk_minutes == 4);
         choices.change_walk_by(-9);
-        assert_eq!(choices.walk, 0);
+        assert_eq!(choices.walk_minutes, 0);
     }
 
     #[test]
@@ -307,7 +309,7 @@ mod tests {
         choices.toggle_mode(Metro);
         assert_eq!((choices.lines.len(), choices.chosen_departures(&departures, 0).count()), (0, 2));
         choices.toggle_line("4", &departures);
-        assert_eq!((choices.kind, choices.only_chosen_line()), (None, Some("4")));
+        assert_eq!((choices.mode, choices.only_chosen_line()), (None, Some("4")));
         choices.toggle_line("4", &departures);
         assert_eq!(
             (
@@ -325,12 +327,13 @@ mod tests {
     #[test]
     fn the_one_line_that_was_kept_before_is_still_chosen() {
         let read_choices = |json| serde_json::from_value::<SavedChoices>(json).unwrap_or_default();
-        let old_choices = read_choices(json!({ "line": "4", "direction": 1, "walk": 5, "filters": true }));
+        let old_choices =
+            read_choices(json!({ "line": "4", "direction": 1, "walkMinutes": 5, "filters": true }));
         assert_eq!(
-            (old_choices.only_chosen_line(), old_choices.direction, old_choices.walk),
+            (old_choices.only_chosen_line(), old_choices.direction, old_choices.walk_minutes),
             (Some("4"), 1, 5)
         );
-        assert!(read_choices(json!({ "line": "", "walk": 5 })).lines.is_empty());
+        assert!(read_choices(json!({ "line": "", "walkMinutes": 5 })).lines.is_empty());
         assert_eq!(read_choices(json!(old_choices)), old_choices);
     }
 }

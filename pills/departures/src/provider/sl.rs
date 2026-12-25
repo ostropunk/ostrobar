@@ -75,7 +75,7 @@ impl BuiltInProvider for Sl {
                 cancelled,
                 platform: read_text(&entry["stop_point"]["designation"]),
                 disruptions: read_messages(&entry["deviations"]),
-                gone: false,
+                is_off_board: false,
             }
         };
         let entries = answer["departures"].as_array()?;

@@ -253,7 +253,7 @@ fn read_notification(
             .or_else(|| value.get::<u32>().map(Into::into))
     });
     let notification = Notification {
-        elsewhere: false,
+        is_shown_by_other_pill: false,
         id: id.into(),
         time: now(),
         app: read_text(0)?,

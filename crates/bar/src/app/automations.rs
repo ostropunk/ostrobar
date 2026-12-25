@@ -52,7 +52,7 @@ pub struct Automations {
     events: Vec<Event>,
     /// The numbers of the questions that have been answered since they were last asked.
     answered_requests: BTreeSet<u64>,
-    /// The stamp of the automation whose mode was turned on last. Empty if none holds.
+    /// The start id of the automation whose mode was turned on last. Empty if none holds.
     mode_start_id: String,
     night_light: NightLight,
     /// The mistakes that have already been written to the log.
@@ -79,7 +79,7 @@ struct ActiveEffect {
     automation: ActiveAutomation,
 }
 
-/// What the automations did last, each with the stamp of the start that it was done for. It is saved, so it
+/// What the automations did last, each with the id of the start that it was done for. It is saved, so it
 /// survives a restart. A start that has been dealt with isn't dealt with again, so what the user changes by
 /// hand after it stays.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -99,9 +99,9 @@ struct AppliedActions {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct LaunchedProgram {
-    stamp: String,
+    start_id: String,
     /// The systemd unit to stop when the automation ends.
-    stop: Option<String>,
+    unit_to_stop: Option<String>,
 }
 
 #[derive(Default)]
@@ -111,9 +111,9 @@ struct NightLight {
     /// Whether `kelvin` is right. At the start, the bar doesn't know what the screen is like.
     is_known: bool,
     is_changing: bool,
-    /// The stamp of the start for which the user paused the night light.
+    /// The id of the start for which the user paused the night light.
     paused_start_id: Option<String>,
-    /// The stamp of the automation whose night light holds now, even while it is paused.
+    /// The start id of the automation whose night light holds now, even while it is paused.
     current_start_id: Option<String>,
     /// Why the night light is paused. Empty if it isn't.
     pause_reason: String,
@@ -457,9 +457,10 @@ impl App {
         if let (Some(current), Some(name)) = (&current, &name) {
             self.add_active_effect(format!("mode {name}"), None, current);
         }
-        let stamp = current.map(|current| current.start_id()).unwrap_or_default();
-        let old_stamp = std::mem::replace(&mut self.automations.borrow_mut().mode_start_id, stamp.clone());
-        if old_stamp != stamp {
+        let start_id = current.map(|current| current.start_id()).unwrap_or_default();
+        let old_start_id =
+            std::mem::replace(&mut self.automations.borrow_mut().mode_start_id, start_id.clone());
+        if old_start_id != start_id {
             self.update_modes(|modes| modes.set_automation_mode(name));
         }
     }
@@ -504,7 +505,7 @@ impl App {
             });
             let value =
                 current.as_ref().and_then(|current| value_to_send(&automation_list[current.index], &kind));
-            let stamp = current.as_ref().map(ActiveAutomation::start_id);
+            let start_id = current.as_ref().map(ActiveAutomation::start_id);
             let receivers = self.broker.borrow().receivers_for(SENDER_NAME, &kind);
             if let (Some(current), Some(value), false) = (&current, &value, receivers.is_empty()) {
                 let name = match (kind.as_str(), value.as_str()) {
@@ -520,29 +521,29 @@ impl App {
                     current,
                 );
             }
-            let old_stamp = self.automations.borrow().applied.sets.get(&kind).cloned();
+            let old_start_id = self.automations.borrow().applied.sets.get(&kind).cloned();
             // If no pill takes it now, try again at the next check.
-            if old_stamp == stamp || receivers.is_empty() {
+            if old_start_id == start_id || receivers.is_empty() {
                 continue;
             }
             for receiver in receivers {
-                let parcel_key = |stamp: &str| format!("{kind}|{stamp}");
+                let parcel_key = |start_id: &str| format!("{kind}|{start_id}");
                 let make_parcel =
                     |data: String, key| Parcel { kind: kind.clone(), data, label: String::new(), key };
-                if let Some(old_stamp) = old_stamp.as_deref().filter(|_| kind != DO_NOT_DISTURB) {
-                    let id = format!("{SENDER_NAME}:{}", hash_key(&parcel_key(old_stamp)));
+                if let Some(old_start_id) = old_start_id.as_deref().filter(|_| kind != DO_NOT_DISTURB) {
+                    let id = format!("{SENDER_NAME}:{}", hash_key(&parcel_key(old_start_id)));
                     self.send_automations_message(FromPill::Withdraw { to: receiver.id.clone(), id });
                 }
-                let parcel = match (&value, &stamp) {
-                    (Some(value), Some(stamp)) => make_parcel(value.clone(), Some(parcel_key(stamp))),
+                let parcel = match (&value, &start_id) {
+                    (Some(value), Some(start_id)) => make_parcel(value.clone(), Some(parcel_key(start_id))),
                     _ if kind == DO_NOT_DISTURB => make_parcel("off".into(), None),
                     _ => continue,
                 };
                 self.send_automations_message(FromPill::Send { request: 0, to: receiver.id, parcel });
             }
             let sets = &mut self.automations.borrow_mut().applied.sets;
-            match stamp {
-                Some(stamp) => sets.insert(kind, stamp),
+            match start_id {
+                Some(start_id) => sets.insert(kind, start_id),
                 None => sets.remove(&kind),
             };
         }
@@ -564,14 +565,14 @@ impl App {
             if let (Some(current), Some(command)) = (&current, &command) {
                 self.add_active_effect(format!("launched {command}"), None, current);
             }
-            let stamp = current.map(|current| current.start_id());
-            if launches.get(&index).map(|launched| &launched.stamp) == stamp.as_ref() {
+            let start_id = current.map(|current| current.start_id());
+            if launches.get(&index).map(|launched| &launched.start_id) == start_id.as_ref() {
                 continue;
             }
-            if let Some(unit) = launches.remove(&index).and_then(|launched| launched.stop) {
+            if let Some(unit) = launches.remove(&index).and_then(|launched| launched.unit_to_stop) {
                 super::start_program(&["systemctl", "--user", "stop", &unit]);
             }
-            if let (Some(stamp), Some(command)) = (stamp, command) {
+            if let (Some(start_id), Some(command)) = (start_id, command) {
                 let unit = format!("ostrobar-automation-{}-{}", index + 1, conditions.time / 1_000);
                 let unit_argument = format!("--unit={unit}");
                 super::start_program(&[
@@ -589,7 +590,7 @@ impl App {
                 ]);
                 let unit_to_stop =
                     automation_list[index].get("close").is_some_and(|close| *close == true).then_some(unit);
-                launches.insert(index, LaunchedProgram { stamp, stop: unit_to_stop });
+                launches.insert(index, LaunchedProgram { start_id, unit_to_stop });
             }
         }
         self.automations.borrow_mut().applied.launches = launches;
@@ -662,8 +663,8 @@ impl App {
     }
 
     fn find_pause_reason(&self, current: Option<&ActiveAutomation>) -> Option<String> {
-        let stamp = current?.start_id();
-        if self.automations.borrow().night_light.paused_start_id.as_ref() == Some(&stamp) {
+        let start_id = current?.start_id();
+        if self.automations.borrow().night_light.paused_start_id.as_ref() == Some(&start_id) {
             return Some(PAUSED_BY_HAND.into());
         }
         let loaded_settings = self.loaded_settings.borrow();
@@ -686,16 +687,16 @@ impl App {
         command: &str,
         wants_pause: Option<bool>,
     ) -> CommandResult {
-        let stamp = self.automations.borrow().night_light.current_start_id.clone();
-        let is_paused = self.automations.borrow().night_light.paused_start_id.is_some() && stamp.is_some();
+        let start_id = self.automations.borrow().night_light.current_start_id.clone();
+        let is_paused = self.automations.borrow().night_light.paused_start_id.is_some() && start_id.is_some();
         let should_pause = match (command, wants_pause) {
-            _ if stamp.is_none() => return Ok("no night light now".into()),
+            _ if start_id.is_none() => return Ok("no night light now".into()),
             ("toggle", _) => !is_paused,
             ("setPause", Some(wants_pause)) => wants_pause,
             _ => is_paused,
         };
         if should_pause != is_paused {
-            self.automations.borrow_mut().night_light.paused_start_id = stamp.filter(|_| should_pause);
+            self.automations.borrow_mut().night_light.paused_start_id = start_id.filter(|_| should_pause);
             self.apply_automations();
         }
         Ok(if should_pause { "night light paused" } else { "night light on" }.into())

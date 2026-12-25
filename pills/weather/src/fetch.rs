@@ -21,7 +21,7 @@ const RETRY_PAUSES_MINUTES: [i64; 5] = [1, 2, 4, 8, 16];
 /// Which service a forecast comes from, and for which place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ForecastRequest {
-    pub service: WeatherProvider,
+    pub provider: WeatherProvider,
     /// The model, for Open-Meteo. Empty for its usual one and for other services.
     pub model: String,
     /// In ten-thousandths of a degree, which is how exactly the services are asked.
@@ -33,7 +33,7 @@ impl ForecastRequest {
     pub fn new(provider: WeatherProvider, model: &str, lat: f64, lon: f64) -> Self {
         let to_ten_thousandths = |degrees: f64| (degrees * 1e4).round() as i32;
         let model = if provider.has_models() { model.into() } else { String::new() };
-        Self { service: provider, model, lat: to_ten_thousandths(lat), lon: to_ten_thousandths(lon) }
+        Self { provider, model, lat: to_ten_thousandths(lat), lon: to_ten_thousandths(lon) }
     }
 
     pub fn coordinates(&self) -> (f64, f64) {
@@ -53,64 +53,65 @@ pub enum FetchProblem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CachedForecast {
-    pub ask: ForecastRequest,
+    pub request: ForecastRequest,
     /// When the forecast arrived. 0 if it hasn't yet.
-    pub at: i64,
+    pub fetched_at: i64,
     pub steps: Vec<ForecastStep>,
     #[serde(skip)]
-    pub trouble: Option<FetchProblem>,
+    pub problem: Option<FetchProblem>,
     /// The contact that MET Norway is told, if the user has given one.
     #[serde(skip)]
     contact: String,
     /// How often the forecast is fetched while the pill is visible, in milliseconds.
     #[serde(skip)]
-    every: i64,
+    interval_ms: i64,
     #[serde(skip)]
-    runs: bool,
+    is_fetching: bool,
     /// How many tries in a row have failed.
     #[serde(skip)]
-    tries: usize,
+    failed_tries: usize,
     #[serde(skip)]
     /// When the latest try was answered or failed.
-    tried: i64,
+    last_try_at: i64,
 }
 
 impl CachedForecast {
     fn new(request: ForecastRequest) -> Self {
         Self {
-            ask: request,
-            at: 0,
+            request,
+            fetched_at: 0,
             steps: Vec::new(),
-            trouble: None,
+            problem: None,
             contact: String::new(),
-            every: 0,
-            runs: false,
-            tries: 0,
-            tried: 0,
+            interval_ms: 0,
+            is_fetching: false,
+            failed_tries: 0,
+            last_try_at: 0,
         }
     }
 
     /// Whether a new forecast is on its way.
     pub fn is_fetching(&self) -> bool {
-        self.runs
+        self.is_fetching
     }
 
     /// Returns when to ask next. If the last time is in the future, the computer's clock has been set back,
     /// and the answer is now.
     fn next_fetch_at(&self, now: i64) -> Option<i64> {
-        if self.runs {
+        if self.is_fetching {
             return None;
         }
-        let (counted_from, pause) = match self.trouble {
-            None => (self.at, self.every),
+        let (counted_from, pause) = match self.problem {
+            None => (self.fetched_at, self.interval_ms),
             Some(FetchProblem::NoAnswer) => (
-                self.tried,
+                self.last_try_at,
                 RETRY_PAUSES_MINUTES
-                    .get(self.tries.saturating_sub(1))
-                    .map_or(self.every, |minutes| minutes * MINUTE_MS),
+                    .get(self.failed_tries.saturating_sub(1))
+                    .map_or(self.interval_ms, |minutes| minutes * MINUTE_MS),
             ),
-            Some(_) => (self.tried, self.every),
+            Some(_) => (self.last_try_at, self.interval_ms),
         };
         Some(if counted_from > now { now } else { counted_from + pause })
     }
@@ -118,27 +119,27 @@ impl CachedForecast {
     /// Whether the forecast is too old for a user who is looking at it. If the service has refused, this is
     /// false, so that it isn't asked again too soon.
     fn is_old(&self, now: i64) -> bool {
-        let is_old_enough = match self.trouble {
-            None => now - self.at >= OLD_AFTER_MS || self.at > now,
-            Some(FetchProblem::NoAnswer) => now - self.tried >= MINUTE_MS,
+        let is_old_enough = match self.problem {
+            None => now - self.fetched_at >= OLD_AFTER_MS || self.fetched_at > now,
+            Some(FetchProblem::NoAnswer) => now - self.last_try_at >= MINUTE_MS,
             Some(_) => false,
         };
-        is_old_enough && !self.runs
+        is_old_enough && !self.is_fetching
     }
 
     fn handle_answer(&mut self, answer: Result<Vec<ForecastStep>, FetchProblem>, now: i64) {
-        self.runs = false;
-        self.tried = now;
+        self.is_fetching = false;
+        self.last_try_at = now;
         match answer {
             Ok(steps) => {
                 self.steps = steps;
-                self.at = now;
-                self.trouble = None;
-                self.tries = 0;
+                self.fetched_at = now;
+                self.problem = None;
+                self.failed_tries = 0;
             }
             Err(problem) => {
-                self.trouble = Some(problem);
-                self.tries += 1;
+                self.problem = Some(problem);
+                self.failed_tries += 1;
             }
         }
     }
@@ -163,25 +164,25 @@ pub struct ForecastCache {
 impl ForecastCache {
     pub fn new(cache_file: PathBuf, waker: Waker, now: i64) -> Self {
         let mut forecasts: Vec<CachedForecast> = file::read(&cache_file);
-        forecasts.retain(|forecast| (now - MAX_AGE_MS..=now).contains(&forecast.at));
+        forecasts.retain(|forecast| (now - MAX_AGE_MS..=now).contains(&forecast.fetched_at));
         Self { forecasts, cache_file, work: Work::new(waker) }
     }
 
     pub fn get(&self, request: &ForecastRequest) -> Option<&CachedForecast> {
-        self.forecasts.iter().find(|forecast| forecast.ask == *request)
+        self.forecasts.iter().find(|forecast| forecast.request == *request)
     }
 
     /// Sets which forecasts are needed. All others are removed, so that places the user has left aren't kept.
     pub fn set_wanted(&mut self, wanted_forecasts: &[WantedForecast]) {
         let count_before = self.forecasts.len();
         self.forecasts.retain(|forecast| {
-            wanted_forecasts.iter().any(|wanted_forecast| wanted_forecast.request == forecast.ask)
+            wanted_forecasts.iter().any(|wanted_forecast| wanted_forecast.request == forecast.request)
         });
         if self.forecasts.len() != count_before {
             self.save();
         }
         for WantedForecast { request, contact, interval_ms } in wanted_forecasts {
-            let forecast = match self.forecasts.iter_mut().position(|forecast| forecast.ask == *request) {
+            let forecast = match self.forecasts.iter_mut().position(|forecast| forecast.request == *request) {
                 Some(index) => &mut self.forecasts[index],
                 None => {
                     self.forecasts.push(CachedForecast::new(request.clone()));
@@ -190,7 +191,7 @@ impl ForecastCache {
                 }
             };
             forecast.contact.clone_from(contact);
-            forecast.every = *interval_ms;
+            forecast.interval_ms = *interval_ms;
         }
     }
 
@@ -210,8 +211,8 @@ impl ForecastCache {
 
     fn start_fetches(&mut self, now: i64, should_fetch: impl Fn(&CachedForecast) -> bool) {
         for forecast in self.forecasts.iter_mut().filter(|forecast| should_fetch(forecast)) {
-            forecast.runs = true;
-            let (request, contact) = (forecast.ask.clone(), forecast.contact.clone());
+            forecast.is_fetching = true;
+            let (request, contact) = (forecast.request.clone(), forecast.contact.clone());
             self.work.start(move || {
                 let answer = fetch_forecast(&request, &contact, now);
                 (request, answer)
@@ -223,12 +224,12 @@ impl ForecastCache {
     pub fn take_answers(&mut self, now: i64) {
         let mut has_new = false;
         while let Some((request, answer)) = self.work.take_result() {
-            if let Some(forecast) = self.forecasts.iter_mut().find(|forecast| forecast.ask == request) {
+            if let Some(forecast) = self.forecasts.iter_mut().find(|forecast| forecast.request == request) {
                 has_new |= answer.is_ok();
                 forecast.handle_answer(answer, now);
             }
         }
-        for forecast in self.forecasts.iter_mut().filter(|forecast| forecast.at < now - MAX_AGE_MS) {
+        for forecast in self.forecasts.iter_mut().filter(|forecast| forecast.fetched_at < now - MAX_AGE_MS) {
             forecast.steps.clear();
         }
         if has_new {
@@ -238,7 +239,7 @@ impl ForecastCache {
 
     /// Adds a forecast that was fetched elsewhere, so that it isn't asked for again.
     pub fn add(&mut self, request: ForecastRequest, steps: Vec<ForecastStep>, now: i64) {
-        self.forecasts.retain(|forecast| forecast.ask != request);
+        self.forecasts.retain(|forecast| forecast.request != request);
         let mut forecast = CachedForecast::new(request);
         forecast.handle_answer(Ok(steps), now);
         self.forecasts.push(forecast);
@@ -273,7 +274,7 @@ pub fn fetch_forecast(
     contact: &str,
     now: i64,
 ) -> Result<Vec<ForecastStep>, FetchProblem> {
-    let provider = match request.service {
+    let provider = match request.provider {
         WeatherProvider::BuiltIn(provider) => provider,
         WeatherProvider::Own(provider) => {
             return fetch_from_own_provider(provider, request.coordinates(), now);
@@ -329,7 +330,7 @@ mod tests {
 
     fn new_forecast() -> CachedForecast {
         CachedForecast {
-            every: INTERVAL_MS,
+            interval_ms: INTERVAL_MS,
             ..CachedForecast::new(ForecastRequest::new(WeatherProvider::SMHI, "", 59.33, 18.07))
         }
     }
@@ -347,14 +348,14 @@ mod tests {
             })
             .collect();
         assert_eq!(pauses, [1, 2, 4, 8, 16, 30, 30].map(Some));
-        assert_eq!((forecast.steps.len(), forecast.at), (1, NOW), "what there was stays");
+        assert_eq!((forecast.steps.len(), forecast.fetched_at), (1, NOW), "what there was stays");
         forecast.handle_answer(Err(FetchProblem::Refused), NOW);
         assert_eq!(
             forecast.next_fetch_at(NOW),
             Some(NOW + INTERVAL_MS),
             "a service that says no isn't pressed"
         );
-        forecast.runs = true;
+        forecast.is_fetching = true;
         assert_eq!(forecast.next_fetch_at(NOW), None, "one at a time");
     }
 
