@@ -51,7 +51,9 @@ bash tests/vm/weather.sh
 
 Each check prints a line that starts with `ok` or `FAIL`. The last line says how many failed, and the script ends with an error if any did.
 A warning or a crash in the bar's log is a failure too. If your test causes a warning on purpose, give `finish`, on its last line, a pattern
-for it.
+for it. First find out where the warning comes from, and write the reason in a comment above the line.
+
+A test's pictures are in a folder with its name under `/tmp/shots` in the virtual machine, until the same test runs again.
 
 A search that finds nothing proves nothing until it has found something: the text may be misspelled, or the bar may word it in another way now.
 So use `expect_none` for what must not be there, and give it an example of what it looks for. For something that you count, also check that the
