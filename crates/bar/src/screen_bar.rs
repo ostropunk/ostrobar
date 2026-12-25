@@ -1169,7 +1169,13 @@ impl ScreenBar {
         middle.connect_pressed(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_, _, x, y| bar.imp().middle_pressed_card.set(bar.grown_card_at(x, y))
+            move |_, _, x, y| {
+                // Just after a card has opened, GTK still sends a press to the tab too, which then counts the click.
+                let position = bar.grown_card_at(x, y);
+                let is_for_tab =
+                    position.and_then(|position| bar.tab(position)).is_some_and(|tab| tab.is_pressed.get());
+                bar.imp().middle_pressed_card.set(position.filter(|_| !is_for_tab));
+            }
         ));
         middle.connect_released(glib::clone!(
             #[weak(rename_to = bar)]
@@ -2316,6 +2322,11 @@ mod tests {
             .filter_map(|i| controllers.item(i).and_downcast::<gtk::GestureClick>())
             .find(|gesture| gesture.button() == gdk::BUTTON_MIDDLE)
             .expect("the middle button does something on a card");
+        let tab_click = bar.tab((0, 0, 0)).expect("a tab").button.observe_controllers();
+        let tab_click = (0..tab_click.n_items())
+            .filter_map(|i| tab_click.item(i).and_downcast::<gtk::GestureClick>())
+            .find(|gesture| gesture.button() == 0)
+            .expect("the tab takes every button");
         let tab_area = bar.imp().tab_areas.borrow()[0].1;
         let point = (f64::from(tab_area.x + 5.0), f64::from(tab_area.y + 5.0));
         let send = |signal: &str| {
@@ -2328,6 +2339,12 @@ mod tests {
         assert!(bar.grown_card_at(point.0, point.1).is_some(), "the card is open");
         send("released");
         assert_eq!(click_count.get(), 0, "it was pressed on the tab, which counts it by itself");
+        // The tab gets a press before the bar does.
+        for signal in ["pressed", "released"] {
+            tab_click.emit_by_name::<()>(signal, &[&1, &5.0, &5.0]);
+            send(signal);
+        }
+        assert_eq!(click_count.get(), 0, "the tab got the press too, although its card was open");
         send("pressed");
         send("released");
         assert_eq!(click_count.get(), 1, "a click on the card");

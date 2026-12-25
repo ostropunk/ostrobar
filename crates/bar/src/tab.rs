@@ -99,6 +99,8 @@ pub struct Tab {
     cards: Rc<RefCell<Cards>>,
     /// Whether the user has opened the card.
     is_card_open: Rc<Cell<bool>>,
+    /// Whether a mouse button is held down on this tab. The tab then counts the click, even if its card has opened.
+    pub is_pressed: Rc<Cell<bool>>,
     /// Whether this tab is hidden before others when there is too little room.
     pub hides_first: bool,
     /// Whether this tab is hidden while a card from another box in its row is pinned.
@@ -141,9 +143,19 @@ impl Tab {
         button.set_visible(false);
         let on_event: Rc<dyn Fn(TabEvent)> = Rc::new(on_event);
         let other_buttons = gtk::GestureClick::builder().button(0).build();
+        let is_pressed: Rc<Cell<bool>> = Rc::default();
+        other_buttons.connect_pressed({
+            let is_pressed = is_pressed.clone();
+            move |_, _, _, _| is_pressed.set(true)
+        });
+        other_buttons.connect_cancel({
+            let is_pressed = is_pressed.clone();
+            move |_, _| is_pressed.set(false)
+        });
         other_buttons.connect_released({
-            let on_event = on_event.clone();
+            let (on_event, is_pressed) = (on_event.clone(), is_pressed.clone());
             move |gesture, _, x, y| {
+                is_pressed.set(false);
                 let pointer_button = match gesture.current_button() {
                     gdk::BUTTON_MIDDLE => PointerButton::Middle,
                     gdk::BUTTON_SECONDARY => PointerButton::Right,
@@ -195,6 +207,7 @@ impl Tab {
             is_centered,
             cards,
             is_card_open,
+            is_pressed,
             hides_first: false,
             hides_for_pinned_card: false,
             formats: FormatSettings::default(),
