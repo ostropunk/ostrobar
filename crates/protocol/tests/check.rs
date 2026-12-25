@@ -88,6 +88,7 @@ fn numbers_that_cant_be_drawn() {
         json!({"type": "meter", "label": "a", "value": 1.1}),
         json!({"type": "timeField", "id": "t", "label": "a", "minutes": 1440, "action": "a"}),
         json!({"type": "grid", "columns": 0, "children": []}),
+        json!({"type": "surface", "spoken": "", "rows": 0, "action": "a"}),
         json!({"type": "drawing", "spoken": "", "width": 0, "height": 1, "shapes": []}),
         json!({"type": "drawing", "spoken": "", "width": 1, "height": 1,
                "shapes": [{"shape": "circle", "x": 1e300, "y": 0, "radius": 1}]}),

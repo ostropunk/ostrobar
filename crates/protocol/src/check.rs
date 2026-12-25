@@ -239,7 +239,10 @@ impl<'a> ViewChecker<'a> {
                 self.require_spoken(node, &format!("pad \"{action}\""));
                 self.check_pad(shapes, [*x, *y], *step, action);
             }
-            Kind::Surface { width, height, action, .. } => self.check_surface(node, *width, *height, action),
+            Kind::Surface { width, height, rows, action, .. } => {
+                self.require_rows(*rows, &format!("surface \"{action}\" with no rows"));
+                self.check_surface(node, *width, *height, action);
+            }
             Kind::Heading { .. }
             | Kind::AppIcon { .. }
             | Kind::Avatar { .. }
