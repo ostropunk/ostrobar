@@ -25,6 +25,11 @@ echo "== a value"
 must pass expect title 1 1; must fail expect title 1 0; must fail expect title "" 0; must fail expect title
 must pass expect title "$(wait_until 'echo 1' 1 2)" 1; must fail expect title "$(wait_until 'echo 0' 1 2)" 1; must fail expect title "$(wait_until false 1 2)" 1
 
+seq() { echo 1; }   # one try is enough here
+must pass expect_soon title 'echo 1' 1; must fail expect_soon title 'echo 0' 1; must fail expect_soon title false 1
+must pass expect_output_soon title 'printf "one\ntwo\n"' '^two$'; must fail expect_output_soon title 'echo one' two; must fail expect_output_soon title false two
+unset -f seq
+
 echo "== processes"
 sleep 60 & first_pid=$!; sleep 60 & second_pid=$!
 must pass expect title "$(running_count $first_pid $second_pid)" 2; kill $first_pid; wait $first_pid 2>/dev/null

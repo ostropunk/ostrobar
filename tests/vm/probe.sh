@@ -35,7 +35,7 @@ layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar'; }
 # The space that a side bar takes from the screen.
 side_bar_width() { timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; print(max(monitor["reserved"][0] for monitor in json.load(sys.stdin)))'; }
 # running_count PID…: how many of the processes are still running. One that has ended but that nobody has asked about yet doesn't count
-running_count() { ps -o stat= -p "$(IFS=,; echo "$*")" 2>/dev/null | grep -vc '^Z'; }
+running_count() { local pid count=0; for pid in "$@"; do grep -qE '^State:\s+[^ZX]' "/proc/$pid/status" 2>/dev/null && count=$((count + 1)); done; echo $count; }
 example_count() { pgrep -xc ostrobar-exampl; }       # Linux cuts a process's name after 15 characters.
 # When Hyprland moves the pointer by itself, it sends no wl_pointer.frame, so GTK doesn't notice. The last pixel is therefore a real movement.
 move_cursor() { timeout 5 hyprctl dispatch "hl.dsp.cursor.move({x = $(($1 - 1)), y = $2})" >/dev/null; timeout 5 ydotool mousemove -x 1 -y 0 >/dev/null; sleep 0.2; }
