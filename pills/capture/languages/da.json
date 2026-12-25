@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Skjul notifikationer i skærmoptagelser",
         "send_to": "Send til",
         "key_stream": "Slå livestreaming til eller fra",
-        "key_save": "Gem de sidste sekunder",
+        "key_save_replay": "Gem de sidste sekunder",
         "key_replay": "Slå genafspilninger til eller fra",
         "key_record": "Start eller stop en optagelse",
         "key_screen": "Tag et billede af skærmen",

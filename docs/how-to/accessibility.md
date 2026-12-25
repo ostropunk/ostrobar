@@ -21,7 +21,7 @@ off, you get back the size, theme or setting you had before.
 The other aids need a set-up that runs in a terminal. Press **Choose and set up…**, or run this yourself:
 
 ```sh
-ostrobar setup --access
+ostrobar setup --accessibility
 ```
 
 Choose the aids you want. You see each change before it is made. Most of them start working the next time you log in.

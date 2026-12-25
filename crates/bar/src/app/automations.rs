@@ -680,8 +680,8 @@ impl App {
         modes.windows_on_screen().find(pauses_night_light).map(|window| window.app_id.clone())
     }
 
-    /// Answers the commands `ostrobar automations …`.
-    pub(super) fn run_automations_command(
+    /// Answers the commands `ostrobar nightLight …`.
+    pub(super) fn run_night_light_command(
         self: &Rc<Self>,
         command: &str,
         wants_pause: Option<bool>,
@@ -689,9 +689,8 @@ impl App {
         let stamp = self.automations.borrow().night_light.current_start_id.clone();
         let is_paused = self.automations.borrow().night_light.paused_start_id.is_some() && stamp.is_some();
         let should_pause = match (command, wants_pause) {
-            ("now", _) => return Ok(self.apply_and_describe_automations()),
             _ if stamp.is_none() => return Ok("no night light now".into()),
-            ("pause", _) => !is_paused,
+            ("toggle", _) => !is_paused,
             ("setPause", Some(wants_pause)) => wants_pause,
             _ => is_paused,
         };
@@ -699,10 +698,10 @@ impl App {
             self.automations.borrow_mut().night_light.paused_start_id = stamp.filter(|_| should_pause);
             self.apply_automations();
         }
-        Ok(if should_pause { "paused" } else { "back" }.into())
+        Ok(if should_pause { "night light paused" } else { "night light on" }.into())
     }
 
-    fn apply_and_describe_automations(self: &Rc<Self>) -> String {
+    pub(super) fn apply_and_describe_automations(self: &Rc<Self>) -> String {
         let config = self.loaded_settings.borrow().config.all_settings().clone();
         if config.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
             return "no automations".into();

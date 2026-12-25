@@ -14,7 +14,7 @@ use serde::Deserialize;
 #[derive(Debug, Default, Deserialize)]
 pub struct SetupState {
     /// Every accessibility aid, and whether it is set up.
-    access: Vec<(String, bool)>,
+    accessibility: Vec<(String, bool)>,
     /// Whether the capture plugin is loaded. None if that isn't known.
     capture: Option<bool>,
     command: Vec<String>,
@@ -59,14 +59,14 @@ impl SetupState {
         parts.push(heading(t("more_aids")));
         parts.push(help_text(t("what_the_installer_sets_up_for")));
         parts.push(help_text(t("a_screen_reader_reads_that_terminal")));
-        let other_aids = self.access.iter().filter(|(aid_name, _)| Aid::from_name(aid_name).is_none());
+        let other_aids = self.accessibility.iter().filter(|(aid_name, _)| Aid::from_name(aid_name).is_none());
         parts.extend(other_aids.map(|(aid_name, is_set_up)| {
             let name = t(&format!("option.{aid_name}"));
             let (sign, state) = if *is_set_up { ("✓", t("set_up_2")) } else { ("–", t("not_set_up")) };
             state_line(wrapped_label(name.clone()), &name, sign, &state, *is_set_up)
                 .id(format!("aid {aid_name}"))
         }));
-        parts.push(button(t("choose_and_set_up"), "", "setUp:access"));
+        parts.push(button(t("choose_and_set_up"), "", "setUp:accessibility"));
         parts.push(help_text(t("taking_one_out_again_install_sh")));
         crate::parts::column(1.5, parts)
     }

@@ -119,7 +119,8 @@ impl ViewData<'_> {
         // Stop is a button of its own. A click anywhere else on the tab opens the card as usual.
         if self.recorded_seconds.is_some() || self.countdown_seconds_left.is_some() {
             let stop_icon = glyph("stop", TextSize::Body, "error");
-            let stop_button = Kind::Press { action: "stop".into(), aside: None, child: Box::new(stop_icon) };
+            let stop_button =
+                Kind::Press { action: "stopRecording".into(), aside: None, child: Box::new(stop_icon) };
             parts.push(Node::from(stop_button).spoken(self.t("stop")));
         }
         let mut root = line(1.5, parts);
@@ -191,16 +192,17 @@ impl ViewData<'_> {
 
     fn screenshot_part(&self) -> Vec<Node> {
         let choices = [
-            ("area", "area", "shot:area"),
-            ("window", "window", "shot:window"),
-            ("screen", "monitor", "shot:screen"),
+            ("area", "area", "screenshot:area"),
+            ("window", "window", "screenshot:window"),
+            ("screen", "monitor", "screenshot:screen"),
         ];
         vec![self.choice_buttons("screenshot", &choices)]
     }
 
     fn recording_part(&self) -> Vec<Node> {
         if let Some(time) = self.recorded_seconds.map(padded_minutes_and_seconds) {
-            let stop_button = button(format!("{} · {time}", self.t("stop")), "stop", "stop").id("stop");
+            let stop_button =
+                button(format!("{} · {time}", self.t("stop")), "stop", "stopRecording").id("stop");
             let stop_button = stop_button.spoken(self.spoken_label("recording", "stop"));
             return vec![line(1.0, vec![stop_button])];
         }
@@ -262,8 +264,9 @@ impl ViewData<'_> {
         if self.is_replay_on {
             let spoken_values = [("count", (self.replay_seconds as f64).into())];
             let spoken = self.texts.t("save_the_last_seconds", &spoken_values);
-            buttons
-                .push(button(self.texts.t("save_s", &values), "download", "save").id("save").spoken(spoken));
+            buttons.push(
+                button(self.texts.t("save_s", &values), "download", "saveReplay").id("save").spoken(spoken),
+            );
         }
         let description = capitalize(&self.texts.t("the_last_seconds_of_the_screen", &values));
         vec![line(1.5, buttons), small_wrapped_text(description, "textFaint")]

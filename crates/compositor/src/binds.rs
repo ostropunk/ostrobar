@@ -457,7 +457,7 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
             listed_bind(64, "J", "layout", ""),
             listed_bind(0, "XF86AudioPlay", "exec_cmd", ""),
             listed_bind(65, "space", "exec_cmd", ""),
-            listed_bind(64, "B", "exec_cmd", "ostrobar bar.nav"),
+            listed_bind(64, "B", "exec_cmd", "ostrobar bar.toggleKeyboard"),
             listed_bind(64, "mouse_down", "focus", ""),
             listed_bind(64, "left", "focus", ""),
         ];
@@ -514,14 +514,14 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
             opens_app_menu: false,
         };
         let shortcuts = [
-            shortcut("bar.nav", &["Super+b"], "bar nav", false),
+            shortcut("bar.toggleKeyboard", &["Super+b"], "bar toggleKeyboard", false),
             shortcut("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
         ];
         let file_text = shortcuts_file_text(Path::new("/opt/o's/ostrobar"), &shortcuts);
         let lines: Vec<_> = file_text.lines().skip(2).collect();
         assert_eq!(
             lines[0],
-            r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar' bar nav"), { description = "ostrobar bar.nav" })"#
+            r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar' bar toggleKeyboard"), { description = "ostrobar bar.toggleKeyboard" })"#
         );
         assert!(
             lines[1].starts_with(r#"hl.bind("SHIFT + Prior""#) && lines[1].ends_with("locked = true })"),

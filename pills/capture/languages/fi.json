@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Piilota ilmoitukset kaappauksista",
         "send_to": "Lähetä",
         "key_stream": "Livelähetys päälle tai pois",
-        "key_save": "Tallenna viimeiset sekunnit",
+        "key_save_replay": "Tallenna viimeiset sekunnit",
         "key_replay": "Uusinnat päälle tai pois",
         "key_record": "Aloita tai lopeta tallennus",
         "key_screen": "Ota kuva näytöstä",

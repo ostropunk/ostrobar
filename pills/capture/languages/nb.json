@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Skjul varsler i skjermopptak",
         "send_to": "Send til",
         "key_stream": "Slå direktesending på eller av",
-        "key_save": "Lagre de siste sekundene",
+        "key_save_replay": "Lagre de siste sekundene",
         "key_replay": "Slå repriser på eller av",
         "key_record": "Start eller stopp et opptak",
         "key_screen": "Ta et bilde av skjermen",

@@ -388,7 +388,7 @@ impl Run {
 
     /// Prints which of the parts that have a run of their own are set up, as JSON for the settings (⚙).
     pub fn print_status(&mut self) -> Result<(), String> {
-        let mut report = json!({ "access": access::aid_states(self) });
+        let mut report = json!({ "accessibility": access::aid_states(self) });
         for (plugin, is_loaded) in plugins::loaded_plugins() {
             report[plugin] = is_loaded;
         }

@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Masquer les notifications dans les captures",
         "send_to": "Envoyer à",
         "key_stream": "Activer ou désactiver le direct",
-        "key_save": "Enregistrer les dernières secondes",
+        "key_save_replay": "Enregistrer les dernières secondes",
         "key_replay": "Activer ou désactiver les replays",
         "key_record": "Démarrer ou arrêter un enregistrement",
         "key_screen": "Capturer l’écran",

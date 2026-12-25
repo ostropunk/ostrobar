@@ -35,7 +35,7 @@ use themed::Theme;
 use tiles::{LAYERS, Layer, TILE_SIDE, TileSettings, TileStyle, Tiles};
 use view::{ColorScheme, MapPicture, SearchState, ViewData};
 
-const COMMANDS: [&str; 4] = ["open", "toggle", "place", "scheme"];
+const COMMANDS: [&str; 4] = ["open", "toggle", "chosenPlace", "scheme"];
 /// The ids of what other pills can send to the map or ask it.
 const PLACE_RECEIVER: &str = "atlas.show";
 const ROUTE_RECEIVER: &str = "atlas.route";
@@ -599,7 +599,7 @@ impl Pill {
                     if is_shown { String::new() } else { format!("\"{argument}\" is no geo: address") },
                 ));
             }
-            "place" => {
+            "chosenPlace" => {
                 let place_text =
                     |place: &FoundPlace| format!("{}\t{} {}", place.name, place.point.0, place.point.1);
                 return Ok((true, self.chosen_place.as_ref().map(place_text).unwrap_or_default()));

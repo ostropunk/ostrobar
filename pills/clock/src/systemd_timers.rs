@@ -1,5 +1,5 @@
 //! Makes a systemd timer for the timer and for each alarm, so that they ring even when the bar isn't running.
-//! The systemd timer runs this same program, as `ostrobar-clock fire <which> <due> <seconds> <title> <text>
+//! The systemd timer runs this same program, as `ostrobar-clock ringFromTimer <which> <due> <seconds> <title> <text>
 //! <rang>`. It asks the bar to ring. Only if the bar can't, this program rings by itself, and writes in the
 //! file `<rang>` that it did. The units are gone after a logout, and the pill makes them again when it
 //! starts.
@@ -116,7 +116,7 @@ fn update_units(planned_rings: &[PlannedRing], rang_file: &Path) {
         // systemd gives % and $ a meaning in a command, so they are doubled.
         let escape = |text: &str| text.replace('%', "%%").replace('$', "$$");
         command.args([
-            "fire",
+            "ringFromTimer",
             &ring.ring_id,
             &ring.due_seconds.to_string(),
             &ring.ring_seconds.to_string(),
@@ -151,14 +151,14 @@ pub fn take_rang_list(file: &Path) -> Vec<(String, i64)> {
 /// Rings for a systemd timer. This is what the unit runs.
 pub fn ring_for_unit(args: &[String]) -> ExitCode {
     let [ring_id, due_seconds, ring_seconds, title, text, rang_file] = args else {
-        eprintln!("fire <which> <due> <seconds> <title> <text> <rang>");
+        eprintln!("ringFromTimer <which> <due> <seconds> <title> <text> <rang>");
         return ExitCode::FAILURE;
     };
     let bar_program = own_program().as_deref().and_then(Path::parent).map(|folder| folder.join("ostrobar"));
     let mut command = Command::new("timeout");
     command.arg("10").arg(bar_program.unwrap_or_else(|| "ostrobar".into())).args([
         "clock",
-        "fire",
+        "ringFromTimer",
         ring_id,
         due_seconds,
     ]);

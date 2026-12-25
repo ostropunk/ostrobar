@@ -90,9 +90,9 @@ impl ViewBuilder<'_> {
             label: self.t("do_not_disturb"),
             icon: icon.into(),
             on: bell.is_do_not_disturb_on,
-            action: "dnd".into(),
+            action: "doNotDisturb".into(),
         };
-        let mut top_line = vec![Node::from(do_not_disturb_chip).id("dnd")];
+        let mut top_line = vec![Node::from(do_not_disturb_chip).id("doNotDisturb")];
         if bell.notification_count > 0 {
             top_line.push(button(self.t("clear_all"), "trash", "clear").id("clear"));
         }

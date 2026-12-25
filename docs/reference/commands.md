@@ -27,8 +27,8 @@ For scripts: a command that works ends with exit code 0. One that fails ends wit
 
 | Command | What it does |
 |---|---|
-| `ostrobar bar nav` | Moves the keyboard to the bar, or back |
-| `ostrobar bar navTo clock` | Moves the keyboard to that pill |
+| `ostrobar bar toggleKeyboard` | Moves the keyboard to the bar, or back |
+| `ostrobar bar focusPill clock` | Moves the keyboard to that pill |
 | `ostrobar bar pills` | Lists every pill on every screen, as JSON |
 | `ostrobar config problems` | Shows the problems that ⚠ on the bar tells you about |
 | `ostrobar config open` | Opens your settings file in your text editor |
@@ -40,8 +40,8 @@ For scripts: a command that works ends with exit code 0. One that fails ends wit
 | `ostrobar theme get` | Shows the current theme |
 | `ostrobar theme set nord/dark` | Changes the theme. With only `nord`, it stays light or dark as it is now |
 | `ostrobar theme light` | Changes to the theme's light version. `dark` and `toggle` work the same way |
-| `ostrobar lens toggle` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off. `on` and `off` choose, and `state` answers `on`, `off` or `none` if it isn't installed |
-| `ostrobar lens in` | Makes it enlarge more until it is turned off. `out` makes it enlarge less |
+| `ostrobar lens toggle` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off. `on` and `off` choose, and `get` answers `on`, `off` or `none` if it isn't installed |
+| `ostrobar lens zoomIn` | Makes it enlarge more until it is turned off. `zoomOut` makes it enlarge less |
 | `ostrobar lang get` | Shows the current language |
 | `ostrobar lang set sv` | Changes the language |
 
@@ -57,9 +57,9 @@ These changes aren't written to your settings. They last until you change the th
 | `ostrobar mode set auto` | Lets the open windows decide again |
 | `ostrobar mode toggle game` | [Turns a mode on or off](../how-to/bar-modes.md#turn-a-mode-on-and-off-yourself). Without a name, it uses the first mode that has a `startCommand` |
 | `ostrobar automations now` | Shows what the [automations](../how-to/automations.md) are doing |
-| `ostrobar automations pause` | Pauses the night light until its time ends, or resumes it |
-| `ostrobar automations setPause true` | Pauses the night light. `false` resumes it |
-| `ostrobar automations pauseState` | Shows whether the night light is paused |
+| `ostrobar nightLight toggle` | Pauses the night light until its time ends, or resumes it |
+| `ostrobar nightLight setPause true` | Pauses the night light. `false` resumes it |
+| `ostrobar nightLight pauseState` | Shows whether the night light is paused |
 
 ## Your location
 
@@ -69,10 +69,10 @@ The bar has a location, used for the weather and sunset, and can also know your 
 |---|---|
 | `ostrobar location get` | Shows the bar's location: name, latitude and longitude |
 | `ostrobar location set Stockholm 59.33 18.07` | Changes it |
-| `ostrobar location home` | Shows your home |
+| `ostrobar location getHome` | Shows your home |
 | `ostrobar location setHome "Storgatan 1" 59.33 18.06` | Changes your home |
 | `ostrobar location clearHome` | Forgets your home |
-| `ostrobar location atHome true` | Uses your home as the bar's location. `false` keeps them apart |
+| `ostrobar location setAtHome true` | Uses your home as the bar's location. `false` keeps them apart |
 
 Locations are saved in your keyring. If the keyring is locked, nothing is changed. If you don't have a keyring, the location is saved as
 readable text in `config.json`, and the command tells you so.
@@ -82,7 +82,7 @@ readable text in `config.json`, and the command tells you so.
 | Command | What it does |
 |---|---|
 | `ostrobar share send geo "geo:59.33,18.07" "Stockholm"` | Sends something to a pill that can show it, here a place to the map. The last part is a name for it, and is optional. If several pills can show it, you choose one |
-| `ostrobar share catalog` | Lists what your pills can receive, as JSON |
+| `ostrobar share receivers` | Lists what your pills can receive, as JSON |
 
 ## The pills
 
@@ -108,11 +108,11 @@ A command works only while its pill is running. Those called `toggle` open the p
 | Command | What it does |
 |---|---|
 | `ostrobar capture toggle` | Opens or closes the card |
-| `ostrobar capture shot area` | Takes a screenshot of an area. `window` and `screen` work the same way |
+| `ostrobar capture screenshot area` | Takes a screenshot of an area. `window` and `screen` work the same way |
 | `ostrobar capture record` | Starts a recording with the same choices as the last one, or stops it |
-| `ostrobar capture stop` | Stops the recording |
+| `ostrobar capture stopRecording` | Stops the recording |
 | `ostrobar capture replay` | Starts or stops keeping the last seconds in memory. `setReplay true` or `false` chooses, and `replayState` answers `on` or `off` |
-| `ostrobar capture save` | Saves the last seconds |
+| `ostrobar capture saveReplay` | Saves the last seconds |
 | `ostrobar capture stream` | Starts or stops streaming. `setStream true` or `false` chooses, and `streamState` answers `on` or `off` |
 
 **launcher**
@@ -120,7 +120,7 @@ A command works only while its pill is running. Those called `toggle` open the p
 | Command | What it does |
 |---|---|
 | `ostrobar launcher toggle` | Opens or closes the launcher |
-| `ostrobar launcher mode emoji` | Opens it on a tab: `apps`, `emoji`, `symbols`, `kaomoji` or `clipboard` |
+| `ostrobar launcher tab emoji` | Opens it on a tab: `apps`, `emoji`, `symbols`, `kaomoji` or `clipboard` |
 | `ostrobar launcher search firefox` | Opens it with that text typed in |
 
 **music**
@@ -128,7 +128,7 @@ A command works only while its pill is running. Those called `toggle` open the p
 | Command | What it does |
 |---|---|
 | `ostrobar music toggle` | Opens or closes the player |
-| `ostrobar music peek` | Opens the small card with the current track |
+| `ostrobar music togglePeek` | Opens the small card with the current track |
 | `ostrobar music playPause` | Plays or pauses. `setPlaying true` or `false` chooses |
 | `ostrobar music next` | Next track. `previous` goes back |
 | `ostrobar music playState` | Answers `playing`, `paused` or `no player` |
@@ -138,10 +138,10 @@ A command works only while its pill is running. Those called `toggle` open the p
 | Command | What it does |
 |---|---|
 | `ostrobar notification toggle` | Opens or closes the list |
-| `ostrobar notification dnd` | Turns do not disturb on or off. `setDnd true` or `false` chooses, and `dndState` answers `on` or `off` |
+| `ostrobar notification doNotDisturb` | Turns do not disturb on or off. `setDoNotDisturb true` or `false` chooses, and `doNotDisturbState` answers `on` or `off` |
 | `ostrobar notification clear` | Clears the list |
-| `ostrobar notification open` | Opens the latest notification |
-| `ostrobar notification reply` | Lets you write an answer to the latest notification that can be answered |
+| `ostrobar notification openNewest` | Opens the latest notification |
+| `ostrobar notification replyToNewest` | Lets you write an answer to the latest notification that can be answered |
 
 **Other pills**
 
@@ -149,7 +149,7 @@ A command works only while its pill is running. Those called `toggle` open the p
 |---|---|
 | `ostrobar atlas toggle` | Opens or closes the map |
 | `ostrobar atlas open "geo:59.33,18.07?q=Name"` | Shows a place on the map |
-| `ostrobar atlas place` | Shows the chosen place: its name, a tab, and its position |
+| `ostrobar atlas chosenPlace` | Shows the chosen place: its name, a tab, and its position |
 | `ostrobar atlas scheme dark` | Makes the map `light`, `dark` or `auto`. Without a choice, it follows your settings |
 | `ostrobar brightness up` | Makes the screen brighter. `down` makes it darker |
 | `ostrobar brightness set 50` | Sets the screen's brightness, from 0 to 100 |
@@ -163,7 +163,7 @@ A command works only while its pill is running. Those called `toggle` open the p
 | `ostrobar phone ring` | Makes your phone ring |
 | `ostrobar phone status` | Shows whether the phone can be reached, and its battery |
 | `ostrobar settings open` | Opens ⚙. `close` closes it |
-| `ostrobar settings section theme` | Opens a page in ⚙: `theme`, `editor`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps`, `access`, `captures` or `automations` |
+| `ostrobar settings section theme` | Opens a page in ⚙: `theme`, `editor`, `look`, `bar`, `keys`, `dateTime`, `units`, `privacy`, `pills`, `apps`, `accessibility`, `captures` or `automations` |
 | `ostrobar system get` | Shows processor use, memory use and the processor's temperature |
 | `ostrobar updates check` | Looks for updates now |
 | `ostrobar updates update` | Installs updates, in a terminal |
@@ -177,5 +177,5 @@ Many commands already have [a shortcut or can get one](keys.md#shortcuts-anywher
 `hyprland.lua`:
 
 ```lua
-hl.bind("SUPER + M", hl.dsp.exec_cmd("ostrobar launcher mode emoji"))
+hl.bind("SUPER + M", hl.dsp.exec_cmd("ostrobar launcher tab emoji"))
 ```

@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Ukryj powiadomienia przy przechwytywaniu",
         "send_to": "Wyślij do",
         "key_stream": "Włącz lub wyłącz transmisję na żywo",
-        "key_save": "Zapisz ostatnie sekundy",
+        "key_save_replay": "Zapisz ostatnie sekundy",
         "key_replay": "Włącz lub wyłącz powtórki",
         "key_record": "Rozpocznij lub zatrzymaj nagrywanie",
         "key_screen": "Zrób zrzut ekranu",

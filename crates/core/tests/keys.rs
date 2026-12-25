@@ -23,7 +23,7 @@ fn default_keys(preset: &str) -> DefaultKeys {
         Shortcut { action: action.into(), pill: pill.into(), ..serde_json::from_value(fields).unwrap() }
     };
     let desktop = vec![
-        shortcut("bar.nav", "", &["Super+b"], "bar nav"),
+        shortcut("bar.toggleKeyboard", "", &["Super+b"], "bar toggleKeyboard"),
         shortcut("launcher.toggle", "launcher", &["Super+Space"], "launcher toggle"),
         shortcut("music.toggle", "music", &[], "music toggle"),
     ];
@@ -177,8 +177,11 @@ fn actions_not_in_the_file_keep_their_default_keys() {
     let expected = |pairs: &[(&str, &str)]| {
         pairs.iter().map(|(command, keys)| ((*command).to_owned(), (*keys).to_owned())).collect::<Vec<_>>()
     };
-    assert_eq!(commands_and_keys(&[]), expected(&[("bar nav", "Super+b")]));
-    assert_eq!(commands_and_keys(&["music"]), expected(&[("bar nav", ""), ("music toggle", "Super+b")]));
+    assert_eq!(commands_and_keys(&[]), expected(&[("bar toggleKeyboard", "Super+b")]));
+    assert_eq!(
+        commands_and_keys(&["music"]),
+        expected(&[("bar toggleKeyboard", ""), ("music toggle", "Super+b")])
+    );
 }
 
 #[test]
@@ -193,7 +196,7 @@ fn keys_that_clash_with_the_compositors() {
     };
     let compositor_keys = [
         compositor_key("Super+q", None, false),
-        compositor_key("Super+b", Some("bar nav"), false),
+        compositor_key("Super+b", Some("bar toggleKeyboard"), false),
         compositor_key("Super+Space", None, false),
         compositor_key("F6", None, true),
     ];
@@ -239,7 +242,7 @@ fn a_change_of_keys_is_checked() {
         read_change("mail", "mail.reply", json!(["x"])),
         Ok(("mail".into(), object(&json!({ "mail.reply": ["x"] }))))
     );
-    assert!(read_change("hyprland", "bar.nav", json!([])).is_ok());
+    assert!(read_change("hyprland", "bar.toggleKeyboard", json!([])).is_ok());
     for (part, action, bad_keys) in [
         ("bar", "bar.left", json!([])),
         ("bar", "bar.fly", json!(["f"])),
@@ -270,7 +273,7 @@ fn every_action_there_is_has_a_name() {
         let mut actions = parts.iter().filter(|p| p.part == "hyprland").flat_map(|p| &p.actions);
         actions.find(|a| a.action == action).map(|a| a.keys.join(" "))
     };
-    assert_eq!(keys_of("bar.nav").as_deref(), Some("Super+b"));
+    assert_eq!(keys_of("bar.toggleKeyboard").as_deref(), Some("Super+b"));
     assert_eq!(keys_of("launcher.toggle").as_deref(), Some("Super+Space"));
     for action in parts.iter().flat_map(|part| &part.actions) {
         assert!(action.label != action.action && !action.label.starts_with("key_"), "{}", action.action);

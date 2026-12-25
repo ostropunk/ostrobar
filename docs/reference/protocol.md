@@ -550,8 +550,8 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `preview` | `light`?, `colors`, or null | Tries colours without saving them. Null ends it |
 | `saveTheme` | `name`, `light`, `colors`, `recipe`? | Saves a theme and starts using it. Gives its name as `theme`. The errors are `name` (it has no letters or digits) and `builtin` (it is one of the bar's own) |
 | `apps` | | Lists the installed apps that can follow the theme: `app`, `title`, and in `needs` what is missing (`file` and `line`, or only a command to run once) |
-| `setUp` | | Says what the set-up can add: `access` (accessibility aids, and whether each is set up), `capture` and `lens` (whether each plugin for Hyprland is loaded) and the `command` to run in a terminal, with `--access`, `--capture` or `--lens` after it |
-| `lens` | `"on"`, `"off"`, `"toggle"`, `"in"` or `"out"` | Turns the magnifying glass on or off, or changes how much it enlarges |
+| `setUp` | | Says what the set-up can add: `accessibility` (accessibility aids, and whether each is set up), `capture` and `lens` (whether each plugin for Hyprland is loaded) and the `command` to run in a terminal, with `--accessibility`, `--capture` or `--lens` after it |
+| `lens` | `"on"`, `"off"`, `"toggle"`, `"zoomIn"` or `"zoomOut"` | Turns the magnifying glass on or off, or changes how much it enlarges |
 | `forgetUser` | | Deletes the locations and what the bar remembers, and tells all pills to do the same |
 | `open` | `"config"` or `"privacy"` | Opens the settings file, or shows what is saved and sent |
 

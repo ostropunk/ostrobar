@@ -144,7 +144,7 @@ impl Program for Launcher {
         bar: &Bar,
         Start { instances, surroundings, state_folder: folder, waker }: Start,
     ) -> io::Result<Self> {
-        bar.send_hello(&["toggle", "mode", "search"], Vec::new())?;
+        bar.send_hello(&["toggle", "tab", "search"], Vec::new())?;
         let history_file = folder.join("launcher.json");
         let mut pill = Self {
             texts: load_texts(&surroundings),
@@ -506,7 +506,7 @@ impl Launcher {
         let place = Place::for_instance(instance.clone());
         match (command, args) {
             ("toggle", []) => self.toggle(bar, place, None)?,
-            ("mode", [name]) => match Tab::from_name(name) {
+            ("tab", [name]) => match Tab::from_name(name) {
                 Some(tab) => self.toggle(bar, place, Some(tab))?,
                 None => {
                     let tab_names = TABS.map(Tab::name).join(", ");

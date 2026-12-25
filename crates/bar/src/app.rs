@@ -88,7 +88,7 @@ const REDRAW_INTERVAL: Duration = Duration::from_millis(16);
 /// How long a pill has to answer a command. After that, the command fails.
 const ANSWER_TIME_LIMIT: Duration = Duration::from_secs(10);
 /// The name of the ⚠ box and its tab. It stays the same for compatibility: commands such as `ostrobar bar
-/// navTo configCheck` use it.
+/// focusPill configCheck` use it.
 const PROBLEMS_TAB: &str = "configCheck";
 
 pub struct App {
@@ -605,11 +605,11 @@ impl App {
     fn run_command(self: &Rc<Self>, words: &[String], answer: ResultHandler) {
         let words: Vec<_> = words.iter().map(String::as_str).collect();
         let result = match words[..] {
-            ["bar", "nav"] => {
+            ["bar", "toggleKeyboard"] => {
                 self.toggle_keyboard();
                 Ok(String::new())
             }
-            ["bar", "navTo", pill] => {
+            ["bar", "focusPill", pill] => {
                 let was_found = self.bars_with_focused_first().iter().any(|bar| bar.focus_pill(pill));
                 if was_found { Ok(String::new()) } else { Err(format!("no pill \"{pill}\" on the bar")) }
             }
@@ -623,20 +623,23 @@ impl App {
                 open_file(self.loaded_settings.borrow().config.user_path());
                 Ok(String::new())
             }
-            ["automations", command @ ("now" | "pause" | "pauseState")] => {
-                self.run_automations_command(command, None)
+            ["automations", "now"] => Ok(self.apply_and_describe_automations()),
+            ["nightLight", command @ ("toggle" | "pauseState")] => {
+                self.run_night_light_command(command, None)
             }
-            ["automations", command @ "setPause", value @ ("true" | "false")] => {
-                self.run_automations_command(command, Some(value == "true"))
+            ["nightLight", command @ "setPause", value @ ("true" | "false")] => {
+                self.run_night_light_command(command, Some(value == "true"))
             }
             ["mode", command @ "get"] => self.run_mode_command(command, None),
             ["mode", command @ ("set" | "toggle"), name] => self.run_mode_command(command, Some(name)),
             ["mode", command @ "toggle"] => self.run_mode_command(command, None),
-            ["lens", "state"] => {
+            ["lens", "get"] => {
                 let state = self.current_lens().map_or("none", |lens| if lens.on { "on" } else { "off" });
                 Ok(state.into())
             }
-            ["lens", command @ ("on" | "off" | "toggle" | "in" | "out")] => self.run_lens_command(command),
+            ["lens", command @ ("on" | "off" | "toggle" | "zoomIn" | "zoomOut")] => {
+                self.run_lens_command(command)
+            }
             ["theme", command @ ("get" | "light" | "dark" | "toggle")] => self.change_loaded_settings(
                 |loaded_settings| match command {
                     "get" => Ok(()),
@@ -660,7 +663,7 @@ impl App {
                     None => Err(format!("that isn't one of:\n{}", self.list_commands(Some("location")))),
                 }
             }
-            ["share", "catalog"] => Ok(self.receivers_as_json()),
+            ["share", "receivers"] => Ok(self.receivers_as_json()),
             ["share", "send", kind, data, ref label @ ..] if label.len() < 2 => {
                 let label = label.first().copied().unwrap_or_default().into();
                 self.share_from_outside(Parcel { kind: kind.into(), data: data.into(), label, key: None })
@@ -1377,7 +1380,7 @@ impl App {
     }
 
     fn run_lens_command(&self, name: &str) -> CommandResult {
-        let command = LensAction::from_name(name).ok_or("on, off, toggle, in or out")?;
+        let command = LensAction::from_name(name).ok_or("on, off, toggle, zoomIn or zoomOut")?;
         let missing_text = "the lens isn't installed (ostrobar setup --lens)";
         let compositor = self.compositor.as_ref().ok_or(missing_text)?;
         compositor.control_lens(command).map(|()| String::new()).map_err(|e| match e.kind() {

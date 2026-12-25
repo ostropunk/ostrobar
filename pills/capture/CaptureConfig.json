@@ -13,12 +13,12 @@
     // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
     // screen, and "repeating" ones run again while the key is held down. See docs/reference/keys.md.
     "hyprland": {
-        "capture.area": { "keys": ["Print"], "call": "capture shot area" },
-        "capture.window": { "keys": ["Shift+Print"], "call": "capture shot window" },
-        "capture.screen": { "keys": ["Ctrl+Print"], "call": "capture shot screen" },
+        "capture.area": { "keys": ["Print"], "call": "capture screenshot area" },
+        "capture.window": { "keys": ["Shift+Print"], "call": "capture screenshot window" },
+        "capture.screen": { "keys": ["Ctrl+Print"], "call": "capture screenshot screen" },
         "capture.record": { "keys": [], "call": "capture record" },
         "capture.replay": { "keys": [], "call": "capture replay" },
-        "capture.save": { "keys": [], "call": "capture save" },
+        "capture.saveReplay": { "keys": [], "call": "capture saveReplay" },
         "capture.stream": { "keys": [], "call": "capture stream" }
     },
     "settings": {

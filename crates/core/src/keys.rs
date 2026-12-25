@@ -468,7 +468,7 @@ impl Keys {
 
     /// Returns the keys to show when the pointer rests on a button in a pill's card. They are listed by the
     /// action of the button. It can be an action in the card, where "calendar.new" becomes "new", or a
-    /// shortcut whose command calls the pill, where "capture shot area" becomes "shot:area".
+    /// shortcut whose command calls the pill, where "capture screenshot area" becomes "screenshot:area".
     pub fn button_keys(&self, pill: &str, default_keys: Option<&Json>) -> BTreeMap<String, Vec<String>> {
         let button_action =
             |name: &str, separator: char| name.strip_prefix(pill)?.strip_prefix(separator).map(str::to_owned);

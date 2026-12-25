@@ -128,7 +128,7 @@ impl Compositor for Hyprland {
     }
 
     fn control_lens(&self, action: LensAction) -> io::Result<()> {
-        self.run_request(&format!("{LENS_PLUGIN} {}", action.name()))
+        self.run_request(&format!("{LENS_PLUGIN} {}", action.plugin_word()))
     }
 
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()> {
@@ -340,6 +340,13 @@ fn lens_config_in_lua(settings: &[(&str, Json)]) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_lens_plugin_has_words_of_its_own() {
+        let plugin_word = |name| LensAction::from_name(name).map(LensAction::plugin_word);
+        assert_eq!((plugin_word("zoomIn"), plugin_word("zoomOut")), (Some("in"), Some("out")));
+        assert_eq!((plugin_word("toggle"), plugin_word("in")), (Some("toggle"), None));
+    }
 
     #[test]
     fn state_is_parsed() {

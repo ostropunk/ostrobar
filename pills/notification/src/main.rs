@@ -241,7 +241,18 @@ impl Pill {
             icon: "bellOff".into(),
             shows: false,
         };
-        bar.send_hello(&["toggle", "dnd", "setDnd", "dndState", "clear", "open", "reply"], vec![receiver])
+        bar.send_hello(
+            &[
+                "toggle",
+                "doNotDisturb",
+                "setDoNotDisturb",
+                "doNotDisturbState",
+                "clear",
+                "openNewest",
+                "replyToNewest",
+            ],
+            vec![receiver],
+        )
     }
 
     fn read_settings(&mut self, instances: &BTreeMap<String, Settings>) {
@@ -266,19 +277,19 @@ impl Pill {
             "toggle" => {
                 bar.toggle_card(self.open_places.first(), self.instances.first())?;
             }
-            "dnd" => self.set_do_not_disturb(!self.is_do_not_disturb_on),
-            "setDnd" => match argument {
+            "doNotDisturb" => self.set_do_not_disturb(!self.is_do_not_disturb_on),
+            "setDoNotDisturb" => match argument {
                 Some("true" | "on") => self.set_do_not_disturb(true),
                 Some("false" | "off") => self.set_do_not_disturb(false),
-                _ => return Ok((false, "setDnd true|false".into())),
+                _ => return Ok((false, "setDoNotDisturb true|false".into())),
             },
-            "dndState" => {}
+            "doNotDisturbState" => {}
             "clear" => self.clear_notifications(),
-            "open" => {
+            "openNewest" => {
                 let newest_id = self.reachable_notifications().next().map(|notification| notification.id);
                 newest_id.into_iter().for_each(|id| self.activate(id));
             }
-            "reply" => {
+            "replyToNewest" => {
                 let answerable_notification = self.reachable_notifications().find(|notification| {
                     notification.live.reply_placeholder.is_some() || notification.needs_paste()
                 });
@@ -294,7 +305,7 @@ impl Pill {
             }
             _ => return Ok((false, format!("no \"{command}\""))),
         }
-        let is_state_command = matches!(command, "dnd" | "setDnd" | "dndState");
+        let is_state_command = matches!(command, "doNotDisturb" | "setDoNotDisturb" | "doNotDisturbState");
         Ok((
             true,
             if is_state_command {
@@ -417,7 +428,7 @@ impl Pill {
             (parts.next().unwrap_or_default(), parts.next().and_then(|id| id.parse().ok()));
         let index = parts.next().and_then(|text| text.parse::<usize>().ok());
         match (action_name, id) {
-            ("dnd", _) => self.set_do_not_disturb(!self.is_do_not_disturb_on),
+            ("doNotDisturb", _) => self.set_do_not_disturb(!self.is_do_not_disturb_on),
             ("clear", _) => {
                 self.clear_notifications();
                 // The rows stay in the open card, so it doesn't say that there are none.

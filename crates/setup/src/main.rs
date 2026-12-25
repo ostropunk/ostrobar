@@ -30,11 +30,12 @@ use ostrobar_core::folders::Folders;
 use run::Run;
 use std::process::ExitCode;
 
-const USAGE: &str = "ostrobar setup [--access | --capture | --lens] [--dry-run]
+const USAGE: &str = "ostrobar setup [--accessibility | --capture | --lens] [--dry-run]
 ostrobar setup --add PILL [ROW] | --add-services PILL | --remove PILL [--dry-run]
 ostrobar setup --pill PILL [--dry-run | --undo]
 ostrobar setup --undo | --status
-  --access    only the accessibility aids
+  --accessibility
+              only the accessibility aids
   --capture   only the plugin for captures without the bar
   --lens      only the magnifying glass around the cursor
   --add       a pill last in a row: bar/right, bar/side/left/top, monitors/DP-1/left, modes/game/bar/right
@@ -63,7 +64,7 @@ fn main() -> ExitCode {
     };
     let step: RunStep = match *other_arguments {
         [] => Box::new(Run::run_all_steps),
-        ["--access"] => Box::new(Run::set_up_access),
+        ["--accessibility"] => Box::new(Run::set_up_access),
         ["--capture"] => Box::new(|run| plugins::offer_capture(run, true)),
         ["--lens"] => Box::new(|run| plugins::offer_lens(run, true)),
         ["--add", pill] => Box::new(move |run| pills::add_pill(run, pill, None)),

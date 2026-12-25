@@ -74,7 +74,7 @@ struct Pill {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if args.first().is_some_and(|argument| argument == "fire") {
+    if args.first().is_some_and(|argument| argument == "ringFromTimer") {
         return systemd_timers::ring_for_unit(&args[1..]);
     }
     run::<Pill>()
@@ -268,7 +268,7 @@ impl Pill {
             icon: "alarmClock".into(),
             shows: false,
         };
-        bar.send_hello(&["timer", "alarm", "fire"], vec![receiver])
+        bar.send_hello(&["timer", "alarm", "ringFromTimer"], vec![receiver])
     }
 
     fn t(&self, key: &str) -> String {
@@ -433,7 +433,7 @@ impl Pill {
             }
             ("timer", ["state"]) => {}
             // A systemd timer asks whether this pill rings.
-            ("fire", [ring_id, due_seconds]) => {
+            ("ringFromTimer", [ring_id, due_seconds]) => {
                 self.ring_due(bar)?;
                 let has_rung =
                     self.rung_ids.contains(&((*ring_id).to_owned(), due_seconds.parse().unwrap_or(0)));

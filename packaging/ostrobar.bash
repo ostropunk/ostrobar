@@ -5,7 +5,7 @@ _ostrobar() {
     if [ "$COMP_CWORD" -eq 1 ]; then
         words="$(ostrobar commands 2>/dev/null | cut -d' ' -f1) commands setup fetch report restart log"
     elif [ "${COMP_WORDS[1]}" = setup ]; then
-        words="--dry-run --undo --status --access --capture --lens --add --add-services --remove --pill"
+        words="--dry-run --undo --status --accessibility --capture --lens --add --add-services --remove --pill"
     elif [ "${COMP_WORDS[1]}" = fetch ]; then
         words="--loop --print --spin --theme --width --turns --seconds --tilt --yaw --help"
     elif [ "$COMP_CWORD" -eq 2 ]; then

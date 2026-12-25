@@ -57,7 +57,7 @@ impl KeyringTask {
         };
         match *words {
             ["get"] => Some(Self::ReadLocation(LocationKind::Bar)),
-            ["home"] => Some(Self::ReadLocation(LocationKind::Home)),
+            ["getHome"] => Some(Self::ReadLocation(LocationKind::Home)),
             ["set", name, lat, lon] => {
                 Some(Self::SetLocation(LocationKind::Bar, parse_location(name, lat, lon)?))
             }
@@ -65,7 +65,7 @@ impl KeyringTask {
                 Some(Self::SetLocation(LocationKind::Home, parse_location(name, lat, lon)?))
             }
             ["clearHome"] => Some(Self::ClearHome),
-            ["atHome", is_at_home] => Some(Self::SetAtHome(is_at_home.parse().ok()?)),
+            ["setAtHome", is_at_home] => Some(Self::SetAtHome(is_at_home.parse().ok()?)),
             _ => None,
         }
     }
@@ -715,7 +715,7 @@ mod tests {
             assert_eq!(KeyringTask::from_words(&wrong_words), None, "{wrong_words:?}");
         }
         assert_eq!(
-            (KeyringTask::from_words(&["set", "Here"]), KeyringTask::from_words(&["atHome", "yes"])),
+            (KeyringTask::from_words(&["set", "Here"]), KeyringTask::from_words(&["setAtHome", "yes"])),
             (None, None)
         );
     }

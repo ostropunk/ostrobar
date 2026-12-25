@@ -30,13 +30,13 @@ use view::{SERVICES, Service, ViewData};
 
 const COMMANDS: [&str; 11] = [
     "toggle",
-    "shot",
+    "screenshot",
     "record",
-    "stop",
+    "stopRecording",
     "replay",
     "setReplay",
     "replayState",
-    "save",
+    "saveReplay",
     "stream",
     "setStream",
     "streamState",
@@ -259,14 +259,14 @@ impl Pill {
     ) -> io::Result<()> {
         let (name, argument) = action.split_once(':').unwrap_or((action, ""));
         match name {
-            "shot" => {
+            "screenshot" => {
                 if let Some(target) = ScreenshotTarget::from_name(argument) {
                     self.take_screenshot(bar, target)?;
                 }
             }
             "target" => self.save_choices(Choices { screen: argument == "screen", ..self.choices }),
             "record" => self.toggle_recording(bar)?,
-            "stop" => self.stop_recording(bar)?,
+            "stopRecording" => self.stop_recording(bar)?,
             "sound" => {
                 let sound = serde_json::from_value(argument.into()).unwrap_or_default();
                 self.save_choices(Choices { sound, ..self.choices });
@@ -277,7 +277,7 @@ impl Pill {
                 bar.send(&FromPill::Set { instance, setting, value })?;
             }
             "replay" => self.set_replay(!self.recorders.contains_key(&RecorderKind::Replay)),
-            "save" => {
+            "saveReplay" => {
                 self.close_card(bar)?;
                 self.save_replay();
             }
@@ -337,14 +337,14 @@ impl Pill {
                 bar.toggle_card(self.open_places.iter().next(), self.instances.keys().next())?;
                 return Ok((true, String::new()));
             }
-            "shot" => {
+            "screenshot" => {
                 let Some(target) = argument.and_then(ScreenshotTarget::from_name) else {
-                    return Ok((false, "shot area|window|screen".into()));
+                    return Ok((false, "screenshot area|window|screen".into()));
                 };
                 self.take_screenshot(bar, target)?;
                 return Ok((true, String::new()));
             }
-            "record" | "stop" => {
+            "record" | "stopRecording" => {
                 if command == "record" {
                     self.toggle_recording(bar)?
                 } else {
@@ -352,7 +352,7 @@ impl Pill {
                 }
                 return Ok((true, String::new()));
             }
-            "save" => {
+            "saveReplay" => {
                 self.save_replay();
                 return Ok((true, String::new()));
             }

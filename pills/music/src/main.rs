@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 use view::{Tab, ViewData};
 
-const COMMANDS: [&str; 7] = ["toggle", "peek", "playPause", "setPlaying", "playState", "next", "previous"];
+const COMMANDS: [&str; 7] =
+    ["toggle", "togglePeek", "playPause", "setPlaying", "playState", "next", "previous"];
 
 /// What is remembered between runs.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -239,7 +240,7 @@ impl Pill {
                 self.toggle_card(bar, Part::Full)?;
                 ""
             }
-            ("peek", _) => {
+            ("togglePeek", _) => {
                 self.toggle_card(bar, Part::Peek)?;
                 ""
             }

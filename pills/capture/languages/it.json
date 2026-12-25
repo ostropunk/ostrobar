@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Nascondi le notifiche nelle catture",
         "send_to": "Invia a",
         "key_stream": "Attiva o disattiva la diretta",
-        "key_save": "Salva gli ultimi secondi",
+        "key_save_replay": "Salva gli ultimi secondi",
         "key_replay": "Attiva o disattiva i replay",
         "key_record": "Avvia o ferma una registrazione",
         "key_screen": "Cattura lo schermo",

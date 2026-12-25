@@ -208,31 +208,38 @@ pub struct Lens {
     pub in_captures: bool,
 }
 
-/// What the lens can be told to do. The names are those of the bar's commands and the plugin's.
+/// What the lens can be told to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LensAction {
     On,
     Off,
     Toggle,
-    In,
-    Out,
+    ZoomIn,
+    ZoomOut,
 }
 
 impl LensAction {
-    const ALL: [(&'static str, Self); 5] = [
-        ("on", Self::On),
-        ("off", Self::Off),
-        ("toggle", Self::Toggle),
-        ("in", Self::In),
-        ("out", Self::Out),
-    ];
-
+    /// Reads the name that the action has in the bar's own commands.
     pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.iter().find(|(action_name, _)| *action_name == name).map(|(_, action)| *action)
+        Some(match name {
+            "on" => Self::On,
+            "off" => Self::Off,
+            "toggle" => Self::Toggle,
+            "zoomIn" => Self::ZoomIn,
+            "zoomOut" => Self::ZoomOut,
+            _ => return None,
+        })
     }
 
-    fn name(self) -> &'static str {
-        Self::ALL.iter().find(|(_, action)| *action == self).map_or("", |(name, _)| name)
+    /// Returns the word that the plugin has for the action.
+    fn plugin_word(self) -> &'static str {
+        match self {
+            Self::On => "on",
+            Self::Off => "off",
+            Self::Toggle => "toggle",
+            Self::ZoomIn => "in",
+            Self::ZoomOut => "out",
+        }
     }
 }
 

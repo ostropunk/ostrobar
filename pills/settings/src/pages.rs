@@ -47,7 +47,7 @@ impl Page {
         (Self::Privacy, "privacy", "privacy", "locked"),
         (Self::Pills, "pills", "pills", "app"),
         (Self::Apps, "apps", "apps_in_the_theme", "star"),
-        (Self::Accessibility, "access", "accessibility", "accessibility"),
+        (Self::Accessibility, "accessibility", "accessibility", "accessibility"),
         (Self::Captures, "captures", "captures", "camera"),
         (Self::Automations, "automations", "automations", "clock"),
     ];

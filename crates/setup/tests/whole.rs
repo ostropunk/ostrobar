@@ -363,7 +363,7 @@ fn apps_get_their_theme_line() {
 fn conflicting_keys_are_given_to_the_bar() {
     let home = TestHome::new("keys");
     let binds = "local mod = \"SUPER\"\n\
-        hl.bind(mod .. \" + B\", hl.dsp.exec_cmd(\"ostrobar bar nav\"))\n\
+        hl.bind(mod .. \" + B\", hl.dsp.exec_cmd(\"ostrobar bar toggleKeyboard\"))\n\
         hl.bind(\"SUPER + Q\", hl.dsp.exec_cmd(\"kitty\"))\n\
         pcall(dofile, os.getenv(\"HOME\") .. \"/.local/state/ostrobar/keys/hyprland.lua\")\n";
     home.write_file(".config/hypr/hyprland.lua", binds);
@@ -380,7 +380,7 @@ fn conflicting_keys_are_given_to_the_bar() {
     let lua = home.read_text(".config/hypr/hyprland.lua");
     let lines: Vec<_> = lua.lines().collect();
     assert!(
-        lines[1].starts_with("-- hl.bind(mod") && lines[1].ends_with("(the bar's now: bar.nav)"),
+        lines[1].starts_with("-- hl.bind(mod") && lines[1].ends_with("(the bar's now: bar.toggleKeyboard)"),
         "{output}"
     );
     assert!(lines[2].starts_with("hl.bind(") && lines[3].starts_with("pcall("), "{lua}");
@@ -623,7 +623,7 @@ fn accessibility_has_a_run_of_its_own() {
     home.write_file(".config/ostrobar/config.json", own_text);
     let status = || -> Json { serde_json::from_str(&home.run(&["--status"], &[])).expect("JSON") };
     let active_aids = |status_json: &Json| {
-        let aids = status_json["access"].as_array().cloned().unwrap_or_default();
+        let aids = status_json["accessibility"].as_array().cloned().unwrap_or_default();
         aids.iter().filter(|aid| aid[1] == true).map(|aid| aid[0].as_str().unwrap_or("").into()).collect()
     };
     let aids_before: Vec<String> = active_aids(&status());
@@ -631,10 +631,10 @@ fn accessibility_has_a_run_of_its_own() {
     assert_eq!(status()["lens"], false);
 
     let files_before = read_files(&home.0.join(".config"));
-    home.run(&["--access", "--dry-run"], &["y", "a"]);
+    home.run(&["--accessibility", "--dry-run"], &["y", "a"]);
     assert_eq!(read_files(&home.0.join(".config")), files_before);
 
-    let output = home.run(&["--access"], &["y", "a"]);
+    let output = home.run(&["--accessibility"], &["y", "a"]);
     let config = home.read_config();
     // Only the aids are set up, so the config gets no pills.
     assert_eq!((&config["theme"], &config["bar"]), (&json!("highcontrast/dark"), &Json::Null), "{output}");

@@ -9,7 +9,7 @@
         "no_notifications_in_captures": "Hide notifications in captures",
         "send_to": "Send to",
         "key_stream": "Live streaming on or off",
-        "key_save": "Save the last few seconds",
+        "key_save_replay": "Save the last few seconds",
         "key_replay": "Replays on or off",
         "key_record": "Start or stop a recording",
         "key_screen": "Take a picture of the screen",

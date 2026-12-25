@@ -28,7 +28,7 @@ A pill can have shortcuts of its own in its card. They are listed under ⚙ → 
 
 | Key | What it does | Name |
 |---|---|---|
-| Super+B | Moves the keyboard to the bar | `bar.nav` |
+| Super+B | Moves the keyboard to the bar | `bar.toggleKeyboard` |
 | Super+Space | Opens the launcher | `launcher.toggle` |
 | Play, next and previous keys | Control the music | `music.playPause`, `music.next`, `music.previous` |
 | Brightness keys | Change the brightness of the screen and the keyboard | `brightness.up`, `brightness.down`, `brightness.keyboardUp`, `brightness.keyboardDown` |
@@ -45,10 +45,10 @@ These have no key until you choose one:
 | `music.toggle` | Opens the music player |
 | `capture.record` | Starts or stops a recording |
 | `capture.replay` | Starts or stops keeping the last seconds in memory |
-| `capture.save` | Saves the last seconds |
+| `capture.saveReplay` | Saves the last seconds |
 | `capture.stream` | Starts or stops live streaming |
 | `bar.lens` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off |
-| `bar.lensIn`, `bar.lensOut` | Makes the magnifying glass enlarge more or less |
+| `bar.lensZoomIn`, `bar.lensZoomOut` | Makes the magnifying glass enlarge more or less |
 | `mode.<name>` | Turns a [mode](../how-to/bar-modes.md) on or off, such as `mode.game` |
 
 ### If they don't work

@@ -85,7 +85,7 @@ If you give several conditions, all of them must be true. Without `from` and `to
 
 ## Pause the night light
 
-`ostrobar automations pause` turns the night light off until its time ends. Run it again to turn it back on.
+`ostrobar nightLight toggle` turns the night light off until its time ends. Run it again to turn it back on.
 
 The night light also pauses while you watch or edit video, play a game, or have a window in fullscreen. The setting `"nightLightExceptions"` has the list of
 apps.
