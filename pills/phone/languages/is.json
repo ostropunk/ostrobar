@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "Slökkt er á þessu á {name}. Til að kveikja á því skaltu opna KDE Connect, velja tölvuna og svo Plugin settings:",
         "the_rest_of_the_pill_works": "Allt annað í pillunni virkar án þeirra.",
         "phone_is_paired": "{name} parað",
-        "and_more": "(og {paired} í viðbót)",
+        "and_more": "(og {count} í viðbót)",
         "phone_the_phone_kde_connect_pairs": "Sími: paraðu símann þinn við KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect er ekki uppsett. Keyrðu pacman -S kdeconnect og keyrðu þetta svo aftur.",
         "kde_connect_starts_with_your_desktop": "Þú getur aðeins parað símann af skjáborðinu. Skráðu þig inn í Hyprland og keyrðu svo",

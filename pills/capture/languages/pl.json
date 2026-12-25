@@ -63,7 +63,7 @@
         "turn_on": "Włącz",
         "save_s": "Zapisz {replay_seconds} s",
         "save_the_last_seconds": { "one": "Zapisz ostatnią sekundę", "few": "Zapisz ostatnie {count} sekundy", "many": "Zapisz ostatnie {count} sekund" },
-        "the_last_seconds_of_the_screen": "ostatnie {replay_seconds} s ekranu z dźwiękiem wybranym powyżej",
+        "the_last_seconds_of_the_screen": "ostatnie {count} s ekranu z dźwiękiem wybranym powyżej",
         "end_the_stream": "Zakończ transmisję na żywo",
         "go_live": "Nadawaj na żywo",
         "the_screen_and_the_sound_chosen": "ekran z dźwiękiem wybranym powyżej",

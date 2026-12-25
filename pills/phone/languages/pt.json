@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "Estas funções estão desligadas em {name}. Para as ligar, abra o KDE Connect, escolha o computador e depois Plugin settings:",
         "the_rest_of_the_pill_works": "Tudo o resto na pílula funciona sem elas.",
         "phone_is_paired": "{name} emparelhado",
-        "and_more": "(e mais {paired})",
+        "and_more": "(e mais {count})",
         "phone_the_phone_kde_connect_pairs": "Telemóvel: emparelhe o seu telemóvel com o KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "O KDE Connect não está instalado. Execute pacman -S kdeconnect e volte a executar isto.",
         "kde_connect_starts_with_your_desktop": "Só pode emparelhar o telemóvel a partir do ambiente de trabalho. Inicie sessão no Hyprland e depois execute",

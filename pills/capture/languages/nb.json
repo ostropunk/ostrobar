@@ -62,7 +62,7 @@
         "turn_on": "Slå på",
         "save_s": "Lagre {replay_seconds} s",
         "save_the_last_seconds": { "one": "Lagre det siste sekundet", "other": "Lagre de siste {count} sekundene" },
-        "the_last_seconds_of_the_screen": "de siste {replay_seconds} sekundene av skjermen, med lyden du valgte over",
+        "the_last_seconds_of_the_screen": "de siste {count} sekundene av skjermen, med lyden du valgte over",
         "end_the_stream": "Avslutt direktesendingen",
         "go_live": "Gå live",
         "the_screen_and_the_sound_chosen": "skjermen, med lyden du valgte over",

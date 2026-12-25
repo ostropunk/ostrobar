@@ -62,7 +62,7 @@
         "turn_on": "Activer",
         "save_s": "Enregistrer {replay_seconds} s",
         "save_the_last_seconds": { "one": "Enregistrer la dernière seconde", "other": "Enregistrer les {count} dernières secondes" },
-        "the_last_seconds_of_the_screen": "les {replay_seconds} dernières secondes de l’écran, avec le son choisi ci-dessus",
+        "the_last_seconds_of_the_screen": "les {count} dernières secondes de l’écran, avec le son choisi ci-dessus",
         "end_the_stream": "Arrêter le direct",
         "go_live": "Passer en direct",
         "the_screen_and_the_sound_chosen": "l’écran, avec le son choisi ci-dessus",

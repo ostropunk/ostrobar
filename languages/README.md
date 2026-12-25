@@ -33,10 +33,11 @@ Many languages use different forms for one and several. Write each form that you
 ```jsonc
 "minutes": { "one": "{count} minut", "other": "{count} minuter" }                               // Swedish
 "minutes": { "one": "{count} minuta", "few": "{count} minuty", "many": "{count} minut" }        // Polish
+"watts": { "one": "{count} wat", "few": "{count} waty", "many": "{count} watów", "other": "{count} wata" }  // Polish, "other" is for 1,5
 "minutes": { "other": "{count}分" }                                                              // Japanese
 ```
 
-The forms have the same names as in the standard CLDR. Most languages use `one` and `other`. The rules for each language are in `plural` in
+The forms have the same names as in the standard CLDR. Most languages use `one` and `other`. The rules for each language are in `plural_form` in
 `crates/core/src/language.rs`. If your language needs other rules, they must be added there.
 
 ## Add a language

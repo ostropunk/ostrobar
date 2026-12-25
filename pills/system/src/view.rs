@@ -85,15 +85,6 @@ impl ViewData<'_> {
         self.texts.t("size_mib", &[("n", self.texts.format_number(mib, 0).into())])
     }
 
-    fn spoken_size(&self, mib: f64) -> String {
-        if mib >= 1024.0 {
-            return self
-                .texts
-                .t("gigabytes", &[("amount", self.texts.format_number(mib / 1024.0, 1).into())]);
-        }
-        self.texts.t("megabytes", &[("value", self.texts.format_number(mib, 0).into())])
-    }
-
     fn gib_text(&self, gib: f64, decimals: usize) -> String {
         self.texts.t("size_gib", &[("n", self.texts.format_number(gib, decimals).into())])
     }
@@ -272,7 +263,7 @@ impl ViewData<'_> {
                 ),
             ];
             let cpu = self.percent_text(process.cpu, 1);
-            let spoken_details = format!("CPU {cpu}, {}", self.spoken_size(process.memory));
+            let spoken_details = format!("CPU {cpu}, {}", spoken_size(self.texts, process.memory));
             line(3.0, parts).id(format!("process:{i}")).spoken(&*process.name).spoken_details(spoken_details)
         };
         let table =
@@ -285,7 +276,7 @@ impl ViewData<'_> {
         let bar_text = |memory: String, cpu: String| {
             self.texts.t("this_bar_ram_cpu", &[("value", memory.into()), ("bar_cpu", cpu.into())])
         };
-        let spoken = bar_text(self.spoken_size(bar_use.memory), self.percent_text(bar_use.cpu, 1));
+        let spoken = bar_text(spoken_size(self.texts, bar_use.memory), self.percent_text(bar_use.cpu, 1));
         let shown_text = bar_text(self.size_text(bar_use.memory), self.percent_text(bar_use.cpu, 1));
         text(shown_text, TextSize::Small, "textFaint").spoken(spoken.replace(" · ", ", ")).id("bar")
     }
@@ -370,4 +361,31 @@ fn rect((x, y, width, height): (f32, f32, f32, f32), radius: f32, color: &str) -
 
 fn drawing(height: f32, shapes: Vec<Shape>) -> Node {
     Node::from(Kind::Drawing { width: DRAWING_WIDTH, height, shapes, areas: Vec::new() }).spoken("")
+}
+
+/// Returns a size in words, such as "1.5 gigabytes".
+fn spoken_size(texts: &Texts, mib: f64) -> String {
+    if mib >= 1024.0 {
+        let gib = (mib / 1024.0 * 10.0).round() / 10.0;
+        return texts.t("gigabytes", &[("count", gib.into())]);
+    }
+    texts.t("megabytes", &[("count", mib.round().into())])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_protocol::message::Surroundings;
+
+    #[test]
+    fn one_megabyte_and_several() {
+        let sizes = |language: &str, locale: &str| {
+            let surroundings =
+                Surroundings { language: language.into(), locale: locale.into(), ..Default::default() };
+            let texts = ostrobar_pill::load_texts(&surroundings);
+            [1.2, 512.0, 1024.0, 1536.0].map(|mib| spoken_size(&texts, mib))
+        };
+        assert_eq!(sizes("en", "en_GB"), ["1 megabyte", "512 megabytes", "1 gigabyte", "1.5 gigabytes"]);
+        assert_eq!(sizes("pl", "pl_PL"), ["1 megabajt", "512 megabajtów", "1 gigabajt", "1,5 gigabajta"]);
+    }
 }

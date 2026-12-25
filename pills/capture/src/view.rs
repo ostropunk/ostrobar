@@ -254,19 +254,19 @@ impl ViewData<'_> {
     }
 
     fn replay_part(&self) -> Vec<Node> {
-        let values = [("replay_seconds", (self.replay_seconds as f64).into())];
+        let count = [("count", (self.replay_seconds as f64).into())];
         let toggle_key = if self.is_replay_on { "turn_off" } else { "turn_on" };
         let toggle_button =
             button(self.t(toggle_key), "replay", "replay").spoken(self.spoken_label("replay", toggle_key));
         let mut buttons = vec![toggle_button.id("replay")];
         if self.is_replay_on {
-            let spoken_values = [("count", (self.replay_seconds as f64).into())];
-            let spoken = self.texts.t("save_the_last_seconds", &spoken_values);
+            let spoken = self.texts.t("save_the_last_seconds", &count);
+            let values = [("replay_seconds", (self.replay_seconds as f64).into())];
             buttons.push(
                 button(self.texts.t("save_s", &values), "download", "saveReplay").id("save").spoken(spoken),
             );
         }
-        let description = capitalize(&self.texts.t("the_last_seconds_of_the_screen", &values));
+        let description = capitalize(&self.texts.t("the_last_seconds_of_the_screen", &count));
         vec![line(1.5, buttons), small_wrapped_text(description, "textFaint")]
     }
 

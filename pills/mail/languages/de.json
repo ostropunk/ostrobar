@@ -60,7 +60,7 @@
         "no_starred_mail": "Keine markierten E-Mails",
         "no_mail_with_attachments": "Keine E-Mails mit Anhängen",
         "nothing_here": "Hier sind keine E-Mails",
-        "messages": "{total} E-Mails",
+        "messages": { "one": "{count} E-Mail", "other": "{count} E-Mails" },
         "pick_a_message": "Wähle eine E-Mail",
         "from_sender": "Von: {sender}",
         "cc_people": "Cc: {people}",

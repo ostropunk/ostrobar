@@ -133,13 +133,17 @@ impl Language {
     }
 }
 
-/// Returns which form of a text goes with a number, by CLDR's rules for whole numbers.
+/// Returns which form of a text goes with a number, by CLDR's rules. A text whose number can have
+/// decimals needs the form "other" in every language.
 pub fn plural_form(code: &str, count: f64) -> &'static str {
     let whole_number = count.abs().floor() as u64;
+    let has_decimals = count.fract() != 0.0;
     let (last_digit, last_two_digits) = (whole_number % 10, whole_number % 100);
     match code.split(['-', '_']).next().unwrap_or_default() {
         "ja" => "other",
         "fr" if whole_number <= 1 => "one",
+        "ro" if has_decimals => "few",
+        _ if has_decimals => "other",
         "is" if last_digit == 1 && last_two_digits != 11 => "one",
         "fr" | "is" => "other",
         _ if whole_number == 1 => "one",

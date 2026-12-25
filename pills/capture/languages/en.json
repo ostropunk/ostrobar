@@ -62,7 +62,7 @@
         "turn_on": "Turn on",
         "save_s": "Save {replay_seconds} s",
         "save_the_last_seconds": { "one": "Save the last second", "other": "Save the last {count} seconds" },
-        "the_last_seconds_of_the_screen": "the last {replay_seconds} seconds of the screen, with the sound you chose above",
+        "the_last_seconds_of_the_screen": "the last {count} seconds of the screen, with the sound you chose above",
         "end_the_stream": "End the live stream",
         "go_live": "Go live",
         "the_screen_and_the_sound_chosen": "the screen, with the sound you chose above",

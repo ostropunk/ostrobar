@@ -61,7 +61,7 @@
         "turn_on": "オンにする",
         "save_s": "{replay_seconds} 秒を保存",
         "save_the_last_seconds": { "other": "直前の{count}秒を保存" },
-        "the_last_seconds_of_the_screen": "画面の直前の {replay_seconds} 秒と、上で選んだ音声",
+        "the_last_seconds_of_the_screen": "画面の直前の {count} 秒と、上で選んだ音声",
         "end_the_stream": "ライブ配信を終了",
         "go_live": "ライブ配信",
         "the_screen_and_the_sound_chosen": "画面と、上で選んだ音声",

@@ -62,7 +62,7 @@
         "turn_on": "Einschalten",
         "save_s": "{replay_seconds} s speichern",
         "save_the_last_seconds": { "one": "Die letzte Sekunde speichern", "other": "Die letzten {count} Sekunden speichern" },
-        "the_last_seconds_of_the_screen": "die letzten {replay_seconds} Sekunden des Bildschirms, mit dem Ton, den du oben gewählt hast",
+        "the_last_seconds_of_the_screen": "die letzten {count} Sekunden des Bildschirms, mit dem Ton, den du oben gewählt hast",
         "end_the_stream": "Livestream beenden",
         "go_live": "Live gehen",
         "the_screen_and_the_sound_chosen": "der Bildschirm, mit dem Ton, den du oben gewählt hast",

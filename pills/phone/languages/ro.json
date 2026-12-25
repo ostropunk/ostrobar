@@ -64,7 +64,7 @@
         "on_these_are_off_kde_connect": "Acestea sunt oprite pe {name}. Ca să le pornești, deschide KDE Connect, alege calculatorul, apoi Plugin settings:",
         "the_rest_of_the_pill_works": "Restul pastilei funcționează fără ele.",
         "phone_is_paired": "{name} asociat",
-        "and_more": "(și încă {paired})",
+        "and_more": "(și încă {count})",
         "phone_the_phone_kde_connect_pairs": "Telefon: asociază-ți telefonul cu KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect nu este instalat. Rulează pacman -S kdeconnect, apoi rulează din nou asta.",
         "kde_connect_starts_with_your_desktop": "Poți asocia telefonul doar de pe desktop. Autentifică-te în Hyprland, apoi rulează",

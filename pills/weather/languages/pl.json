@@ -9,16 +9,8 @@
         "the_forecasts_kept_for_a_while": "najnowsze prognozy i miejsca, których dotyczą",
         "today": "Dziś",
         "tomorrow": "Jutro",
-        "millimetres": {
-            "one": "{count} milimetr",
-            "few": "{count} milimetry",
-            "many": "{count} milimetrów"
-        },
-        "metres_per_second": {
-            "one": "{count} metr na sekundę",
-            "few": "{count} metry na sekundę",
-            "many": "{count} metrów na sekundę"
-        },
+        "millimetres": { "one": "{count} milimetr", "few": "{count} milimetry", "many": "{count} milimetrów", "other": "{count} milimetra" },
+        "metres_per_second": { "one": "{count} metr na sekundę", "few": "{count} metry na sekundę", "many": "{count} metrów na sekundę", "other": "{count} metra na sekundę" },
         "offline": "offline",
         "fetched": "pobrano {time}",
         "has_no_forecast_for_choose_another": "{provider_name} nie ma prognozy dla miejsca {place}. Wybierz inną usługę",

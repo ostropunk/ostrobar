@@ -24,11 +24,7 @@
         "power_saver": "Oszczędzanie energii",
         "balanced": "Zrównoważony",
         "performance": "Wydajność",
-        "watts": {
-            "one": "{count} wat",
-            "few": "{count} waty",
-            "many": "{count} watów"
-        },
+        "watts": { "one": "{count} wat", "few": "{count} waty", "many": "{count} watów", "other": "{count} wata" },
         "power_profile": "Profil zasilania",
         "config.serviceText": "Informuje, gdy bateria się wyczerpuje.",
         "pill_name": "Bateria",

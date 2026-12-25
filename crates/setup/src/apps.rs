@@ -323,7 +323,7 @@ fn write_planned(run: &mut Run, planned: Vec<PlannedText>) -> Result<Vec<String>
     println!("\n{}", run.t("these_get_a_line_or_are", &[]));
     for planned_text in &planned {
         let (text, is_new) = planned_text.text_to_write();
-        let line_count = ("n", text.lines().count().into());
+        let line_count = ("count", text.lines().count().into());
         let placement =
             if is_new { run.t("new_file", &[]) } else { run.t("lines_at_the_end", &[line_count]) };
         println!("  {}: {}  {placement}", planned_text.title, run.short_path(&planned_text.file));
@@ -371,7 +371,7 @@ fn show_planned(run: &Run, planned_text: &PlannedText) {
     text.lines().take(MAX_SHOWN_LINES).for_each(|line| run.show_added_line(line));
     let hidden_line_count = text.lines().count().saturating_sub(MAX_SHOWN_LINES);
     if hidden_line_count > 0 {
-        println!("    {}", run.t("more_lines", &[("limit", hidden_line_count.into())]));
+        println!("    {}", run.t("more_lines", &[("count", hidden_line_count.into())]));
     }
 }
 

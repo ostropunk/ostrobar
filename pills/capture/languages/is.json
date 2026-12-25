@@ -62,7 +62,7 @@
         "turn_on": "Kveikja",
         "save_s": "Vista {replay_seconds} s",
         "save_the_last_seconds": { "one": "Vista síðustu {count} sekúnduna", "other": "Vista síðustu {count} sekúndurnar" },
-        "the_last_seconds_of_the_screen": "síðustu {replay_seconds} sekúndurnar af skjánum, með hljóðinu sem þú valdir hér að ofan",
+        "the_last_seconds_of_the_screen": { "one": "síðustu {count} sekúnduna af skjánum, með hljóðinu sem þú valdir hér að ofan", "other": "síðustu {count} sekúndurnar af skjánum, með hljóðinu sem þú valdir hér að ofan" },
         "end_the_stream": "Ljúka beinu útsendingunni",
         "go_live": "Fara í beina útsendingu",
         "the_screen_and_the_sound_chosen": "skjárinn, með hljóðinu sem þú valdir hér að ofan",

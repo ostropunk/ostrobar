@@ -64,6 +64,9 @@ fn a_number_takes_its_form() {
     assert_eq!(plural_forms("fr", &[0, 1, 2]), ["one", "one", "other"]);
     assert_eq!(plural_forms("ja", &[1]), ["other"]);
     assert_eq!(plural_forms("pt_BR", &[0, 1]), ["other", "one"]);
+    let forms_of_one_and_a_half =
+        ["en", "sv", "is", "pl", "ro", "fr", "ja"].map(|code| plural_form(code, 1.5));
+    assert_eq!(forms_of_one_and_a_half, ["other", "other", "other", "other", "few", "one", "other"]);
 }
 
 #[test]

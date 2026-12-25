@@ -62,7 +62,7 @@
         "turn_on": "Slå på",
         "save_s": "Spara {replay_seconds} s",
         "save_the_last_seconds": { "one": "Spara den senaste sekunden", "other": "Spara de senaste {count} sekunderna" },
-        "the_last_seconds_of_the_screen": "de senaste {replay_seconds} sekunderna av skärmen, med ljudet du valde ovan",
+        "the_last_seconds_of_the_screen": "de senaste {count} sekunderna av skärmen, med ljudet du valde ovan",
         "end_the_stream": "Avsluta livesändningen",
         "go_live": "Sänd live",
         "the_screen_and_the_sound_chosen": "skärmen, med ljudet du valde ovan",

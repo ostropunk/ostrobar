@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::json_text;
+use ostrobar_core::{json_text, language::plural_form};
 use std::{
     collections::BTreeSet,
     fs,
@@ -313,6 +313,24 @@ fn every_language_has_every_text() {
             for key in english.as_object().unwrap().keys() {
                 let is_translated = translation.get(key).is_some_and(|text| text != "");
                 assert!(is_translated, "{}: \"{key}\" is missing", folder.join(name).display());
+            }
+            // Each form that a whole number can need is there. Polish has four of them with "other", which is
+            // for numbers with decimals.
+            let code = Path::new(name).file_stem().unwrap().to_str().unwrap();
+            for (key, forms) in translation
+                .as_object()
+                .unwrap()
+                .iter()
+                .filter_map(|(key, text)| Some((key, text.as_object()?)))
+            {
+                for count in 0..=200 {
+                    let form = plural_form(code, f64::from(count));
+                    assert!(
+                        forms.contains_key(form),
+                        "{}: \"{key}\" has no \"{form}\"",
+                        folder.join(name).display()
+                    );
+                }
             }
         }
     }

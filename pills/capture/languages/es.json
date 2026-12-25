@@ -62,7 +62,7 @@
         "turn_on": "Activar",
         "save_s": "Guardar {replay_seconds} s",
         "save_the_last_seconds": { "one": "Guardar el último segundo", "other": "Guardar los últimos {count} segundos" },
-        "the_last_seconds_of_the_screen": "los últimos {replay_seconds} segundos de la pantalla, con el sonido que has elegido arriba",
+        "the_last_seconds_of_the_screen": "los últimos {count} segundos de la pantalla, con el sonido que has elegido arriba",
         "end_the_stream": "Terminar la emisión en directo",
         "go_live": "Emitir en directo",
         "the_screen_and_the_sound_chosen": "la pantalla, con el sonido que has elegido arriba",

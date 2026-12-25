@@ -60,7 +60,7 @@
         "no_starred_mail": "スター付きのメールはありません",
         "no_mail_with_attachments": "添付付きのメールはありません",
         "nothing_here": "メールはありません",
-        "messages": "メール {total} 件",
+        "messages": "メール {count} 件",
         "pick_a_message": "メールを選んでください",
         "from_sender": "差出人：{sender}",
         "cc_people": "Cc：{people}",

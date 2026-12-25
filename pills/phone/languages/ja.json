@@ -62,7 +62,7 @@
         "on_these_are_off_kde_connect": "{name} では、次のものがオフになっています。オンにするには、KDE Connect を開き、コンピューターを選んでから Plugin settings を開いてください：",
         "the_rest_of_the_pill_works": "これらがなくても、ピルのほかの機能は使えます。",
         "phone_is_paired": "{name} をペアリングしました",
-        "and_more": "（ほか {paired} 件）",
+        "and_more": "（ほか {count} 件）",
         "phone_the_phone_kde_connect_pairs": "スマホ：KDE Connect でスマホをペアリングします。",
         "kde_connect_isn_t_installed_pacman": "KDE Connect がインストールされていません。pacman -S kdeconnect を実行してから、もう一度これを実行してください。",
         "kde_connect_starts_with_your_desktop": "スマホのペアリングは、デスクトップからしかできません。Hyprland にログインしてから、次を実行してください",

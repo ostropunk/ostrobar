@@ -259,7 +259,7 @@ def _tr(s, lang, values):
 
 
 def plural_of(lang, count):
-    """Returns which form of a text a whole number needs in a language, by the rules in Unicode's CLDR.
+    """Returns which form of a text a number needs in a language, by the rules in Unicode's CLDR.
 
     The bar has the same rules, so change them in both places."""
     i, lang = int(abs(count)), (lang or "en").split("_")[0].split("-")[0]
@@ -267,6 +267,8 @@ def plural_of(lang, count):
         return "other"
     if lang == "fr":
         return "one" if i <= 1 else "other"
+    if count != int(count):
+        return "few" if lang == "ro" else "other"
     if lang == "is":
         return "one" if i % 10 == 1 and i % 100 != 11 else "other"
     if lang == "pl":

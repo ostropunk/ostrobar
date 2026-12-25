@@ -64,7 +64,7 @@
         "on_these_are_off_kde_connect": "Te funkcje są wyłączone na urządzeniu {name}. Aby je włączyć, otwórz KDE Connect, wybierz komputer, a potem Plugin settings:",
         "the_rest_of_the_pill_works": "Wszystko inne w pigułce działa bez nich.",
         "phone_is_paired": "{name} sparowany",
-        "and_more": "(i jeszcze {paired})",
+        "and_more": "(i jeszcze {count})",
         "phone_the_phone_kde_connect_pairs": "Telefon: sparuj telefon z KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect nie jest zainstalowany. Uruchom pacman -S kdeconnect, a potem uruchom to ponownie.",
         "kde_connect_starts_with_your_desktop": "Telefon możesz sparować tylko z pulpitu. Zaloguj się do Hyprlanda, a potem uruchom",

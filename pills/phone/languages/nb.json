@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "Disse er slått av på {name}. Slå dem på ved å åpne KDE Connect, velge datamaskinen og deretter Plugin settings:",
         "the_rest_of_the_pill_works": "Alt annet i pillen virker uten dem.",
         "phone_is_paired": "{name} sammenkoblet",
-        "and_more": "(og {paired} til)",
+        "and_more": "(og {count} til)",
         "phone_the_phone_kde_connect_pairs": "Telefon: koble sammen telefonen din med KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect er ikke installert. Kjør pacman -S kdeconnect, og kjør deretter dette igjen.",
         "kde_connect_starts_with_your_desktop": "Du kan bare koble sammen telefonen fra skrivebordet. Logg inn i Hyprland, og kjør deretter",

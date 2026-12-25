@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "De här är avstängda på {name}. Slå på dem genom att öppna KDE Connect, välja datorn och sedan Plugin settings:",
         "the_rest_of_the_pill_works": "Allt annat i pillret fungerar utan dem.",
         "phone_is_paired": "{name} parkopplad",
-        "and_more": "(och {paired} till)",
+        "and_more": "(och {count} till)",
         "phone_the_phone_kde_connect_pairs": "Telefon: parkoppla din telefon med KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect är inte installerat. Kör pacman -S kdeconnect, och kör sedan detta igen.",
         "kde_connect_starts_with_your_desktop": "Du kan bara parkoppla telefonen från skrivbordet. Logga in i Hyprland, och kör sedan",

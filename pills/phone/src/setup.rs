@@ -86,7 +86,7 @@ fn status(session: &SetupSession) -> Option<String> {
     if paired_devices.len() > 1 {
         status_text = format!(
             "{status_text} {}",
-            session.t("and_more", &[("paired", (paired_devices.len() - 1).into())])
+            session.t("and_more", &[("count", (paired_devices.len() - 1).into())])
         );
     }
     Some(status_text)

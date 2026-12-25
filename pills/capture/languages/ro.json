@@ -59,7 +59,7 @@
         "turn_on": "Pornește",
         "save_s": "Salvează {replay_seconds} s",
         "save_the_last_seconds": { "one": "Salvează ultima secundă", "few": "Salvează ultimele {count} secunde", "other": "Salvează ultimele {count} de secunde" },
-        "the_last_seconds_of_the_screen": "ultimele {replay_seconds} s ale ecranului, cu sunetul ales mai sus",
+        "the_last_seconds_of_the_screen": "ultimele {count} s ale ecranului, cu sunetul ales mai sus",
         "end_the_stream": "Încheie transmisiunea live",
         "go_live": "Transmite live",
         "the_screen_and_the_sound_chosen": "ecranul, cu sunetul ales mai sus",

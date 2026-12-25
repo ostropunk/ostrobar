@@ -239,9 +239,9 @@ impl ViewData<'_> {
                 .spoken([sender, &subject, &arrival_time].join(", "))
         }));
         if self.unread_count > self.newest_unread.len() && *self.account_state == AccountState::Connected {
-            let hidden_count = (self.unread_count - self.newest_unread.len()).to_string();
+            let hidden_count = self.unread_count - self.newest_unread.len();
             nodes.push(text(
-                self.text_with("more_click_the_envelope", "count", &hidden_count),
+                count_text(self.texts, "more_click_the_envelope", hidden_count),
                 TextSize::Small,
                 "textFaint",
             ));
@@ -395,7 +395,7 @@ impl ViewData<'_> {
         };
         let mut nodes = vec![filter_line.into(), Node::from(mail_choices).id("list").spoken(name)];
         if page.total > 0 {
-            let total_text = self.text_with("messages", "total", &page.total.to_string());
+            let total_text = count_text(self.texts, "messages", page.total);
             let mut bottom_parts = vec![text(total_text, TextSize::Small, "textFaint").grow()];
             if page.mails.len() < page.total {
                 let label =
@@ -797,6 +797,11 @@ fn folder_icon(role: FolderRole) -> &'static str {
     }
 }
 
+/// Returns a text with a number of mails, such as "1 mail" or "2 mails".
+fn count_text(texts: &Texts, key: &str, count: usize) -> String {
+    texts.t(key, &[("count", count.into())])
+}
+
 /// Returns the size of a file as a text, such as "2.5 MB".
 fn size_text(texts: &Texts, bytes: u64) -> String {
     let (key, number) = match bytes {
@@ -822,6 +827,22 @@ mod tests {
             !is_trash(&[folder("Trash", FolderRole::UserFolder)], "Trash"),
             "the server decides which it is"
         );
+    }
+
+    #[test]
+    fn one_mail_and_several() {
+        let mail_counts = |language: &str| {
+            let surroundings = Surroundings { language: language.into(), ..Default::default() };
+            let texts = ostrobar_pill::load_texts(&surroundings);
+            [1, 2, 25].map(|count| count_text(&texts, "messages", count))
+        };
+        assert_eq!(mail_counts("en"), ["1 mail", "2 mails", "25 mails"]);
+        assert_eq!(mail_counts("sv"), ["1 mejl", "2 mejl", "25 mejl"]);
+        assert_eq!(mail_counts("ro"), ["1 e-mail", "2 e-mailuri", "25 de e-mailuri"]);
+        let texts = ostrobar_pill::load_texts(&Surroundings { language: "en".into(), ..Default::default() });
+        let hidden_mails = |count| count_text(&texts, "more_click_the_envelope", count);
+        assert_eq!(hidden_mails(1), "1 more. Click the envelope to see it");
+        assert_eq!(hidden_mails(3), "3 more. Click the envelope to see them");
     }
 
     #[test]

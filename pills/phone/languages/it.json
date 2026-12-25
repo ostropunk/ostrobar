@@ -63,7 +63,7 @@
         "on_these_are_off_kde_connect": "Queste funzioni sono disattivate su {name}. Per attivarle, apri KDE Connect, scegli il computer e poi Plugin settings:",
         "the_rest_of_the_pill_works": "Tutto il resto della pillola funziona anche senza.",
         "phone_is_paired": "{name} associato",
-        "and_more": "(e altri {paired})",
+        "and_more": { "one": "(e un altro)", "other": "(e altri {count})" },
         "phone_the_phone_kde_connect_pairs": "Telefono: associa il tuo telefono con KDE Connect.",
         "kde_connect_isn_t_installed_pacman": "KDE Connect non è installato. Esegui pacman -S kdeconnect, poi riesegui questo comando.",
         "kde_connect_starts_with_your_desktop": "Puoi associare il telefono solo dal tuo desktop. Accedi a Hyprland, poi esegui",

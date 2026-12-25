@@ -62,7 +62,7 @@
         "turn_on": "Päälle",
         "save_s": "Tallenna {replay_seconds} s",
         "save_the_last_seconds": { "one": "Tallenna viimeinen sekunti", "other": "Tallenna viimeiset {count} sekuntia" },
-        "the_last_seconds_of_the_screen": "näytön viimeiset {replay_seconds} sekuntia ja yllä valitsemasi ääni",
+        "the_last_seconds_of_the_screen": "näytön viimeiset {count} sekuntia ja yllä valitsemasi ääni",
         "end_the_stream": "Lopeta livelähetys",
         "go_live": "Aloita livelähetys",
         "the_screen_and_the_sound_chosen": "näyttö ja yllä valitsemasi ääni",
