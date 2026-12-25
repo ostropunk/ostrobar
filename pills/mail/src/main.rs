@@ -1285,7 +1285,7 @@ impl Pill {
             }
             OriginalPurpose::SendReply(mail, text) => {
                 draft.body = format!("{}{}", text.trim(), draft.body);
-                if !draft.goes_only_to_domain_of(&mail.from) {
+                if !draft.goes_only_to(&mail.from) {
                     let text = self.texts.t("reply_waits", &[("people", draft.to.as_str().into())]);
                     self.keep_quick_reply(draft, text);
                     return Ok(());
@@ -1696,7 +1696,7 @@ mod tests {
         let (sent, kept) = ((true, false), (false, true));
         assert_eq!(sent_and_kept(""), sent);
         assert_eq!(sent_and_kept("Reply-To: Di <DI@example.org>\r\n"), sent);
-        assert_eq!(sent_and_kept("Reply-To: help@Example.org\r\n"), sent, "the same domain");
+        assert_eq!(sent_and_kept("Reply-To: Di <help@example.org>\r\n"), kept, "the same name and domain");
         assert_eq!(sent_and_kept("Reply-To: di@example.net\r\n"), kept);
         assert_eq!(sent_and_kept("Reply-To: di@example.org, bo@example.org\r\n"), kept);
         assert_eq!(sent_and_kept("Reply-To: di@mail.example.org\r\n"), kept);

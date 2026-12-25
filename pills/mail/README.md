@@ -20,7 +20,7 @@ included when you forward a mail.
 **Drafts:** if you close the card while you write, the mail is saved in your Drafts folder. The next time you open the card, you can continue, leave the mail in
 Drafts or discard it. You can also open it from Drafts later. It is removed when you send the mail, and goes to the trash if you discard it. A draft from another mail program isn't changed. You get a new one if you continue on it here.
 
-**Answer from the notification** about a new mail. If the answer would go to several people, or to somebody at another domain than the sender, it isn't sent at once. You can check it in the card first.
+**Answer from the notification** about a new mail. If the answer would go to any other address than the sender's, it isn't sent at once. You can check it in the card first.
 
 **Links** that say one address but lead to another show where they really go.
 

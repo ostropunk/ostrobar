@@ -160,10 +160,9 @@ impl Draft {
             && [&self.to, &self.cc, &self.subject, &self.body].iter().all(|text| text.trim().is_empty())
     }
 
-    /// Whether the mail goes to one address only, and that is the person's own or another one at the same domain.
-    pub fn goes_only_to_domain_of(&self, person: &Person) -> bool {
-        let domain = |person: &Person| person.address.rsplit('@').next().unwrap_or_default().to_lowercase();
-        matches!(self.recipients().as_slice(), [recipient] if domain(recipient) == domain(person))
+    /// Whether the mail goes to this person's address and no other.
+    pub fn goes_only_to(&self, person: &Person) -> bool {
+        matches!(self.recipients().as_slice(), [recipient] if recipient.address.eq_ignore_ascii_case(&person.address))
     }
 
     pub fn recipients(&self) -> Vec<Person> {
