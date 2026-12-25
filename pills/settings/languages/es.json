@@ -192,6 +192,7 @@
         "captures_show_it": "Visible",
         "captures_leave_it_out": "Oculto",
         "captures_show_a_black_box": "Recuadro negro",
+        "menus_and_titles_can_show": "El borde de un menú abierto puede verse aunque la aplicación esté oculta o sea un recuadro negro. En un grupo de ventanas también pueden verse los títulos de las ventanas ocultas.",
         "some_programs_show_everything": "Algunos programas lo muestran todo de todos modos, por ejemplo algunos de control remoto. También un proyector que duplica tu pantalla.",
         "without_the_capture_plugin_what_s": "Lo que ocultas se ve como una zona negra, que puede cubrir toda la pantalla. Instala el complemento de captura para que se vea lo que hay detrás.",
         "install_the_capture_plugin": "Instalar el complemento de captura…",

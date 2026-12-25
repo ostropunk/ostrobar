@@ -192,6 +192,7 @@
         "captures_show_it": "Vises",
         "captures_leave_it_out": "Skjules",
         "captures_show_a_black_box": "Sort felt",
+        "menus_and_titles_can_show": "Kanten af en åben menu kan stadig ses, selvom appen er skjult eller et sort felt. I en gruppe af vinduer kan de skjulte vinduers titler også ses.",
         "some_programs_show_everything": "Nogle programmer viser alligevel alt, for eksempel nogle til fjernstyring. Det gør en projektor, der spejler din skærm, også.",
         "without_the_capture_plugin_what_s": "Det, du skjuler, vises som et sort område, der kan dække hele skærmen. Installer optagelsesudvidelsen for i stedet at vise det, der er bagved.",
         "install_the_capture_plugin": "Installer optagelsesudvidelsen…",

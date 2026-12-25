@@ -192,6 +192,7 @@
         "captures_show_it": "Visas",
         "captures_leave_it_out": "Döljs",
         "captures_show_a_black_box": "Svart ruta",
+        "menus_and_titles_can_show": "Kanten av en öppen meny kan ändå synas, fast appen är dold eller en svart ruta. I en grupp av fönster kan även de dolda fönstrens titlar synas.",
         "some_programs_show_everything": "Vissa program visar ändå allt, till exempel en del för fjärrstyrning. Det gör också en projektor som speglar din skärm.",
         "without_the_capture_plugin_what_s": "Det du döljer visas som en svart yta, som kan täcka hela skärmen. Installera fångsttillägget för att visa det som finns bakom i stället.",
         "install_the_capture_plugin": "Installera fångsttillägget…",

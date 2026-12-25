@@ -192,6 +192,7 @@
         "captures_show_it": "表示する",
         "captures_leave_it_out": "隠す",
         "captures_show_a_black_box": "黒い四角",
+        "menus_and_titles_can_show": "アプリを隠していても、黒い四角にしていても、開いているメニューの端が見えることがあります。ウィンドウのグループでは、隠したウィンドウのタイトルも見えることがあります。",
         "some_programs_show_everything": "リモート操作用のものなど、一部のプログラムはそれでもすべてを表示します。画面をミラーリングするプロジェクターも同じです。",
         "without_the_capture_plugin_what_s": "隠した部分は黒く表示され、画面全体が黒くなることもあります。代わりに後ろにあるものを表示するには、キャプチャプラグインをインストールしてください。",
         "install_the_capture_plugin": "キャプチャプラグインをインストール…",

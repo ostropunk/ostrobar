@@ -192,6 +192,7 @@
         "captures_show_it": "Shown",
         "captures_leave_it_out": "Hidden",
         "captures_show_a_black_box": "Black box",
+        "menus_and_titles_can_show": "The edge of an open menu can still show, although its app is hidden or a black box. In a group of windows, the titles of hidden windows can show too.",
         "some_programs_show_everything": "Some programs show everything anyway, for example some for remote control. So does a projector that mirrors your screen.",
         "without_the_capture_plugin_what_s": "What you hide is shown as a black area, which can cover the whole screen. Install the capture plugin to show what is behind instead.",
         "install_the_capture_plugin": "Install the capture plugin…",
