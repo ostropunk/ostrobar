@@ -83,6 +83,39 @@ fn a_new_user_gets_the_defaults() {
     assert_eq!(fs::read_dir(&home.0).unwrap().count(), 0, "nothing is written");
 }
 
+/// A colour that the themes don't have is drawn as magenta. The names are found in the code, as `color_named("text")`, and as
+/// `hex("text")` in the files that write CSS.
+#[test]
+fn the_code_only_asks_for_colours_that_the_themes_have() {
+    let mut folders = vec![repository().join("crates"), repository().join("pills")];
+    let mut found_count = 0;
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap().map(|entry| entry.unwrap()) {
+            let path = entry.path();
+            let is_in = |name: &str| path.file_name().is_some_and(|file_name| file_name == name);
+            if entry.file_type().unwrap().is_dir() {
+                // The tests ask for names that don't exist.
+                if !is_in("tests") && !is_in("target") {
+                    folders.push(path);
+                }
+                continue;
+            }
+            if path.extension().is_none_or(|extension| extension != "rs") {
+                continue;
+            }
+            let code = fs::read_to_string(&path).unwrap();
+            let calls: &[&str] =
+                if is_in("style.rs") { &["color_named(\"", " hex(\""] } else { &["color_named(\""] };
+            for name in calls.iter().flat_map(|call| code.split(call).skip(1)) {
+                let name = name.split('"').next().unwrap();
+                assert!(COLORS.contains(&name), "{}: no theme has the colour {name}", path.display());
+                found_count += 1;
+            }
+        }
+    }
+    assert!(found_count > 40, "the calls are written in another way now, so the test has to be changed");
+}
+
 #[test]
 fn every_theme_has_every_colour_and_can_be_made_readable() {
     let home = Home::new("themes");
