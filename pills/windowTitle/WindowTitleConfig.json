@@ -3,6 +3,8 @@
 // These are the settings and their defaults. To change one, write it in config.json and not here: { "windowTitle": { "maxCharacters": 60 } }.
 {
     "api": 1,
+    // The pill can show the titles of your windows, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         // The most characters that are shown (10–200). If the bar has too little room, it is half as many.
         "maxCharacters": 40

@@ -4,7 +4,7 @@
 # khal and MPD are the real ones, and the weather service is a stand-in. Needs hyprpaper for the wallpaper, which is drawn here.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; SCREEN=README
-trap 'stop_bar; kill $MPD_PID $MPRIS_PID $WALLPAPER_PID 2>/dev/null; set_cursor_hidden false; remove_screen $SCREEN; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'set_cursor_hidden false; remove_screen $SCREEN'
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/khal" "$TEST_DIR/music" "$TEST_DIR/mpd/playlists" "$TEST_DIR/calendars"/{home,work}
 
 # ── the weather: a cold day that gets warmer, with some snow ──

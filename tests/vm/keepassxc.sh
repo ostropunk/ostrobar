@@ -6,7 +6,7 @@ pgrep -x keepassxc >/dev/null && { echo "KeePassXC is in use here"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 SERVICE_FILE=/usr/share/dbus-1/services/org.freedesktop.secrets.service; GNOME_UNITS="gnome-keyring-daemon.socket gnome-keyring-daemon.service"
 reload_dbus_config() { busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig; }
-trap 'stop_bar; pkill -x keepassxc; [ -e $SERVICE_FILE.off ] && sudo mv $SERVICE_FILE.off $SERVICE_FILE; systemctl --user unmask --runtime $GNOME_UNITS >/dev/null 2>&1; reload_dbus_config; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x keepassxc; [ -e $SERVICE_FILE.off ] && sudo mv $SERVICE_FILE.off $SERVICE_FILE; systemctl --user unmask --runtime $GNOME_UNITS >/dev/null 2>&1; reload_dbus_config'
 [ -e $SERVICE_FILE ] && sudo mv $SERVICE_FILE $SERVICE_FILE.off; systemctl --user mask --runtime --now $GNOME_UNITS >/dev/null 2>&1; reload_dbus_config; pkill -f gnome-keyring-daemon; sleep 0.5
 export PATH=$TEST_DIR/bin:$PATH; mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho x >>"%s"\nexit 1\n' "$TEST_DIR/fetched" >"$TEST_DIR/bin/curl"; chmod +x "$TEST_DIR/bin/curl"
 python3 - "$TEST_DIR" <<'P'

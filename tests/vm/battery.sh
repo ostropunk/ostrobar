@@ -1,7 +1,6 @@
 # bash tests/vm/battery.sh: a laptop's battery and the power profiles, with a bus and services of its own.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $UPOWER_PID $PROFILES_PID $BUS_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 { read -r BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid)
 UPOWER=org.freedesktop.UPower DEVICE_INTERFACE=org.freedesktop.UPower.Device UPOWER_PATH=/org/freedesktop/UPower PROFILES=org.freedesktop.UPower.PowerProfiles; DISPLAY_DEVICE=$UPOWER_PATH/devices/DisplayDevice
 : >"$TEST_DIR/changes"; : >"$TEST_DIR/no-changes"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/notifications"

@@ -5,7 +5,7 @@
 # The test types with a US keyboard.
 set_keyboard_layout() { timeout 5 hyprctl eval "hl.config({input={kb_layout=\"$1\"}})" >/dev/null; sleep 0.3; }
 ORIGINAL_LAYOUT=$(hyprctl getoption input:kb_layout -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["str"])'); set_keyboard_layout us
-trap 'stop_bar; set_keyboard_layout "$ORIGINAL_LAYOUT"; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'set_keyboard_layout "$ORIGINAL_LAYOUT"'
 BACKSPACE=14 DELETE=111 PAGEDOWN=109
 type_text() { timeout 10 ydotool type --key-delay 25 --key-hold 10 -- "$1" >/dev/null; sleep "${2:-0.5}"; }
 take_started_program() { wait_until "cat $TEST_DIR/started-program 2>/dev/null" "$1"; rm -f "$TEST_DIR/started-program"; }

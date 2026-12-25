@@ -1,6 +1,6 @@
 # bash tests/vm/orca-pills.sh: what Orca says on the way through the bar's own pills, with the keyboard alone. Read it: it's for ears,
 # not for a count. The weather and the departures come from the made-up examples, so no service is asked.
-. "$(dirname "$0")/probe.sh"; trap 'stop_bar; pkill -x orca; rm -rf "${TEST_DIR:?}"' EXIT
+. "$(dirname "$0")/probe.sh"; at_end 'pkill -x orca'
 command -v orca >/dev/null || { echo "Orca isn't installed"; exit 1; }
 mkdir -p "$TEST_DIR/config/ostrobar/providers"; cp -r "$REPO"/examples/providers/* "$TEST_DIR/config/ostrobar/providers/"
 write_config <<'C'

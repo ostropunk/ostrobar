@@ -43,9 +43,10 @@ If other people use the same computer at the same time as you, they could see yo
 ## Leave the bar out of the picture
 
 Under **Captures** in the card, you can hide the bar or its notifications from pictures and recordings.
-[A plugin](../../docs/reference/setup.md#screenshots-without-the-bar) shows what is behind them. Without it, the area is black.
+[A plugin](../../docs/reference/setup.md#what-others-may-see) shows what is behind them. Without it, the area is black. Choose single pills and apps under ⚙ → **Captures**.
 
-With this turned on, you choose the screen in the desktop's own window when you record, use Replay or stream.
+The card says what is hidden. While something is, you choose the screen in the desktop's own window when you record, use Replay or stream, and you can't record only an
+area. The recorder reads an area straight from the screen, with everything that you have hidden.
 
 ## Shortcuts and commands
 

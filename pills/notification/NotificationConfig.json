@@ -18,6 +18,8 @@
     "storedData": "the_notifications_kept_in_the_bell",
     // Shortcuts for a notification in the list: the first removes it, and the second opens the first link in it.
     "keys": { "notification.dismiss": ["Delete"], "notification.link": ["o"] },
+    // The pill can show what your notifications say, so ⚙ suggests hiding it in screenshots, recordings and screen sharing.
+    "private": true,
     "settings": {
         // How many seconds a popup is shown. It stays longer while the cursor is on it. At most 4 are shown at a time, and the
         // others wait.

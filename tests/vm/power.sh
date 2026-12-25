@@ -1,7 +1,6 @@
 # bash tests/vm/power.sh: each action, with a stand-in for systemctl: nothing is suspended or shut down.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/actions"
 printf '#!/bin/sh\ncase "$*" in suspend|hibernate|reboot|poweroff) echo "$*" >>"%s/actions" ;; *) exec /usr/bin/systemctl "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemctl"; chmod +x "$TEST_DIR/bin/systemctl"; export PATH=$TEST_DIR/bin:$PATH
 take_actions() { sleep 0.6; paste -sd';' "$TEST_DIR/actions"; : >"$TEST_DIR/actions"; }

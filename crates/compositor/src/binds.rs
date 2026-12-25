@@ -210,12 +210,12 @@ fn bar_key_name(key_name: &str) -> String {
     letter.map_or_else(|| key_name.into(), Into::into)
 }
 
-/// Returns the text of the file with the bar's own shortcuts, which Hyprland's config loads.
-pub fn shortcuts_file_text(program: &Path, shortcuts: &[Shortcut]) -> String {
+/// Returns the text of the file with the bar's own shortcuts, which Hyprland's config loads. `first_line` comes before them.
+pub fn shortcuts_file_text(program: &Path, shortcuts: &[Shortcut], first_line: &str) -> String {
     let quoted = |text: &str| Json::from(text).to_string();
     let program = format!("'{}'", program.display().to_string().replace('\'', r"'\''"));
-    let mut file_text = String::from(
-        "-- The bar's shortcuts, written by it from your keys.json (\"hyprland\"): change them there or in ⚙, not here.\n\
+    let mut file_text = format!(
+        "{first_line}\n-- The bar's shortcuts, written by it from your keys.json (\"hyprland\"): change them there or in ⚙, not here.\n\
          -- A key that Hyprland has for something else is left out.\n",
     );
     for shortcut in shortcuts {
@@ -249,12 +249,16 @@ pub fn path_in_lua(file: &Path, home: &Path) -> String {
 
 /// Returns the line that Hyprland's config needs to load the file, or None if it already has one.
 pub fn missing_load_line(lua: &str, file: &Path, home: &Path) -> Option<String> {
-    let lua_path = path_in_lua(file, home);
     let path_end: std::path::PathBuf =
         file.components().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
     let path_end = path_end.display().to_string();
     let is_there = lua.lines().any(|line| line.contains(&path_end) && !line.trim_start().starts_with("--"));
-    (!is_there).then(|| format!("pcall(dofile, {lua_path})"))
+    (!is_there).then(|| load_line(file, home))
+}
+
+/// Returns the line that loads a file. It does nothing if there is no such file.
+pub fn load_line(file: &Path, home: &Path) -> String {
+    format!("pcall(dofile, {})", path_in_lua(file, home))
 }
 
 // ── hyprland.lua ──
@@ -517,8 +521,9 @@ hl.bind(mainMod .. " + SHIFT + space", hl.dsp.exec_cmd("ostrobar launcher toggle
             shortcut("bar.toggleKeyboard", &["Super+b"], "bar toggleKeyboard", false),
             shortcut("x.y", &["Shift+PageUp", "Ctrl++"], "x y", true),
         ];
-        let file_text = shortcuts_file_text(Path::new("/opt/o's/ostrobar"), &shortcuts);
-        let lines: Vec<_> = file_text.lines().skip(2).collect();
+        let file_text = shortcuts_file_text(Path::new("/opt/o's/ostrobar"), &shortcuts, "first()");
+        let lines: Vec<_> = file_text.lines().skip(3).collect();
+        assert!(file_text.starts_with("first()\n"));
         assert_eq!(
             lines[0],
             r#"hl.bind("SUPER + B", hl.dsp.exec_cmd("'/opt/o'\\''s/ostrobar' bar toggleKeyboard"), { description = "ostrobar bar.toggleKeyboard" })"#

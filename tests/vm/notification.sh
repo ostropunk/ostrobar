@@ -1,7 +1,6 @@
 # bash tests/vm/notification.sh: the bell and its list, the popups, answers, do not disturb.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $NOTIFIER_PID $OTHER_SERVER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 : >"$TEST_DIR/app.input"; : >"$TEST_DIR/app"
 send_notifications() { for notification in "$@"; do echo "$notification" >>"$TEST_DIR/app.input"; done; sleep 0.6; }
 take_app_events() { sleep 0.4; grep -v "^sent" "$TEST_DIR/app" | paste -sd';'; : >"$TEST_DIR/app"; }
@@ -87,6 +86,22 @@ configure_notifications ', "popupGroups": [{ "name": "chat", "apps": ["^chat"], 
 send_notifications '{"title": "There", "app": "Chatter"}' '{"title": "Here"}'; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-streams; expect "popups of two groups are shown in two places" "$(popup_boxes | wc -l)" 2; sleep 3
 write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["clock"] }, "services": [{ "notification": { "popupSeconds": 3 } }] }'; sleep 2
 send_notifications '{"title": "Corner"}'; expect "without a bell" "$(popup_boxes | wc -l)" 1; popup_boxes | sed 's/^/     /'; screenshot Virtual-1 note-corner
+
+echo "== what others see when something is hidden"
+is_area_black() { grim -g "$1" - | magick - -format '%[fx:maxima < 0.02 ? 1 : 0]' info:; }
+# popup_visibility CAPTURES: what a capture shows of the bar and of a new mail's popup, while captures are set like this
+popup_visibility() {
+    local x y width height
+    write_config <<<"{ \"bar\": { \"left\": [\"workspaces\"], \"right\": [{ \"notification\": { \"popupSeconds\": 4 } }, \"clock\"] }, \"captures\": $1 }"; sleep 1.5
+    # Each has a text of its own, because the same news is only shown once.
+    send_notifications "{\"title\": \"Ada Made-up\", \"body\": \"Subject $EPOCHREALTIME\"}"; read -r x y width height < <(popup_boxes)
+    echo "bar $(is_area_black "2,2 200x26" | sed 's/0/shown/; s/1/hidden/'), popup $(is_area_black "$x,$y ${width}x$height" | sed 's/0/shown/; s/1/hidden/')"; wait_until 'popup_boxes | wc -l' 0 30 >/dev/null
+}
+expect "nothing is hidden by itself" "$(popup_visibility '{}')" "bar shown, popup shown"
+expect "Mail is hidden, a mail comes: its popup isn't seen" "$(popup_visibility '{"pills": {"mail": "leftOut"}}')" "bar hidden, popup hidden"
+expect "the popup is hidden by its own rule, and not only under the bar's" "$(popup_visibility '{"bar": "shown", "apps": {"org.example.Mail": "leftOut"}}')" "bar shown, popup hidden"
+expect "the user can have the popups shown" "$(popup_visibility '{"bar": "shown", "popups": "shown", "apps": {"org.example.Mail": "leftOut"}}')" "bar shown, popup shown"
+configure_notifications; sleep 1
 
 echo "== another program has them"
 stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/notification_app.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600

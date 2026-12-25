@@ -2,7 +2,6 @@
 # keyboard, and what's said when something's wrong. The service and the keyring are stand-ins: nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin" "$TEST_DIR/keyring"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/keyring-requests"; : >"$TEST_DIR/curl-arguments"; echo ok >"$TEST_DIR/mode"; echo 12 >"$TEST_DIR/first-temperature"
 # A stand-in for curl. Each request is written to $TEST_DIR/requests. $TEST_DIR/mode is ok, away, outside, many or slow
 cat >"$TEST_DIR/bin/curl" <<C

@@ -3,7 +3,7 @@ _ostrobar() {
     local cur=${COMP_WORDS[COMP_CWORD]} share=${OSTROBAR_SHIPPED:-/usr/share/ostrobar} words="" file
     local own=${XDG_CONFIG_HOME:-$HOME/.config}/ostrobar
     if [ "$COMP_CWORD" -eq 1 ]; then
-        words="$(ostrobar commands 2>/dev/null | cut -d' ' -f1) commands setup fetch report restart log"
+        words="$(ostrobar commands 2>/dev/null | cut -d' ' -f1) commands setup prompter fetch report restart log"
     elif [ "${COMP_WORDS[1]}" = setup ]; then
         words="--dry-run --undo --status --accessibility --capture --lens --add --add-services --remove --pill"
     elif [ "${COMP_WORDS[1]}" = fetch ]; then

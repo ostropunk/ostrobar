@@ -1,7 +1,6 @@
 # bash tests/vm/music.sh: the playing track, its cards and commands: the real MPD with made-up tracks nobody hears, and another player.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $MPD_PID $MPRIS_PID $PLAYER_PID $RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 export MPD_HOST=127.0.0.1 MPD_PORT=6611
 # send_to_mpd COMMAND…: sends a command to MPD and prints the answer
 send_to_mpd() { python3 -c 'import socket, sys

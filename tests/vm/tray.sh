@@ -1,7 +1,6 @@
 # bash tests/vm/tray.sh: apps with tray icons: their tabs, clicks and menus.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $APP_PIDS 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 APP_PIDS=""; start_app() { : >"$TEST_DIR/$1.more"; python3 "$REPO/tests/vm/trayapp.py" "$1" "$2" "$TEST_DIR/$1.more" >>"$TEST_DIR/$1" 2>"$TEST_DIR/$1.err" & APP_PIDS="$APP_PIDS $!"; }
 take_app_events() { sleep 0.5; paste -sd';' "$TEST_DIR/$1"; : >"$TEST_DIR/$1"; }
 tray_tab_count() { ostrobar bar pills | python3 -c 'import json, sys; print(sum(tab["pill"] == "tray" for tab in json.load(sys.stdin)))'; }

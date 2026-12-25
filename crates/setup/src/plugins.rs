@@ -8,13 +8,13 @@ use crate::{
     run::Run,
 };
 use ostrobar_compositor::binds;
+use ostrobar_core::captures::CaptureSettings;
 use serde_json::{Value as Json, json};
 use std::process::Command;
 
 /// The programs needed to build the plugin, and the packages they are in.
 const BUILD_TOOLS: [(&str, &str); 4] =
     [("git", "git"), ("make", "make"), ("c++", "gcc"), ("pkg-config", "pkgconf")];
-const LEAVE_OUT_KEYS: [&str; 2] = ["noBar", "noPopups"];
 
 /// One of the plugins.
 struct Plugin {
@@ -59,8 +59,8 @@ pub fn loaded_plugins() -> [(&'static str, Json); 2] {
 /// Offers the capture plugin. The usual answer is "yes" if the user's config already leaves something out of
 /// captures, or if the run is only about the plugin.
 pub fn offer_capture(run: &mut Run, is_only_this: bool) -> Result<(), String> {
-    let captures = run.own_object("captures");
-    let is_wanted = LEAVE_OUT_KEYS.iter().any(|key| captures.get(*key).is_some_and(|value| value == true));
+    let own_settings = [("captures".to_owned(), run.own_object("captures").into())].into_iter().collect();
+    let is_wanted = CaptureSettings::new(&own_settings).leaves_something_out();
     offer_plugin(run, &CAPTURE_PLUGIN, is_only_this || is_wanted)
 }
 

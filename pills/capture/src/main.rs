@@ -6,8 +6,9 @@ mod screenshot;
 mod view;
 
 use ostrobar_pill::{
-    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, compositor, file, first_settings, keyring,
-    launch, load_texts, notification, now, number_setting, run, text_setting, time_for_file_name,
+    Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, captures::CaptureSummary, compositor, file,
+    first_settings, keyring, launch, load_texts, notification, now, number_setting, run, text_setting,
+    time_for_file_name,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
@@ -105,8 +106,8 @@ struct Pill {
     last_request: u64,
     /// The name of the receiver that the last picture was sent to.
     last_receiver: String,
-    leaves_out_bar: bool,
-    leaves_out_popups: bool,
+    /// What captures show. None until the bar has told.
+    captures: Option<CaptureSummary>,
     can_stream: bool,
     asked_service: Option<Service>,
     stream_message_key: Option<&'static str>,
@@ -140,15 +141,14 @@ impl Program for Pill {
             receivers: Vec::new(),
             last_request: 0,
             last_receiver: String::new(),
-            leaves_out_bar: false,
-            leaves_out_popups: false,
+            captures: None,
             can_stream: false,
             asked_service: None,
             stream_message_key: None,
             sent_views: SentViews::default(),
         };
         bar.send_hello_with(Hello { commands: &COMMANDS, manages_bar: true, ..Hello::default() })?;
-        pill.request_left_out(bar)?;
+        pill.request_captures(bar)?;
         pill.check_address();
         Ok(pill)
     }
@@ -160,12 +160,12 @@ impl Program for Pill {
                 self.instances = instances;
             }
             ToPill::Surroundings { surroundings } => self.texts = load_texts(&surroundings),
-            ToPill::BarChanged => self.request_left_out(bar)?,
+            ToPill::BarChanged => self.request_captures(bar)?,
             ToPill::Visible { visible, .. } => self.is_visible = visible,
-            ToPill::Managed { result: Ok(answer), .. } if answer["settings"].is_object() => {
-                let is_left_out = |key: &str| answer["settings"]["captures"][key] == true;
-                (self.leaves_out_bar, self.leaves_out_popups) =
-                    (is_left_out("noBar"), is_left_out("noPopups"));
+            ToPill::Managed { result: Ok(answer), .. } if answer["captures"].is_object() => {
+                self.captures = CaptureSummary::deserialize(&answer["captures"])
+                    .inspect_err(|e| eprintln!("what captures show: {e}"))
+                    .ok();
             }
             ToPill::Managed { result: Err(e), .. } => eprintln!("the bar: {e}"),
             ToPill::Opened { place, .. } => {
@@ -293,8 +293,8 @@ impl Pill {
                 }
             }
             "cancel" => (self.asked_service, self.stream_message_key) = (None, None),
-            "withoutBar" => self.set_left_out(bar, "noBar", value == Some(ElementValue::Bool(true)))?,
-            "withoutPopups" => self.set_left_out(bar, "noPopups", value == Some(ElementValue::Bool(true)))?,
+            "withoutBar" => self.set_left_out(bar, "bar", value == Some(ElementValue::Bool(true)))?,
+            "withoutPopups" => self.set_left_out(bar, "popups", value == Some(ElementValue::Bool(true)))?,
             "last" => {
                 if let Some(screenshot) = &self.last_screenshot {
                     launch(&["xdg-open", &screenshot.to_string_lossy()]);
@@ -374,12 +374,15 @@ impl Pill {
         bar.send(&FromPill::Manage { request: self.last_request, command: command.into(), data })
     }
 
-    fn request_left_out(&mut self, bar: &Bar) -> io::Result<()> {
-        self.send_manage_request(bar, "get", json!(["settings"]))
+    fn request_captures(&mut self, bar: &Bar) -> io::Result<()> {
+        self.send_manage_request(bar, "get", json!(["captures"]))
     }
 
     fn set_left_out(&mut self, bar: &Bar, member: &str, is_on: bool) -> io::Result<()> {
-        let value = if is_on { Json::Bool(true) } else { Json::Null };
+        let Some(value) = self.captures.as_mut().and_then(|captures| captures.turn_switch(member, is_on))
+        else {
+            return Ok(());
+        };
         self.send_manage_request(bar, "set", json!({ "key": "captures", "member": member, "value": value }))
     }
 
@@ -388,14 +391,22 @@ impl Pill {
         bar.send(&FromPill::Receivers { request: self.last_request, kind: "picture".into() })
     }
 
-    /// Returns what to capture when the whole screen is wanted. If the bar, the notifications or the lens must
+    /// Whether something is hidden in captures. As long as the bar hasn't told, something may be. Another program can also
+    /// have something on the screen that is never shown to others.
+    fn may_hide_something(&self) -> bool {
+        let has_private_layer =
+            || compositor::current().is_some_and(|c| c.has_private_layer().unwrap_or(true));
+        self.captures.as_ref().is_none_or(|captures| captures.leaves_something_out) || has_private_layer()
+    }
+
+    /// Returns what to capture when the whole screen is wanted. If something, such as the bar or the lens, must
     /// be left out, it has to go through the screen picker. A direct capture of the screen always includes
     /// them, whatever the compositor is told.
     fn screen_source(&self) -> Option<Source> {
         let compositor = compositor::current();
         let lens = compositor.as_ref().and_then(|c| c.lens().ok()?);
         let hides_lens = lens.is_some_and(|lens| lens.on && !lens.in_captures);
-        if self.leaves_out_bar || self.leaves_out_popups || hides_lens {
+        if self.may_hide_something() || hides_lens {
             return Some(Source::Portal);
         }
         compositor.and_then(|c| c.focused_screen()).map(Source::Screen)
@@ -474,8 +485,9 @@ impl Pill {
         if self.recorders.contains_key(&kind) || self.countdown.is_some() || self.busy_kinds.contains(&kind) {
             return self.stop_recording(bar);
         }
-        let source =
-            if self.choices.screen { self.screen_source_or_notify(kind) } else { Some(Source::Area) };
+        // A recording of an area reads the screen directly, and would show what is hidden.
+        let is_whole_screen = self.choices.screen || self.may_hide_something();
+        let source = if is_whole_screen { self.screen_source_or_notify(kind) } else { Some(Source::Area) };
         let (Some(source), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
             return Ok(());
         };
@@ -773,8 +785,9 @@ impl Pill {
                 can_stream: self.can_stream,
                 asked_service: self.asked_service,
                 stream_message_key: self.stream_message_key,
-                leaves_out_bar: self.leaves_out_bar,
-                leaves_out_popups: self.leaves_out_popups,
+                captures: self.captures.as_ref(),
+                hides_something: self.may_hide_something(),
+                shows_everything_now: self.recorders.values().any(|recorder| !recorder.portal),
                 last_screenshot: self
                     .last_screenshot
                     .as_deref()

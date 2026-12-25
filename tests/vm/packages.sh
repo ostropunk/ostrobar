@@ -3,7 +3,7 @@ BIN=/usr/bin/ostrobar
 . "$(dirname "$0")/probe.sh"
 PACMAN="sudo pacman --config $TEST_DIR/pacman.conf --noconfirm"
 # The set-up starts the bar, the wallpaper and the clipboard history. Stop them, or they would still run in the next test.
-trap 'stop_bar 2>/dev/null; pkill -x ostrobar; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$TEST_DIR/pacman.before" ] || sudo cp "$TEST_DIR/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar") >/dev/null 2>&1; rm -rf "${TEST_DIR:?}"; sudo rm -rf "${PACKAGE_REPO:?}"' EXIT
+at_end 'pkill -x ostrobar; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$TEST_DIR/pacman.before" ] || sudo cp "$TEST_DIR/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar") >/dev/null 2>&1; sudo rm -rf "${PACKAGE_REPO:?}"'
 # pacman reads the repository as a user of its own.
 PACKAGE_REPO=$(sudo mktemp -d /srv/ostrobar-test.XXXX); sudo chown "$USER" "$PACKAGE_REPO"; chmod 755 "$PACKAGE_REPO"
 

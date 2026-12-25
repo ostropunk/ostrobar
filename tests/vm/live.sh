@@ -2,7 +2,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 cargo build --release 2>&1 | grep -E "^error" -A6; [ "${PIPESTATUS[0]}" = 0 ] || { echo "it doesn't build"; exit 1; }
 . tests/vm/probe.sh; PILL_SOURCE=pills/example/src/main.rs; cp "$PILL_SOURCE" "$TEST_DIR/source"
-trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'cp "$TEST_DIR/source" "$PILL_SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null'
 build_package() { cargo build --release -p "$1" >"$TEST_DIR/build" 2>&1 || fail "$1 can't be built: $(grep -m1 '^error' "$TEST_DIR/build")" >&2; sed -n 's/^ *Compiling \([^ ]*\).*/\1/p' "$TEST_DIR/build" | paste -sd' '; }
 other_pids() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
 build_package ostrobar-example >/dev/null   # The first time, this also builds what the pill depends on.
@@ -48,7 +48,7 @@ write_config <<<'{ "bar": { "left": ["clock", "notification"] }, "afterUpdate": 
 echo "== what's new"
 stop_bar; cp CHANGELOG.md "$TEST_DIR/changelog"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\ncase "$*" in *news=*) echo news;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; printf '#!/bin/sh\ncat "$1" >"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"; chmod +x "$TEST_DIR/bin/xdg-open"; : >"$TEST_DIR/notifications"
 write_config <<<'{ "bar": { "left": ["clock", "notification"] } }'; start_bar; wait_until 'pills_on_bar 2>/dev/null' "clock notification" >/dev/null; sleep 1; expect "nothing's new: nothing's said" "$(grep -c updated "$TEST_DIR/notifications")" 0
-stop_bar; trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cp "$TEST_DIR/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+stop_bar; at_end 'cp "$TEST_DIR/source" "$PILL_SOURCE"; cp "$TEST_DIR/changelog" CHANGELOG.md; cargo build --release -p ostrobar-example 2>/dev/null'
 sed -i 's/^## Unreleased$/&\n\n- **A made-up change**: it does more./' CHANGELOG.md; start_bar
 expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been updated • A made-up change" "$TEST_DIR/notifications"' 1)" 1; expect "its button opens what came, and only that" "$(wait_until 'cat "$TEST_DIR/opened" 2>/dev/null' "- **A made-up change**: it does more.")" "- **A made-up change**: it does more."
 "$BIN" restart; sleep 2; expect "after one more restart the update isn't told of again" "$(grep -c "ostrobar has been updated" "$TEST_DIR/notifications")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md

@@ -2,7 +2,6 @@
 # wallpaper. The terminal is a stand-in: it only says what it would run.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills" "$TEST_DIR/walls" "$TEST_DIR/bin"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
 WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/make_wallpapers.py" "$WALLPAPER_DIR"
 for app in kitty mpv zen-browser; do printf '#!/bin/sh\n' >"$TEST_DIR/bin/$app"; chmod +x "$TEST_DIR/bin/$app"; done; export PATH=$TEST_DIR/bin:$PATH
@@ -43,7 +42,10 @@ expect "on in the bar" "$(bar_accessibility)" '{"scale": 125} "highcontrast/dark
 press_switch "Large text"; press_switch "High contrast"; press_switch "Less motion"; screenshot Virtual-1 access-off
 expect "off: the bar as it was" "$(bar_accessibility)" '{"scale": 110} "nord/dark" null'; expect "and the other apps" "$(desktop_accessibility)" "1.5 false true"
 set_desktop_accessibility $accessibility_before; press_key $ESC $ESC
-ostrobar settings section captures; sleep 1.5; screenshot Virtual-1 captures; tab_to "switch: Hide the bar"; press_key $SPACE; sleep 1; expect "left out of captures" "$(config_value captures)" '{"noBar": true}'; screenshot Virtual-1 captures-none
+ostrobar settings section captures; sleep 1.5; screenshot Virtual-1 captures; tab_to "switch: Hide the bar"; press_key $SPACE; sleep 1; expect "left out of captures" "$(config_value captures)" '{"bar": "leftOut"}'; screenshot Virtual-1 captures-none
+tab_to "switch: Hide the bar"; press_key $SPACE; sleep 1; expect "shown in captures again" "$(config_value captures)" null
+tab_to "button: Hide all that is suggested"; press_key $SPACE; sleep 1; expect "all that is suggested is hidden" "$(config_value captures | grep -c '"passwordPrompts": "leftOut"')" 1; expect "and the button goes away" "$(is_on_screen "Hide all that is suggested")" no
+screenshot Virtual-1 captures-suggested
 tab_to "button: Install the capture plugin…"; press_key $SPACE; expect "'Install the capture plugin' runs the set-up with --capture" "$(take_terminal_command)" --capture
 stop_bar; write_config <<<"{ $bar_config, \"extras\": { \"settings.wallpaper\": true } }"; start_bar; record_focus; TAB_LIMIT=60
 

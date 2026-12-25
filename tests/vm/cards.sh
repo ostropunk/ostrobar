@@ -1,7 +1,7 @@
 # bash tests/vm/cards.sh: cards and panels: opening, pinning, closing, what's in them used, on every edge and screen.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; remove_screen BIG; kill $WINDOW_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'remove_screen BIG'
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,badPill} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 recorded_pills='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'

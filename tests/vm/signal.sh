@@ -1,7 +1,7 @@
 # bash tests/vm/signal.sh: the button to Signal (a terminal here), and its notifications left out of the bell's list.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $NOTIFIER_PID 2>/dev/null; pkill -f "^kitty --class signal"; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -f "^kitty --class signal"'
 signal_screens() { timeout 5 hyprctl -j monitors | python3 -c 'import json, sys; print(",".join(monitor["name"] for monitor in json.load(sys.stdin) if monitor["specialWorkspace"]["name"] == "special:made-up"))'; }
 signal_window_count() { timeout 5 hyprctl -j clients | grep -c '"class": "signal"'; }
 : >"$TEST_DIR/app.input"

@@ -2,7 +2,7 @@
 # light, by the time, the weather and the windows. The weather's a test pill's, hyprsunset a stand-in.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; pkill -x kitty; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty'
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/taker" "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages WEATHER='{"condition": "snow", "temperature": -2, "hours": []}'; : >"$MESSAGE_LOG"; : >"$TEST_DIR/hyprsunset-commands"
 printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; echo "$*" >>"%s/hyprsunset-commands"; echo ok\n' "$TEST_DIR" >"$TEST_DIR/bin/hyprctl"; chmod +x "$TEST_DIR/bin/hyprctl"; export PATH=$TEST_DIR/bin:$PATH

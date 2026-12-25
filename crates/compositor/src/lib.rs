@@ -16,6 +16,7 @@ use ostrobar_core::{keep_running, keys::Shortcut};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use std::{
+    collections::BTreeSet,
     io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
@@ -136,9 +137,33 @@ pub enum Command<'a> {
         modifiers: &'a str,
         key: &'a str,
     },
-    /// Sets whether a layer is visible in screenshots, recordings and screen sharing. The layer is given by
-    /// its namespace.
+    /// Sets whether layers are visible in screenshots, recordings and screen sharing. The layers are given by a regular
+    /// expression for their namespace.
     SetLayerCaptured(&'a str, bool),
+    /// Hides the windows of these classes in screenshots, recordings and screen sharing, and no others of those that it
+    /// has hidden in the same way before.
+    HideApps {
+        way: HidingWay,
+        window_classes: &'a BTreeSet<&'a str>,
+    },
+}
+
+/// How the name of a layer begins that its program hides in captures with [`Command::SetLayerCaptured`]. While there is one, the
+/// capture pill records through the compositor, since a recording straight from the screen would show it.
+pub const PRIVATE_LAYER_PREFIX: &str = "ostrobar-private";
+
+/// How captures hide a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HidingWay {
+    /// What is behind the window is shown, if the capture plugin is loaded. Otherwise it is a black box.
+    LeftOut,
+    BlackBox,
+}
+
+/// Returns a regular expression that fits just this text.
+pub fn escape_regex(text: &str) -> String {
+    let is_special = |c: char| c.is_ascii_punctuation() && c != '_';
+    text.chars().flat_map(|c| is_special(c).then_some('\\').into_iter().chain([c])).collect()
 }
 
 /// A shortcut in the compositor.
@@ -170,8 +195,11 @@ pub trait Compositor: Send + Sync {
     fn keyboard_options(&self) -> io::Result<Vec<String>>;
     /// Returns all shortcuts of the compositor, with what they do.
     fn binds(&self) -> io::Result<Vec<Bind>>;
-    /// Returns the text of a file with these shortcuts, for the compositor to load.
-    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut]) -> String;
+    /// Returns the text of a file with these shortcuts, for the compositor to load. The file loads `rules_file` too.
+    fn shortcuts_file_text(&self, program: &Path, shortcuts: &[Shortcut], rules_file: &Path) -> String;
+    /// Returns the text of a file that does the same as these commands each time the compositor reads its config. The commands
+    /// are [`Command::SetLayerCaptured`] and [`Command::HideApps`].
+    fn rules_file_text(&self, commands: &[Command]) -> String;
     /// Returns what must be added for the compositor to load that file: the path of the compositor's config
     /// file and the line to add to it. Returns None if the line is already there.
     fn missing_config_line(&self, file: &Path) -> Option<(PathBuf, String)>;
@@ -187,6 +215,8 @@ pub trait Compositor: Send + Sync {
     /// Sets how the lens looks. The settings have the names that the plugin gives them. They hold until the
     /// compositor reads its config again.
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()>;
+    /// Whether a layer is open whose name begins with [`PRIVATE_LAYER_PREFIX`].
+    fn has_private_layer(&self) -> io::Result<bool>;
     /// Makes the compositor read its config again.
     fn reload(&self) -> io::Result<()>;
     /// Returns the changes as they happen, until the connection to the compositor is lost.
@@ -258,8 +288,8 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     UrgentWindow(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`]
-    /// and [`Compositor::configure_lens`] is lost.
+    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`],
+    /// [`Command::HideApps`] and [`Compositor::configure_lens`] is lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,

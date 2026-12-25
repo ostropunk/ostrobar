@@ -52,6 +52,7 @@ fn main() -> glib::ExitCode {
         Some("report") => return replace_with("ostrobar-setup", &["--report".into()]),
         Some("log") => return show_log(&arguments[1..]),
         Some("restart") => return commands::send_command(&["bar".into(), "restart".into()]),
+        Some("prompter") => return replace_with("ostrobar-prompter", &arguments[1..]),
         Some("fetch") => return replace_with("ostrobar-theming", &arguments),
         _ => {}
     }

@@ -1,7 +1,6 @@
 # bash tests/vm/button.sh: buttons and switches for the user's own commands, several at once; and ⚙'s page for them.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"; mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin/notify-send"; chmod +x "$TEST_DIR/bin/notify-send"; export PATH=$TEST_DIR/bin:$PATH; : >"$TEST_DIR/notifications"; : >"$TEST_DIR/commands-run"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 # button_box N: the position and size of the Nth button. button_center N: its middle
 button_box() { ostrobar bar pills | python3 -c 'import json, sys
 tab = [tab for tab in json.load(sys.stdin) if tab["pill"] == "button"][int(sys.argv[1]) - 1]

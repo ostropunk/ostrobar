@@ -64,7 +64,7 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
     let text = r#"{
         "lens": { "zoom": 2,
             "edge": 4 },
-        "captures": { "noBar": true, "noSound": true },
+        "captures": { "bar": "leftOut", "noSound": true },
         "extras": { "mail.compose": true, "mail.other": true, "somebodysPill.now": true, "battery.other": true },
         "modes": { "work": { "when": {}, "over": true,
             "notifications": { "popups": [], "bells": [] } } },
@@ -73,7 +73,6 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
             "right": [{ "tools": ["clock"], "anchor": true, "wide": true }] }
     }"#;
     let expected = [
-        ("captures.noSound", Some(4)),
         ("lens.edge", Some(3)),
         ("extras.mail.other", Some(5)),
         ("modes.work.over", Some(6)),
@@ -82,6 +81,23 @@ fn unknown_names_inside_the_bars_settings_are_reported() {
         ("bar/right/tools.wide", Some(10)),
     ];
     assert_eq!(unknown_settings(&settings_and_problems("inside", text).1), expected);
+}
+
+#[test]
+fn mistakes_in_the_prompters_settings_are_reported() {
+    let text = r#"{ "prompter": { "wordsPerMinute": "fast", "textSiz": 50, "width": 40, "hiddenInCaptures": "yes",
+        "keys": { "toggle": "Space",
+            "forwrad": ["Down"], "back": ["Up"] } } }"#;
+    let (_, problems) = settings_and_problems("prompter", text);
+    let found: Vec<_> = problems.iter().map(|p| (p.key, p.text_value("setting").unwrap(), p.line)).collect();
+    let expected = [
+        ("problem.unknown_setting", "prompter.textSiz", Some(1)),
+        ("problem.unknown_setting", "prompter.keys.forwrad", Some(3)),
+        ("problem.wrong_kind", "prompter.wordsPerMinute", Some(1)),
+        ("problem.wrong_kind", "prompter.hiddenInCaptures", Some(1)),
+        ("problem.wrong_kind", "prompter.keys.toggle", Some(2)),
+    ];
+    assert_eq!(found, expected);
 }
 
 #[test]

@@ -163,6 +163,36 @@ fn pill_on_bar(own: serde_json::Value) -> ActiveEntry {
 }
 
 #[test]
+fn what_captures_show_is_one_of_the_choices() {
+    let check = |member: &str, value: serde_json::Value| {
+        check_change(
+            &shipped_settings(),
+            &[],
+            &json!({ "key": "captures", "member": member, "value": value }),
+        )
+    };
+    for (member, value) in [
+        ("bar", json!("leftOut")),
+        ("pills", json!({ "mail": "leftOut" })),
+        ("apps", json!({ "a": "blackBox" })),
+    ] {
+        assert!(check(member, value).is_ok(), "{member}");
+    }
+    for (member, value) in [
+        ("bar", json!("blackBox")),
+        ("bar", json!(true)),
+        ("pills", json!({ "mail": "hidden" })),
+        ("sound", json!("shown")),
+    ] {
+        assert!(check(member, value).is_err(), "{member}");
+    }
+    assert!(
+        check_change(&shipped_settings(), &[], &json!({ "key": "captures", "value": { "bar": "x" } }))
+            .is_err()
+    );
+}
+
+#[test]
 fn where_the_user_is_isnt_given_or_changed() {
     let home = std::env::temp_dir().join(format!("ostrobar-places-{}", std::process::id()));
     std::fs::create_dir_all(home.join(".config/ostrobar")).unwrap();

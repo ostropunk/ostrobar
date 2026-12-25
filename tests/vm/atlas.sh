@@ -2,7 +2,6 @@
 # where the computer is; last the one in the theme's colours. The services and geoclue are stand-ins: nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $FOCUS_RECORDER_PID $GEOCLUE_PID $SYSTEM_BUS_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/cache" "$TEST_DIR/config/ostrobar/pills"; export XDG_CACHE_HOME=$TEST_DIR/cache MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"
 cp -r "$REPO"/tests/vm/{taker,giver} "$TEST_DIR/config/ostrobar/pills/"
 printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$TEST_DIR" >"$TEST_DIR/bin/xdg-open"

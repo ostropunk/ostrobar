@@ -2,7 +2,7 @@
 //! correct it. The bar makes the correction when the user agrees to it.
 
 use crate::{
-    Object, edit, folders, json_text,
+    Object, captures, config, edit, folders, json_text,
     loaded_settings::LoadedSettings,
     pills,
     problem::{Problem, TextValue},
@@ -15,7 +15,7 @@ const COMMON_SETTINGS: [&str; 8] =
     ["hiddenByCards", "anchor", "cardsOpenTowards", "hideFirst", "opensAs", "sideText", "dateTime", "units"];
 
 /// The settings that are objects where every name is in the default config.
-const OBJECTS_WITH_DEFAULTS: [&str; 4] = ["fonts", "cardTimes", "captures", "lens"];
+const OBJECTS_WITH_DEFAULTS: [&str; 4] = ["fonts", "cardTimes", "lens", "prompter"];
 
 const MODE_SETTINGS: [&str; 8] =
     ["when", "bar", "aboveFullscreen", "startCommand", "onStart", "onEnd", "notifications", "giveWay"];
@@ -118,6 +118,9 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
             fixes: Vec::new(),
         }
     }));
+    problems.extend(wrong_kinds_in_prompter(loaded_settings, &src));
+    problems.extend(capture_mistakes(loaded_settings, &src));
+    problems.extend(unknown_capture_choices(loaded_settings, &src));
     let entries = rows::all_entries(loaded_settings.config.user_settings());
     let pill_names: PillNames = entries.iter().map(|(pill, _)| pill.clone()).collect();
     for pill in pill_names {
@@ -200,6 +203,72 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
     problems
 }
 
+/// Finds the prompter's settings that have another kind of value than the default, such as a text instead of a number.
+fn wrong_kinds_in_prompter(loaded_settings: &LoadedSettings, src: &str) -> Vec<Problem> {
+    let config = &loaded_settings.config;
+    let mut problems = Vec::new();
+    for path in [&["prompter"][..], &["prompter", "keys"]] {
+        let find = |value: Option<&Json>| {
+            path[1..].iter().try_fold(value?.clone(), |value, name| value.get(name).cloned())
+        };
+        let (users, defaults) =
+            (find(config.user_settings().get(path[0])), find(config.default_value(path[0])));
+        for (name, value) in users.iter().filter_map(Json::as_object).flatten() {
+            let Some(default_value) = defaults.as_ref().and_then(|defaults| defaults.get(name)) else {
+                continue;
+            };
+            let (wanted_kind, kind) = (config::value_kind(default_value), config::value_kind(value));
+            if wanted_kind == kind {
+                continue;
+            }
+            let kind_name = |kind| TextValue::from_key(&format!("kind.{kind}"));
+            let setting_path: Vec<_> = path.iter().copied().chain([name.as_str()]).collect();
+            problems.push(Problem {
+                key: "problem.wrong_kind",
+                values: vec![
+                    ("setting", setting_path.join(".").into()),
+                    ("want", kind_name(wanted_kind)),
+                    ("got", kind_name(kind)),
+                ],
+                file: config.user_path().into(),
+                line: json_text::line_of_path(src, &setting_path),
+                fixes: Vec::new(),
+            });
+        }
+    }
+    problems
+}
+
+/// Finds what is written in the wrong way in "captures".
+fn capture_mistakes(loaded_settings: &LoadedSettings, src: &str) -> Vec<Problem> {
+    let captures = loaded_settings.config.user_settings().get("captures");
+    let describe_problem = |setting_path: Vec<&str>| Problem {
+        key: "problem.wrong_captures",
+        values: vec![("setting", setting_path.join(".").into())],
+        file: loaded_settings.config.user_path().into(),
+        line: json_text::line_of_path(src, &setting_path),
+        fixes: Vec::new(),
+    };
+    captures.map(captures::mistakes).unwrap_or_default().into_iter().map(describe_problem).collect()
+}
+
+/// Finds the words in "captures" that aren't among its choices.
+fn unknown_capture_choices(loaded_settings: &LoadedSettings, src: &str) -> Vec<Problem> {
+    let unknown_choices = captures::unknown_choices(loaded_settings.config.user_settings()).into_iter();
+    let describe_problem = |(setting_path, value, choices): (Vec<String>, String, String)| Problem {
+        key: "problem.unknown_capture_choice",
+        values: vec![
+            ("setting", setting_path.join(".").into()),
+            ("value", value.into()),
+            ("choices", choices.into()),
+        ],
+        file: loaded_settings.config.user_path().into(),
+        line: json_text::line_of_path(src, &setting_path.iter().map(String::as_str).collect::<Vec<_>>()),
+        fixes: Vec::new(),
+    };
+    unknown_choices.map(describe_problem).collect()
+}
+
 /// Finds the names inside a pill's own settings that the pill doesn't read, such as a misspelled one in "colors". The
 /// pill lists the names that it reads under "innerNames" in its config: `{ "groups": ["name", "where"], "groups.where":
 /// ["x", "y"] }`. A setting that isn't listed there can have any names. Each unknown name is returned once, with the path
@@ -250,6 +319,12 @@ fn unknown_inner_settings(loaded_settings: &LoadedSettings) -> Vec<(String, Vec<
             default_value.is_none_or(|default_value| default_value.get(name).is_some())
         });
     }
+    let default_keys =
+        loaded_settings.config.default_value("prompter").and_then(|prompter| prompter.get("keys"));
+    let user_keys = user_settings.get("prompter").and_then(|prompter| prompter.get("keys"));
+    check(&["prompter", "keys"], user_keys, &|name| {
+        default_keys.is_none_or(|default_keys| default_keys.get(name).is_some())
+    });
     // A pill doesn't have to say in its config what it can share, and nothing is known about one that isn't
     // installed.
     check(&["extras"], user_settings.get("extras"), &|id| {

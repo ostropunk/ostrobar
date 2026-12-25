@@ -265,6 +265,11 @@ impl PillRunner {
         }
     }
 
+    /// Returns the name of the pill that a unit runs.
+    pub fn pill_of_unit(&self, unit: &str) -> Option<&str> {
+        self.units.get(unit).map(|unit| unit.pill.as_str())
+    }
+
     /// Returns the unit that shows an instance of a pill, and how it is doing.
     pub fn find_unit(&self, pill: &str, instance: &str) -> Option<(&str, PillState)> {
         [pill, instance].into_iter().find_map(|name| {

@@ -49,12 +49,28 @@
     "awayAfterMinutes": 5,
     // "restart": the bar restarts after an update. Anything else: the new version starts at the next login.
     "afterUpdate": "restart",
-    // true: leaves the bar, or the notifications, out of screenshots and recordings.
-    "captures": { "noBar": false, "noPopups": false },
+    // What screenshots, recordings and screen sharing show. In "pills" and "apps" you name what to hide:
+    // "pills": { "mail": "leftOut" }, "apps": { "org.keepassxc.KeePassXC": "leftOut" }. An app can also be a "blackBox".
+    // The bar and the popups are "shown", "leftOut" or "automatic", which hides them when a pill or an app is hidden.
+    "captures": { "bar": "automatic", "popups": "automatic", "pills": {}, "apps": {} },
     // The magnifying glass that follows the cursor: how much it enlarges, its width and border in pixels, the colour of the border
     // (a theme colour such as "accent", or "#ffb000"), and whether it is seen in screenshots and recordings. If you don't set one of
     // them here, the one in Hyprland's own config is used. Needs the lens: ostrobar setup --lens
     "lens": { "zoom": 2, "size": 320, "borderWidth": 3, "color": "#ffb000", "inCaptures": false },
+
+    // The prompter, a text that scrolls near the camera: ostrobar prompter speech.txt. How fast you speak and how much a key
+    // changes that, the size of the text in pixels, the box's width and height in percent of the screen, whether it is hidden in
+    // screenshots, recordings and screen sharing, whether the text is turned around for a glass in front of the camera, the
+    // seconds before it starts, and its keys. docs/how-to/prompter.md
+    "prompter": {
+        "wordsPerMinute": 130, "speedStep": 10, "textSize": 40, "width": 50, "height": 25,
+        "hiddenInCaptures": true, "mirrored": false, "countdown": 3,
+        "keys": {
+            "toggle": ["Space", "b", "F5"], "forward": ["PageDown"], "back": ["PageUp"],
+            "nextLine": ["Down"], "previousLine": ["Up"], "faster": ["Right"], "slower": ["Left"],
+            "restart": ["Home"], "paste": ["Ctrl+v"], "close": ["Escape"]
+        }
+    },
 
     // ── Keyboard and accessibility ──
 

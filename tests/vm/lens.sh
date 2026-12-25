@@ -4,7 +4,7 @@
 . "$(dirname "$0")/probe.sh"
 PLUGIN_FILE=${LENS:-$HOME/dev/lens}/ostrobar-cursor-lens.so; [ -e "$PLUGIN_FILE" ] || { echo "no $PLUGIN_FILE"; exit 1; }
 run_hyprctl() { timeout 5 hyprctl "$@"; }
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; run_hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; run_hyprctl reload >/dev/null'
 run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null
 # The terminal that the install button opens writes what it was told to run
 mkdir "$TEST_DIR/bin"; printf '#!/bin/sh\necho "$*" >>%s/commands-run\n' "$TEST_DIR" >"$TEST_DIR/bin/kitty"; chmod +x "$TEST_DIR/bin/kitty"; export PATH=$TEST_DIR/bin:$PATH TERMINAL=kitty

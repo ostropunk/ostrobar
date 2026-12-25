@@ -2,7 +2,7 @@
 //! than this.
 
 use crate::{
-    Object,
+    Object, captures,
     config::{self, Config},
     folders::{self, Folders},
     layout,
@@ -189,6 +189,14 @@ pub fn check_change(
             }
         }
         (None, None) => {}
+    }
+    if let Some(value) = &value {
+        let new_settings = member.iter().map(|member| (member.clone(), value.clone())).collect();
+        let new_settings = if member.is_some() { Json::Object(new_settings) } else { value.clone() };
+        let unknown_choices = captures::unknown_choices(&[(key.clone(), new_settings)].into_iter().collect());
+        if let Some((path, value, choices)) = unknown_choices.first() {
+            return Err(format!("\"{}\" can be {choices}, not {value}", path.join(".")));
+        }
     }
     Ok(SettingChange { key, member, value })
 }

@@ -3,7 +3,7 @@
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 gsettings() { :; }; busctl() { :; }   # probe.sh turns on the desktop's support for screen readers with these
 unset HYPRLAND_INSTANCE_SIGNATURE   # and looks for open windows
-export SCREENSHOT_DIR; SCREENSHOT_DIR=$(mktemp -d); . ./probe.sh; trap 'rm -rf "${TEST_DIR:?}" "${SCREENSHOT_DIR:?}"' EXIT
+export SCREENSHOT_DIR; SCREENSHOT_DIR=$(mktemp -d); . ./probe.sh; at_end 'rm -rf "${SCREENSHOT_DIR:?}"'
 ydotool() { :; }; hyprctl() { :; }; ostrobar() { :; }; press_key() { :; }
 WRONG_COUNT=0
 search_command() { expect_none title "$1" <(echo "$1") <(echo "$2"); }
@@ -30,6 +30,28 @@ seq() { echo 1; }   # one try is enough here
 must pass expect_soon title 'echo 1' 1; must fail expect_soon title 'echo 0' 1; must fail expect_soon title false 1
 must pass expect_output_soon title 'printf "one\ntwo\n"' '^two$'; must fail expect_output_soon title 'echo one' two; must fail expect_output_soon title false two
 unset -f seq
+
+echo "== what a test leaves behind"
+export -f gsettings busctl hyprctl
+# ends_with LAST_COMMAND [SECONDS]: a script like a test, that leaves processes behind in the ways that have happened, and ends. It prints the exit
+# status and how many of the processes are left, and what the script printed.
+ends_with() {
+    cat >"$TEST_DIR/script" <<S
+. $PWD/probe.sh; stop_bar() { :; }
+at_end 'echo put back'
+sleep 61 &
+lost=\$(sleep 62 >/dev/null & echo)            # its process id is known to nobody
+sh -c 'sleep 63 & exec sleep 0'                 # and what started this one has ended
+(while :; do sleep 0.2; done) &         # a shell without a program of its own
+$1
+S
+    timeout ${2:-20} bash "$TEST_DIR/script" >"$TEST_DIR/script-printed" 2>&1; local status=$?
+    echo "$status, $(ps -eo args= | grep -cE "^sleep 6[1-4]$|^bash $TEST_DIR/script$") left, $(grep -E '^(put back|FAIL)' "$TEST_DIR/script-printed" | paste -sd' ')"
+}
+must pass expect "a test that ends" "$(ends_with 'exit 0')" "0, 0 left, put back"
+must pass expect "a test that ends with an error" "$(ends_with 'exit 3')" "3, 0 left, put back"
+must pass expect "a test that takes too long" "$(ends_with 'sleep 64' 2)" "124, 0 left, put back"
+must pass expect "a process that can't be stopped" "$(ends_with "sh -c 'trap \"\" TERM; while :; do sleep 0.2; done' & sleep 0.3")" "1, 0 left, put back FAIL still running after the test:"
 
 echo "== processes"
 sleep 60 & first_pid=$!; sleep 60 & second_pid=$!

@@ -95,7 +95,7 @@ The bar itself. The only part that uses GTK.
 | `modes` | Modes |
 | `popups` | Small views that open by themselves, such as notifications |
 | `indicator`, `large` | The volume, or a countdown, shown over the screen |
-| `captures` | What is left out of screenshots |
+| `captures` | Tells the compositor what is left out of screenshots |
 | `lens` | The magnifying glass, and loading the plugins for Hyprland |
 | `commands`, `ask` | Commands from outside, and the question of which pill gets something |
 | `idle` | Whether the user is away |
@@ -155,6 +155,16 @@ The bar's theme in other apps, and `ostrobar fetch`.
 | `chromium`, `mozilla`, `gtk`, `qt`, `yazi`, `hyprlock`, `fastfetch`, `wallpaper` | Apps that need more than a file of colours |
 | `desk`, `theme_request` | Where the files go, and what the bar asks for |
 | `fetch`, `logo` | `ostrobar fetch` and its logo |
+
+### `crates/prompter`
+
+`ostrobar prompter`, a text that scrolls near the camera. [Why it is built like this](prompter.md).
+
+| File | What it does |
+|---|---|
+| `window` | The box on the screen |
+| `reading` | How far the text has come, and when it moves |
+| `text`, `settings`, `style` | The text, `"prompter"` in config.json, and the theme |
 
 ### `crates/bus`
 

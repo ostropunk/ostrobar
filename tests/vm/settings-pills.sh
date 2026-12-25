@@ -2,7 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 TAB_LIMIT=90
-trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/sky "$TEST_DIR/config/ostrobar/pills/"
 replace_with_keys() { ydotool key 29:1 30:1 30:0 29:0; press_key "$@" 28; sleep 1; }
 take_config_changes() { diff "$TEST_DIR/config-before" "$CONFIG" | grep '^[<>]' | sed 's/  */ /g' | paste -sd' '; cp "$CONFIG" "$TEST_DIR/config-before"; }

@@ -2,7 +2,6 @@
 # the example beside it keeps its program and takes clicks, and the bar's memory stays level.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")/badPill" "$TEST_DIR/config/ostrobar/pills/"
 CGROUP_SLICE=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/app-ostrobar.slice
 bad_pill_pid() { pgrep -f 'python3 /.*/badPill/pill\.py' | head -1; }

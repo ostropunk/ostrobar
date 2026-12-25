@@ -1,5 +1,5 @@
 # bash tests/vm/orca.sh: what Orca says as the bar is driven by the keyboard. Read it: it's for ears, not for a count.
-. "$(dirname "$0")/probe.sh"; trap 'stop_bar; pkill -x orca; rm -rf "${TEST_DIR:?}"' EXIT
+. "$(dirname "$0")/probe.sh"; at_end 'pkill -x orca'
 command -v orca >/dev/null || { echo "Orca isn't installed"; exit 1; }
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$TEST_DIR/config/ostrobar/pills/"

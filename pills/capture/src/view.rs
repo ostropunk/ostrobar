@@ -4,6 +4,7 @@
 use crate::recorder::Sound;
 use ostrobar_pill::{
     Texts,
+    captures::{CaptureSummary, PASSWORD_PROMPTS_NAME, Visibility},
     elements::{
         bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_wrapped_text, text,
     },
@@ -74,8 +75,12 @@ pub struct ViewData<'a> {
     pub asked_service: Option<Service>,
     /// The key of a message about the stream's address.
     pub stream_message_key: Option<&'a str>,
-    pub leaves_out_bar: bool,
-    pub leaves_out_popups: bool,
+    /// What captures show. None if the bar hasn't told yet.
+    pub captures: Option<&'a CaptureSummary>,
+    /// Whether something on the screen is hidden in captures, also by another program.
+    pub hides_something: bool,
+    /// Something is being recorded or streamed straight from the screen, with everything that is hidden.
+    pub shows_everything_now: bool,
     pub last_screenshot: Option<&'a Path>,
     pub receivers: &'a [Receiver],
 }
@@ -132,6 +137,19 @@ impl ViewData<'_> {
 
     pub fn card(&self) -> View {
         let mut nodes = Vec::new();
+        let hidden_names = self.hidden_names();
+        if self.shows_everything_now && !hidden_names.is_empty() {
+            nodes.push(
+                small_wrapped_text(self.t("what_is_running_shows_everything"), "warning")
+                    .id("showsEverything"),
+            );
+        }
+        if !hidden_names.is_empty() {
+            let values = [("names", hidden_names.join(", ").into())];
+            nodes.push(
+                small_wrapped_text(self.texts.t("hidden_in_captures", &values), "textSoft").id("hidden"),
+            );
+        }
         if self.is_screen_shared && self.recorded_seconds.is_none() {
             nodes.push(small_wrapped_text(self.t("screen_is_shared_warning"), "warning").id("shared"));
         }
@@ -139,16 +157,26 @@ impl ViewData<'_> {
         nodes.push(self.titled_part("recording", self.recording_part()));
         nodes.push(self.titled_part("replay", self.replay_part()));
         nodes.push(self.titled_part("live", self.stream_part()));
+        let is_hidden = |visibility| visibility != Some(Visibility::Shown) && self.captures.is_some();
         let left_out_choices = [
-            ("no_bar_in_captures", self.leaves_out_bar, "withoutBar"),
-            ("no_notifications_in_captures", self.leaves_out_popups, "withoutPopups"),
+            ("no_bar_in_captures", self.captures.map(|captures| captures.bar), "withoutBar"),
+            ("no_notifications_in_captures", self.captures.map(|captures| captures.popups), "withoutPopups"),
         ];
-        let toggles = left_out_choices.map(|(label, is_on, action)| {
+        let toggles = left_out_choices.map(|(label, visibility, action)| {
+            let is_on = is_hidden(visibility);
             let (label, action) = (self.t(label), action.to_owned());
             Node::from(Kind::Toggle { label, icon: String::new(), on: is_on, action: action.clone() })
                 .id(action)
         });
-        nodes.push(self.titled_part("captures", toggles.into()));
+        let mut capture_nodes = Vec::from(toggles);
+        let hidden_titles = self.captures.map(CaptureSummary::hidden_pill_titles).unwrap_or_default();
+        if !hidden_titles.is_empty() {
+            let names = hidden_titles.join(", ");
+            let reason = self.texts.t("a_hidden_pill_hides_the_bar", &[("names", names.into())]);
+            capture_nodes[0] = small_wrapped_text(reason, "textSoft").id("barIsLocked");
+        }
+        capture_nodes.push(small_wrapped_text(self.t("choose_pills_and_apps_in_settings"), "textFaint"));
+        nodes.push(self.titled_part("captures", capture_nodes));
         if let Some(screenshot) = self.last_screenshot {
             let picture =
                 Kind::Picture { path: screenshot.to_string_lossy().into(), ratio: Some(PICTURE_RATIO) };
@@ -163,6 +191,31 @@ impl ViewData<'_> {
         let root = column(3.0, nodes);
         let root = if self.asked_service.is_some() { root.on_escape("cancel") } else { root };
         View { root, title: self.t("capture"), width: CardWidth::S, style: Style::Card, focus }
+    }
+
+    /// Returns the names of everything that others don't see.
+    fn hidden_names(&self) -> Vec<String> {
+        let Some(captures) = self.captures else { return Vec::new() };
+        let mut names = Vec::new();
+        if captures.bar != Visibility::Shown {
+            names.push(self.t("the_bar"));
+        }
+        if captures.popups != Visibility::Shown {
+            names.push(self.t("the_notifications"));
+        }
+        for part in captures.pills.iter().chain(&captures.apps) {
+            let is_prompts = part.name == PASSWORD_PROMPTS_NAME;
+            let title =
+                if is_prompts { self.t("windows_that_ask_for_a_password") } else { part.title.clone() };
+            match part.visibility {
+                Visibility::Shown => {}
+                Visibility::LeftOut => names.push(title),
+                Visibility::BlackBox => {
+                    names.push(self.texts.t("black_box_name", &[("name", title.into())]));
+                }
+            }
+        }
+        names
     }
 
     fn titled_part(&self, heading: &str, mut children: Vec<Node>) -> Node {
@@ -223,6 +276,7 @@ impl ViewData<'_> {
                 .spoken(spoken)
         });
         let chip_row = |children| Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into();
+        let hides_something = self.hides_something;
         let target_chips =
             [("area", "area", false), ("screen", "monitor", true)].map(|(label, icon, is_whole_screen)| {
                 let action = format!("target:{label}");
@@ -244,8 +298,13 @@ impl ViewData<'_> {
         let frame = Kind::Frame { color: Some(Color::theme("error")), padding: 1.0, child: Box::new(label) };
         let record_button =
             Kind::Press { action: "record".into(), aside: None, child: Box::new(frame.into()) };
+        let target_node = if hides_something {
+            small_wrapped_text(self.t("an_area_would_show_what_is_hidden"), "textSoft").id("noArea")
+        } else {
+            chip_row(target_chips.into())
+        };
         vec![
-            chip_row(target_chips.into()),
+            target_node,
             chip_row(sound_chips.into()),
             chip_row(countdown_chips.into()),
             line(1.5, vec![Node::from(record_button).id("record").spoken(self.t("record"))]),
@@ -322,6 +381,7 @@ mod tests {
     use super::*;
     use ostrobar_pill::load_texts;
     use ostrobar_protocol::{check, message::Surroundings};
+    use serde_json::json;
 
     #[test]
     fn the_times_are_shown_but_not_said() {
@@ -340,8 +400,9 @@ mod tests {
             can_stream: true,
             asked_service: None,
             stream_message_key: None,
-            leaves_out_bar: false,
-            leaves_out_popups: false,
+            captures: None,
+            hides_something: false,
+            shows_everything_now: false,
             last_screenshot: None,
             receivers: &[],
         };
@@ -355,5 +416,63 @@ mod tests {
             [spoken("stop"), spoken("stream"), spoken("replay"), spoken("save")],
             ["Recording: Stop", "End the live stream", "Replay: Turn off", "Save the last 30 seconds"]
         );
+    }
+
+    #[test]
+    fn the_card_says_what_others_dont_see() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let card = |captures: serde_json::Value, shows_everything_now, has_private_layer| {
+            let captures: CaptureSummary = serde_json::from_value(captures).unwrap();
+            let view_data = ViewData {
+                texts: &texts,
+                countdown_seconds_left: None,
+                recorded_seconds: None,
+                streamed_seconds: None,
+                is_replay_on: false,
+                is_screen_shared: false,
+                sound: Sound::None,
+                is_whole_screen: false,
+                countdown_seconds: 0,
+                replay_seconds: 30,
+                can_stream: false,
+                asked_service: None,
+                stream_message_key: None,
+                captures: Some(&captures),
+                hides_something: captures.leaves_something_out || has_private_layer,
+                shows_everything_now,
+                last_screenshot: None,
+                receivers: &[],
+            };
+            let card = view_data.card();
+            assert_eq!(check::check_view(&card), check::Report::default());
+            card.root
+        };
+        let text_of = |root: &Node, id: &str| match root.find(id).map(|node| node.kind.clone()) {
+            Some(Kind::Text { text, .. }) => text,
+            _ => String::new(),
+        };
+        let nothing_hidden = json!({ "bar": "shown", "popups": "shown", "leavesSomethingOut": false, "pills": [], "apps": [] });
+        let root = card(nothing_hidden.clone(), true, false);
+        assert!(root.find("target:area").is_some() && root.find("withoutBar").is_some());
+        assert!(["hidden", "noArea", "showsEverything"].iter().all(|id| root.find(id).is_none()));
+
+        let part = |name: &str, title: &str, visibility: &str| json!({ "name": name, "title": title, "visibility": visibility, "isSuggested": false });
+        let some_hidden = json!({ "bar": "leftOut", "popups": "leftOut", "leavesSomethingOut": true,
+            "pills": [part("clock", "Clock", "shown"), part("mail", "Mail", "leftOut")],
+            "apps": [part("passwordPrompts", "", "leftOut"), part("a", "App", "blackBox")] });
+        let root = card(some_hidden.clone(), false, false);
+        assert_eq!(
+            text_of(&root, "hidden"),
+            "Hidden from others: the bar, notification popups, Mail, windows that ask for a password, App (black box)"
+        );
+        assert!(root.find("withoutBar").is_none(), "a hidden pill decides it");
+        assert!(text_of(&root, "barIsLocked").contains("because you have hidden: Mail."));
+        // Another program can have something on the screen that is never shown to others.
+        let root_with_private_layer = card(nothing_hidden, false, true);
+        assert!(root_with_private_layer.find("target:area").is_none());
+        // The recorder reads an area straight from the screen.
+        assert!(root.find("target:area").is_none() && root.find("noArea").is_some());
+        assert!(root.find("showsEverything").is_none());
+        assert!(card(some_hidden, true, false).find("showsEverything").is_some());
     }
 }

@@ -1,7 +1,6 @@
 # bash tests/vm/network.sh: whether it's online, with a bus and a NetworkManager of its own: the computer's network is left alone.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $MANAGER_PID $BUS_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 { read -r BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid)
 NETWORK_MANAGER=org.freedesktop.NetworkManager MANAGER_PATH=/org/freedesktop/NetworkManager
 start_network_manager() { : >"$TEST_DIR/changes"; DBUS_SYSTEM_BUS_ADDRESS=$BUS_ADDRESS python3 "$REPO/tests/vm/dbus_service.py" $NETWORK_MANAGER "{\"$MANAGER_PATH\": {\"$NETWORK_MANAGER\": {\"Connectivity\": $1}}}" "$TEST_DIR/changes" & MANAGER_PID=$!; }

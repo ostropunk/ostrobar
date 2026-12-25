@@ -1,7 +1,7 @@
 # bash tests/vm/workspaces.sh: the workspaces, a tab each: a click and the wheel go there, a card shows the windows.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; pkill -x kitty; go_to_workspace 1; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty; go_to_workspace 1'
 go_to_workspace() { timeout 5 hyprctl dispatch "hl.dsp.focus({ workspace = \"$1\" })" >/dev/null; sleep 0.8; }
 current_workspace() { timeout 5 hyprctl -j activeworkspace | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])'; }
 workspace_tabs() { ostrobar bar pills | python3 -c 'import json, sys; print(",".join(tab["tab"] for tab in json.load(sys.stdin) if tab["pill"] == "workspaces"))'; }

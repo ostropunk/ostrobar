@@ -6,6 +6,8 @@ SCREENSHOT_DIR=${SCREENSHOT_DIR:-/tmp/shots/$(basename "$0" .sh)}; rm -f "${SCRE
 export XDG_CONFIG_HOME=$TEST_DIR/config XDG_STATE_HOME=$TEST_DIR/state YDOTOOL_SOCKET=${YDOTOOL_SOCKET:-/tmp/ydotool.sock}
 CONFIG=$TEST_DIR/config/ostrobar/config.json; BAR_LOG=$TEST_DIR/log EARLIER_LOGS=$TEST_DIR/earlier-logs; FAILED_COUNT=0
 BIN=${BIN:-$REPO/target/release/ostrobar}
+# Everything that a test starts inherits this, so that own_pids finds it, also when what started it has ended.
+export OSTROBAR_TEST_DIR=$TEST_DIR
 # A window that something else has left open covers the wallpaper, has a title and takes the place of the test's own windows.
 other_windows=$(timeout 5 hyprctl clients 2>/dev/null | sed -n 's/^\s*title: //p' | paste -sd,)
 [ -z "$other_windows" ] || echo "     there are windows here already, so checks of what is on the screen may fail: $other_windows"
@@ -64,6 +66,8 @@ focused_description() { grep -av "^said: " "$TEST_DIR/focus" | tail -1 | grep -a
 # The file is read only once, because something may be said at any moment.
 take_announcements() { local taken new; taken=$(cat "$TEST_DIR/announcement-count" 2>/dev/null || echo 0); new=$(grep -a "^said: " "$TEST_DIR/focus" | tail -n +$((taken + 1)) | cut -c7-)
     [ -z "$new" ] || echo $((taken + $(wc -l <<<"$new"))) >"$TEST_DIR/announcement-count"; paste -sd';' <<<"$new"; }
+# language_text KEY: one of the bar's texts in English
+language_text() { python3 -c 'import json, re, sys; print(json.loads(re.search(r"^\s*\"" + sys.argv[2] + r"\": (\"(?:[^\"\\]|\\.)*\")", open(sys.argv[1]).read(), re.M)[1]))' "$REPO/languages/en.json" "$1"; }
 # tab_to PATTERN: presses Tab until the keyboard is there, at most TAB_LIMIT times, and counts as a test. Use a button with Space. Press Enter in a field before typing
 tab_to() { local attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt ${TAB_LIMIT:-30} ]; do press_key $TAB; done; [[ "$(focused)" == $1 ]] && echo "ok   to $1" || fail "to $1: $(focused)"; }
 # move_focus_to TEXT [KEY]: presses KEY until the keyboard is on something with TEXT in it, and prints what that is called
@@ -117,3 +121,24 @@ finish() {
     for pattern in "$@"; do bar_warnings | grep -aqE -- "$pattern" || echo "     expected in the log, but not there: $pattern"; done
     echo "$FAILED_COUNT failed"; exit $((FAILED_COUNT > 0))
 }
+# at_end COMMANDS: what a test has to put back when it ends. The bar has been stopped by then. What the test has started, and its folder, are taken
+# care of anyway.
+at_end() { AT_END=$1; }
+# own_pids: the process id of everything that this test has started and that is still running
+own_pids() {
+    local pid
+    for pid in $({ grep -lszxF "OSTROBAR_TEST_DIR=$TEST_DIR" /proc/[0-9]*/environ | cut -d/ -f3; pgrep -P $$; } | sort -un); do
+        [ "$pid" = $$ ] || [ "$pid" = $BASHPID ] || [ "$(running_count "$pid")" = 0 ] || echo "$pid"
+    done
+}
+# end_test: runs when the test ends, whether by finish, by an error or by a signal. A process that can't be stopped is a failure.
+end_test() {
+    local status=$? pids; trap - EXIT; stop_bar; eval "$AT_END"
+    pids=$(own_pids); [ -z "$pids" ] || kill $pids 2>/dev/null
+    for _ in {1..30}; do pids=$(own_pids); [ -n "$pids" ] || break; sleep 0.1; done
+    if [ -n "$pids" ]; then
+        echo "FAIL still running after the test:"; ps -o pid=,args= -p "$(paste -sd, <<<"$pids")" | cut -c1-200; kill -9 $pids 2>/dev/null; status=1
+    fi
+    rm -rf "${TEST_DIR:?}"; exit $status
+}
+trap end_test EXIT; trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM   # `timeout` sends TERM

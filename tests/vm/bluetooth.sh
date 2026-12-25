@@ -1,7 +1,6 @@
 # bash tests/vm/bluetooth.sh: the devices, with a bus and a BlueZ of its own: the computer's Bluetooth is left alone.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $BLUEZ_PID $BUS_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 { read -r BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --session --fork --print-address --print-pid)
 ADAPTER_INTERFACE=org.bluez.Adapter1 DEVICE_INTERFACE=org.bluez.Device1 BATTERY_INTERFACE=org.bluez.Battery1 ADAPTER_PATH=/org/bluez/hci0; : >"$TEST_DIR/changes"; : >"$TEST_DIR/requests"
 device_json() { echo "{\"$DEVICE_INTERFACE\": {\"Alias\": \"$1\", \"Icon\": \"$2\", \"Paired\": $3, \"Bonded\": $3, \"Connected\": $4}${5:+, \"$BATTERY_INTERFACE\": {\"Percentage\": $5\}}}"; }

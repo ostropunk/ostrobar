@@ -95,6 +95,16 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   whether they look good together.
 - **Other apps change when a theme has settled** (2026-12-19). While a slider moves there are many themes a second, and each would be written for every app.
 
+- **What captures leave out is one setting** (2026-12-25), `captures`, for the bar, the popups, single pills and apps. Pills and apps can only suggest that they are private. Without the plugin, one hidden pill can turn the whole
+  screen black in every screenshot, and nobody should get that without having chosen it.
+- **As long as one pill is hidden, the whole bar is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe. A plan where the bar told a plugin which of its parts may be shown was stopped the same day, because it was too complicated for what it gave.
+
+- **When something is hidden, all notification popups are, and with an app also the bar** (2026-12-25), unless the user has said that they should be shown. Hiding only Mail otherwise still showed the sender and the subject
+  of each new mail. To tell by the sender's name which popup to hide isn't safe enough, since the name can be missing or late.
+
+- **Hiding the prompter is a setting** (2026-12-25), done with Hyprland's rule as for the bar. A first version took pictures of the screen to check that nobody saw it. That was much code for a roundabout check, and it was taken away.
+- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25), and by the bar's rules in the file that Hyprland loads. The capture pill then knows that something is hidden, without knowing which programs there are.
+
 ## The clock
 
 - **The pill rings, with a systemd timer as a backup** (2026-12-16). The timer asks the bar first, and rings only if it gets no answer. The alarm is exact while the bar runs, and never silent when it

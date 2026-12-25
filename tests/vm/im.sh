@@ -1,5 +1,5 @@
 # bash tests/vm/im.sh: Japanese typed in a card through an input method (fcitx5 with mozc), with real keys.
-. "$(dirname "$0")/probe.sh"; trap 'stop_bar; pkill -x fcitx5; rm -rf "${TEST_DIR:?}"' EXIT
+. "$(dirname "$0")/probe.sh"; at_end 'pkill -x fcitx5'
 mkdir -p "$TEST_DIR/config/ostrobar/pills" "$TEST_DIR/config/fcitx5"; cp -r "$(dirname "$0")/recorded" "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 cat >"$TEST_DIR/config/fcitx5/profile" <<'P'

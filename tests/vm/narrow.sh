@@ -1,7 +1,7 @@
 # bash tests/vm/narrow.sh: a bar with too little room: what gives way, the second row, scrolling; and a side bar's fold-out.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; remove_screen W; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'remove_screen W'
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,giver} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
 example_entry() { echo "{ \"example\": { \"text\": \"$1\" ${2:+, $2} } }"; }

@@ -1,7 +1,7 @@
 # bash tests/vm/brightness.sh: the screen's and the keyboard's light, with made-up lights and a stand-in for busctl.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; pkill -x kitty; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
+at_end 'pkill -x kitty'
 CLASS_DIR=$TEST_DIR/sys/class; SCREEN_DIR=$CLASS_DIR/backlight/intel_backlight KEYBOARD_DIR=$CLASS_DIR/leds/x::kbd_backlight; export OSTROBAR_SYS=$TEST_DIR/sys
 mkdir -p "$TEST_DIR/bin" "$SCREEN_DIR" "$KEYBOARD_DIR" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
 echo 19200 >"$SCREEN_DIR/max_brightness"; echo 9600 >"$SCREEN_DIR/brightness"; echo 3 >"$KEYBOARD_DIR/max_brightness"; echo 1 >"$KEYBOARD_DIR/brightness"

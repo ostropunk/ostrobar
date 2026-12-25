@@ -2,7 +2,6 @@
 # tells one, besides the names: that a pill opens a card, and places in lists.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-trap 'stop_bar; kill $SCREEN_READER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,recorded,simple} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=/dev/null SCREEN_READER_LOG=$TEST_DIR/screen-reader-changes RECORDINGS=$REPO/recordings/trial; : >"$SCREEN_READER_LOG"
 # expect_screen_reader_told WHAT IS: waits up to 5 s until the pill has been told
 expect_screen_reader_told() { for _ in $(seq 50); do [ "$(tail -1 "$SCREEN_READER_LOG")" = "$2" ] && break; sleep 0.1; done; expect "$1" "$(tail -1 "$SCREEN_READER_LOG")" "$2"; }
