@@ -1,7 +1,7 @@
 # bash tests/vm/apps.sh: ⚙'s apps in the theme, what the set-up sees to (accessibility, captures), and a picture from another pill as the
 # wallpaper. The terminal is a stand-in: it only says what it would run.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills" "$TEST_DIR/walls" "$TEST_DIR/bin"; cp -r "$REPO/tests/vm/giver" "$TEST_DIR/config/ostrobar/pills/"
 WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/make_wallpapers.py" "$WALLPAPER_DIR"
@@ -63,4 +63,5 @@ write_config <<<"{ $bar_config, \"themeApps\": { \"wallpaper\": false }, \"extra
 expect "left out of the theme: nobody takes them" "$(ostrobar giver targets picture)" ""
 write_config <<<"{ $bar_config }"; sleep 1.5; expect "nor when it isn't turned on" "$(ostrobar giver targets picture)" ""
 
-finish
+# A refused picture is told in a notification, and nothing in this test shows them.
+finish 'settings: Failed to show notification: .*ServiceUnknown'

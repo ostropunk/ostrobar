@@ -46,7 +46,7 @@ expect "saved, copied and told" "$(wait_until 'ls "$TEST_DIR/shots" | wc -l' 1) 
 ostrobar capture screenshot screen; expect "'capture screenshot screen' takes the whole screen" "$(wait_until 'last_request grim' 'grim -o Virtual-1 -')" "grim -o Virtual-1 -"
 kitty --class shotme sleep 20 >/dev/null 2>&1 & WINDOW_PID=$!; sleep 2; window_box=$(hyprctl clients -j | python3 -c 'import json, sys; window = next(window for window in json.load(sys.stdin) if window["class"] == "shotme"); print("{},{} {}x{}".format(*window["at"], *window["size"]))')
 ostrobar capture screenshot window; expect "'capture screenshot window' lets the user choose among the windows" "$(wait_until 'last_request slurp' 'slurp -r') $(grep -cx -- "$window_box" "$TEST_DIR/offered-boxes")" "slurp -r 1"; kill $WINDOW_PID
-sleep 1; COUNT_BEFORE=$(ls "$TEST_DIR/shots" | wc -l); touch "$TEST_DIR/selection-cancelled"; ostrobar capture screenshot area; sleep 1; expect "Esc saves nothing" "$(ls "$TEST_DIR/shots" | wc -l)" "$COUNT_BEFORE"; expect_none "and isn't a failure" "The screenshot failed" "$REPO/pills/capture/languages/en.json" "$TEST_DIR/notifications"; rm "$TEST_DIR/selection-cancelled"
+sleep 1; COUNT_BEFORE=$(ls "$TEST_DIR/shots" | wc -l); touch "$TEST_DIR/selection-cancelled"; ostrobar capture screenshot area; sleep 1; expect "Esc saves nothing" "$(ls "$TEST_DIR/shots" | wc -l)" "$COUNT_BEFORE"; expect_none "and isn't a failure" "The screenshot couldn't be taken" "$REPO/pills/capture/languages/en.json" "$TEST_DIR/notifications"; rm "$TEST_DIR/selection-cancelled"
 expect "'capture screenshot' with an unknown word says which there are" "$(ostrobar capture screenshot all)" "ostrobar: screenshot area|window|screen"
 click $(open_point); sleep 0.6; screenshot Virtual-1 capture-card; expect "the last one is in the card" "$(move_focus_to 'Open the last')" "button: Open the last screenshot"; press_key $ESC; move_cursor 900 600
 
@@ -91,4 +91,4 @@ import json, sys
 config = json.load(open(sys.argv[1])); config["captures"] = {"noBar": True}; json.dump(config, open(sys.argv[1], "w"))
 P
 expect "out of them" "$(wait_until is_area_black 1)" 1; stop_bar; configure_capture; start_bar; expect "turned off while the bar isn't running: in them again" "$(wait_until is_area_black 0)" 0
-finish 'capture: the recording: '
+finish

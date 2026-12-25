@@ -1,6 +1,6 @@
 # bash tests/vm/share.sh: commands from outside, and pills that send things to each other and ask each other.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 extras_setting='"extras": { "taker.good": true, "taker.silent": true, "taker.dies": true, "taker.show": true, "taker.note": true, "taker.off": false }'
@@ -55,4 +55,4 @@ ostrobar share send text/calendar third; echo giver.stolen >"$TEST_DIR/chosen-bu
 expect "said to be on" "$(ostrobar share receivers | python3 -c 'import json, sys; print([receiver["id"] for receiver in json.load(sys.stdin) if not receiver["on"]])')" "['taker.off', 'taker.route']"
 expect "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$BAR_LOG")" "$(grep -c 'taker: started' "$BAR_LOG")"
 write_config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras_setting }"; sleep 1.6; expect "off the bar, it takes nothing" "$(ostrobar giver targets text/plain)" ""; expect "a pill that's off the bar has no commands" "$(ostrobar taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
-finish 'taker: ended '
+finish 'Pillret ”nopill” finns inte' 'The pill "nopill" doesn.t exist' 'taker: (asked to|with a parcel in its hands)' 'taker: ended '

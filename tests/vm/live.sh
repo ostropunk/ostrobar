@@ -3,7 +3,7 @@ cd "$(dirname "$0")/../.." || exit 1
 cargo build --release 2>&1 | grep -E "^error" -A6; [ "${PIPESTATUS[0]}" = 0 ] || { echo "it doesn't build"; exit 1; }
 . tests/vm/probe.sh; PILL_SOURCE=pills/example/src/main.rs; cp "$PILL_SOURCE" "$TEST_DIR/source"
 trap 'stop_bar; cp "$TEST_DIR/source" "$PILL_SOURCE"; cargo build --release -p ostrobar-example 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
-build_package() { cargo build --release -p "$1" 2>&1 | grep "Compiling" | sed 's/ *Compiling \([^ ]*\).*/\1/' | paste -sd' '; }
+build_package() { cargo build --release -p "$1" >"$TEST_DIR/build" 2>&1 || fail "$1 can't be built: $(grep -m1 '^error' "$TEST_DIR/build")" >&2; sed -n 's/^ *Compiling \([^ ]*\).*/\1/p' "$TEST_DIR/build" | paste -sd' '; }
 other_pids() { echo "$(pgrep -x ostrobar) $(pgrep -x ostrobar-clock)"; }
 build_package ostrobar-example >/dev/null   # The first time, this also builds what the pill depends on.
 write_config <<<'{ "bar": { "left": ["clock", "example"] } }'; start_bar; sleep 1; pids_before=$(other_pids); bar_built_at=$(stat -c %Y "$BIN"); old_pid=$(example_pid)
@@ -61,4 +61,4 @@ expect "nobody reads its stderr: the journal does" "$(wait_until 'bar_journal | 
 "$BIN" restart; expect "after a restart too" "$(wait_until 'bar_journal | grep -c "^clock: started"' 2)" 2
 wait_for_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "'ostrobar report' has its five parts, the pills, and the unknown pill in the config" "$(grep -c '^## ' "$TEST_DIR/report") $(grep -oE '(on the bar|alone): .*' "$TEST_DIR/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$TEST_DIR/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
 stop_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "without a bar" "$(grep -c "the bar doesn't answer" "$TEST_DIR/report")" 1
-finish 'The pill "(example|nosuch)" ' 'example: ended'
+finish 'Your pill "(example|mine)" has no program' 'example: ended'

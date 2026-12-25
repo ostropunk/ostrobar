@@ -1,6 +1,6 @@
 # bash tests/vm/keys.sh: the bar driven by the keyboard alone, and what a screen reader is told of it.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; remove_screen BIG; kill $WINDOW_PID $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,grid} "$TEST_DIR/config/ostrobar/pills/"
@@ -63,4 +63,4 @@ press_key $F6; expect_focused "F6: the bottom one" "button: Simple"; press_key $
 add_screen BIG 2560x1440@60 1280x0; write_config <<<'{ "keyboardStart": "left", "bar": { "left": ["example"] }, "monitors": { "BIG": { "left": ["simple"] } } }'; sleep 1.8; move_cursor 2000 900; sleep 0.3; toggle_bar_focus; expect_focused "the bar on the screen you're on" "button: Simple"; press_key $ESC
 
 expect_none "every stop has a name" "no name" "$REPO/tests/vm/record_focus.py" "$TEST_DIR/focus"
-finish 'is used for both bar\.right and bar\.next'
+finish 'is used for both bar\.right and bar\.next' 'Tab is not in use, so you can use it for bar\.next'

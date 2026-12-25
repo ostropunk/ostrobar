@@ -34,4 +34,4 @@ expect "what the pill says" "$(config_problems | grep -c 'odd has a command for 
 expect "'Change it in the settings' opens the settings" "$(press_fix 'Change it in the settings' settings) $(card_state)" '1 "open":"full"'; screenshot Virtual-1 mistakes-page; ostrobar settings close >/dev/null
 sed -i 's/"id": "odd", "off": "true"/"id": "odd", "on": "mv ~ \/nowhere", "off": "true"/' "$CONFIG"; sleep 2; expect "one that's too dangerous" "$(config_problems | grep -c 'too dangerous.*mv ~ /nowhere')" 1
 sed -i 's/mv ~ \/nowhere/true/' "$CONFIG"; expect "all is well" "$(wait_until problem_count 0)" 0; sleep 0.5; screenshot Virtual-1 mistakes-none
-finish 'button has no setting called "chek"' 'button: one of them has no "on"' 'button: more than one has "id"' 'settings for "clock" are in the wrong place'
+finish 'button has no setting called "chek"' 'button: odd has a command for turning off, but none for turning on' 'button: odd: this command is too dangerous' 'button: more than one has "id"' 'settings for "clock" are in the wrong place'

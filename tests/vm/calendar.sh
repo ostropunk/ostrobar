@@ -1,6 +1,6 @@
 # bash tests/vm/calendar.sh: the calendar pill: the month, a day, a week, an event, its keys. khal is the real one, with made-up calendars.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/config/khal" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{taker,giver} "$TEST_DIR/config/ostrobar/pills/"
 # Each run of khal is written down. $TEST_DIR/mode is ok, broken or slow. A slow one answers late, with what it read at the start

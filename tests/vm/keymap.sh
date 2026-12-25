@@ -2,7 +2,7 @@
 # for the test, and is put back.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 HYPRLAND_CONFIG=~/.config/hypr/hyprland.lua
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 cp "$HYPRLAND_CONFIG" "$TEST_DIR/hyprland.before"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; cat "$TEST_DIR/hyprland.before" >"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/hypr"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/config/hypr/"

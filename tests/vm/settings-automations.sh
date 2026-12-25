@@ -1,6 +1,6 @@
 # bash tests/vm/settings-automations.sh: ⚙'s Automations page, and the wallpaper, the pointer and the fonts: with the keyboard, and what's written.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/walls"; WALLPAPER_DIR=$(cd "$TEST_DIR/walls" && pwd -P); python3 "$REPO/tests/vm/make_wallpapers.py" "$WALLPAPER_DIR"
 mkdir -p "$TEST_DIR/data/icons/Zebra/cursors"; export XDG_DATA_HOME=$TEST_DIR/data
@@ -56,4 +56,5 @@ ostrobar settings section look; sleep 0.8; LAST_FONT=$(fc-list --format '%{famil
 tab_to "toggle button: Apps: *"; press_key $SPACE; sleep 0.4; timeout 5 wtype -- "${LAST_FONT:1}"; sleep 0.5; screenshot Virtual-1 fonts; press_key $DOWN $ENTER; sleep 0.8; expect "some of its name is enough" "$(config_value fonts)" "{\"desktop\": \"$LAST_FONT\"}"
 press_key $ESC $ESC
 
-finish
+# The VM has no hyprsunset.
+finish 'the night light needs hyprsunset running'

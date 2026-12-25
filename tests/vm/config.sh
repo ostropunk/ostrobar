@@ -1,6 +1,6 @@
 # bash tests/vm/config.sh: the config changed while a card is open, and changed by the pills, with everything else in it as it was.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,giver} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial; : >"$MESSAGE_LOG"
@@ -50,4 +50,5 @@ ostrobar giver set giver nope 1 >/dev/null; ostrobar giver set "giver 9" word 1 
 sed 's/nord/gruvbox/' "$TEST_DIR/config-before" >"$TEST_DIR/dotfiles/config.json"; ostrobar giver set "giver 2" word '"later"' >/dev/null; sleep 1; expect "what's just been written by hand isn't lost" "$(grep -c 'gruvbox/dark\|"later"' "$TEST_DIR/dotfiles/config.json")" 2
 echo '{ "bar": ' >"$TEST_DIR/dotfiles/config.json"; sleep 0.1; ostrobar giver set "giver 2" word '"x"' >/dev/null; sleep 0.8; expect "a broken file is left alone" "$(cat "$TEST_DIR/dotfiles/config.json")" '{ "bar": '
 rm "$CONFIG"; usual_pills() { local pills; pills=$(pills_on_bar); [ -n "$pills" ] && ! grep -q giver <<<"$pills" && echo yes; }; expect "without a config, the bar has its usual pills" "$(wait_until usual_pills yes)" yes
-finish 'giver: "(nope|word)" can.t be kept' 'Your settings can.t be read'
+# Without a config the calendar is on the bar, and khal has no settings here.
+finish 'calendar: critical: Cannot find a config file' 'giver: "(nope|word)" can.t be kept' 'Your settings can.t be read'

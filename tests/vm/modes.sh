@@ -63,4 +63,4 @@ for _ in 1 2 3; do pkill -f '[c]lass play'; sleep 1.2; open_window "" play "4 si
 pkill -f '[c]lass play'; open_window "" draw "4 silent"; wait_until 'ostrobar mode get' draw >/dev/null; expect "from one to another: its end, then the other's start" "$(wait_until commands_run 'play on,play off,draw on')" "play on,play off,draw on"
 stop_bar; pkill -f '[c]lass draw'; sleep 0.5; start_bar; expect "it ended while the bar was off: its end is run" "$(wait_until commands_run 'play on,play off,draw on,draw off' 380)" "play on,play off,draw on,draw off"
 open_window "" play "4 silent"; wait_until 'ostrobar mode get' play >/dev/null; sleep 2.4; pkill -f '[c]lass play'; expect "off waits for on" "$(wait_until 'commands_run | cut -d, -f5-' 'play on,play off')" "play on,play off"
-finish 'the mode.s command failed: echo (draw|play) off'
+finish 'config: "game": "\(" isn.t a pattern' 'the mode.s command failed: echo (draw|play) off'

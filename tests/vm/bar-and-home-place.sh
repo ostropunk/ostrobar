@@ -1,7 +1,7 @@
 # bash tests/vm/bar-and-home-place.sh: the bar's place and your home: set, moved, kept in the keyring and forgotten, by commands and in ⚙ with the
 # keyboard. The keyring and the weather's service are stand-ins: nothing here touches a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin" "$TEST_DIR/keyring"; : >"$TEST_DIR/requests"
 # A stand-in for curl that never answers

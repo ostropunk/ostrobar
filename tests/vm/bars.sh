@@ -1,6 +1,6 @@
 # bash tests/vm/bars.sh: the bars on every edge and screen, the files followed, and a pill's program from start to end.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; remove_screen BIG; rm -rf "${TEST_DIR:?}"' EXIT
 bar_rows='"left": ["workspaces", "submap", { "music": ["musicClient", "cava", "music"] }, "windowTitle"],
  "center": ["launcher", "atlas", "capture", { "clock": ["example", "clock"], "anchor": true }, { "messages": ["signal", "phone", "mail", "notification"] }],

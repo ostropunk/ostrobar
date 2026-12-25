@@ -1,6 +1,6 @@
 # bash tests/vm/packages.sh: the packages built as they will be, a few of them installed, the bar run from /usr, and set up by `ostrobar setup`. They're removed afterwards.
 BIN=/usr/bin/ostrobar
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 PACMAN="sudo pacman --config $TEST_DIR/pacman.conf --noconfirm"
 # The set-up starts the bar, the wallpaper and the clipboard history. Stop them, or they would still run in the next test.
 trap 'stop_bar 2>/dev/null; pkill -x ostrobar; pkill -x hyprpaper; pkill -f "^wl-paste .*cliphist store"; [ ! -f "$TEST_DIR/pacman.before" ] || sudo cp "$TEST_DIR/pacman.before" /etc/pacman.conf; sudo pacman --noconfirm -Rn $(pacman -Qq | grep "^ostrobar") >/dev/null 2>&1; rm -rf "${TEST_DIR:?}"; sudo rm -rf "${PACKAGE_REPO:?}"' EXIT
@@ -86,4 +86,5 @@ echo "== removed"
 installed_path_count() { ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l; }; expect "the installed folders and the program are there" "$(installed_path_count)" 3
 sudo pacman --noconfirm -Rn ostrobar ostrobar-clock ostrobar-launcher ostrobar-lockkey >/dev/null 2>&1
 expect "no folder or program is left when the packages are removed" "$(installed_path_count)" 0
-finish 'The pill "battery" isn.t installed'
+# Hyprland in the VM uses Super+B already. The packages have no Bibata, and only the user's own desktop fetches it.
+finish 'Super\+a is not in use, so you can use it for bar\.toggleKeyboard' 'Super\+b, for bar\.toggleKeyboard, already runs exec_cmd' 'cursor: Bibata.s SVGs aren.t there' 'The pill "battery" isn.t installed'

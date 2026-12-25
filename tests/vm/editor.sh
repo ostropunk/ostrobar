@@ -1,6 +1,6 @@
 # bash tests/vm/editor.sh: ⚙'s theme editor, with the keyboard and the pointer. (hyprpicker is a stand-in.)
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/bin"; export PATH=$TEST_DIR/bin:$PATH
 cat >"$TEST_DIR/bin/hyprpicker" <<P

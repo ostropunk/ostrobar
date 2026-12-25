@@ -1,10 +1,14 @@
 # Helpers for the tests in this folder: `. tests/vm/probe.sh`. They need the test VM, with a Hyprland session, grim, ydotool and
 # this repository built. The bar gets a home folder of its own, so that nobody's files are touched. Every wait has a limit.
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-SCREENSHOT_DIR=${SCREENSHOT_DIR:-/tmp/shots}; TEST_DIR=$(mktemp -d); mkdir -p "$SCREENSHOT_DIR" "$TEST_DIR/config/ostrobar" "$TEST_DIR/state"
+# Each test has a folder of its own for its pictures, so that a whole round of tests can be looked at afterwards.
+SCREENSHOT_DIR=${SCREENSHOT_DIR:-/tmp/shots/$(basename "$0" .sh)}; rm -f "${SCREENSHOT_DIR:?}"/*.png; TEST_DIR=$(mktemp -d); mkdir -p "$SCREENSHOT_DIR" "$TEST_DIR/config/ostrobar" "$TEST_DIR/state"
 export XDG_CONFIG_HOME=$TEST_DIR/config XDG_STATE_HOME=$TEST_DIR/state YDOTOOL_SOCKET=${YDOTOOL_SOCKET:-/tmp/ydotool.sock}
 CONFIG=$TEST_DIR/config/ostrobar/config.json; BAR_LOG=$TEST_DIR/log EARLIER_LOGS=$TEST_DIR/earlier-logs; FAILED_COUNT=0
 BIN=${BIN:-$REPO/target/release/ostrobar}
+# A window that something else has left open covers the wallpaper, has a title and takes the place of the test's own windows.
+other_windows=$(timeout 5 hyprctl clients 2>/dev/null | sed -n 's/^\s*title: //p' | paste -sd,)
+[ -z "$other_windows" ] || echo "     there are windows here already, so checks of what is on the screen may fail: $other_windows"
 # fail TEXT: prints that a check has failed, and counts it. Don't use it, or a check, in $(…) or after |, where the count is lost
 fail() { echo "FAIL $1"; FAILED_COUNT=$((FAILED_COUNT + 1)); }
 # expect TITLE VALUE WANTED: the title says what should have happened, so that a FAIL line can be understood by itself

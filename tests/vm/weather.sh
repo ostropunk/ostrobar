@@ -1,7 +1,7 @@
 # bash tests/vm/weather.sh: the weather pill: what it asks for and when, the place from the keyring, the card with the
 # keyboard, and what's said when something's wrong. The service and the keyring are stand-ins: nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin" "$TEST_DIR/keyring"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/keyring-requests"; : >"$TEST_DIR/curl-arguments"; echo ok >"$TEST_DIR/mode"; echo 12 >"$TEST_DIR/first-temperature"
 # A stand-in for curl. Each request is written to $TEST_DIR/requests. $TEST_DIR/mode is ok, away, outside, many or slow
@@ -109,4 +109,5 @@ expect "opened again, it's found" "$(($(request_count) - requests_before)) $(tab
 
 echo "== nobody who hasn't asked is told"
 expect "only the weather" "$(grep -o '[a-zA-Z]*: is told where the bar is' "$BAR_LOG" | sort -u)" "weather: is told where the bar is"
-finish 'the place isn.t in the keyring' 'weather: SMHI: '
+# The stand-in answers Open-Meteo with a forecast from SMHI: the test only looks at what is asked.
+finish 'weather: Open-Meteo: the answer isn.t a forecast' 'the place isn.t in the keyring' 'weather: SMHI: '

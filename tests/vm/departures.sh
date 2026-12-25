@@ -1,7 +1,7 @@
 # bash tests/vm/departures.sh: the departures pill: what it asks for and when, the board, another stop, a trip. The provider is a stand-in:
 # nothing here asks a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"; echo ok >"$TEST_DIR/mode"
 # A stand-in for curl. Each request is written to $TEST_DIR/requests. $TEST_DIR/mode is ok or away

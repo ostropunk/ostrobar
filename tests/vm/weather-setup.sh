@@ -1,7 +1,7 @@
 # bash tests/vm/weather-setup.sh: another place and service, chosen in the weather's card with the keyboard and the mouse; what's written then, and when
 # nothing is. The services, the place search and the keyring are stand-ins: nothing here touches a real one.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
-. "$(dirname "$0")/probe.sh"; rm -f "${SCREENSHOT_DIR:?}"/*.png
+. "$(dirname "$0")/probe.sh"
 trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir "$TEST_DIR/bin" "$TEST_DIR/keyring"; : >"$TEST_DIR/requests"
 # A stand-in for curl. $TEST_DIR/mode is ok, away (for the search) or outside (for FMI)
@@ -98,7 +98,7 @@ echo "== MET Norway's contact"
 open_contact_field() { ostrobar weather setup >/dev/null; sleep 1.2; move_focus_to "text: $1" >/dev/null; }
 rm -f "$TEST_DIR"/keyring/*; write_config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "fmi" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 2
 ostrobar weather setup >/dev/null; sleep 0.8; expect "no contact is asked for with another service" "$(is_on_screen '^Weather service') $(is_on_screen Contact)" "yes no"
-move_focus_to "Weather service" $UP >/dev/null; press_key $SPACE; press_key $UP; press_key $UP; press_key $ENTER; sleep 2; screenshot Virtual-1 setup-metno; move_focus_to "text: Contact" >/dev/null; press_key $ENTER; wtype me@example.org; press_key $ENTER; move_focus_to Save >/dev/null; screenshot Virtual-1 setup-contact; press_key $SPACE; sleep 2
+move_focus_to "Weather service" >/dev/null; press_key $SPACE; press_key $UP; press_key $UP; press_key $ENTER; sleep 2; screenshot Virtual-1 setup-metno; move_focus_to "text: Contact" >/dev/null; press_key $ENTER; wtype me@example.org; press_key $ENTER; move_focus_to Save >/dev/null; screenshot Virtual-1 setup-contact; press_key $SPACE; sleep 2
 expect "in the keyring, and not in the config" "$(cat "$TEST_DIR/keyring/contact") $(config_value bar)" 'me@example.org {"left": ["clock", {"weather": {"provider": "metno", "contact": "keyring"}}], "right": ["settings"]}'; press_key $ESC $ESC
 stop_bar; : >"$TEST_DIR/agents"; find "$TEST_DIR/state" -name "*weather*" -exec rm -rf {} +; start_bar; sleep 3; expect "sent to them" "$(grep -c 'me@example.org' "$TEST_DIR/agents")" 1
 ostrobar settings section pills >/dev/null; sleep 1; move_focus_to "button: Weather" $TAB >/dev/null; press_key $SPACE; sleep 0.5; : >"$TEST_DIR/focus"; for _ in $(seq 12); do press_key $TAB; done; screenshot Virtual-1 setup-settings
@@ -131,4 +131,4 @@ P
 chmod +x "$TEST_DIR/config/ostrobar/pills/mover/pill"; write_config <<<'{ "bar": { "left": ["clock", "weather", "mover"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 3
 expect "it may not" "$(grep -c 'told: refused' "$BAR_LOG") $(ostrobar location get)" "1 Teststad 10.5 20.25"
 expect_none "nothing says where in the log" 'Testby|60\.17|24\.94|example\.org' <(cat "$TEST_DIR/bin/curl" "$TEST_DIR/agents") "$BAR_LOG"
-finish 'mover: may not change the bar.s location' 'mover: told: refused'
+finish 'weather: FMI: the answer is 404' 'weather: the place search: curl: \(6\) no' 'mover: may not change the bar.s location' 'mover: told: refused'
