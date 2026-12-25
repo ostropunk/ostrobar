@@ -48,8 +48,31 @@ pub struct TabBox {
     /// The direction in which its cards grow. None gives the usual one: away from the end of the bar that the
     /// box is at, or both ways from the centre.
     pub cards_open_towards: Option<GrowDirection>,
+    /// Whether captures show the rest of the bar without this box. Then it has a border in the accent colour.
+    pub is_left_out_of_captures: bool,
     pub tabs: Vec<Tab>,
 }
+
+impl TabBox {
+    /// Divides the box where a tab that captures leave out is beside one that they show.
+    pub fn split_by_captures(self, left_out_pills: &BTreeSet<String>) -> Vec<Self> {
+        let is_left_out = |tab: &Tab| left_out_pills.contains(&tab.pill);
+        if !self.tabs.iter().any(is_left_out) {
+            return vec![self];
+        }
+        let parts = self.tabs.chunk_by(|tab, next_tab| is_left_out(tab) == is_left_out(next_tab));
+        let to_box = |tabs: &[Tab]| Self {
+            is_left_out_of_captures: is_left_out(&tabs[0]),
+            tabs: tabs.to_vec(),
+            name: self.name.clone(),
+            ..self
+        };
+        parts.map(to_box).collect()
+    }
+}
+
+/// How wide the border is around a box that captures leave out, in pixels.
+const LEFT_OUT_BORDER_WIDTH: f32 = 2.0;
 
 /// The name of the pill in the ⋯ boxes. The start and the end of the bar each have such a box, on the side
 /// towards the centre. One of them is shown when there is a second row.
@@ -97,16 +120,23 @@ fn as_rows(box_lengths: &[Vec<i32>; 3]) -> RowBoxLengths<'_> {
 }
 
 /// Returns which box in the middle row is centred on the screen, and which point of the box is at the middle.
-/// That is the middle of the pill that the user's config centres, or else of the box itself.
-fn find_anchor(row: &[TabBox], row_lengths: &[Vec<i32>], gap: i32) -> Option<CenterAnchor> {
-    let index = row.iter().position(|bar_box| bar_box.is_centered)?;
-    let tab_lengths = &row_lengths[index];
-    let centered_tab = row[index].tabs.iter().position(|t| t.is_centered).filter(|i| tab_lengths[*i] > 0);
-    let middle = match centered_tab {
-        Some(i) => row_length(&tab_lengths[..=i], gap) - tab_lengths[i] / 2,
-        None => row_length(tab_lengths, gap) / 2,
-    };
-    Some(CenterAnchor { index, middle })
+/// That is the middle of the pill that the user's config centres, or else of the box itself. If the box is divided, all its
+/// parts are centred together.
+fn find_anchor(row: &[TabBox], row_lengths: &[Vec<i32>], tab_gap: i32, box_gap: i32) -> Option<CenterAnchor> {
+    let centered_tab =
+        row.iter().enumerate().filter(|(_, tab_box)| tab_box.is_centered).find_map(|(box_index, tab_box)| {
+            let tab_index = tab_box.tabs.iter().position(|tab| tab.is_centered)?;
+            (row_lengths[box_index][tab_index] > 0).then_some((box_index, tab_index))
+        });
+    if let Some((index, tab_index)) = centered_tab {
+        let tab_lengths = &row_lengths[index];
+        let middle = row_length(&tab_lengths[..=tab_index], tab_gap) - tab_lengths[tab_index] / 2;
+        return Some(CenterAnchor { index, middle });
+    }
+    let index = row.iter().position(|tab_box| tab_box.is_centered)?;
+    let parts = row.iter().zip(row_lengths).skip(index).take_while(|(tab_box, _)| tab_box.is_centered);
+    let part_lengths: Vec<_> = parts.map(|(_, tab_lengths)| row_length(tab_lengths, tab_gap)).collect();
+    Some(CenterAnchor { index, middle: row_length(&part_lengths, box_gap) / 2 })
 }
 
 /// Used while the tabs are being placed.
@@ -1406,7 +1436,7 @@ impl ScreenBar {
             self.fit_tabs(&rows, settings, room, tab_gap);
 
         let box_lengths = lengths_of_boxes(&in_bar, tab_gap);
-        let anchor = find_anchor(&rows[1], &in_bar[1], tab_gap);
+        let anchor = find_anchor(&rows[1], &in_bar[1], tab_gap, room.gap);
         let content_length = scroll_length.unwrap_or(room.length);
         let max_scroll = (content_length - room.length) as f32;
         let scroll = imp.scroll_offset_and_max.get().0.clamp(0.0, max_scroll);
@@ -2010,19 +2040,6 @@ impl ScreenBar {
 
     // ── drawing ──
 
-    /// Returns the areas of the boxes, in the parts that [`drawn_parts`] gives.
-    fn areas_of_drawn_boxes(&self, is_drawn: &dyn Fn(&str) -> bool) -> Vec<((usize, usize), Rect)> {
-        let (box_areas, tab_areas) = (self.imp().box_areas.borrow(), self.imp().tab_areas.borrow());
-        let parts_of_box = |(position, box_area): &((usize, usize), Rect)| {
-            let tabs = tab_areas.iter().filter(|((row, index, _), _)| (*row, *index) == *position);
-            let tabs: Vec<_> = tabs
-                .map(|(tab, area)| (self.tab(*tab).is_some_and(|tab| is_drawn(&tab.pill)), *area))
-                .collect();
-            drawn_parts(*box_area, &tabs).into_iter().map(|part| (*position, part)).collect::<Vec<_>>()
-        };
-        box_areas.iter().flat_map(parts_of_box).collect()
-    }
-
     /// Draws the bar with its cards, but only the pills for which `is_drawn` is true. It gets the pill's name.
     fn draw(&self, snapshot: &gtk::Snapshot, theme: &Theme, is_drawn: &dyn Fn(&str) -> bool) {
         let imp = self.imp();
@@ -2040,13 +2057,7 @@ impl ScreenBar {
         let is_grown_tab =
             |position: TabPosition| sheets().any(|s| s.grows_from_pill && s.tab_position == position);
         let rows = imp.rows.borrow();
-        // The ends of a tab are only round at the ends of its whole box. If a box is drawn in parts, `part` rounds those of each part.
-        let draw_tabs = |(row_index, box_index): (usize, usize), part: Option<Rect>| {
-            if let Some(part) = part {
-                let part = self.to_window_coordinates(part);
-                let part = graphene::Rect::new(part.x, part.y, part.w, part.h);
-                snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(part, radius));
-            }
+        let draw_tabs = |(row_index, box_index): (usize, usize)| {
             let is_shown =
                 |t: &Tab| t.button.is_visible() && t.button.is_child_visible() && is_drawn(&t.pill);
             for (tab_index, tab) in
@@ -2056,16 +2067,23 @@ impl ScreenBar {
                     self.snapshot_child(&tab.button, snapshot);
                 }
             }
-            if part.is_some() {
-                snapshot.pop();
-            }
         };
-        let mut box_areas = self.areas_of_drawn_boxes(is_drawn);
-        box_areas.retain(|(position, _)| !is_in_card(*position));
-        for (position, area) in box_areas {
-            fill_rounded(snapshot, self.to_window_coordinates(area), radius, &background);
-            let is_whole_box = imp.box_areas.borrow().contains(&(position, area));
-            draw_tabs(position, (!is_whole_box).then_some(area));
+        let is_box_drawn = |(row_index, box_index): (usize, usize)| {
+            rows[row_index][box_index].tabs.iter().all(|tab| is_drawn(&tab.pill))
+        };
+        for (position, area) in imp.box_areas.borrow().iter() {
+            if is_in_card(*position) || !is_box_drawn(*position) {
+                continue;
+            }
+            let area = self.to_window_coordinates(*area);
+            fill_rounded(snapshot, area, radius, &background);
+            draw_tabs(*position);
+            if rows[position.0][position.1].is_left_out_of_captures {
+                let area = graphene::Rect::new(area.x, area.y, area.w, area.h);
+                let accent = rgba(theme.color_named("accent"), 1.0);
+                let outline = gsk::RoundedRect::from_rect(area, radius);
+                snapshot.append_border(&outline, &[LEFT_OUT_BORDER_WIDTH; 4], &[accent; 4]);
+            }
         }
         self.draw_scroll_arrows(snapshot, theme, &background);
         if let Some((_, area)) = self.unfolded_tab_and_area().filter(|(position, _)| is_drawn_at(*position)) {
@@ -2090,7 +2108,7 @@ impl ScreenBar {
             }
         }
         for sheet in sheets() {
-            self.draw_sheet(snapshot, theme, sheet, &background, is_drawn);
+            self.draw_sheet(snapshot, theme, sheet, &background);
             if sheet.grows_from_pill {
                 // The tab fades out while the card grows. The pictures that both of them have move along with
                 // the card.
@@ -2103,23 +2121,20 @@ impl ScreenBar {
                 sheet.draw_covers(snapshot);
             }
             if sheet.kind == CardKind::Card {
-                draw_tabs((sheet.tab_position.0, sheet.tab_position.1), None);
+                draw_tabs((sheet.tab_position.0, sheet.tab_position.1));
             }
         }
     }
 
-    fn draw_sheet(
-        &self,
-        snapshot: &gtk::Snapshot,
-        theme: &Theme,
-        sheet: &Sheet,
-        background: &gdk::RGBA,
-        is_drawn: &dyn Fn(&str) -> bool,
-    ) {
+    fn draw_sheet(&self, snapshot: &gtk::Snapshot, theme: &Theme, sheet: &Sheet, background: &gdk::RGBA) {
         if sheet.current_frame.h < 0.5 || sheet.current_frame.w < 0.5 {
             return;
         }
-        let border = rgba(theme.color_named("border"), 1.0);
+        let (row_index, box_index, _) = sheet.tab_position;
+        let is_left_out = self.imp().rows.borrow()[row_index]
+            .get(box_index)
+            .is_some_and(|tab_box| tab_box.is_left_out_of_captures);
+        let border = rgba(theme.color_named(if is_left_out { "accent" } else { "border" }), 1.0);
         let (box_radius, card_radius) = (theme.sizes.radius as f32, theme.sizes.card_radius as f32);
         let card_area = self.to_window_coordinates(self.frame_with_box(sheet, sheet.current_frame));
         let radius = match sheet.kind {
@@ -2133,7 +2148,7 @@ impl ScreenBar {
             _ => card_radius.min(card_area.h / 2.0).min(card_area.w / 2.0),
         };
         let is_panel = sheet.kind == CardKind::Panel;
-        let bridge = self.bridge(theme, sheet, is_drawn);
+        let bridge = self.bridge(theme, sheet);
         if is_panel {
             snapshot.push_opacity(f64::from(sheet.opacity));
         }
@@ -2246,19 +2261,10 @@ impl ScreenBar {
         }
     }
 
-    /// Returns the bridge between a panel and its pill. Its border goes around the box, or around the part of it that is drawn.
-    fn bridge(&self, theme: &Theme, sheet: &Sheet, is_drawn: &dyn Fn(&str) -> bool) -> Option<Bridge> {
+    fn bridge(&self, theme: &Theme, sheet: &Sheet) -> Option<Bridge> {
         let sizes = &theme.sizes;
-        let origin = self.tab_origin(sheet.tab_position)?;
-        let is_around_pill = |area: &Rect| {
-            area.x <= origin.pill_rect.x
-                && area.right() >= origin.pill_rect.right()
-                && area.y == origin.pill_rect.y
-        };
-        let drawn_boxes = self.areas_of_drawn_boxes(is_drawn).into_iter().map(|(_, area)| area);
-        let box_rect = { drawn_boxes }.find(is_around_pill).unwrap_or(origin.box_rect);
         Some(Bridge::new(
-            Origin { box_rect, ..origin },
+            self.tab_origin(sheet.tab_position)?,
             sheet.current_frame,
             sizes.radius as f32,
             sizes.flare as f32,
@@ -2298,23 +2304,6 @@ fn fill_rounded(snapshot: &gtk::Snapshot, area: Rect, radius: f32, color: &gdk::
     snapshot.pop();
 }
 
-/// Returns the parts of a box to draw. `tabs` are whether each tab in it is drawn, and its area. Tabs that are beside each other
-/// get a part together, and if all are drawn it is the whole box.
-fn drawn_parts(box_area: Rect, tabs: &[(bool, Rect)]) -> Vec<Rect> {
-    if tabs.iter().all(|(is_drawn, _)| *is_drawn) {
-        return vec![box_area];
-    }
-    let runs = tabs.chunk_by(|(is_drawn, _), (is_next_drawn, _)| is_drawn == is_next_drawn);
-    let part_of_run = |run: &[(bool, Rect)]| match run {
-        [(true, first_area), ..] => {
-            let end = run.last()?.1.right();
-            Some(Rect { w: end - first_area.x, ..*first_area })
-        }
-        _ => None,
-    };
-    runs.filter_map(part_of_run).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2325,17 +2314,33 @@ mod tests {
     };
 
     #[test]
-    fn a_box_has_a_gap_where_a_tab_is_not_drawn() {
-        let box_area = Rect::new(0.0, 0.0, 100.0, 30.0);
-        let parts = |are_drawn: [bool; 4]| {
-            let tab = |i: usize| (are_drawn[i], Rect::new(5.0 + 20.0 * i as f32, 0.0, 20.0, 30.0));
-            let parts = drawn_parts(box_area, &[tab(0), tab(1), tab(2), tab(3)]);
-            parts.into_iter().map(|part| (part.x, part.w)).collect::<Vec<_>>()
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_box_is_divided_at_a_pill_that_captures_leave_out() {
+        gtk::init().expect("a display");
+        let look = TabLook { theme: example_theme(), side: None, is_unfolded: false, text_color: None };
+        let tab = |pill: &str| Tab::new(pill, pill, false, look.clone(), |_| {});
+        let tab_box = TabBox {
+            name: "example".into(),
+            stays_on_bar: false,
+            is_centered: true,
+            cards_open_towards: None,
+            is_left_out_of_captures: false,
+            tabs: ["a", "b", "c", "d"].map(tab).into(),
         };
-        assert_eq!(parts([true; 4]), [(0.0, 100.0)]);
-        assert_eq!(parts([true, false, true, true]), [(5.0, 20.0), (45.0, 40.0)]);
-        assert_eq!(parts([false, true, false, false]), [(25.0, 20.0)]);
-        assert_eq!(parts([false; 4]), []);
+        let split = |left_out_pills: &[&str]| {
+            let left_out_pills = left_out_pills.iter().map(ToString::to_string).collect();
+            let parts = tab_box.clone().split_by_captures(&left_out_pills).into_iter();
+            let names = |tabs: &[Tab]| tabs.iter().map(|tab| tab.pill.clone()).collect::<String>();
+            parts.map(|part| (names(&part.tabs), part.is_left_out_of_captures)).collect::<Vec<_>>()
+        };
+        let part = |names: &str, is_left_out| (names.to_owned(), is_left_out);
+        assert_eq!(split(&[]), [part("abcd", false)]);
+        assert_eq!(split(&["b"]), [part("a", false), part("b", true), part("cd", false)]);
+        assert_eq!(split(&["a", "b", "c", "d"]), [part("abcd", true)]);
+        // The parts are centred together, as the whole box was: 40 + 10 + 40 + 10 + 80 + 4.
+        let parts = tab_box.split_by_captures(&["b".to_owned()].into());
+        let lengths = [vec![40], vec![40], vec![40, 40]];
+        assert_eq!(find_anchor(&parts, &lengths, 4, 10), Some(CenterAnchor { index: 0, middle: 92 }));
     }
 
     fn example_theme() -> Rc<Theme> {
@@ -2366,6 +2371,7 @@ mod tests {
             stays_on_bar: true,
             is_centered: false,
             cards_open_towards: None,
+            is_left_out_of_captures: false,
             tabs: vec![tab],
         };
         let settings = BarSettings {

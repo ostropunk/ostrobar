@@ -170,6 +170,8 @@ pub struct App {
     captures: CaptureRules,
     /// Waits until the bars are in their places before the copies are put there.
     copy_place_timer: Timer,
+    /// The pills that the bars' copies for captures are drawn without. None if there are no copies.
+    pills_left_out_of_copy: RefCell<Option<BTreeSet<String>>>,
     lens: Lens,
     /// The lens as it was when the pills that manage the bar were last told about it.
     last_told_lens: RefCell<Option<compositor::Lens>>,
@@ -277,6 +279,7 @@ impl App {
             large_text: RefCell::default(),
             captures: CaptureRules::default(),
             copy_place_timer: Timer::default(),
+            pills_left_out_of_copy: RefCell::default(),
             lens: Lens::default(),
             last_told_lens: RefCell::default(),
             popups: RefCell::default(),
@@ -1437,15 +1440,20 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
+    /// Finds out which pills the copies for captures are drawn without. Returns whether that has changed. The bars must then get
+    /// their boxes again, because those are divided at these pills.
+    fn update_pills_left_out_of_copy(&self) -> bool {
+        let loaded_settings = self.loaded_settings.borrow();
+        let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+        let has_plugin = self.captures.has_plugin();
+        let pills = has_plugin.then(|| settings.pills_left_out_of_copy(&loaded_settings.folders)).flatten();
+        self.pills_left_out_of_copy.replace(pills.clone()) != pills
+    }
+
     /// Gives each bar a copy for captures if only some of the pills are hidden, or takes it away. The rule for the copy's layer is sent
     /// to the compositor before this.
     fn update_bar_copies(self: &Rc<Self>) {
-        let left_out_pills = self.captures.has_plugin().then(|| {
-            let loaded_settings = self.loaded_settings.borrow();
-            let settings = CaptureSettings::new(loaded_settings.config.all_settings());
-            settings.pills_left_out_of_copy(&loaded_settings.folders)
-        });
-        let left_out_pills = left_out_pills.flatten();
+        let left_out_pills = self.pills_left_out_of_copy.borrow();
         let bar_windows = self.bar_windows.borrow();
         // Where bars overlap, the newest is on top. That has to be so for the copies too.
         let mut windows: Vec<_> = bar_windows.values().collect();
@@ -1490,10 +1498,11 @@ impl App {
         let had_plugin = self.captures.has_plugin();
         self.captures.check_plugin(compositor.as_ref());
         self.update_captures(false);
-        self.update_bar_copies();
-        if self.update_problems(&self.loaded_settings.borrow()) {
+        let are_boxes_changed = self.update_pills_left_out_of_copy();
+        if self.update_problems(&self.loaded_settings.borrow()) || are_boxes_changed {
             self.refill_bars();
         }
+        self.update_bar_copies();
         if self.captures.has_plugin() != had_plugin {
             self.tell_managers_of_change();
         }
@@ -1818,8 +1827,20 @@ impl App {
         });
     }
 
+    /// Kills the pills that have been told to end, if they are still running after a while.
+    fn kill_ending_runs_later(self: &Rc<Self>) {
+        let ending_runs = self.hub.borrow().ending_run_numbers();
+        if !ending_runs.is_empty() {
+            let this = self.clone();
+            glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
+                this.hub.borrow_mut().kill_ending(&ending_runs)
+            });
+        }
+    }
+
     /// Builds the bars of every screen again from the current config.
     fn rebuild_bars(self: &Rc<Self>) {
+        self.update_pills_left_out_of_copy();
         let loaded_settings = self.loaded_settings.borrow();
         let screens: Vec<_> = self
             .monitors()
@@ -1837,13 +1858,7 @@ impl App {
             &self.current_surroundings(&loaded_settings),
             &loaded_settings.keys,
         );
-        let ending_runs = self.hub.borrow().ending_run_numbers();
-        if !ending_runs.is_empty() {
-            let this = self.clone();
-            glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
-                this.hub.borrow_mut().kill_ending(&ending_runs)
-            });
-        }
+        self.kill_ending_runs_later();
         self.views_by_unit.borrow_mut().retain(|unit, views| {
             // The check goes by instance, because a unit is either a whole pill or one instance of it.
             let is_wanted =
@@ -1992,11 +2007,14 @@ impl App {
                 stays_on_bar: false,
                 is_centered: pill_box.is_anchor,
                 cards_open_towards: pill_box.cards_open_towards.as_deref().and_then(GrowDirection::from_name),
+                is_left_out_of_captures: false,
                 tabs: tabs.collect(),
             }
         };
-        let rows =
-            [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(make_box).collect::<Vec<_>>());
+        let left_out_pills = self.pills_left_out_of_copy.borrow().clone().unwrap_or_default();
+        let make_boxes = |pill_box: &PillBox| make_box(pill_box).split_by_captures(&left_out_pills);
+        let rows = [&bar.start, &bar.center, &bar.end]
+            .map(|row| row.iter().flat_map(make_boxes).collect::<Vec<_>>());
         drop((hub, wanted_pills, setup, views_by_unit));
         rows.iter().flatten().flat_map(|bar_box| &bar_box.tabs).for_each(|tab| self.update_tab(tab, screen));
         rows
@@ -2091,6 +2109,7 @@ impl App {
             stays_on_bar: true,
             is_centered: false,
             cards_open_towards: None,
+            is_left_out_of_captures: false,
             tabs: vec![tab],
         }
     }
@@ -2249,6 +2268,7 @@ fn more_box(bar: &Bar, theme: &Rc<Theme>, loaded_settings: &LoadedSettings) -> T
         stays_on_bar: true,
         is_centered: false,
         cards_open_towards: None,
+        is_left_out_of_captures: false,
         tabs: vec![tab],
     }
 }

@@ -8,7 +8,7 @@ bar or the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-captu
 In ⚙ → **Captures** there is one list of pills and one of apps. Each is *shown* or *left out*. An app can also get a *black box*, so that others see
 that something is there. The choice holds for all captures. A pill or an app can suggest that it is private, but the user decides.
 
-Nothing changes on the user's own screen, or for a screen reader.
+On the user's own screen, a hidden pill gets a box of its own with a border in the accent colour. Everything else stays the same, also for a screen reader.
 
 ## How it is hidden
 
@@ -36,12 +36,12 @@ Showing only what the user has chosen is described in [the scene](scene.md).
 While a pill is left out, each bar has a copy of itself without that pill, in a layer called `ostrobar-copy`. Captures show the copy, and never the bar's own layer. The
 code is in `crates/bar/src/bar_copy.rs`.
 
-- **The copy lies right under the bar.** The bar covers it, so the user sees what they always see. A see-through bar becomes a little more solid where the copy is, but not where the hidden pill is. When a card closes, the
+- **The copy lies right under the bar.** The bar covers it, so the user never sees it. A see-through bar becomes a little more solid where the copy is, but not where the hidden pill is. When a card closes, the
   copy can be one picture behind.
 - **It is only a picture.** The bar draws itself twice from the same measurements: once with everything, and once without what is left out. The cursor, the keyboard and a screen
   reader never meet the copy.
-- **There is a gap where the pill is.** Pills that are beside each other get a box of their own. The gap tells that something is hidden, and how wide it is, but not what. If the pill is in a box with a pill that draws moving bars, such as `cava`, those still make room for the hidden card. Others can then see how
-  tall the card is.
+- **There is a gap where the pill is.** A box with a hidden pill is divided there, on the user's own screen too. The hidden part has a border in the accent colour, and its shape tells the same to those
+  who can't see the colour. Since both the bar and the copy have the same boxes, nothing moves between them. The gap tells that something is hidden, and how wide it is, but not what.
 - **Cards follow their pill.** The card of a hidden pill isn't in the copy, and the card of a shown one is. A drop-down list is a window that belongs to the bar's own layer, so captures don't show it.
 - **A pill that lists everybody's notifications is left out too**, because the list has those of the hidden pill. The bar recognises it by `"takes": ["org.freedesktop.Notifications"]` in its
   `<Name>Config.json`. It is shown if the user has chosen to show the popups.

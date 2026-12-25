@@ -1,5 +1,5 @@
 # bash tests/vm/bar_copy.sh: when a pill is hidden, captures show the rest of the bar, and the hidden pill isn't in a single picture. The user still
-# sees all of it. The hidden pill is purple. The capture plugin has to be built in ~/dev/capture (CAPTURE=…), as for chosen.sh.
+# sees it, with a border around it. The hidden pill is purple. The capture plugin has to be built in ~/dev/capture (CAPTURE=…), as for chosen.sh.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 PLUGIN_FILE=${CAPTURE:-$HOME/dev/capture}/ostrobar-capture.so; [ -e "$PLUGIN_FILE" ] || { echo "no $PLUGIN_FILE"; exit 1; }
@@ -14,8 +14,6 @@ copy_count() { run_hyprctl layers | grep -c 'namespace: ostrobar-copy,'; }
 picture_of() { grim -g "$(tab_value "$1" 'f"{round(tab["x"]) + 10},{round(tab["y"]) + 2} {round(tab["width"]) - 20}x{round(tab["height"]) - 4}"')" -t ppm - | md5sum; }
 # set_bar_hidden true|false: hides the bar's own layer, or shows it, so that a picture shows what the user sees
 set_bar_hidden() { run_hyprctl eval "hl.layer_rule({ name = \"captured-ostrobar\", match = { namespace = \"^ostrobar\$\" }, no_screen_share = $1, no_anim = $1 })" >/dev/null; sleep 0.3; }
-# differing_pixels NAME NAME: how many pixels differ in two of the pictures. The edge of a rounded corner may, a little, because it is drawn twice
-differing_pixels() { magick compare -fuzz 8% -metric AE "$SCREENSHOT_DIR/$1.png" "$SCREENSHOT_DIR/$2.png" null: 2>&1 | cut -d' ' -f1; }
 watch_pill() { WATCHED_AREA="$(tab_value example 'f"{round(tab["x"])},{round(tab["y"])} {round(tab["width"])}x{round(tab["height"])}"')"; }
 
 echo "== nothing is hidden"
@@ -25,9 +23,12 @@ workspaces_picture=$(picture_of workspaces); names=$(names_on_screen | grep -v '
 
 echo "== a pill is hidden"
 configure "$mixed_box" "$hidden"; expect "the bar has a copy" "$(copy_count)" 1; expect_unseen "the pill isn't in any picture" "$(watch_while 'sleep 2')"
-expect "but the pill beside it is, in its own place" "$(picture_of workspaces)" "$workspaces_picture"; screenshot Virtual-1 copy-pill-hidden
+expect "but the pill beside it is, as before" "$(picture_of workspaces)" "$workspaces_picture"; screenshot Virtual-1 copy-pill-hidden
 expect "a screen reader finds the same things as before" "$(names_on_screen | grep -v ':' | sort)" "$names"
-set_bar_hidden false; screenshot Virtual-1 copy-user-view; expect "the user sees the same as before" "$(differing_pixels copy-nothing-hidden copy-user-view)" 0; set_bar_hidden true
+set_bar_hidden false; screenshot Virtual-1 copy-user-view; set_bar_hidden true
+# border_pixels NAME: how many pixels in the pill's area have the theme's accent colour, which is the colour of the border around a hidden pill
+border_pixels() { magick "$SCREENSHOT_DIR/$1.png" -crop "$(tab_value example 'f"{round(tab["width"]) + 16}x{round(tab["height"]) + 8}+{round(tab["x"]) - 8}+{max(0, round(tab["y"]) - 4)}"')" +repage -fill black -fuzz 6% +opaque "#88c0d0" -fill white -opaque "#88c0d0" -format '%[fx:round(mean*w*h)]' info:; }
+expect "the user sees a border around it" "$(($(border_pixels copy-user-view) > 100))" 1; expect "others don't" "$(border_pixels copy-pill-hidden)" 0
 expect_unseen "nor when its text changes" "$(watch_while 'for _ in 1 2 3; do configure "[{ \"both\": [\"workspaces\", { \"example\": { \"text\": \"🟪\" } }, \"power\"] }]" "$hidden"; configure "$mixed_box" "$hidden"; done')"
 load_bar_files; expect_unseen "nor when Hyprland reads its config again" "$(watch_while read_config_again)"; expect_soon "the copy is still there" copy_count 1
 
