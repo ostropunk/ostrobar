@@ -24,4 +24,4 @@ click $TAB_POINT; expect "the third click shows the player again" "$(wait_until 
 pkill -f '^kitty --title Made-up'; expect "the player's window has closed, before it is started with the keyboard" "$(wait_until client_count 0)" 0
 record_focus; ostrobar bar navTo musicClient >/dev/null; expect "the button's name for a screen reader is Music player" "$(wait_until focused "button: Music player")" "button: Music player"
 press_key $ENTER; expect "started with the keyboard" "$(wait_until client_count 1)" 1
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|didn.t do' "$BAR_LOG" | head -5; echo "$FAILED_COUNT failed"
+finish

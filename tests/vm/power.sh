@@ -21,5 +21,4 @@ for action in Hibernate:hibernate Restart:reboot "Shut down:poweroff"; do
 done
 open_power_card; move_focus_to Restart >/dev/null; press_key $SPACE; move_focus_to "Shut down" >/dev/null; press_key $SPACE; expect "one after the other isn't twice" "$(take_actions)" ""; press_key $ESC
 open_power_card; move_focus_to "Shut down" >/dev/null; expect "closed: from the start" "$(focused)" "button: Shut down"; press_key $SPACE; sleep 5.2; expect "after five seconds the button no longer asks for a second press" "$(focused)" "button: Shut down"; press_key $SPACE; expect "counts as the first" "$(take_actions)" ""
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

@@ -76,5 +76,4 @@ echo "== PipeWire started anew"
 systemctl --user restart pipewire wireplumber; sleep 2; create_output one "First"; sleep 1; wpctl set-default $(pipewire_id ostrobar-test-one); sleep 0.5
 wpctl set-volume $(pipewire_id ostrobar-test-one) 0.5; sleep 0.5; move_cursor $(tab_center sound); scroll_wheel 1; expect "it's followed again" "$(output_volume ostrobar-test-one)" "55 55"
 stop_bar; sleep 0.5; expect "nothing left running" "$(pgrep -fc 'pw-dump --monitor')" 0
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'sound: PipeWire: pw-dump has ended'

@@ -6,8 +6,8 @@ SERVER_DIR=$TEST_DIR/dove; MAIL_DIR=$SERVER_DIR/home/mail
 trap 'stop_bar; kill $FOCUS_RECORDER_PID $SMTP_PID $SCREEN_READER_PID 2>/dev/null; sudo doveadm -c "$SERVER_DIR/conf" stop 2>/dev/null; sudo trust anchor --remove "$SERVER_DIR/cert" 2>/dev/null; sudo rm -rf "${TEST_DIR:?}"' EXIT
 # The mail in the list that the keyboard was last on
 last_focused() { tail -1 "$TEST_DIR/focus" | sed 's/^said: //'; }
-find_in_list() { for _ in $(seq 25); do last_focused | grep -q "$1" && break; press_key ${2:-$DOWN}; done; last_focused | grep -q "$1" && echo "ok   the list has \"$1\"" || { echo "FAIL the list has no \"$1\": $(last_focused)"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
-expect_match() { for _ in $(seq 60); do eval "$1" 2>/dev/null | grep -q -- "$2" && break; sleep 0.1; done; eval "$1" 2>/dev/null | grep -q -- "$2" && echo "ok   $3" || { echo "FAIL $3: $(eval "$1" 2>&1 | tail -5)"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
+find_in_list() { for _ in $(seq 25); do last_focused | grep -q "$1" && break; press_key ${2:-$DOWN}; done; last_focused | grep -q "$1" && echo "ok   the list has \"$1\"" || fail "the list has \"$1\": $(last_focused)"; }
+expect_match() { for _ in $(seq 60); do eval "$1" 2>/dev/null | grep -q -- "$2" && break; sleep 0.1; done; eval "$1" 2>/dev/null | grep -q -- "$2" && echo "ok   $3" || fail "$3: $(eval "$1" 2>&1 | tail -5)"; }
 # expect_announced TEXT COUNT NAME: a screen reader has been told exactly this so many times
 expect_announced() { expect "$3" "$(wait_until "grep -c '^said: $1\$' '$TEST_DIR/focus'" "$2")" "$2"; }
 
@@ -231,6 +231,5 @@ press_key $ESC; [[ $(focused) == "Save draft"* ]] && press_key $SPACE; expect_ma
 echo "== as a service"
 write_config <<<'{ "bar": { "left": ["workspaces"], "right": ["notification", "clock"] }, "services": [{ "mail": { "client": "xdg-open" } }], "extras": { "mail.compose": true } }'; sleep 2.5
 : >"$TEST_DIR/opened"; ostrobar mail compose; expect_match 'cat "$TEST_DIR/opened"' "^mailto:" "compose goes to the client of the setting"
-grep -iE "panick|warn:|error:|refused" "$BAR_LOG" | grep -v "Gdk" | sort | uniq -c | head
 cat "$TEST_DIR/smtp.err" | tail -3
-echo "$FAILED_COUNT failed"
+finish

@@ -57,5 +57,4 @@ choose_providers exampleWeather; expect "nothing is wrong" "$(ostrobar config pr
 ostrobar bar navTo weather >/dev/null; sleep 0.6; press_key $ENTER; sleep 0.5; move_focus_to "Change place" $TAB >/dev/null; press_key $SPACE; sleep 0.8; screenshot Virtual-1 providers-choose
 expect "it's in the list of services" "$(move_focus_to 'Example weather' $TAB | grep -c 'Example weather')" 1; press_key $ESC $ESC
 expect "no real service was asked" "$(wc -l <"$TEST_DIR/asked")" 0
-grep -iE 'warn|panick' "$BAR_LOG" | sort | uniq -c | head
-echo "$FAILED_COUNT failed"
+finish 'departures: .*nobus' 'weather: .*nosuch' 'weather: faraway: no$' 'weather: silent: it ended with' 'weather: stuck: there was no answer'

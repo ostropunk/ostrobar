@@ -56,8 +56,8 @@ python) echo "== python"; write_config <<<'{ "language": "sv", "bar": { "left": 
     write_config <<<'{ "language": "en", "bar": { "left": ["pythonExample"] } }'; sleep 2; expect "and one is left, in another language" "$(pgrep -fc 'python3 /.*/pythonExample/pill\.py')" 1; screenshot_bar_ends python-one "0,0 400x34"
     awk '/^Pss:/{printf "     a Python pill: %.1f MB\n", $2/1024}' /proc/$(pgrep -f 'python3 /.*/pythonExample/pill\.py' | head -1)/smaps_rollup ;;
 esac
-grep -E "panick|CRITICAL|WARNING" "$BAR_LOG"; kill -0 $BAR_PID 2>/dev/null && stop_bar
+kill -0 $BAR_PID 2>/dev/null && stop_bar
 }
 if [ $# = 0 ]; then set -- limits crash once nonsense "nothing good" flood memory processor hang slow helper stay killed changed missing python; fi
 for fault in "$@"; do run_case "$fault"; done
-echo "$FAILED_COUNT failed"
+finish 'badPill: ' 'Pillret ”(later|nopill)” finns inte'

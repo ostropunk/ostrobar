@@ -115,5 +115,4 @@ stop_bar; cp /tmp/kept "$(find "$TEST_DIR/state" -name departures.json)"; rm /tm
 echo "== with no answer"
 echo away >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; screenshot Virtual-1 departures-offline; expect "the departures from before are still listed" "$(move_focus_to "Bålsta" | grep -c Bålsta)" 1
 move_focus_to "offline" "42+15" >/dev/null; expect "the card says that it's offline" "$(focused | grep -c offline)" 1
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -iE 'warn|error|panick|refused|reported' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'departures: SL: curl: \(6\) no'

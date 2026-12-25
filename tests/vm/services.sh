@@ -47,5 +47,4 @@ import json, sys
 config = json.load(open(sys.argv[1])); config["bar"]["left"] = []; json.dump(config, open(sys.argv[1], "w"))
 P
 sleep 1.5; expect "the clock has no tab" "$(is_on_bar clock)" 0; expect "and still takes an alarm" "$(ostrobar clock alarm add "$(date -d '+1 hour' +%H:%M)" >/dev/null 2>&1 && echo yes)" yes
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'The pill "lockKey" can.t run in the background'

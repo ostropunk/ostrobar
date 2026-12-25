@@ -73,5 +73,4 @@ awk '/^Pss:/{printf "the bar: PSS %.0f MB, ", $2/1024}' /proc/$BAR_PID/smaps_rol
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 5; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "nothing to do, nothing done (CPU over 5 s)" "$((ticks_after - ticks_before))" 0
 kill $BAR_PID; sleep 1; expect "closed, its pill ends" "$(pgrep -xc ostrobar) $(example_count)" "0 0"
 start_bar; expect "the example pill runs once after the bar is started again" "$(example_count)" 1; kill -9 $BAR_PID; sleep 1; expect "crashed, its pill ends too" "$(example_count)" 0
-grep -E "^(warn|error)|WARNING|CRITICAL|panick" "$BAR_LOG"
-echo "$FAILED_COUNT failed"
+finish 'Your settings can.t be read'

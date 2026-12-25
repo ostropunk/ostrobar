@@ -62,6 +62,4 @@ echo "== without the bar"
 export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_running_timer 8; start_bar; sleep 1; stop_bar; expect "the bar's gone, its unit is there" "$(active_units)" "ostrobar-timer.timer waiting"
 attempts=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((attempts += 1)) -gt 55 ]; do sleep 0.2; done; expect "the timer rings without the bar" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-timer.service running on"
 start_bar; sleep 1; expect "the bar's back: it's at rest" "$(ostrobar clock timer state)" stopped; stop_units; sleep 0.5; expect "no sound is left when the units are stopped" "$(pgrep -f 'pw-play /usr' | wc -l)" 0
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0
-grep -E "WARN|warn|CRITICAL|panick|error|clock" "$BAR_LOG" | cut -c1-160 | sort | uniq -c | head -8
-echo "$FAILED_COUNT failed"
+finish

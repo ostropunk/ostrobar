@@ -31,5 +31,4 @@ P
 press_key $DOWN; expect "↓ goes to the second in the list, with its number" "$(details_after | cut -d' ' -f1)" 2
 press_key $ESC; expect "after Esc the pill says that its card is closed" "$(details_after)" "opens a card, closed"; press_key $ESC
 
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

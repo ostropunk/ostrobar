@@ -94,5 +94,4 @@ move_cursor 900 600; sleep 3; crop_button 2; expect "all of its own part" "$(end
 crop_button 1; first_has_color=$(has_color $FOCUS_COLOR); crop_button 3; expect "and nothing of the others'" "$first_has_color $(has_color $FOCUS_COLOR)" "no no"
 move_cursor $(button_center 1); sleep 0.5; screenshot Virtual-1 button-box; crop_button 1; first_has_color=$(has_color $HOVER_COLOR); crop_button 2; second_has_color=$(has_color $HOVER_COLOR); crop_button 3
 expect "only the one under the pointer lights up" "$first_has_color $second_has_color $(has_color $HOVER_COLOR)" "yes no no"; move_cursor 900 600
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'button: sudo: ' 'button: wipe: this command is too dangerous'

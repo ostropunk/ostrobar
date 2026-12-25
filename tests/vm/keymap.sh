@@ -44,5 +44,4 @@ expect "Hyprland has it at once" "$(wait_until bar_shortcuts "F8=launcher.toggle
 screenshot Virtual-1 changed; press_key $ESC $ESC; press_key $SUPER+$F8; sleep 0.8; expect "and it works" "$(card_state | grep -o full)" full; press_key $ESC
 ostrobar settings section keys; sleep 0.8; tab_to "button: Add a key to Remove from the clipboard history"; expect "Hyprland's other keys, with the arrows" "$(move_focus_to "Super+Q" | grep -o "Super+Q: kitty")" "Super+Q: kitty"; screenshot Virtual-1 others; press_key $ESC $ESC
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish 'Super\+b, for bar\.nav, already runs qs' 'is not in use, so you can use it for bar\.nav' 'no action called "bar\.nonsense"'

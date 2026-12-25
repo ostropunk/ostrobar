@@ -16,7 +16,7 @@ expect "one for each pill, and the bar's" "$(ls "$PACKAGE_REPO"/*.pkg.tar.zst | 
 
 echo "== installed"
 { cat /etc/pacman.conf; printf '\n[ostrobar]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$PACKAGE_REPO"; } >"$TEST_DIR/pacman.conf"
-timeout 600 $PACMAN -Sy --needed ostrobar ostrobar-clock ostrobar-lockkey >"$TEST_DIR/install" 2>&1 || { tail -15 "$TEST_DIR/install"; FAILED_COUNT=$((FAILED_COUNT + 1)); }
+timeout 600 $PACMAN -Sy --needed ostrobar ostrobar-clock ostrobar-lockkey >"$TEST_DIR/install" 2>&1 || { tail -15 "$TEST_DIR/install"; fail "pacman installs the packages"; }
 expect "three of them" "$(pacman -Qq | grep '^ostrobar' | paste -sd' ')" "ostrobar ostrobar-clock ostrobar-lockkey"
 expect "what a pill needs came along" "$(pacman -Qq pipewire sound-theme-freedesktop 2>/dev/null | paste -sd' ')" "pipewire sound-theme-freedesktop"
 expect "nothing in it names where it was built" "$(grep -rlF "$TEST_DIR" /usr/share/ostrobar | wc -l)" 0
@@ -33,7 +33,6 @@ timeout 300 $PACMAN -S ostrobar-battery >>"$TEST_DIR/install" 2>&1; sleep 4
 expect "installed meanwhile, it comes" "$(pgrep -f '^/usr/lib/ostrobar/ostrobar-battery' | wc -l), $(ostrobar config problems | grep -c battery)" "1, 0"
 ostrobar settings section theme; sleep 1; expect "the settings open in the installed bar" "$(card_state | grep -c full)" 1; screenshot Virtual-1 settings; ostrobar settings close
 ostrobar theme set gruvbox/light >/dev/null; sleep 1; expect "the installed bar can change to another theme" "$(ostrobar theme get)" gruvbox/light
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|found" "$BAR_LOG" | cut -c1-160 | head -5
 
 echo "== set up"
 stop_bar; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-battery >/dev/null 2>&1; rm -f "$CONFIG" "$TEST_DIR/state/ostrobar/now.json"
@@ -41,7 +40,7 @@ stop_bar; sudo pacman --noconfirm -Rn ostrobar-clock ostrobar-lockkey ostrobar-b
 sudo cp /etc/pacman.conf "$TEST_DIR/pacman.before"; sudo cp "$TEST_DIR/pacman.conf" /etc/pacman.conf
 mkdir -p "$TEST_DIR/config/hypr"; HYPRLAND_CONFIG=$TEST_DIR/config/hypr/hyprland.lua
 printf 'hl.on("hyprland.start", function ()\n    hl.exec_cmd("waybar")\nend)' >"$HYPRLAND_CONFIG"; cp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before"
-run_setup() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" ostrobar setup "$@" >"$TEST_DIR/said" 2>&1 || { tail -5 "$TEST_DIR/said"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; }
+run_setup() { LANG=C.UTF-8 timeout 900 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" ostrobar setup "$@" >"$TEST_DIR/said" 2>&1 || { tail -5 "$TEST_DIR/said"; fail "the set-up ends without an error"; }; }
 item_number() { tr -d '\r' <"$TEST_DIR/said" | sed -n "/$1/,\$p" | grep -m1 " $2" | awk '{print $1}'; }
 : >"$TEST_DIR/answers"; run_setup --dry-run
 expect "tried: nothing's changed" "$([ -e "$CONFIG" ] && echo a config) $(cmp "$HYPRLAND_CONFIG" "$TEST_DIR/lua.before" && echo same) $(pacman -Qq | grep -c '^ostrobar')" " same 1"
@@ -83,4 +82,4 @@ sudo /usr/share/ostrobar/theming/apps/sddm/install.sh --remove >/dev/null; expec
 echo "== removed"
 sudo pacman --noconfirm -Rn ostrobar ostrobar-clock ostrobar-launcher ostrobar-lockkey >/dev/null 2>&1
 expect "no folder or program is left when the packages are removed" "$(ls -d /usr/lib/ostrobar /usr/share/ostrobar /usr/bin/ostrobar 2>/dev/null | wc -l)" 0
-echo "$FAILED_COUNT failed"
+finish 'The pill "battery" isn.t installed'

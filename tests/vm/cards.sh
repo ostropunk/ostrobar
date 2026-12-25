@@ -88,5 +88,4 @@ memory_after=$(awk '/^Pss_Anon:/{print int($2/1024)}' /proc/$BAR_PID/smaps_rollu
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 4; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "and nothing goes on (CPU over 4 s)" "$((ticks_after - ticks_before))" 0
 awk '/^Pss:/{printf "the bar: PSS %.0f MB\n", $2/1024}' /proc/$BAR_PID/smaps_rollup
 expect "no pill crashed but the one that should" "$(grep "ended (" "$BAR_LOG" | grep -vc badPill)" 0; grep -B3 "recorded: ended" "$BAR_LOG"
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
-echo "$FAILED_COUNT failed"
+finish 'badPill: '

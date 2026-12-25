@@ -10,7 +10,7 @@ window_count() { timeout 5 hyprctl -j clients | grep -c "\"title\": \"$1\""; }
 launcher_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: quickshell'; }
 # open_window TITLE WORKSPACE: opens a window there
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --title $1\", { workspace = \"$2\" })" >/dev/null; wait_for_output 1 window_count "$1" >/dev/null; }
-pin_card() { move_cursor 600 600; click $tab_point 0xC0; [ "$(wait_for_output '"open":"full"' card_state)" = '"open":"full"' ] || { echo "FAIL pinned"; FAILED_COUNT=$((FAILED_COUNT + 1)); }; move_cursor $card_point; }
+pin_card() { move_cursor 600 600; click $tab_point 0xC0; [ "$(wait_for_output '"open":"full"' card_state)" = '"open":"full"' ] || fail "a click pins the card"; move_cursor $card_point; }
 mkdir -p "$TEST_DIR/layer" "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO/tests/vm/recorded" "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/heard RECORDINGS=$REPO/recordings/trial
 cat >"$TEST_DIR/layer/shell.qml" <<'Q'
@@ -49,5 +49,4 @@ echo "== a launcher, or the like"
 pin_card; qs -p "$TEST_DIR/layer" >"$TEST_DIR/typed" 2>&1 & wait_for_output 1 launcher_layer_count >/dev/null; expect "the card closes" "$(wait_for_output '' card_state)" ""
 press_key 30; expect "what's typed goes to the launcher" "$(wait_for_output 1 grep -c 'typed 65' "$TEST_DIR/typed")" 1
 open_window Late "3 silent"; sleep 0.3; press_key 48; expect "a window that opens then changes nothing" "$(wait_for_output 1 grep -c 'typed 66' "$TEST_DIR/typed") $(card_state)" "1 "
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

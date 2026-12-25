@@ -56,5 +56,4 @@ echo "== in American English"
 sed -i 's/"sv"/"en"/' "$CONFIG"; sleep 1.5; ostrobar settings section dateTime; sleep 0.8; screenshot Virtual-1 dates-en
 ostrobar settings close; sleep 0.4
 sed -i 's|^// mine$|&\n{ "dateTime": { "clock": "12h" },|; /^{$/d' "$CONFIG"; sleep 2; checked_line=$(python_pill_line checked); echo "     $checked_line"; expect "12 hours in the Python pill too" "$(echo "$checked_line" | grep -cE ' [0-9]{1,2}:[0-9]{2} [AP]M$')" 1
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish

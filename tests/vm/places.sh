@@ -56,5 +56,4 @@ touch "$TEST_DIR/locked"; press_key $SPACE; move_focus_to "Yes" $TAB >/dev/null;
 move_focus_to "^button: Forget" $TAB >/dev/null; press_key $SPACE; move_focus_to "Yes" $TAB >/dev/null; press_key $SPACE; sleep 1.2; screenshot Virtual-1 privacy-forgotten
 expect "Forget everything empties the keyring and removes both places from the config" "$(ls "$TEST_DIR/keyring" | wc -l) $(config_value home) $(config_value location)" "0 null null"; expect "nowhere else either" "$(grep -rlE 'Hemma|Storgatan|10\.12' "$TEST_DIR/config" "$TEST_DIR/state" | wc -l)" 0
 expect "the bar's where it comes from" "$(ostrobar location get)" "Stockholm 59.33 18.07"
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'weather: SMHI: curl: \(6\) no'

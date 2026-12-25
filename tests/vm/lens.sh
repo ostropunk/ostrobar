@@ -35,4 +35,4 @@ ostrobar lens on; expect "'lens on' turns the lens on" "$(ostrobar lens state)" 
 run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; expect "the bar notices that it's gone" "$(ostrobar lens state)" none
 stop_bar; expect "nothing in the log" "$(grep -vi 'gtk-\|mesa\|libEGL\|dconf' "$BAR_LOG" | grep -ci 'lens')" 0
 [ $FAILED_COUNT = 0 ] || tail -20 "$BAR_LOG"
-echo "$FAILED_COUNT failed"; [ $FAILED_COUNT = 0 ]
+finish

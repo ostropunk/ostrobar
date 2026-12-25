@@ -103,4 +103,4 @@ ostrobar music toggle; wait_until music_card_state full >/dev/null; sleep 0.8; s
 kill $PLAYER_PID; send_to_mpd stop; kill $MPRIS_PID; expect "none at all" "$(wait_until 'ostrobar music playState' 'no player')" "no player"
 sleep 0.5; screenshot Virtual-1 music-none; kill $MPD_PID; sleep 1.5
 expect "MPD gone: it goes on" "$(ostrobar music playState)" "no player"
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|mpd:\|players' "$BAR_LOG" | sort | uniq -c | head; echo "$FAILED_COUNT failed"
+finish 'music: mpd: '

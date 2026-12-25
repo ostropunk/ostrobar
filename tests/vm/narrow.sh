@@ -50,5 +50,4 @@ for edge in left right; do
     move_cursor $((4000 + tab_x)) $tab_y; sleep 0.3; click $((4000 + tab_x + card_offset / 2)) $tab_y; sleep 0.6; expect "a click on it pins" "$(grep -c '"full"' "$MESSAGE_LOG")" 1; ydotool key 1:1 1:0; move_cursor 4600 600; sleep 0.6
     "$BIN" bar nav; sleep 0.5; screenshot W "$edge-nav"; ydotool key 1:1 1:0; sleep 0.4; screenshot W "$edge-after"; expect "and it's gone after" "$(for picture in "$edge-closed" "$edge-after"; do magick "$SHOTS/$picture.png" -crop 1280x300+0+0 +repage rgb:- | md5sum; done | sort -u | wc -l)" 1
 done
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c | head
-echo "$FAILED_COUNT failed"
+finish

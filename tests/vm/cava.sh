@@ -48,4 +48,4 @@ write_config <<<"$(bar_config left '' '["clock", "cava", "music"]')"; sleep 2
 cpu_ticks() { awk '{ print $14 + $15 }' "/proc/$1/stat"; }
 for pid in "$(pgrep -x ostrobar)" "$(pgrep -x ostrobar-cava)" "$(pgrep -f "^cava -p $TEST_DIR/state/")"; do PIDS="$PIDS $pid"; TICKS="$TICKS $(cpu_ticks "$pid")"; done
 sleep 5; for pid in $PIDS; do set -- $TICKS; echo "$(cat "/proc/$pid/comm"): $((($(cpu_ticks "$pid") - $1) / 5)) % of a core"; shift; TICKS="$*"; done
-grep -a 'WARN\|ERROR\|panicked\|CRITICAL\|cava:\|refused' "$BAR_LOG" | sort | uniq -c | head; echo "$FAILED_COUNT failed"
+finish 'cava: cava has ended'

@@ -78,5 +78,4 @@ press_key $ESC; pkill -f 'title Blue'; move_cursor 600 600; sleep 1
 
 echo "== gone with its last window"
 pkill -f 'kitty --(title Over|class)'; sleep 1.5; expect "3 isn't there" "$(workspace_tabs)" "1"
-grep -iE 'warn|error|panick|picture' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

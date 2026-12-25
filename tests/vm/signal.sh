@@ -20,4 +20,5 @@ expect "it isn't counted in the bell" "$(tab_text notification | grep -o 'Notifi
 send_notification '{"title": "Bo", "body": "Another app"}'; expect "another app's is" "$(tab_text notification | grep -o 'Notifications, [0-9]*')" "Notifications, 1"
 write_config <<<'{ "bar": { "left": ["signal", "notification"] } }'; sleep 1.5
 send_notification '{"title": "Cy", "body": "Hi", "app": "Signal", "hints": {"desktop-entry": "signal-desktop"}}'; expect "turned off: it's counted" "$(tab_text notification | grep -o 'Notifications, [0-9]*')" "Notifications, 2"
-grep -a 'warn:\|error:\|WARN\|panicked\|CRITICAL\|didn.t do' "$BAR_LOG" | head -5; cat "$TEST_DIR/app.err"; echo "$FAILED_COUNT failed"
+cat "$TEST_DIR/app.err"
+finish

@@ -63,5 +63,4 @@ press_key $F6; expect_focused "F6: the bottom one" "button: Simple"; press_key $
 add_screen BIG 2560x1440@60 1280x0; write_config <<<'{ "keyboardStart": "left", "bar": { "left": ["example"] }, "monitors": { "BIG": { "left": ["simple"] } } }'; sleep 1.8; move_cursor 2000 900; sleep 0.3; toggle_bar_focus; expect_focused "the bar on the screen you're on" "button: Simple"; press_key $ESC
 
 expect "every stop has a name" "$(grep -c 'no name' "$TEST_DIR/focus")" 0
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
-echo "$FAILED_COUNT failed"
+finish 'is used for both bar\.right and bar\.next'

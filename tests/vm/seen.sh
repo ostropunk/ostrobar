@@ -17,5 +17,4 @@ echo "== no room"
 add_screen small 200x600 3000x0
 write_config <<<"{ $bar_config, \"awayAfter\": 0, \"monitors\": { \"Virtual-1\": false } }"; sleep 2; screenshot small seen-narrow; expect_told "hidden on the only bar" False
 write_config <<<"{ $bar_config, \"awayAfter\": 0 }"; sleep 2; expect_told "there's room on another" True
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

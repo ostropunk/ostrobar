@@ -91,4 +91,4 @@ import json, sys
 config = json.load(open(sys.argv[1])); config["captures"] = {"noBar": True}; json.dump(config, open(sys.argv[1], "w"))
 P
 expect "out of them" "$(wait_until is_area_black 1)" 1; stop_bar; configure_capture; start_bar; expect "turned off while the bar isn't running: in them again" "$(wait_until is_area_black 0)" 0
-grep -a 'warn:\|error:\|WARN\|panicked\|CRITICAL' "$BAR_LOG" | head -5; echo "$FAILED_COUNT failed"
+finish 'capture: the recording: '

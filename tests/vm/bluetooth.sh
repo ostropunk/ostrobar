@@ -41,5 +41,4 @@ move_focus_to "Bluetooth settings" $TAB >/dev/null; press_key $SPACE; sleep 0.8;
 
 echo "== gone and back"
 kill $BLUEZ_PID; sleep 1; expect "the tab says off when BlueZ ends" "$(tab_text bluetooth)" "button: Bluetooth, off"; move_cursor 600 600
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

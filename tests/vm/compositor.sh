@@ -57,5 +57,4 @@ LOCK_KEY_POINT=$(tab_center lockKey)
 record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "not without the right to press it" "$(paste -sd, "$TEST_DIR/heard")" ""
 sudo setfacl -m u:$USER:w /dev/input/$KEYBOARD_EVENT; sleep 11
 record_keys; click $LOCK_KEY_POINT; sleep 2.6; expect "a click presses Caps Lock on the keyboard" "$(paste -sd, "$TEST_DIR/heard") $(is_caps_on)" "58 1,58 0 True"
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

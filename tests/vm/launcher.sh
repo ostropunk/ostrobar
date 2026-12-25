@@ -71,5 +71,5 @@ echo "== clicks"
 click $LAUNCHER_X 12 0xC1; sleep 0.5; expect "the right button: all of it" "$(card_state)" '"open":"full"'; click $LAUNCHER_X 12 0xC1; expect "a right click again closes the launcher" "$(wait_for_card '')" ""
 click $LAUNCHER_X 12; sleep 0.6; type_text zebra; click $LAUNCHER_X 190; expect "a click on a row starts its app" "$(take_started_program zebra)" zebra
 ostrobar launcher mode nothing >/dev/null; expect "no such tab" "$?" 1
-sleep 0.5; expect "nothing's wrong in the log" "$(grep -ac 'WARN\|ERROR\|panicked\|CRITICAL' "$BAR_LOG")" 0; grep -a 'WARN\|ERROR\|panicked\|CRITICAL' "$BAR_LOG" | head -5
-echo "$FAILED_COUNT failed"
+sleep 0.5
+finish

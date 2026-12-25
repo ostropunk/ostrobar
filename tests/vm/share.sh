@@ -55,5 +55,4 @@ ostrobar share send text/calendar third; echo giver.stolen >"$TEST_DIR/choice"; 
 expect "said to be on" "$(ostrobar share catalog | python3 -c 'import json, sys; print([receiver["id"] for receiver in json.load(sys.stdin) if not receiver["on"]])')" "['taker.off', 'taker.route']"
 expect "one called as another's isn't taken" "$(grep -c 'giver.stolen' "$BAR_LOG")" "$(grep -c 'taker: started' "$BAR_LOG")"
 write_config <<<"{ \"bar\": { \"left\": [\"example\", \"giver\"] }, $extras_setting }"; sleep 1.6; expect "off the bar, it takes nothing" "$(ostrobar giver targets text/plain)" ""; expect "a pill that's off the bar has no commands" "$(ostrobar taker never)" "ostrobar: no \"taker\" (ostrobar commands lists what there is)"
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
-echo "$FAILED_COUNT failed"
+finish 'taker: ended '

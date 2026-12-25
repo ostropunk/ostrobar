@@ -130,6 +130,5 @@ for line in sys.stdin:
 P
 chmod +x "$TEST_DIR/config/ostrobar/pills/mover/pill"; write_config <<<'{ "bar": { "left": ["clock", "weather", "mover"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; sleep 3
 expect "it may not" "$(grep -c 'told: refused' "$BAR_LOG") $(ostrobar location get)" "1 Teststad 10.5 20.25"
-expect "nothing says where in the log" "$(grep -cE 'Testby|60\.17|24\.94|example\.org' "$BAR_LOG")" 0; expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+expect "nothing says where in the log" "$(grep -cE 'Testby|60\.17|24\.94|example\.org' "$BAR_LOG")" 0
+finish 'mover: may not move the bar' 'mover: told: refused'

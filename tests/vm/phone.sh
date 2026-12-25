@@ -60,7 +60,7 @@ echo "== away"
 set_phone_state '{"reachable": false}'; ostrobar phone status >/dev/null; expect "it isn't there" "$(wait_until 'ostrobar phone status' "Ada's phone: away")" "Ada's phone: away"; expect "nothing can be sent" "$(wait_until 'ostrobar giver targets geo' '')" ""
 click $PHONE_POINT; sleep 0.7; screenshot Virtual-1 phone-searching; expect "it's searched for" "$(wait_until 'request_count search' 1)" 1; set_phone_state '{"charge": 12}'; sleep 4.5; screenshot Virtual-1 phone-low; expect "the phone that was away is found again, with its battery" "$(ostrobar phone status)" "Ada's phone: reachable, 12%"
 press_key $ESC; set_phone_state '{"paired": false}'; ostrobar phone status >/dev/null; expect "when the phone is no longer paired, the status is 'no phone'" "$(wait_until 'ostrobar phone status' 'no phone')" "no phone"; move_cursor 900 600; click $PHONE_POINT; sleep 0.6; screenshot Virtual-1 phone-none
-grep -iE 'warn|error|panick|not shown' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head; cat "$TEST_DIR/wrong"
+cat "$TEST_DIR/wrong"
 echo "== its set-up"
 set_phone_state '{"paired": false}'; printf '#!/bin/sh\nexit 0\n' >"$TEST_DIR/bin/kdeconnect-cli"; chmod +x "$TEST_DIR/bin/kdeconnect-cli"; export LANG=C.UTF-8
 run_setup() { printf "$1" >"$TEST_DIR/answers"; timeout 90 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" "$REPO/target/release/ostrobar-setup" --pill phone | tr -d '\r' >"$TEST_DIR/set-up"; }
@@ -68,4 +68,4 @@ run_setup 'want to pair\t1\n'; expect "the set-up asks the phone to pair once, a
 expect "what it lets through" "$(grep -A9 'These are turned off' "$TEST_DIR/set-up" | grep '^  - ')" "  - SMS (SMS; Android permission: SMS)"
 run_setup ''; expect "and then it's known" "$(request_count pair) $(grep -c "^The phone: Ada's phone (smartphone, connected)" "$TEST_DIR/set-up")" "1 1"
 
-echo "$FAILED_COUNT failed"
+finish 'Gdk-WARNING .*Cannot get portal' 'phone: the phone: not connected'

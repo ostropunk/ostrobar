@@ -41,5 +41,5 @@ old_pid=$(pgrep -x ostrobar-tray); kill "$old_pid"; sleep 2; expect "the pill st
 
 echo "== a light theme"
 ostrobar theme set gruvbox/light >/dev/null; sleep 1; screenshot Virtual-1 tray-light
-grep -iE 'warn|error|panick|tray' "$BAR_LOG" | sort | uniq -c | cut -c1-190 | head; cat "$TEST_DIR"/*.err | head
-echo "$FAILED_COUNT failed"
+cat "$TEST_DIR"/*.err | head
+finish 'tray: ended \(signal: 15'

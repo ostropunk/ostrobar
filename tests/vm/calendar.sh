@@ -117,7 +117,7 @@ python3 - "$CONFIG" <<'P'
 import json, sys
 config = json.load(open(sys.argv[1])); config["bar"]["left"][1]["calendar"]["rows"] = 12; json.dump(config, open(sys.argv[1], "w"))
 P
-sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "the card says that the calendars can't be read" "$(is_on_screen "^Your calendars can't be read")" yes; expect "the bar's log has no crash" "$(grep -c panicked "$BAR_LOG")" 0
+sleep 1.5; ostrobar calendar open >/dev/null; sleep 1; screenshot Virtual-1 calendar-broken; expect "the card says that the calendars can't be read" "$(is_on_screen "^Your calendars can't be read")" yes
 press_key $ESC $ESC; echo ok >"$TEST_DIR/mode"; ostrobar calendar open >/dev/null; sleep 1.2; expect "opened again it's read again" "$(focused_details | grep -c '20:00 New')" 1
 press_key $ESC $ESC
 echo "== from other pills"
@@ -157,4 +157,4 @@ mkdir "$TEST_DIR/new"; printf 'Make\ty\nEnter to stop here\t3\nA name\tMy days\n
 run_setup() { env -u VDIRSYNCER_CONFIG HOME="$TEST_DIR/new" XDG_CONFIG_HOME="$TEST_DIR/new/.config" XDG_DATA_HOME="$TEST_DIR/new/.local/share" XDG_STATE_HOME="$TEST_DIR/new/.state" LANG=C.UTF-8 timeout 60 python3 "$REPO/tests/vm/answers.py" "$TEST_DIR/answers" "$REPO/target/release/ostrobar-setup" --pill calendar | tr -d '\r' >"$TEST_DIR/set-up"; }
 run_setup; expect "khal reads what it made" "$(grep '^khal sees' "$TEST_DIR/set-up")" "khal sees 1 calendar: My days. The pill shows it."
 grep -q 'khal sees' "$TEST_DIR/set-up" || tail -8 "$TEST_DIR/set-up"
-grep -iE "refused|warn|error" "$BAR_LOG" | grep -v khal | head; echo "$FAILED_COUNT failed"
+finish 'calendar: .*khal'

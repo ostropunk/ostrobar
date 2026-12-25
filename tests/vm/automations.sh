@@ -51,5 +51,4 @@ press_key $SPACE; expect "on again: nothing left of one's own" "$(wait_until "gr
 echo "== mistakes"
 configure_automations '{ "from": "noon", "to": "13:00", "dnd": true }, { "from": "10:00" }, { "from": "sunset", "to": "sunrise", "dnd": true }, { "mode": "nope" }'; sleep 1.5; active_automations >/dev/null
 expect "each is said" "$(grep -c 'config: automation' "$BAR_LOG")" 4
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-190 | head
-echo "$FAILED_COUNT failed"
+finish 'config: automation [124]: '

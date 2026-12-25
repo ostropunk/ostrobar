@@ -50,5 +50,4 @@ ostrobar giver set giver nope 1 >/dev/null; ostrobar giver set "giver 9" word 1 
 sed 's/nord/gruvbox/' "$TEST_DIR/was" >"$TEST_DIR/dotfiles/config.json"; ostrobar giver set "giver 2" word '"later"' >/dev/null; sleep 1; expect "what's just been written by hand isn't lost" "$(grep -c 'gruvbox/dark\|"later"' "$TEST_DIR/dotfiles/config.json")" 2
 echo '{ "bar": ' >"$TEST_DIR/dotfiles/config.json"; sleep 0.1; ostrobar giver set "giver 2" word '"x"' >/dev/null; sleep 0.8; expect "a broken file is left alone" "$(cat "$TEST_DIR/dotfiles/config.json")" '{ "bar": '
 rm "$CONFIG"; usual_pills() { local pills; pills=$(pills_on_bar); [ -n "$pills" ] && ! grep -q giver <<<"$pills" && echo yes; }; expect "without a config, the bar has its usual pills" "$(wait_until usual_pills yes)" yes
-grep -E "WARNING|CRITICAL|panick|^error" "$BAR_LOG" | sort | uniq -c
-echo "$FAILED_COUNT failed"
+finish 'giver: "(nope|word)" can.t be kept' 'Your settings can.t be read'

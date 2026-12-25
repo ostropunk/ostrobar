@@ -43,5 +43,4 @@ echo "== the bar"
 ostrobar settings section bar; sleep 0.6; attempts=0; until [ "$(focused)" = "toggle button: Language: English" ] || [ $((attempts += 1)) -gt 20 ]; do press_key $TAB; done; echo "     $(tail -14 "$TEST_DIR/focus" | paste -sd';')"; expect "the keyboard reaches the choice of language" "$(focused)" "toggle button: Language: English"
 press_key $SPACE; sleep 0.4; screenshot Virtual-1 languages; press_key $UP $UP 28; sleep 1.2; screenshot Virtual-1 other-language; expect "choosing another language is written in the config, and the bar uses it" "$(take_config_changes | grep -o '"language": "[a-z]*"')" "\"language\": \"$(ostrobar lang get)\""; echo "     $(ostrobar lang get)"
 press_key $ESC $ESC; grep -c . "$CONFIG" >/dev/null; expect "a pill that hasn't said so can't" "$(ostrobar giver manage | grep -c "hasn't said")" 1
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish

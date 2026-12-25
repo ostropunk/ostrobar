@@ -68,5 +68,4 @@ write_config <<<'{ "bar": { "left": ["clock", { "updates": { "helper": "none" } 
 sleep 1.5; ostrobar updates check >/dev/null; expect "the AUR isn't asked" "$(wait_until 'ostrobar updates count' 700)" 700
 click $UPDATES_POINT; sleep 1; screenshot Virtual-1 updates-many; expect "a card all the same" "$(tab_value updates 'tab["open"]')" full
 press_key $ESC; ostrobar updates update >/dev/null; expect "without a helper, the update is made with pacman" "$(wait_until 'request_count "sudo pacman -Syu"' 1)" 1; wait_until update_window_titles Uppdateringar >/dev/null; press_key $ENTER
-grep -iE 'warn|error|panick|refus|isn.t drawn' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'updates: .*glfw error'

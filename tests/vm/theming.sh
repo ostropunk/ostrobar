@@ -112,5 +112,4 @@ stop_bar; sudo sh "$REPO/theming/apps/sddm/install.sh" --remove >/dev/null
 
 echo "== a guest"
 rm -r "$THEME_DIR"; OSTROBAR_GUEST=1 start_bar; sleep 1; expect "a guest bar writes no theme files" "$([ -e "$THEME_DIR" ] && echo there)" ""
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v Gdk | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

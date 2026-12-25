@@ -34,5 +34,4 @@ change_service "[\"$UPOWER_PATH\", \"$UPOWER\", {\"OnBattery\": true}]"; change_
 echo "== none"
 change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"IsPresent\": false}]"; expect "it isn't there" "$(ostrobar battery get) $(is_on_bar battery)" "no battery 0"
 change_service "[\"$DISPLAY_DEVICE\", \"$DEVICE\", {\"IsPresent\": true}]"; expect "a battery that's put back is on the bar again" "$(is_on_bar battery)" 1
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

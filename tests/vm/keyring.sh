@@ -49,5 +49,4 @@ echo "== nobody answers, and it's unlocked later, for another program"
 stop_bar; lock_keyring; find "$TEST_DIR/state" -path '*weather*' -type f -delete; start_bar; sleep 3; expect "the keyring asks for its password when the bar starts (cancelled this time)" "$(prompt_count)" 1; press_key $ESC; sleep 3; rm -f "$FETCH_LOG"; sleep 2; expect "the weather has no place" "$(ls "$FETCH_LOG" 2>/dev/null)" ""
 saved_location >"$TEST_DIR/other" & sleep 2; wtype hemligt; press_key $ENTER; expect "the weather is told, and no card was opened" "$(wait_until 'ls "$FETCH_LOG" 2>/dev/null' "$FETCH_LOG")" "$FETCH_LOG"
 expect "nobody was asked again" "$(prompt_count)" 0
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'the place isn.t in the keyring'

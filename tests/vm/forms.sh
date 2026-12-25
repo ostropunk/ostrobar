@@ -56,5 +56,4 @@ ostrobar settings section look; sleep 0.8; LAST_FONT=$(fc-list --format '%{famil
 tab_to "toggle button: Apps: *"; press_key $SPACE; sleep 0.4; timeout 5 wtype -- "${LAST_FONT:1}"; sleep 0.5; screenshot Virtual-1 fonts; press_key $DOWN $ENTER; sleep 0.8; expect "some of its name is enough" "$(config_value fonts)" "{\"desktop\": \"$LAST_FONT\"}"
 press_key $ESC $ESC
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish

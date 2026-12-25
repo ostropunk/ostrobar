@@ -69,5 +69,4 @@ keepassxc --lock >/dev/null 2>&1; sleep 1; "$BIN" restart; expect "KeePassXC ask
 expect "it gives up" "$(wait_until failed_lookup_count $((FAILED_BEFORE + 2)) 150)" $((FAILED_BEFORE + 2)); expect "the weather has no place" "$(is_weather_fetched)" 0
 unlock_database; expect "the right password closes KeePassXC's window" "$(wait_until prompt_count 0)" 0; expect "the weather is told, and no card was opened" "$(wait_until is_weather_fetched 1)" 1; sleep 2
 expect "nobody was asked again, nothing's read for ever" "$(prompt_count) $(failed_lookup_count)" "0 $((FAILED_BEFORE + 2))"
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish 'the place isn.t in the keyring' 'weather: SMHI: curl: exit status: 1'

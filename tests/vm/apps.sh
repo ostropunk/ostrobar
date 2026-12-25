@@ -63,5 +63,4 @@ write_config <<<"{ $bar_config, \"themeApps\": { \"wallpaper\": false }, \"extra
 expect "left out of the theme: nobody takes them" "$(ostrobar giver targets picture)" ""
 write_config <<<"{ $bar_config }"; sleep 1.5; expect "nor when it isn't turned on" "$(ostrobar giver targets picture)" ""
 
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "WARNING|CRITICAL|panick|^error|didn't" "$BAR_LOG" | cut -c1-150 | head -5
-echo "$FAILED_COUNT failed"
+finish

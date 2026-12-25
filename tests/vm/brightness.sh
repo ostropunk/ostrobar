@@ -44,5 +44,4 @@ ostrobar brightness up; expect "the level shows" "$(wait_until indicator_count 1
 
 echo "== none"
 rm -r "${SCREEN_DIR:?}" "${KEYBOARD_DIR:?}"; expect "without any light the pill leaves the bar" "$(wait_until 'is_on_bar brightness' 0)" 0; expect "and says so" "$(ostrobar brightness up 2>&1 | head -1)" "ostrobar: no light"
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

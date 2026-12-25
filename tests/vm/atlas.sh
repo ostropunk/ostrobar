@@ -114,7 +114,7 @@ GLib.MainLoop().run()
 P
 python3 "$TEST_DIR/clue.py" "$TEST_DIR/clue" >"$TEST_DIR/told" 2>&1 & GEOCLUE_PID=$!
 # expect_match COMMAND PATTERN WHAT: checks that COMMAND prints PATTERN within five seconds
-expect_match() { for _ in $(seq 50); do eval "$1" 2>/dev/null | grep -q -- "$2" && { echo "ok   $3"; return; }; sleep 0.1; done; echo "FAIL $3: $(eval "$1" 2>&1 | tail -3)"; FAILED_COUNT=$((FAILED_COUNT + 1)); }
+expect_match() { for _ in $(seq 50); do eval "$1" 2>/dev/null | grep -q -- "$2" && { echo "ok   $3"; return; }; sleep 0.1; done; fail "$3: $(eval "$1" 2>&1 | tail -3)"; }
 atlas_place() { ostrobar atlas place; }
 # picture_brightness NAME X Y WIDTH HEIGHT: whether that part of a picture is light or dark
 picture_brightness() { python3 - "$SHOTS/$1.png" "${@:2}" <<'P'
@@ -166,7 +166,7 @@ echo "== from others"
 expect "a geo: address" "$(ostrobar atlas open "geo:59.4,18.2?q=The%20pier"; atlas_place)" "$(printf 'The pier\t59.4 18.2')"; expect_match focused "The pier" "its card is open"; press_key $ESC
 expect "'atlas open' refuses an address that isn't geo:" "$(ostrobar atlas open "here" | grep -c "no geo")" 1
 echo "== home"
-stop_bar; grep -iE "panick|warn:|error:|refused" "$BAR_LOG" | grep -v "Gdk" | sort | uniq -c | head
+stop_bar
 write_config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; start_bar; record_focus
 for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrobar atlas open "$address" >/dev/null; expect_match atlas_place "^Home" "by that word: $address"; sleep 1.2; expect "found there, it still is" "$(atlas_place)" "$(printf 'Home\t59.4 18.2')"; done
 for _ in $(seq 30); do press_key $TAB; done; expect "no address, no coordinates" "$(grep -aE "Made-up|bench|59\.4" "$TEST_DIR/focus" | sort -u)" ""; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
@@ -178,5 +178,4 @@ press_key 104 104; sleep 1.5; screenshot Virtual-1 atlas-themed-near; expect "ea
 : >"$TEST_DIR/asked"; press_key 104; sleep 1; expect "closer still: from what's here" "$(cat "$TEST_DIR/asked")" ""; ostrobar atlas scheme light >/dev/null; sleep 1; screenshot Virtual-1 atlas-themed-light; expect "the map in the theme's colours is light after 'atlas scheme light'" "$(picture_brightness atlas-themed-light $CARD_AREA)" light; expect "from the same" "$(cat "$TEST_DIR/asked")" ""
 expect "who made it" "$(move_focus_to OpenMapTiles $TAB)" "label: © OpenStreetMap contributors  ·  OpenFreeMap  ·  © OpenMapTiles"; press_key $ESC
 expect "the keyboard goes to what's there" "$(grep -c "focus: no" "$BAR_LOG")" 0
-grep -iE "panick|warn:|error:|refused" "$BAR_LOG" | grep -v "Gdk" | sort | uniq -c | head
-echo "$FAILED_COUNT failed"
+finish 'atlas: the search: curl: \(6\)' 'atlas: where the computer is: .*not allowed'

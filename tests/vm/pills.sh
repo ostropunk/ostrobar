@@ -30,5 +30,4 @@ ostrobar settings section pills; tab_to "*Source: *"; press_key $SPACE $UP 28; s
 ostrobar settings section pills; tab_to "*Extra*"; press_key $SPACE; sleep 1; expect "an extra that's turned on is written in the config" "$(take_config_changes | grep -o '"extras".*')" '"extras": { "sky.now": true },'
 tab_to "*Opens as*"; press_key $SPACE $DOWN $DOWN 28; sleep 1; expect "as a panel" "$(take_config_changes | grep -o '"opensAs": "[a-z]*"')" '"opensAs": "panel"'; screenshot Virtual-1 last
 expect "the other Sky is as it was" "$(grep -c '"right": \[{ "sky": { "warnAt": 70, "yields": true } }, "settings"\]' "$CONFIG")" 1
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0; grep -E "CRITICAL|panick|^error|didn't|ERROR" "$BAR_LOG" | cut -c1-200 | head -5
-echo "$FAILED_COUNT failed"
+finish

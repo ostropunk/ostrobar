@@ -25,4 +25,4 @@ write_config <<<'{ "keyboardStart": "left", "bar": { "left": [{ "recorded": { "p
 for key_code in 49 23 35 24 49 34 24; do ydotool key $key_code:1 $key_code:0; sleep 0.05; done      # nihongo
 sleep 0.8; screenshot Virtual-1 im-typing; ydotool key 57:1 57:0; sleep 0.8; screenshot Virtual-1 im-choice; ydotool key 28:1 28:0; sleep 0.5; ydotool key 28:1 28:0; sleep 0.5
 expect "what the pill got" "$(grep -o '"user", "value": ".*"' "$MESSAGE_LOG" | tail -1 | python3 -c 'import sys; print(sys.stdin.read().strip().encode().decode("unicode_escape"))')" '"user", "value": "日本語"'
-echo "$FAILED_COUNT failed"
+finish

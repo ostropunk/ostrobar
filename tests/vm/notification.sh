@@ -91,5 +91,5 @@ echo "== another program has them"
 stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/noteapp.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
 expect "the bell says so" "$(tab_text notification 0.4 | grep -o 'Another program shows your notifications')" "Another program shows your notifications"
 kill $OTHER_SERVER_PID; expect "when the other program ends, the bell has them again" "$(wait_until 'tab_text notification 0.4 | grep -cE "^button: Notifications, [0-9]+$"' 1 20)" 1
-grep -iE 'warn|error|panick|notif' "$BAR_LOG" | sort | uniq -c | cut -c1-190 | head; grep -v Warning "$TEST_DIR/app.err" | tail -3
-echo "$FAILED_COUNT failed"
+grep -v Warning "$TEST_DIR/app.err" | tail -3
+finish

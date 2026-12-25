@@ -70,6 +70,4 @@ restart_with_alarms 4 once ""; expect "not elsewhere, when that's off" "$(sound_
 echo "== without the bar"
 export PATH=$ORIGINAL_PATH; stop_bar; stop_units; save_alarms 8 once Dentist; start_bar; sleep 1; expect "the alarm has a waiting systemd timer before the bar stops" "$(active_units)" "ostrobar-alarm-1.timer waiting"; stop_bar; attempts=0; until pgrep -f "pw-play /usr" >/dev/null || [ $((attempts += 1)) -gt 55 ]; do sleep 0.2; done; expect "the alarm rings without the bar" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l | sed 's/[1-9]/on/')" "ostrobar-alarm-1.service running on"
 use_stand_ins; : >"$TEST_DIR/notes"; start_bar; expect "the bar's back: not missed, and off" "$(take_lines "$TEST_DIR/notes") $(saved_alarms | cut -c6-) $(sound_state)" " -=Dentist 0"; stop_units; sleep 0.5; expect "no alarm unit or sound is left at the end" "$(active_units) $(pgrep -f 'pw-play /usr' | wc -l)" " 0"
-expect "no words missing" "$(grep -c "isn't in languages" "$BAR_LOG")" 0
-grep -E "WARN|warn|CRITICAL|panick|error|clock" "$BAR_LOG" | cut -c1-160 | sort | uniq -c | head -8
-echo "$FAILED_COUNT failed"
+finish

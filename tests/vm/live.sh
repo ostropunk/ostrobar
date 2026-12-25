@@ -61,4 +61,4 @@ expect "nobody reads its stderr: the journal does" "$(wait_until 'bar_journal | 
 "$BIN" restart; expect "after a restart too" "$(wait_until 'bar_journal | grep -c "^clock: started"' 2)" 2
 wait_for_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "'ostrobar report' has its five parts, the pills, and the unknown pill in the config" "$(grep -c '^## ' "$TEST_DIR/report") $(grep -oE '(on the bar|alone): .*' "$TEST_DIR/report" | paste -sd' ') $(sed -n "/^## Config/,/^## Log/p" "$TEST_DIR/report" | grep -c nosuch)" "5 on the bar: clock alone: notification 1"
 stop_bar; "$BIN" report >"$TEST_DIR/report" 2>/dev/null; expect "without a bar" "$(grep -c "the bar doesn't answer" "$TEST_DIR/report")" 1
-grep -iE 'panick' "$BAR_LOG"; echo "$FAILED_COUNT failed"
+finish 'The pill "(example|nosuch)" ' 'example: ended'

@@ -19,5 +19,4 @@ set_connectivity 3; expect "with limited connectivity the pill says limited" "$(
 set_connectivity 0; expect "with unknown connectivity the pill says checking…" "$(tab_text network)" "button: Network: checking…"
 kill $MANAGER_PID; sleep 1; expect "NetworkManager ends: gone" "$(is_on_bar network)" 0
 start_network_manager 4; sleep 1.5; expect "and is back" "$(tab_text network)" "button: Network, online"
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish

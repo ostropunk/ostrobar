@@ -108,5 +108,4 @@ expect "opened again, it's found" "$(($(request_count) - requests_before)) $(tab
 
 echo "== nobody who hasn't asked is told"
 expect "only the weather" "$(grep -o '[a-zA-Z]*: is told where the bar is' "$BAR_LOG" | sort -u)" "weather: is told where the bar is"
-grep -iE 'warn|error|panick' "$BAR_LOG" | grep -v 'in the keyring' | sort | uniq -c | head
-echo "$FAILED_COUNT failed"
+finish 'the place isn.t in the keyring' 'weather: SMHI: '

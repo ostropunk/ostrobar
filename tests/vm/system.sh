@@ -42,5 +42,4 @@ write_config <<<'{ "bar": { "left": ["clock", { "system": { "interval": 1, "show
 sleep 2; screenshot Virtual-1 system-ram; expect "only the memory: narrower" "$(tab_value system 'tab["width"] < 80')" True
 mv "$TEST_DIR/bin/nvidia-smi" "$TEST_DIR/bin/gone"; click $(tab_center system); sleep 3; screenshot Virtual-1 system-swedish
 expect "without nvidia-smi it goes on" "$(matches "$(ostrobar system get)" '^cpu')" yes
-grep -iE 'warn|error|panick' "$BAR_LOG" | sort | uniq -c | cut -c1-170 | head
-echo "$FAILED_COUNT failed"
+finish
