@@ -55,8 +55,6 @@ chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
 # Go up to the line with the place, and to the start of it.
 focus_place_line() { move_focus_to 'Change place\|Testby, FMI' $UP >/dev/null; focused | grep -q Change && press_key $LEFT; focused; }
 request_count() { grep -c "$1" "$TEST_DIR/requests"; }
-# After a failed save the keyboard may be on Save or, if "Saving…" was shown long enough, on the place.
-what_failed() { move_focus_to Save >/dev/null; move_focus_to "keyring wasn" $UP; }
 search_place() { ostrobar weather setup >/dev/null; sleep 0.8; wtype "$1"; press_key $ENTER; sleep 1; }
 cat >"$TEST_DIR/first-config" <<'C'
 // mine
@@ -90,7 +88,9 @@ rm "$TEST_DIR/mode"; ostrobar weather setup >/dev/null; sleep 0.5; press_key $ES
 
 echo "== a keyring that stays locked, and none"
 touch "$TEST_DIR/locked"; search_place Testby; move_focus_to France >/dev/null; press_key $SPACE; sleep 1.2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-locked
-expect "with a locked keyring, the card says that nothing was changed" "$(what_failed)" "label: The keyring wasn't unlocked. Nothing was changed."; expect "nor is it" "$(cmp "$CONFIG" "$TEST_DIR/config-before" && echo same)" same
+expect "after a failed save, the keyboard is still on Save" "$(focused)" "button: Save"
+expect "with a locked keyring, the card says that nothing was changed" "$(move_focus_to "keyring wasn" $UP)" "label: The keyring wasn't unlocked. Nothing was changed."; expect "nor is it" "$(cmp "$CONFIG" "$TEST_DIR/config-before" && echo same)" same
+move_focus_to "text: Place" $UP >/dev/null; expect "and the typed place is still in its field" "$(focused_details --text)" Testby
 rm "$TEST_DIR/locked"; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "unlocked, the second time" "$(grep -c '45.5' "$TEST_DIR/keyring/location") $(config_value bar)" '1 {"left": ["clock", {"weather": {"provider": "openmeteo"}}]}'; press_key $ESC $ESC
 rm "$TEST_DIR/keyring/location"; cp "$TEST_DIR/first-config" "$CONFIG"; touch "$TEST_DIR/no-keyring"; sleep 1.5; search_place Testby; move_focus_to Nyland >/dev/null; press_key $SPACE; sleep 1.2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; screenshot Virtual-1 setup-text
 expect "none: as text, and it's said" "$(config_value location) $(move_focus_to 'Saved without' $UP)" '{"name": "Testby", "lat": 60.17, "lon": 24.94} label: Saved without encryption in config.json, since there is no keyring.'
@@ -105,7 +105,7 @@ expect "in the keyring, and not in the config" "$(cat "$TEST_DIR/keyring/contact
 stop_bar; : >"$TEST_DIR/agents"; find "$TEST_DIR/state" -name "*weather*" -exec rm -rf {} +; start_bar; sleep 3; expect "sent to them" "$(grep -c 'me@example.org' "$TEST_DIR/agents")" 1
 ostrobar settings section pills >/dev/null; sleep 1; move_focus_to "button: Weather" $TAB >/dev/null; press_key $SPACE; sleep 0.5; : >"$TEST_DIR/focus"; for _ in $(seq 12); do press_key $TAB; done; screenshot Virtual-1 setup-settings
 expect "⚙ shows the service" "$(grep -c 'Weather service: MET' "$TEST_DIR/focus")" 1; expect_none "but not the contact" '[Cc]ontact' "$REPO/pills/weather/languages/en.json" "$TEST_DIR/focus"; press_key $ESC $ESC
-touch "$TEST_DIR/locked"; cp "$CONFIG" "$TEST_DIR/config-before"; open_contact_field Contact; press_key $ENTER; wtype x; press_key $ENTER; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "locked: nothing's changed" "$(what_failed) $(cmp "$CONFIG" "$TEST_DIR/config-before" && echo same)" "label: The keyring wasn't unlocked. Nothing was changed. same"; rm "$TEST_DIR/locked"; press_key $ESC $ESC
+touch "$TEST_DIR/locked"; cp "$CONFIG" "$TEST_DIR/config-before"; open_contact_field Contact; press_key $ENTER; wtype x; press_key $ENTER; move_focus_to Save >/dev/null; press_key $SPACE; sleep 1.5; expect "locked: nothing's changed" "$(move_focus_to "keyring wasn" $UP) $(cmp "$CONFIG" "$TEST_DIR/config-before" && echo same)" "label: The keyring wasn't unlocked. Nothing was changed. same"; rm "$TEST_DIR/locked"; press_key $ESC $ESC
 ostrobar weather setup >/dev/null; sleep 1; move_focus_to "Weather service" >/dev/null; press_key $SPACE; press_key $DOWN; press_key $DOWN; press_key $ENTER; sleep 2; move_focus_to Save >/dev/null; press_key $SPACE; sleep 2
 expect "another service: it's forgotten" "$(ls "$TEST_DIR/keyring") $(config_value bar)" ' {"left": ["clock", {"weather": {"provider": "fmi"}}], "right": ["settings"]}'; press_key $ESC $ESC
 write_config <<<'{ "bar": { "left": ["clock", { "weather": { "provider": "metno", "contact": "keyring" } }], "right": ["settings"] }, "location": { "name": "Teststad", "lat": 10.5, "lon": 20.25 } }'; printf me@example.org >"$TEST_DIR/keyring/contact"; sleep 2

@@ -75,6 +75,9 @@ pub struct Setup {
     pub place: Place,
     current: CurrentSettings,
     typed_name: String,
+    /// What the fields for the place and the contact start with. The fields are gone while something is
+    /// saved, so what was typed is put back afterwards. The bar keeps what is typed in a field that is there.
+    field_texts: (String, String),
     search_state: SearchState,
     last_search_number: u64,
     /// The place that was chosen. None if the bar stays where it is.
@@ -118,6 +121,7 @@ impl Setup {
             provider: current.provider,
             current,
             typed_name: String::new(),
+            field_texts: Default::default(),
             search_state: SearchState::NotStarted,
             last_search_number: 0,
             chosen_town: None,
@@ -270,7 +274,10 @@ impl Setup {
                     *trial_answer = Some(answer);
                 }
             }
-            WorkResult::Contact(contact) => self.contact = contact,
+            WorkResult::Contact(contact) => {
+                self.field_texts.1.clone_from(&contact);
+                self.contact = contact;
+            }
             WorkResult::Towns(..) => {}
         }
     }
@@ -290,6 +297,8 @@ impl Setup {
 
     /// Notes that the bar has been asked to save something.
     pub fn wait_for_save(&mut self, request: u64) {
+        self.field_texts =
+            (self.typed_name.clone(), self.typed_contact.clone().unwrap_or_else(|| self.contact.clone()));
         self.saving_state = SavingState::Waiting(request);
     }
 
@@ -364,9 +373,20 @@ impl Setup {
             rows.push(small_wrapped_text(t(message_key), "text").id("said").announce());
         }
         let save_button = button(t("save"), "check", "save").id("save");
-        let can_save = self.saving_state == SavingState::NotSaving && self.can_save();
-        rows.push(line(1.0, if can_save { vec![save_button, back_button] } else { vec![back_button] }));
-        let focus = if self.saving_state == SavingState::NotSaving { "search" } else { "back" };
+        // The button stays while something is saved, so that the keyboard is still on it if that fails.
+        let shows_save = match self.saving_state {
+            SavingState::NotSaving => self.can_save(),
+            SavingState::Waiting(_) => true,
+            SavingState::DoneWithMessage => false,
+        };
+        rows.push(line(1.0, if shows_save { vec![save_button, back_button] } else { vec![back_button] }));
+        let has_failed = self.message_key.is_some() && shows_save;
+        let focus = match self.saving_state {
+            SavingState::NotSaving if has_failed => "save",
+            SavingState::NotSaving => "search",
+            SavingState::Waiting(_) => "save",
+            SavingState::DoneWithMessage => "back",
+        };
         View {
             root: column(2.0, rows),
             title: t("change_place"),
@@ -381,6 +401,7 @@ impl Setup {
         let field = TextField {
             label: t("place"),
             placeholder: t("a_town_or_place"),
+            text: self.field_texts.0.clone(),
             action: "search".into(),
             edited: Some("typed".into()),
             ..TextField::default()
@@ -393,7 +414,7 @@ impl Setup {
         let field = TextField {
             label: texts.t("setting.contact", &[]),
             placeholder: texts.t("optional", &[]),
-            text: self.contact.clone(),
+            text: self.field_texts.1.clone(),
             action: "contact".into(),
             edited: Some("contact".into()),
             ..TextField::default()
@@ -669,7 +690,12 @@ mod tests {
         let save_with_outcome = |outcome| {
             let mut setup = setup_with_answer(Some(Ok(sample_steps())));
             setup.wait_for_save(7);
-            assert!(setup.is_saving() && has_node(&setup, "saving") && !has_node(&setup, "save"));
+            assert!(setup.is_saving() && has_node(&setup, "saving") && !has_node(&setup, "search"));
+            assert_eq!(
+                setup.handle_action("save", None, "en", NOW),
+                NextStep::Nothing,
+                "it isn't saved twice"
+            );
             assert_eq!(setup.handle_save_outcome(6, outcome), NextStep::Nothing, "another's");
             let next_step = setup.handle_save_outcome(7, outcome);
             assert!(!setup.is_saving());
@@ -690,6 +716,38 @@ mod tests {
             assert_eq!(next_step, NextStep::Nothing);
             assert!(has_node(&setup, "said") && has_node(&setup, "save"), "it can be tried again");
         }
+    }
+
+    #[test]
+    fn a_failed_save_leaves_the_keyboard_and_the_texts_where_they_were() {
+        let mut setup = setup();
+        setup.handle_action("typed", Some("Testby"), "en", NOW);
+        setup.chosen_town = Some(town("Testby", "NO"));
+        setup.provider = WeatherProvider::MET_NORWAY;
+        setup.trial = setup.forecast_request().map(|request| (request, Some(Ok(sample_steps()))));
+        setup.handle_action("contact", Some("me@example.org"), "en", NOW);
+        let texts = load_texts(&Surroundings::default());
+        let focused_node = |setup: &Setup| {
+            let view = setup.view(&texts, Units::default(), NOW);
+            let focus = view.focus.unwrap_or_default();
+            assert!(view.root.find(&focus).is_some(), "{focus}");
+            focus
+        };
+        let field_text = |setup: &Setup, id: &str| {
+            let view = setup.view(&texts, Units::default(), NOW);
+            match view.root.find(id).map(|node| node.kind.clone()) {
+                Some(Kind::TextField { text, .. }) => text,
+                _ => panic!("there is no field {id}"),
+            }
+        };
+        assert_eq!(focused_node(&setup), "search");
+        assert_eq!(field_text(&setup, "search"), "", "the bar keeps what is typed, so it isn't sent back");
+        setup.wait_for_save(1);
+        assert_eq!(focused_node(&setup), "save");
+        setup.handle_save_outcome(1, SaveOutcome::Locked);
+        assert_eq!(focused_node(&setup), "save");
+        assert_eq!(field_text(&setup, "search"), "Testby");
+        assert_eq!(field_text(&setup, "contact"), "me@example.org");
     }
 
     #[test]
