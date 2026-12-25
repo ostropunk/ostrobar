@@ -4,7 +4,7 @@
 trap 'stop_bar; remove_screen small; rm -rf "${TEST_DIR:?}"' EXIT
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"; export MESSAGE_LOG=/dev/null VISIBILITY_LOG=$TEST_DIR/visibility; : >"$VISIBILITY_LOG"
 expect_visibility_told() { expect "$1" "$(paste -sd' ' "$VISIBILITY_LOG")" "$2"; : >"$VISIBILITY_LOG"; }
-bar_config='"bar": { "left": ["clock", "example", "giver", "taker"] }, "giveWay": ["hide taker"]'
+bar_config='"bar": { "left": ["clock", "example", "giver", "taker"] }, "giveWay": ["move taker"]'
 
 echo "== away"
 write_config <<<"{ $bar_config, \"awayAfterMinutes\": 0.05 }"; move_cursor 600 600; start_bar; expect_visibility_told "at its start" True
