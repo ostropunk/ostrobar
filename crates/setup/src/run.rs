@@ -1,14 +1,13 @@
 //! One run of the set-up, step by step: what the user is asked, and what is done with the answers.
 
 use crate::{
-    access::{self, AidChoices},
+    accessibility::{self, AidChoices},
     apps,
     ask::{Asker, Item},
-    bars,
     changes::{self, Change, ChangeKind, Changes, UndoResult},
-    diff, editor, hyprland, login,
+    diff, hyprland, login,
     lua::LineChange,
-    mac,
+    mac, manual_editing, other_bars,
     packages::{self, NeededPackages, has_program},
     plugins, screens, session, summary, system,
     wide::cut_to_width,
@@ -19,7 +18,7 @@ use ostrobar_core::{
     config::{self, Config, ConfigTexts},
     edit, entries,
     folders::{self, Folders},
-    home, pills,
+    home_folder, pills,
     problem::TextValue,
     rows::{self, PillNames},
 };
@@ -140,7 +139,7 @@ impl Run {
 
     /// Returns a path with ~ for the home folder, such as "~/.config/…".
     pub fn short_path(&self, path: &Path) -> String {
-        home::shorten(path, &self.home())
+        home_folder::shorten(path, &self.home())
     }
 
     /// Returns the command that starts the bar. It is only the name if the bar is installed, otherwise the
@@ -288,7 +287,7 @@ impl Run {
 
         let language = self.choose_language();
         self.asker.set_language(&language);
-        let access = access::ask_for_aids(self);
+        let access = accessibility::ask_for_aids(self);
         let kinds = self.available_kinds();
         let known_pills: PillNames = kinds.iter().map(|kind| kind.name.clone()).collect();
 
@@ -341,7 +340,7 @@ impl Run {
         }
         session::set_up_input_method(self)?;
         mac::offer_top_row_change(self);
-        access::set_up_aids(self, &access)?;
+        accessibility::set_up_aids(self, &access)?;
         plugins::offer_lens(self, false)?;
         plugins::offer_capture(self, false)?;
 
@@ -354,15 +353,15 @@ impl Run {
         if running_pills.iter().any(|pill| takes_bus_name(&self.folders, pill, session::NOTIFICATIONS_NAME)) {
             session::offer_to_stop_other_notifier(self);
         }
-        let has_other_bar = bars::offer_to_stop_other_bars(self);
+        let has_other_bar = other_bars::offer_to_stop_other_bars(self);
 
         self.print_heading(7, "setup.at_login");
         self.offer_to_start_bar(has_other_bar);
-        login::set_up_hyprland_start(self, access.has_aid(access::SCREEN_READER))?;
+        login::set_up_hyprland_start(self, access.has_aid(accessibility::SCREEN_READER))?;
         if !chosen_pills.contains(SETTINGS_PILL) {
-            editor::explain_manual_editing(self);
+            manual_editing::explain_manual_editing(self);
         }
-        access::show_first_keys(self, &access);
+        accessibility::show_first_keys(self, &access);
         Ok(())
     }
 
@@ -371,7 +370,7 @@ impl Run {
         if !self.check_or_repair_config()? {
             return Ok(());
         }
-        let access = access::ask_for_aids(self);
+        let access = accessibility::ask_for_aids(self);
         let theme_setting = ("theme", json!(access.suggested_theme(self.config.text_setting("theme"))));
         let new_text = self.with_settings(
             &self.text_to_edit(),
@@ -381,14 +380,14 @@ impl Run {
         let mut needed = NeededPackages::new();
         access.add_needed_packages(self, &mut needed);
         packages::install_packages(self, needed);
-        access::set_up_aids(self, &access)?;
-        access::show_first_keys(self, &access);
+        accessibility::set_up_aids(self, &access)?;
+        accessibility::show_first_keys(self, &access);
         Ok(())
     }
 
     /// Prints which of the parts that have a run of their own are set up, as JSON for the settings (⚙).
     pub fn print_status(&mut self) -> Result<(), String> {
-        let mut report = json!({ "accessibility": access::aid_states(self) });
+        let mut report = json!({ "accessibility": accessibility::aid_states(self) });
         for (plugin, is_loaded) in plugins::loaded_plugins() {
             report[plugin] = is_loaded;
         }

@@ -1,6 +1,6 @@
 //! Tests reading JSON with comments, and finding where its mistakes are.
 
-use ostrobar_core::text::{JsonError, line_of_key, line_of_path, read_json};
+use ostrobar_core::json_text::{JsonError, line_of_key, line_of_path, read_json};
 use serde_json::json;
 
 fn error_in(source: &str) -> Option<(usize, bool)> {

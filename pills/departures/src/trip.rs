@@ -2,7 +2,7 @@
 
 use crate::{
     board::{Destination, Goal, Journey, TripTime},
-    timetable::GRACE_MS,
+    live_board::GRACE_MS,
 };
 use jiff::{Timestamp, ToSpan, tz::TimeZone};
 use ostrobar_pill::minutes_of_day;

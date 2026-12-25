@@ -3,7 +3,7 @@
 //! only prints which apps are installed and what they need. `ostrobar-theming fetch` is the same as `ostrobar
 //! fetch`.
 
-use ostrobar_theming::{apply_theme, desk::Desk, fetch, order::ThemeRequest, reach};
+use ostrobar_theming::{apply_theme, desk::Desk, fetch, reach, theme_request::ThemeRequest};
 use std::{env, io, process::ExitCode};
 
 fn main() -> ExitCode {

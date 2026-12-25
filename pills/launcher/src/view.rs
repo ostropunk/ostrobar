@@ -2,7 +2,7 @@
 //! launcher.
 
 use crate::{Launcher, TABS, Tab, answer_id, is_answer_id, maths, web};
-use ostrobar_pill::parts::{TextField, chip, column, glyph, line, text};
+use ostrobar_pill::elements::{TextField, chip, column, glyph, line, text};
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},
     node::{ChoiceItem, Kind, Node},

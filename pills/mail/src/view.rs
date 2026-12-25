@@ -2,14 +2,14 @@
 //! The full card has the folders, a list, and a mail or a draft.
 
 use crate::{
+    account_worker::{Filter, Folder, FolderRole, ListQuery, Page},
     draft::Draft,
     html::{self, TextPiece},
-    mail_thread::{Filter, Folder, FolderRole, ListQuery, Page},
     model::{MailPicture, MailSummary, OpenedMail, Person, format_people},
 };
 use ostrobar_pill::{
     DateTimeFormat, Texts,
-    parts::{
+    elements::{
         TextField, bold_text, button, chip, column, column_aligned, glyph, line, line_aligned, main_button,
         scrollable, small_wrapped_text, text,
     },
@@ -348,7 +348,7 @@ impl ViewData<'_> {
             let mut bottom_parts = vec![text(total_text, TextSize::Small, "textFaint").grow()];
             if page.mails.len() < page.total {
                 let label =
-                    format!("+{}", (page.total - page.mails.len()).min(crate::mail_thread::PAGE_SIZE));
+                    format!("+{}", (page.total - page.mails.len()).min(crate::account_worker::PAGE_SIZE));
                 bottom_parts.push(
                     button(&label, "", "more").id("more").spoken(format!("{} {label}", self.t("show"))),
                 );

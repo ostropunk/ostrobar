@@ -2,7 +2,6 @@
 
 mod app;
 mod apps;
-mod area;
 mod ask;
 mod bars;
 mod canvas;
@@ -22,17 +21,18 @@ mod log;
 mod modes;
 mod nav;
 mod nodes;
-mod own;
+mod own_cards;
 mod pane;
 mod playhead;
 mod popups;
-mod reader;
 mod scope;
 mod screen_bar;
+mod screen_reader;
 mod sheet;
 mod style;
 mod surface;
 mod tab;
+mod text_area;
 mod timer;
 mod watch;
 mod window;

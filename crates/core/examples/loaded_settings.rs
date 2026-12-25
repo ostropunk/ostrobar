@@ -1,8 +1,8 @@
 //! Prints what the bar makes of the user's files. It doesn't start a bar and doesn't write anything.
 //!
-//!     cargo run -p ostrobar-core --example setup -- DP-1 HDMI-A-1
+//!     cargo run -p ostrobar-core --example loaded_settings -- DP-1 HDMI-A-1
 
-use ostrobar_core::{folders::Folders, layout::PillBox, setup::LoadedSettings};
+use ostrobar_core::{folders::Folders, layout::PillBox, loaded_settings::LoadedSettings};
 use std::path::{Path, PathBuf};
 
 fn main() {

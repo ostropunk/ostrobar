@@ -1,6 +1,6 @@
 //! Lists every pill the user can choose: those that are installed, and the bar's own pills that could be.
 
-use crate::{Object, about::PillTexts, config, folders, folders::Folders, pills};
+use crate::{Object, config, folders, folders::Folders, pill_settings::PillTexts, pills};
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, path::PathBuf};
 

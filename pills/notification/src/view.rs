@@ -1,9 +1,10 @@
 //! What the pill shows: the bell, the card with all notifications, and the popups.
 
-use crate::note::{Notification, TextPiece, first_pieces, shorten};
+use crate::notification::{Notification, TextPiece, first_pieces, shorten};
 use ostrobar_pill::{
-    DateTimeFormat, Texts, date_of, now,
-    parts::{TextField, button, column, glyph, line, line_aligned, scrollable, small_wrapped_text, text},
+    DateTimeFormat, Texts, date_of,
+    elements::{TextField, button, column, glyph, line, line_aligned, scrollable, small_wrapped_text, text},
+    now,
     texts::join_filled,
 };
 use ostrobar_protocol::{

@@ -7,9 +7,9 @@
 
 use jiff::{Timestamp, ToSpan, civil::Date};
 use ostrobar_pill::{
-    event::{escape_ical, fold_line},
+    calendar_event::{escape_ical, fold_line},
     files,
-    home::expand,
+    home_folder::expand,
     time_on_date,
 };
 use std::{

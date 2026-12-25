@@ -98,7 +98,7 @@ impl SentViews {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parts::{column, text, view};
+    use crate::elements::{column, text, view};
     use ostrobar_protocol::look::{CardWidth, TextSize};
 
     fn view_with(count: &str) -> View {

@@ -3,7 +3,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_always, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 
 struct QtTool {
@@ -116,7 +116,7 @@ fn set_values(text: &str, sections: &Sections) -> String {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
 
     #[test]
     fn the_rest_of_the_file_stays() {

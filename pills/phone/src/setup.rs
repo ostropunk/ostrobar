@@ -1,7 +1,7 @@
 //! The phone's setup. It pairs a phone through KDE Connect, lets the user choose if there are several, and
 //! checks what the phone allows.
 
-use crate::connect::{self, device_ids, with_object};
+use crate::kde_connect::{self, device_ids, with_object};
 use ostrobar_pill::{
     is_installed, run_succeeds,
     setup::{SetupSession, SetupSteps},
@@ -169,7 +169,7 @@ fn pair_device(session: &SetupSession) -> Option<Device> {
             println!("  - {explanation}\n      {commands}");
         }
     }
-    if let Err(e) = connect::search_for_devices() {
+    if let Err(e) = kde_connect::search_for_devices() {
         eprintln!("{e}");
     }
     println!();

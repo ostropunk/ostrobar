@@ -9,8 +9,8 @@ use ostrobar_compositor::{self as compositor, Bind};
 use ostrobar_core::{
     files, folders, keymap,
     keys::{self, CompositorKey, Key, Shortcut},
+    loaded_settings::LoadedSettings,
     problem::Problem,
-    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 use std::{

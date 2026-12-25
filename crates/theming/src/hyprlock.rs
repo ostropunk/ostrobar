@@ -3,7 +3,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, fs, path::Path};

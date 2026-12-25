@@ -1,31 +1,31 @@
 //! The mail pill: the number of unread mails on the bar, and a whole mail program for one account.
 
 mod account;
+mod account_worker;
 mod connection;
 mod contacts;
 mod draft;
 mod html;
 mod imap;
-mod mail_thread;
 mod model;
 mod other_programs;
 mod view;
 
 use account::{Account, UnlockProblem};
-use contacts::Contacts;
-use draft::{Draft, DraftKind, DraftProblem};
-use mail_thread::{
+use account_worker::{
     AccountWorker, Filter, FolderRole, INBOX, Job, ListQuery, MailEvent, Mark, MoveTarget, PAGE_SIZE,
     SharedContacts, lock_contacts,
 };
+use contacts::Contacts;
+use draft::{Draft, DraftKind, DraftProblem};
 use model::{MailPicture, MailSummary, OpenedMail, OriginalMail};
 use ostrobar_bus::{
     files,
-    notices::{self, Notification, UserResponse},
+    notifications::{self, Notification, UserResponse},
 };
 use ostrobar_pill::{
-    Bar, DateTimeFormat, NextEvent, Settings, TemporaryFolder, Texts, Waker, Work, file, load_texts, notice,
-    now, text_setting, web,
+    Bar, DateTimeFormat, NextEvent, Settings, TemporaryFolder, Texts, Waker, Work, file, load_texts,
+    notification, now, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -460,7 +460,7 @@ impl Pill {
     /// Shows another folder, filter or search.
     fn show_list(&mut self, list_query: ListQuery) {
         self.card.list_query = list_query;
-        self.card.page = mail_thread::Page::default();
+        self.card.page = account_worker::Page::default();
         self.card.selected_uid = 0;
         self.card.focus_id = Some("list".into());
         self.request_list(0, PAGE_SIZE);
@@ -1178,7 +1178,7 @@ impl Pill {
         Ok(())
     }
 
-    fn add_page(&mut self, page: mail_thread::Page) {
+    fn add_page(&mut self, page: account_worker::Page) {
         let card = &mut self.card;
         if page.first_index == 0 {
             card.page = page;
@@ -1294,7 +1294,7 @@ impl Pill {
         if self.quick_replies.remove(&request).is_some() {
             if let Some(e) = problem {
                 let text = self.texts.t("couldn_t_send_the_reply", &[("error", e.as_str().into())]);
-                notice::show("mail-message-new", true, &self.t("mail"), &text);
+                notification::show("mail-message-new", true, &self.t("mail"), &text);
             }
             return;
         }
@@ -1347,13 +1347,14 @@ impl Pill {
                 desktop_entry: DESKTOP_ENTRY,
                 category: "email.arrived",
                 title: &title,
-                text: &notice::escape_and_shorten(&text),
+                text: &notification::escape_and_shorten(&text),
                 click_text: &open_text,
                 reply_text: &reply_text,
                 placeholder: &placeholder,
             };
-            let response =
-                notices::show_and_wait(&notification).map_err(|e| eprintln!("a notification: {e}")).ok()?;
+            let response = notifications::show_and_wait(&notification)
+                .map_err(|e| eprintln!("a notification: {e}"))
+                .ok()?;
             response.map(|response| WorkResult::NotificationUsed(uid, response))
         });
     }

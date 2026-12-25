@@ -3,7 +3,7 @@
 
 use crate::{
     BarState,
-    parts::{button, drop_down, heading, help_text, toggle},
+    elements::{button, drop_down, heading, help_text, toggle},
 };
 use ostrobar_pill::Texts;
 use ostrobar_protocol::node::{Kind, Node};

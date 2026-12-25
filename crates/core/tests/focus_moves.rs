@@ -4,7 +4,7 @@
 
 use ostrobar_core::{
     card::Rect,
-    steps::{Arrangement, CardPart, Direction, nearest_remaining_stop, next_stop},
+    focus_moves::{Arrangement, CardPart, Direction, nearest_remaining_stop, next_stop},
 };
 
 fn focusable_part() -> CardPart {

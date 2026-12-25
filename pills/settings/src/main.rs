@@ -7,24 +7,23 @@ mod apps;
 mod automations;
 mod dates;
 mod desktop;
-mod editor;
-mod installs;
+mod elements;
 mod keys;
 mod lens;
-mod maker;
-mod own;
 mod pages;
-mod parts;
+mod pill_settings;
 mod privacy;
+mod setup_pages;
 mod share;
+mod theme_editor;
+mod theme_maker;
 
 use dates::Dates;
-use editor::Editor;
-use installs::SetupState;
-use ostrobar_pill::parts::scrollable;
+use elements::{button, chip, column, line, line_aligned};
+use ostrobar_pill::elements::scrollable;
 use ostrobar_pill::{
-    Bar, DateTimeFormat, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice,
-    run,
+    Bar, DateTimeFormat, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts,
+    notification, run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
@@ -33,10 +32,10 @@ use ostrobar_protocol::{
     view::{Part, Style, View},
 };
 use pages::Page;
-use parts::{button, chip, column, line, line_aligned};
 use privacy::Privacy;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json, json};
+use setup_pages::SetupState;
 use std::{
     collections::BTreeMap,
     io,
@@ -45,6 +44,7 @@ use std::{
     thread,
     time::Duration,
 };
+use theme_editor::Editor;
 
 /// The time after which a card that is closed has faded away.
 const CARD_FADE_TIME: Duration = Duration::from_millis(500);
@@ -60,10 +60,10 @@ pub struct BarState {
     language: String,
     languages: Vec<LanguageName>,
     sizes: Vec<SizeSetting>,
-    pills: Vec<own::Pill>,
-    others: Vec<own::UnusedPill>,
+    pills: Vec<pill_settings::Pill>,
+    others: Vec<pill_settings::UnusedPill>,
     /// The bars that a pill can be added to.
-    bars: Vec<own::Bar>,
+    bars: Vec<pill_settings::Bar>,
     location_storage: privacy::LocationStorage,
     automations: AutomationState,
     wallpaper: desktop::Wallpaper,
@@ -84,7 +84,7 @@ struct AutomationState {
 struct CurrentTheme {
     name: String,
     light: bool,
-    recipe: Option<editor::SavedRecipe>,
+    recipe: Option<theme_editor::SavedRecipe>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -182,12 +182,12 @@ struct SettingsPill {
     /// The pill whose settings are shown: its instance, or the name of the pill if there can be several of
     /// it.
     open_pill: Option<String>,
-    addition: Option<own::PillAddition>,
+    addition: Option<pill_settings::PillAddition>,
     /// The instance that the user has been asked about removing, and the setting that tells it apart.
     pill_to_remove: Option<(String, Json)>,
     /// Whether the last change failed.
     has_failed: bool,
-    invalid_action: own::InvalidAction,
+    invalid_action: pill_settings::InvalidAction,
     dates: Dates,
     privacy: Privacy,
     /// The request about the user's places that is waiting for an answer, and the key of the text to show if
@@ -455,7 +455,7 @@ impl SettingsPill {
             share::SentPictures::One(path) if !self.bar_state.theme.name.is_empty() => path,
             share::SentPictures::Many => {
                 let problem = self.texts.t("wallpaper_one_picture", &[]);
-                notice::show("image-x-generic", false, &self.texts.t("wallpaper", &[]), &problem);
+                notification::show("image-x-generic", false, &self.texts.t("wallpaper", &[]), &problem);
                 return refuse(&problem);
             }
             _ => return refuse("no picture there"),
@@ -577,13 +577,13 @@ impl SettingsPill {
         let old_preview = editor.preview();
         match editor.handle_action(action, value) {
             None => return Ok(()),
-            Some(editor::ActionResult::Redraw) => {}
-            Some(editor::ActionResult::MoveFocus(node_id)) => self.next_focus_id = Some(node_id),
-            Some(editor::ActionResult::PickFromScreen(color_name)) => {
+            Some(theme_editor::ActionResult::Redraw) => {}
+            Some(theme_editor::ActionResult::MoveFocus(node_id)) => self.next_focus_id = Some(node_id),
+            Some(theme_editor::ActionResult::PickFromScreen(color_name)) => {
                 return self.pick_color(bar, color_name);
             }
-            Some(editor::ActionResult::Save { is_named }) => return self.save_theme(bar, is_named),
-            Some(editor::ActionResult::Cancel(theme)) => {
+            Some(theme_editor::ActionResult::Save { is_named }) => return self.save_theme(bar, is_named),
+            Some(theme_editor::ActionResult::Cancel(theme)) => {
                 self.editor = None;
                 self.send_request(bar, "preview", Json::Null)?;
                 if let Some(theme) = theme {
@@ -695,12 +695,14 @@ impl SettingsPill {
 
     /// Changes one of a pill's own settings to what the user chose or typed.
     fn set_pill_setting(&mut self, bar: &Bar, action: &str, target: &str, input: &Json) -> io::Result<()> {
-        let Some((pill, key)) = own::find_setting(&self.bar_state.pills, target) else { return Ok(()) };
+        let Some((pill, key)) = pill_settings::find_setting(&self.bar_state.pills, target) else {
+            return Ok(());
+        };
         let value = pill.parse_value(key, input);
         let value = value.filter(|value| {
             pill.can_have_value(key, value.as_str().unwrap_or_default(), &self.bar_state.pills)
         });
-        let change = value.map(|value| own::setting_change(pill, key, value));
+        let change = value.map(|value| pill_settings::setting_change(pill, key, value));
         let invalid_action = change.is_none().then(|| action.to_owned());
         if invalid_action != self.invalid_action {
             self.invalid_action = invalid_action;
@@ -777,8 +779,10 @@ impl SettingsPill {
             return self.send_request(bar, "set", change).map(drop);
         }
         if let Some(target) = action.strip_prefix("default:") {
-            let Some((pill, key)) = own::find_setting(&self.bar_state.pills, target) else { return Ok(()) };
-            let change = own::setting_change(pill, key, Json::Null);
+            let Some((pill, key)) = pill_settings::find_setting(&self.bar_state.pills, target) else {
+                return Ok(());
+            };
+            let change = pill_settings::setting_change(pill, key, Json::Null);
             return self.send_request(bar, "setPill", change).map(drop);
         }
         if self.handle_exact_action(bar, action, value.as_ref())? {
@@ -950,13 +954,13 @@ impl SettingsPill {
                 self.addition = None;
                 let placement = target
                     .split_once('/')
-                    .and_then(|(pill, row)| own::new_instance(&self.bar_state.pills, pill, row));
+                    .and_then(|(pill, row)| pill_settings::new_instance(&self.bar_state.pills, pill, row));
                 self.show_card_and_peek(bar)?;
                 return placement
                     .map_or(Ok(()), |placement| self.send_request(bar, "changeEntry", placement).map(drop));
             }
             "add" => {
-                let addition = own::PillAddition { pill: target.into(), bar: None };
+                let addition = pill_settings::PillAddition { pill: target.into(), bar: None };
                 self.addition = Some(addition).filter(|addition| !addition.pill.is_empty());
                 return self.show_card_and_peek(bar);
             }
@@ -1071,14 +1075,14 @@ impl SettingsPill {
                     self.open_pill.as_deref(),
                     self.pill_to_remove.as_ref().map(|(instance, _)| instance.as_str()),
                 );
-                let activity = own::PageActivity {
+                let activity = pill_settings::PageActivity {
                     has_failed: self.has_failed,
                     open_pill,
                     pill_to_remove,
                     invalid_action: &self.invalid_action,
                     addition: self.addition.as_ref(),
                 };
-                own::page(bar_state, texts, &activity)
+                pill_settings::page(bar_state, texts, &activity)
             }
             Page::Keys => bar_state.keys.page(
                 texts,

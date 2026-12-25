@@ -4,12 +4,12 @@
 use crate::{
     desk::write_if_changed,
     logo::{self, COLUMNS_BESIDE, LINES_ABOVE, LogoPill, RESTING_ROLL},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use ostrobar_core::{
     folders::Folders,
+    loaded_settings::LoadedSettings,
     programs::{is_installed, quote_for_shell},
-    setup::LoadedSettings,
 };
 use rustix::termios::{
     LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcgetwinsize, tcsetattr,

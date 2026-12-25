@@ -5,7 +5,7 @@ use crate::{
     desk::{Desk, is_installed},
     mozilla, sddm,
 };
-use ostrobar_core::home;
+use ostrobar_core::home_folder;
 use serde::Serialize;
 use std::{
     fs,
@@ -244,7 +244,7 @@ fn missing_line(desk: &Desk, access: &ThemeAccess) -> Option<MissingLine> {
             line.replace("{}", &desk.output.to_string_lossy())
         }
     };
-    let shorten = |path: &Path| home::shorten(path, &desk.home);
+    let shorten = |path: &Path| home_folder::shorten(path, &desk.home);
     match access {
         Automatic => None,
         ConfigLine(file, marker, line) => {

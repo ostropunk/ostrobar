@@ -2,13 +2,13 @@
 
 use crate::{
     BarState, InstalledFonts, SizeSetting, Theme, desktop,
-    parts::{
+    elements::{
         button, capitalize, chip, column, drop_down, heading, help_text, line, slider, theme_sample, toggle,
     },
 };
 use ostrobar_pill::{
     Texts,
-    parts::{bold_text, text},
+    elements::{bold_text, text},
 };
 use ostrobar_protocol::{look::TextSize, node::Node};
 

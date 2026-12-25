@@ -3,9 +3,9 @@
 
 use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Texts, Work, keep_order, launch, load_texts, number_setting,
-    parts::{self, button, capitalize, column, glyph, line, small_wrapped_text, text},
-    run, text_setting,
+    Bar, Program, SentViews, Settings, Start, Texts, Work,
+    elements::{self, button, capitalize, column, glyph, line, small_wrapped_text, text},
+    keep_order, launch, load_texts, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -301,7 +301,7 @@ impl Pill {
         } else {
             connected.iter().map(|device| device.name.as_str()).collect::<Vec<_>>().join(", ")
         };
-        parts::view(line(1.5, parts), format!("{}, {state}", self.texts.t("bluetooth", &[])), CardWidth::S)
+        elements::view(line(1.5, parts), format!("{}, {state}", self.texts.t("bluetooth", &[])), CardWidth::S)
     }
 
     fn card(&self, settings: &InstanceSettings) -> View {
@@ -325,7 +325,7 @@ impl Pill {
         }
         let devices = self.bluetooth.devices.iter().map(|device| self.device_row(settings, device)).collect();
         nodes.push(column(2.0, devices));
-        parts::view(column(2.0, nodes), name, CardWidth::S)
+        elements::view(column(2.0, nodes), name, CardWidth::S)
     }
 
     fn device_row(&self, settings: &InstanceSettings, device: &Device) -> Node {

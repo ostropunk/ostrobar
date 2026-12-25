@@ -1,23 +1,23 @@
 //! Takes screenshots, makes recordings, saves the last seconds of the screen, and streams live.
 
 mod recorder;
-mod shared;
-mod shot;
+mod screen_share;
+mod screenshot;
 mod view;
 
 use ostrobar_pill::{
     Bar, Hello, Program, SentViews, Settings, Start, Texts, Work, compositor, file, first_settings, keyring,
-    launch, load_texts, notice, now, number_setting, run, text_setting, time_for_file_name,
+    launch, load_texts, notification, now, number_setting, run, text_setting, time_for_file_name,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
     view::Part,
 };
 use recorder::{ALL_KINDS, PreparedRecording, RecorderKind, RunningRecorder, Sound, Source};
+use screen_share::ScreenShareWatch;
+use screenshot::ScreenshotTarget;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
-use shared::ScreenShareWatch;
-use shot::ScreenshotTarget;
 use std::{
     collections::{BTreeMap, HashSet},
     io,
@@ -238,7 +238,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::show("dialog-warning", false, &title, "");
+        notification::show("dialog-warning", false, &title, "");
     }
 
     fn t(&self, key: &str) -> String {
@@ -406,7 +406,7 @@ impl Pill {
     fn screen_source_or_notify(&self, kind: RecorderKind) -> Option<Source> {
         let source = self.screen_source();
         if source.is_none() {
-            self.notify_failure(failure_key(kind), shot::NO_SCREEN);
+            self.notify_failure(failure_key(kind), screenshot::NO_SCREEN);
         }
         source
     }
@@ -436,12 +436,13 @@ impl Pill {
         subfolder: &str,
         failure_key: &str,
     ) -> Option<PathBuf> {
-        let folder = shot::capture_folder(text_setting(self.settings(), setting), folder_name, subfolder);
+        let folder =
+            screenshot::capture_folder(text_setting(self.settings(), setting), folder_name, subfolder);
         folder
             .map_err(|folder| {
                 let values =
                     [("folder", folder.to_string_lossy().as_ref().into()), ("setting", setting.into())];
-                notice::show(
+                notification::show(
                     "dialog-error",
                     true,
                     &self.t(failure_key),
@@ -462,12 +463,12 @@ impl Pill {
         else {
             return Ok(());
         };
-        let file = shot::unused_file(&folder, &time_for_file_name(now()), "png");
+        let file = screenshot::unused_file(&folder, &time_for_file_name(now()), "png");
         let delay = if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO };
         self.work.start(move || {
             thread::sleep(delay);
             WorkResult::ScreenshotTaken(
-                shot::take_screenshot(target, &file).map(|is_taken| is_taken.then_some(file)),
+                screenshot::take_screenshot(target, &file).map(|is_taken| is_taken.then_some(file)),
             )
         });
         Ok(())
@@ -485,7 +486,7 @@ impl Pill {
         let (Some(source), Some(folder)) = (source, self.video_folder("the_recording_failed")) else {
             return Ok(());
         };
-        let file = shot::unused_file(&folder, &time_for_file_name(now()), "mp4");
+        let file = screenshot::unused_file(&folder, &time_for_file_name(now()), "mp4");
         let (sound, delay) =
             (self.choices.sound, if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO });
         self.busy_kinds.insert(kind);
@@ -564,7 +565,7 @@ impl Pill {
     fn save_replay(&self) {
         let failure_title = self.t("the_replay_couldn_t_be_saved");
         if !self.recorders.contains_key(&RecorderKind::Replay) {
-            return notice::show(
+            return notification::show(
                 "video-x-generic",
                 false,
                 &failure_title,
@@ -574,7 +575,7 @@ impl Pill {
         let (title, buttons) = (self.t("replay_saved"), self.notification_buttons("open"));
         thread::spawn(move || match recorder::save_replay() {
             Ok(file) => offer_to_open("video-x-generic", &title, &file, &buttons),
-            Err(e) => notice::show("dialog-error", true, &failure_title, &e),
+            Err(e) => notification::show("dialog-error", true, &failure_title, &e),
         });
     }
 
@@ -742,7 +743,7 @@ impl Pill {
         } else {
             reason
         };
-        notice::show("dialog-error", true, &self.t(title_key), reason);
+        notification::show("dialog-error", true, &self.t(title_key), reason);
     }
 
     /// Tells screen readers what happened. Others can see it on the tab.
@@ -837,7 +838,7 @@ fn is_address(address: &str) -> bool {
 /// Shows a notification about a saved file, waits for the user's answer, and does what they chose.
 fn offer_to_open(icon: &str, title: &str, file: &Path, buttons: &[(&str, String)]) {
     let path = file.to_string_lossy();
-    match notice::show_with_buttons(icon, title, &file_name(file), buttons).as_deref() {
+    match notification::show_with_buttons(icon, title, &file_name(file), buttons).as_deref() {
         Some("edit") => {
             let copy_options = ["--copy-command", "wl-copy", "--early-exit"];
             launch(

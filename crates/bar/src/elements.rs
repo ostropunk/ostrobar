@@ -5,7 +5,7 @@
 mod make;
 
 use crate::{
-    apps, area,
+    apps,
     bars::Bars,
     canvas::Canvas,
     centred::CenteredText,
@@ -15,6 +15,7 @@ use crate::{
     playhead::{PlayPosition, SeekBar},
     style::{ROW_HEIGHT, rgba},
     surface::{Frame, Surface},
+    text_area,
     timer::Timer,
 };
 use gtk::{
@@ -28,8 +29,8 @@ use make::{ElementParts, WidgetMaker};
 use ostrobar_core::{
     card::Rect,
     clock,
-    pairs::{self, DiffStep},
-    steps::{Arrangement, CardPart, Direction},
+    element_diff::{self, DiffStep},
+    focus_moves::{Arrangement, CardPart, Direction},
     theme::Theme,
 };
 use ostrobar_protocol::{
@@ -363,8 +364,8 @@ impl Element {
                 Kind::TextArea { label, rows, text, .. },
                 Kind::TextArea { label: new_label, rows: new_rows, text: new_text, .. },
             ) if (label, rows) == (new_label, new_rows) => self.with_control(|area: &gtk::TextView| {
-                if text != new_text && area::text_of(area) != *new_text {
-                    actions.without_sending(|| area::set_text(area, new_text));
+                if text != new_text && text_area::text_of(area) != *new_text {
+                    actions.without_sending(|| text_area::set_text(area, new_text));
                 }
             }),
             (
@@ -533,7 +534,7 @@ impl Element {
         let new_ids: Vec<_> = new_nodes.iter().map(id_to_match).collect();
         let old_id_texts: Vec<_> = old_ids.iter().map(Option::as_deref).collect();
         let new_id_texts: Vec<_> = new_ids.iter().map(Option::as_deref).collect();
-        let steps = pairs::steps_between(&old_id_texts, &new_id_texts);
+        let steps = element_diff::steps_between(&old_id_texts, &new_id_texts);
         let mut old_children = std::mem::take(&mut self.children).into_iter();
         let mut lost_focus_index = None;
         for step in steps {

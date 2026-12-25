@@ -10,15 +10,15 @@ mod gtk;
 mod hyprlock;
 mod logo;
 mod mozilla;
-pub mod order;
 mod qt;
 pub mod reach;
 mod sddm;
+pub mod theme_request;
 mod wallpaper;
 mod yazi;
 
 use desk::{ChangeResult, Desk};
-use order::ThemeRequest;
+use theme_request::ThemeRequest;
 
 /// An app that can follow the theme. Both functions get the request, or None if the app is left out. It then
 /// gets its own colours back.

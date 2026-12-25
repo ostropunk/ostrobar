@@ -3,9 +3,9 @@
 
 use crate::{
     forecast::ForecastStep,
-    service::{self, WeatherProvider},
+    provider::{self, WeatherProvider},
 };
-use ostrobar_pill::{Provider, Waker, Work, file, keyring, provider, web};
+use ostrobar_pill::{Provider, Waker, Work, file, keyring, provider::ProviderError, web};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::path::PathBuf;
@@ -286,22 +286,22 @@ pub fn fetch_forecast(
         agent = format!("{agent} {}", contact.trim()).trim_end().into();
     }
     let answer =
-        web::get(&service::forecast_address(provider, request.coordinates(), &request.model, now), &agent)
+        web::get(&provider::forecast_address(provider, request.coordinates(), &request.model, now), &agent)
             .map_err(|error| {
-                eprintln!("{}: {error}", provider.name());
-                match error {
-                    web::RequestError::ErrorStatus { text, .. }
-                        if text.to_uppercase().contains("OUT OF BOUNDS") =>
-                    {
-                        FetchProblem::OutsideArea
-                    }
-                    // The service was asked too often, or the request was wrong. A service that is down is asked
-                    // again sooner than this.
-                    web::RequestError::ErrorStatus { status: 400..=499, .. } => FetchProblem::Refused,
-                    _ => FetchProblem::NoAnswer,
+            eprintln!("{}: {error}", provider.name());
+            match error {
+                web::RequestError::ErrorStatus { text, .. }
+                    if text.to_uppercase().contains("OUT OF BOUNDS") =>
+                {
+                    FetchProblem::OutsideArea
                 }
-            })?;
-    service::read_forecast(provider, &answer).ok_or_else(|| {
+                // The service was asked too often, or the request was wrong. A service that is down is asked
+                // again sooner than this.
+                web::RequestError::ErrorStatus { status: 400..=499, .. } => FetchProblem::Refused,
+                _ => FetchProblem::NoAnswer,
+            }
+        })?;
+    provider::read_forecast(provider, &answer).ok_or_else(|| {
         eprintln!("{}: the answer isn't a forecast", provider.name());
         FetchProblem::Refused
     })
@@ -313,9 +313,9 @@ fn fetch_from_own_provider(
     (lat, lon): (f64, f64),
     now: i64,
 ) -> Result<Vec<ForecastStep>, FetchProblem> {
-    let read_answer = |answer: &Json| service::own::read_forecast(answer, now);
+    let read_answer = |answer: &Json| provider::own::read_forecast(answer, now);
     provider.ask("forecast", json!({ "lat": lat, "lon": lon }), read_answer).map_err(|error| match error {
-        provider::ProviderError::Refused { is_outside_area: true, .. } => FetchProblem::OutsideArea,
+        ProviderError::Refused { is_outside_area: true, .. } => FetchProblem::OutsideArea,
         _ => FetchProblem::NoAnswer,
     })
 }

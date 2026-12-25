@@ -3,13 +3,13 @@
 use crate::{
     fetch::FetchProblem,
     forecast::{Day, Forecast, Hour},
-    service::WeatherProvider,
+    provider::WeatherProvider,
     symbol::Symbol,
 };
 use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
     DateTimeFormat, SunTimes, Texts, Units,
-    parts::{
+    elements::{
         bold_text, button, capitalize, column, column_aligned, glyph, line, line_aligned, pressable,
         small_wrapped_text, text,
     },
@@ -422,7 +422,7 @@ mod tests {
         let surroundings =
             Surroundings { language: language.into(), locale: "sv_SE".into(), ..Surroundings::default() };
         let texts = load_texts(&surroundings);
-        let steps = crate::service::sample_steps().unwrap_or_default();
+        let steps = crate::provider::sample_steps().unwrap_or_default();
         let mut view_data = ViewData {
             texts: &texts,
             date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),

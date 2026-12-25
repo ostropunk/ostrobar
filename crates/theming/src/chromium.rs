@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use serde_json::{Map, Value as Json, json};
 use std::path::{Path, PathBuf};
@@ -147,7 +147,7 @@ fn restore_settings(settings: &mut Json, earlier_settings: &EarlierSettings) {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
     use std::fs;
 
     #[test]

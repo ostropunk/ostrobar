@@ -1,7 +1,7 @@
 //! What the providers' answers are turned into, which is the same for all of them. Times are in milliseconds
 //! since 1970.
 
-use crate::timetable::GRACE_MS;
+use crate::live_board::GRACE_MS;
 use ostrobar_pill::gpx;
 use serde::{Deserialize, Serialize};
 

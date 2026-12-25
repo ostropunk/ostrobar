@@ -1,10 +1,11 @@
 //! Shows the sound as moving bars while something is playing on this computer.
 
-mod sound;
+mod cava_process;
 
+use cava_process::{CavaConfig, RunningCava};
 use ostrobar_bus::players::Players;
 use ostrobar_pill::{
-    Bar, Program, Settings, Start, Waker, load_texts, now, number_setting, parts::view, run, text_setting,
+    Bar, Program, Settings, Start, Waker, elements::view, load_texts, now, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color},
@@ -12,7 +13,6 @@ use ostrobar_protocol::{
     node::{BarsDirection, Kind, Node},
     view::Part,
 };
-use sound::{CavaConfig, RunningCava};
 use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
 /// How long to wait before `cava` is started again if it has ended by itself, in milliseconds.

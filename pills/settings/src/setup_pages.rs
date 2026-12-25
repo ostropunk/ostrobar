@@ -4,10 +4,10 @@
 use crate::{
     BarState,
     aids::Aid,
+    elements::{button, heading, help_text, state_line, toggle, wrapped_label},
     lens,
-    parts::{button, heading, help_text, state_line, toggle, wrapped_label},
 };
-use ostrobar_pill::{TerminalWindow, Texts, launch_in_terminal, parts::small_wrapped_text};
+use ostrobar_pill::{TerminalWindow, Texts, elements::small_wrapped_text, launch_in_terminal};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -68,7 +68,7 @@ impl SetupState {
         }));
         parts.push(button(t("choose_and_set_up"), "", "setUp:accessibility"));
         parts.push(help_text(t("taking_one_out_again_install_sh")));
-        crate::parts::column(1.5, parts)
+        crate::elements::column(1.5, parts)
     }
 
     pub fn captures_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
@@ -96,6 +96,6 @@ impl SetupState {
             }
             None => {}
         }
-        crate::parts::column(1.5, parts)
+        crate::elements::column(1.5, parts)
     }
 }

@@ -16,8 +16,8 @@ use names::NamePlacement;
 use ostrobar_pill::setup::run_setup_if_asked;
 use ostrobar_pill::{
     Bar, DateTimeFormat, GeoUri, Hello, Program, SentViews, Settings, Start, TemporaryFolder,
-    TemporaryValues, Texts, Work, gpx, is_not_turned_off, list_setting, load_texts, notice, now, places, run,
-    text_setting, web,
+    TemporaryValues, Texts, Work, gpx, is_not_turned_off, list_setting, load_texts, notification, now,
+    places, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -365,7 +365,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
-        notice::show("dialog-warning", false, &title, "");
+        notification::show("dialog-warning", false, &title, "");
     }
 
     fn t(&self, key: &str) -> String {

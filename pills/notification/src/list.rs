@@ -1,7 +1,7 @@
 //! All the notifications, with the newest first. Some are still known by their apps, and others are from
 //! before the pill was restarted.
 
-use crate::{mode::HeldPart, note::Notification};
+use crate::{mode::HeldPart, notification::Notification};
 use ostrobar_pill::{file, keep_order};
 use std::path::{Path, PathBuf};
 
@@ -224,7 +224,7 @@ mod tests {
             "its popup still shows"
         );
         notification_list.add(Notification {
-            live: crate::note::LiveDetails { is_transient: true, ..Default::default() },
+            live: crate::notification::LiveDetails { is_transient: true, ..Default::default() },
             ..new_notification(5, "a", "b")
         });
         assert_eq!(

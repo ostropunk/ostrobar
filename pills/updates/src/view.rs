@@ -3,7 +3,7 @@
 use crate::check::{CheckResult, Package};
 use ostrobar_pill::{
     DateTimeFormat, Texts,
-    parts::{button, column, glyph, line, main_button, scrollable, small_wrapped_text, text},
+    elements::{button, column, glyph, line, main_button, scrollable, small_wrapped_text, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

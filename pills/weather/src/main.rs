@@ -3,7 +3,7 @@
 
 mod fetch;
 mod forecast;
-mod service;
+mod provider;
 mod setup;
 mod symbol;
 mod view;
@@ -19,8 +19,8 @@ use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Place, Receiver, Surroundings, ToPill},
     view::Part,
 };
+use provider::WeatherProvider;
 use serde_json::{Value as Json, json};
-use service::WeatherProvider;
 use setup::{CurrentSettings, NextStep, Setup};
 use std::{collections::BTreeMap, io, process::ExitCode};
 

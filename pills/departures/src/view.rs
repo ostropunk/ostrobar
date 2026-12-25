@@ -3,18 +3,19 @@
 use crate::{
     board::{Departure, Destination, Journey, Leg, Line, Stop, TransportMode},
     choices::{MAX_WALK_MINUTES, SavedChoices, SavedStop, directions_of_line, unique_lines},
+    live_board::{FetchLimits, LiveBoard},
     provider::DepartureProvider,
     reminder::{Reminder, ReminderSubject},
     search::{SearchState, StopSearch},
-    timetable::{FetchLimits, LiveBoard},
     trip::{self, TripPlan, TripState},
 };
 use ostrobar_pill::{
-    DateTimeFormat, Settings, Texts, number_setting,
-    parts::{
+    DateTimeFormat, Settings, Texts,
+    elements::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, line_aligned,
         plain_chip, pressable, row, scrollable, small_wrapped_text, text, wrapped_line,
     },
+    number_setting,
     texts::join_filled,
 };
 use ostrobar_protocol::{

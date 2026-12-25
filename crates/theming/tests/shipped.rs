@@ -1,8 +1,8 @@
 //! Tests that the bar's own themes work in all of the bar's own templates.
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{folders::Folders, setup::LoadedSettings};
-use ostrobar_theming::order::ThemeRequest;
+use ostrobar_core::{folders::Folders, loaded_settings::LoadedSettings};
+use ostrobar_theming::theme_request::ThemeRequest;
 use std::{fs, path::Path};
 
 #[test]

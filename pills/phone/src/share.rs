@@ -1,6 +1,6 @@
 //! Handles what other pills send to the phone.
 
-use crate::connect::{PhoneRequest, files_request};
+use crate::kde_connect::{PhoneRequest, files_request};
 use ostrobar_pill::{CalendarEvent, GeoUri, TemporaryFolder, gpx, now};
 use ostrobar_protocol::message::{Parcel, Receiver};
 use std::{fs, path::PathBuf};

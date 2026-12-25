@@ -1,7 +1,7 @@
 //! What happens when the time is up: a sound plays, and a notification appears that the user can answer.
 //! Music that is playing is paused until then.
 
-use ostrobar_pill::{Waker, notice};
+use ostrobar_pill::{Waker, notification};
 use rustix::process::{Pid, Signal, kill_process};
 use serde_json::Value as Json;
 use std::{
@@ -111,7 +111,7 @@ const NOTIFICATION_ICON: &str = "alarm-symbolic";
 
 /// Shows a notification without buttons.
 pub fn notify(title: &str, text: &str) {
-    notice::show(NOTIFICATION_ICON, false, title, text);
+    notification::show(NOTIFICATION_ICON, false, title, text);
 }
 
 /// A notification with buttons. It is removed when this is dropped.
@@ -127,7 +127,7 @@ impl Notification {
     /// `answer_sender` is `None` when there is nobody to receive an answer.
     fn show(texts: &NotificationTexts, answer_sender: Option<AnswerSender>) -> Self {
         let state = Arc::new(Mutex::new(NotificationState::default()));
-        let mut command = notice::command(NOTIFICATION_ICON);
+        let mut command = notification::command(NOTIFICATION_ICON);
         command.args(["-u", "critical", "-p"]);
         if answer_sender.is_some() {
             command.args([
@@ -137,7 +137,9 @@ impl Notification {
                 &format!("stop={}", texts.stop_button),
             ]);
         }
-        command.args(["--", &texts.title, &notice::escape_and_shorten(&texts.text)]).stdout(Stdio::piped());
+        command
+            .args(["--", &texts.title, &notification::escape_and_shorten(&texts.text)])
+            .stdout(Stdio::piped());
         let state_clone = state.clone();
         // It waits for the answer, so it needs a thread of its own.
         thread::spawn(move || wait_for_answer(command, &state_clone, answer_sender));

@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use ostrobar_core::{folders::Folders, own_theme, setup::LoadedSettings, text, theme::Rgb};
+use ostrobar_core::{folders::Folders, json_text, loaded_settings::LoadedSettings, own_theme, theme::Rgb};
 use ostrobar_protocol::look::COLORS;
 use serde_json::{Value as Json, json};
 use std::path::{Path, PathBuf};
@@ -58,7 +58,7 @@ fn it_is_kept_as_one_of_the_users() {
     let (name, path, file_text) =
         own_theme::build_theme_file(&folders, &theme_data("Moss & \"Stone\"", false)).unwrap();
     assert_eq!((name.as_str(), &path), ("moss-stone/dark", &folders.theme_files("moss-stone/dark")[0]));
-    let file = text::read_json(&file_text).unwrap_or_else(|_| panic!("it can't be read: {file_text}"));
+    let file = json_text::read_json(&file_text).unwrap_or_else(|_| panic!("it can't be read: {file_text}"));
     assert_eq!(
         (&file["name"], &file["variant"], &file["inherits"]),
         (&json!("Moss & \"Stone\""), &json!("Dark"), &json!("base"))

@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{config::Source, folders::Folders, setup::LoadedSettings, text};
+use ostrobar_core::{config::Source, folders::Folders, json_text, loaded_settings::LoadedSettings};
 use ostrobar_protocol::look::{COLORS, Color};
 use std::{
     fs,
@@ -115,14 +115,14 @@ fn every_theme_has_every_colour_and_can_be_made_readable() {
 #[test]
 fn every_language_reads_and_english_has_what_the_bar_says() {
     for path in json_files("languages") {
-        let file = text::read_json(&fs::read_to_string(&path).unwrap()).unwrap();
+        let file = json_text::read_json(&fs::read_to_string(&path).unwrap()).unwrap();
         assert!(
             file["locale"].is_string() && file["decimal"].is_string() && file["text"]["close"].is_string(),
             "{path:?}"
         );
     }
     let english =
-        text::read_json(&fs::read_to_string(repository().join("languages/en.json")).unwrap()).unwrap();
+        json_text::read_json(&fs::read_to_string(repository().join("languages/en.json")).unwrap()).unwrap();
     for key in [
         "line",
         "a_comma_missing_at_the_end",

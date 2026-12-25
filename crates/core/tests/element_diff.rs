@@ -1,6 +1,6 @@
 //! Which elements of a container are kept when others come or go.
 
-use ostrobar_core::pairs::{
+use ostrobar_core::element_diff::{
     DiffStep::{self, Insert, Keep, Remove},
     steps_between,
 };

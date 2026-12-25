@@ -2,19 +2,19 @@
 //! before it has been shown and the user has agreed, and `--undo` undoes a run. It doesn't need a desktop. It
 //! also works well with a screen reader on the console, because each question repeats what it is about.
 
-mod access;
+mod accessibility;
 mod apps;
 mod ask;
-mod bars;
 mod changes;
 mod diff;
-mod editor;
 mod example;
 mod hyprland;
 mod keyboard;
 mod login;
 mod lua;
 mod mac;
+mod manual_editing;
+mod other_bars;
 mod packages;
 mod pills;
 mod plugins;

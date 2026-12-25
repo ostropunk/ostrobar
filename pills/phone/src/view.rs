@@ -1,10 +1,10 @@
 //! What the pill shows. The tab has the battery. The card has the phone and one of these: the list of
 //! conversations, one conversation, or a new message.
 
-use crate::{connect::Phone, sms::Message};
+use crate::{kde_connect::Phone, sms::Message};
 use ostrobar_pill::{
     DateTimeFormat, Texts,
-    parts::{
+    elements::{
         TextField, bold_text, button, column, column_aligned, glyph, line, scrollable, small_wrapped_text,
         text,
     },

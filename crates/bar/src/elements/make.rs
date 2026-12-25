@@ -7,7 +7,7 @@ use super::{
     update_list_positions, with_breathing,
 };
 use crate::{
-    apps, area,
+    apps,
     bars::Bars,
     canvas::Canvas,
     centred::CenteredText,
@@ -18,6 +18,7 @@ use crate::{
     playhead::{PlayPosition, SeekBar},
     style::ROW_HEIGHT,
     surface::{Frame, Surface},
+    text_area,
 };
 use gtk::{AccessibleRole, accessible::Property, gdk, glib, prelude::*};
 use gtk4 as gtk;
@@ -348,9 +349,9 @@ impl WidgetMaker<'_> {
     }
 
     fn text_area(&self, label: &str, text: &str, rows: u16) -> ElementParts {
-        let (scroller, area) = area::new(text, self.context.rows_height(rows));
+        let (scroller, area) = text_area::new(text, self.context.rows_height(rows));
         let send_value = self.value_sender();
-        area::connect_edits(&area, self.edit_sender(), move |text| {
+        text_area::connect_edits(&area, self.edit_sender(), move |text| {
             send_value(Some(ElementValue::Text(text)))
         });
         ElementParts::with_control(self.context.labeled_field(label, &scroller), area)

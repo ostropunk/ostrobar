@@ -7,7 +7,7 @@ use crate::{
 };
 use ostrobar_pill::{
     Texts, Units,
-    parts::{bold_text, column, column_aligned, glyph, line, text},
+    elements::{bold_text, column, column_aligned, glyph, line, text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},

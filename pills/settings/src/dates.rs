@@ -4,9 +4,9 @@
 
 use crate::{
     BarState,
-    parts::{capitalize, column, drop_down, help_text, small_wrapped_text, toggle},
+    elements::{capitalize, column, drop_down, help_text, small_wrapped_text, toggle},
 };
-use ostrobar_pill::parts::TextField;
+use ostrobar_pill::elements::TextField;
 use ostrobar_pill::{DateTimeFormat, Texts, Units, now};
 use ostrobar_protocol::{message::Surroundings, node::Node};
 use serde_json::json;

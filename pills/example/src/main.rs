@@ -2,9 +2,9 @@
 //! however many screens it is on, so a click on one screen shows on all of them.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, load_texts,
-    parts::{line, view},
-    run, text_setting,
+    Bar, Program, SentViews, Settings, Start,
+    elements::{line, view},
+    load_texts, run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

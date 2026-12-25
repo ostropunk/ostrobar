@@ -6,9 +6,9 @@ use gtk::{gio, glib};
 use gtk4 as gtk;
 use ostrobar_core::{
     Object,
-    about::{self, ActiveEntry},
     keyring::{self, KeyringError},
     location::{self, LocationKind, LocationSetting, Locations},
+    pill_settings::{self, ActiveEntry},
 };
 use ostrobar_protocol::message::{ElementValue, Location, SaveOutcome, ToPill};
 use serde_json::{Value as Json, json};
@@ -512,7 +512,7 @@ impl App {
     }
 
     fn secret_settings(&self, pill: &str) -> Vec<String> {
-        about::secret_settings(&self.loaded_settings.borrow().folders, pill)
+        pill_settings::secret_settings(&self.loaded_settings.borrow().folders, pill)
     }
 
     fn with_locations<T>(&self, read: impl FnOnce(Locations) -> T) -> T {

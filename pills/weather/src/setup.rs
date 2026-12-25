@@ -4,12 +4,12 @@
 use crate::{
     fetch::{self, FetchProblem, ForecastRequest},
     forecast::{Forecast, ForecastLength, ForecastStep},
-    service::WeatherProvider,
+    provider::WeatherProvider,
 };
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
     Texts, Units, Waker, Work,
-    parts::{TextField, button, column, column_aligned, line, row, small_wrapped_text, text},
+    elements::{TextField, button, column, column_aligned, line, row, small_wrapped_text, text},
     texts::join_filled,
     web,
 };
@@ -589,7 +589,7 @@ mod tests {
     }
 
     fn sample_steps() -> Vec<ForecastStep> {
-        crate::service::sample_steps().unwrap_or_default()
+        crate::provider::sample_steps().unwrap_or_default()
     }
 
     /// Returns the ids in the view, after checking in two languages that the view is valid.

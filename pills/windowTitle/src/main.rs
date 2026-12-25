@@ -5,9 +5,8 @@
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{State, StateWatch},
-    load_texts, number_setting,
-    parts::{line, view},
-    run,
+    elements::{line, view},
+    load_texts, number_setting, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

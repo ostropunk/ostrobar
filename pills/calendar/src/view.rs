@@ -3,17 +3,17 @@
 use crate::{
     agenda::{Agenda, Event, ReadError},
     calendars::{Calendar, CalendarColors},
+    event_place::PlaceSearchState,
     month,
-    place::PlaceSearchState,
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    CalendarEvent as SharedEvent, DateTimeFormat, Settings, SunTimes, Texts, Units, now, number_setting,
-    parts::{
+    CalendarEvent as SharedEvent, DateTimeFormat, Settings, SunTimes, Texts, Units,
+    elements::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, main_button,
         scrollable, send_to_line, small_wrapped_text, text,
     },
-    time_on_date,
+    now, number_setting, time_on_date,
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},

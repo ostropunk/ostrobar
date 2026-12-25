@@ -1,8 +1,8 @@
 //! The building blocks of the pages.
 
 use ostrobar_pill::Texts;
-use ostrobar_pill::parts::{TextField, bold_text, text};
-pub use ostrobar_pill::parts::{button, capitalize, column, line, line_aligned, small_wrapped_text};
+use ostrobar_pill::elements::{TextField, bold_text, text};
+pub use ostrobar_pill::elements::{button, capitalize, column, line, line_aligned, small_wrapped_text};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Color, TextSize},

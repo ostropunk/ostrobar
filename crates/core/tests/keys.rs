@@ -5,10 +5,9 @@
 use ostrobar_core::{
     Object,
     folders::Folders,
-    keymap,
+    json_text, keymap,
     keys::{BarAction, CompositorKey, DefaultKeys, Key, Keys, Modifiers, Shortcut, with_vim_keys},
-    setup::LoadedSettings,
-    text,
+    loaded_settings::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 use std::{
@@ -36,7 +35,7 @@ fn object(json: &Json) -> Object {
 
 fn preset(name: &str) -> Object {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../keys/{name}.json"));
-    text::read_json(&std::fs::read_to_string(path).unwrap()).unwrap().as_object().cloned().unwrap()
+    json_text::read_json(&std::fs::read_to_string(path).unwrap()).unwrap().as_object().cloned().unwrap()
 }
 
 fn read_keys(user_text: &str) -> Keys {

@@ -7,9 +7,8 @@ mod light;
 use light::{Light, LightKind, Lights};
 use ostrobar_pill::{
     Bar, LatestCommandRunner, Program, SentViews, Settings, Start, TemporaryValues, Texts, Work,
-    first_settings, is_not_turned_off, load_texts, now, number_setting,
-    parts::{glyph, line, text, view},
-    run,
+    elements::{glyph, line, text, view},
+    first_settings, is_not_turned_off, load_texts, now, number_setting, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

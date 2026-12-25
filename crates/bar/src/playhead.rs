@@ -1,6 +1,6 @@
 //! How far something has played. The time is counted on here between the messages from the pill.
 
-use crate::{centred::CenteredText, elements::SLIDER_REST_TIME, reader, timer::Timer};
+use crate::{centred::CenteredText, elements::SLIDER_REST_TIME, screen_reader, timer::Timer};
 use gtk::{gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::texts::format_duration;
@@ -335,7 +335,9 @@ impl SeekBar {
     /// moves, so then only the text is changed.
     fn tick(&self) {
         match self.imp().position.get() {
-            Some(position) if reader::is_running() && self.imp().scale.has_focus() && !self.is_dragged() => {
+            Some(position)
+                if screen_reader::is_running() && self.imp().scale.has_focus() && !self.is_dragged() =>
+            {
                 self.show_time(position.current_seconds())
             }
             _ => self.update_slider(),

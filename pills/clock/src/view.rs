@@ -6,7 +6,7 @@ use crate::{
 };
 use ostrobar_pill::{
     DateTimeFormat, Texts, days_ahead,
-    parts::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scrollable, text},
+    elements::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scrollable, text},
     texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{

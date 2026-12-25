@@ -3,7 +3,7 @@
 
 use crate::{
     BarState,
-    parts::{
+    elements::{
         bold_accent, button, column, drop_down, field, heading, help_text, line, row, state_line, toggle,
     },
 };
@@ -194,7 +194,7 @@ pub fn page(bar_state: &BarState, texts: &Texts, activity: &PageActivity) -> Nod
     nodes.extend(
         activity
             .has_failed
-            .then(|| crate::parts::small_wrapped_text(texts.t("it_wasn_t_saved", &[]), "urgent")),
+            .then(|| crate::elements::small_wrapped_text(texts.t("it_wasn_t_saved", &[]), "urgent")),
     );
     for pill in &bar_state.pills {
         if pill.id_setting.is_some() {
@@ -326,7 +326,7 @@ fn multi_instance_nodes(
                 button(t("keep_it"), "", "removing:").spoken(format!("{question} {}", t("keep_it")));
             let remove_button =
                 button(t("remove_it_anyway"), "minus", &format!("unplace:{}", instance.instance));
-            section.push(crate::parts::small_wrapped_text(question, "urgent"));
+            section.push(crate::elements::small_wrapped_text(question, "urgent"));
             section.push(line(1.0, vec![keep_button.id(remove_action), remove_button]));
         }
         section.extend(instance.settings.iter().map(|setting| {
@@ -552,7 +552,7 @@ fn setting_node(
     }
     let mut nodes = vec![line(1.0, children).id(format!("row:{action}"))];
     if is_invalid {
-        nodes.push(crate::parts::small_wrapped_text(t(problem_key), "urgent"));
+        nodes.push(crate::elements::small_wrapped_text(t(problem_key), "urgent"));
     }
     if !notes.is_empty() {
         nodes.push(help_text(notes.join("\n")));

@@ -2,10 +2,10 @@
 //! language, and what is wrong with it.
 
 use crate::{
-    about::PillTexts,
     keys::{BAR_PART, DESKTOP_PART},
+    loaded_settings::LoadedSettings,
+    pill_settings::PillTexts,
     problem::{Problem, TextValue},
-    setup::LoadedSettings,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};

@@ -3,7 +3,7 @@
 //! there stays as it is in the compositor's own config, which is why the defaults aren't passed on.
 
 use ostrobar_compositor::Compositor;
-use ostrobar_core::{setup::LoadedSettings, theme::Rgb};
+use ostrobar_core::{loaded_settings::LoadedSettings, theme::Rgb};
 use serde_json::{Value as Json, json};
 use std::{
     cell::OnceCell,

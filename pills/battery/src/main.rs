@@ -3,9 +3,9 @@
 
 use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Texts, Waker, Work, load_texts, notice, number_setting,
-    parts::{bold_text, capitalize, column, glyph, line, small_wrapped_text, text, view},
-    run,
+    Bar, Program, SentViews, Settings, Start, Texts, Waker, Work,
+    elements::{bold_text, capitalize, column, glyph, line, small_wrapped_text, text, view},
+    load_texts, notification, number_setting, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -296,7 +296,7 @@ impl Pill {
         if let Some(battery) = low_battery.filter(|_| !self.has_warned) {
             let values = [("pct", self.percent_text(battery.percent).into())];
             let text = self.texts.t("left_plug_in_the_charger", &values);
-            notice::show("battery-caution", true, &self.t("battery_low"), &text);
+            notification::show("battery-caution", true, &self.t("battery_low"), &text);
         }
         self.has_warned = low_battery.is_some();
     }

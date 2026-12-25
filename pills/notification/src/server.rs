@@ -2,7 +2,7 @@
 //! program on the desktop can have that name. If another program has it, the pill is told which one, and
 //! takes over the name when that program ends.
 
-use crate::note::{LiveDetails, Notification, Urgency, parse_markup, plain_text};
+use crate::notification::{LiveDetails, Notification, Urgency, parse_markup, plain_text};
 use gio::prelude::FileExt;
 use gio::{
     BusNameOwnerFlags, BusNameWatcherFlags, BusType, Cancellable, DBusCallFlags, DBusConnection,

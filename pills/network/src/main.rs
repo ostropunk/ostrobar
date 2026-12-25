@@ -2,9 +2,9 @@
 
 use ostrobar_bus::{Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
-    Bar, Program, SentViews, Start, Texts, load_texts,
-    parts::{capitalize, glyph, line, text, view},
-    run,
+    Bar, Program, SentViews, Start, Texts,
+    elements::{capitalize, glyph, line, text, view},
+    load_texts, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

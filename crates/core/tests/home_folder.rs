@@ -1,6 +1,6 @@
 //! Paths with "~/" for the home folder.
 
-use ostrobar_core::home::{expand, shorten};
+use ostrobar_core::home_folder::{expand, shorten};
 use std::path::Path;
 
 #[test]

@@ -2,8 +2,8 @@
 //! a pill that has stopped, with the last it said.
 
 use ostrobar_core::{
+    loaded_settings::LoadedSettings,
     problem::{Problem, TextValue},
-    setup::LoadedSettings,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},

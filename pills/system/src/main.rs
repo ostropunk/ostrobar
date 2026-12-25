@@ -271,7 +271,7 @@ fn keep_spoken_texts(node: &mut Node, spoken_texts: &mut SpokenTexts) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ostrobar_pill::parts::{column, text};
+    use ostrobar_pill::elements::{column, text};
     use ostrobar_protocol::look::TextSize;
 
     #[test]

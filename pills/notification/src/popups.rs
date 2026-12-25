@@ -1,7 +1,7 @@
 //! Decides which notifications are popups now and which have to wait. Each group shows at most four at a
 //! time.
 
-use crate::note::Notification;
+use crate::notification::Notification;
 
 /// The most popups that a group shows at a time.
 const MAX_SHOWN_PER_POPUP_GROUP: usize = 4;
@@ -108,7 +108,7 @@ impl PopupQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::note::Urgency;
+    use crate::notification::Urgency;
 
     #[test]
     fn four_are_shown_at_a_time() {

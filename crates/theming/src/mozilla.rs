@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use std::path::{Path, PathBuf};
 
@@ -134,7 +134,7 @@ fn default_profile(folder: &Path) -> Result<Option<PathBuf>, String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
     use std::fs;
 
     fn make_profiles(home: &TestHome) -> PathBuf {

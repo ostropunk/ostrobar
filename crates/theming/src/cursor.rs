@@ -7,7 +7,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use ostrobar_core::theme;
 use ostrobar_pill::web;
@@ -613,7 +613,7 @@ fn xcursor_file(shape: &PointerShape, drawings: &[String]) -> Result<Vec<u8>, St
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
 
     const DRAWING_SVG: &str = r##"<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
 <rect width="256" height="256" fill="#00FF00"/><g filter="url(#a)"/><path d="M0 0" stroke="#0000FF" fill="white"/></svg>"##;

@@ -3,7 +3,7 @@
 //!
 //! Most of these functions wait for other programs, so they must not run on the pill's own thread.
 
-use crate::shot;
+use crate::screenshot;
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
@@ -278,7 +278,7 @@ pub fn prepare_recording(
 
 /// Lets the user draw an area. Returns it as "800x600+10+20", or None if they pressed Esc.
 fn draw_area() -> Result<Option<String>, String> {
-    Ok(shot::select_area(&["-d"], "")?.as_deref().and_then(recorder_region))
+    Ok(screenshot::select_area(&["-d"], "")?.as_deref().and_then(recorder_region))
 }
 
 /// Turns an area from slurp, such as "10,20 800x600", into the form that the recorder reads.

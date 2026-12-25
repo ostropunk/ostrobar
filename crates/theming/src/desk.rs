@@ -1,7 +1,7 @@
 //! Where the apps' files are, and how they are written. A file is only written when it changes, it is always
 //! replaced as a whole, and the user's own files are never overwritten.
 
-use crate::order::ThemeRequest;
+use crate::theme_request::ThemeRequest;
 use ostrobar_core::{files, programs::output_of};
 use std::{
     env, fs, io,

@@ -1,9 +1,9 @@
 //! Locks, suspends, hibernates, restarts or shuts down the computer, from the card.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Texts, launch, load_texts, now,
-    parts::{capitalize, column, glyph, view},
-    run, text_setting,
+    Bar, Program, SentViews, Settings, Start, Texts,
+    elements::{capitalize, column, glyph, view},
+    launch, load_texts, now, run, text_setting,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},

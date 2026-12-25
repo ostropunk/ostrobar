@@ -1,7 +1,7 @@
 //! Tests where boxes are placed, how texts are shown on a side bar, and what a screen reader says for a tab.
 
 use ostrobar_core::{
-    place::{BarSpace, CenterAnchor, RowBoxLengths, box_positions},
+    box_positions::{BarSpace, CenterAnchor, RowBoxLengths, box_positions},
     side, spoken,
 };
 use ostrobar_protocol::view::View;

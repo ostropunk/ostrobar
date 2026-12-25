@@ -2,7 +2,7 @@
 //! mode is active.
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Start, Texts, compositor::StateWatch, load_texts, parts::view, run,
+    Bar, Program, SentViews, Start, Texts, compositor::StateWatch, elements::view, load_texts, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},

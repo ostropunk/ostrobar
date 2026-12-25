@@ -1,10 +1,10 @@
 //! Tests what is made shorter, moved or hidden on a bar that is too short.
 
 use ostrobar_core::{
+    box_positions::BarSpace,
     give_way::{
         BoxLengths, Fit, GiveWayStep, PillForm, PillLengths, fit_boxes, read_steps, second_row_places,
     },
-    place::BarSpace,
 };
 
 fn pill(name: &str, full_length: i32, short_length: i32) -> PillLengths {

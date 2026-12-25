@@ -3,9 +3,9 @@
 
 use crate::{
     BarState,
-    parts::{column, copy_button, help_text, line, toggle},
+    elements::{column, copy_button, help_text, line, toggle},
 };
-use ostrobar_pill::{Texts, parts::small_wrapped_text};
+use ostrobar_pill::{Texts, elements::small_wrapped_text};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -41,7 +41,7 @@ impl ThemedApp {
         let key = TRANSLATED_NAMES.iter().find(|(app, _)| *app == self.app).map(|(_, key)| texts.t(key, &[]));
         key.map_or_else(
             || if self.title.is_empty() { self.app.clone() } else { self.title.clone() },
-            |name| crate::parts::capitalize(&name),
+            |name| crate::elements::capitalize(&name),
         )
     }
 }

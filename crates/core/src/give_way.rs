@@ -3,7 +3,7 @@
 //! goes to a second row, which ⋯ opens. Everything is calculated from the lengths, so the result is ready at
 //! once.
 
-use crate::place::{BarSpace, row_length};
+use crate::box_positions::{BarSpace, row_length};
 
 #[derive(Debug, Clone, Default)]
 pub struct PillLengths {

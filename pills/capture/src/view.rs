@@ -4,7 +4,7 @@
 use crate::recorder::Sound;
 use ostrobar_pill::{
     Texts,
-    parts::{
+    elements::{
         bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_wrapped_text, text,
     },
     texts::padded_minutes_and_seconds,

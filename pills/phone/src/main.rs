@@ -1,17 +1,17 @@
 //! Shows the phone, through KDE Connect. The tab has its battery. The card has what can be done with the
 //! phone, and its SMS.
 
-mod connect;
+mod kde_connect;
 mod setup;
 mod share;
 mod sms;
 mod view;
 
-use connect::{Phone, PhoneRequest, read_phone, send_request};
+use kde_connect::{Phone, PhoneRequest, read_phone, send_request};
 use ostrobar_pill::setup::run_setup_if_asked;
 use ostrobar_pill::{
     Bar, DateTimeFormat, Program, SentViews, Settings, Start, TemporaryFolder, Texts, Work, first_settings,
-    launch, load_texts, notice, now, run, text_setting,
+    launch, load_texts, notification, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, ParcelState, Place, Surroundings, ToPill},
@@ -315,7 +315,7 @@ impl Pill {
 
     fn search_for_phone(&mut self) {
         self.search_ends_at = Some(now() + SEARCH_TIME_LIMIT_MS);
-        std::thread::spawn(|| connect::search_for_devices().map_err(|e| eprintln!("searching: {e}")));
+        std::thread::spawn(|| kde_connect::search_for_devices().map_err(|e| eprintln!("searching: {e}")));
     }
 
     fn send_request(&self, request: PhoneRequest) {
@@ -332,7 +332,7 @@ impl Pill {
         let phone_id = self.phone.id.clone();
         let names = files.iter().filter_map(|file| file.file_name());
         let names = names.map(|name| name.to_string_lossy()).collect::<Vec<_>>().join(", ");
-        let request = connect::files_request(files);
+        let request = kde_connect::files_request(files);
         self.work.start(move || WorkResult::FilesSent(names, send_request(&phone_id, &request)));
     }
 
@@ -406,12 +406,12 @@ impl Pill {
             // The card closed when the files were chosen, so a notification says how it went. KDE Connect sends
             // the files by itself after this, and doesn't say when they have arrived.
             WorkResult::FilesSent(names, Ok(())) => {
-                notice::show("phone", false, &self.texts.t("sending_to_the_phone", &[]), &names);
+                notification::show("phone", false, &self.texts.t("sending_to_the_phone", &[]), &names);
             }
             WorkResult::FilesSent(_, Err(e)) => {
                 eprintln!("the phone: {e}");
                 let title = self.texts.t("the_files_weren_t_sent", &[]);
-                notice::show("phone", false, &title, &self.texts.t("that_didn_t_work", &[]));
+                notification::show("phone", false, &title, &self.texts.t("that_didn_t_work", &[]));
             }
             WorkResult::ParcelSent(request, parcel, outcome) => {
                 let (info, problem) = match outcome {
@@ -421,7 +421,7 @@ impl Pill {
                 // A notification, such as an alarm, is seen on the phone itself, so it isn't confirmed here.
                 if let Some(title) = info.as_ref().filter(|_| parcel.kind != "notification") {
                     let text = if parcel.label.is_empty() { &parcel.data } else { &parcel.label };
-                    notice::show("phone", false, title, text);
+                    notification::show("phone", false, title, text);
                 }
                 bar.send(&FromPill::Receipt { request, info, why: problem })?;
             }
@@ -509,7 +509,7 @@ impl Pill {
         };
         let title = self.texts.t("the_message_wasn_t_sent", &[]);
         let values = [("who", recipient_name.as_str().into()), ("error", error.into())];
-        notice::show("phone", false, &title, &self.texts.t("not_sent_kept", &values));
+        notification::show("phone", false, &title, &self.texts.t("not_sent_kept", &values));
         let is_open = conversation_id.is_some() && self.conversation_id() == conversation_id
             || conversation_id.is_none() && self.is_new_message;
         // The last one is the first to be shown.

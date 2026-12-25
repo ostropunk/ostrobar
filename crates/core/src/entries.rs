@@ -2,10 +2,11 @@
 //! correction when the user agrees to it.
 
 use crate::{
-    Object, edit, folders, pills,
+    Object, edit, folders,
+    loaded_settings::LoadedSettings,
+    pills,
     problem::{Problem, TextValue},
     rows::{self, PillNames},
-    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 

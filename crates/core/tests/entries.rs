@@ -6,8 +6,8 @@ use ostrobar_core::{
     config,
     entries::{self, Fix},
     folders::Folders,
+    loaded_settings::LoadedSettings,
     problem::Problem,
-    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 use std::{env, fs, path::Path, path::PathBuf};

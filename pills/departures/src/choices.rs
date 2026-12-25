@@ -2,9 +2,9 @@
 
 use crate::{
     board::{Departure, Destination, Line, Stop, TransportMode},
+    live_board::GRACE_MS,
     provider::DepartureProvider,
     reminder::Reminders,
-    timetable::GRACE_MS,
 };
 use ostrobar_pill::file;
 use serde::{Deserialize, Deserializer, Serialize};

@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 
 const INDEX_FILE: &str = "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Ostrobar\nComment=The bar's theme on adw-gtk3\n\n\
@@ -109,7 +109,7 @@ fn update_known_settings(text: &str, values: &[(&str, String)]) -> Option<String
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
 
     #[test]
     fn the_last_light_and_dark_themes_are_kept() {

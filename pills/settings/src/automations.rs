@@ -3,11 +3,11 @@
 
 use crate::{
     BarState,
-    pages::{automations_switch, group_by_scheme, variant_id},
-    parts::{
+    elements::{
         bold_accent, button, capitalize, chip, column, drop_down, field, heading, help_text, line,
         small_wrapped_text, toggle,
     },
+    pages::{automations_switch, group_by_scheme, variant_id},
 };
 use jiff::civil::Date;
 use ostrobar_pill::{DateTimeFormat, Texts};
@@ -559,7 +559,7 @@ fn is_night_light_on(night_light: Option<&Json>) -> bool {
 
 /// Builds a row of chips after a name. Chips that don't fit continue on the next line.
 fn chip_line(name: String, chips: Vec<Node>) -> Node {
-    let mut children = vec![crate::parts::label_text(name)];
+    let mut children = vec![crate::elements::label_text(name)];
     children.extend(chips);
     Kind::Line { gap: 1.0, align: Align::Center, wrap: true, children }.into()
 }

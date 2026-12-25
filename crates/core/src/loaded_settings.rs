@@ -4,10 +4,10 @@ use crate::{
     Object,
     config::{self, Config, ConfigTexts, Source},
     folders::{self, Folders},
+    json_text,
     keys::{DefaultKeys, Keys},
     language::{self, Language},
     problem::Problem,
-    text,
     theme::{self, Theme},
 };
 use serde::{Deserialize, Serialize};
@@ -422,7 +422,7 @@ impl LoadedSettings {
 
     /// Reports that the config names something that has no file.
     fn report_missing(&mut self, key: &'static str, setting: &'static str, name: &str) {
-        let line = text::line_of_key(&self.config_texts[1], setting);
+        let line = json_text::line_of_key(&self.config_texts[1], setting);
         self.problems.push(Problem {
             fixes: Vec::new(),
             key,

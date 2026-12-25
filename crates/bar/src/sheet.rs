@@ -11,8 +11,8 @@ use gtk::{accessible::Property, prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::{CardKind, Rect, eased_progress},
+    focus_moves::{self, Direction},
     spoken,
-    steps::{self, Direction},
     theme::Theme,
 };
 use ostrobar_protocol::view::{Part, View};
@@ -263,7 +263,7 @@ impl Sheet {
                 .take_while(|(new_id, old_id)| new_id == old_id)
                 .count();
             let layout_tree = self.content.layout_tree(self.body.upcast_ref(), false);
-            let nearest_path = steps::nearest_remaining_stop(&layout_tree, &path, matching_depth)
+            let nearest_path = focus_moves::nearest_remaining_stop(&layout_tree, &path, matching_depth)
                 .filter(|_| !is_focus_chosen);
             if !nearest_path.is_some_and(|nearest_path| self.content.focus_path(&nearest_path)) {
                 self.take_focus(false);
@@ -311,8 +311,11 @@ impl Sheet {
         if self.content.send_arrow_key(&path, direction) {
             return true;
         }
-        let target_path =
-            steps::next_stop(&self.content.layout_tree(self.body.upcast_ref(), false), &path, direction);
+        let target_path = focus_moves::next_stop(
+            &self.content.layout_tree(self.body.upcast_ref(), false),
+            &path,
+            direction,
+        );
         target_path.is_some_and(|target_path| self.content.focus_path(&target_path))
     }
 

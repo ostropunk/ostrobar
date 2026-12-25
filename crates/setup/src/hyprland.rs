@@ -9,7 +9,7 @@ use ostrobar_compositor::binds;
 use ostrobar_core::{
     folders,
     keys::{Key, Shortcut},
-    setup::LoadedSettings,
+    loaded_settings::LoadedSettings,
 };
 use std::{
     collections::BTreeSet,

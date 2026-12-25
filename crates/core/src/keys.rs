@@ -6,9 +6,8 @@ use crate::programs::quote_for_shell;
 use crate::{
     Object, config, edit,
     folders::{self, Folders},
-    pills,
+    json_text, pills,
     problem::{Problem, TextValue},
-    text,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -328,7 +327,7 @@ impl Keys {
                 self.add_problem(
                     "problem.keys_unknown_part",
                     vec![("part", part.as_str().into())],
-                    text::line_of_path(user_text, &[part]),
+                    json_text::line_of_path(user_text, &[part]),
                 );
             }
         }
@@ -365,7 +364,7 @@ impl Keys {
                     self.add_problem(
                         "problem.keys_hidden",
                         values,
-                        text::line_of_path(user_text, &[part, &action]),
+                        json_text::line_of_path(user_text, &[part, &action]),
                     );
                 }
             }
@@ -394,7 +393,7 @@ impl Keys {
         let user_keys = self.user_keys.get(part).and_then(Json::as_object).cloned().unwrap_or_default();
         let mut actions: Vec<_> = user_keys
             .iter()
-            .map(|(name, keys)| (text::line_of_path(src, &[part, name]), name, keys))
+            .map(|(name, keys)| (json_text::line_of_path(src, &[part, name]), name, keys))
             .collect();
         actions.sort_by_key(|(line, ..)| *line);
         // Shortcuts that aren't in the user's file are left out. They only count if their pill is there, and

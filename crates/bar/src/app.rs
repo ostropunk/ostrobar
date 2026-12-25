@@ -13,11 +13,10 @@ use crate::{
     lens::{self, Lens},
     modes::{KeyAction, Modes},
     nodes::{SideRoom, TabLook},
-    own,
+    own_cards,
     popups::{PopupPlace, Popups},
-    reader,
     screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
-    style,
+    screen_reader, style,
     tab::{Cards, Tab, TabEvent},
     timer::Timer,
     watch::FileWatcher,
@@ -28,7 +27,6 @@ use gtk4 as gtk;
 use ostrobar_compositor::{self as compositor, Change as CompositorChange, Command, Compositor, LensAction};
 use ostrobar_core::{
     Object,
-    about::{self, ActiveEntry},
     card::GrowDirection,
     clock, edit,
     entries::{self, Fix},
@@ -36,11 +34,12 @@ use ostrobar_core::{
     folders::{self, Folders},
     formats, give_way,
     layout::{Bar, Edge, PillBox, settings_of_pill},
+    loaded_settings::LoadedSettings,
     location::LocationKind,
     manage::{self, SettingChange},
+    pill_settings::{self, ActiveEntry},
     pills::{self, Instances},
     problem::{Problem, TextValue},
-    setup::LoadedSettings,
     share::{Broker, OutgoingMessages, OutsideResult},
     theme::Theme,
 };
@@ -64,15 +63,15 @@ use std::{
 };
 
 mod automations;
+mod keyring_tasks;
 mod keys;
 mod mode_commands;
-mod places;
 mod preview;
 mod programs;
 mod theming;
 pub mod updated;
 use automations::Automations;
-use places::KeyringTask;
+use keyring_tasks::KeyringTask;
 use theming::Theming;
 
 /// How often, in seconds, every pill is asked whether it still answers. A pill is also asked each time it is
@@ -359,7 +358,7 @@ impl App {
                 }
             }
         });
-        reader::watch({
+        screen_reader::watch({
             let this = Rc::downgrade(self);
             move |is_running| {
                 if let Some(this) = this.upgrade() {
@@ -1007,7 +1006,7 @@ impl App {
                     .find(|p| p.pill == text_field("pill") && p.instance == text_field("instance"));
                 let entry = entry.ok_or_else(|| format!("no \"{}\" on the bar", text_field("instance")))?;
                 let value = data.get("value").filter(|v| !v.is_null());
-                let change = about::setting_changes(
+                let change = pill_settings::setting_changes(
                     &self.loaded_settings.borrow().folders,
                     entry,
                     text_field("key"),
@@ -1130,13 +1129,15 @@ impl App {
         let entry = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
         let entry = entry.ok_or_else(|| format!("no instance \"{instance}\""))?;
         let value = Some(&value).filter(|v| !v.is_null());
-        let change = about::setting_changes(&self.loaded_settings.borrow().folders, entry, setting, value)?;
+        let change =
+            pill_settings::setting_changes(&self.loaded_settings.borrow().folders, entry, setting, value)?;
         self.change_entry_settings(pill, &entry.entry_settings, &change)?;
         self.remove_unused_secrets(entry, &change);
         Ok(())
     }
 
-    /// Changes the settings of a pill's entry. The right entry is the one whose settings are exactly `own`.
+    /// Changes the settings of a pill's entry. The right entry is the one whose settings are exactly
+    /// `old_settings`.
     fn change_entry_settings(
         self: &Rc<Self>,
         pill: &str,
@@ -1908,7 +1909,7 @@ impl App {
         let tab = Tab::new(PROBLEMS_TAB, PROBLEMS_TAB, false, tab_look(bar, theme, true), move |event| {
             let TabEvent::Action(action, _) = event else { return };
             let fix = action
-                .strip_prefix(own::FIX_ACTION)
+                .strip_prefix(own_cards::FIX_ACTION)
                 .and_then(|index| fixes.get(index.parse::<usize>().ok()?));
             match (fix, this.upgrade()) {
                 (Some(fix), Some(this)) => this.apply_fix(fix),
@@ -1916,7 +1917,7 @@ impl App {
             }
         });
         tab.set_cards(Cards {
-            peek: Some(own::problems_card(&problems, loaded_settings)),
+            peek: Some(own_cards::problems_card(&problems, loaded_settings)),
             ..Cards::default()
         });
         let problem_texts: Vec<_> =
@@ -1974,7 +1975,11 @@ impl App {
                 let stopped_text = translate("stopped", "type");
                 tab.show_not_running(&stopped_text);
                 cards = Cards {
-                    peek: Some(own::stopped_card(&stopped_text, &hub.error_lines(unit), &loaded_settings)),
+                    peek: Some(own_cards::stopped_card(
+                        &stopped_text,
+                        &hub.error_lines(unit),
+                        &loaded_settings,
+                    )),
                     ..Cards::default()
                 };
             }
@@ -2145,7 +2150,7 @@ fn open_file(file: &Path) {
     }
 }
 
-/// Returns how a pill's cards write times and percentages. `own` is the pill's `"dateTime"` setting.
+/// Returns how a pill's cards write times and percentages. `date_time` is the pill's `"dateTime"` setting.
 fn text_formats(loaded_settings: &LoadedSettings, date_time: Option<&Json>) -> FormatSettings {
     let percent = loaded_settings.language.t("percent", &[("n", "{n}".into())]);
     FormatSettings {

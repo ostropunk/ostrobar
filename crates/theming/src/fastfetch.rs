@@ -4,7 +4,7 @@
 use crate::{
     desk::{ChangeResult, Desk, write_if_changed},
     logo::{self, DEFAULT_WIDTH},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use serde_json::json;
 

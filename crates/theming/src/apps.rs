@@ -4,9 +4,9 @@
 use crate::{
     App, chromium, cursor,
     desk::{ChangeResult, Desk, is_installed, read_or_empty, split_section},
-    fastfetch, gtk, hyprlock, mozilla,
-    order::ThemeRequest,
-    qt, sddm, wallpaper, yazi,
+    fastfetch, gtk, hyprlock, mozilla, qt, sddm,
+    theme_request::ThemeRequest,
+    wallpaper, yazi,
 };
 use std::os::unix::fs::FileTypeExt;
 
@@ -240,7 +240,7 @@ fn update_hyprtoolkit(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Chan
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{apply_theme, desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{apply_theme, desk::tests::TestHome, theme_request::tests::sample_theme_request};
     use serde_json::json;
     use std::fs;
 

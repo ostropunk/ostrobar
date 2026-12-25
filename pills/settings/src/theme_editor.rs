@@ -4,14 +4,14 @@
 
 use crate::{
     BarState,
-    maker::{self, Colors, HARMONIES, Hsv, ReadabilityChecks, Recipe},
+    elements::{button, column, drop_down, field, help_text, line, toggle},
     pages::page_sections,
-    parts::{button, column, drop_down, field, help_text, line, toggle},
+    theme_maker::{self, Colors, HARMONIES, Hsv, ReadabilityChecks, Recipe},
 };
-use ostrobar_pill::parts::{TextField, main_button};
+use ostrobar_pill::elements::{TextField, main_button};
 use ostrobar_pill::{
     Texts,
-    parts::{column_aligned, small_wrapped_text},
+    elements::{column_aligned, small_wrapped_text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -112,7 +112,8 @@ pub enum ActionResult {
 impl Editor {
     pub fn new(bar_state: &BarState) -> Self {
         let current_theme = bar_state.theme.name.clone();
-        let recipe = bar_state.theme.recipe.clone().filter(|recipe| maker::parse_hex(&recipe.base).is_some());
+        let recipe =
+            bar_state.theme.recipe.clone().filter(|recipe| theme_maker::parse_hex(&recipe.base).is_some());
         let accent_color = bar_state
             .themes
             .iter()
@@ -171,8 +172,8 @@ impl Editor {
     }
 
     fn set_base(&mut self, hex: &str) -> bool {
-        let Some(rgb) = maker::parse_hex(hex) else { return false };
-        let oklch = maker::rgb_to_oklch(rgb);
+        let Some(rgb) = theme_maker::parse_hex(hex) else { return false };
+        let oklch = theme_maker::rgb_to_oklch(rgb);
         (self.lightness, self.chroma) = (oklch.l, oklch.c);
         // A grey has no hue, so the hue from before is kept.
         if oklch.c > 0.005 {
@@ -182,7 +183,7 @@ impl Editor {
     }
 
     fn base_color(&self) -> String {
-        maker::oklch_to_hex(self.lightness, self.chroma, self.hue)
+        theme_maker::oklch_to_hex(self.lightness, self.chroma, self.hue)
     }
 
     fn recipe(&self) -> Recipe {
@@ -207,7 +208,7 @@ impl Editor {
                 recipe.fixed_colors.insert(self.edited_color.clone(), picker_color.hex.clone());
             }
         }
-        maker::make_theme(&recipe)
+        theme_maker::make_theme(&recipe)
     }
 
     /// Returns the theme for the bar to show, or null if the bar should show the current theme.
@@ -230,7 +231,7 @@ impl Editor {
             saved_recipe["fixedColors"] = json!(recipe.fixed_colors);
         }
         let name = if is_named { &self.typed_name } else { UNNAMED_THEME };
-        json!({ "name": name, "light": recipe.is_light, "recipe": saved_recipe, "colors": maker::make_theme(&recipe).0 })
+        json!({ "name": name, "light": recipe.is_light, "recipe": saved_recipe, "colors": theme_maker::make_theme(&recipe).0 })
     }
 
     /// Returns the current value of one of the colours.
@@ -238,15 +239,15 @@ impl Editor {
         if name == BASE_COLOR {
             return self.base_color();
         }
-        maker::make_theme(&self.recipe()).0.remove(name).unwrap_or_default()
+        theme_maker::make_theme(&self.recipe()).0.remove(name).unwrap_or_default()
     }
 
     fn set_color(&mut self, name: &str, color: &str) -> bool {
-        let Some(rgb) = maker::parse_hex(color) else { return false };
+        let Some(rgb) = theme_maker::parse_hex(color) else { return false };
         if name == BASE_COLOR {
             self.set_base(color);
         } else {
-            self.fixed_colors.insert(name.into(), maker::to_hex(rgb));
+            self.fixed_colors.insert(name.into(), theme_maker::to_hex(rgb));
         }
         self.mark_changed();
         true
@@ -263,22 +264,22 @@ impl Editor {
     }
 
     fn open_picker(&mut self, color: &str) {
-        let hsv = maker::rgb_to_hsv(maker::parse_hex(color).unwrap_or_default());
+        let hsv = theme_maker::rgb_to_hsv(theme_maker::parse_hex(color).unwrap_or_default());
         self.picker_color = Some(PickerColor { hsv, hex: color.into(), is_changed: false });
     }
 
     /// Takes a colour that was typed or picked from the screen. If the picker is open for that colour, it
     /// goes into the picker, otherwise it is set at once.
     pub fn use_color(&mut self, name: &str, color: &str) {
-        let Some(rgb) = maker::parse_hex(color) else { return };
+        let Some(rgb) = theme_maker::parse_hex(color) else { return };
         match self.picker_color.as_mut().filter(|_| self.edited_color == name) {
             Some(picker_color) => {
-                let (old_hsv, new_hsv) = (picker_color.hsv, maker::rgb_to_hsv(rgb));
+                let (old_hsv, new_hsv) = (picker_color.hsv, theme_maker::rgb_to_hsv(rgb));
                 // A grey has no hue and black has no saturation, so the values from before are kept.
                 picker_color.hsv.v = new_hsv.v;
                 picker_color.hsv.s = if new_hsv.v > 0.0 { new_hsv.s } else { old_hsv.s };
                 picker_color.hsv.h = if new_hsv.s > 0.0 { new_hsv.h } else { old_hsv.h };
-                (picker_color.hex, picker_color.is_changed) = (maker::to_hex(rgb), true);
+                (picker_color.hex, picker_color.is_changed) = (theme_maker::to_hex(rgb), true);
             }
             None => _ = self.set_color(name, color),
         }
@@ -332,7 +333,7 @@ impl Editor {
                     (picker_color.hsv.s, picker_color.hsv.v) = (x, 1.0 - y);
                 }
                 (picker_color.hex, picker_color.is_changed) =
-                    (maker::to_hex(maker::hsv_to_rgb(picker_color.hsv)), true);
+                    (theme_maker::to_hex(theme_maker::hsv_to_rgb(picker_color.hsv)), true);
                 return Some(ActionResult::Redraw);
             }
             "take" | "drop" => {
@@ -409,7 +410,7 @@ impl Editor {
         let readability_text =
             format!("{}  ·  {difference_text}", texts.t("editor_readable", &contrast_texts));
         let mut color_nodes = vec![
-            crate::parts::heading(t("editor_colours")),
+            crate::elements::heading(t("editor_colours")),
             Node::from(dot_line).id("dots"),
             small_wrapped_text(readability_text, if readability.is_readable { "textDim" } else { "warning" }),
             help_text(t("editor_colours_note")),
@@ -508,7 +509,7 @@ impl Editor {
         let t = |key: &str| texts.t(key, &[]);
         let (label, Hsv { h, s, v }) = (color_label(&self.edited_color, texts), picker_color.hsv);
         let to_color = |hex: &str| Color::Data { data: hex.into() };
-        let pure_hue = maker::hsv_to_rgb(Hsv { h, s: 1.0, v: 1.0 });
+        let pure_hue = theme_maker::hsv_to_rgb(Hsv { h, s: 1.0, v: 1.0 });
         let gradient =
             |(width, height): (f32, f32), colors: Vec<Color>, opacity: Option<f32>, end: [f32; 2]| {
                 let fill = Some(Fill::Gradient { colors, from: [0.0, 0.0], to: end });
@@ -518,7 +519,7 @@ impl Editor {
         let square_size = (SQUARE_SIZE, SQUARE_SIZE);
         let saturation_layer = gradient(
             square_size,
-            vec![to_color("#ffffff"), to_color(&maker::to_hex(pure_hue))],
+            vec![to_color("#ffffff"), to_color(&theme_maker::to_hex(pure_hue))],
             None,
             [SQUARE_SIZE, 0.0],
         );
@@ -526,7 +527,7 @@ impl Editor {
             gradient(square_size, vec![Color::theme("clear"), to_color("#000000")], None, [0.0, SQUARE_SIZE]);
         let color_text = t(&format!(
             "colour.{}",
-            maker::color_name(maker::parse_hex(&picker_color.hex).unwrap_or_default())
+            theme_maker::color_name(theme_maker::parse_hex(&picker_color.hex).unwrap_or_default())
         ));
         let square = Kind::Pad {
             width: SQUARE_SIZE,
@@ -552,7 +553,7 @@ impl Editor {
             step: 5.0 / 360.0,
             action: "editor:strip".into(),
         };
-        let hue_text = t(&format!("colour.{}", maker::hue_name(maker::rgb_to_oklch(pure_hue))));
+        let hue_text = t(&format!("colour.{}", theme_maker::hue_name(theme_maker::rgb_to_oklch(pure_hue))));
         let strip = Node::from(strip)
             .spoken(format!("{label}: {}: {hue_text}, {h:.0}°", t("editor_hue")))
             .id("editor:strip");

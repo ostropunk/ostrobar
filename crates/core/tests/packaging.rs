@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use ostrobar_core::text;
+use ostrobar_core::json_text;
 use std::{fs, path::Path};
 
 /// These pills have no package of their own. Two are templates for people who write pills, and the settings
@@ -23,7 +23,8 @@ fn every_pill_has_its_package() {
             continue;
         }
         let config_name = format!("{}{}Config.json", name[..1].to_uppercase(), &name[1..]);
-        let config = text::read_json(&fs::read_to_string(folder.path().join(config_name)).unwrap()).unwrap();
+        let config =
+            json_text::read_json(&fs::read_to_string(folder.path().join(config_name)).unwrap()).unwrap();
         let dependencies = config.get("dependencies").and_then(|list| list.as_array()).into_iter().flatten();
         let dependency_list: String =
             dependencies.map(|dependency| format!(" {}", dependency.as_str().unwrap())).collect();

@@ -4,7 +4,7 @@
 use crate::style::rgba;
 use gtk::{gdk, glib, graphene, gsk, pango, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::{steps::Direction, theme::Theme};
+use ostrobar_core::{focus_moves::Direction, theme::Theme};
 use ostrobar_protocol::{
     drawing::{Anchor, Area, Fill, Paint, Shape},
     look::Color,

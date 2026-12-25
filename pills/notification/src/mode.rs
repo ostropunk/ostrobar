@@ -1,6 +1,6 @@
 //! What the bar's mode lets through while it is on. It is `"notifications"` of the mode in config.json.
 
-use crate::{note::Notification, streams};
+use crate::{notification::Notification, popup_groups};
 use ostrobar_protocol::message::BarMode;
 use serde_json::Value as Json;
 
@@ -46,7 +46,7 @@ impl ModeRules {
 
     pub fn held_part(&self, notification: &Notification, popup_group_name: &str) -> HeldPart {
         let is_let_through = |patterns: &Option<Vec<String>>| {
-            patterns.as_ref().is_none_or(|patterns| streams::is_from_app(patterns, notification))
+            patterns.as_ref().is_none_or(|patterns| popup_groups::is_from_app(patterns, notification))
         };
         let is_popup_group_let_through = self
             .popup_groups
@@ -68,7 +68,7 @@ impl ModeRules {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::note::Urgency;
+    use crate::notification::Urgency;
     use serde_json::json;
 
     #[test]

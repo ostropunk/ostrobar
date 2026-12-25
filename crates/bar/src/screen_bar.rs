@@ -19,11 +19,11 @@ use gtk::{cairo, gdk, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_compositor::FocusReturnWatch;
 use ostrobar_core::{
+    box_positions::{BarSpace, CenterAnchor, RowBoxLengths, box_positions, row_length},
     card::{self, Bridge, CardKind, CardSizes, GrowDirection, Origin, Rect},
     give_way,
     keys::Keys,
     layout::Edge,
-    place::{BarSpace, CenterAnchor, RowBoxLengths, box_positions, row_length},
     theme::Theme,
 };
 use ostrobar_protocol::{

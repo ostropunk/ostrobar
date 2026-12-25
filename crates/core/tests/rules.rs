@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::text;
+use ostrobar_core::json_text;
 use std::{
     collections::BTreeSet,
     fs,
@@ -20,8 +20,8 @@ const OTHER_MEANINGS: [(&str, &str); 16] = [
     ("bar/src/app/automations.rs", r#"(WEATHER_REQUEST, "weather""#),
     ("core/src/automations.rs", r#"read_weathers("weather")"#),
     // Keys in the config and in the configs of pills.
-    ("core/src/about.rs", r#"get("settings")"#),
-    ("core/src/about.rs", r#"comments(&text, "settings")"#),
+    ("core/src/pill_settings.rs", r#"get("settings")"#),
+    ("core/src/pill_settings.rs", r#"comments(&text, "settings")"#),
     ("core/src/pills.rs", r#"get("settings")"#),
     ("core/src/entries.rs", r#"get("settings")"#),
     ("core/src/catalogue.rs", r#"get("system")"#),
@@ -144,7 +144,7 @@ fn every_text_has_its_words() {
     for folder in package_folders() {
         let own_texts = folder.join("languages/en.json");
         let texts_path = if own_texts.exists() { own_texts } else { repository().join("languages/en.json") };
-        let texts = text::read_json(&fs::read_to_string(&texts_path).unwrap()).unwrap();
+        let texts = json_text::read_json(&fs::read_to_string(&texts_path).unwrap()).unwrap();
         for (file, text) in code_files(&folder.join("src")) {
             for key in text_keys(&text) {
                 assert!(
@@ -164,7 +164,7 @@ fn every_language_has_every_text() {
     let read_texts = |path: PathBuf| {
         let file_text =
             fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        text::read_json(&file_text).unwrap()["text"].clone()
+        json_text::read_json(&file_text).unwrap()["text"].clone()
     };
     let files = fs::read_dir(repository().join("languages")).unwrap().flatten().map(|entry| entry.path());
     let languages: Vec<_> =
@@ -190,8 +190,8 @@ fn what_a_pill_says_of_itself_is_translated() {
         let config = fs::read_dir(&folder).unwrap().flatten().map(|entry| entry.path()).find(is_config);
         let english = fs::read_to_string(folder.join("languages/en.json"));
         let (Some(config), Ok(english)) = (config, english) else { continue };
-        let pill_config = text::read_json(&fs::read_to_string(config).unwrap()).unwrap();
-        let english = text::read_json(&english).unwrap();
+        let pill_config = json_text::read_json(&fs::read_to_string(config).unwrap()).unwrap();
+        let english = json_text::read_json(&english).unwrap();
         let extras = pill_config["extras"].as_object().into_iter().flatten();
         let extras = extras.map(|(id, description)| (format!("config.extra.{id}"), description));
         let description = pill_config.get("serviceText").filter(|service_text| service_text.is_string());

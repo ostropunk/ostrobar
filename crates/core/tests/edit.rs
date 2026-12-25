@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{Object, config, edit, text};
+use ostrobar_core::{Object, config, edit, json_text};
 use serde_json::{Value as Json, json};
 
 const CONFIG: &str = r#"// mine
@@ -98,7 +98,10 @@ fn a_similar_text_isnt_changed() {
         src.replace("\"theme\": 2", "\"theme\": 3")
     );
     let without_theme = edit::set_value(src, "theme", None).unwrap();
-    assert_eq!(text::read_json(&without_theme).unwrap(), json!({ "a": "\"theme\": {", "b": { "theme": 1 } }));
+    assert_eq!(
+        json_text::read_json(&without_theme).unwrap(),
+        json!({ "a": "\"theme\": {", "b": { "theme": 1 } })
+    );
     let unusual_text = "{\"å\":\"ö\", \"theme\" : [1,2] }";
     assert_eq!(edit::set_value(unusual_text, "theme", Some(&json!(null))).unwrap(), "{\"å\":\"ö\" }");
     assert_eq!(

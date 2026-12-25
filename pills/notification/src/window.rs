@@ -1,6 +1,6 @@
 //! The window that a notification came from. It can get the focus, or have an answer pasted into it.
 
-use crate::note::Notification;
+use crate::notification::Notification;
 use ostrobar_pill::{
     clipboard,
     compositor::{self, Command, Compositor, Window},

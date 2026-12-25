@@ -4,9 +4,8 @@
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{self, Command, Compositor, Screen, State, StateWatch, Window},
-    load_texts,
-    parts::{button_tab, glyph, line, text},
-    run, text_setting,
+    elements::{button_tab, glyph, line, text},
+    load_texts, run, text_setting,
 };
 use ostrobar_protocol::{
     look::TextSize,

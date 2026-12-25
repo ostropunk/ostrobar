@@ -3,9 +3,8 @@
 //! leave reading and writing the file to others.
 
 use crate::{
-    Object, config, layout,
+    Object, config, json_text, layout,
     rows::{self, PillNames},
-    text,
 };
 use serde_json::{Value as Json, json};
 
@@ -156,7 +155,7 @@ pub fn rename_setting(
         let setting = read_entries(src, settings_start)
             .into_iter()
             .find(|entry| entry.key.as_deref() == Some(old_name))?;
-        let name_end = text::string_end(src.as_bytes(), setting.start);
+        let name_end = json_text::string_end(src.as_bytes(), setting.start);
         edited_text.replace_range(setting.start..name_end, &Json::from(new_name).to_string());
     }
     (edited_text != src && config::read_object(&edited_text).is_ok()).then_some(edited_text)
@@ -182,7 +181,7 @@ fn all_mentions(src: &str, config: &Object, name: &str) -> Vec<Mention> {
 /// Whether there is a comment inside the value of a top-level setting.
 pub fn has_comments(src: &str, key: &str) -> bool {
     find_entry(src, &[key]).is_some_and(|entry| {
-        text::blank_out_comments(src, false)[entry.value_start..entry.end]
+        json_text::blank_out_comments(src, false)[entry.value_start..entry.end]
             != src[entry.value_start..entry.end]
     })
 }
@@ -723,7 +722,7 @@ impl JsonMember {
 
 /// Finds the outermost "{".
 fn object_start(src: &str) -> Option<usize> {
-    let blanked_text = text::blank_out_comments(src, false);
+    let blanked_text = json_text::blank_out_comments(src, false);
     let position = blanked_text.find(|c: char| !c.is_whitespace())?;
     (blanked_text.as_bytes()[position] == b'{').then_some(position)
 }
@@ -743,7 +742,7 @@ fn find_entry(src: &str, path: &[&str]) -> Option<JsonMember> {
 
 /// Lists what is in the object or list at `open`.
 fn read_entries(src: &str, container_start: usize) -> Vec<JsonMember> {
-    let blanked_text = text::blank_out_comments(src, false);
+    let blanked_text = json_text::blank_out_comments(src, false);
     let bytes = blanked_text.as_bytes();
     let skip_spaces = |mut i: usize| {
         while bytes.get(i).is_some_and(u8::is_ascii_whitespace) {
@@ -761,7 +760,7 @@ fn read_entries(src: &str, container_start: usize) -> Vec<JsonMember> {
         let start = i;
         let mut key = None;
         if is_object {
-            let key_end = text::string_end(bytes, i);
+            let key_end = json_text::string_end(bytes, i);
             key = serde_json::from_str(&blanked_text[i..key_end]).ok();
             i = skip_spaces(skip_spaces(key_end) + 1);
         }
@@ -780,7 +779,7 @@ fn read_entries(src: &str, container_start: usize) -> Vec<JsonMember> {
 }
 
 fn value_end(src: &str, value_start: usize) -> usize {
-    find_value_end(text::blank_out_comments(src, false).as_bytes(), value_start)
+    find_value_end(json_text::blank_out_comments(src, false).as_bytes(), value_start)
 }
 
 /// Returns the end of the value that starts at `value_start`.
@@ -790,7 +789,7 @@ fn find_value_end(bytes: &[u8], value_start: usize) -> usize {
     while i < bytes.len() {
         match bytes[i] {
             b'"' => {
-                i = text::string_end(bytes, i);
+                i = json_text::string_end(bytes, i);
                 if depth == 0 {
                     return i;
                 }

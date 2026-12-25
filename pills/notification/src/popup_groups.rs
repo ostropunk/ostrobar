@@ -1,6 +1,6 @@
 //! Groups of popups that each have a place of their own. They come from the setting `"popupGroups"`.
 
-use crate::note::Notification;
+use crate::notification::Notification;
 use gio::glib::{Regex, RegexCompileFlags, RegexMatchFlags};
 use ostrobar_pill::Settings;
 use ostrobar_protocol::message::PopupSpot;
@@ -99,7 +99,7 @@ pub fn find_popup_group_name(popup_groups: &[PopupGroup], notification: &Notific
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::note::Urgency;
+    use crate::notification::Urgency;
     use ostrobar_protocol::message::Corner;
     use serde_json::json;
 

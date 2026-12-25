@@ -28,34 +28,34 @@
 //!
 //! `pills/example` is a complete pill.
 
+pub mod calendar_event;
 mod child_program;
 pub mod clipboard;
-pub mod event;
+pub mod elements;
 pub mod file;
 pub mod gpx;
 mod keep_order;
 mod latest_command;
 mod launch;
 mod memory;
-pub mod notice;
-pub mod parts;
+pub mod notification;
 pub mod places;
 pub mod polyline;
 mod program;
 pub mod provider;
-mod runtime_folder;
 mod sent_tabs;
 mod sent_views;
 mod settings;
 pub mod setup;
-mod shared_values;
+mod temporary_folder;
+mod temporary_values;
 mod time;
 mod units;
 pub mod web;
 mod work;
 
+pub use calendar_event::CalendarEvent;
 pub use child_program::ChildProgram;
-pub use event::CalendarEvent;
 pub use keep_order::keep_order;
 pub use latest_command::LatestCommandRunner;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with_input};
@@ -63,15 +63,15 @@ pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with_input};
 pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::programs::{is_installed, output_of, run_succeeds};
 pub use ostrobar_core::sun::SunTimes;
-pub use ostrobar_core::{files, home, keep_running, keyring, texts};
+pub use ostrobar_core::{files, home_folder, keep_running, keyring, texts};
 pub use ostrobar_protocol::geo::GeoUri;
 pub use program::{Program, Start, run};
 pub use provider::Provider;
-pub use runtime_folder::TemporaryFolder;
 pub use sent_tabs::SentTabs;
 pub use sent_views::SentViews;
 pub use settings::{Settings, first_settings, is_not_turned_off, list_setting, number_setting, text_setting};
-pub use shared_values::TemporaryValues;
+pub use temporary_folder::TemporaryFolder;
+pub use temporary_values::TemporaryValues;
 pub use time::{
     DateTimeFormat, date_of, days_ahead, minutes_of_day, next_time_of_day, now, read_time,
     time_for_file_name, time_on_date,
@@ -79,7 +79,7 @@ pub use time::{
 pub use units::Units;
 pub use work::Work;
 
-use ostrobar_core::{folders, language::Language, text};
+use ostrobar_core::{folders, json_text, language::Language};
 use ostrobar_protocol::{
     API_VERSION,
     message::{FromPill, Place, Receiver, Surroundings, ToPill},
@@ -340,7 +340,7 @@ fn load_texts_in(folder: &Path, code: &str) -> Language {
     let read_texts = |code: &str| {
         let path = folder.join(format!("{code}.json"));
         let text = folders::read_file(&path).ok().flatten()?;
-        let texts = text::read_json(&text).ok().and_then(|v| v.as_object().cloned());
+        let texts = json_text::read_json(&text).ok().and_then(|v| v.as_object().cloned());
         if texts.is_none() {
             eprintln!("{}: can't be read", path.display());
         }

@@ -8,9 +8,9 @@ mod watcher;
 use host::{Host, Item, ItemAction};
 use menu::MenuEntry;
 use ostrobar_pill::{
-    Bar, Program, SentTabs, Settings, Start, list_setting, load_texts,
-    parts::{column, line, scrollable, view},
-    run,
+    Bar, Program, SentTabs, Settings, Start,
+    elements::{column, line, scrollable, view},
+    list_setting, load_texts, run,
 };
 use ostrobar_protocol::{
     look::{CardWidth, Color, TextSize},

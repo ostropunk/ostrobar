@@ -12,9 +12,8 @@ mod keys;
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts,
     compositor::{self, Compositor},
-    load_texts, now,
-    parts::{line, view},
-    run, text_setting,
+    elements::{line, view},
+    load_texts, now, run, text_setting,
 };
 use ostrobar_protocol::{
     drawing::{Anchor, Fill, Paint, Shape},

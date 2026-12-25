@@ -6,9 +6,9 @@
 
 use crate::{
     Object,
+    json_text::{self, JsonError},
     layout::{self, Bar, Pill},
     problem::{Problem, TextValue},
-    text::{self, JsonError},
 };
 use serde_json::Value as Json;
 use std::path::{Path, PathBuf};
@@ -110,7 +110,7 @@ impl Config {
                 self.defaults.get(&key).map(value_kind).or_else(|| {
                     COMMENTED_SETTINGS.iter().find(|(name, _)| *name == key).map(|(_, kind)| *kind)
                 });
-            let line = text::line_of_key(src, &key);
+            let line = json_text::line_of_key(src, &key);
             match expected_kind {
                 // Instead of a place, "location" and "home" may say where the place is saved.
                 Some(expected_kind)
@@ -133,7 +133,7 @@ impl Config {
             if key == "bar" {
                 for row in ["left", "center", "right"] {
                     if value.get(row).is_some_and(|r| !r.is_array()) {
-                        let line = text::line_of_path(src, &["bar", row]);
+                        let line = json_text::line_of_path(src, &["bar", row]);
                         self.add_problem("problem.row_not_a_list", vec![("row", row.into())], line);
                     }
                 }
@@ -238,7 +238,7 @@ fn is_location_saved_elsewhere(key: &str, value: &Json) -> bool {
 
 /// Reads a text as a JSON object. An empty text is a mistake.
 pub fn read_object(src: &str) -> Result<Object, JsonError> {
-    match text::read_json(src)? {
+    match json_text::read_json(src)? {
         Json::Object(o) => Ok(o),
         _ => Err(JsonError { line: 1, is_comma_missing: false }),
     }

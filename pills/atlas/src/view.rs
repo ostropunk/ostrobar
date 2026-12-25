@@ -7,7 +7,7 @@ use crate::{
 };
 use ostrobar_pill::{
     DateTimeFormat, Texts,
-    parts::{
+    elements::{
         TextField, bold_text, button, chip, column, glyph, icon_chip, line, scrollable, send_to_line,
         small_wrapped_text,
     },

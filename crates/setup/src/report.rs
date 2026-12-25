@@ -5,7 +5,7 @@ use crate::{
     packages::{self, NeededPackages},
     run::Run,
 };
-use ostrobar_core::{programs::output_of, setup::LoadedSettings};
+use ostrobar_core::{loaded_settings::LoadedSettings, programs::output_of};
 use std::{fs, path::Path};
 
 /// The most lines of the log to show. They are the last ones.

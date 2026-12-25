@@ -4,7 +4,7 @@ use crate::mpd::{MpdState, Track};
 use ostrobar_bus::players::Player;
 use ostrobar_pill::{
     Texts,
-    parts::{column, column_aligned, icon_chip, line},
+    elements::{column, column_aligned, icon_chip, line},
     texts::{format_duration, join_filled},
 };
 use ostrobar_protocol::{

@@ -1,7 +1,7 @@
 //! Draws the bar's pill in 3D for a terminal: a capsule that is tilted and turned, made of half block
 //! characters in 24-bit colour.
 
-use crate::order::ThemeRequest;
+use crate::theme_request::ThemeRequest;
 use std::{f64::consts::PI, path::Path};
 
 /// The text on the pill. It is an 8-bit PGM picture with the same proportions as the pill. `split` is how far
@@ -255,7 +255,7 @@ fn text_line(above: &[Option<[u8; 3]>], below: &[Option<[u8; 3]>]) -> String {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::order::tests::sample_theme_request;
+    use crate::theme_request::tests::sample_theme_request;
 
     #[test]
     fn every_line_has_the_given_width() {

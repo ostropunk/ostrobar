@@ -4,9 +4,9 @@
 
 use crate::{
     desk::{ChangeResult, Desk, is_installed, read_or_empty, remove_file, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
-use ostrobar_core::home::expand;
+use ostrobar_core::home_folder::expand;
 use ostrobar_pill::web;
 use serde_json::Value as Json;
 use std::{
@@ -256,7 +256,7 @@ fn remove_old_gradients(folder: &Path, kept_picture: &Path) -> Result<(), String
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::{desk::tests::TestHome, order::tests::sample_theme_request};
+    use crate::{desk::tests::TestHome, theme_request::tests::sample_theme_request};
     use serde_json::json;
 
     fn linked_picture(home: &TestHome) -> PathBuf {

@@ -1,8 +1,8 @@
 //! The system's services on D-Bus, such as NetworkManager, BlueZ and UPower: their properties, and every
-//! change to them. The modules are for the session bus: [`session`], [`players`], [`files`] and [`notices`].
+//! change to them. The modules are for the session bus: [`session`], [`players`], [`files`] and [`notifications`].
 
 pub mod files;
-pub mod notices;
+pub mod notifications;
 pub mod players;
 pub mod session;
 

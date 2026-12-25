@@ -7,7 +7,7 @@ mod view;
 use check::{CheckResult, check_for_updates, find_helper};
 use ostrobar_pill::{
     Bar, DateTimeFormat, Program, SentViews, Settings, Start, TerminalWindow, Texts, Work, file,
-    first_settings, launch_in_terminal, load_texts, notice, now, run, text_setting,
+    first_settings, launch_in_terminal, load_texts, notification, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{FromPill, Place, Surroundings, ToPill},
@@ -162,7 +162,7 @@ impl Updates {
         let ending = if new_names.len() > MAX_NAMES { " …" } else { "" };
         let names = new_names.iter().take(MAX_NAMES).map(String::as_str).collect::<Vec<_>>().join(", ");
         let title = self.texts.t("notification.count", &count);
-        notice::show("system-software-update", false, &title, &format!("{names}{ending}"));
+        notification::show("system-software-update", false, &title, &format!("{names}{ending}"));
     }
 
     fn install_updates(&self) {

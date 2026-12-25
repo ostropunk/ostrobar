@@ -7,9 +7,9 @@
 mod guard;
 
 use ostrobar_pill::{
-    Bar, Program, SentViews, Settings, Start, Texts, Work, load_texts, notice, now, number_setting,
-    parts::{button_tab, glyph},
-    run, text_setting,
+    Bar, Program, SentViews, Settings, Start, Texts, Work,
+    elements::{button_tab, glyph},
+    load_texts, notification, now, number_setting, run, text_setting,
 };
 use ostrobar_protocol::{
     look::TextSize,
@@ -290,7 +290,7 @@ impl Buttons {
     }
 
     fn notify_refusal(&self, button_name: &str, refused_part: &str) {
-        notice::show(
+        notification::show(
             "dialog-warning",
             false,
             &self.texts.t("it_isn_t_run", &[("name", button_name.into())]),
@@ -311,7 +311,12 @@ impl Buttons {
         let was_on = button.is_on;
         self.last_task_number += 1;
         let Some(command_line) = button.choose_command_and_switch(self.last_task_number, now()) else {
-            return notice::show("dialog-information", false, &name, &self.texts.t("no_command_yet", &[]));
+            return notification::show(
+                "dialog-information",
+                false,
+                &name,
+                &self.texts.t("no_command_yet", &[]),
+            );
         };
         if let Some(refused_part) = guard::find_refused_part(&command_line) {
             (button.running_command, button.is_on) = (None, was_on);
@@ -357,7 +362,7 @@ impl Buttons {
                 if is_start_failure {
                     let title =
                         self.texts.t("it_didn_t_work", &[("name", command.button_name.as_str().into())]);
-                    notice::show("dialog-error", false, &title, &command.command_line);
+                    notification::show("dialog-error", false, &title, &command.command_line);
                 }
             }
         }

@@ -4,7 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, remove_file, write_if_changed},
-    order::ThemeRequest,
+    theme_request::ThemeRequest,
 };
 use std::{
     fs,
@@ -105,7 +105,7 @@ mod tests {
     use super::*;
     use crate::{
         desk::{read_or_empty, tests::TestHome},
-        order::tests::sample_theme_request,
+        theme_request::tests::sample_theme_request,
     };
 
     #[test]

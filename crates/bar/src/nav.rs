@@ -3,7 +3,6 @@
 //! any help.
 
 use crate::{
-    area,
     canvas::Canvas,
     choices::{Choices, SelectionMove},
     elements,
@@ -11,14 +10,15 @@ use crate::{
     sheet::Sheet,
     surface::Surface,
     tab::TabEvent,
+    text_area,
 };
 use gtk::{prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
 use ostrobar_core::{
     card::Rect,
+    focus_moves::Direction,
     keys::{BarAction, Key},
     layout::Edge,
-    steps::Direction,
 };
 use ostrobar_protocol::{
     message::{ElementValue, PointerButton},
@@ -484,7 +484,7 @@ impl ScreenBar {
             BarAction::Back if let Some(back_action) = focus.as_ref().and_then(|f| self.back_action(f)) => {
                 if let Some(tab) = self.pinned_tab().and_then(|position| self.tab(position)) {
                     // The pill may close the field, so it needs the last of what was typed before that.
-                    focus.iter().for_each(area::send_text_now);
+                    focus.iter().for_each(text_area::send_text_now);
                     tab.send_event(TabEvent::Action(back_action, None));
                 }
             }

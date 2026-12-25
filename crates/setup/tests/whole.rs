@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use ostrobar_core::text;
+use ostrobar_core::json_text;
 use serde_json::{Value as Json, json};
 use std::{
     fs,
@@ -72,7 +72,7 @@ impl TestHome {
     }
 
     fn read_config(&self) -> Json {
-        text::read_json(&self.read_text(".config/ostrobar/config.json")).unwrap()
+        json_text::read_json(&self.read_text(".config/ostrobar/config.json")).unwrap()
     }
 
     /// Runs the set-up with these answers and returns what it printed. The input ends after the last answer.

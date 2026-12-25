@@ -3,10 +3,10 @@
 
 mod list;
 mod mode;
-mod note;
+mod notification;
+mod popup_groups;
 mod popups;
 mod server;
-mod streams;
 mod view;
 mod window;
 
@@ -20,6 +20,7 @@ use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill},
     view::Part,
 };
+use popup_groups::PopupGroup;
 use popups::PopupQueue;
 use serde_json::json;
 use server::{AppMessage, Event, Server};
@@ -29,7 +30,6 @@ use std::{
     path::PathBuf,
     process::ExitCode,
 };
-use streams::PopupGroup;
 use view::{BellState, NotificationPlace, ViewBuilder};
 
 const RECEIVER_ID: &str = "notification.doNotDisturb";
@@ -262,7 +262,7 @@ impl Pill {
         if let Some(settings) = instances.values().next() {
             self.popup_seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
             self.wants_announcements = is_not_turned_off(settings, "announce");
-            self.popup_groups = streams::read_popup_groups(settings);
+            self.popup_groups = popup_groups::read_popup_groups(settings);
             self.date_time_format = DateTimeFormat::new(&self.surroundings, settings);
         }
     }
@@ -317,7 +317,7 @@ impl Pill {
     }
 
     /// Returns the notifications that a command can be about, with the newest first.
-    fn reachable_notifications(&self) -> impl Iterator<Item = &note::Notification> {
+    fn reachable_notifications(&self) -> impl Iterator<Item = &notification::Notification> {
         self.notification_list.reachable_notifications(|id| self.popup_queue.is_shown(id))
     }
 
@@ -331,7 +331,7 @@ impl Pill {
                 let announcement = self.view_builder().announcement(&notification);
                 let (is_transient, popup_group_name) = (
                     notification.live.is_transient,
-                    streams::find_popup_group_name(&self.popup_groups, &notification),
+                    popup_groups::find_popup_group_name(&self.popup_groups, &notification),
                 );
                 let is_new = self.notification_list.get(id).is_none();
                 // Other pills are told who the notification is from and the name of its app, but not what it
@@ -397,7 +397,7 @@ impl Pill {
             else {
                 continue;
             };
-            let popup_group_name = streams::find_popup_group_name(&self.popup_groups, notification);
+            let popup_group_name = popup_groups::find_popup_group_name(&self.popup_groups, notification);
             let taken_count = popup_notifications
                 .iter()
                 .filter(|(_, other_popup_group)| *other_popup_group == popup_group_name)

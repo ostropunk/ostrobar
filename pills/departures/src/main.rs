@@ -3,18 +3,19 @@
 
 mod board;
 mod choices;
+mod live_board;
 mod provider;
 mod reminder;
 mod search;
-mod timetable;
 mod trip;
 mod view;
 
 use board::{DepartureBoard, Destination, Goal, Journey, Stop, TripTime};
 use choices::{SavedChoices, SavedStop};
+use live_board::{FetchLimits, FetchNeed, GRACE_MS, LiveBoard};
 use ostrobar_pill::{
     Bar, DateTimeFormat, GeoUri, Program, SentViews, Settings, Start, Texts, Work, file, first_settings, gpx,
-    load_texts, notice, now, number_setting, provider::MissingProviders, run, text_setting, web,
+    load_texts, notification, now, number_setting, provider::MissingProviders, run, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, Surroundings, ToPill},
@@ -30,7 +31,6 @@ use std::{
     path::PathBuf,
     process::ExitCode,
 };
-use timetable::{FetchLimits, FetchNeed, GRACE_MS, LiveBoard};
 use trip::{TimeMode, TripPlan};
 use view::{Choice, Page};
 
@@ -321,7 +321,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver_label: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver_label.into())]);
-        notice::show("dialog-warning", false, &title, "");
+        notification::show("dialog-warning", false, &title, "");
     }
 
     fn send_hello(&mut self, bar: &Bar) -> io::Result<()> {
@@ -634,7 +634,7 @@ impl Pill {
                     self.texts.t("in_min", &[("left", minutes_left.to_string().into())])
                 );
             }
-            notice::show("mark-location-symbolic", true, &self.texts.t("time_to_go", &[]), &text);
+            notification::show("mark-location-symbolic", true, &self.texts.t("time_to_go", &[]), &text);
         }
     }
 

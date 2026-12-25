@@ -3,15 +3,14 @@
 
 use crate::{
     Object,
-    about::{self, ActiveEntry},
     config::{self, Config},
     folders::{self, Folders},
     layout,
+    loaded_settings::{self, LoadedSettings},
     location::{LocationKind, LocationSetting, Locations},
+    pill_settings::{self, ActiveEntry},
     pills::InstalledPill,
-    rows,
-    setup::{self, LoadedSettings},
-    theme,
+    rows, theme,
 };
 use serde_json::{Value as Json, json};
 
@@ -54,7 +53,7 @@ pub fn requested_values(
             "wallpaper" => loaded_settings.wallpaper_info(),
             "pills" => {
                 let pill_details = |pill: &ActiveEntry| {
-                    about::pill_page(
+                    pill_settings::pill_page(
                         &loaded_settings.folders,
                         &loaded_settings.language.code,
                         loaded_settings.config.all_settings(),
@@ -63,7 +62,7 @@ pub fn requested_values(
                 };
                 json!(pills_on_bar.iter().filter_map(pill_details).collect::<Vec<_>>())
             }
-            "others" => json!(about::inactive_pills(
+            "others" => json!(pill_settings::inactive_pills(
                 &loaded_settings.folders,
                 &loaded_settings.language.code,
                 pills_on_bar
@@ -102,7 +101,7 @@ fn saved_locations(own_config: &Object) -> Json {
 fn list_themes(folders: &Folders) -> Json {
     let user_config = Config::new(&folders.default_config(), &folders.user_config());
     let theme_entry = |name: &String| {
-        let file = setup::read_theme_file(folders, name)?;
+        let file = loaded_settings::read_theme_file(folders, name)?;
         let theme = theme::Theme::new(name, &file, &user_config);
         let colors: Object = PREVIEW_COLORS
             .iter()

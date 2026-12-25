@@ -1,9 +1,9 @@
 //! The page for the keyboard shortcuts. The user changes the bar's keys by pressing new ones. The
 //! compositor's other keys are listed below them.
 
+use crate::elements::{button, column, copy_button, heading, help_text, label_text, line};
 use crate::pages::page_sections;
-use crate::parts::{button, column, copy_button, heading, help_text, label_text, line};
-use ostrobar_pill::{Texts, parts::small_wrapped_text};
+use ostrobar_pill::{Texts, elements::small_wrapped_text};
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};

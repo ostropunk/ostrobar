@@ -3,7 +3,7 @@
 use crate::pipewire::{Graph, NodeKind, Sound};
 use ostrobar_pill::{
     Texts,
-    parts::{button, column, column_aligned, glyph, line, scrollable, small_wrapped_text, text},
+    elements::{button, column, column_aligned, glyph, line, scrollable, small_wrapped_text, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},

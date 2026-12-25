@@ -128,7 +128,7 @@ pub fn send_message(phone_id: &str, recipient: &Recipient, text: &str) -> Result
 
 fn with_conversations<T>(phone_id: &str, action: impl FnOnce(&RemoteObject) -> T) -> T {
     // The signals about messages come from the device's own object, not from a plugin's.
-    crate::connect::with_object(phone_id, "", |object| {
+    crate::kde_connect::with_object(phone_id, "", |object| {
         action(&RemoteObject { interface: CONVERSATIONS_INTERFACE, ..*object })
     })
 }

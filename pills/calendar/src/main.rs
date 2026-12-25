@@ -4,8 +4,8 @@
 mod agenda;
 mod calendars;
 mod change;
+mod event_place;
 mod month;
-mod place;
 mod setup;
 mod share;
 mod view;
@@ -13,17 +13,17 @@ mod view;
 use agenda::{Agenda, Event, ReadError};
 use calendars::{Calendar, CalendarColors};
 use change::{Change, ChangeError, EventData};
+use event_place::{CachedPlaces, PlaceSearchState};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
     Bar, DateTimeFormat, GeoUri, Hello, Program, SentViews, Settings, Start, Texts, Units, Work, date_of,
-    first_settings, home::expand, load_texts, minutes_of_day, notice, now, number_setting, places, run,
-    setup::run_setup_if_asked, text_setting, time_on_date,
+    first_settings, home_folder::expand, load_texts, minutes_of_day, notification, now, number_setting,
+    places, run, setup::run_setup_if_asked, text_setting, time_on_date,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
     view::Part,
 };
-use place::{CachedPlaces, PlaceSearchState};
 use serde_json::{Value as Json, json};
 use share::{ReceivedEvent, ReceivedEvents};
 use std::{
@@ -377,7 +377,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver_label: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver_label.into())]);
-        notice::show("dialog-warning", false, &title, "");
+        notification::show("dialog-warning", false, &title, "");
     }
 
     /// Says hello to the bar. The name of what other pills can send to is in the user's language, so this is
@@ -493,7 +493,7 @@ impl Pill {
                 (event.location.clone(), self.location.as_ref().map(|home| (home.lat, home.lon)));
             let language = self.surroundings.language.clone();
             self.event_work.start(move || {
-                WorkResult::Place(text.clone(), place::find_place(&text, home_point, &language))
+                WorkResult::Place(text.clone(), event_place::find_place(&text, home_point, &language))
             });
         }
         let starts_at = event

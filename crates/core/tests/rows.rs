@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{Object, edit, rows, text};
+use ostrobar_core::{Object, edit, json_text, rows};
 use serde_json::{Value as Json, json};
 
 const KNOWN_PILLS: [&str; 10] =
@@ -126,7 +126,7 @@ fn the_rows_are_written_on_lines_of_their_own() {
          \"right\": [],\n        \"top\": {\n            \"left\": [\n                \"sound\"\n            ]\n        }\n    },\n    \
          // the theme\n    \"theme\": \"nord/dark\"\n}\n"
     );
-    assert_eq!(text::read_json(&new_text).unwrap()["bar"], Json::Object(bar));
+    assert_eq!(json_text::read_json(&new_text).unwrap()["bar"], Json::Object(bar));
 }
 
 #[test]

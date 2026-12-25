@@ -3,10 +3,10 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{
-    about::{ActiveEntry, pill_page, setting_changes as pill_change},
     folders::Folders,
+    loaded_settings::LoadedSettings,
     manage::{SettingChange, check_change, requested_values},
-    setup::LoadedSettings,
+    pill_settings::{ActiveEntry, pill_page, setting_changes as pill_change},
 };
 use serde_json::json;
 use std::path::{Path, PathBuf};

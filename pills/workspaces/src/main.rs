@@ -9,9 +9,8 @@ mod pictures;
 use ostrobar_pill::{
     Bar, Program, SentTabs, Settings, Start, Texts,
     compositor::{self, Command, Compositor, State, StateWatch, Window, Workspace},
-    is_not_turned_off, list_setting, load_texts,
-    parts::{column, line, scrollable, text, view},
-    run,
+    elements::{column, line, scrollable, text, view},
+    is_not_turned_off, list_setting, load_texts, run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},

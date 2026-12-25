@@ -2,7 +2,7 @@
 //! says. The compositor is told which of the bar's layers should not be shown.
 
 use ostrobar_compositor::{Command, Compositor};
-use ostrobar_core::setup::LoadedSettings;
+use ostrobar_core::loaded_settings::LoadedSettings;
 use serde_json::Value as Json;
 use std::{cell::RefCell, collections::BTreeMap};
 
