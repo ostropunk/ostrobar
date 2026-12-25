@@ -139,19 +139,41 @@ fn entry_or_none(entry: &Json, name: &str, own_settings: &Object) -> Option<Json
 /// Returns the entry of every pill on the bars, with the settings that the user gave it. Entries are in the
 /// order of the bars, and equal entries are only included once.
 pub fn all_entries(config: &Object) -> Vec<(String, Object)> {
-    let config_value = Json::Object(config.clone());
     let mut entries = Vec::new();
-    for bar in all_bars(config) {
-        for row in bar.rows {
-            let row_path = format!("{}/{row}", bar.path);
-            if let Some(row_value) =
-                row_path.split('/').try_fold(&config_value, |object, key| object.get(key))
-            {
-                collect_entries(row_value, &mut entries);
-            }
-        }
+    for (_, row) in all_rows(config) {
+        collect_entries(&row, &mut entries);
     }
     entries
+}
+
+/// Returns every row in the config, with the path to it, such as "bar/right".
+fn all_rows(config: &Object) -> Vec<(String, Json)> {
+    let config_value = Json::Object(config.clone());
+    let row_paths = all_bars(config).into_iter().flat_map(|ConfigBar { path, rows, .. }| {
+        rows.into_iter().map(move |row| format!("{path}/{row}")).collect::<Vec<_>>()
+    });
+    row_paths
+        .filter_map(|path| {
+            let row = path.split('/').try_fold(&config_value, |object, key| object.get(key))?.clone();
+            Some((path, row))
+        })
+        .collect()
+}
+
+/// Returns the settings that are written next to the pills in a box, but that a box doesn't have. Each has
+/// the path of its row and the box's name before it, such as "bar/right/clock.colour".
+pub(crate) fn unknown_box_settings(config: &Object) -> Vec<String> {
+    let mut unknown_settings = Vec::new();
+    for (path, row) in all_rows(config) {
+        for members in row.as_array().into_iter().flatten().filter_map(Json::as_object) {
+            let Some((box_name, _)) = members.iter().find(|(_, value)| value.is_array()) else { continue };
+            let names = members
+                .keys()
+                .filter(|name| *name != box_name && !["anchor", "cardsOpenTowards"].contains(&name.as_str()));
+            unknown_settings.extend(names.map(|name| format!("{path}/{box_name}.{name}")));
+        }
+    }
+    unknown_settings
 }
 
 fn collect_entries(list: &Json, entries: &mut Vec<(String, Object)>) {

@@ -2,7 +2,7 @@
 //!
 //!     cargo run -p ostrobar-core --example loaded_settings -- DP-1 HDMI-A-1
 
-use ostrobar_core::{folders::Folders, layout::PillBox, loaded_settings::LoadedSettings};
+use ostrobar_core::{entries, folders::Folders, layout::PillBox, loaded_settings::LoadedSettings};
 use std::path::{Path, PathBuf};
 
 fn main() {
@@ -25,7 +25,7 @@ fn main() {
         if loaded_settings.theme.is_light { ", light" } else { "" }
     );
     println!("font      {}, {} px", loaded_settings.theme.font, loaded_settings.theme.tab_text_size());
-    for problem in &loaded_settings.problems {
+    for problem in &entries::problems(&loaded_settings) {
         let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
         println!(
             "problem   {} ({}{line})",

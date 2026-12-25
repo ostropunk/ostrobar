@@ -1,8 +1,8 @@
-//! Finds what is wrong in the pills' entries in the user's config, and how to correct it. The bar makes the
+//! Finds what is wrong inside the settings in the user's config, mostly in the pills' entries, and how to correct it. The bar makes the
 //! correction when the user agrees to it.
 
 use crate::{
-    Object, edit, folders,
+    Object, edit, folders, json_text,
     loaded_settings::LoadedSettings,
     pills,
     problem::{Problem, TextValue},
@@ -13,6 +13,35 @@ use serde_json::{Value as Json, json};
 /// The settings that any pill's entry can have. They belong to the box or to the bar, not to the pill.
 const COMMON_SETTINGS: [&str; 8] =
     ["hiddenByCards", "anchor", "cardsOpenTowards", "hideFirst", "opensAs", "sideText", "dateTime", "units"];
+
+/// The settings that are objects where every name is in the default config.
+const OBJECTS_WITH_DEFAULTS: [&str; 4] = ["fonts", "cardTimes", "captures", "lens"];
+
+const MODE_SETTINGS: [&str; 8] =
+    ["when", "bar", "aboveFullscreen", "startCommand", "onStart", "onEnd", "notifications", "giveWay"];
+
+const MODE_NOTIFICATION_SETTINGS: [&str; 4] = ["popups", "bell", "popupGroups", "critical"];
+
+const AUTOMATION_SETTINGS: [&str; 18] = [
+    "from",
+    "to",
+    "repeat",
+    "weather",
+    "forecast",
+    "within",
+    "temperature",
+    "event",
+    "app",
+    "variant",
+    "theme",
+    "doNotDisturb",
+    "nightLight",
+    "wallpaper",
+    "mode",
+    "set",
+    "launch",
+    "close",
+];
 
 /// What can be done about a problem.
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +109,15 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
         .iter()
         .map(|problem| as_misplaced_pill_problem(loaded_settings, &src, problem))
         .collect();
+    problems.extend(unknown_inner_settings(loaded_settings).into_iter().map(|(setting, line_path)| {
+        Problem {
+            key: "problem.unknown_setting",
+            values: vec![("setting", setting.into())],
+            file: path.into(),
+            line: json_text::line_of_path(&src, &line_path.iter().map(String::as_str).collect::<Vec<_>>()),
+            fixes: Vec::new(),
+        }
+    }));
     let entries = rows::all_entries(loaded_settings.config.user_settings());
     let pill_names: PillNames = entries.iter().map(|(pill, _)| pill.clone()).collect();
     for pill in pill_names {
@@ -154,6 +192,51 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
         }
     }
     problems
+}
+
+/// Finds the names inside the bar's own settings that nothing reads, such as a misspelled one in "lens". Returns
+/// each as it is shown to the user, with the keys that lead to its line, or to the list that it is in.
+fn unknown_inner_settings(loaded_settings: &LoadedSettings) -> Vec<(String, Vec<String>)> {
+    let user_settings = loaded_settings.config.user_settings();
+    let mut unknown_settings = Vec::new();
+    let mut check = |path: &[&str], value: Option<&Json>, is_known: &dyn Fn(&str) -> bool| {
+        let names = value.and_then(Json::as_object).into_iter().flat_map(Object::keys);
+        for name in names.filter(|name| !is_known(name)) {
+            let line_path = path.iter().copied().chain([name.as_str()]).map(Into::into).collect();
+            unknown_settings.push((format!("{}.{name}", path.join(".")), line_path));
+        }
+    };
+    for key in OBJECTS_WITH_DEFAULTS {
+        let default_value = loaded_settings.config.default_value(key);
+        check(&[key], user_settings.get(key), &|name| {
+            default_value.is_none_or(|default_value| default_value.get(name).is_some())
+        });
+    }
+    // Nothing is known about what a pill that isn't installed can share.
+    check(&["extras"], user_settings.get("extras"), &|id| {
+        let pill = id.split('.').next().unwrap_or_default();
+        let pill_config = pills::read_pill_config(&loaded_settings.folders, pill);
+        pill_config.is_empty() || pill_config.get("extras").is_some_and(|extras| extras.get(id).is_some())
+    });
+    for (mode, settings) in user_settings.get("modes").and_then(Json::as_object).into_iter().flatten() {
+        check(&["modes", mode], Some(settings), &|name| MODE_SETTINGS.contains(&name));
+        check(&["modes", mode, "notifications"], settings.get("notifications"), &|name| {
+            MODE_NOTIFICATION_SETTINGS.contains(&name)
+        });
+    }
+    for automation in user_settings.get("automations").and_then(Json::as_array).into_iter().flatten() {
+        for name in automation.as_object().into_iter().flat_map(Object::keys) {
+            if !AUTOMATION_SETTINGS.contains(&name.as_str()) {
+                unknown_settings.push((format!("automations.{name}"), vec!["automations".into()]));
+            }
+        }
+    }
+    unknown_settings.extend(rows::unknown_box_settings(user_settings).into_iter().map(|setting| {
+        let row_path = setting.rsplit_once('/').map_or("", |(row_path, _)| row_path);
+        let line_path = row_path.split('/').map(Into::into).collect();
+        (setting, line_path)
+    }));
+    unknown_settings
 }
 
 /// Changes the problem of an unknown setting if the setting is the name of a pill. Settings for a pill have

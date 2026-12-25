@@ -53,6 +53,45 @@ fn good_entries_have_no_problems() {
     assert!(problem_summaries(&settings_and_problems("nothing", "{}").1).is_empty());
 }
 
+/// Returns the names that the unknown settings are shown with, and their lines.
+fn unknown_settings(problems: &[Problem]) -> Vec<(&str, Option<usize>)> {
+    let unknown = problems.iter().filter(|problem| problem.key == "problem.unknown_setting");
+    unknown.map(|problem| (problem.text_value("setting").unwrap(), problem.line)).collect()
+}
+
+#[test]
+fn unknown_names_inside_the_bars_settings_are_reported() {
+    let text = r#"{
+        "lens": { "zoom": 2,
+            "edge": 4 },
+        "captures": { "noBar": true, "noSound": true },
+        "extras": { "mail.compose": true, "mail.other": true, "somebodysPill.now": true },
+        "modes": { "work": { "when": {}, "over": true,
+            "notifications": { "popups": [], "bells": [] } } },
+        "automations": [{ "from": "22:00", "to": "07:00", "quiet": true }],
+        "bar": { "side": { "left": { "left": ["clock"] } },
+            "right": [{ "tools": ["clock"], "anchor": true, "wide": true }] }
+    }"#;
+    let expected = [
+        ("captures.noSound", Some(4)),
+        ("lens.edge", Some(3)),
+        ("extras.mail.other", Some(5)),
+        ("modes.work.over", Some(6)),
+        ("modes.work.notifications.bells", Some(7)),
+        ("automations.quiet", Some(8)),
+        ("bar/right/tools.wide", Some(10)),
+    ];
+    assert_eq!(unknown_settings(&settings_and_problems("inside", text).1), expected);
+}
+
+/// The default config is what the user copies from, so every name in it must be known.
+#[test]
+fn the_default_config_has_no_unknown_names() {
+    let default_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.default.json");
+    let default_config = fs::read_to_string(default_path).unwrap();
+    assert_eq!(unknown_settings(&settings_and_problems("defaults", &default_config).1), []);
+}
+
 #[test]
 fn a_misspelled_setting_is_renamed() {
     let text = r#"{ "bar": { "left": [

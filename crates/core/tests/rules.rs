@@ -14,11 +14,12 @@ use std::{
 /// listed.
 const CRATES_OF_THE_BAR: [&str; 4] = ["bar", "compositor", "core", "protocol"];
 /// The places where the name of a pill is a word for something else. Each has the file and the text in it.
-const OTHER_MEANINGS: [(&str, &str); 16] = [
+const OTHER_MEANINGS: [(&str, &str); 17] = [
     // A question that pills answer, and a condition for automations.
     ("bar/src/app/automations.rs", r#"has_any(&["weather""#),
     ("bar/src/app/automations.rs", r#"(WEATHER_REQUEST, "weather""#),
     ("core/src/automations.rs", r#"read_weathers("weather")"#),
+    ("core/src/entries.rs", r#""weather","#),
     // Keys in the config and in the configs of pills.
     ("core/src/pill_settings.rs", r#"get("settings")"#),
     ("core/src/pill_settings.rs", r#"comments(&text, "settings")"#),
