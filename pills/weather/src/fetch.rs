@@ -5,7 +5,7 @@ use crate::{
     forecast::ForecastStep,
     provider::{self, WeatherProvider},
 };
-use ostrobar_pill::{Provider, Waker, Work, file, keyring, provider::ProviderError, web};
+use ostrobar_pill::{Provider, Waker, Work, file, keyring, provider::ProviderError, retry_pause_ms, web};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::path::PathBuf;
@@ -15,8 +15,6 @@ const MINUTE_MS: i64 = 60_000;
 const OLD_AFTER_MS: i64 = 10 * MINUTE_MS;
 /// If a forecast can't be renewed, it is shown for this long at most.
 const MAX_AGE_MS: i64 = 7 * 24 * 60 * MINUTE_MS;
-/// How many minutes to wait between the tries when the service doesn't answer.
-const RETRY_PAUSES_MINUTES: [i64; 5] = [1, 2, 4, 8, 16];
 
 /// Which service a forecast comes from, and for which place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,12 +103,9 @@ impl CachedForecast {
         }
         let (counted_from, pause) = match self.problem {
             None => (self.fetched_at, self.interval_ms),
-            Some(FetchProblem::NoAnswer) => (
-                self.last_try_at,
-                RETRY_PAUSES_MINUTES
-                    .get(self.failed_tries.saturating_sub(1))
-                    .map_or(self.interval_ms, |minutes| minutes * MINUTE_MS),
-            ),
+            Some(FetchProblem::NoAnswer) => {
+                (self.last_try_at, retry_pause_ms(self.failed_tries, self.interval_ms))
+            }
             Some(_) => (self.last_try_at, self.interval_ms),
         };
         Some(if counted_from > now { now } else { counted_from + pause })

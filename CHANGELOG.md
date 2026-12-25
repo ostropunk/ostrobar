@@ -22,6 +22,7 @@ What changed from one version to the next. The newest is first.
 - **Buttons**: the check that stops dangerous commands, such as one that erases your home folder, now also sees them behind `timeout`, `env` and similar programs.
 - **Recording**: you are told if a recording, a replay or a stream can't start because the screen isn't known.
 - **Departures**: the pill no longer works without rest after a place is sent to it before you have chosen a stop.
+- **Calendar**: without a network, the place of an open event is searched for again after a minute, and not all the time.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.
