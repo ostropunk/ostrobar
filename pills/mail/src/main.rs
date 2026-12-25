@@ -551,18 +551,7 @@ impl Pill {
             }
             "open" => {
                 if let Ok(uid) = typed_text.parse() {
-                    let folder = self.card.page.folder.clone();
-                    let is_draft = self.card.folders.iter().any(|listed_folder| {
-                        listed_folder.name == folder && listed_folder.role == FolderRole::Drafts
-                    });
-                    if is_draft {
-                        self.last_mail_request = self.next_request();
-                        self.card.selected_uid = uid;
-                        self.send_job(Job::OpenDraft { request: self.last_mail_request, folder, uid });
-                    } else {
-                        self.card.focus_id = Some("head".into());
-                        self.open_mail(&folder, uid);
-                    }
+                    self.open_listed_mail(uid);
                 }
             }
             "more" => self.request_list(self.card.page.mails.len(), PAGE_SIZE),
@@ -610,17 +599,8 @@ impl Pill {
                 self.send_mail(bar)?;
             }
             "cancel" => self.cancel_writing(bar, place)?,
-            "confirmDelete" => {
-                if let Some(DeleteQuestion { folder, uid, .. }) = self.card.delete_question.take() {
-                    self.remove_from_list(&folder, uid);
-                    self.send_job(Job::DeleteForGood { folder, uid });
-                    self.show_and_focus(bar)?;
-                }
-            }
-            "keepMail" => {
-                self.card.delete_question = None;
-                self.focus_on_mail_or_list();
-                self.show_and_focus(bar)?;
+            "confirmDelete" | "keepMail" => {
+                self.answer_delete_question(bar, action_name == "confirmDelete")?
             }
             "leave" | "stay" | "dontAsk" | "goOn" | "keep" | "discard" => {
                 self.handle_draft_answer(bar, place, action_name, argument)?
@@ -628,6 +608,37 @@ impl Pill {
             _ => self.run_shortcut(bar, place, action_name, None)?,
         }
         Ok(())
+    }
+
+    /// Opens a mail in the list. A draft is opened to be written further.
+    fn open_listed_mail(&mut self, uid: u32) {
+        let folder = self.card.page.folder.clone();
+        let is_draft =
+            self.card.folders.iter().any(|listed_folder| {
+                listed_folder.name == folder && listed_folder.role == FolderRole::Drafts
+            });
+        if is_draft {
+            self.last_mail_request = self.next_request();
+            self.card.selected_uid = uid;
+            self.send_job(Job::OpenDraft { request: self.last_mail_request, folder, uid });
+        } else {
+            self.card.focus_id = Some("head".into());
+            self.open_mail(&folder, uid);
+        }
+    }
+
+    /// The user has answered whether to delete the mail for good.
+    fn answer_delete_question(&mut self, bar: &Bar, is_confirmed: bool) -> io::Result<()> {
+        let Some(DeleteQuestion { folder, uid, .. }) = self.card.delete_question.take() else {
+            return Ok(());
+        };
+        if is_confirmed {
+            self.remove_from_list(&folder, uid);
+            self.send_job(Job::DeleteForGood { folder, uid });
+        } else {
+            self.focus_on_mail_or_list();
+        }
+        self.show_and_focus(bar)
     }
 
     /// The user wants to leave the mail that they are writing. If something in it isn't saved, the setting says
